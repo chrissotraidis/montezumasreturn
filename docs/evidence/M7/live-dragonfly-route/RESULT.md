@@ -21,7 +21,24 @@ scripts/verify_native_feedback.py build/native/dragonfly-drain-recheck \
   --guest-args="-wwater.wpr water" --entity-ids="PLAYER" --close-on-stop
 ```
 
-Private output: `build/native/dragonfly-drain-check/`. A separate
-probe continued over the east bank to ZING and confirmed the original
-launcher wall drives Max west at about 25 world units per second.
-The disc pickup and level completion still need a played run.
+Private output: `build/native/dragonfly-drain-check/`.
+
+A longer run crossed the east bank to ZING. At the bottom of the shaft
+the original launcher wall sent Max west at about 25 world units per
+second. Holding direction too soon cut that rebound short. Releasing
+the keys until the ramp kicked Max upward, then steering onto three
+alternating bumpers, reached the central platter. The original disc
+at (2.04, 27.218, −11.246) disappeared after tick 3,038; the platter
+remained and the player stood at height 27.608 with three lives. The
+pickup did not award score.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING \
+scripts/verify_native_feedback.py build/native/dragonfly-disc-recheck \
+  --route scripts/fixtures/dragonfly_zing.py --clock-step 8 --seconds 55 \
+  --guest-args="-wwater.wpr water" --entity-ids="PLAYER" --close-on-stop
+```
+
+Private output: `build/native/dragonfly-disc-check/`. The second disc,
+both sockets, the rest of Dragonfly Dungeon, and its campaign unlock
+still need played runs.
