@@ -130,6 +130,20 @@ scripts/verify_native_feedback.py build/native/spikes-well \
   --route scripts/fixtures/spikes_well.py
 ```
 
+The south route jumps the `DUH` hammer plate and takes the original
+`SKALLEY2` passage. A short wait on the entrance ledge aligns the
+three spikes so Max can jump the four gaps without being knocked
+into the pit. The run entered `BOOJUMP` at tick 12,848 with 6,000
+points, seven treasures, full health, and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL \
+scripts/verify_native_feedback.py build/native/spikes-south \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 210 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
+  --route scripts/fixtures/spikes_south.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
