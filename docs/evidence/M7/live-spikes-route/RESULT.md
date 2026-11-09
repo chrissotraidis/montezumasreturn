@@ -39,3 +39,18 @@ scripts/verify_native_feedback.py build/native/spikes-beach \
   --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR' \
   --route scripts/fixtures/spikes_beach.py
 ```
+
+The original disc also contains `T2X`, an alternate start at the
+skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
+`SKB2`, observed their original door rise by 1.7 units, then jumped
+through the raised doorway and walked along the chute to its drop.
+At tick 2,890 the original `T2DOWNX` trigger set `exit_flag=1` and
+`state=4`. This isolates the final fight and exit from the earlier
+stage route.
+
+```sh
+scripts/verify_native_feedback.py build/native/spikes-boss \
+  --guest-args='-wt2.wpr t2x' --clock-step 8 --seconds 65 \
+  --entity-ids='PLAYER,SKB*,WAKEZONE,SKDEND,SKFELLA*,SKCOUNT' \
+  --route scripts/fixtures/spikes_boss.py
+```
