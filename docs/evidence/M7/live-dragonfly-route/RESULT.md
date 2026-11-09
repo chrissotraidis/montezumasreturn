@@ -233,3 +233,21 @@ scripts/verify_native_feedback.py build/native/dragonfly-boss-recheck \
 ```
 
 Private output: `build/native/dragonfly-boss-06/`.
+
+The earned west return used a second jump from the raised pit floor
+to reach TOKEY2. The original SHSWING current carried Max toward the
+lower doorway. He jumped out of the water, returned through L, crossed
+all the STREAMER stones in reverse, and climbed the approach ramp to
+jump onto the TSQUARE shelf. Tick 16,994 returned to the junction with
+the west key, one life, 70% health, and 7,500 points. The profile was
+the unchanged Lair result when this run began.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE,NICKPIT \
+scripts/verify_native_feedback.py build/native/dragonfly-campaign-return-recheck \
+  --route scripts/fixtures/dragonfly_campaign_return.py --clock-step 8 --seconds 345 \
+  --resume-profile build/lair-upper-e-earned/profile --menu scripts/fixtures/menu_dragonfly.keys \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCS*,RUST*,SINK*,PIT*,NICKPIT*" --close-on-stop
+```
+
+Private output: `build/native/dragonfly-earned-return-07/`.
