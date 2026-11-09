@@ -239,9 +239,11 @@ def process_env(binary, output, data, disc, close, seconds, fmv):
         "RECOMP_SHOW_WINDOW_ON_BOOT": "1", "RECOMP_SOFTWARE_FRAMEBUFFER": "1",
         "RECOMP_TRACE_IMPORTS": "ExitProcess,SmackDoFrame,SmackClose" if fmv else "ExitProcess",
     }
-    app = binary.parent.parent / "MontezumaReturn.app"
-    if app.is_dir():
-        options["RECOMP_RESOURCES_DIR"] = app
+    resources = binary.parent / "campaign-resources"
+    if not resources.is_dir():
+        resources = binary.parent.parent / "MontezumaReturn.app"
+    if resources.is_dir():
+        options["RECOMP_RESOURCES_DIR"] = resources
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("SIMCTL_CHILD_", "RECOMP_", "MONTE_"))}
     env.update({"SIMCTL_CHILD_" + name: str(value) for name, value in options.items()})

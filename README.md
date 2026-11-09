@@ -49,3 +49,15 @@ SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-re
 
 `./scripts/build_ios.sh --unsigned-device` builds for the device SDK; actual
 device installation requires a development signing team.
+
+For campaign verification, build the separate simulator test executable
+with `./scripts/build_ios.sh --campaign-test`. Once the ISO is imported in
+the simulator and the Mac campaign input audit is available locally, run:
+
+```sh
+./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/campaign-check
+```
+
+The verifier sends recorded keyboard inputs to the original game and
+checks the saves it writes. It keeps its own profile and leaves the touch
+app's profile in place.

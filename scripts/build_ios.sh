@@ -6,15 +6,18 @@ root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
 mode=simulator
 regenerate=()
+campaign_test=OFF
 for option in "$@"; do
     case "$option" in
         --simulator) mode=simulator ;;
         --unsigned-device) mode=unsigned-device ;;
         --device) mode=device ;;
+        --campaign-test) campaign_test=ON ;;
         --regenerate) regenerate+=("$option") ;;
-        *) echo "Usage: $0 [--simulator | --unsigned-device | --device] [--regenerate]" >&2; exit 2 ;;
+        *) echo "Usage: $0 [--simulator | --unsigned-device | --device] [--regenerate] [--campaign-test]" >&2; exit 2 ;;
     esac
 done
+[[ "$campaign_test" == OFF || "$mode" == simulator ]] || { echo "Campaign test builds require Simulator." >&2; exit 2; }
 
 sdk=iphoneos
 rust_target=aarch64-apple-ios
@@ -58,7 +61,16 @@ cmake -S "$kit" -B "$output/host" -G "$generator" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DRECOMP_IOS_TEAM="$team" -DRECOMP_IOS_UNSIGNED="$unsigned" \
     -DRECOMP_IOS_BUNDLE_GAME=OFF -DRECOMP_GAME_DIR="$root/port" -DRECOMP_BUILD_ROOT="$output" \
     -DPython3_EXECUTABLE="$root/local/tools/recomp-venv/bin/python" \
+    -DRECOMP_IOS_CAMPAIGN_TEST="$campaign_test" \
     -DRECOMP_TRANSLATE=ON -DRECOMP_PCODE_LIB= -DRECOMP_PCODE_BRIDGE= -DRECOMP_VIDEO="${MONTE_VIDEO:-ON}"
+if [[ "$campaign_test" == ON ]]; then
+    cmake --build "$output/host" --config Release --parallel "${MONTE_JOBS:-8}" --target recomp_headless
+    "$root/local/tools/recomp-venv/bin/python" "$root/scripts/relink_ios_campaign.py" "$output/host"
+    "$root/local/tools/recomp-venv/bin/python" "$kit/tools/copy_soundfont.py" --game-dir "$root/port" \
+        --dest "$output/ios/recomp/campaign-resources"
+    xcrun vtool -show-build "$output/ios/recomp/recomp_ios_campaign"
+    exit 0
+fi
 cmake --build "$output/host" --config Release --parallel "${MONTE_JOBS:-8}" --target recomp_app
 app=$(find "$output/ios" -type d -name MontezumaReturn.app -prune -print -quit)
 [[ -n "$app" && -x "$app/MontezumaReturn" ]]

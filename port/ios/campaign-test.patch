@@ -1,0 +1,19 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -216,4 +216,6 @@ endif()
+ 
++option(RECOMP_IOS_CAMPAIGN_TEST "Build an offscreen simulator campaign verification target" OFF)
+ if(TARGET recomp_gen)
+-  if(NOT IOS AND NOT ANDROID)
++  if((NOT IOS AND NOT ANDROID) OR
++     (IOS AND RECOMP_IOS_SIMULATOR AND RECOMP_IOS_CAMPAIGN_TEST))
+   recomp_host(recomp_headless GEN
+@@ -226,5 +228,7 @@ if(TARGET recomp_gen)
+   if(TARGET core_mods)
+     add_dependencies(recomp_headless core_mods)
+   endif()
++  endif()
+ 
++  if(NOT IOS AND NOT ANDROID)
+   recomp_host(recomp_smoke GEN UI_LAYER
