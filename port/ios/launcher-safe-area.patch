@@ -1,0 +1,336 @@
+diff --git a/host/launcher/launcher_canvas.cpp b/host/launcher/launcher_canvas.cpp
+index acf03abc..65f90b2a 100644
+--- a/host/launcher/launcher_canvas.cpp
++++ b/host/launcher/launcher_canvas.cpp
+@@ -14,14 +14,34 @@ const uint8_t *font_glyph(char c) {
+ void Canvas::resize(int w, int h, bool bgra) {
+     w_ = std::max(0, w);
+     h_ = std::max(0, h);
++    viewport_ = {0, 0, w_, h_};
+     bgra_ = bgra;
+     px_.assign(size_t(w_) * size_t(h_) * 4, 0);
+ }
+ 
++void Canvas::set_viewport(Rect r) {
++    const int x = std::clamp(r.x, 0, w_);
++    const int y = std::clamp(r.y, 0, h_);
++    viewport_ = {x, y, std::clamp(r.w, 0, w_ - x), std::clamp(r.h, 0, h_ - y)};
++}
++
++void Canvas::finish_viewport() {
++    const Rect r = viewport_;
++    viewport_ = {0, 0, w_, h_};
++    if (r.w <= 0 || r.h <= 0 || (r.w == w_ && r.h == h_))
++        return;
++    const uint8_t *p = &px_[(size_t(r.y) * size_t(w_) + size_t(r.x)) * 4];
++    const Color background{p[bgra_ ? 2 : 0], p[1], p[bgra_ ? 0 : 2], 255};
++    fill({0, 0, w_, r.y}, background);
++    fill({0, r.y + r.h, w_, h_ - r.y - r.h}, background);
++    fill({0, r.y, r.x, r.h}, background);
++    fill({r.x + r.w, r.y, w_ - r.x - r.w, r.h}, background);
++}
++
+ void Canvas::put(int x, int y, Color c) {
+-    if (x < 0 || y < 0 || x >= w_ || y >= h_)
++    if (x < 0 || y < 0 || x >= width() || y >= height())
+         return;
+-    uint8_t *p = &px_[(size_t(y) * size_t(w_) + size_t(x)) * 4];
++    uint8_t *p = &px_[(size_t(y + viewport_.y) * size_t(w_) + size_t(x + viewport_.x)) * 4];
+     const uint8_t r = bgra_ ? c.b : c.r, b = bgra_ ? c.r : c.b;
+     if (c.a == 255) {
+         p[0] = r;
+@@ -51,12 +71,12 @@ void Canvas::composite_rgba(const std::vector<uint8_t> &pixels) {
+ }
+ 
+ void Canvas::clear(Color c) {
+-    fill({0, 0, w_, h_}, {c.r, c.g, c.b, 255});
++    fill({0, 0, width(), height()}, {c.r, c.g, c.b, 255});
+ }
+ 
+ void Canvas::fill(Rect r, Color c) {
+     const int x0 = std::max(0, r.x), y0 = std::max(0, r.y);
+-    const int x1 = std::min(w_, r.x + r.w), y1 = std::min(h_, r.y + r.h);
++    const int x1 = std::min(width(), r.x + r.w), y1 = std::min(height(), r.y + r.h);
+     for (int y = y0; y < y1; ++y)
+         for (int x = x0; x < x1; ++x)
+             put(x, y, c);
+@@ -74,7 +94,7 @@ int Canvas::text(int x, int y, const std::string &s, int size, Color c) {
+     for (size_t i = 0; i < s.size(); ++i) {
+         const uint8_t *glyph = font_glyph(s[i]);
+         const int gx = x + int(i) * 6 * size;
+-        if (gx >= w_)
++        if (gx >= width())
+             break;
+         for (int row = 0; row < 8; ++row)
+             for (int col = 0; col < 6; ++col)
+diff --git a/host/launcher/launcher_canvas.h b/host/launcher/launcher_canvas.h
+index 4aa699c0..45605f8a 100644
+--- a/host/launcher/launcher_canvas.h
++++ b/host/launcher/launcher_canvas.h
+@@ -22,11 +22,13 @@ struct Color {
+ class Canvas {
+   public:
+     void resize(int w, int h, bool bgra);
++    void set_viewport(Rect viewport);
++    void finish_viewport();
+     int width() const {
+-        return w_;
++        return viewport_.w;
+     }
+     int height() const {
+-        return h_;
++        return viewport_.h;
+     }
+     const uint8_t *pixels() const {
+         return px_.data();
+@@ -51,6 +53,7 @@ class Canvas {
+   private:
+     void put(int x, int y, Color c);
+     int w_ = 0, h_ = 0;
++    Rect viewport_{};
+     bool bgra_ = true;
+     std::vector<uint8_t> px_;
+ };
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+index 9f643db3..b054a494 100644
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -95,6 +95,40 @@ void draw_controller_page(Canvas &canvas, const controls::ControlsView &view) {
+         draw_text(t);
+ }
+ 
++struct WindowGeometry {
++    int dw = 0, dh = 0, bw = 0, bh = 0;
++    Rect safe{};
++
++    bool refresh(SDL_Window *window) {
++        const Rect previous = safe;
++        const int old_w = dw, old_h = dh;
++        SDL_GetWindowSizeInPixels(window, &dw, &dh);
++        SDL_GetWindowSize(window, &bw, &bh);
++        SDL_Rect area;
++        safe = {0, 0, dw, dh};
++        if (bw > 0 && bh > 0 && dw > 0 && dh > 0 && SDL_GetWindowSafeArea(window, &area)) {
++            const double sx = double(dw) / bw, sy = double(dh) / bh;
++            const int left = std::clamp(int(std::ceil(area.x * sx)), 0, dw);
++            const int top = std::clamp(int(std::ceil(area.y * sy)), 0, dh);
++            const int right = std::clamp(int(std::floor((area.x + area.w) * sx)), left, dw);
++            const int bottom = std::clamp(int(std::floor((area.y + area.h) * sy)), top, dh);
++            if (right > left && bottom > top)
++                safe = {left, top, right - left, bottom - top};
++        }
++        return old_w != dw || old_h != dh || previous.x != safe.x || previous.y != safe.y ||
++               previous.w != safe.w || previous.h != safe.h;
++    }
++
++    void pointer(float x, float y, int *cx, int *cy) const {
++        *cx = (bw > 0 ? int(x * float(dw) / float(bw)) : int(x)) - safe.x;
++        *cy = (bh > 0 ? int(y * float(dh) / float(bh)) : int(y)) - safe.y;
++    }
++
++    controls::Screen screen() const {
++        return {safe.w, safe.h, bw > 0 ? double(dw) / bw : 1.0, {0, 0, safe.w, safe.h}, {}};
++    }
++};
++
+ struct Presenter {
+     gpu::Device *device = nullptr;
+     gpu::Swapchain chain;
+@@ -240,9 +274,9 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+     SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+     SDL_ShowWindow(window);
+     SDL_RaiseWindow(window);
+-    int dw = 0, dh = 0, bw = 0, bh = 0;
+-    SDL_GetWindowSizeInPixels(window, &dw, &dh);
+-    SDL_GetWindowSize(window, &bw, &bh);
++    WindowGeometry geometry;
++    geometry.refresh(window);
++    const int &dw = geometry.dw, &dh = geometry.dh;
+     Presenter presenter;
+     presenter.device = device;
+     presenter.window = window;
+@@ -258,29 +292,21 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+     controls::PadMapperEditor controller;
+     controls::host_set_focused(false);
+     controls::host_mapper_load();
+-    auto screen = [&] {
+-        SDL_GetWindowSizeInPixels(window, &dw, &dh);
+-        SDL_GetWindowSize(window, &bw, &bh);
+-        return controls::Screen{dw, dh, bw > 0 ? double(dw) / bw : 1.0, {0, 0, dw, dh}, {}};
+-    };
+     bool redraw = true;
+-    auto to_canvas = [&](float x, float y, int *cx, int *cy) {
+-        *cx = bw > 0 ? int(x * float(dw) / float(bw)) : int(x);
+-        *cy = bh > 0 ? int(y * float(dh) / float(bh)) : int(y);
+-    };
+     while (!ui.done()) {
+         SDL_Event event;
+         if (SDL_WaitEventTimeout(&event, controller.is_open() ? 16 : 250)) {
+             do {
++                redraw |= geometry.refresh(window);
+                 controls::gamepad_handle_event(event);
+                 controller.set_device(controller_description(), controls::gamepad_connected());
+                 controller.observe_input(controls::host_mapper_raw_state());
+                 if (controller.is_open()) {
+-                    controller.set_screen(screen());
++                    controller.set_screen(geometry.screen());
+                     switch (event.type) {
+                     case SDL_EVENT_MOUSE_MOTION: {
+                         int x, y;
+-                        to_canvas(event.motion.x, event.motion.y, &x, &y);
++                        geometry.pointer(event.motion.x, event.motion.y, &x, &y);
+                         controller.pointer(x, y, 0);
+                         break;
+                     }
+@@ -288,7 +314,7 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+                     case SDL_EVENT_MOUSE_BUTTON_UP:
+                         if (event.button.button == SDL_BUTTON_LEFT) {
+                             int x, y;
+-                            to_canvas(event.button.x, event.button.y, &x, &y);
++                            geometry.pointer(event.button.x, event.button.y, &x, &y);
+                             controller.pointer(x, y,
+                                                event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? 1 : -1);
+                         }
+@@ -301,7 +327,8 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+                     case SDL_EVENT_FINGER_DOWN:
+                     case SDL_EVENT_FINGER_MOTION:
+                     case SDL_EVENT_FINGER_UP:
+-                        controller.pointer(event.tfinger.x * dw, event.tfinger.y * dh,
++                        controller.pointer(event.tfinger.x * dw - geometry.safe.x,
++                                           event.tfinger.y * dh - geometry.safe.y,
+                                            event.type == SDL_EVENT_FINGER_DOWN ? 1
+                                            : event.type == SDL_EVENT_FINGER_UP ? -1
+                                                                                : 0);
+@@ -336,13 +363,14 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+                 case SDL_EVENT_MOUSE_BUTTON_UP:
+                     if (event.button.button == SDL_BUTTON_LEFT) {
+                         int x, y;
+-                        to_canvas(event.button.x, event.button.y, &x, &y);
++                        geometry.pointer(event.button.x, event.button.y, &x, &y);
+                         ui.pointer(x, y, event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+                     }
+                     break;
+                 case SDL_EVENT_FINGER_DOWN:
+                 case SDL_EVENT_FINGER_UP:
+-                    ui.pointer(int(event.tfinger.x * float(dw)), int(event.tfinger.y * float(dh)),
++                    ui.pointer(int(event.tfinger.x * dw) - geometry.safe.x,
++                               int(event.tfinger.y * dh) - geometry.safe.y,
+                                event.type == SDL_EVENT_FINGER_DOWN);
+                     break;
+                 case SDL_EVENT_KEY_DOWN:
+@@ -406,14 +434,15 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+                 }
+                 if (ui.take_controller_request()) {
+                     controls::host_mapper_load();
+-                    controller.open(controls::host_mapper_profile(), screen());
++                    controller.open(controls::host_mapper_profile(), geometry.screen());
+                     redraw = true;
+                 }
+             } while (SDL_PollEvent(&event));
+         }
+         controls::gamepad_poll();
+         controller.set_device(controller_description(), controls::gamepad_connected());
+-        const controls::Screen controller_screen = screen();
++        redraw |= geometry.refresh(window);
++        const controls::Screen controller_screen = geometry.screen();
+         if (controller.is_open()) {
+             const auto action = controller.take_action();
+             if (action == controls::PadMapperEditorAction::TestRumble) {
+@@ -444,7 +473,8 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+             presenter.resize(dw, dh);
+             const bool bgra = presenter.format == gpu::Format::BGRA8;
+             canvas.resize(dw, dh, bgra);
+-            const int scale = std::max(1, std::min(dw / 640, dh / 520));
++            canvas.set_viewport(geometry.safe);
++            const int scale = std::max(1, std::min(geometry.safe.w / 640, geometry.safe.h / 520));
+             if (controller.is_open()) {
+                 controls::PadMapper preview;
+                 controls::PadState calibrated, guest;
+@@ -462,6 +492,7 @@ bool run_configure_ui(SDL_Window *window, gpu::Device *device, void *native_surf
+             } else {
+                 ui.draw(canvas, scale);
+             }
++            canvas.finish_viewport();
+             presenter.show(canvas);
+         }
+     }
+@@ -540,9 +571,9 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+     SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+     SDL_ShowWindow(window);
+     SDL_RaiseWindow(window);
+-    int dw = 0, dh = 0, bw = 0, bh = 0;
+-    SDL_GetWindowSizeInPixels(window, &dw, &dh);
+-    SDL_GetWindowSize(window, &bw, &bh);
++    WindowGeometry geometry;
++    geometry.refresh(window);
++    const int &dw = geometry.dw, &dh = geometry.dh;
+     Presenter presenter;
+     presenter.device = device;
+     presenter.window = window;
+@@ -554,10 +585,6 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+     std::vector<SDL_Gamepad *> pads;
+     uint64_t last = SDL_GetTicksNS();
+     bool redraw = true;
+-    auto to_canvas = [&](float x, float y, int *cx, int *cy) {
+-        *cx = bw > 0 ? int(x * float(dw) / float(bw)) : int(x);
+-        *cy = bh > 0 ? int(y * float(dh) / float(bh)) : int(y);
+-    };
+     std::vector<std::string> script;
+     for (size_t start = 0; start < options.keys.size();) {
+         size_t end = options.keys.find(',', start);
+@@ -597,6 +624,7 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+         const bool busy = launcher.screen() == Screen::Importing || launcher.counting_down();
+         if (SDL_WaitEventTimeout(&e, busy ? 50 : 250)) {
+             do {
++                redraw |= geometry.refresh(window);
+                 switch (e.type) {
+                 case SDL_EVENT_QUIT:
+                     for (SDL_Gamepad *g : pads)
+@@ -615,13 +643,14 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+                 case SDL_EVENT_MOUSE_BUTTON_UP:
+                     if (e.button.button == SDL_BUTTON_LEFT) {
+                         int x, y;
+-                        to_canvas(e.button.x, e.button.y, &x, &y);
++                        geometry.pointer(e.button.x, e.button.y, &x, &y);
+                         launcher.pointer(x, y, e.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+                     }
+                     break;
+                 case SDL_EVENT_FINGER_DOWN:
+                 case SDL_EVENT_FINGER_UP:
+-                    launcher.pointer(int(e.tfinger.x * float(dw)), int(e.tfinger.y * float(dh)),
++                    launcher.pointer(int(e.tfinger.x * dw) - geometry.safe.x,
++                                     int(e.tfinger.y * dh) - geometry.safe.y,
+                                      e.type == SDL_EVENT_FINGER_DOWN);
+                     break;
+                 case SDL_EVENT_KEY_DOWN:
+@@ -708,7 +737,7 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+             presenter.close();
+             if (!configure(window, device, native_surface))
+                 launcher.show_message("Configure could not load preferences or open the window.");
+-            SDL_GetWindowSizeInPixels(window, &dw, &dh);
++            geometry.refresh(window);
+             if (!presenter.open(native_surface, std::max(1, dw), std::max(1, dh))) {
+                 fprintf(stderr, "[launcher] no swapchain for the window: %s\n", SDL_GetError());
+                 for (SDL_Gamepad *g : pads)
+@@ -731,8 +760,7 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+         }
+         if (launcher.finished() || launcher.quit())
+             break; // the last frame shown stays what the player saw
+-        SDL_GetWindowSizeInPixels(window, &dw, &dh);
+-        SDL_GetWindowSize(window, &bw, &bh);
++        redraw |= geometry.refresh(window);
+         if (dw <= 0 || dh <= 0)
+             continue;
+         if (redraw || launcher.dirty() || canvas.width() != dw || canvas.height() != dh) {
+@@ -740,8 +768,10 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+             presenter.resize(dw, dh);
+             const bool bgra = presenter.format == gpu::Format::BGRA8;
+             canvas.resize(dw, dh, bgra);
+-            const int scale = std::max(1, std::min(dw / 480, dh / 300));
++            canvas.set_viewport(geometry.safe);
++            const int scale = std::max(1, std::min(geometry.safe.w / 480, geometry.safe.h / 300));
+             launcher.draw(canvas, scale);
++            canvas.finish_viewport();
+             presenter.show(canvas);
+             if (!options.dump_path.empty())
+                 write_ppm(options.dump_path, canvas, bgra);

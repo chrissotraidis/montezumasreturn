@@ -1,0 +1,18 @@
+{
+  "version": 1, "name": "keys", "opacity": 0.78, "safe_inset": true,
+  "groups": [
+    {"id": "gameplay", "controls": [
+      {"kind": "dpad", "anchor": "bottom-left", "x": 23, "y": 22, "size": 153, "label": "MOVE", "keys": ["Up", "X", "Down", "Z"]},
+      {"kind": "dpad", "anchor": "bottom-right", "x": 23, "y": 22, "size": 153, "label": "LOOK", "keys": ["PageUp", "Right", "PageDown", "Left"]},
+      {"kind": "key", "anchor": "bottom-right", "x": 186, "y": 22, "w": 76, "h": 59, "scancode": "LCtrl", "label": "JUMP", "momentary": true},
+      {"kind": "key", "anchor": "bottom-right", "x": 186, "y": 91, "w": 76, "h": 59, "scancode": "LShift", "label": "PUNCH", "momentary": true},
+      {"kind": "key", "anchor": "bottom-right", "x": 271, "y": 22, "w": 76, "h": 59, "scancode": "Space", "label": "KICK", "momentary": true}
+    ]},
+    {"id": "menu", "controls": [
+      {"kind": "key", "anchor": "top-right", "x": 23, "y": 7, "w": 56, "h": 44, "scancode": "Escape", "label": "PAUSE", "momentary": true},
+      {"kind": "key", "anchor": "top-right", "x": 85, "y": 7, "w": 56, "h": 44, "scancode": "Return", "label": "ENTER", "momentary": true},
+      {"kind": "action", "anchor": "top-right", "x": 147, "y": 7, "w": 50, "h": 44, "action": "system_keyboard", "label": "KEYS"},
+      {"kind": "action", "anchor": "top-right", "x": 203, "y": 7, "w": 50, "h": 44, "action": "settings", "label": "HOST"}
+    ]}
+  ]
+}

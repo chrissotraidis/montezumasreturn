@@ -1,0 +1,242 @@
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index 4a4140df..352f1587 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -309,10 +309,24 @@ bool parse_control(const Json &cj, const Group &grp, size_t group_index, size_t
+             return false;
+         }
+         c.scancode = code;
++        c.momentary = cj.boolean("momentary", false);
+         if (!cj.get("label")) {
+             const char *nm = scancode_name(code);
+             c.label = nm ? nm : "";
+         }
++    } else if (kind == Kind::Dpad && cj.get("keys")) {
++        const Json &keys = *cj.get("keys");
++        if (keys.type == Json::Array && keys.a.size() == c.dpad_keys.size()) {
++            for (size_t i = 0; i < c.dpad_keys.size(); ++i)
++                if (keys.a[i].type == Json::String)
++                    c.dpad_keys[i] = scancode_from_name(keys.a[i].s);
++        }
++        if (std::find(c.dpad_keys.begin(), c.dpad_keys.end(), 0) != c.dpad_keys.end()) {
++            if (error)
++                *error = "group " + group_label(grp, group_index) + " control " +
++                         std::to_string(control_index) + ": dpad keys need up, right, down and left scancodes";
++            return false;
++        }
+     } else if (kind == Kind::Button) {
+         std::string bn = cj.str("button", "");
+         PadButton pb;
+@@ -478,6 +492,14 @@ Json write_control(const Control &c) {
+     if (c.kind == Kind::Key) {
+         const char *nm = scancode_name(c.scancode);
+         j.set("scancode", Json::string(nm ? nm : ""));
++        if (c.momentary)
++            j.set("momentary", Json::boolean_value(true));
++    }
++    if (c.kind == Kind::Dpad && c.dpad_keys[0]) {
++        Json keys = Json::array();
++        for (int code : c.dpad_keys)
++            keys.a.push_back(Json::string(scancode_name(code)));
++        j.set("keys", keys);
+     }
+     if (!c.label.empty())
+         j.set("label", Json::string(c.label));
+@@ -691,7 +713,7 @@ LayoutContent layout_content(const Layout &l) {
+     bool keys = false, pad = false;
+     for (const Group &g : l.groups)
+         for (const Control &c : g.controls) {
+-            if (c.kind == Kind::Key)
++            if (c.kind == Kind::Key || (c.kind == Kind::Dpad && c.dpad_keys[0]))
+                 keys = true;
+             else if (c.kind == Kind::Button || c.kind == Kind::Dpad || c.kind == Kind::Stick)
+                 pad = true;
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index ebef9a51..528eb342 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -5,6 +5,7 @@
+ // Design: docs/superpowers/specs/2026-09-17-touch-controls-design.md.
+ #pragma once
+ 
++#include <array>
+ #include <string>
+ #include <vector>
+ 
+@@ -49,6 +50,8 @@ struct Control {
+     double x = 0, y = 0, w = 0, h = 0;
+     int col = -1, row = -1, span = 1;    // inside a grid group only
+     int scancode = 0;                    // Key
++    bool momentary = false;              // Key: release modifiers on lift; no latch
++    std::array<int, 4> dpad_keys{};       // Dpad: optional keyboard up, right, down, left
+     std::string label;                   // drawn text; Key defaults to scancode_name
+     PadButton button = PadButton::Cross; // Button
+     int stick = 0;                       // Stick: 0 left, 1 right
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+index 5fadd2f4..1ec75acf 100644
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -201,6 +201,8 @@ void dpad(Canvas &cv, const DrawControl &c, double x, double y, double w, double
+                    lit ? linear(shade(kLit, 30), kLit, ox, oy, ix, iy)
+                        : linear(Rgba{80, 86, 100, 255}, Rgba{48, 52, 62, 255}, ox, oy, ix, iy));
+     }
++    if (!c.label.empty())
++        label(cv, cx, cy, c.label, kLabel, w * 0.38, h * 0.15);
+ }
+ 
+ // A stick's base: a dark well with a rim ring. A floating stick's base is
+diff --git a/host/controls/router.cpp b/host/controls/router.cpp
+index f754b07e..ee8830c4 100644
+--- a/host/controls/router.cpp
++++ b/host/controls/router.cpp
+@@ -164,7 +164,8 @@ bool Router::finger_down(int64_t id, double px, double py, uint64_t now_ns, Cont
+ 
+     switch (c.kind) {
+     case Kind::Key:
+-        key_down(c, now_ns, sink);
++        if (!c.momentary)
++            key_down(c, now_ns, sink);
+         break;
+     case Kind::Toggle: {
+         const int target = group_named(*layout_, c.target);
+@@ -212,11 +213,12 @@ bool Router::finger_down(int64_t id, double px, double py, uint64_t now_ns, Cont
+     }
+     }
+     recompute_pad();
++    recompute_keyboard(sink);
+     sink.tap();
+     return true;
+ }
+ 
+-bool Router::finger_motion(int64_t id, double px, double py, uint64_t, ControlsSink &) {
++bool Router::finger_motion(int64_t id, double px, double py, uint64_t, ControlsSink &sink) {
+     // Keys, buttons, toggles and actions ignore motion; sticks and the dpad
+     // track a dragging knob or hat direction from it.
+     const auto it = fingers_.find(id);
+@@ -237,6 +239,7 @@ bool Router::finger_motion(int64_t id, double px, double py, uint64_t, ControlsS
+         if (new_hat != cs.hat) {
+             cs.hat = new_hat;
+             recompute_pad();
++            recompute_keyboard(sink);
+             ++generation_;
+         }
+     } else if (c.kind == Kind::Stick) {
+@@ -276,13 +279,14 @@ bool Router::finger_up(int64_t id, uint64_t now_ns, ControlsSink &sink) {
+         set_pressed(o.group, o.control, false);
+     }
+     ++generation_;
+-    if (c.kind == Kind::Key)
++    if (c.kind == Kind::Key && !c.momentary)
+         key_up(c, now_ns, sink);
+     else if (c.kind == Kind::Dpad)
+         states_[o.group][o.control].hat = 0;
+     else if (c.kind == Kind::Stick)
+         reset_stick(states_[o.group][o.control], *layout_, o.group, o.control, screen_);
+     recompute_pad();
++    recompute_keyboard(sink);
+     return true;
+ }
+ 
+@@ -306,13 +310,14 @@ bool Router::finger_cancel(int64_t id, ControlsSink &sink) {
+         set_pressed(o.group, o.control, false);
+     }
+     ++generation_;
+-    if (c.kind == Kind::Key)
++    if (c.kind == Kind::Key && !c.momentary)
+         key_cancel(c, sink);
+     else if (c.kind == Kind::Dpad)
+         states_[o.group][o.control].hat = 0;
+     else if (c.kind == Kind::Stick)
+         reset_stick(states_[o.group][o.control], *layout_, o.group, o.control, screen_);
+     recompute_pad();
++    recompute_keyboard(sink);
+     return true;
+ }
+ 
+@@ -325,7 +330,7 @@ void Router::cancel_all(ControlsSink &sink) {
+             continue;
+         set_pressed(o.group, o.control, false);
+         const Control &c = layout_->groups[o.group].controls[o.control];
+-        if (c.kind == Kind::Key && !keypad_is_modifier(c.scancode))
++        if (c.kind == Kind::Key && !c.momentary && !keypad_is_modifier(c.scancode))
+             sink.key(c.scancode, false);
+         else if (c.kind == Kind::Dpad)
+             states_[o.group][o.control].hat = 0;
+@@ -340,6 +345,7 @@ void Router::cancel_all(ControlsSink &sink) {
+         sink.key(e.scancode, e.down);
+ 
+     recompute_pad();
++    recompute_keyboard(sink);
+     ++generation_;
+ }
+ 
+@@ -372,6 +378,31 @@ const PadState &Router::pad() const {
+     return pad_;
+ }
+ 
++void Router::recompute_keyboard(ControlsSink &sink) {
++    std::set<int> keys;
++    for (const auto &finger : fingers_) {
++        const Owned &o = finger.second;
++        if (o.gap || o.group < 0 || o.control < 0)
++            continue;
++        const Control &c = layout_->groups[o.group].controls[o.control];
++        if (c.kind == Kind::Key && c.momentary) {
++            keys.insert(c.scancode);
++        } else if (c.kind == Kind::Dpad && c.dpad_keys[0] && o.primary) {
++            const uint8_t hat = states_[o.group][o.control].hat;
++            for (size_t i = 0; i < c.dpad_keys.size(); ++i)
++                if (hat & (1u << i))
++                    keys.insert(c.dpad_keys[i]);
++        }
++    }
++    for (int key : keyboard_keys_)
++        if (!keys.count(key))
++            sink.key(key, false);
++    for (int key : keys)
++        if (!keyboard_keys_.count(key))
++            sink.key(key, true);
++    keyboard_keys_ = std::move(keys);
++}
++
+ void Router::recompute_pad() {
+     PadState p;
+     if (layout_) {
+@@ -391,7 +422,8 @@ void Router::recompute_pad() {
+                     q.r2 = 1.0f;
+                 break;
+             case Kind::Dpad:
+-                q.hat = cs.hat;
++                if (!c.dpad_keys[0])
++                    q.hat = cs.hat;
+                 break;
+             case Kind::Stick:
+                 if (c.stick == 0) {
+diff --git a/host/controls/router.h b/host/controls/router.h
+index bf924bd1..3cfd6a87 100644
+--- a/host/controls/router.h
++++ b/host/controls/router.h
+@@ -10,6 +10,7 @@
+ 
+ #include <cstdint>
+ #include <map>
++#include <set>
+ #include <string>
+ #include <vector>
+ 
+@@ -119,6 +120,7 @@ class Router {
+     void key_cancel(const Control &c, ControlsSink &sink);
+     // Rebuilds pad_ from every currently-owned Button/Dpad/Stick control.
+     void recompute_pad();
++    void recompute_keyboard(ControlsSink &sink);
+ 
+     Layout *layout_ = nullptr; // not owned
+     Screen screen_;
+@@ -128,6 +130,7 @@ class Router {
+     std::map<int64_t, Owned> fingers_;
+     std::vector<std::vector<ControlState>> states_; // sized from layout_
+     KeypadModifiers modifiers_;
++    std::set<int> keyboard_keys_; // momentary keys and keyboard D-pads
+     uint32_t generation_ = 0;
+     PadState pad_;
+ };

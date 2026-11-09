@@ -23,3 +23,7 @@ native = { header = "native/adapters.h", sources = ["native/watcom.c", "native/t
 
 [settings]
 window_mode = "windowed"
+
+[controls]
+default_layout = "keys"
+mobile_control = "mobile-only"

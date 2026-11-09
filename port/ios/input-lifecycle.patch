@@ -1,0 +1,125 @@
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index 8603e5b7..242cbd97 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -616,7 +616,8 @@ bool window_minimized_or_hidden() {
+     return (flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0;
+ }
+ bool window_focused() {
+-    return g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
++    return platform_ui_input_active() && g_window &&
++           (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+ }
+ bool window_fullscreen() {
+     return g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN) != 0;
+@@ -1612,6 +1613,11 @@ controls::Screen controls_screen() {
+ 
+ // The housekeeping every turn does once the events are in.
+ void after_events() {
++    if (platform_ui_take_focus_reset()) {
++        controls::host_set_focused(false);
++        touch_release_all();
++        note_focus(false);
++    }
+     {
+         // Time-based gestures (a long press) fire from the clock, not an event,
+         // and deferred clicks go out once the game's cursor has caught up and
+diff --git a/host/sdl/platform_ui.h b/host/sdl/platform_ui.h
+index 1ff8e23f..221a9323 100644
+--- a/host/sdl/platform_ui.h
++++ b/host/sdl/platform_ui.h
+@@ -30,6 +30,8 @@ SDL_Window *platform_ui_create_window(const char *title, int window_w, int windo
+ // (background: pause audio and presentation; foreground: resume). Desktop:
+ // always false.
+ bool platform_ui_handle_lifecycle(const SDL_Event &e);
++bool platform_ui_input_active();
++bool platform_ui_take_focus_reset();
+ 
+ // Whether the on-screen controls (host/controls/controls_host.h) should show:
+ // iOS/Android without a hardware keyboard. Desktop: never.
+diff --git a/host/sdl/platform_ui_desktop.cpp b/host/sdl/platform_ui_desktop.cpp
+index 89eeb0bf..e6ed3e3a 100644
+--- a/host/sdl/platform_ui_desktop.cpp
++++ b/host/sdl/platform_ui_desktop.cpp
+@@ -193,6 +193,14 @@ bool platform_ui_handle_lifecycle(const SDL_Event &event) {
+     return false;
+ }
+ 
++bool platform_ui_input_active() {
++    return true;
++}
++
++bool platform_ui_take_focus_reset() {
++    return false;
++}
++
+ bool platform_ui_keypad_wanted() {
+ #ifdef __ANDROID__
+     return !SDL_HasKeyboard();
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+index 96690a32..a90a3c10 100644
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -17,6 +17,7 @@
+ #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <filesystem>
+ #include <fstream>
+ #include <stdio.h>
+@@ -26,6 +27,14 @@ namespace fs = std::filesystem;
+ 
+ namespace {
+ 
++std::atomic<bool> g_input_active{true};
++std::atomic<bool> g_focus_reset{false};
++
++void suspend_input() {
++    g_input_active = false;
++    g_focus_reset = true;
++}
++
+ std::string bundle_dir() {
+     char path[4096];
+     if (os_exe_path(path, sizeof path) != 0)
+@@ -290,11 +299,13 @@ SDL_Window *platform_ui_create_window(const char *title, int, int, int, int,
+ bool platform_ui_handle_lifecycle(const SDL_Event &e) {
+     switch (e.type) {
+     case SDL_EVENT_WILL_ENTER_BACKGROUND:
++        suspend_input();
+         fprintf(stderr, "[ios] will enter background: suspending presentation and audio\n");
+         host_present_suspend(true);
+         host_audio_pause(true);
+         return true;
+     case SDL_EVENT_DID_ENTER_BACKGROUND:
++        suspend_input();
+         fprintf(stderr, "[ios] did enter background\n");
+         host_present_suspend(true);
+         host_audio_pause(true);
+@@ -306,8 +317,10 @@ bool platform_ui_handle_lifecycle(const SDL_Event &e) {
+         fprintf(stderr, "[ios] did enter foreground: resuming audio and presentation\n");
+         host_audio_pause(false);
+         host_present_suspend(false);
++        g_input_active = true;
+         return true;
+     case SDL_EVENT_TERMINATING:
++        suspend_input();
+         fprintf(stderr, "[ios] terminating\n");
+         host_present_suspend(true);
+         host_audio_pause(true);
+@@ -317,6 +330,14 @@ bool platform_ui_handle_lifecycle(const SDL_Event &e) {
+     }
+ }
+ 
++bool platform_ui_input_active() {
++    return g_input_active.load();
++}
++
++bool platform_ui_take_focus_reset() {
++    return g_focus_reset.exchange(false);
++}
++
+ bool platform_ui_keypad_wanted() {
+     return !SDL_HasKeyboard();
+ }
