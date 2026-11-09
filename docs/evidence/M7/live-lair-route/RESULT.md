@@ -86,3 +86,22 @@ scripts/verify_native_feedback.py build/lair-carrot-room-recheck \
 ```
 
 Private evidence: `build/lair-carrot-room-verified-a/`.
+
+The player also collected the original carrot on the normal map. The
+fixture pushed the movable block toward the entrance, caught the rope
+that raises to the entry ledge, jumped onto the block, and carried
+forward momentum over the glass. The retail pickup awarded 100 points
+and lowered the glass from y 6.04 to y 1.36. At tick 10,057 the player
+had 7,200 points and all three lives. The native host reported no
+undeliverable calls. This run ends inside the lowered glass; it does not
+deliver the carrot to Francis or open the bridge.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-carrot-pickup-recheck \
+  --route scripts/fixtures/lair_carrot_pickup.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SLID,REPE' \
+  --seconds 155 --close-on-stop
+```
+
+Private evidence: `build/lair-carrot-pickup-verified-a/`.
