@@ -12,6 +12,9 @@ from fixtures.cat_caves_wind_key import verify as verify_wind
 
 class CatCavesBalloon(CatCavesMainDoor):
     def play(self):
+        yield from self.first_balloon()
+
+    def first_balloon(self):
         yield from super().play()
         yield from self.cross_main_door()
         yield from self.drop_balloon_room()

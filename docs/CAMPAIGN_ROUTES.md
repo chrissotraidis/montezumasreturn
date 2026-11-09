@@ -13,8 +13,8 @@ the separate wind key. The route carried that key through `CHURLZ`
 and `FTHALLZ`, climbed the wind platforms, and used it to unlock the
 original elevator route into the third keyholder chamber. A continuation
 defeated all three keyholders, returned to `DWAYZ`, installed all
-three keys, and crossed the original balloon room to the Jaguar
-checkpoint in one run. The normal stage finish is still under test.
+three keys, crossed the original balloon room, and defeated the three
+Jaguars to trigger the normal `ENDIT` finish.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json

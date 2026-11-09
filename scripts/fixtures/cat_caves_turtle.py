@@ -8,12 +8,14 @@ from fixtures.cat_caves import CatCaves, verify as verify_key
 
 
 class CatCavesTurtle(CatCaves):
-    def air_point(self, x_goal, z_goal, duration=1.1, gain=4.2, jump_hold=.15):
+    def air_point(self, x_goal, z_goal, duration=1.1, gain=4.2, jump_hold=.15, *, heading=None):
         # Releasing a movement key in the air does not stop Max. Use
         # opposite keys to brake before sliding off a moving shell.
         start = self.t
         while self.t < start + duration:
             x, _, z, h = self.xyzh()
+            if heading is not None:
+                h = heading
             p = self.frame.entities["PLAYER"][0]
             vx, vz = float(p["vx"]), float(p["vz"])
             want_x = max(-4.3, min(4.3, (x_goal-x)*gain))

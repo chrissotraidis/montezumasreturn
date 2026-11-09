@@ -1,11 +1,11 @@
-# Cat Caves: all three door keys and the balloon
+# Cat Caves: normal level completion
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
 original `-wrec.wpr rec` command line. A private driver fed ordinary keyboard
 events based on the game's read-only telemetry. There was no replay mode or
-game state injection. This was a level diagnostic; it did not earn a campaign
-unlock or complete Cat Caves.
+game state injection. These direct starts exercise the original map without
+an active campaign profile.
 
 The route landed in `DWAYZ`, defeated `LTTONY` for 4,000 points, crossed the
 two moving platforms in `BLOWHALZ`, triggered and climbed all five falling
@@ -183,8 +183,6 @@ and uses that bounce to reach the west pad. The second bounce reaches
 the east shelf and the actual `BALLY` balloon handle. The game reports
 horizontal rope mode 5 while Max rides east to x 179.23 at tick 26,706,
 with 22,400 points, nineteen treasures, two lives, and 50% health.
-The far side of the balloon room and the normal stage win are still
-under test.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
@@ -193,3 +191,62 @@ scripts/verify_native_feedback.py build/native/cat-balloon \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*,BALLOON' \
   --route scripts/fixtures/cat_caves_balloon.py
 ```
+
+The balloon's first route is too low to pass the beam. Max slides south
+along the handle, drops onto the middle platform, and jumps onto four
+moving risers in sequence. The empty balloon drifts west, so the first
+riser must be taken on its next available cycle. From the high bridge
+Max grabs the balloon again at `(196.19, 18.15, 322.18)` in original
+rope mode and rides east above his earlier approach. The run reached
+`(209.73, 9.68, 322.18)` at tick 28,579, with 22,400 points and two
+lives. The [original Windows footage](https://www.youtube.com/watch?v=nqN9x6C7ugY&t=250s)
+shows the same dismount and second grab.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ,BALLY \
+scripts/verify_native_feedback.py build/native/cat-high-balloon \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 380 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*,BALLOON' \
+  --route scripts/fixtures/cat_caves_high_balloon.py
+```
+
+On the second ride, the balloon clears the low beam. Max slides north
+along the handle, drops onto the far platform, and jumps across four
+sideways moving platforms. The last bumper sends him onto the exit
+shelf. Approaching `BALDOOR` makes it rise from y 4.89, and the original
+portal leads to `Z`. At tick 30,095 Max was at `(247.20, 4.02, 330.62)`
+with 22,400 points, nineteen treasures, two lives, and 64% health after
+collecting the first checkpoint fruit.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ,BALLY \
+scripts/verify_native_feedback.py build/native/cat-checkpoint \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 360 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*,BALLOON,BALDOOR' \
+  --route scripts/fixtures/cat_caves_checkpoint.py
+```
+
+The full route takes both fruits, drops into `NEWJAG`, and defeats the
+three original Jaguars in order. The first two deaths raise the cages;
+Max jumps their floor lips, then walks through the opening after the last
+Jaguar. The game awarded 5,000 points for each defeat. In
+`build/native/cat-second-35/campaign.csv`, the original `ENDIT` trigger
+set `exit_flag=1` and `state=4` at tick 33,808, with 37,400 points,
+nineteen treasures, three lives, and `replay=0`. This run used the
+ordinary keyboard sequence already recorded from the stock start to
+`Z`, then live feedback for the Jaguars and exit. The fixture below
+performs the full route with live feedback and verifies the same events.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ,BALLY \
+scripts/verify_native_feedback.py build/native/cat-complete \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 390 \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*,BALLOON,BALDOOR,JAG*,CAGEY*,BYECAT' \
+  --route scripts/fixtures/cat_caves_complete.py
+```
+
+The controller stops supplying keys while Max falls. Allow the original
+game to dispatch the result before closing, and omit `--close-on-stop`
+for this run. When started from an earned Temple profile through the
+original menus, the same verifier also checks that the game saved the
+Cat Caves score and Boss Start and unlocked Lair of the Lavalord.
