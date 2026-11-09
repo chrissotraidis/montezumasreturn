@@ -222,6 +222,16 @@ mechanics in isolation, not a stock boss defeat or campaign finish.
 
 Private synthetic evidence: `build/native/halls-synthetic-boss-exit-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
 
+A second isolated test started inside the normal `MROOM` by changing
+only the first room and camera of a private copy. The original boss,
+attack and key actions were unchanged. Eleven face kicks reduced
+Montezuma's health from 10 to −0.745. The original actor retained
+damage after one death; Max respawned with two lives. The boss's
+death awarded 10,000 points and produced its actual key. Max collected
+it at tick 4,461 (81.33 seconds), raising the score to 11,000.
+
+Private synthetic arena evidence: `build/native/halls-synthetic-normal-mroom-fight-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
 ## Original Montezuma fight in WOODX
 
 Two native runs of the unmodified alternate layout landed the same 12
