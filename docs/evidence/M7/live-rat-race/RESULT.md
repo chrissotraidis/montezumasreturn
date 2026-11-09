@@ -1,4 +1,4 @@
-# Rat Race: normal route through the north fork
+# Rat Race: original normal route and finish
 
 Native ARM64 macOS ran the original U.S. retail `CHRIST` map from its
 normal `WELCOME` start. The controller supplied ordinary movement and
@@ -236,6 +236,44 @@ checks the actual normal-map boss award and result before accepting a
 full run.
 
 Private first-try route evidence: `build/rat-complete-direct-recheck/`.
+
+## Full normal Rat Race finish
+
+The input route started at `WELCOME`, completed both forks and all three
+key sockets, crossed the rotating flowers, and mounted the original
+`RBOSS` island. Max jumped toward the Boss Rat, landed on its back, and
+kicked until the rat's health fell below zero at tick 27,033. The original
+death action awarded 5,000 points at tick 27,103. Max waited beside the
+hatch until the original script raised it, walked into its opening, and
+fell through `RATEND`. At tick 28,810 (555.98 stage seconds), the game
+set `exit_flag=1` and dispatched results state 4 with 20,300 points,
+100% health, and all three lives. The trace verifier passed. The result
+was `christ`, `level_mode=0`, `replay=0`, and `campaign_enabled=0`;
+the direct normal start does not test the campaign unlock.
+
+The private native executable was Mach-O arm64 on an Apple M2
+(Mac14,2; macOS 27.2 build 26B123). The original U.S. disc and software
+executable match the hashes in [Original game behavior](../../../GAME_BEHAVIOR.md).
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-complete-recheck \
+  --route scripts/fixtures/rat_complete.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --seconds 470 \
+  --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID,RINGER,RINGKEY,CONKEY,DPLANK,KEYRAISE,SHOOTER,BUMP*,SPBLOX,GOLD,CONCHE,BOSSRAT,HATCH'
+```
+
+Leave `--close-on-stop` off. The controller releases the keys in the
+exit shaft so the original finish and save routines can run. For an
+earned campaign recheck, replace the direct arguments with
+`--resume-profile PATH --menu scripts/fixtures/menu_rat.keys`. The
+verifier then also checks index `7 → 8` (Halls of Montezuma), the
+Rat Race score and time, and Boss Start availability in the original
+profile.
+
+Private first full result: `build/rat-complete-leap-recheck/campaign.csv`.
+The original finish is recorded even when the initial controller
+waited for a gameplay callback that the results screen does not send.
 
 ## Original alternate arena and exit
 

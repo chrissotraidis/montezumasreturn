@@ -1,4 +1,8 @@
-"""Complete the original normal Rat Race using ordinary keyboard input."""
+"""Complete the original normal Rat Race using ordinary keyboard input.
+
+Leave --close-on-stop off so the original finish and profile save can run
+after the controller releases all keys in the exit shaft.
+"""
 
 import csv
 import math
@@ -11,7 +15,6 @@ from verify_native_profile import PLAYER
 
 class RatComplete(RatSpiralAscent):
     arena = False
-    results_ready = False
     mount_island = RatBoss.mount_island
     remount_island = RatBoss.remount_island
     mount_from_floor = RatBoss.mount_from_floor
@@ -22,9 +25,6 @@ class RatComplete(RatSpiralAscent):
         if not self.arena:
             return super().control(frame)
         row = frame.campaign
-        if self.results_ready and row and (row["level"] != "christ" or
-                                             row["state"] == "4" and row["exit_flag"] == "1"):
-            return None
         if not row or row["level"] != "christ" or "PLAYER" not in frame.entities:
             return ()
         self.frame = frame
@@ -58,9 +58,6 @@ class RatComplete(RatSpiralAscent):
         yield from self.wait_for(lambda: self.f("score") >= points + 5000, 7)
         self.checkpoint("defeated the original normal Boss Rat")
         yield from self.exit_arena("RATEND")
-        self.results_ready = True
-        while True:
-            yield ()
 
     def climb_south_fork(self):
         yield from self.point(62.2, -15.16, 3.8)
