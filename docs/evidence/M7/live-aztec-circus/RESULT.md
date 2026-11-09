@@ -220,7 +220,7 @@ scripts/verify_native_feedback.py build/native/aztec-circus-fling-return \
 
 Private evidence: `build/native/aztec-circus-reverse-06/{run.log,keys.csv,campaign.csv,entities.csv}`.
 The unmodified normal run continued into `SWINGHAL`. At stage 628.62,
-the far-wall bumper sent Max down the slope to the lower bounce pad.
+the far-wall bumper sent Max back into the lower bounce pad.
 He steered back onto the middle bumper at 630.13, then jumped west
 from the high shelf into `TOCHICK`. In `HELP`, he pressed all three
 original buttons, jumped across the raised blocks, and triggered
@@ -254,8 +254,8 @@ This is a direct start of the normal retail layout; it does not test
 the Stage 5-to-6 profile handoff. The private normal run's archive
 matched the extracted retail `flingy.wpr` byte for byte
 (SHA-256 `ff5b27c4ac129efdffec42914509228f939fdb36c3bd9e5353c0c8678d9a916d`).
-The late controller used for this run loaded the same approach and
-fight routines at the end of the wind route.
+A second run using the committed entry point reproduced the same
+three hits and finish tick, then closed through the original message loop.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA,SWINGHAL,TOBOSS \
@@ -265,7 +265,7 @@ scripts/verify_native_feedback.py build/native/aztec-circus-normal-finish \
   --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK,SWMASK,ZHBUTT,UP,KINGG,KGHAM,KGBUT0S,KGBUT1S,KG0,KG1'
 ```
 
-Private evidence: `build/native/aztec-circus-normal-finish-02/{run.log,keys.csv,campaign.csv,entities.csv}`.
+Private evidence: `build/native/aztec-circus-normal-finish-03/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
 
 ## Stock boss layout
 
