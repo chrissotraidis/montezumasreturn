@@ -27,5 +27,26 @@ Y 3.729878 to 7.729877. The guest called `ExitProcess(2)` when the headless
 run ended, with no undeliverable calls.
 
 Private evidence: `build/native/aztec-circus-17/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-This run stops at the gong. It does not establish the west key, King George,
-or the normal stage finish.
+This normal-layout run stops at the gong. It does not establish the west
+key or the route to King George.
+
+## Stock boss layout
+
+The separate stock `FLINGYX` layout ran from its original `KGROOMX` start.
+The player went around the posts and jumped onto each switch from behind.
+Four alternating original hammer strikes took King George's health from
+10 to 7, 4, 1, and −2. The original arena kept his damage after one lost
+life; two lives remained at the finish. The boss awarded 5,000 points,
+opened the exit, and the `ENDIT` shaft set `exit_flag=1` and `state=4` at
+tick 3,908 (70.430504 stage seconds). The guest then entered `BONUS1`.
+
+```sh
+scripts/verify_native_feedback.py build/native/aztec-circus-boss \
+  --route scripts/fixtures/aztec_circus_boss.py \
+  --guest-args='-wflingy.wpr flingyx' --clock-step 8 --seconds 44 \
+  --entity-ids='PLAYER,KINGG,KGHAM,KGBUT0S,KGBUT1S'
+```
+
+Private evidence: `build/native/aztec-king-07/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+This is a direct start of the alternate layout; it does not establish a
+normal-layout or campaign transition into the arena.
