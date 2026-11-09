@@ -68,6 +68,21 @@ scripts/verify_native_feedback.py build/native/spikes-key \
   --route scripts/fixtures/spikes_key.py
 ```
 
+Max brought the key back through the crusher and both hammers, jumped
+the lip up to `LILINK`, and crossed all four spike pads in reverse.
+He reboarded the beach platform from the `BALL` shelf and rode it
+north to `MZENTER`. The original `SKINKEY` changed from inactive to
+active at tick 11,069, with 2,500 points, one treasure, 94% health,
+and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR \
+scripts/verify_native_feedback.py build/native/spikes-maze-lock \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 150 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,SKIN*' \
+  --route scripts/fixtures/spikes_return.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
