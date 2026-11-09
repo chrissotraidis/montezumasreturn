@@ -85,3 +85,8 @@ With the original disc imported and the game closed, run
 to verify movement, turning, jumping, and unplugging a virtual controller
 in the installed app. A physical controller is needed to check pairing and
 haptics.
+
+Use `./scripts/measure_ios_replay.py "$SIM_UDID" build/mobile/replay-check`
+to measure the installed Simulator app through the full five-minute retail
+Aztec Circus recording. The report keeps renderer completions, live audio
+pulls, and process memory separate from physical-device performance.

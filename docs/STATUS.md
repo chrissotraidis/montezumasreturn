@@ -52,6 +52,9 @@ the native app from the pinned disc.
 - The [live audio test](evidence/M9/ios-live-audio/RESULT.md) matched the
   Temple intro soundtrack to the original disc on both simulators. The
   game also played music and effects during Temple with no audio underruns.
+- The [sustained replay test](evidence/M11/ios-sustained-replay/RESULT.md)
+  ran the original five-minute Aztec Circus recording in both normal apps.
+  All 9,486 game ticks matched, with no audio underruns or presenter faults.
 - The [crash test](evidence/M9/ios-crash-diagnostics/RESULT.md) kept the guest
   register dump and produced native Apple reports for an abort and a
   memory fault. Both resolved to source lines with the archived build symbols.
@@ -61,3 +64,5 @@ the native app from the pinned disc.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
+  The next Simulator check is recovery from a missing later-level archive
+  in a disposable imported copy.
