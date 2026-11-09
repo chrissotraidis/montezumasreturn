@@ -150,8 +150,24 @@ scripts/verify_native_feedback.py build/native/aztec-circus-west-passage \
 ```
 
 Private west passage evidence: `build/native/aztec-circus-westkey-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests reach and raise the key cage. They do not yet
-establish collection of the key or the route to King George.
+The key run returned through the original lava checkpoint after losing
+one life. Ordinary jumps and kicks then drove Glen off the bridge. His
+fall lowered the cage and his defeat awarded 2,500 points. Max jumped
+into the lowered cage; the attached key disappeared at tick 30,911.
+He finished the run at tick 30,936 with one life, 70% health, and
+14,000 points.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA \
+scripts/verify_native_feedback.py build/native/aztec-circus-west-key \
+  --route scripts/fixtures/aztec_circus_west_key.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 340 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN'
+```
+
+Private evidence: `build/native/aztec-circus-westkey-06/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the west key pickup. They do not yet
+establish the return to Fling or the route to King George.
 
 ## Stock boss layout
 
