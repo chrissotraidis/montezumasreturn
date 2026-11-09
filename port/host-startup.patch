@@ -1,0 +1,81 @@
+diff --git a/host/headless_main.cpp b/host/headless_main.cpp
+index 7cccb65c..35581c99 100644
+--- a/host/headless_main.cpp
++++ b/host/headless_main.cpp
+@@ -36,6 +36,7 @@
+ //   RECOMP_LOG, RECOMP_IMPORT_STATS  as documented in runtime/README.md
+ #include "audio.h"
+ #include "audio_capture.h"
++#include "midi.h"
+ #include "../platform/os.h"
+ #include "../platform/profile_markers.h"
+ #include "boot.h"
+@@ -461,6 +462,8 @@ void audio_offline_begin() {
+         return;
+     }
+     g_audio_offline = true;
++    if (RECOMP_AUDIO_MIDI)
++        host_midi_startup(win32_midi_soundfont_path().c_str());
+     const char *capture = recomp_env("HOST_AUDIO_CAPTURE");
+     // Measured either way. A path only decides whether it is also written.
+     host_audio_capture_begin(capture && *capture ? capture : nullptr);
+diff --git a/host/present.cpp b/host/present.cpp
+index ec93f92d..1890eae6 100644
+--- a/host/present.cpp
++++ b/host/present.cpp
+@@ -177,7 +177,10 @@ extern "C" void host_present(const void *pixels, int w, int h, int bpp, const ui
+     // Classic uses the chosen guest mode and a whole-frame aspect fit in the
+     // presenter. The settings page is composed separately in host UI space;
+     // baking it into this guest-sized copy would scale it a second time.
+-    const bool stage = host_present_needs_legacy_pixels() != 0;
++    // Software engines finish an entire frame in the guest's primary
++    // surface. Use that frame directly rather than expecting D3D draws.
++    static const bool software_framebuffer = recomp_env("SOFTWARE_FRAMEBUFFER") != nullptr;
++    const bool stage = software_framebuffer || host_present_needs_legacy_pixels() != 0;
+     const uint32_t every = host_dump_every();
+     const bool dump = every && (g_present_count % every) == 0;
+     // The layered compositor never consumes this compatibility copy. Keep
+@@ -211,6 +214,8 @@ extern "C" void host_present(const void *pixels, int w, int h, int bpp, const ui
+     // makes it eligible for the worker; a present callback alone is no seal.
+     if (stage)
+         host_present_stage_rgba(g_staged.rgba.data(), w, h);
++    if (software_framebuffer)
++        host_present_seal_window();
+ }
+ 
+ // A settings change only publishes a request. AppKit drains it on the main
+diff --git a/host/present_thread.cpp b/host/present_thread.cpp
+index ec4f4096..66932579 100644
+--- a/host/present_thread.cpp
++++ b/host/present_thread.cpp
+@@ -1537,6 +1537,12 @@ void attach_settings_page(const std::shared_ptr<Service> &s) {
+ }
+ 
+ extern "C" void host_frame_seal() {
++    // The software presenter publishes complete pixels in host_present().
++    // A later layer-extraction seal can only overwrite that image with
++    // fragments (there is no Direct3D world texture for this renderer).
++    static const bool software_framebuffer = recomp_env("SOFTWARE_FRAMEBUFFER") != nullptr;
++    if (software_framebuffer)
++        return;
+     auto s = active.load();
+     if (!s)
+         return;
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index 8603e5b7..0d141ab6 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1842,7 +1842,12 @@ void show_sealed_game_window() {
+     if (g_game_window_shown || g_viewport_active)
+         return;
+     LayoutSnapshot sealed;
+-    if (!host_present_copy_sealed_layout(&sealed) || sealed.viewport)
++    // Some legacy applications wait for focus before submitting the first
++    // frame. In that case the guest window is sufficient to show the host.
++    const bool show_before_first_frame =
++        recomp_env("SHOW_WINDOW_ON_BOOT") && host_main_window();
++    if (!show_before_first_frame &&
++        (!host_present_copy_sealed_layout(&sealed) || sealed.viewport))
+         return;
+     g_game_window_shown = true;
+     SDL_ShowWindow(g_window);

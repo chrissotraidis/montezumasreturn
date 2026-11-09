@@ -1,0 +1,72 @@
+import struct
+import unittest
+
+from src.formats.temple import (
+    ResourceError, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl,
+    parse_world_portals, room_bsp,
+)
+
+
+class TempleFormatTests(unittest.TestCase):
+    def test_rooms_and_links_preserve_world_coordinates(self):
+        level = parse_level(b"ROOM first 1 2 3 NULL second NULL NULL NULL NULL\r\n"
+                            b"ROOM second 2.5 -4 6 first NULL NULL NULL NULL NULL\r\n\x1a")
+        self.assertEqual(level.rooms[0].neighbors[1], "SECOND")
+        self.assertEqual(level.rooms[1].translation, (2.5, -4., 6.))
+
+    def test_mesh_retains_uv_and_face_surface_state(self):
+        mesh = parse_static_vrx(
+            b"## CAMERA 1 2 3 0\r\n"
+            b"CLUMPBEGIN\nVERTEX 0 0 0 UV 0 0\nVERTEX 1 0 0 UV 2 0\n"
+            b"VERTEX 0 0 1 UV 0 -1\nTEXTURE STONE\nTRIANGLE 1 2 3 0\n"
+            b"OPACITY .5\nTRIANGLE 1 3 2 0\nCLUMPEND\nMODELEND\n"
+        )
+        self.assertEqual(mesh.camera_hint, (1., 2., 3., 0.))
+        self.assertEqual(mesh.faces[0].indices, (0, 1, 2))
+        self.assertEqual(mesh.faces[0].surface.texture, "STONE")
+        self.assertEqual(mesh.faces[0].surface.opacity, 1.)
+        self.assertEqual(mesh.faces[1].surface.opacity, .5)
+        self.assertEqual(mesh.vertices[2].uv, (0., -1.))
+        with self.assertRaisesRegex(ResourceError, "out-of-range"):
+            parse_static_vrx(b"CLUMPBEGIN\nVERTEX 0 0 0 UV 0 0\nTRIANGLE 0 1 1 0\n")
+
+    def test_indexed_texture_layout_and_palette(self):
+        palette = parse_palette(b"PAL 256\r\n" + b"".join(
+            f"{i} 100 255\r\n".encode("ascii") for i in range(256)
+        ))
+        # 2x2 base plus a 1x1 mip; followed by a distinct texture record.
+        data = b"STONE\0XX" + struct.pack("<I", 1) + b"\x04\x03\x02\x01\x00"
+        data += b"SAND\0XYZ" + struct.pack("<I", 0) + b"\x00"
+        textures = parse_txl(data, palette)
+        self.assertEqual((textures["STONE"].width, textures["STONE"].height), (2, 2))
+        self.assertEqual(textures["STONE"].rgba, b"".join(
+            bytes((i, 100, 255, 255)) for i in (4, 3, 2, 1)
+        ))
+        self.assertEqual(len(textures["SAND"].rgba), 4)
+        with self.assertRaisesRegex(ResourceError, "truncated"):
+            parse_txl(data[:-1], palette)
+
+    def test_portal_coordinates_and_linked_bsp_lists(self):
+        portals = parse_world_portals(
+            b"WORLD_COORDS true\nEAST {\n? 2 0 0\n? 2 1 0\n? 2 1 1\n? 2 0 1\n}\n"
+        )
+        self.assertEqual(portals[0].direction, "EAST")
+        self.assertEqual(portals[0].corners[2], (2., 1., 1.))
+        data = (b"CLUMPBEGIN\nVERTEX 0 0 0 UV 0 0\nVERTEX 1 0 0 UV 1 0\n"
+                b"VERTEX 0 0 1 UV 0 1\nTRIANGLE 1 2 3 2\nTRIANGLE 1 3 2 0\n"
+                b"PLANE 0 1 0 0 0 0 0 0 1 0 Root\nCLUMPEND\nMODELEND\n")
+        self.assertEqual(room_bsp(parse_static_vrx(data)), (1, ((0, 1),)))
+        with self.assertRaisesRegex(ResourceError, "cyclic BSP face"):
+            room_bsp(parse_static_vrx(data.replace(b"TRIANGLE 1 3 2 0", b"TRIANGLE 1 3 2 1")))
+
+    def test_glide_1555_big_endian_color_and_alpha(self):
+        header = b"3df v1.1\nargb1555\nlod range: 1 2\naspect ratio: 2 1\n"
+        image = parse_3df(header + struct.pack(">3H", 0xfc00, 0x03e0, 0xffff))
+        self.assertEqual((image.width, image.height), (2, 1))
+        self.assertEqual(image.rgba, b"\xff\x00\x00\xff\x00\xff\x00\x00")
+        with self.assertRaisesRegex(ResourceError, "size disagrees"):
+            parse_3df(header + b"\0")
+
+
+if __name__ == "__main__":
+    unittest.main()

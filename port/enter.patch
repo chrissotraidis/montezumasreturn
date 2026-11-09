@@ -1,0 +1,59 @@
+diff --git a/translator/crates/rk-x86/src/lower.rs b/translator/crates/rk-x86/src/lower.rs
+index 75021290..c60eb089 100644
+--- a/translator/crates/rk-x86/src/lower.rs
++++ b/translator/crates/rk-x86/src/lower.rs
+@@ -43,6 +43,27 @@ impl IsaLowering for Lowering<'_> {
+         if mnem == "WAIT" || mnem == "NOP" || mnem == "PAUSE" {
+             return Ok(plain(Vec::new()));
+         }
++        if mnem == "ENTER" {
++            if let [0xc8, lo, hi, 0] = insn.raw.as_slice() {
++                let bytes = u16::from_le_bytes([*lo, *hi]) as u64;
++                let stack = regs.arch().stack_pointer;
++                let frame = regs.arch().frame_pointer;
++                let saved = cx.fresh(4);
++                let ops = vec![
++                    op(OpCode::IntSub, saved, vec![stack, Varnode::constant(4, 4)]),
++                    copy(stack, saved),
++                    PcodeOp {
++                        opcode: OpCode::Store,
++                        output: None,
++                        inputs: vec![saved, frame],
++                        userop: None,
++                    },
++                    copy(frame, saved),
++                    op(OpCode::IntSub, stack, vec![saved, Varnode::constant(bytes, 4)]),
++                ];
++                return Ok(plain(ops.into_iter().map(from_pcode).collect()));
++            }
++        }
+         if matches!(mnem.as_str(), "PUSHFD" | "POPFD" | "PUSHF" | "POPF") {
+             let push = mnem.starts_with("PUSH");
+             let size = if mnem.ends_with('D') { 4 } else { 2 };
+diff --git a/tests/translator/cases/insn_enter.s b/tests/translator/cases/insn_enter.s
+new file mode 100644
+index 00000000..fff2deb4
+--- /dev/null
++++ b/tests/translator/cases/insn_enter.s
+@@ -0,0 +1,21 @@
++# input: eax=0 ebp=0
++# input: eax=0xffffffff ebp=0x12345678
++
++.text
++.globl enter_frame
++.type enter_frame, @function
++enter_frame:
++    enter 0x148, 0
++    pushfd
++    pop ecx
++    mov [ebp - 0x148], eax
++    mov edx, [ebp]
++    lea eax, [ebp - 0x148]
++    cmp eax, esp
++    jne wrong_frame
++    mov eax, [ebp - 0x148]
++    leave
++    ret
++wrong_frame:
++    ud2
++.size enter_frame, .-enter_frame

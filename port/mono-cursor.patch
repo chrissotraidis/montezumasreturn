@@ -1,0 +1,83 @@
+diff --git a/runtime/user32.cpp b/runtime/user32.cpp
+index 34448bd1..51721985 100644
+--- a/runtime/user32.cpp
++++ b/runtime/user32.cpp
+@@ -1448,6 +1448,11 @@ void u_GetSystemMetrics(X86 *c) {
+ }
+ // A stock cursor id gets one distinct handle the host maps to a system cursor;
+ // a module's own cursor is decoded from its resources.
++void u_CreateCursor(X86 *c) {
++    set_eax(c, win32_create_mono_cursor(c, int32_t(arg(c, 3)), int32_t(arg(c, 4)),
++                                        int32_t(arg(c, 1)), int32_t(arg(c, 2)),
++                                        arg(c, 5), arg(c, 6)));
++}
+ void u_LoadCursorA(X86 *c) {
+     uint32_t module = arg(c, 0), id = arg(c, 1);
+     if (!module) {
+@@ -2214,6 +2219,7 @@ const ImportShim g_user32_shims[] = {
+     {"USER32.dll", "BeginPaint", 2, u_BeginPaint},
+     {"USER32.dll", "EndPaint", 2, u_EndPaint},
+     {"USER32.dll", "LoadIconA", 2, u_LoadIconA},
++    {"USER32.dll", "CreateCursor", 7, u_CreateCursor},
+     {"USER32.dll", "LoadCursorA", 2, u_LoadCursorA},
+     {"USER32.dll", "ValidateRect", 2, u_ValidateRect},
+     {"USER32.dll", "GetUpdateRect", 3, u_GetUpdateRect},
+diff --git a/runtime/user32_cursor.cpp b/runtime/user32_cursor.cpp
+index aa7ced5a..e54dbae2 100644
+--- a/runtime/user32_cursor.cpp
++++ b/runtime/user32_cursor.cpp
+@@ -131,6 +131,41 @@ bool host_cursor_snapshot(uint64_t *revision, HostCursor *cursor) {
+     return true;
+ }
+ 
++uint32_t win32_create_mono_cursor(X86 *c, int width, int height, int hot_x, int hot_y,
++                                  uint32_t and_bits, uint32_t xor_bits) {
++    if (width <= 0 || height <= 0 || width > 256 || height > 256 || width % 8 ||
++        hot_x < 0 || hot_y < 0 || hot_x >= width || hot_y >= height ||
++        !gm_valid(and_bits, uint32_t(width / 8 * height)) ||
++        !gm_valid(xor_bits, uint32_t(width / 8 * height))) {
++        set_last_error(87); // ERROR_INVALID_PARAMETER
++        return 0;
++    }
++    HostCursorFrame frame{width, height, hot_x, hot_y, {}};
++    frame.pixels.resize(size_t(width) * height);
++    for (int y = 0; y < height; ++y) {
++        for (int x = 0; x < width; ++x) {
++            uint32_t pos = y * (width / 8) + x / 8, bit = 0x80u >> (x % 8);
++            bool a = rd8(and_bits + pos) & bit;
++            bool b = rd8(xor_bits + pos) & bit;
++            if (a && b) {
++                // An invert mask requires reading the underlying desktop
++                // pixel. The host cursor interface only accepts RGBA.
++                LOGW("CreateCursor: XOR-inverted cursor pixels are not supported");
++                imports_unsupported(c);
++                return 0;
++            }
++            frame.pixels[size_t(y) * width + x] = a ? 0 : (b ? 0xffffffffu : 0xff000000u);
++        }
++    }
++    HostCursor cursor;
++    cursor.frames.push_back(std::move(frame));
++    cursor.sequence = {0};
++    cursor.rates = {1};
++    uint32_t handle = next_cursor++;
++    cursors[handle] = std::move(cursor);
++    return handle;
++}
++
+ uint32_t win32_load_cursor_file(X86 *c, const std::string &name) {
+     std::string path = win32_host_path(name);
+     int fd = path.empty() ? -1 : os_fd_open(path.c_str(), OS_O_RDONLY);
+diff --git a/runtime/win32.h b/runtime/win32.h
+index dde221d9..9443bc91 100644
+--- a/runtime/win32.h
++++ b/runtime/win32.h
+@@ -534,6 +534,8 @@ struct HostCursor {
+ };
+ bool host_cursor_snapshot(uint64_t *revision, HostCursor *cursor);
+ void win32_cursor_changed();
++uint32_t win32_create_mono_cursor(X86 *c, int width, int height, int hot_x, int hot_y,
++                                  uint32_t and_bits, uint32_t xor_bits);
+ uint32_t win32_load_cursor_file(X86 *c, const std::string &name);
+ uint32_t win32_load_cursor_resource(uint32_t module, uint32_t id);
+ void win32_cursor_from_icon(uint32_t handle, uint32_t hot_x, uint32_t hot_y);

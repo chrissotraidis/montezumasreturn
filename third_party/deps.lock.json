@@ -1,0 +1,22 @@
+{
+  "recomp-toolkit": {
+    "repository": "https://github.com/wraitii/recomp-toolkit.git",
+    "revision": "05392effc17c354a7315fd0102d2a304925be80d",
+    "license": "MIT",
+    "transitive_pins": "translator/Cargo.lock, graphics/Cargo.lock, cmake/Dependencies.cmake"
+  },
+  "ghidra": {
+    "release": "11.1.2_PUBLIC",
+    "archive_url": "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_11.1.2_build/ghidra_11.1.2_PUBLIC_20240709.zip",
+    "archive_sha256": "219ec130b901645779948feeb7cc86f131dd2da6c36284cf538c3a7f3d44b588",
+    "license": "Apache-2.0",
+    "purpose": "Offline analysis with JDK 17; not linked into the game."
+  },
+  "cnc-ddraw-reference": {
+    "repository": "https://github.com/FunkyFr3sh/cnc-ddraw",
+    "release": "v7.1.0.0",
+    "sha256": "0b13ab89a64c9918189b1dadd449ef6ed3cb3b7b19cabd96d8adbd95505bb908",
+    "license": "MIT",
+    "purpose": "Original Windows reference run only; no native dependency."
+  }
+}

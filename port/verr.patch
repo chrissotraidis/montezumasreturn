@@ -1,0 +1,113 @@
+diff --git a/tools/recomp/diff/run.py b/tools/recomp/diff/run.py
+index 2b007189..0c418dc1 100644
+--- a/tools/recomp/diff/run.py
++++ b/tools/recomp/diff/run.py
+@@ -228,7 +228,12 @@ class Emu:
+         self.u.mem_map(TEB, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+         self.u.mem_map(GDT, 0x1000, UC_PROT_READ)
+         self.u.mem_write(GDT + 8, segment(0, 0xFFFFF, flags=0xC) + segment(TEB, 0xFFF))
+-        self.u.reg_write(UC_X86_REG_GDTR, (0, GDT, 0x17, 0))
++        # VERR can inspect the runtime's readable Windows selectors even
++        # though Unicorn's synthetic stack/TEB use separate CPL-0 entries.
++        self.u.mem_write(GDT + 0x18, segment(0, 0xFFFFF, access=0xFA, flags=0xC))
++        self.u.mem_write(GDT + 0x20, segment(0, 0xFFFFF, access=0xF2, flags=0xC))
++        self.u.mem_write(GDT + 0x38, segment(TEB, 0xFFF, access=0xF2))
++        self.u.reg_write(UC_X86_REG_GDTR, (0, GDT, 0x3f, 0))
+         for reg in (UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES):
+             self.u.reg_write(reg, 1 << 3)
+         self.u.reg_write(UC_X86_REG_FS, 2 << 3)
+diff --git a/translator/crates/rk-emit/src/lib.rs b/translator/crates/rk-emit/src/lib.rs
+index b4594e9e..4456d744 100644
+--- a/translator/crates/rk-emit/src/lib.rs
++++ b/translator/crates/rk-emit/src/lib.rs
+@@ -1255,6 +1255,37 @@ impl<'a> Emitter<'a> {
+ 
+     fn slow_segment(&mut self, insn: &Insn, addr: Addr) -> Result<bool> {
+         let mnemonic = insn.mnemonic.to_ascii_uppercase();
++        if mnemonic == "VERR" {
++            let Some(operands) = slow_operands(insn) else {
++                return self.unsupported(addr, &mnemonic);
++            };
++            let selector = match operands.as_slice() {
++                [
++                    SlowOperand::Gpr {
++                        index,
++                        shift,
++                        mask: 0xffff,
++                    },
++                ] => {
++                    format!("(c->r[{index}] >> {shift})")
++                }
++                [SlowOperand::Mem(address)] => {
++                    format!("recomp_rd16_(g_mem, (uint32_t)({address}))")
++                }
++                _ => return self.unsupported(addr, &mnemonic),
++            };
++            // The runtime exposes readable DPL-3 code, flat data and TEB
++            // descriptors through MOV/PUSH of segment registers. RPL does
++            // not affect those descriptors; an LDT or null selector fails.
++            let temp = format!("selector_{addr:08x}_");
++            self.out.push_str("x86_cc_settle(c);\n");
++            let _ = writeln!(self.out, "uint32_t {temp} = {selector} & 0xfffcu;");
++            let _ = writeln!(
++                self.out,
++                "c->eflags_zf = ({temp} == 0x18u || {temp} == 0x20u || {temp} == 0x38u);"
++            );
++            return Ok(true);
++        }
+         if matches!(mnemonic.as_str(), "LDS" | "LES") {
+             let Some(operands) = slow_operands(insn) else {
+                 return self.unsupported(addr, &mnemonic);
+diff --git a/translator/crates/rk-x86/src/lower.rs b/translator/crates/rk-x86/src/lower.rs
+index 75021290..fd4159b4 100644
+--- a/translator/crates/rk-x86/src/lower.rs
++++ b/translator/crates/rk-x86/src/lower.rs
+@@ -166,6 +166,9 @@ impl IsaLowering for Lowering<'_> {
+         if mnem == "INT3" {
+             return Ok(plain(vec![cg(Op::Breakpoint)]));
+         }
++        if mnem == "VERR" {
++            return Ok(plain(vec![cg(cx.slow(insn, SlowFamily::Segment))]));
++        }
+         if mnem == "MOV"
+             && insn
+                 .operands
+diff --git a/tests/translator/cases/insn_verr.s b/tests/translator/cases/insn_verr.s
+new file mode 100644
+index 00000000..0cce5546
+--- /dev/null
++++ b/tests/translator/cases/insn_verr.s
+@@ -0,0 +1,33 @@
++# input: arg0=0x23 arg1=0xffffffff
++# input: arg0=0x3b arg1=0x7fffffff
++# input: arg0=0x1b arg1=0x80000000
++# input: arg0=0xff000020 arg1=0
++# input: arg0=0 arg1=0xffffffff
++# input: arg0=0x27 arg1=0x7fffffff
++# input: arg0=0x0100 arg1=0x80000000
++
++.text
++.globl verr_register
++.type verr_register, @function
++verr_register:
++    mov eax, [esp + 4]
++    mov edx, [esp + 8]
++    add edx, 1
++    verr ax
++    pushfd
++    pop eax
++    and eax, 0x8d5
++    ret
++.size verr_register, .-verr_register
++
++.globl verr_memory
++.type verr_memory, @function
++verr_memory:
++    mov eax, [esp + 8]
++    sub eax, 1
++    verr word ptr [esp + 4]
++    pushfd
++    pop eax
++    and eax, 0x8d5
++    ret
++.size verr_memory, .-verr_memory

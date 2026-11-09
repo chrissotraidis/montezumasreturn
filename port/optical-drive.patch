@@ -1,0 +1,208 @@
+diff --git a/runtime/kernel32.cpp b/runtime/kernel32.cpp
+index 33035e39..4da98ada 100644
+--- a/runtime/kernel32.cpp
++++ b/runtime/kernel32.cpp
+@@ -748,7 +748,8 @@ void k_VirtualFree(X86 *c) {
+ static bool file_promote_for_write(HObj *o) {
+     if (!o->write_pending)
+         return true;
+-    if (!vfs_promote(win_path_components(o->guest_name), o->fd, o->path, o->write_pending,
++    if (win_path_is_optical(o->guest_name) ||
++        !vfs_promote(win_path_components(o->guest_name), o->fd, o->path, o->write_pending,
+                      o->write_flags))
+         return false;
+     LOGV("CreateFileA(%s): first write, now %s", o->guest_name.c_str(), o->path.c_str());
+@@ -4737,7 +4738,7 @@ void k_SetErrorMode(X86 *c) {
+     set_eax(c, prev);
+ }
+ void k_GetLogicalDrives(X86 *c) {
+-    set_eax(c, 0x4);
++    set_eax(c, win_path_optical_label().empty() ? 0x4 : 0xc);
+ }
+ 
+ static uint32_t g_execution_state = 0;
+@@ -5407,27 +5408,31 @@ bool win32_crt_findclose(uint32_t handle) {
+ }
+ 
+ void volume_information_named(X86 *c, const std::string &root, bool wide) {
+-    (void)root;
++    const bool optical = win_path_is_optical(root);
++    const std::string &label = win_path_optical_label();
++    if (optical && label.empty()) {
++        set_last_error(ERROR_PATH_NOT_FOUND_);
++        set_eax(c, 0);
++        return;
++    }
+     auto put = [wide](uint32_t p, const char *s, uint32_t n) {
+         return wide ? gm_put_wstr(p, s, n) : gm_put_str(p, s, n);
+     };
+-    // No CD check is modelled: report a fixed volume with no label. If the
+-    // game turns out to key off the volume name this must come from the trace.
+     uint32_t namebuf = arg(c, 1), namelen = arg(c, 2), pserial = arg(c, 3);
+     uint32_t pmaxcomp = arg(c, 4), pflags = arg(c, 5);
+     uint32_t fsbuf = arg(c, 6), fslen = arg(c, 7);
+     if (namebuf && namelen)
+-        put(namebuf, "", namelen);
++        put(namebuf, optical ? label.c_str() : "", namelen);
+     if (pserial)
+         wr32(pserial, 0x1a2b3c4d);
+     if (pmaxcomp)
+         wr32(pmaxcomp, 255);
+     if (pflags)
+-        wr32(pflags, 0);
++        wr32(pflags, optical ? 0x00080000u : 0); // FILE_READ_ONLY_VOLUME
+     if (fsbuf && fslen)
+-        put(fsbuf, "FAT32", fslen);
+-    log_once("GetVolumeInformationA",
+-             "GetVolumeInformationA: reporting an unlabelled FAT32 volume");
++        put(fsbuf, optical ? "CDFS" : "FAT32", fslen);
++    LOGV("GetVolumeInformation(%s): %s %s", root.c_str(), optical ? "CDFS" : "FAT32",
++         optical ? label.c_str() : "");
+     set_eax(c, 1);
+ }
+ 
+@@ -5447,21 +5452,27 @@ void disk_free_space(X86 *c) {
+ }
+ 
+ void drive_type_named(X86 *c, const std::string &root) {
+-    (void)root;
++    if (win_path_is_optical(root)) {
++        set_eax(c, win_path_optical_label().empty() ? 1 : 5); // NO_ROOT_DIR or CDROM
++        return;
++    }
+     set_eax(c, 3); // DRIVE_FIXED
+ }
+ 
+ void logical_drive_strings(X86 *c, bool wide) {
+-    static const char drives[] = "C:\\\0";
++    static const char fixed[] = "C:\\\0";
++    static const char with_cd[] = "C:\\\0D:\\\0";
++    bool optical = !win_path_optical_label().empty();
++    const char *drives = optical ? with_cd : fixed;
+     uint32_t len = arg(c, 0), buf = arg(c, 1);
+-    uint32_t need = sizeof drives; // includes both NULs
++    uint32_t need = optical ? sizeof with_cd : sizeof fixed;
+     if (!buf || len < need) {
+         set_eax(c, need);
+         return;
+     }
+     if (wide) {
+-        gm_put_wstr(buf, "C:\\", len);
+-        wr16(buf + 8, 0);
++        for (uint32_t i = 0; i < need; ++i)
++            wr16(buf + i * 2, (uint8_t)drives[i]);
+     } else {
+         memcpy(g_mem + buf, drives, need);
+     }
+diff --git a/runtime/win_path.cpp b/runtime/win_path.cpp
+index 3754c67f..9582e28c 100644
+--- a/runtime/win_path.cpp
++++ b/runtime/win_path.cpp
+@@ -2,9 +2,14 @@
+ #include "win32.h"
+ #include "native_seam.h"
+ #include "game_config.h"
++#include "../platform/os.h"
+ #include <algorithm>
+ #include <cctype>
+ #include <cstring>
++#include <filesystem>
++#ifdef __APPLE__
++#include <sys/mount.h>
++#endif
+ 
+ static_assert((int)WIN32_FILE_READ == (int)VFS_READ && (int)WIN32_FILE_WRITE == (int)VFS_WRITE &&
+               (int)WIN32_FILE_DELETE == (int)VFS_DELETE &&
+@@ -44,8 +49,70 @@ std::vector<std::string> split_path(const std::string &p) {
+     return out;
+ }
+ 
++struct OpticalDisc {
++    std::string mount;
++    std::string label;
++};
++const OpticalDisc &optical_disc() {
++    static const OpticalDisc disc = []() -> OpticalDisc {
++#ifdef __APPLE__
++        const char *mount = recomp_env("OPTICAL_MOUNT");
++        const char *label = recomp_env("OPTICAL_LABEL");
++        if (!mount || !label || !*label || strlen(label) > 32)
++            return {};
++        struct statfs fs {};
++        if (statfs(mount, &fs) == 0 && (fs.f_flags & MNT_RDONLY) &&
++            !strcmp(fs.f_fstypename, "cd9660") && !strcmp(mount, fs.f_mntonname))
++            return {mount, label};
++#endif
++        return {};
++    }();
++    return disc;
++}
++std::string resolve_optical(const std::string &path) {
++    const OpticalDisc &disc = optical_disc();
++    if (disc.mount.empty())
++        return {};
++    std::vector<std::string> components;
++    for (const std::string &part : split_path(path.substr(2))) {
++        if (part == "..") {
++            if (!components.empty())
++                components.pop_back();
++        } else if (part != ".") {
++            components.push_back(part);
++        }
++    }
++    std::filesystem::path host(disc.mount);
++    for (const auto &part : components) {
++        std::error_code err;
++        const std::string folded = lower(part);
++        bool matched = false;
++        for (std::filesystem::directory_iterator it(host, err), end;
++             !err && it != end; it.increment(err)) {
++            if (lower(it->path().filename().string()) == folded) {
++                auto type = it->symlink_status(err).type();
++                if (err || (type != std::filesystem::file_type::regular &&
++                            type != std::filesystem::file_type::directory))
++                    return {};
++                host = it->path();
++                matched = true;
++                break;
++            }
++        }
++        if (!matched)
++            return {};
++    }
++    return host.string();
++}
+ } // namespace
+ 
++bool win_path_is_optical(const std::string &path) {
++    return path.size() >= 2 && (path[0] == 'D' || path[0] == 'd') && path[1] == ':';
++}
++const std::string &win_path_optical_label() {
++    return optical_disc().label;
++}
++
+ void win_path_init(const std::string &game_dir) {
+     vfs_init(game_dir.empty() ? "." : game_dir, true);
+     g_initialized = true;
+@@ -111,6 +178,9 @@ VfsPath win_path_components(const std::string &guest_path) {
+ }
+ 
+ std::string win32_host_path_op(const std::string &guest_path, int op) {
++    if (win_path_is_optical(guest_path))
++        return op == WIN32_FILE_READ || op == WIN32_FILE_LIST ? resolve_optical(guest_path)
++                                                             : std::string();
+     return guest_path.empty() ? std::string() : vfs_resolve(win_path_components(guest_path), op);
+ }
+ std::string win32_host_path(const std::string &guest_path, bool create) {
+diff --git a/runtime/win_path.h b/runtime/win_path.h
+index 22d1076a..6bdca230 100644
+--- a/runtime/win_path.h
++++ b/runtime/win_path.h
+@@ -4,4 +4,7 @@
+ void win_path_init(const std::string &game_dir);
+ const std::string &win_path_current();
+ void win_path_set_current(const std::string &path);
++// The host can project a verified, physically mounted CD image as drive D:.
++bool win_path_is_optical(const std::string &path);
++const std::string &win_path_optical_label();
+ VfsPath win_path_components(const std::string &path);

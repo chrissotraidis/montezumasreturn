@@ -1,0 +1,209 @@
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index 30201798..1120de3b 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -51,7 +51,7 @@ std::vector<uint32_t> x86_return_chain(uint32_t ebp, size_t max) {
+ // ---------------------------------------------------------------------------
+ namespace {
+ struct SetjmpRecord {
+-    uint32_t buf = 0;
++    uint32_t continuation = 0;
+     X86 saved{};
+     jmp_buf env;
+     bool armed = false;
+@@ -644,24 +644,56 @@ void recomp_int(X86 *c, uint32_t vec) {
+ // _setjmp / _longjmp intrinsics. See intrinsics.h for the two substitution
+ // forms and why the two-call one is correct.
+ // ---------------------------------------------------------------------------
+-jmp_buf *recomp_setjmp_prepare(X86 *c) {
+-    uint32_t buf = rd32(c->r[R_ESP] + 4); // cdecl argument 0
++static SetjmpRecord &remember_setjmp(X86 *c, uint32_t buf) {
+     SetjmpRecord *&rec = setjmps()[buf];
+     if (!rec)
+         rec = new SetjmpRecord();
+-    rec->buf = buf;
++    rec->continuation = rd32(c->r[R_ESP]);
+     rec->saved = *c;
+     rec->profile_depth = recomp_profile_depth();
+     rec->callback_depth = recomp_callback_depth();
+     rec->armed = true;
+     g_setjmp_ctx = c;
++    return *rec;
++}
++
++jmp_buf *recomp_setjmp_prepare(X86 *c) {
++    uint32_t buf = rd32(c->r[R_ESP] + 4); // cdecl argument 0
++    SetjmpRecord &rec = remember_setjmp(c, buf);
+     // Leave a marker in the guest jmp_buf so a stale buffer is recognisable.
+     if (buf) {
+         wr32(buf, 0x4d504f50u /* 'POPM' */);
+         wr32(buf + 4, buf);
+     }
+     LOGV("_setjmp(%08x): saved guest state, ESP=%08x", buf, c->r[R_ESP]);
+-    return &rec->env;
++    return &rec.env;
++}
++
++jmp_buf *recomp_watcom_setjmp_prepare(X86 *c) {
++    return &remember_setjmp(c, c->r[R_EAX]).env;
++}
++
++static void unwind_to_setjmp(X86 *c, const SetjmpRecord &rec) {
++    mods_hooks_unwind_to_esp(rec.saved.r[R_ESP]);
++    recomp_profile_truncate(rec.profile_depth);
++    recomp_seh_callback_leave(c, rec.callback_depth + 1);
++    recomp_callback_truncate(rec.callback_depth);
++}
++
++void recomp_watcom_longjmp_resume(X86 *c, uint32_t buf) {
++    auto it = setjmps().find(buf);
++    if (it == setjmps().end() || !it->second->armed ||
++        c->eip != it->second->continuation || c->r[R_ESP] != it->second->saved.r[R_ESP] + 4 ||
++        !c->r[R_EAX]) {
++        LOGW("Watcom longjmp(%08x): no matching continuation at EIP=%08x ESP=%08x",
++             buf, c->eip, c->r[R_ESP]);
++        abort();
++    }
++    SetjmpRecord &rec = *it->second;
++    unwind_to_setjmp(c, rec);
++    // The translated Watcom routine has already restored guest registers,
++    // stack and return value. This transfers only the host continuation.
++    longjmp(rec.env, 1);
+ }
+ 
+ void recomp_setjmp_return(X86 *c, int value) {
+@@ -698,10 +730,7 @@ void recomp_longjmp(X86 *c) {
+     // layer so those invocations are abandoned rather than left to run their
+     // after hooks against a stack that no longer exists. Before the registers
+     // are restored, because the ESP being unwound to is the saved one.
+-    mods_hooks_unwind_to_esp(rec->saved.r[R_ESP]);
+-    recomp_profile_truncate(rec->profile_depth);
+-    recomp_seh_callback_leave(c, rec->callback_depth + 1);
+-    recomp_callback_truncate(rec->callback_depth);
++    unwind_to_setjmp(c, *rec);
+     *c = rec->saved; // guest registers as they were at the _setjmp
+     g_setjmp_ctx = c;
+     LOGV("_longjmp(%08x, %d): restoring ESP=%08x", buf, value, c->r[R_ESP]);
+diff --git a/runtime/intrinsics.h b/runtime/intrinsics.h
+index 4b3724d5..841d7d3d 100644
+--- a/runtime/intrinsics.h
++++ b/runtime/intrinsics.h
+@@ -62,6 +62,19 @@ void recomp_setjmp(X86 *c);
+  * _setjmp and transfers control back to it. Does not return. */
+ void recomp_longjmp(X86 *c);
+ 
++/* Watcom uses EAX for its jmp_buf and writes a guest-visible save record.
++ * Keep the original translated save/restore, adding only the host unwind. */
++jmp_buf *recomp_watcom_setjmp_prepare(X86 *c);
++void recomp_watcom_longjmp_resume(X86 *c, uint32_t buf);
++
++#define RECOMP_WATCOM_SETJMP(c, save_guest) \
++    do { \
++        jmp_buf *watcom_env_ = recomp_watcom_setjmp_prepare(c); \
++        if (setjmp(*watcom_env_) == 0) { \
++            save_guest; \
++        } \
++    } while (0)
++
+ /* The return address the runtime pushes when it calls a guest callback
+  * (WNDPROC, thread body, multimedia timer). Executing it is a bug and the
+  * runtime reports it by name. */
+diff --git a/tools/game_config.py b/tools/game_config.py
+index b3ee170f..76ed87de 100644
+--- a/tools/game_config.py
++++ b/tools/game_config.py
+@@ -513,7 +513,8 @@ def load(game_dir, build_root=None):
+         raise ValueError("%s: [translate] assume must list unique names from %s" % (source, ", ".join(sorted(ASSUMPTIONS))))
+     if type(translate.setdefault("lazy_stack_writes", TRANSLATE_DEFAULTS["lazy_stack_writes"])) is not bool:
+         raise ValueError("%s: [translate] lazy_stack_writes must be a boolean" % source)
+-    for key in ("exposed_stack_functions", "stack_helpers", "stack_probes", "return_stack_functions", "return_stack_opt_out"):
++    for key in ("exposed_stack_functions", "stack_helpers", "stack_probes", "return_stack_functions",
++                "return_stack_opt_out", "watcom_setjmp"):
+         listed = translate.setdefault(key, [])
+         if (not isinstance(listed, list)
+                 or any(type(v) is not int or not 0 <= v <= 0xffffffff for v in listed)
+diff --git a/translator/crates/recomp-translate/src/lib.rs b/translator/crates/recomp-translate/src/lib.rs
+index ca2095ea..a9d4c7d0 100644
+--- a/translator/crates/recomp-translate/src/lib.rs
++++ b/translator/crates/recomp-translate/src/lib.rs
+@@ -203,6 +203,7 @@ struct BodyContext<'a> {
+     exposed_stack_functions: &'a BTreeSet<Addr>,
+     known_entries: &'a BTreeSet<Addr>,
+     setjmp_targets: &'a BTreeSet<Addr>,
++    watcom_setjmp_targets: &'a BTreeSet<Addr>,
+     guest_calls: &'a BTreeSet<Addr>,
+     host_calls: &'a rk_emit::HostCalls,
+     direct_targets: &'a BTreeSet<Addr>,
+@@ -246,6 +247,7 @@ impl<'a> BodyContext<'a> {
+             known_entries: self.known_entries,
+             region_entries: &self.program.region_entries,
+             setjmp_targets: self.setjmp_targets,
++            watcom_setjmp_targets: self.watcom_setjmp_targets,
+             guest_calls: self.guest_calls,
+             host_calls: self.host_calls,
+             direct,
+@@ -556,6 +558,7 @@ fn build_bodies(
+         exposed_stack_functions: &settings.exposed_stack_functions,
+         known_entries: &known_entries,
+         setjmp_targets: &setjmp_targets,
++        watcom_setjmp_targets: &settings.watcom_setjmp,
+         guest_calls,
+         host_calls,
+         direct_targets: &direct_targets,
+diff --git a/translator/crates/rk-core/src/settings.rs b/translator/crates/rk-core/src/settings.rs
+index 7f7af257..56e058ee 100644
+--- a/translator/crates/rk-core/src/settings.rs
++++ b/translator/crates/rk-core/src/settings.rs
+@@ -71,6 +71,7 @@ pub struct Translate {
+     pub exposed_stack_functions: Vec<Addr>,
+     pub stack_helpers: Vec<Addr>,
+     pub stack_probes: Vec<Addr>,
++    pub watcom_setjmp: Vec<Addr>,
+     pub stack_cleanup: Vec<StackCleanup>,
+     pub x87_cw_clone: bool,
+     pub direct_variants: bool,
+@@ -328,6 +329,7 @@ pub struct Settings {
+     pub exposed_stack_functions: BTreeSet<Addr>,
+     pub stack_helpers: BTreeSet<Addr>,
+     pub stack_probes: BTreeSet<Addr>,
++    pub watcom_setjmp: BTreeSet<Addr>,
+     pub stack_cleanup: Vec<StackCleanup>,
+     pub call_pops: BTreeMap<Addr, i32>,
+     pub function_pops: BTreeMap<Addr, i32>,
+@@ -540,6 +542,7 @@ impl Settings {
+             exposed_stack_functions: only_main(&t.exposed_stack_functions),
+             stack_helpers: only_main(&t.stack_helpers),
+             stack_probes: only_main(&t.stack_probes),
++            watcom_setjmp: only_main(&t.watcom_setjmp),
+             stack_cleanup: if main {
+                 t.stack_cleanup.clone()
+             } else {
+diff --git a/translator/crates/rk-emit/src/lib.rs b/translator/crates/rk-emit/src/lib.rs
+index b4594e9e..a1f43cc8 100644
+--- a/translator/crates/rk-emit/src/lib.rs
++++ b/translator/crates/rk-emit/src/lib.rs
+@@ -69,6 +69,7 @@ pub struct EmitContext<'a> {
+     pub known_entries: &'a BTreeSet<Addr>,
+     pub region_entries: &'a BTreeMap<Addr, Addr>,
+     pub setjmp_targets: &'a BTreeSet<Addr>,
++    pub watcom_setjmp_targets: &'a BTreeSet<Addr>,
+     pub guest_calls: &'a BTreeSet<Addr>,
+     pub host_calls: &'a HostCalls,
+     pub direct: Option<&'a DirectEmit>,
+@@ -1777,6 +1809,16 @@ impl<'a> Emitter<'a> {
+ 
+     fn direct_call(&mut self, value: ValueId, target: Addr) -> Result<bool> {
+         let checkpoints = self.s.stack_guards.get(&value).copied();
++        if self.ctx.watcom_setjmp_targets.contains(&target) {
++            if checkpoints.is_some() {
++                return Err(self.error(target, "Watcom setjmp requires an unpromoted stack"));
++            }
++            self.publish_guard(value)?;
++            self.publish_arguments(value)?;
++            self.declare_raw(target);
++            let _ = writeln!(self.out, "RECOMP_WATCOM_SETJMP(c, CALL_RAW({target:08x}));");
++            return Ok(false);
++        }
+         if checkpoints.is_none() {
+             self.publish_guard(value)?;
+             if self.ctx.setjmp_targets.contains(&target) {

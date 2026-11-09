@@ -1,0 +1,559 @@
+diff --git a/dx/mss32.cpp b/dx/mss32.cpp
+index b537a172..cf3de712 100644
+--- a/dx/mss32.cpp
++++ b/dx/mss32.cpp
+@@ -906,6 +906,505 @@ void ail_sample_status(X86 *c) {
+     set_eax(c, !s ? SMP_FREE : s->playing ? SMP_PLAYING : SMP_DONE);
+ }
+ 
++constexpr uint32_t kMidiDriver = 0x40001;
++constexpr uint32_t kFirstSequence = 0x40100;
++constexpr uint32_t kSequenceStopped = 8;
++constexpr uint32_t kMaxXMidiSize = 8u * 1024u * 1024u;
++constexpr uint32_t kMaxXMidiTicks = 120u * 60u * 60u;
++constexpr size_t kMaxXMidiEvents = 256000;
++
++struct MidiEvent {
++    uint32_t tick, message;
++    std::vector<uint8_t> sysex;
++};
++
++struct MidiSequence {
++    uint32_t handle = 0, status = SMP_DONE, length = 0, loops = 1, remaining = 1;
++    uint64_t started = 0, paused_at = 0;
++    uint64_t volume_start = 0, volume_end = 0;
++    int volume = 127, volume_from = 127, volume_target = 127;
++    size_t cursor = 0;
++    uint16_t channels = 0;
++    uint8_t channel_volume[16]{};
++    uint8_t sustain[16]{};
++    uint8_t velocity[16][128]{};
++    std::vector<MidiEvent> events;
++};
++
++MidiSequence g_sequences[16];
++uint32_t g_playing_sequence = 0;
++bool g_midi_open = false;
++int g_midi_master_volume = 127;
++
++MidiSequence *sequence_for(uint32_t handle) {
++    if (handle < kFirstSequence || handle - kFirstSequence >= std::size(g_sequences))
++        return nullptr;
++    MidiSequence &seq = g_sequences[handle - kFirstSequence];
++    return seq.handle == handle ? &seq : nullptr;
++}
++
++uint32_t xmi_u32(const uint8_t *p) {
++    return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
++}
++
++bool xmi_vlq(const uint8_t *&p, const uint8_t *end, uint32_t &value) {
++    value = 0;
++    for (int i = 0; i < 4 && p < end; ++i) {
++        uint8_t byte = *p++;
++        value = (value << 7) | (byte & 127);
++        if (!(byte & 128))
++            return true;
++    }
++    return false;
++}
++
++bool xmi_events(const uint8_t *p, const uint8_t *end, MidiSequence &sequence) {
++    uint32_t tick = 0;
++    while (p < end && sequence.events.size() < kMaxXMidiEvents) {
++        const uint8_t status = *p++;
++        if (status < 0x80) {
++            tick += status;
++            if (tick > kMaxXMidiTicks)
++                return false;
++            continue;
++        }
++        if (status == 0xff) {
++            if (p == end)
++                return false;
++            const uint8_t type = *p++;
++            uint32_t size;
++            if (!xmi_vlq(p, end, size) || size > size_t(end - p))
++                return false;
++            if (type == 0x2f) {
++                if (size != 0 || (p != end && !(end - p == 1 && *p == 0)))
++                    return false;
++                sequence.length = std::max(sequence.length, tick);
++                std::stable_sort(
++                    sequence.events.begin(), sequence.events.end(),
++                    [](const MidiEvent &a, const MidiEvent &b) { return a.tick < b.tick; });
++                return true;
++            }
++            p += size;
++            continue;
++        }
++        if (status == 0xf0 || status == 0xf7) {
++            uint32_t size;
++            if (!xmi_vlq(p, end, size) || size > size_t(end - p) || size > 4096)
++                return false;
++            MidiEvent event{tick, 0, {}};
++            if (status == 0xf0)
++                event.sysex.push_back(status);
++            event.sysex.insert(event.sysex.end(), p, p + size);
++            p += size;
++            sequence.events.push_back(std::move(event));
++            continue;
++        }
++        if (status >= 0xf0)
++            return false;
++        const uint8_t kind = status & 0xf0;
++        const size_t args = (kind == 0xc0 || kind == 0xd0) ? 1 : 2;
++        if (size_t(end - p) < args || p[0] >= 128 || (args == 2 && p[1] >= 128))
++            return false;
++        const uint8_t channel = status & 15, a = p[0], b = args == 2 ? p[1] : 0;
++        p += args;
++        if (kind == 0xb0 && a >= 110 && a <= 120) {
++            LOGW("mss32: unsupported XMIDI controller %u", a);
++            return false;
++        }
++        sequence.channels |= uint16_t(1u << channel);
++        sequence.events.push_back(
++            {tick, uint32_t(status) | (uint32_t(a) << 8) | (uint32_t(b) << 16), {}});
++        if (kind == 0x90) {
++            uint32_t duration;
++            if (!xmi_vlq(p, end, duration) || duration > kMaxXMidiTicks - tick)
++                return false;
++            sequence.length = std::max(sequence.length, tick + duration);
++            sequence.events.push_back(
++                {tick + duration, uint32_t(0x80 | channel) | (uint32_t(a) << 8), {}});
++        }
++    }
++    return false;
++}
++
++struct XmiChunk {
++    const uint8_t *tag, *data, *end, *next;
++};
++
++bool xmi_chunk(const uint8_t *p, const uint8_t *end, XmiChunk &chunk) {
++    if (end - p < 8)
++        return false;
++    uint32_t size = xmi_u32(p + 4);
++    if (size > size_t(end - p - 8))
++        return false;
++    const uint8_t *chunk_end = p + 8 + size;
++    chunk = {p, p + 8, chunk_end, chunk_end + ((size & 1u) && chunk_end < end)};
++    return true;
++}
++
++bool xmi_form(const XmiChunk &form, MidiSequence &sequence) {
++    if (std::memcmp(form.tag, "FORM", 4) || form.end - form.data < 4 ||
++        std::memcmp(form.data, "XMID", 4))
++        return false;
++    for (const uint8_t *p = form.data + 4; p < form.end;) {
++        XmiChunk part{};
++        if (!xmi_chunk(p, form.end, part))
++            return false;
++        if (!std::memcmp(part.tag, "EVNT", 4))
++            return xmi_events(part.data, part.end, sequence);
++        p = part.next;
++    }
++    return false;
++}
++
++const uint8_t *xmi_image_end(uint32_t address) {
++    if (!address || !gm_valid(address, 12))
++        return nullptr;
++    uint32_t size = xmi_u32(g_mem + address + 4);
++    if (size < 4 || size > kMaxXMidiSize || !gm_valid(address, 8 + size))
++        return nullptr;
++    return g_mem + address + 8 + size;
++}
++
++bool xmi_init(uint32_t image, uint32_t index, MidiSequence &sequence) {
++    const uint8_t *end = xmi_image_end(image);
++    if (!end)
++        return false;
++    XmiChunk top{};
++    if (!xmi_chunk(g_mem + image, end, top))
++        return false;
++    if (!std::memcmp(top.tag, "FORM", 4) && !std::memcmp(top.data, "XMID", 4))
++        return index == 0 && xmi_form(top, sequence);
++    if (!std::memcmp(top.tag, "FORM", 4) && !std::memcmp(top.data, "XDIR", 4)) {
++        const uint32_t length = uint32_t(end - (g_mem + image));
++        image += length + (length & 1u);
++        end = xmi_image_end(image);
++        if (!end || !xmi_chunk(g_mem + image, end, top))
++            return false;
++    }
++    if (std::memcmp(top.tag, "CAT ", 4) || std::memcmp(top.data, "XMID", 4))
++        return false;
++    for (const uint8_t *p = top.data + 4; p < top.end;) {
++        XmiChunk form{};
++        if (!xmi_chunk(p, top.end, form))
++            return false;
++        if (!std::memcmp(form.tag, "FORM", 4) && form.end - form.data >= 4 &&
++            !std::memcmp(form.data, "XMID", 4) && index-- == 0)
++            return xmi_form(form, sequence);
++        p = form.next;
++    }
++    return false;
++}
++
++void midi_control(uint8_t ch, uint8_t controller, uint8_t value) {
++    host_midi_short((0xb0u | ch) | (uint32_t(controller) << 8) | (uint32_t(value) << 16));
++}
++
++void sequence_channel_mix(const MidiSequence &s, uint8_t channel) {
++    constexpr int denominator = 127 * 127;
++    midi_control(
++        channel, 7,
++        uint8_t((s.channel_volume[channel] * s.volume * g_midi_master_volume + denominator / 2) /
++                denominator));
++}
++
++void sequence_mix(const MidiSequence &s) {
++    for (uint8_t i = 0; i < 16; ++i)
++        if (s.channels & (1u << i))
++            sequence_channel_mix(s, i);
++}
++
++void sequence_update_volume(MidiSequence &s, uint64_t now) {
++    if (!s.volume_end)
++        return;
++    const double fraction =
++        now >= s.volume_end ? 1.0
++                            : double(now - s.volume_start) / double(s.volume_end - s.volume_start);
++    int volume = int(std::lround(s.volume_from + (s.volume_target - s.volume_from) * fraction));
++    if (volume != s.volume) {
++        s.volume = volume;
++        if (g_playing_sequence == s.handle)
++            sequence_mix(s);
++    }
++    if (fraction == 1.0)
++        s.volume_end = 0;
++}
++
++void sequence_stop(MidiSequence &s, uint32_t status, uint64_t now) {
++    if (s.status == SMP_PLAYING)
++        s.paused_at = now - s.started;
++    if (g_playing_sequence == s.handle) {
++        for (uint8_t i = 0; i < 16; ++i) {
++            if (!(s.channels & (1u << i)))
++                continue;
++            midi_control(i, 64, 0);
++            midi_control(i, 120, 0);
++        }
++        g_playing_sequence = 0;
++    }
++    s.status = status;
++}
++
++void sequence_restart(MidiSequence &s, uint64_t now) {
++    s.started = now;
++    s.paused_at = 0;
++    s.cursor = 0;
++    std::memset(s.velocity, 0, sizeof s.velocity);
++    std::memset(s.sustain, 0, sizeof s.sustain);
++    std::fill(std::begin(s.channel_volume), std::end(s.channel_volume), uint8_t(127));
++    host_midi_reset();
++    sequence_mix(s);
++}
++
++void sequence_send(MidiSequence &s, const MidiEvent &event) {
++    if (!event.sysex.empty()) {
++        host_midi_sysex(event.sysex.data(), uint32_t(event.sysex.size()));
++        sequence_mix(s);
++        return;
++    }
++    uint32_t msg = event.message;
++    const uint8_t status = uint8_t(msg), channel = status & 15, a = uint8_t(msg >> 8),
++                  b = uint8_t(msg >> 16);
++    switch (status & 0xf0) {
++    case 0x80:
++        s.velocity[channel][a] = 0;
++        break;
++    case 0x90:
++        s.velocity[channel][a] = b;
++        break;
++    case 0xb0:
++        if (a == 7) {
++            s.channel_volume[channel] = b;
++            sequence_channel_mix(s, channel);
++            return;
++        }
++        if (a == 64)
++            s.sustain[channel] = b;
++        break;
++    }
++    host_midi_short(msg);
++}
++
++void sequence_pump(uint64_t now) {
++    MidiSequence *s = sequence_for(g_playing_sequence);
++    if (!s || s->status != SMP_PLAYING)
++        return;
++    sequence_update_volume(*s, now);
++    uint64_t tick = (now - s->started) * 120u / 1000000000u;
++    size_t limit = 8192;
++    while (s->cursor < s->events.size() && s->events[s->cursor].tick <= tick && limit) {
++        sequence_send(*s, s->events[s->cursor++]);
++        --limit;
++    }
++    if (s->cursor == s->events.size() && tick >= s->length) {
++        if (s->remaining != 1 && s->length) {
++            if (s->remaining)
++                --s->remaining;
++            sequence_restart(*s, now);
++        } else {
++            sequence_stop(*s, SMP_DONE, now);
++        }
++    }
++}
++
++void ail_midi_open(X86 *c) {
++    uint32_t out = arg(c, 0), native = arg(c, 1), device = arg(c, 2);
++    set_eax(c, 1);
++    if (!out || !gm_valid(out, 4) || (native && !gm_valid(native, 4)))
++        return;
++    wr32(out, 0);
++    if (native)
++        wr32(native, 0);
++    if (device != 0 && device != UINT32_MAX)
++        return;
++    if (!g_midi_open) {
++        if (!host_midi_open(nullptr)) {
++            LOGW("mss32: no native MIDI synthesizer available");
++            return;
++        }
++        g_midi_open = true;
++    }
++    wr32(out, kMidiDriver);
++    if (native)
++        wr32(native, kMidiDriver);
++    set_eax(c, 0);
++}
++
++void ail_allocate_sequence(X86 *c) {
++    set_eax(c, 0);
++    if (!g_midi_open || arg(c, 0) != kMidiDriver)
++        return;
++    for (size_t i = 0; i < std::size(g_sequences); ++i) {
++        if (g_sequences[i].handle)
++            continue;
++        g_sequences[i] = MidiSequence{};
++        g_sequences[i].handle = kFirstSequence + uint32_t(i);
++        set_eax(c, g_sequences[i].handle);
++        return;
++    }
++}
++
++void ail_init_sequence(X86 *c) {
++    set_eax(c, 0);
++    MidiSequence *s = sequence_for(arg(c, 0));
++    if (!s)
++        return;
++    sequence_stop(*s, SMP_DONE, os_monotonic_ns());
++    MidiSequence fresh{};
++    fresh.handle = s->handle;
++    const bool valid = xmi_init(arg(c, 1), arg(c, 2), fresh);
++    if (!valid) {
++        LOGW("mss32: invalid or unsupported XMIDI image at %08x (track %u)", arg(c, 1), arg(c, 2));
++        fresh.events.clear();
++    } else {
++        LOGV("mss32: XMIDI track %u initialized, %zu events, %u ticks", arg(c, 2),
++             fresh.events.size(), fresh.length);
++        set_eax(c, 1);
++    }
++    *s = std::move(fresh);
++}
++
++void ail_start_sequence(X86 *c) {
++    set_eax(c, 0);
++    MidiSequence *s = sequence_for(arg(c, 0));
++    if (!s || s->events.empty())
++        return;
++    uint64_t now = os_monotonic_ns();
++    if (MidiSequence *active = sequence_for(g_playing_sequence))
++        sequence_stop(*active, kSequenceStopped, now);
++    g_playing_sequence = s->handle;
++    s->remaining = s->loops;
++    s->status = SMP_PLAYING;
++    sequence_restart(*s, now);
++    sequence_pump(now);
++}
++
++void ail_stop_sequence(X86 *c) {
++    if (MidiSequence *s = sequence_for(arg(c, 0)); s && s->status == SMP_PLAYING) {
++        uint64_t now = os_monotonic_ns();
++        sequence_pump(now);
++        if (s->status == SMP_PLAYING)
++            sequence_stop(*s, kSequenceStopped, now);
++    }
++    set_eax(c, 0);
++}
++
++void ail_resume_sequence(X86 *c) {
++    set_eax(c, 0);
++    MidiSequence *s = sequence_for(arg(c, 0));
++    if (!s || s->status != kSequenceStopped)
++        return;
++    uint64_t now = os_monotonic_ns();
++    if (MidiSequence *active = sequence_for(g_playing_sequence))
++        sequence_stop(*active, kSequenceStopped, now);
++    g_playing_sequence = s->handle;
++    s->started = now - s->paused_at;
++    s->status = SMP_PLAYING;
++    sequence_mix(*s);
++    for (uint8_t ch = 0; ch < 16; ++ch) {
++        if (!(s->channels & (1u << ch)))
++            continue;
++        midi_control(ch, 64, s->sustain[ch]);
++        for (uint8_t note = 0; note < 128; ++note)
++            if (s->velocity[ch][note])
++                host_midi_short((0x90u | ch) | (uint32_t(note) << 8) |
++                                (uint32_t(s->velocity[ch][note]) << 16));
++    }
++}
++
++void ail_end_sequence(X86 *c) {
++    if (MidiSequence *s = sequence_for(arg(c, 0)))
++        sequence_stop(*s, SMP_DONE, os_monotonic_ns());
++    set_eax(c, 0);
++}
++
++void ail_sequence_status(X86 *c) {
++    sequence_pump(os_monotonic_ns());
++    MidiSequence *s = sequence_for(arg(c, 0));
++    set_eax(c, s ? s->status : 0);
++}
++
++void ail_sequence_tempo(X86 *c) {
++    set_eax(c, sequence_for(arg(c, 0)) ? 100 : 0);
++}
++
++void ail_sequence_volume(X86 *c) {
++    MidiSequence *s = sequence_for(arg(c, 0));
++    if (s)
++        sequence_update_volume(*s, os_monotonic_ns());
++    set_eax(c, s ? s->volume : 0);
++}
++
++void ail_set_sequence_volume(X86 *c) {
++    set_eax(c, 0);
++    MidiSequence *s = sequence_for(arg(c, 0));
++    if (!s)
++        return;
++    const int volume = std::clamp(int32_t(arg(c, 1)), 0, 127);
++    const int32_t ms = int32_t(arg(c, 2));
++    const uint64_t now = os_monotonic_ns();
++    sequence_update_volume(*s, now);
++    if (ms <= 0) {
++        s->volume = volume;
++        s->volume_end = 0;
++        if (g_playing_sequence == s->handle)
++            sequence_mix(*s);
++        return;
++    }
++    s->volume_from = s->volume;
++    s->volume_target = volume;
++    s->volume_start = now;
++    s->volume_end = now + uint64_t(ms) * 1000000u;
++}
++
++void ail_set_sequence_loop_count(X86 *c) {
++    if (MidiSequence *s = sequence_for(arg(c, 0))) {
++        s->loops = std::max(0, int32_t(arg(c, 1)));
++        s->remaining = s->loops;
++    }
++    set_eax(c, 0);
++}
++
++void ail_midi_master_volume(X86 *c) {
++    if (arg(c, 0) == kMidiDriver && g_midi_open) {
++        g_midi_master_volume = std::clamp(int32_t(arg(c, 1)), 0, 127);
++        if (MidiSequence *s = sequence_for(g_playing_sequence))
++            sequence_mix(*s);
++    }
++    set_eax(c, 0);
++}
++
++void midi_shutdown() {
++    if (g_midi_open)
++        host_midi_close();
++    g_playing_sequence = 0;
++    g_midi_open = false;
++    g_midi_master_volume = 127;
++    for (auto &s : g_sequences)
++        s = MidiSequence{};
++}
++
++void ail_shutdown(X86 *c) {
++    midi_shutdown();
++    set_eax(c, 0);
++}
++
++void ail_optional_handle(X86 *c) {
++    if (arg(c, 0))
++        imports_unsupported(c);
++    else
++        set_eax(c, 0);
++}
++
++void ail_sample_volume(X86 *c) {
++    Sample *s = sample_for(arg(c, 0));
++    set_eax(c, s ? (uint32_t)std::lround(s->volume01 * 127.0f) : 0);
++}
++
++void ail_sample_pan(X86 *c) {
++    Sample *s = sample_for(arg(c, 0));
++    set_eax(c, s ? (uint32_t)std::lround(s->pan01 * 127.0f) : 0);
++}
++
+ void ail_set_sample_volume(X86 *c) {
+     if (Sample *s = sample_for(arg(c, 0))) {
+         s->volume01 = std::clamp((int32_t)arg(c, 1), 0, 127) / 127.0f;
+@@ -2030,7 +2529,7 @@ void ret_done(X86 *c) {
+ 
+ const ImportShim g_mss32_shims[] = {
+     AIL(startup, 0, ret1),
+-    AIL(shutdown, 0, ret0),
++    AIL(shutdown, 0, ail_shutdown),
+     // AIL_set_redist_directory tells Miles where to find its own runtime
+     // modules. The shim is the runtime, so the path is irrelevant; the engine
+     // ignores the result and calls AIL_startup next.
+@@ -2058,6 +2557,23 @@ const ImportShim g_mss32_shims[] = {
+     AIL(start_sample, 4, ail_start_sample),
+     AIL(end_sample, 4, ail_end_sample),
+     AIL(sample_status, 4, ail_sample_status),
++    AIL(midiOutOpen, 12, ail_midi_open),
++    AIL(allocate_sequence_handle, 4, ail_allocate_sequence),
++    AIL(init_sequence, 12, ail_init_sequence),
++    AIL(start_sequence, 4, ail_start_sequence),
++    AIL(sequence_status, 4, ail_sequence_status),
++    AIL(sequence_tempo, 4, ail_sequence_tempo),
++    AIL(sequence_volume, 4, ail_sequence_volume),
++    AIL(set_sequence_volume, 12, ail_set_sequence_volume),
++    AIL(set_sequence_loop_count, 8, ail_set_sequence_loop_count),
++    AIL(set_XMIDI_master_volume, 8, ail_midi_master_volume),
++    AIL(end_sequence, 4, ail_end_sequence),
++    AIL(stop_sequence, 4, ail_stop_sequence),
++    AIL(resume_sequence, 4, ail_resume_sequence),
++    AIL(redbook_stop, 4, ail_optional_handle),
++    AIL(redbook_close, 4, ail_optional_handle),
++    AIL(sample_volume, 4, ail_sample_volume),
++    AIL(sample_pan, 4, ail_sample_pan),
+     AIL(set_sample_volume, 8, ail_set_sample_volume),
+     AIL(set_sample_pan, 8, ail_set_sample_pan),
+     AIL(set_sample_loop_count, 8, ail_set_sample_loop_count),
+@@ -2150,6 +2666,7 @@ const ImportShim g_mss32_shims[] = {
+ void mss32_frame_pump(X86 *c) {
+     if (!c)
+         return;
++    sequence_pump(os_monotonic_ns());
+     for (auto &s : g_samples) {
+         if (!s.alive || s.stream >= 0)
+             continue;
+@@ -2184,6 +2701,7 @@ void mss32_frame_pump(X86 *c) {
+ // are guest heap allocations; the digital drivers and channels are host state.
+ void mss32_reset() {
+     mss32_shutdown();
++    midi_shutdown();
+     std::lock_guard<std::mutex> lock(g_stream_mutex);
+     for (auto &s : g_streams)
+         stream_release(s);

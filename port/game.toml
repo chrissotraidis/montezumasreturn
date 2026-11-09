@@ -1,0 +1,25 @@
+[game]
+id = "montezumas-return"
+name = "Montezuma's Return!"
+app_name = "MontezumaReturn"
+bundle_id = "local.montezumas-return.native"
+executable = "wmonte.exe"
+sha256 = "14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b"
+image_base = 0x00400000
+entry_point = 0x004c892a
+host_arena_base = 0
+guest_root = 'C:\Montezuma'
+store_hooks = false
+call_hooks = false
+
+[setup]
+supported_version = "U.S. English retail software renderer (V1.29)"
+source_notes = "Use DATA from the pinned U.S. disc."
+
+[translate]
+code_map = "../local/audit-ghidra/wmonte-map-v3"
+watcom_setjmp = [0x004c8836]
+native = { header = "native/adapters.h", sources = ["native/watcom.c", "native/telemetry.c"] }
+
+[settings]
+window_mode = "windowed"
