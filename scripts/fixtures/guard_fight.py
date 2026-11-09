@@ -3,7 +3,8 @@
 import math
 
 
-def punch_guard(self, name, seconds, *, gap=.98):
+def punch_guard(self, name, seconds, *, gap=.98, attacks=("shift",)):
+    start = self.t
     end = self.t + seconds
     previous_yaw = self.f("yaw")
     attack = -99
@@ -43,6 +44,6 @@ def punch_guard(self, name, seconds, *, gap=.98):
         if abs(desired) < .43 and distance < 1.48 and self.t - attack > .28:
             attack = self.t
         if self.t - attack < .098:
-            keys.append("shift")
+            keys.append(attacks[int((self.t - start) / 8) % len(attacks)])
         yield keys
     raise ValueError(f"failed to defeat {name} with original inputs")

@@ -214,3 +214,22 @@ scripts/verify_native_feedback.py build/native/dragonfly-campaign-west-recheck \
 Private output: `build/native/dragonfly-earned-nickpit-02/` (tick
 14,702, one life, full health). The return exploration is in
 `build/native/dragonfly-earned-return-01/`.
+
+## Separate original boss layout
+
+The original `WATERX` layout starts above the Dragonfly arena.
+Ordinary kicks and punches defeated the big enemy, both medium
+enemies, and all six small enemies. The original exit door rose
+3.5 units. A separate jump cleared the raised sill, and the player
+dropped into WATENDX. The engine registered the finish at tick 10,882
+with two lives, 63% health, and 2,500 points. The alternate layout
+does not unlock anything in the campaign.
+
+```sh
+scripts/verify_native_feedback.py build/native/dragonfly-boss-recheck \
+  --route scripts/fixtures/dragonfly_boss.py --clock-step 8 --seconds 150 \
+  --guest-args="-wwater.wpr waterx" \
+  --entity-ids="PLAYER,BIGMIKE,MMIKE*,LMIKE*,WEXIT,OPENWATER"
+```
+
+Private output: `build/native/dragonfly-boss-06/`.
