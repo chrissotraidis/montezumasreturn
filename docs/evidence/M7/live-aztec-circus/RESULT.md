@@ -227,3 +227,17 @@ scripts/verify_native_feedback.py build/native/aztec-circus-boss \
 Private evidence: `build/native/aztec-king-07/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
 This is a direct start of the alternate layout; it does not establish a
 normal-layout or campaign transition into the arena.
+
+A safer follow-up jumped away from the smaller Georges while waiting for
+the hammer window. The same four hits defeated the king and set the
+original finish at tick 2,868 (54.798977 seconds) with all three lives
+and 20% health.
+
+```sh
+scripts/verify_native_feedback.py build/native/aztec-king-safe \
+  --route scripts/fixtures/aztec_circus_boss_safe.py \
+  --guest-args='-wflingy.wpr flingyx' --clock-step 8 --seconds 65 \
+  --entity-ids='PLAYER,KINGG,KGHAM,KGBUT0S,KGBUT1S,KG0,KG1'
+```
+
+Private evidence: `build/native/aztec-king-safe-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
