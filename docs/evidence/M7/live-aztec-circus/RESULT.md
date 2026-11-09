@@ -219,8 +219,26 @@ scripts/verify_native_feedback.py build/native/aztec-circus-fling-return \
 ```
 
 Private evidence: `build/native/aztec-circus-reverse-06/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests use the key in Fling. The normal route beyond
-that gate and into King George's arena remains to be verified.
+The unmodified normal run continued into `SWINGHAL`. At stage 628.62,
+the far-wall bumper sent Max down the slope to the lower bounce pad.
+He steered back onto the middle bumper at 630.13, then jumped west
+from the high shelf into `TOCHICK`. In `HELP`, he pressed all three
+original buttons, jumped across the raised blocks, and triggered
+suction. He crossed from `GONE2` into `TOBOSS` at tick 37,524
+(652.73 seconds) with 16,000 points, one life, and 70% health. This
+run closed through the original message loop.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA \
+scripts/verify_native_feedback.py build/native/aztec-circus-wind \
+  --route scripts/fixtures/aztec_circus_wind.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 425 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK,SWMASK,ZHBUTT,UP'
+```
+
+Private evidence: `build/native/aztec-circus-swinghall-03/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+This normal-layout run reached the boss approach. The normal King George
+fight and exit remain to be verified from the original level start.
 
 ## Stock boss layout
 

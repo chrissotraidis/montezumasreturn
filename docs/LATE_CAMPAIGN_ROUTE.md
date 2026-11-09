@@ -46,12 +46,20 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    near `(13.44,−3.89,10.85)` lifts Max back toward the arm and long rope.
    The native run used the key at `(24.90,14.33,22.08)` to open
    `SWINGHAL`.
-4. Follow `SWINGHAL → TOCHICK → HELP`. `HELP` has three buttons that move
-   the blocks on the path to the shaft. From their initial state, pressing
-   each once toggles the three blocks and reaches the counter's target; the
-   blocks reset on a timer. Glen can also trigger these buttons. The floor
-   sensor near `(−3.75,7.46,36.4)` switches on suction. Ride `GONE2` up,
-   then follow `TOBOSS → SHORT → KGROOM`.
+4. In `SWINGHAL`, slide south near x `24.84`; release the keys past z
+   `35.5` so the far-wall bumper sends Max back into the lower pad.
+   When the lower pad lifts him near z `29.1`, steer south again to the
+   middle bumper at z `30.6` and ride it up to the exit shelf. Jump west
+   near z `36.5` into `TOCHICK`, then walk west to `HELP`.
+   Press the button near `(6.94,5.2,33.32)`, then `(6.90,5.2,39.29)`,
+   then `(7.94,5.2,36.31)`. From the center button walk to x `5.69`,
+   then jump in sequence onto the three rising blocks near x
+   `4.15`, `1.76`, and `−0.78`, keeping z near `36.31`. They
+   reset on a timer; Glen can also trigger the buttons. Jump west to
+   the floor sensor near `(−3.75,7.46,36.4)` to start the wind.
+   Stay near `(−3.68,36.42)` in X/Z while it carries Max through
+   `GONE2` into `TOBOSS`. The normal input run verified this ascent.
+   The corridor continues through `SHORT` to `KGROOM`.
 5. King George has ten health and ignores ordinary attack damage. Lure him
    across the pendulum hammer and touch the lit button to swing it. The
    buttons alternate: start at x `−38.45`, z `27.22`, then use z `45.02`.
