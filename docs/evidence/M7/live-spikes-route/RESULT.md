@@ -263,3 +263,34 @@ This diagnostic repeated earlier original keyboard input from the
 normal stock start, then took further original key input from
 read-only telemetry. It verifies the lower Endor and ESCAPE
 mechanics without an original replay, save edit or state injection.
+
+The normal stage completed in `build/native/spikes-opening-56/`.
+Max jumped onto a plate as it approached the west shelf, rode it
+east above the final rail, and jumped into the original `SWITCHD`
+shaft. He triggered the boss room and defeated the original
+five-health `SKB1`, `SKB2`, and `SKB0`. The death counter raised
+`SKDEND` by 1.7 units. Max lost a life while waiting for the door
+and respawned at the original SwitchD checkpoint; the door remained
+open. He returned to the arena, jumped through the doorway and
+fell through `T2DOWN`.
+
+At original tick 39,328, the normal `t2` finish set `state=4`
+and `exit_flag=1` with `replay=0`, one life, 16,500 points, twenty
+treasures, and the checkpoint flag set. The run repeated ordinary
+keyboard events from the stock opening through the west conveyor
+shelf, then used live keyboard input based on read-only telemetry
+to cross the conveyor and finish. The direct start did not unlock
+a campaign map entry.
+
+The full feedback controller is `scripts/fixtures/spikes_complete.py`.
+It includes the earlier route segments and checks the original
+exit, boss health, and door movement in the trace. To run it from
+the stock opening:
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL,SKALLEY2,SKALLEY,HDKEE,MZENTER,MZEXIT,MCWEST,HOWEST,CONVOY \
+scripts/verify_native_feedback.py build/native/spikes-complete \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 650 \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM,SKIN*,RING,KEY1,KEY2,APPROACH,BULLRING,BULLMASK,BULLDOOR,ENDBLOCK,DINGDONG,WATWHEEL,WHFILL,HAMSTER,WHEEL,SKB*,BOSSSAVE,WAKEZONE,SKDEND,SKFELLA*,SKCOUNT' \
+  --route scripts/fixtures/spikes_complete.py
+```
