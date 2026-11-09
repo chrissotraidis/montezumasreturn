@@ -199,3 +199,20 @@ scripts/verify_native_feedback.py build/lair-bridge-recheck \
 Private evidence: `build/lair-bridge-verified-a/` records the bridge
 crossing into `RETHALLT`. `build/lair-bridge-fhitt-a/` includes the
 continuation into the original seven platform shaft.
+
+After crossing the bridge and collecting the two melons, the player
+climbed the original `FHITT` shaft. The first jump landed on platform
+2; the player then jumped onto both vertical lifts and used the moving
+slabs between them. The top landing was y 19.60 on platform 7. The next
+jump crossed into `PENDROPT` at tick 22,198 with 9,200 points, 77% health
+and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT \
+scripts/verify_native_feedback.py build/lair-shaft-recheck \
+  --route scripts/fixtures/lair_shaft.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2' \
+  --seconds 285 --close-on-stop
+```
+
+Private evidence: `build/lair-shaft-verified-a/`.
