@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 
 from fixtures.spikes_lower import SpikesLower, verify_lower_trace
 
