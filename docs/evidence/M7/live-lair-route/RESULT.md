@@ -288,3 +288,25 @@ scripts/verify_native_feedback.py build/lair-maze-recheck \
 ```
 
 Private evidence: `build/lair-maze-b/`.
+
+The player braked onto the higher half of the inclined `TBOUNCET`
+pad. It launched the player north at 12.74 world units per second
+at tick 27,403, clearing the lava without damage. The route picked up
+the upper gem, entered `CONNIE` at its high east door, landed on the
+first conveyor, and jumped three gaps against the platforms' eastward
+motion. At tick 28,789 the player stood on the fourth conveyor at
+x −57.63, y 38.21, with 13,200 points, full health, and three lives.
+The [original PC crossing](https://www.youtube.com/watch?v=jgxScsPGI7g&t=24s)
+shows the same launch pad and conveyor route.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT,WAVE,CONNIE \
+scripts/verify_native_feedback.py build/lair-upper-recheck \
+  --route scripts/fixtures/lair_upper.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE' \
+  --seconds 360 --close-on-stop
+```
+
+Private evidence: `build/lair-upper-b/` records the direct normal-map
+run through the fourth conveyor. `build/lair-upper-c-earned/` repeats
+this route from the Lair unlocked by the original Cat Caves win.
