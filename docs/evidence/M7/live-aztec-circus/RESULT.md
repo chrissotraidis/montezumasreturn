@@ -107,7 +107,21 @@ scripts/verify_native_feedback.py build/native/aztec-circus-roller \
 ```
 
 Private evidence: `build/native/aztec-circus-roller-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests cross the roller room. They do not establish
+The next run crossed Blade Hall, landed on the three upper Thwack
+stones, and dropped through the original shaft into `FINSLIDE`. It
+reached `FANBOUNC` at tick 25,681 (421.768890 stage seconds), still with
+two lives and 11,500 points.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM \
+scripts/verify_native_feedback.py build/native/aztec-circus-shaft \
+  --route scripts/fixtures/aztec_circus_shaft.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 300 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN'
+```
+
+Private shaft evidence: `build/native/aztec-circus-fan-02/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests reach the fan room. They do not establish
 the west key or the route to King George.
 
 ## Stock boss layout
