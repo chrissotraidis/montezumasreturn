@@ -31,6 +31,10 @@ the native app from the pinned disc.
 - The [iPhone Simulator campaign](evidence/M11/ios-simulator-campaign/RESULT.md)
   finished all nine original stages and the entire finale. The private
   verifier matched all 313,548 macOS gameplay ticks and all nine save files.
+- The iOS host now stages live retail save writes before replacing them.
+  [Simulator save checks](evidence/M9/ios-save-durability/RESULT.md) preserved
+  the previous save through a forced process kill and matched the original
+  Temple-to-Cat Caves save handoff.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).

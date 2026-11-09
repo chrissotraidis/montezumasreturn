@@ -1,0 +1,192 @@
+diff --git a/runtime/CMakeLists.txt b/runtime/CMakeLists.txt
+--- a/runtime/CMakeLists.txt
++++ b/runtime/CMakeLists.txt
+@@ -47,6 +47,10 @@
+   target_link_libraries(recomp_runtime PUBLIC recomp_pcode)
+ else()
+   target_compile_definitions(recomp_runtime PRIVATE RECOMP_PCODE_FALLBACK=0)
++endif()
++if(IOS)
++  target_compile_definitions(recomp_runtime PRIVATE MONTE_IOS_ATOMIC_SAVES=1)
++  target_include_directories(recomp_runtime PRIVATE ${RECOMP_GAME_DIR}/ios)
+ endif()
+ target_compile_options(recomp_runtime PRIVATE ${RECOMP_WARN_HOST})
+ recomp_optimize(recomp_runtime 2)
+diff --git a/runtime/kernel32.cpp b/runtime/kernel32.cpp
+--- a/runtime/kernel32.cpp
++++ b/runtime/kernel32.cpp
+@@ -18,6 +18,11 @@
+ #include "win_path.h"
+ #include "native_seam.h"
+ #include "loader.h"
++
++#if MONTE_IOS_ATOMIC_SAVES
++#include "atomic-save.h"
++#include "layout.h"
++#endif
+ 
+ #include <errno.h>
+ #include "../platform/os.h"
+@@ -112,6 +117,9 @@
+     int write_flags = 0;     // the open flags the caller asked for
+     bool overlapped = false; // FILE_FLAG_OVERLAPPED
+     std::string guest_name;  // what to resolve again, as the caller spelled it
++#if MONTE_IOS_ATOMIC_SAVES
++    std::unique_ptr<monte_ios::AtomicSave> save;
++#endif
+     // H_FIND
+     std::vector<std::string> matches;
+     // The host path each match actually came from. A listing can merge tiers,
+@@ -748,8 +756,25 @@
+ static bool file_promote_for_write(HObj *o) {
+     if (!o->write_pending)
+         return true;
+-    if (win_path_is_optical(o->guest_name) ||
+-        !vfs_promote(win_path_components(o->guest_name), o->fd, o->path, o->write_pending,
++    if (win_path_is_optical(o->guest_name))
++        return false;
++#if MONTE_IOS_ATOMIC_SAVES
++    const std::string target = win32_host_path_op(o->guest_name, WIN32_FILE_WRITE);
++    if (monte_ios::is_profile_save(target, host_layout().profile_dir)) {
++        const int64_t offset = os_fd_seek(o->fd, 0, OS_SEEK_CUR);
++        if (offset < 0)
++            return false;
++        o->save = monte_ios::AtomicSave::begin(target, o->path, monte_ios::AtomicSave::Open::Existing, offset);
++        if (!o->save)
++            return false;
++        os_fd_close(o->fd);
++        o->fd = o->save->fd();
++        o->path = target;
++        o->write_pending = false;
++        return true;
++    }
++#endif
++    if (!vfs_promote(win_path_components(o->guest_name), o->fd, o->path, o->write_pending,
+                      o->write_flags))
+         return false;
+     LOGV("CreateFileA(%s): first write, now %s", o->guest_name.c_str(), o->path.c_str());
+@@ -849,6 +874,10 @@
+     if (ov)
+         file_seek_overlapped(o, "WriteFile", h, ov);
+     int64_t n = os_fd_write(o->fd, g_mem + buf, want);
++#if MONTE_IOS_ATOMIC_SAVES
++    if (o->save && n != want)
++        o->save->fail();
++#endif
+     if (n < 0) {
+         set_last_error(ERROR_ACCESS_DENIED_);
+         set_eax(c, 0);
+@@ -984,6 +1013,20 @@
+         set_eax(c, 1);
+         return;
+     }
++#if MONTE_IOS_ATOMIC_SAVES
++    if (o->save) {
++        const bool published = o->save->publish();
++        if (recomp_env("TRACE_FILES"))
++            LOGW("file: atomic save %s \"%s\"", published ? "committed" : "discarded", o->path.c_str());
++        handles().erase(h);
++        if (published)
++            win32_invalidate_dir_cache();
++        else
++            set_last_error(ERROR_ACCESS_DENIED_);
++        set_eax(c, published ? 1 : 0);
++        return;
++    }
++#endif
+     if ((o->kind == H_FILE || o->kind == H_MAPPING) && o->fd >= 0)
+         os_fd_close(o->fd);
+     handles().erase(h);
+@@ -992,6 +1035,15 @@
+ 
+ void k_FlushFileBuffers(X86 *c) {
+     HObj *o = handle_get(arg(c, 0), H_FILE);
++#if MONTE_IOS_ATOMIC_SAVES
++    if (o && o->save) {
++        const bool flushed = o->save->flush();
++        if (!flushed)
++            set_last_error(ERROR_ACCESS_DENIED_);
++        set_eax(c, flushed ? 1 : 0);
++        return;
++    }
++#endif
+     if (o)
+         os_fd_fsync(o->fd);
+     set_eax(c, 1);
+@@ -1004,7 +1056,12 @@
+         return;
+     }
+     int64_t pos = os_fd_seek(o->fd, 0, OS_SEEK_CUR);
+-    set_eax(c, os_fd_truncate(o->fd, pos) == 0 ? 1 : 0);
++    const bool truncated = os_fd_truncate(o->fd, pos) == 0;
++#if MONTE_IOS_ATOMIC_SAVES
++    if (o->save && !truncated)
++        o->save->fail();
++#endif
++    set_eax(c, truncated ? 1 : 0);
+ }
+ 
+ void k_GetFileType(X86 *c) {
+@@ -5079,7 +5136,18 @@
+     default:
+         break; // OPEN_EXISTING
+     }
+-    int fd = os_fd_open(host.c_str(), flags);
++    int fd;
++#if MONTE_IOS_ATOMIC_SAVES
++    std::unique_ptr<monte_ios::AtomicSave> save;
++    if (create && monte_ios::is_profile_save(host, host_layout().profile_dir)) {
++        using Open = monte_ios::AtomicSave::Open;
++        const Open mode = disp == 1 ? Open::New : disp == 2 ? Open::Replace
++                        : disp == 4 ? Open::OpenOrCreate : Open::Truncate;
++        save = monte_ios::AtomicSave::begin(host, host, mode);
++        fd = save ? save->fd() : -1;
++    } else
++#endif
++        fd = os_fd_open(host.c_str(), flags);
+     if (fd < 0) {
+         if (recomp_env("TRACE_FILES"))
+             LOGW("file: open FAILED \"%s\" host=\"%s\"", name.c_str(), host.c_str());
+@@ -5092,7 +5160,10 @@
+     // failure here, before it treats a directory handle as a packfile.
+     OsStat st{};
+     if (os_fd_stat(fd, &st) != 0 || (st.is_dir && (disp != 3 || !(arg(c, 5) & 0x02000000u)))) {
+-        os_fd_close(fd);
++#if MONTE_IOS_ATOMIC_SAVES
++        if (!save)
++#endif
++            os_fd_close(fd);
+         set_last_error(ERROR_ACCESS_DENIED_);
+         set_eax(c, INVALID_HANDLE_VALUE_);
+         return;
+@@ -5100,6 +5171,9 @@
+     if (create)
+         win32_invalidate_dir_cache();
+     uint32_t h = handle_new(H_FILE);
++#if MONTE_IOS_ATOMIC_SAVES
++    handles()[h].save = std::move(save);
++#endif
+     handles()[h].fd = fd;
+     handles()[h].path = host;
+     handles()[h].overlapped = (arg(c, 5) & 0x40000000u) != 0;
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -6,6 +6,7 @@
+ #include "../../runtime/layout.h"
+ #include "../../runtime/win_path.h"
+ #include "disc.h"
++#include "atomic-save.h"
+ #include <cstdlib>
+ #include "../audio.h"
+ #include "../launcher/launcher_sdl.h"
+@@ -107,6 +108,9 @@
+     // put there with devicectl (see tools/ios_logs.py for the container).
+     recomp_env_apply_file((documents_dir() + "/switches.txt").c_str());
+     set_profile_path();
++    const std::string support = support_dir();
++    if (!support.empty())
++        monte_ios::discard_interrupted_saves(support + "/Profile");
+     default_switch("RECOMP_SOFTWARE_FRAMEBUFFER", "1");
+     default_switch("RECOMP_SHOW_WINDOW_ON_BOOT", "1");
+     default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8");

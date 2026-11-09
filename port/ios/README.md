@@ -17,6 +17,10 @@ case-insensitive, read-only `D:` drive with the `MONTEZUMA` label and
 `CDFS` filesystem. The Windows software renderer reads `DATA` from that
 copy. The host sends normal save and configuration writes to the
 separate `Library/Application Support/MontezumaReturn/Profile` folder.
+The iOS host stages each original `player.lst` and `.plr` write privately,
+then flushes and replaces the file when the original game closes it. An
+interrupted write leaves the previous file in place, and the next app
+launch removes the uncommitted temporary file.
 
 The launcher's **Manage** screen exports a ZIP containing the original
 `player.lst` and its `.plr` saves. Import the same ZIP to continue on
@@ -56,3 +60,5 @@ cancellation, rejection of an incorrect image, reimport, the save ZIP
 round trip, and rejection of unsafe ZIP entries. On the iPhone simulator,
 the original game successfully queried `D:` as `CDFS MONTEZUMA` and
 opened its opening video from the imported `VIDEO` directory.
+Run `python3 port/ios/tests/verify_atomic_save.py "$SIM_UDID"` to check
+recovery after an interrupted save on a booted Apple Silicon simulator.
