@@ -160,6 +160,26 @@ scripts/verify_native_feedback.py build/rat-conch-recheck \
 
 Private evidence: `build/rat-ring-recheck/` and `build/rat-back-o/`.
 
+The player rode `KEYRAISE` and jumped over the east side of the
+protective bars to reach the `SHOOT` passage. The original SHOOT lift
+traveled from y −31.43 to y −4.43 and launched the player above its upper
+floor. Max jumped clear, passed through `MRBOT`, and reached the west
+shelf of `MRBUMP` at tick 17,499. The run then landed on original plates
+`BUMP0`, `BUMP2`, `BUMP5`, and `BUMP8`, using their movement and flip
+impulses to gain height, and reached `MRTOP` at tick 18,106 with 14,100
+points, 47% health, and all three lives. Both standalone runs closed
+without undeliverable host calls.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-bumps-recheck \
+  --route scripts/fixtures/rat_bumps.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID,RINGER,RINGKEY,CONKEY,DPLANK,KEYRAISE,SHOOTER,BUMP*' \
+  --seconds 410 --close-on-stop
+```
+
+Private evidence: `build/rat-shooter-recheck/` and `build/rat-bumps-recheck/`.
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the
