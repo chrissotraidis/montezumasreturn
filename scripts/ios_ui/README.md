@@ -57,6 +57,12 @@ launch with `SIMCTL_CHILD_RECOMP_CONTROLS_TRACE=1`,
 trace as `campaign.csv` and the app's stderr as `stderr.log` in an evidence
 directory, then run `python3 scripts/ios_ui/verify_running_jump.py "$OUTPUT"`.
 
+The [Temple rocking slab check](../../docs/evidence/M10/ios-rocking-slab/RESULT.md)
+uses an iPhone 17 Pro in portrait. `temple_slab_plan.py` reads the settled
+opening pose to generate the first two setup touches. `verify_temple_slab.py`
+then checks the jump onto the slab, the ride with no touches, and the landing
+on the far ledge using the original game and model traces.
+
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 
 ```sh

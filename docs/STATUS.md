@@ -40,6 +40,9 @@ the native app from the pinned disc.
   live movement, jump, and pause in both orientations on iPhone SE Simulator.
   The [two-finger test](evidence/M10/ios-running-jump/RESULT.md) verified a
   running jump and independent finger releases on iPhone and iPad Simulator.
+  The [Temple slab crossing](evidence/M10/ios-rocking-slab/RESULT.md) verified
+  that touch can board and dismount an original moving platform on iPhone
+  Simulator, with Max carried by the slab while the controls were released.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
   also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
@@ -78,5 +81,3 @@ the native app from the pinned disc.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
-  The next touch check is a crossing that uses one of the original moving
-  platforms.
