@@ -18,3 +18,40 @@ Private evidence: `build/native/monkey-cannon-probe-02/` and
 `MonkeyCannonRoute.reach_tooth_room()` in `scripts/fixtures/monkey_cannon.py`.
 The added pickups were only for this diagnostic; the route expects all
 three original spearheads to be in inventory in a normal game.
+
+In the original `CIRCDRP` room, Max rode the first orbit down to the
+lower floor, climbed the recovery rope, and landed on the right button
+to reverse the pair of platforms. He rode to the left button and opened
+the original timed tooth door. The serrated wall stops a direct northward
+jump from the left button. Instead, Max crossed the lower floor back to
+the rope, hit the right button again, and boarded the northbound orbit.
+Moving to its north edge before jumping put him on the tooth ledge while
+the door was open. In the short diagnostic started at the right button,
+the ledge landing was 12.69 game seconds after opening the door.
+
+Max collected the actual second tooth for 100 points. The original floor
+retracted, dropping him into `FIGHTSLD`. He slid to `SANDLAND`, jumped onto
+its east ramp, and returned through `APEFACE` and `TOAPE` to `APE` with no
+damage. In the separate tooth shelf test, the original right jaw tooth
+became active after Max brought back this original pickup. The input
+methods are `MonkeySecondToothRoute.take_second_tooth()` and
+`return_to_jaw()` in `scripts/fixtures/monkey_second_tooth.py`.
+
+Private evidence: `build/native/monkey-orbit-probe-10/` (original timed
+button, orbit, pickup and return) and `build/native/monkey-tooth-return-01/`
+(original second tooth installed). These diagnostics change the room
+entry camera so the tests can repeat one puzzle without replaying the
+whole level; the switches, moving platforms, tooth, and jaw are original.
+
+A separate direct diagnostic loaded the stock `platter` level name, with
+the entry camera at `APE` and one original-type pickup of each tooth
+placed near Max. Both jaw teeth enabled, `UPJAW` lifted, and Max crossed
+`GONE2` into the normal `TAYCRIB` arena. Taylor lost its original 15 HP to
+ordinary punches and kicks. Max used one life and the original arena
+respawn preserved Taylor's damage. Taylor's defeat opened `PILLDOOR`;
+Max dropped into `GONER`, where the original engine recorded `state=4`,
+`exit_flag=1`, `replay=0` at tick 3301, with 6,200 points and two lives.
+This is a direct-stage finish, independent of the earned campaign save.
+
+Private evidence: `build/native/monkey-jaw-probe-04/{campaign.csv,entities.csv,keys.csv}`.
+The reusable original jaw and fight inputs are in `scripts/fixtures/monkey_jaw.py`.
