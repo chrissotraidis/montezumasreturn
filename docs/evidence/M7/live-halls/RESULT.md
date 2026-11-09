@@ -168,3 +168,20 @@ scripts/verify_native_feedback.py build/native/halls-east-cube \
 ```
 
 Private evidence: `build/native/halls-east-cube-native-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The next normal run repeated the east cube pickup and jumped over the
+raised exit lip into `FALLING`. It dropped to the lower corridor and
+reached `TOUT` at 351.93 seconds with the cube. Jumps carried Max through
+all three original rotating rings to `TOCONMAN`; he reached the
+`CONMAN` conveyor launch shelf at tick 19,293 (368.45 stage seconds),
+with three lives, 41% health and 17,500 points.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS,KILLER \
+scripts/verify_native_feedback.py build/native/halls-ring \
+  --route scripts/fixtures/halls_ring.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,KILLAR,KILLMASK,RINGER,CONNIE' \
+  --clock-step 8 --seconds 520 --close-on-stop
+```
+
+Private evidence: `build/native/halls-ring-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.

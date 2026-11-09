@@ -154,9 +154,11 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    `(16.33,22.00,−190.29)` to wake the archer `KILLAR`; defeat him to
    lower the actual cube pedestal near `(−1.67,22.00,−190.29)` and
    unlock the way out. The native run verified the fight and cube pickup.
-   Use `FALLING → TOUT` to return.
-3. For the other cube, from `TTOO` go `L3 → TOUT → TORING → RING →
-   TOCONMAN → CONMAN → TOGEER → GEER → TOUND → UNDIE`. Defeat
+   Jump through the raised north exit and use `FALLING → TOUT` to return.
+3. From `TOUT` go `TORING → RING → TOCONMAN → CONMAN`. The normal
+   native run verified the three spinning rings; jump while moving
+   north near z `−212.03`, `−217.03`, and `−222.03`. Continue through
+   `TOGEER → GEER → TOUND → UNDIE`. Defeat
    `UNDIARCH` around `(−12.04,2.33,−325.91)` to lower the cube pedestal
    around `(−12.04,1.08,−328.74)`. Return to `WSTART` with both cubes.
 4. Use both sockets around x `−0.51`, z `−187.74` and `−182.20`. The
