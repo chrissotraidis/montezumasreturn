@@ -58,6 +58,19 @@ scripts/verify_native_feedback.py build/native/temple-rope-recheck \
 
 Private output: `build/native/temple-rope-check/`.
 
+The input test continued in the Exit chamber by jumping just outside the
+rope and moving into it from the side. Original locomotion mode 4 began
+at game time 211.62, with player height −45.943. Holding Up reached
+height −32.228 at 215.78 while still attached. This verifies the retail
+rope's grab and climb in the normal campaign.
+
+```sh
+scripts/verify_native_feedback.py build/native/temple-climb-recheck \
+  --route scripts/fixtures/temple_rope_climb.py --clock-step 8 --seconds 65
+```
+
+Private output: `build/native/temple-climb-check/`.
+
 The original alternate boss layout also completed by ordinary key input.
 This was the stock `T1X` level selected with the original command line,
 independently of the normal Temple route. The player pressed the boss

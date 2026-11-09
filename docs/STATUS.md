@@ -19,8 +19,9 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   [normal Temple campaign run](evidence/M7/live-temple-route/RESULT.md)
   cleared the entrance puzzle, bird fight and moving bridge, then
   verified death and respawn in the lower cavern. A repeatable native
-  input test continued through Waterway, the timed gates and the high
-  bridge. The stock alternate boss start separately reached its exit.
+  input test continued through Waterway, the timed gates, the high
+  bridge and the original vertical rope. The stock alternate boss
+  start separately reached its exit.
 - Next: play the normal campaign through its level objectives and earned
   unlocks. Direct level starts, recordings, and isolated completion-handler
   tests do not establish a complete campaign. No external blocker.
