@@ -1,0 +1,18 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind": "screenshot", "name": "Portrait before rotation"},
+    {"kind": "hold", "name": "Portrait move forward", "x": 0.184, "y": 0.816, "seconds": 0.6},
+    {"kind": "rotate", "name": "Rotate to landscape", "orientation": "landscapeLeft"},
+    {"kind": "wait", "seconds": 1},
+    {"kind": "screenshot", "name": "Landscape controls"},
+    {"kind": "hold", "name": "Landscape move forward", "x": 0.148, "y": 0.710, "seconds": 0.7},
+    {"kind": "screenshot", "name": "Landscape after touch"},
+    {"kind": "rotate", "name": "Return to portrait", "orientation": "portrait"},
+    {"kind": "wait", "seconds": 1},
+    {"kind": "hold", "name": "Portrait move after rotation", "x": 0.184, "y": 0.816, "seconds": 0.65},
+    {"kind": "screenshot", "name": "Portrait after rotation"}
+  ]
+}

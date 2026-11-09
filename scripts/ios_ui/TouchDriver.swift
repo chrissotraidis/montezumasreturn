@@ -21,9 +21,10 @@ private struct TouchAction: Decodable {
     let seconds: Double?
     let label: String?
     let name: String?
+    let orientation: String?
 
     enum CodingKeys: String, CodingKey {
-        case kind, x, y, seconds, label, name
+        case kind, x, y, seconds, label, name, orientation
         case toX = "to_x"
         case toY = "to_y"
     }
@@ -40,13 +41,15 @@ final class TouchDriver: XCTestCase {
         let encoded = try XCTUnwrap(ProcessInfo.processInfo.environment["MONTE_UI_PLAN"])
         let plan = try JSONDecoder().decode(TouchPlan.self, from: Data(encoded.utf8))
 
-        switch plan.orientation {
-        case "landscapeLeft": XCUIDevice.shared.orientation = .landscapeLeft
-        case "landscapeRight": XCUIDevice.shared.orientation = .landscapeRight
-        case "portrait": XCUIDevice.shared.orientation = .portrait
-        case nil: break
-        default: throw TouchPlanError.invalid("unknown orientation")
+        func rotate(_ orientation: String) throws {
+            switch orientation {
+            case "landscapeLeft": XCUIDevice.shared.orientation = .landscapeLeft
+            case "landscapeRight": XCUIDevice.shared.orientation = .landscapeRight
+            case "portrait": XCUIDevice.shared.orientation = .portrait
+            default: throw TouchPlanError.invalid("unknown orientation")
+            }
         }
+        if let orientation = plan.orientation { try rotate(orientation) }
 
         let app = XCUIApplication(bundleIdentifier: plan.bundleID)
         if plan.relaunch ?? true {
@@ -103,6 +106,16 @@ final class TouchDriver: XCTestCase {
                     XCTAssertNotEqual(app.state, .notRunning, "Expected the existing game process")
                     app.activate()
                     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+                case "rotate":
+                    try rotate(XCTUnwrap(action.orientation))
+                    let isPortrait = action.orientation == "portrait"
+                    let resized = XCTNSPredicateExpectation(
+                        predicate: NSPredicate { _, _ in
+                            let frame = app.frame
+                            return isPortrait ? frame.height > frame.width : frame.width > frame.height
+                        }, object: nil)
+                    XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 12), .completed)
+                    print("Touch coordinate frame after rotation: \(app.frame)")
                 case "screenshot":
                     let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
                     attachment.name = action.name ?? "screenshot-\(index + 1)"

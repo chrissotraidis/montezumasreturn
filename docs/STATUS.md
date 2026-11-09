@@ -30,6 +30,8 @@ the native app from the pinned disc.
   simulator apps.
   Background and resume passed during live Temple play on both the
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
+  [iPhone orientation](evidence/M10/ios-orientation/RESULT.md) passed
+  portrait, landscape, and return to portrait with working touch in one run.
 - The [iPhone Simulator campaign](evidence/M11/ios-simulator-campaign/RESULT.md)
   finished all nine original stages and the entire finale. The private
   verifier matched all 313,548 macOS gameplay ticks and all nine save files.

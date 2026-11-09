@@ -28,6 +28,7 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | `wait` | `seconds`; with a `label`, wait for that accessibility element |
 | `home` | Press the system Home button and verify the app leaves the foreground |
 | `activate` | Bring the existing instance back to the foreground |
+| `rotate` | `orientation`; wait for the app frame to adopt the requested shape |
 | `screenshot` | Save a screen capture in the result bundle |
 
 Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Gestures run in sequence; the runner does not drive simultaneous fingers.
