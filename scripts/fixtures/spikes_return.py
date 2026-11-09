@@ -40,6 +40,9 @@ class SpikesReturn(SpikesKey):
 
     def return_from_endor(self):
         yield from self.return_through_hammers()
+        yield from self.leave_mceast_west()
+
+    def leave_mceast_west(self):
         yield from self.steer((84.87, 21.92), .47)
         yield from self.hold(.13, "ctrl")
         yield from self.steer((84.87, 20.62), .82, jump=True)

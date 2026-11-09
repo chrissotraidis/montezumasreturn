@@ -12,6 +12,17 @@ class SpikesKey(SpikesBoppers):
         yield from self.endor_key()
 
     def endor_key(self):
+        yield from self.reach_endor()
+        self.phase = "collect the original skull maze key"
+        key = next((e["object"] for e in self.frame.entities.get("", ()) if self.is_key(e)), None)
+        if key is None:
+            raise ValueError("missing the original SKEY before pickup")
+        yield from self.steer((92.83, 28.27), 2.05)
+        self.checkpoint("touched the original SKEY")
+        if any(e["object"] == key and e["active"] == "1" for e in self.frame.entities.get("", ())):
+            raise ValueError("did not collect the original SKEY")
+
+    def reach_endor(self, *, time_first_hammer=False):
         self.phase = "cross the original LILINK corridor"
         yield from self.steer((84.77, 8.88), .82)
         yield from self.steer((85.02, 14.45), 1.85)
@@ -19,7 +30,12 @@ class SpikesKey(SpikesBoppers):
         self.checkpoint("entered MCEAST", ("MCEAST",))
         yield from self.steer((85.6, 22.28), .85)
         self.phase = "pass the MCEAST swinging hammers"
-        yield from self.steer((89.54, 22.28), 1.45)
+        if time_first_hammer:
+            yield from self.steer((86.37, 21.89), .63)
+            yield from self.wait_hammer_south(87.93148)
+            yield from self.steer((89.54, 21.89), 1.23)
+        else:
+            yield from self.steer((89.54, 22.28), 1.45)
         self.checkpoint("passed first MCEAST hammer")
         yield from self.steer((89.52, 21.89), .50)
         self.phase = "wait for the second hammer to swing south"
@@ -42,14 +58,6 @@ class SpikesKey(SpikesBoppers):
         yield from self.steer((94.70, 34.23), .67)
         yield from self.steer((92.88, 34.23), .95)
         self.checkpoint("entered original ENDOR east balcony", ("ENDOR",))
-        self.phase = "collect the original skull maze key"
-        key = next((e["object"] for e in self.frame.entities.get("", ()) if self.is_key(e)), None)
-        if key is None:
-            raise ValueError("missing the original SKEY before pickup")
-        yield from self.steer((92.83, 28.27), 2.05)
-        self.checkpoint("touched the original SKEY")
-        if any(e["object"] == key and e["active"] == "1" for e in self.frame.entities.get("", ())):
-            raise ValueError("did not collect the original SKEY")
 
     @staticmethod
     def is_key(entity):

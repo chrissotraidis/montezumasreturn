@@ -204,3 +204,19 @@ scripts/verify_native_feedback.py build/native/spikes-guard-key \
   --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
   --route scripts/fixtures/spikes_guard_key.py
 ```
+
+The same stock-start route then crossed the four BOPPER pads in
+reverse again and entered the maze with `SKEY`. Max used both
+hidden keys on the west pedestals in `MAZER`: the first rose from
+y 15.90 to 17.90 and the second from y 16.42 to 17.90. He jumped
+through the cleared passage and took the original `RING` at tick
+20,048. The trace shows the pickup became inactive. He had 10,000
+points, ten treasures, 8% health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL,SKALLEY2,SKALLEY,HDKEE,MZENTER \
+scripts/verify_native_feedback.py build/native/spikes-ring \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 250 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM,SKIN*,RING,KEY1,KEY2' \
+  --route scripts/fixtures/spikes_ring.py
+```
