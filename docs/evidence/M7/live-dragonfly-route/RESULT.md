@@ -252,3 +252,22 @@ scripts/verify_native_feedback.py build/native/dragonfly-campaign-return-recheck
 ```
 
 Private output: `build/native/dragonfly-earned-return-08/`.
+
+The earned run continued from TSQUARE into DIVE. Keeping Max centered
+during the fall entered the original PLUNGE shaft without fall damage.
+He swam through the pipe, moved the original block up the GUN ramp,
+jumped through the raised doorway, and used the eleven original
+bumpers to reach the high NJ shelf. The campaign trace at tick 21,270
+still had one life, 54% health, and the west key. No level reload,
+save edit, or direct launch was used between the branches.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE,NICKPIT,DIVE,GUN,NJ,JOINT \
+scripts/verify_native_feedback.py build/native/dragonfly-campaign-east-recheck \
+  --route scripts/fixtures/dragonfly_campaign_east.py --clock-step 8 --seconds 410 \
+  --resume-profile build/lair-upper-e-earned/profile --menu scripts/fixtures/menu_dragonfly.keys \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCS*,RUST*,SINK*,PIT*,NICKPIT*,GNICK,BOOTY*,BUMP*,MIKE*" \
+  --close-on-stop
+```
+
+Private output: `build/native/dragonfly-earned-east-02/`.
