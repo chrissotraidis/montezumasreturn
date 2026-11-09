@@ -80,3 +80,4 @@ if [[ "$mode" == simulator ]]; then
 fi
 file "$app/MontezumaReturn"
 xcrun vtool -show-build "$app/MontezumaReturn"
+"$root/local/tools/recomp-venv/bin/python" "$root/scripts/ios_crash_symbols.py" archive "$app"

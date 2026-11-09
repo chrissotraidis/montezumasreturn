@@ -1,0 +1,77 @@
+diff --git a/host/boot.cpp b/host/boot.cpp
+--- a/host/boot.cpp
++++ b/host/boot.cpp
+@@ -23,6 +23,9 @@
+ #include <setjmp.h>
+ #include <stdlib.h>
+ #include <string.h>
++#ifdef __APPLE__
++#include <TargetConditionals.h>
++#endif
+ 
+ #include <atomic>
+ #include <vector>
+@@ -356,6 +359,7 @@
+ // thread's, not the main thread's: naming the main thread's EIP for a worker's
+ // fault points at the wrong instruction entirely.
+ // ---------------------------------------------------------------------------
++#if !defined(__APPLE__) || !TARGET_OS_IOS
+ // strcmp without the library, for the handler's sake.
+ bool same_text(const char *a, const char *b) {
+     while (*a && *a == *b) {
+@@ -364,6 +368,7 @@
+     }
+     return *a == *b;
+ }
++#endif
+ 
+ void sig_write(const char *s_) {
+     size_t n = 0;
+@@ -457,7 +462,13 @@
+     sig_write("[host] no run report from a signal handler: printing one is not "
+               "signal-safe and could hang instead of exiting (an OBSERVE report, "
+               "if enabled, was already written)\n");
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // Keep the guest register dump, then let Apple's normal fatal signal path
++    // produce a native report. The POSIX trampoline owns that last step.
++    sig_write("[host] handing the fatal signal back to iOS\n");
++#else
+     os_exit_immediately(same_text(name, "an abort from the runtime") ? 6 : 5);
++#endif
+ }
+ 
+ // A streaming worker waits on DirectSound notification events, which only a
+diff --git a/platform/os_posix.cpp b/platform/os_posix.cpp
+--- a/platform/os_posix.cpp
++++ b/platform/os_posix.cpp
+@@ -735,6 +735,17 @@
+                        : sig == SIGABRT ? "an abort from the runtime"
+                                         : "a fatal signal";
+     g_fault_fn(what);
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // The one-shot handler has restored the default disposition. A real
++    // memory fault repeats on return, preserving its native fault address.
++    // A delivered signal (including an abort) must be raised on this thread.
++    const int code = info ? info->si_code : 0;
++    const bool memory_fault =
++        (sig == SIGSEGV && (code == SEGV_MAPERR || code == SEGV_ACCERR)) ||
++        (sig == SIGBUS && (code == BUS_ADRALN || code == BUS_ADRERR || code == BUS_OBJERR));
++    if (!memory_fault && raise(sig) != 0)
++        _exit(128 + sig);
++#endif
+ }
+ int os_install_fault_handlers(OsFaultFn fn) {
+     g_fault_fn = fn;
+@@ -743,6 +754,12 @@
+     sa.sa_sigaction = fault_trampoline;
+     sa.sa_flags = SA_SIGINFO;
+     sigemptyset(&sa.sa_mask);
++#if defined(__APPLE__) && TARGET_OS_IOS
++    sa.sa_flags |= SA_RESETHAND;
++    sigaddset(&sa.sa_mask, SIGSEGV);
++    sigaddset(&sa.sa_mask, SIGBUS);
++    sigaddset(&sa.sa_mask, SIGABRT);
++#endif
+     sigaction(SIGSEGV, &sa, nullptr);
+     sigaction(SIGBUS, &sa, nullptr);
+     sigaction(SIGABRT, &sa, nullptr);

@@ -53,6 +53,21 @@ original map. Record the hardware model and OS version, the gameplay and touch
 results, and the console log. The unsigned device SDK build and simulator
 runs do not verify this signed installation.
 
+Each normal mobile build keeps its debug symbols in
+`build/mobile/symbols/<build-uuid>/`. Keep that folder for each build you
+install. For a Simulator crash, look for `MontezumaReturn-*.ips` under
+`~/Library/Logs/DiagnosticReports/`. For a device crash, save the app's
+report from [Xcode's device reports](https://developer.apple.com/documentation/xcode/adding-identifiable-symbol-names-to-a-crash-report).
+Resolve the app's native frames against the exact build:
+
+```sh
+./scripts/ios_crash_symbols.py report /path/to/MontezumaReturn.ips
+```
+
+Keep raw reports and symbol bundles private. The report tool refuses to
+use symbols from another build, including a different Simulator or device
+binary with the same app version.
+
 Run `python3 port/ios/tests/verify_import.py` from a prepared checkout to
 compile the same importer with the macOS SDK and compare the resulting
 154 files with the audited retail extraction. The test also checks

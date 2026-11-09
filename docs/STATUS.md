@@ -42,6 +42,9 @@ the native app from the pinned disc.
 - The [controller test](evidence/M9/ios-controller/RESULT.md) verified
   stick movement, turning, jumping, and release on disconnect in the
   installed iPhone and iPad Simulator app using SDL's virtual controller.
+- The [crash test](evidence/M9/ios-crash-diagnostics/RESULT.md) kept the guest
+  register dump and produced native Apple reports for an abort and a
+  memory fault. Both resolved to source lines with the archived build symbols.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
