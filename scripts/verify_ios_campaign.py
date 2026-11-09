@@ -8,6 +8,7 @@ This runner is separate from the shipped touch app and does not edit its data.
 
 import argparse
 import csv
+from itertools import zip_longest
 import json
 import os
 from pathlib import Path
@@ -379,6 +380,23 @@ def report_for(records, previous, count):
             "verified_stages": records}
 
 
+def compare_gameplay(mobile, mac):
+    """Compare the original trace through the exit, omitting host wall time."""
+    with (mobile / "campaign.csv").open(newline="") as a, (mac / "campaign.csv").open(newline="") as b:
+        for index, (left, right) in enumerate(zip_longest(csv.DictReader(a), csv.DictReader(b)), 1):
+            if left is None or right is None:
+                return {"matched_ticks": index - 1, "matched_finish": False, "difference": "trace ended"}
+            left.pop("elapsed_ms")
+            right.pop("elapsed_ms")
+            if left != right:
+                fields = {key: [left.get(key), right.get(key)] for key in sorted(left.keys() | right.keys())
+                          if left.get(key) != right.get(key)}
+                return {"matched_ticks": index - 1, "matched_finish": False, "difference": fields}
+            if left["state"] == "4" and left["exit_flag"] == "1":
+                return {"matched_ticks": index, "matched_finish": True}
+    return {"matched_ticks": 0, "matched_finish": False, "difference": "no original finish"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("udid", help="UUID of the booted test simulator")
@@ -392,6 +410,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=1200, help="wall-clock cap per stage")
     parser.add_argument("--extra-ticks", type=int, default=2400, help="original tick margin before divergence")
     parser.add_argument("--plan", action="store_true", help="audit the Mac inputs and print the plan without launching")
+    parser.add_argument("--audit-only", action="store_true", help="recheck existing iOS evidence without launching")
     args = parser.parse_args()
     try:
         plan = load_plan(args.mac_audit)
@@ -401,6 +420,15 @@ def main():
             print(json.dumps(plan[:args.through], indent=2))
             return
         output = private(args.output, ROOT / "build/mobile")
+        if args.audit_only:
+            records, previous = resume_runs(output, plan)
+            report = report_for(records, previous, len(plan))
+            report["mac_gameplay_comparison"] = [
+                {"level": stage["level"], **compare_gameplay(Path(record["run"]), Path(stage["source"]))}
+                for stage, record in zip(plan, records)
+            ]
+            print(json.dumps(report, indent=2))
+            return
         binary = private(args.binary, ROOT / "build/mobile")
         if not os.access(binary, os.X_OK):
             raise ValueError(f"missing executable: {binary}")

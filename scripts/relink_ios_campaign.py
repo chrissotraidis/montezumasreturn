@@ -39,7 +39,7 @@ def relink(host):
 
     replacements = {
         "headless_main.cpp.o": compile_source("headless_main.cpp", kit / "host/headless_main.cpp",
-            "headless_main.cpp.o", "-Dmain=montezuma_fixture_original_main"),
+            "headless_main.cpp.o", "-Dmain=montezuma_fixture_original_main", "-DMONTE_CAMPAIGN_AUDIO_CLOCK=1"),
         "input_script_host.cpp.o": compile_source("input_script_host.cpp", kit / "host/input_script_host.cpp",
             "input_script_host.cpp.o", "-Dhost_input_script_tick=montezuma_fixture_original_script_tick"),
     }

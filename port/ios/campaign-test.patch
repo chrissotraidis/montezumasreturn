@@ -17,3 +17,22 @@ diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
  
 +  if(NOT IOS AND NOT ANDROID)
    recomp_host(recomp_smoke GEN UI_LAYER
+diff --git a/host/headless_main.cpp b/host/headless_main.cpp
+--- a/host/headless_main.cpp
++++ b/host/headless_main.cpp
+@@ -477,6 +477,15 @@ void audio_pump() {
+     if (!g_audio_offline)
+         return;
+     double elapsed = boot_elapsed();
++#if defined(MONTE_CAMPAIGN_AUDIO_CLOCK)
++    // The private campaign test can advance the game much faster than the
++    // wall clock. Its offline audio must retire samples on that same clock.
++    if (boot_clock_pinned()) {
++        const uint32_t now = boot_guest_millis();
++        static const uint32_t first = now;
++        elapsed = (now - first) / 1000.0;
++    }
++#endif
+     if (elapsed < 0)
+         return;
+     uint64_t want = (uint64_t)(elapsed * kAudioRate);
