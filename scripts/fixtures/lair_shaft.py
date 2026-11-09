@@ -14,6 +14,9 @@ class LairShaft(LairBridge):
     def play(self):
         yield from super().play()
         yield from self.climb_shaft()
+        yield from self.leave_shaft()
+
+    def leave_shaft(self):
         yield from self.wait_for(lambda: self.room == "PENDROPT", 2, "ctrl")
         self.checkpoint("reached the upper rope room", ("PENDROPT",))
 

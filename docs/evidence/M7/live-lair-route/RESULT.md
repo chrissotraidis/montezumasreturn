@@ -216,3 +216,21 @@ scripts/verify_native_feedback.py build/lair-shaft-recheck \
 ```
 
 Private evidence: `build/lair-shaft-verified-a/`.
+
+The player jumped east from the final shaft platform and caught
+`PENDROPT`'s original rising horizontal rope. Four gems along the route
+awarded 2,000 points. The player released on the westward swing, hit
+the inclined bouncer, and landed on the upper east ledge. The
+`ROBOINGT` spinning bouncer then launched the player onto its southern
+ledge. The route entered `CONNIE` at tick 23,272 with 11,200 points,
+77% health and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT \
+scripts/verify_native_feedback.py build/lair-bouncers-recheck \
+  --route scripts/fixtures/lair_bouncers.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE' \
+  --seconds 300 --close-on-stop
+```
+
+Private evidence: `build/lair-bouncers-verified-a/`.
