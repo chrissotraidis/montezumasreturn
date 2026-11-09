@@ -230,12 +230,10 @@ The full route takes both fruits, drops into `NEWJAG`, and defeats the
 three original Jaguars in order. The first two deaths raise the cages;
 Max jumps their floor lips, then walks through the opening after the last
 Jaguar. The game awarded 5,000 points for each defeat. In
-`build/native/cat-second-35/campaign.csv`, the original `ENDIT` trigger
+`build/native/cat-second-36/campaign.csv`, the original `ENDIT` trigger
 set `exit_flag=1` and `state=4` at tick 33,808, with 37,400 points,
-nineteen treasures, three lives, and `replay=0`. This run used the
-ordinary keyboard sequence already recorded from the stock start to
-`Z`, then live feedback for the Jaguars and exit. The fixture below
-performs the full route with live feedback and verifies the same events.
+nineteen treasures, three lives, and `replay=0`. The fixture used live
+feedback from the original start through the exit.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ,BALLY \
@@ -247,6 +245,13 @@ scripts/verify_native_feedback.py build/native/cat-complete \
 
 The controller stops supplying keys while Max falls. Allow the original
 game to dispatch the result before closing, and omit `--close-on-stop`
-for this run. When started from an earned Temple profile through the
-original menus, the same verifier also checks that the game saved the
-Cat Caves score and Boss Start and unlocked Lair of the Lavalord.
+for this run.
+
+A second process, `build/native/cat-earned-complete-02`, reopened the
+profile earned by the original Temple win, selected Cat Caves from
+the original map, and repeated this route from `SEEYA`. The same exit
+recorded 37,400 gameplay points, and the result saved 48,400 best score,
+732 seconds, and unlock index `1 → 2` (Lair of the Lavalord). The live
+respawn at `Z` works, but this traversal did not save a separate Boss
+Start record for Cat Caves. The verifier checks the saved score, time,
+and Lair unlock.

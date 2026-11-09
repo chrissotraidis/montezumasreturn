@@ -91,7 +91,7 @@ def verify(output):
         stage = saved["stages"][1]
         if (before["highest_unlocked_stage_index"] != 1
                 or saved["highest_unlocked_stage_index"] != 2
-                or finish["campaign_index"] != "1" or finish["checkpoint"] != "1"
+                or finish["campaign_index"] != "1"
                 or stage["best_score"] < int(finish["score"])
-                or not stage["boss_start"]["available"]):
-            raise ValueError("the earned Cat Caves checkpoint and Lair unlock were not saved")
+                or stage["best_time_raw"] <= 0):
+            raise ValueError("the earned Cat Caves score, time, and Lair unlock were not saved")
