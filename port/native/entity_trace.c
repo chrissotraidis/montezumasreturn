@@ -8,6 +8,7 @@ static FILE *output;
 static const char *id_filter;
 static const char *anonymous_rooms;
 static int include_path_matrix;
+static int include_ai_state;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -59,11 +60,15 @@ int montezuma_entity_trace_enabled(void) {
             anonymous_rooms = NULL;
         const char *matrix = getenv("MONTE_ENTITY_MATRIX");
         include_path_matrix = matrix && *matrix && strcmp(matrix, "0");
+        const char *ai_state = getenv("MONTE_ENTITY_AI_STATE");
+        include_ai_state = ai_state && *ai_state && strcmp(ai_state, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
         if (include_path_matrix)
             fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
+        if (include_ai_state)
+            fputs(",ai_state,ai_action,ai_step,ai_yaw", output);
         fputc('\n', output);
     }
     return output != NULL;
@@ -106,6 +111,29 @@ static void write_health(uint32_t object, uint32_t getter) {
         }
     }
     fputs(",,,", output);
+}
+
+static void write_ai_state(uint32_t object, uint32_t getter) {
+    // The land controller dispatch at 0049ac46 indexes the state at +0x2c.
+    // Its update also refers to the current action and body heading.
+    if (getter == 0x004465b4u && guest_span(object, 0x25eu)) {
+        const uint32_t ai = rd32(object + 0x25au);
+        if (guest_span(ai, 0x43du) && rd32(ai) == 0x0049b130u) {
+            fprintf(output, ",%u,%d,%u", rd32(ai + 0x2cu), (int32_t)rd32(ai + 0x439u),
+                    rd32(ai + 0x28u));
+            const uint32_t physics = rd32(ai + 0xcu);
+            if (guest_span(physics, 0x72u)) {
+                const uint32_t pose = rd32(physics + 0x6eu);
+                if (guest_span(pose, 0x2cu)) {
+                    fprintf(output, ",%.9g", read_float(pose + 0x28u));
+                    return;
+                }
+            }
+            fputc(',', output);
+            return;
+        }
+    }
+    fputs(",,,,", output);
 }
 
 void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
@@ -166,6 +194,8 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
                 fputs(",,,,,,,,,", output);
             }
         }
+        if (include_ai_state)
+            write_ai_state(object, getter);
         fputc('\n', output);
     }
 }
