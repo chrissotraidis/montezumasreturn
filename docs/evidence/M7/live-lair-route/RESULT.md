@@ -105,3 +105,24 @@ scripts/verify_native_feedback.py build/lair-carrot-pickup-recheck \
 ```
 
 Private evidence: `build/lair-carrot-pickup-verified-a/`.
+
+The healthy normal route added two melons from the floor of `SPIRBRIT`.
+The player entered the central lift from the north, rode it up, and
+continued over all four timed lifts to take the carrot. On the return,
+the player jumped past the guard without taking damage, used the switch
+and crossed all six `FLATSLIT` platforms. The route jumped across the
+spiral passage's center and onto its north arm, then rode the moving
+platform to the west exit. In `DONKEYT`, the player placed the carrot
+behind Francis, which enabled the original `SCARROT` object and moved
+Francis aside. The player crossed into `CANHALLT` with 7,700 points,
+41% health and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-francis-recheck \
+  --route scripts/fixtures/lair_francis.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS' \
+  --seconds 195 --close-on-stop
+```
+
+Private evidence: `build/lair-francis-verified-a/`.

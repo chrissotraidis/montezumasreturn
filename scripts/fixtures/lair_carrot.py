@@ -12,14 +12,7 @@ from fixtures.lair_return import LairReturn
 
 class LairCarrot(LairReturn):
     def ride_spiral_platform(self):
-        yield from self.exact(-.55, 17.5, 1.4)
-        yield from self.exact(-.55, 5.75, 4.7)
-        self.checkpoint("entered SPIRBRIT", ("SPIRBRIT",))
-        yield from self.exact(-.55, -3.5, 3)
-        self.phase = "SPIRBRIT central gap"
-        yield from self.wait_for(lambda: self.f("player_z") < -4.58, 2, "z")
-        yield from self.wait_for(lambda: self.f("player_z") < -7.5, 2, "z", "ctrl")
-        yield from self.exact(-.55, -13.14, 2.2)
+        yield from self.reach_spiral_south_arm()
         self.phase = "waiting on the southern arm"
         yield from self.wait_for(lambda: .62 < self.spiral_platform()[0] < .86 and
                                 self.spiral_platform()[2] < -12.95, 18)
@@ -35,6 +28,19 @@ class LairCarrot(LairReturn):
         self.checkpoint("entered UPPLATST", ("UPPLATST",))
         yield from self.climb_lifts()
         yield from self.descend_to_carrot_room()
+
+    def enter_spiral(self):
+        yield from self.exact(-.55, 17.5, 1.4)
+        yield from self.exact(-.55, 5.75, 4.7)
+        self.checkpoint("entered SPIRBRIT", ("SPIRBRIT",))
+
+    def reach_spiral_south_arm(self):
+        yield from self.enter_spiral()
+        yield from self.exact(-.55, -3.5, 3)
+        self.phase = "SPIRBRIT central gap"
+        yield from self.wait_for(lambda: self.f("player_z") < -4.58, 2, "z")
+        yield from self.wait_for(lambda: self.f("player_z") < -7.5, 2, "z", "ctrl")
+        yield from self.exact(-.55, -13.14, 2.2)
 
     def lift_y(self, number):
         name = f"UPPL{number}"

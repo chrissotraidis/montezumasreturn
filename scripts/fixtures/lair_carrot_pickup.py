@@ -85,6 +85,7 @@ class LairCarrotPickup(LairCarrot):
 
     def pick_up_carrot(self):
         # Run off the lip onto the plate, then preserve forward speed during the bounce.
+        starting_score = self.f("score")
         self.phase = "jumping down onto the bouncer"
         yield from self.wait_for(lambda: self.f("player_x") > 67.02, 2, "up")
         yield from self.wait_for(lambda: self.f("player_y") > 7.2, 2.5, "up", "ctrl")
@@ -99,7 +100,7 @@ class LairCarrotPickup(LairCarrot):
         self.checkpoint("above the glass enclosure", ("BOUNCE",))
         yield from self.exact(84.77, -8.36, 2.2)
         self.checkpoint("collected the carrot and lowered the glass", ("BOUNCE",))
-        if self.f("score") - self.start_score != 7200 or float(self.room_entity("SLID", "BOUNCE")["y"]) >= 5:
+        if self.f("score") - starting_score != 100 or float(self.room_entity("SLID", "BOUNCE")["y"]) >= 5:
             raise ValueError("missing the original 100-point carrot pickup and glass action")
 
 
