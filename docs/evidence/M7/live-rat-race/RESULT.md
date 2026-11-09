@@ -271,9 +271,12 @@ verifier then also checks index `7 → 8` (Halls of Montezuma), the
 Rat Race score and time, and Boss Start availability in the original
 profile.
 
-Private first full result: `build/rat-complete-leap-recheck/campaign.csv`.
-The original finish is recorded even when the initial controller
-waited for a gameplay callback that the results screen does not send.
+The independent rerun using the final controller released its keys at
+tick 28,767, then reproduced the original finish at tick 28,810. The
+route verifier passed and there were no undeliverable host calls.
+
+Private evidence: `build/rat-complete-results-recheck/` (independent rerun)
+and `build/rat-complete-leap-recheck/campaign.csv` (first full result).
 
 ## Original alternate arena and exit
 
