@@ -40,9 +40,12 @@ level starts, and tests of the original save and completion code.
 For the mobile development build, install the `aarch64-apple-ios-sim` Rust
 target and run `./scripts/build_ios.sh --simulator`.
 Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
-or iPad simulator, then select the same ISO in the app's Files picker.
+or iPad simulator. Open **Menu → Data & Saves → Game Data → Import Game
+Disc**, then select the same ISO in Files. Use **Menu → Start Game**.
 The [mobile import guide](port/ios/README.md) describes data and saves.
-To keep touch controls visible when Simulator forwards the Mac keyboard:
+In the game, **Menu → Controls → Touch Controls → Always Show** keeps the
+controls visible with a keyboard or controller. For automated Simulator
+tests, the same override is available at launch:
 
 ```sh
 SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native

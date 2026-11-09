@@ -184,6 +184,8 @@ D. **Independent engine reconstruction**: if translation is fundamentally unsuit
 
 **Build:** proper iPadOS host with authentic gameplay, Files-based game-data import and version validation, native Metal/SDL presentation, virtual sticks or other usable touch UI, gamepad, keyboard/mouse where appropriate, pause/settings, audio, sandbox paths, suspension/resumption, safe atomic saves, crash diagnostics, and memory-pressure recovery. Reuse **the same game core** and the macOS content coverage rather than maintaining a second gameplay implementation.
 
+**Apple controls and menu:** Use the native three-dot menu and control styling from the owner's Nightpad family as the reference. Keep a reachable Menu button on the launcher and in the game, group actions by purpose (Display, Controls, Audio, Data & Saves, and Help where they apply), and reuse the original Pause and name-entry behavior. Use the same menu on iPhone, with phone- and tablet-specific touch layouts that preserve the original move, look, and action mappings. Verify that opening the menu releases held controls and pauses the game, that controls can be shown or hidden appropriately with a controller, and that the menu reaches the real Files and settings actions.
+
 **Pass:** authentic game running and meaningfully playable **touch-only on a physical iPad**, then with a controller. Compare game state with macOS, measure sustained performance, and validate suspend/relaunch/import scenarios. Complete content coverage is a separate final gate.
 
 ### M10 — Native iOS game

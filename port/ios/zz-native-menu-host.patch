@@ -1,0 +1,261 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -190,7 +190,8 @@
+                          ${HOST}/launcher/configure_ui.cpp ${HOST}/preferences.cpp)
+ if(IOS)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
+-      ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp)
++      ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp
++      ${RECOMP_GAME_DIR}/ios/native-menu.mm)
+   list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
+ elseif(ANDROID)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_desktop.cpp ${HOST}/launcher/launcher_platform_android.cpp)
+@@ -272,6 +273,7 @@
+     # Their manifests are staged into APK assets by tools/build.py.
+     recomp_add_builtin_mods(recomp_app)
+   elseif(IOS)
++    target_compile_definitions(recomp_app PRIVATE RECOMP_IOS_NATIVE_MENU=1)
+     target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/ios ${RECOMP_BUILD_ROOT}/recomp)
+     # No plugin loading on a stock device: the core mods are compiled in.
+     recomp_add_builtin_mods(recomp_app RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:recomp_app>)
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -8,6 +8,7 @@
+ #include "../../runtime/win_path.h"
+ #include "disc.h"
+ #include "atomic-save.h"
++#include "native-menu.h"
+ #include <cstdlib>
+ #include "../audio.h"
+ #include "../launcher/launcher_sdl.h"
+@@ -448,7 +449,7 @@
+         return true;
+     case SDL_EVENT_DID_ENTER_FOREGROUND:
+         fprintf(stderr, "[ios] did enter foreground: resuming audio and presentation\n");
+-        host_audio_pause(false);
++        host_audio_pause(montezuma_menu_visible());
+         host_present_suspend(false);
+         g_input_active = true;
+         return true;
+@@ -464,11 +465,12 @@
+ }
+ 
+ bool platform_ui_input_active() {
+-    return g_input_active.load();
++    return g_input_active.load() && !montezuma_menu_visible();
+ }
+ 
+ bool platform_ui_take_focus_reset() {
+-    return g_focus_reset.exchange(false);
++    const bool native = montezuma_menu_take_focus_reset();
++    return g_focus_reset.exchange(false) || native;
+ }
+ 
+ bool platform_ui_keypad_wanted() {
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -47,6 +47,9 @@
+ #include "../window_presentation.h"
+ #include "keymap.h"
+ #include "platform_ui.h"
++#ifdef RECOMP_IOS_NATIVE_MENU
++#include "native-menu.h"
++#endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+ #include "../../dx/dx.h"
+@@ -1337,9 +1340,66 @@
+         SDL_StopTextInput(g_window);
+ }
+ 
++#ifdef RECOMP_IOS_NATIVE_MENU
++MonteMenuAction g_menu_action = MonteMenuAction::None;
++uint64_t g_menu_escape_release = 0;
++
++void service_native_menu_action() {
++    if (montezuma_menu_visible())
++        return;
++    const uint64_t now = SDL_GetTicksNS();
++    if (g_menu_escape_release && now >= g_menu_escape_release) {
++        push_touch_key(SDL_SCANCODE_ESCAPE, false);
++        g_menu_escape_release = 0;
++    }
++    const auto action = g_menu_action;
++    g_menu_action = MonteMenuAction::None;
++    switch (action) {
++    case MonteMenuAction::Display: {
++        const auto setting = host_preferences::Setting::PresentationFilter;
++        const int value = !host_preferences::get(setting);
++        if (host_preferences::set(setting, value))
++            host_present_set_bilinear(value != 0);
++        break;
++    }
++    case MonteMenuAction::EditLayout:
++        (void)mods_controls_set(CONTROLS_EDIT_ROW, 0);
++        break;
++    case MonteMenuAction::AlwaysShow:
++        (void)mods_controls_set(CONTROLS_MOBILE_ROW,
++            mods_controls_value(CONTROLS_MOBILE_ROW) == 2 ? 1 : 2);
++        break;
++    case MonteMenuAction::AutoHide:
++        (void)mods_controls_set(CONTROLS_PAD_WITH_CONTROLLER_ROW,
++            !mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW));
++        break;
++    case MonteMenuAction::Rumble:
++        (void)mods_controls_set(CONTROLS_HAPTICS_ROW, !mods_controls_value(CONTROLS_HAPTICS_ROW));
++        break;
++    case MonteMenuAction::PauseGame:
++        if (!g_menu_escape_release) {
++            push_touch_key(SDL_SCANCODE_ESCAPE, true);
++            g_menu_escape_release = now + 100 * SDL_NS_PER_MS;
++        }
++        break;
++    case MonteMenuAction::StopGame:
++        boot_request_close("Stop Game selected");
++        break;
++    default:
++        break;
++    }
++}
++#endif
++
+ // One SDL event, translated into both of the input paths the game reads: the
+ // DirectInput device state, and the Win32 message queue.
+ void handle_event(const SDL_Event &event) {
++#ifdef RECOMP_IOS_NATIVE_MENU
++    if (const auto action = montezuma_menu_action(event); action != MonteMenuAction::None) {
++        g_menu_action = action;
++        return;
++    }
++#endif
+     if (platform_ui_handle_lifecycle(event))
+         return;
+     if (handle_editor_event(event))
+@@ -1650,7 +1710,25 @@
+         controls::host_set_focused(window_focused() && !g_close_requested);
+         controls::gamepad_poll();
+         controls::gamepad_haptic_service();
+-        controls::host_set_wanted(absent, controls::gamepad_connected());
++        const bool controller = controls::gamepad_connected();
++        controls::host_set_wanted(absent, controller);
++#ifdef RECOMP_IOS_NATIVE_MENU
++        const bool always = mods_controls_value(CONTROLS_MOBILE_ROW) == 2;
++        const bool auto_hide = !mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW);
++        controls::host_set_native_visibility(true, always, auto_hide);
++        if (g_window && screen.scale > 0 && screen.dw > 0 && screen.dh > 0) {
++            const bool portrait = screen.dw < screen.dh;
++            const bool tablet = std::min(screen.dw, screen.dh) / screen.scale >= 650;
++            // Replace the old HOST shortcut without laying UIKit chrome over the original HUD.
++            const int x = int((screen.safe.x + screen.safe.w) / screen.scale) -
++                          (portrait ? 59 : (tablet ? 67 : 57));
++            const int y = portrait ? int((game.y + game.h) / screen.scale) + 58
++                                   : int(screen.safe.y / screen.scale) + (tablet ? 276 : 158);
++            montezuma_menu_game(g_window, std::max(0, x), y, always, auto_hide,
++                mods_controls_value(CONTROLS_HAPTICS_ROW) != 0, controller,
++                host_preferences::get(host_preferences::Setting::PresentationFilter) != 0);
++        }
++#endif
+         controls::host_pump(SDL_GetTicksNS());
+         update_editor_text_input();
+     }
+@@ -1660,6 +1738,10 @@
+     if (g_window && !window_focused() && boot_elapsed() < 3.0)
+         SDL_RaiseWindow(g_window);
+     note_focus(window_focused());
++#ifdef RECOMP_IOS_NATIVE_MENU
++    if (window_focused())
++        service_native_menu_action();
++#endif
+ 
+     // Capture follows the window and the page. Released whenever the window
+     // is not focused, is minimised or is showing the settings page; taken back
+@@ -1912,6 +1994,14 @@
+     show_sealed_game_window();
+     service(0.0);
+     after_events();
++#ifdef RECOMP_IOS_NATIVE_MENU
++    // The clock callback runs on the guest thread. Keep pumping UIKit, but
++    // do not return to the simulation until the native menu or sheet closes.
++    while (montezuma_menu_visible() && !boot_close_requested()) {
++        service(0.012);
++        after_events();
++    }
++#endif
+     host_input_script_tick(host_present_count());
+     update_native_cursor();
+     update_platform_pointer_capture();
+@@ -2462,6 +2552,12 @@
+             launcher::RunOptions options;
+             options.known = game.exe;
+             options.auto_play = !game.exe.empty() && !asked && mobile ? 1.5 : 0;
++#ifdef RECOMP_IOS_NATIVE_MENU
++            // Normal launches stop at the menu so import and save actions
++            // remain reachable. Direct-stage diagnostics can still auto-start.
++            if (!recomp_env("GUEST_ARGS"))
++                options.auto_play = 0;
++#endif
+             // A relative dump path is under the app's home (a device's container).
+             if (const char *dump = recomp_env("LAUNCHER_DUMP")) {
+                 options.dump_path = dump;
+@@ -2589,6 +2685,9 @@
+         host_audio_capture_begin(capture);
+ 
+     boot_run();
++#ifdef RECOMP_IOS_NATIVE_MENU
++    montezuma_menu_remove(g_window);
++#endif
+     if (!sched_guest_threads_stopped()) {
+         fprintf(stderr,
+                 "presenter: guest workers outlived shutdown; refusing unsafe presenter join\n");
+diff --git a/host/audio.h b/host/audio.h
+--- a/host/audio.h
++++ b/host/audio.h
+@@ -147,6 +147,7 @@
+ void host_audio_capture_end(void);
+ // Pause or resume the output device without stopping the engine (app lifecycle).
+ void host_audio_pause(bool paused);
++void host_audio_set_master_volume(int percent);
+ 
+ // Channels with something playing on them, which is what separates a silence
+ // that is correct from one that is a fault.
+diff --git a/host/audio/mixer.cpp b/host/audio/mixer.cpp
+--- a/host/audio/mixer.cpp
++++ b/host/audio/mixer.cpp
+@@ -299,6 +299,8 @@
+ 
+ // The whole mix for one block, into deinterleaved buffers that arrive zeroed.
+ // Voices, then the music, then the clipper, then the capture.
++std::atomic<int> g_master_volume{100};
++
+ void render_block(float *left, float *right, uint32_t frames) {
+     uint32_t busy = 0;
+     {
+@@ -345,6 +347,14 @@
+                 break;
+             if (g_worst_over_bits.compare_exchange_weak(seen, bits, std::memory_order_relaxed))
+                 break;
++        }
++    }
++    const int master = g_master_volume.load(std::memory_order_relaxed);
++    if (master != 100) {
++        const float gain = master / 100.0f;
++        for (uint32_t i = 0; i < frames; ++i) {
++            left[i] *= gain;
++            right[i] *= gain;
+         }
+     }
+     if (host_capture_active())
+@@ -1797,6 +1807,10 @@
+     return playing ? 1 : 0;
+ }
+ 
++void host_audio_set_master_volume(int percent) {
++    g_master_volume.store(std::clamp(percent, 0, 100), std::memory_order_relaxed);
++}
++
+ void host_audio_pause(bool paused) {
+     if (g_sink)
+         g_sink->pause(paused);

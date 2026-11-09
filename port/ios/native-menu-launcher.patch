@@ -1,0 +1,239 @@
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+index b054a494..751ac096 100644
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -10,6 +10,13 @@
+ #include "../preferences.h"
+ #include "../sdl/keymap.h"
+ 
++#ifdef __APPLE__
++#include <TargetConditionals.h>
++#if TARGET_OS_IOS
++#include "native-menu.h"
++#endif
++#endif
++
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+@@ -32,6 +39,52 @@ bool requested(int argc, char **argv) {
+ 
+ namespace {
+ 
++#if defined(__APPLE__) && TARGET_OS_IOS
++class NativeLauncherMenu {
++  public:
++    explicit NativeLauncherMenu(SDL_Window *window) : window_(window) {}
++    ~NativeLauncherMenu() { hide(); }
++
++    void sync(const Launcher &launcher) {
++        if (!launcher.main_actions_available()) {
++            hide();
++            return;
++        }
++        montezuma_menu_launcher(window_, launcher.status().state == State::Ready);
++        installed_ = true;
++    }
++
++    void hide() {
++        if (installed_)
++            montezuma_menu_remove(window_);
++        installed_ = false;
++    }
++
++    bool handle(const SDL_Event &event, Launcher &launcher) {
++        const auto action = montezuma_menu_action(event);
++        if (action == MonteMenuAction::None)
++            return false;
++        if (event.user.windowID && event.user.windowID != SDL_GetWindowID(window_))
++            return true;
++        switch (action) {
++        case MonteMenuAction::StartGame: launcher.activate_from_main(kPlay); break;
++        case MonteMenuAction::ImportDisc: launcher.activate_from_main(kImportZip); break;
++        case MonteMenuAction::ExportSaves: launcher.activate_from_main(kExportSaves); break;
++        case MonteMenuAction::ImportSaves: launcher.activate_from_main(kImportSaves); break;
++        case MonteMenuAction::ConfigureLauncher: launcher.activate_from_main(kConfigure); break;
++        case MonteMenuAction::QuitLauncher: launcher.activate_from_main(kQuit); break;
++        default: break;
++        }
++        sync(launcher);
++        return true;
++    }
++
++  private:
++    SDL_Window *window_;
++    bool installed_ = false;
++};
++#endif
++
+ std::string controller_description() {
+     return controls::gamepad_name() + (controls::gamepad_rumble_supported()
+                                            ? " | Rumble supported"
+@@ -583,6 +636,10 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+     }
+     Canvas canvas;
+     std::vector<SDL_Gamepad *> pads;
++#if defined(__APPLE__) && TARGET_OS_IOS
++    NativeLauncherMenu native_menu(window);
++    native_menu.sync(launcher);
++#endif
+     uint64_t last = SDL_GetTicksNS();
+     bool redraw = true;
+     std::vector<std::string> script;
+@@ -625,6 +682,10 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+         if (SDL_WaitEventTimeout(&e, busy ? 50 : 250)) {
+             do {
+                 redraw |= geometry.refresh(window);
++#if defined(__APPLE__) && TARGET_OS_IOS
++                if (native_menu.handle(e, launcher))
++                    continue;
++#endif
+                 switch (e.type) {
+                 case SDL_EVENT_QUIT:
+                     for (SDL_Gamepad *g : pads)
+@@ -727,12 +788,19 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+         }
+         // The countdown runs only while it can be seen, in small steps, so a
+         // slow first frame (an app still launching) does not eat it.
++#if defined(__APPLE__) && TARGET_OS_IOS
++        if (launcher.counting_down() && montezuma_menu_visible())
++            launcher.set_auto_play(0);
++#endif
+         const uint64_t now = SDL_GetTicksNS();
+         if (canvas.width() > 0)
+             launcher.advance(std::min(0.1, double(now - last) / 1e9));
+         last = now;
+         launcher.tick();
+         if (launcher.configure_requested()) {
++#if defined(__APPLE__) && TARGET_OS_IOS
++            native_menu.hide();
++#endif
+             launcher.clear_configure_request();
+             presenter.close();
+             if (!configure(window, device, native_surface))
+@@ -746,6 +814,9 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+             }
+             redraw = true;
+         }
++#if defined(__APPLE__) && TARGET_OS_IOS
++        native_menu.sync(launcher);
++#endif
+         {
+             static int last_state = -1, last_screen = -1;
+             const int st = int(launcher.status().state), sc = int(launcher.screen());
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+index bfabe3d9..2eaa9835 100644
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -306,6 +306,7 @@ const std::vector<Button> &Launcher::buttons() {
+ }
+ 
+ void Launcher::pick_then(bool folder, bool play_in_place) {
++    picker_active_ = true;
+     auto weak = std::weak_ptr<Shared>(shared_);
+     Launcher *self = this;
+     auto done = [weak, self, play_in_place](std::vector<Picked> picked, std::string error) {
+@@ -314,6 +315,7 @@ void Launcher::pick_then(bool folder, bool play_in_place) {
+             return;
+         std::lock_guard<std::mutex> lock(shared->m);
+         shared->posted.push_back([self, picked, error, play_in_place]() {
++            self->picker_active_ = false;
+             if (picked.empty()) {
+                 if (!error.empty())
+                     self->show("The picker failed: " + error);
+@@ -466,6 +468,30 @@ void Launcher::activate(int id) {
+         std::find_if(buttons_.begin(), buttons_.end(), [&](const Button &b) { return b.id == id; });
+     if (it == buttons_.end() || !it->enabled)
+         return;
++    execute_action(id);
++}
++
++void Launcher::activate_from_main(int id) {
++    if (!main_actions_available())
++        return;
++    switch (id) {
++    case kPlay:
++    case kImportZip:
++    case kConfigure:
++    case kQuit:
++        activate(id);
++        break;
++    case kExportSaves:
++    case kImportSaves:
++        countdown_ = 0;
++        execute_action(id);
++        break;
++    default:
++        break;
++    }
++}
++
++void Launcher::execute_action(int id) {
+     if (id != kDeleteData)
+         confirm_delete_ = false;
+     dirty_ = true;
+@@ -519,6 +545,7 @@ void Launcher::activate(int id) {
+         configure_requested_ = true;
+         break;
+     case kExportSaves: {
++        picker_active_ = true;
+         auto weak = std::weak_ptr<Shared>(shared_);
+         Launcher *self = this;
+         platform_.pick_export(
+@@ -528,6 +555,7 @@ void Launcher::activate(int id) {
+                     return;
+                 std::lock_guard<std::mutex> lock(shared->m);
+                 shared->posted.push_back([self, p, error]() {
++                    self->picker_active_ = false;
+                     if (p.empty()) {
+                         if (!error.empty())
+                             self->show("The picker failed: " + error);
+@@ -545,6 +573,7 @@ void Launcher::activate(int id) {
+         break;
+     }
+     case kImportSaves: {
++        picker_active_ = true;
+         auto weak = std::weak_ptr<Shared>(shared_);
+         Launcher *self = this;
+         platform_.pick_saves([weak, self](std::vector<Picked> p, std::string error) {
+@@ -553,6 +582,7 @@ void Launcher::activate(int id) {
+                 return;
+             std::lock_guard<std::mutex> lock(shared->m);
+             shared->posted.push_back([self, p, error]() {
++                self->picker_active_ = false;
+                 if (p.empty()) {
+                     if (!error.empty())
+                         self->show("The picker failed: " + error);
+diff --git a/host/launcher/launcher_ui.h b/host/launcher/launcher_ui.h
+index c3da9734..1d6298cb 100644
+--- a/host/launcher/launcher_ui.h
++++ b/host/launcher/launcher_ui.h
+@@ -142,6 +142,12 @@ class Launcher {
+     }
+     void key(Key k);
+     void activate(int id);
++    // A platform menu on the main screen can also offer the two save actions.
++    void activate_from_main(int id);
++    bool main_actions_available() const {
++        return screen_ == Screen::Main && !picker_active_ && !configure_requested_ &&
++               !finished_ && !quit_;
++    }
+     void show_message(const std::string &text) {
+         show(text);
+     }
+@@ -185,6 +191,7 @@ class Launcher {
+ 
+   private:
+     void rebuild();
++    void execute_action(int id);
+     void evaluate(const std::string &root);
+     void pick_then(bool folder, bool play_in_place);
+     void begin_import(const Picked &p);
+@@ -204,6 +211,7 @@ class Launcher {
+     int pressed_ = -1;
+     bool finished_ = false, quit_ = false, dirty_ = true, confirm_delete_ = false;
+     bool configure_requested_ = false;
++    bool picker_active_ = false;
+     double countdown_ = 0;
+     std::string unplayable_;
+     Picked importing_;

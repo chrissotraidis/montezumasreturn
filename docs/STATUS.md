@@ -45,6 +45,10 @@ the native app from the pinned disc.
   Simulator, with Max carried by the slab while the controls were released.
   The [Gog combat check](evidence/M10/ios-gog-touch/RESULT.md) used touch
   to open his gate, line up a jump kick, and damage the original boss.
+  The [Nightpad-style menu and controls](evidence/M10/nightpad-menu/RESULT.md)
+  add a native three-dot menu, grouped settings, and refreshed touch
+  controls. The Simulator checks cover native Files import on iPhone
+  and the menu's pause, visibility setting, and running jump on iPad.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
   also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and

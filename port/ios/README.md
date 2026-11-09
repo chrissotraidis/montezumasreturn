@@ -2,10 +2,17 @@
 
 Build the mobile app with `scripts/build_ios.sh`. The app bundle does not
 contain the Windows executable, WPR archives, videos, or the ISO. On the
-first launch, choose **Import game disc image (.iso)** and select the
-original U.S. retail ISO in Files. An ISO copied into the app's Documents
+first launch, open the three-dot **Menu → Data & Saves → Game Data →
+Import Game Disc** and select the original U.S. retail ISO in Files.
+You can also use the launcher's **Choose ISO in Files** shortcut. An ISO
+copied into the app's Documents
 folder also appears as an import choice after reopening the app. The app
 reads the chosen ISO and leaves it where it was.
+
+Choose **Menu → Start Game** when the disc is ready. In the game, Menu
+pauses the action and releases held controls. It contains display, touch
+layout and visibility, controller status, and master volume. **Pause**
+still opens the original game menu; **Keys** opens the name keypad.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the

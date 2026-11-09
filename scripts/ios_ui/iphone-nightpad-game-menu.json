@@ -1,0 +1,20 @@
+{"bundle_id":"local.montezumas-return.native","orientation":"portrait","relaunch":false,"actions":[
+ {"kind":"screenshot","name":"Nightpad controls in portrait"},
+ {"kind":"tap","label":"montezuma.menu"},
+ {"kind":"wait","seconds":1.8},
+ {"kind":"screenshot","name":"White ellipsis and native iPhone Menu"},
+ {"kind":"tap","label":"Pause / Resume Game"},
+ {"kind":"wait","seconds":0.6},
+ {"kind":"screenshot","name":"Original Temple Pause menu"},
+ {"kind":"tap","label":"montezuma.menu"},
+ {"kind":"tap","label":"Pause / Resume Game"},
+ {"kind":"wait","seconds":0.6},
+ {"kind":"hold_pair","name":"Running jump in the styled phone controls","x":0.184,"y":0.816,"seconds":0.95,"second_x":0.132,"second_y":0.746,"second_offset":0.24,"second_seconds":0.24},
+ {"kind":"wait","seconds":0.8},
+ {"kind":"rotate","orientation":"landscapeLeft"},
+ {"kind":"wait","seconds":0.4},
+ {"kind":"screenshot","name":"Nightpad controls in landscape"},
+ {"kind":"tap","label":"montezuma.menu"},
+ {"kind":"screenshot","name":"Native Menu after rotation"},
+ {"kind":"tap","label":"Stop Game"}
+]}

@@ -2,17 +2,16 @@
   "version": 1, "name": "keys", "opacity": 0.75, "safe_inset": true,
   "groups": [
     {"id": "gameplay", "controls": [
-      {"kind": "dpad", "anchor": "bottom-left", "x": 11, "y": 47, "size": 110, "label": "MOVE", "keys": ["Up", "X", "Down", "Z"]},
-      {"kind": "dpad", "anchor": "bottom-right", "x": 11, "y": 47, "size": 110, "label": "LOOK", "keys": ["PageUp", "Right", "PageDown", "Left"]},
-      {"kind": "key", "anchor": "bottom-right", "x": 135, "y": 9, "w": 59, "h": 46, "scancode": "LCtrl", "label": "JUMP", "momentary": true},
-      {"kind": "key", "anchor": "bottom-right", "x": 271, "y": 9, "w": 59, "h": 46, "scancode": "LShift", "label": "PUNCH", "momentary": true},
-      {"kind": "key", "anchor": "bottom-right", "x": 203, "y": 9, "w": 59, "h": 46, "scancode": "Space", "label": "KICK", "momentary": true}
+      {"kind": "dpad", "anchor": "bottom-left", "x": 11, "y": 47, "size": 110, "label": "MOVE", "art": "graphite", "keys": ["Up", "X", "Down", "Z"]},
+      {"kind": "dpad", "anchor": "bottom-right", "x": 11, "y": 47, "size": 110, "label": "LOOK", "art": "graphite", "keys": ["PageUp", "Right", "PageDown", "Left"]},
+      {"kind": "key", "anchor": "bottom-right", "x": 135, "y": 9, "w": 59, "h": 46, "scancode": "LCtrl", "label": "JUMP", "art": "green", "momentary": true},
+      {"kind": "key", "anchor": "bottom-right", "x": 271, "y": 9, "w": 59, "h": 46, "scancode": "LShift", "label": "PUNCH", "art": "blue", "momentary": true},
+      {"kind": "key", "anchor": "bottom-right", "x": 203, "y": 9, "w": 59, "h": 46, "scancode": "Space", "label": "KICK", "art": "red", "momentary": true}
     ]},
     {"id": "menu", "controls": [
       {"kind": "key", "anchor": "top-right", "x": 8, "y": 58, "w": 54, "h": 44, "scancode": "Escape", "label": "PAUSE", "momentary": true},
       {"kind": "key", "anchor": "top-right", "x": 8, "y": 108, "w": 54, "h": 44, "scancode": "Return", "label": "ENTER", "momentary": true},
-      {"kind": "toggle", "anchor": "top-left", "x": 8, "y": 58, "w": 54, "h": 44, "target": "name-entry", "label": "KEYS"},
-      {"kind": "action", "anchor": "top-left", "x": 8, "y": 108, "w": 54, "h": 44, "action": "settings", "label": "HOST"}
+      {"kind": "toggle", "anchor": "top-left", "x": 8, "y": 58, "w": 54, "h": 44, "target": "name-entry", "label": "KEYS"}
     ]}
   ]
 }

@@ -1,0 +1,15 @@
+{"bundle_id":"local.montezumas-return.native","orientation":"landscapeLeft","relaunch":false,"actions":[
+ {"kind":"tap","label":"montezuma.menu","name":"Open the live native Menu"},
+ {"kind":"wait","label":"Controls","seconds":8},
+ {"kind":"wait","seconds":2.0},
+ {"kind":"screenshot","name":"Grouped in-game Menu while Temple is paused"},
+ {"kind":"tap","label":"Controls"},
+ {"kind":"tap","label":"Touch Controls"},
+ {"kind":"screenshot","name":"Nightpad-style touch options"},
+ {"kind":"tap","label":"Always Show"},
+ {"kind":"wait","seconds":0.5},
+ {"kind":"screenshot","name":"New tablet controls with Menu available"},
+ {"kind":"hold_pair","name":"Original running jump using the styled controls","x":0.084,"y":0.616,"seconds":0.95,"second_x":0.810,"second_y":0.913,"second_offset":0.24,"second_seconds":0.24},
+ {"kind":"wait","seconds":0.8},
+ {"kind":"screenshot","name":"Temple after the new controls release"}
+]}

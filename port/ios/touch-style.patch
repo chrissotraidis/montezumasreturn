@@ -1,0 +1,356 @@
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -30,6 +30,7 @@
+     Count
+ };
+ enum class Form { Tablet, PhoneLandscape, PhonePortrait };
++enum class ControlArt { Default, Graphite, Green, Blue, Red };
+ 
+ const char *form_name(Form f);            // "tablet", "phone-landscape", "phone-portrait"
+ const char *pad_button_name(PadButton b); // "cross" ... "ps"
+@@ -62,6 +63,7 @@
+     std::string label_off;               // Toggle: label while its target group is hidden
+     std::string stack_on;                // Toggle: sits on top of this group while it is visible
+     std::string action;                  // Action: "settings" | "system_keyboard" | "edit_layout"
++    ControlArt art = ControlArt::Default; // Appearance only; never changes hit testing or keys
+ };
+ 
+ struct Grid {
+@@ -139,7 +141,8 @@
+ // (any group, even a hidden one, since its tab is always drawn), then
+ // visible groups' controls last-group-first and last-control-first, then a
+ // visible grid group's own box as a gap.
+-Hit hit_test(const Layout &l, const Screen &s, double px, double py);
++// The optional group index is temporarily absent from all three passes.
++Hit hit_test(const Layout &l, const Screen &s, double px, double py, int excluded_group = -1);
+ 
+ // What a layout is made of, for auto-hide: only key controls, only pad
+ // controls (button, dpad, stick), or both. Toggles and actions count as
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -234,6 +234,17 @@
+     return r;
+ }
+ 
++constexpr struct {
++    const char *name;
++    Kind kind;
++    ControlArt art;
++} kArt[] = {
++    {"graphite", Kind::Dpad, ControlArt::Graphite},
++    {"green", Kind::Key, ControlArt::Green},
++    {"blue", Kind::Key, ControlArt::Blue},
++    {"red", Kind::Key, ControlArt::Red},
++};
++
+ // --- parsing ---------------------------------------------------------------
+ 
+ bool parse_control(const Json &cj, const Group &grp, size_t group_index, size_t control_index,
+@@ -286,6 +297,10 @@
+     c.row = cj.get("row") ? int(cj.num("row", -1)) : -1;
+     c.span = int(cj.num("span", 1));
+     c.label = cj.str("label", "");
++    const std::string art = cj.str("art", "");
++    for (const auto &style : kArt)
++        if (kind == style.kind && art == style.name)
++            c.art = style.art;
+     c.label_off = cj.str("label_off", "");
+     c.target = cj.str("target", "");
+     c.stack_on = cj.str("stack_on", "");
+@@ -504,6 +519,9 @@
+     }
+     if (!c.label.empty())
+         j.set("label", Json::string(c.label));
++    for (const auto &style : kArt)
++        if (c.kind == style.kind && c.art == style.art)
++            j.set("art", Json::string(style.name));
+     if (c.kind == Kind::Button)
+         j.set("button", Json::string(pad_button_name(c.button)));
+     if (c.kind == Kind::Stick) {
+@@ -671,13 +689,15 @@
+     return area.empty() ? Rect{} : area;
+ }
+ 
+-Hit hit_test(const Layout &l, const Screen &s, double px_, double py_) {
++Hit hit_test(const Layout &l, const Screen &s, double px_, double py_, int excluded_group) {
+     Hit result;
+     if (s.dw <= 0 || s.dh <= 0)
+         return result;
+ 
+     // 1. Toggles in every group, hidden or not: a toggle's tab is always drawn.
+     for (size_t g = 0; g < l.groups.size(); ++g) {
++        if (int(g) == excluded_group)
++            continue;
+         const Group &grp = l.groups[g];
+         for (size_t c = 0; c < grp.controls.size(); ++c) {
+             if (grp.controls[c].kind != Kind::Toggle)
+@@ -694,7 +714,7 @@
+     //    group's own box claims a leftover point as a gap.
+     for (int g = int(l.groups.size()) - 1; g >= 0; --g) {
+         const Group &grp = l.groups[g];
+-        if (!grp.visible)
++        if (g == excluded_group || !grp.visible)
+             continue;
+         for (int c = int(grp.controls.size()) - 1; c >= 0; --c) {
+             if (control_rect(l, g, c, s).contains(px_, py_)) {
+diff --git a/host/controls/overlay.h b/host/controls/overlay.h
+--- a/host/controls/overlay.h
++++ b/host/controls/overlay.h
+@@ -40,6 +40,7 @@
+     int layer = 0;             // ControlsView::layers index: its layout group's + 1
+     bool group_visible = true; // Toggle: its target group is shown (else label_off is drawn)
+     std::string label_off;
++    ControlArt art = ControlArt::Default;
+ };
+ 
+ struct DrawMeter {
+diff --git a/host/controls/overlay_view.cpp b/host/controls/overlay_view.cpp
+--- a/host/controls/overlay_view.cpp
++++ b/host/controls/overlay_view.cpp
+@@ -60,15 +60,17 @@
+     return Rect{d.rect.x - r, d.rect.y - r, d.rect.w + 2 * r, d.rect.h + 2 * r};
+ }
+ 
+-// What paint_overlay draws for one control: a key's press or a stick's knob
+-// offset is not drawn (the knob is its own quad), so neither is hashed.
+-// Extend this with every field a later task starts drawing.
++// What paint_overlay draws for one control. The moving stick knob is its
++// own quad; its offset does not invalidate the cached raster.
+ void hash_control(Hash &h, const DrawControl &d) {
+     h.num(int(d.kind));
++    h.num(int(d.art));
+     h.rect(d.rect);
+     if (d.kind == Kind::Key) {
+         h.str(d.label);
+         h.num(d.lit ? 1 : 0);
++        if (d.art != ControlArt::Default)
++            h.num(d.pressed ? 1 : 0);
+     } else if (d.kind == Kind::Toggle) {
+         h.str(d.group_visible ? d.label : d.label_off);
+     } else {
+@@ -110,7 +112,10 @@
+     // controls strip has no controls left to sit under.
+     if (!toggles_only)
+         v.controls_area = s.controls_area;
++    const int excluded_group = r.hidden_gameplay_group();
+     for (int g = 0; g < int(l.groups.size()); ++g) {
++        if (g == excluded_group)
++            continue;
+         const Group &grp = l.groups[g];
+         if (grp.visible && grp.has_grid && !toggles_only) {
+             v.backdrops.push_back(group_rect(l, g, s));
+@@ -125,6 +130,7 @@
+             const ControlState &st = r.state(g, c);
+             DrawControl d;
+             d.kind = ctl.kind;
++            d.art = ctl.art;
+             d.rect = control_rect(l, g, c, s);
+             d.label = ctl.label;
+             d.pressed = st.pressed;
+@@ -235,6 +241,7 @@
+             const Control &ctl = grp.controls[c];
+             DrawControl d;
+             d.kind = ctl.kind;
++            d.art = ctl.art;
+             d.rect = control_rect(l, g, c, cs);
+             d.label = ctl.label;
+             d.button = ctl.button;
+diff --git a/host/controls/overlay_paint.cpp b/host/controls/overlay_paint.cpp
+--- a/host/controls/overlay_paint.cpp
++++ b/host/controls/overlay_paint.cpp
+@@ -20,6 +20,10 @@
+ // One control, wherever it is drawn: the play overlay's layers and the
+ // editor's layer draw an untouched control identically.
+ void paint_one(Canvas &c, const DrawControl &d, const Rect &r) {
++    if (d.art != ControlArt::Default) {
++        paint_control(c, d, r.x, r.y);
++        return;
++    }
+     const int x = d.rect.x - r.x, y = d.rect.y - r.y, w = d.rect.w, h = d.rect.h;
+     switch (d.kind) {
+     // An action (the built-ins' F10) reads as a labelled key, not as pad art:
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -205,6 +205,49 @@
+         label(cv, cx, cy, c.label, kLabel, w * 0.38, h * 0.15);
+ }
+ 
++// A graphite dish with a raised cross. Each direction lights independently,
++// so diagonals show both inputs without changing the digital pad's behavior.
++void graphite_pad(Canvas &cv, const DrawControl &c, double cx, double cy, double radius) {
++    const double r = radius * (c.pressed ? 0.91 : 0.94);
++    const double rim = std::max(1.0, radius * 0.028);
++    cv.disc(cx, cy, r, linear(Rgba{33, 35, 39, 248}, Rgba{13, 14, 17, 248}, cx, cy - r,
++                              cx, cy + r));
++    cv.ring(cx, cy, r, r - rim, flat(Rgba{127, 131, 138, 235}));
++
++    const double arm = r * 0.70, half = r * 0.245, corner = r * 0.055;
++    const auto cross_fill = linear(Rgba{161, 164, 171, 255}, Rgba{102, 106, 115, 255},
++                                   cx, cy - arm, cx, cy + arm);
++    cv.round_rect(cx - arm, cy - half, 2 * arm, 2 * half, corner, cross_fill);
++    cv.round_rect(cx - half, cy - arm, 2 * half, 2 * arm, corner, cross_fill);
++    const Paint active = flat(Rgba{239, 242, 247, 255});
++    const double tip = arm - half;
++    if (c.hat & 1)
++        cv.round_rect(cx - half, cy - arm, 2 * half, tip, corner, active);
++    if (c.hat & 2)
++        cv.round_rect(cx + half, cy - half, tip, 2 * half, corner, active);
++    if (c.hat & 4)
++        cv.round_rect(cx - half, cy + half, 2 * half, tip, corner, active);
++    if (c.hat & 8)
++        cv.round_rect(cx - arm, cy - half, tip, 2 * half, corner, active);
++    label(cv, cx, cy, label_of(c), Rgba{9, 12, 17, 255}, 0.60 * r, 0.49 * r);
++}
++
++void colored_key(Canvas &cv, const DrawControl &c, double cx, double cy, double radius) {
++    Rgba base{41, 165, 82, 255};
++    if (c.art == ControlArt::Blue)
++        base = Rgba{60, 147, 247, 255};
++    else if (c.art == ControlArt::Red)
++        base = Rgba{241, 75, 79, 255};
++
++    const double r = radius * (c.pressed ? 0.91 : 0.96);
++    const double rim = std::max(1.0, radius * 0.052);
++    const int lift = c.pressed ? 27 : 0;
++    cv.disc(cx, cy, r, linear(shade(base, lift + 23), shade(base, lift - 16), cx, cy - r,
++                              cx, cy + r));
++    cv.ring(cx, cy, r, r - rim, flat(shade(base, c.pressed ? 108 : 70)));
++    label(cv, cx, cy, label_of(c), Rgba{9, 12, 17, 255}, 1.85 * r, 1.35 * r);
++}
++
+ // A stick's base: a dark well with a rim ring. A floating stick's base is
+ // faint while idle and follows the touch while held.
+ void stick(Canvas &cv, const DrawControl &c, double x, double y, double w, double h, int ox,
+@@ -258,6 +301,14 @@
+     const double x = c.rect.x - ox, y = c.rect.y - oy, w = c.rect.w, h = c.rect.h;
+     if (w <= 0 || h <= 0)
+         return;
++    if (c.art != ControlArt::Default) {
++        const double cx = x + w / 2, cy = y + h / 2, radius = std::min(w, h) / 2;
++        if (c.art == ControlArt::Graphite)
++            graphite_pad(cv, c, cx, cy, radius);
++        else
++            colored_key(cv, c, cx, cy, radius);
++        return;
++    }
+     switch (c.kind) {
+     case Kind::Button:
+         switch (c.button) {
+diff --git a/host/controls/router.h b/host/controls/router.h
+--- a/host/controls/router.h
++++ b/host/controls/router.h
+@@ -72,6 +72,10 @@
+     // as cancel_all() would, without changing saved group visibility.
+     void set_toggles_only(bool on, ControlsSink &sink);
+     bool toggles_only() const;
++    // Native visibility temporarily hides the stock gameplay group without
++    // changing saved layout visibility or disabling the system controls.
++    void set_gameplay_hidden(bool hide, ControlsSink &sink);
++    int hidden_gameplay_group() const;
+     // True when the finger belongs to the controls (the caller must not give it to TouchMapper).
+     bool finger_down(int64_t id, double px, double py, uint64_t now_ns, ControlsSink &sink);
+     bool finger_motion(int64_t id, double px, double py, uint64_t now_ns, ControlsSink &sink);
+@@ -127,6 +131,7 @@
+     Rect claim_area_;
+     bool enabled_ = true;
+     bool toggles_only_ = false;
++    bool gameplay_hidden_ = false;
+     std::map<int64_t, Owned> fingers_;
+     std::vector<std::vector<ControlState>> states_; // sized from layout_
+     KeypadModifiers modifiers_;
+diff --git a/host/controls/router.cpp b/host/controls/router.cpp
+--- a/host/controls/router.cpp
++++ b/host/controls/router.cpp
+@@ -63,6 +63,18 @@
+ 
+ bool Router::toggles_only() const {
+     return toggles_only_;
++}
++
++void Router::set_gameplay_hidden(bool hide, ControlsSink &sink) {
++    if (gameplay_hidden_ == hide)
++        return;
++    gameplay_hidden_ = hide;
++    // Release any keys held by controls that just disappeared.
++    cancel_all(sink);
++}
++
++int Router::hidden_gameplay_group() const {
++    return gameplay_hidden_ && layout_ ? group_named(*layout_, "gameplay") : -1;
+ }
+ 
+ void Router::set_pressed(int group, int control, bool pressed) {
+@@ -131,7 +143,7 @@
+ bool Router::finger_down(int64_t id, double px, double py, uint64_t now_ns, ControlsSink &sink) {
+     if (!enabled_ || !layout_)
+         return false;
+-    Hit h = hit_test(*layout_, screen_, px, py);
++    Hit h = hit_test(*layout_, screen_, px, py, hidden_gameplay_group());
+     // Auto-hide leaves only layout switches live. Group toggles cannot show
+     // their keys while hardware keeps the layout hidden, and must pass through.
+     if (toggles_only_ && h.group >= 0 &&
+diff --git a/host/controls/controls_host.h b/host/controls/controls_host.h
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -36,6 +36,9 @@
+ // keyboard_absent: no hardware keyboard is attached (or RECOMP_KEYPAD forces
+ // the controls on). controller_present: a physical SDL gamepad is connected.
+ void host_set_wanted(bool keyboard_absent, bool controller_present);
++// Native mobile settings own gameplay visibility while enabled. The system
++// controls and name entry remain available even when gameplay is hidden.
++void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide);
+ void host_set_focused(bool focused);
+ // Physical SDL input stays raw until the profile calibrates it. Called on
+ // every device event and poll so short presses keep their edge timing.
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -161,6 +161,11 @@
+ int g_size = -1;
+ bool g_enabled = false;
+ LayoutContent g_content = LayoutContent::Keys; // g_layout's, for auto-hide
++struct NativeVisibility {
++    bool enabled = false;
++    bool always_show = false;
++    bool auto_hide = false;
++} g_native_visibility;
+ 
+ bool g_published = false;
+ bool g_published_wanted = false;
+@@ -468,6 +473,10 @@
+ void host_set_wanted(bool keyboard_absent, bool controller_present) {
+     g_keyboard_absent = keyboard_absent;
+     g_controller_present = controller_present;
++}
++
++void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide) {
++    g_native_visibility = {enabled, always_show, auto_hide};
+ }
+ 
+ void host_set_focused(bool focused) {
+@@ -728,7 +737,8 @@
+     const int mobile = mods_controls_value(CONTROLS_MOBILE_ROW);
+     const bool forced = recomp_env("KEYPAD") != nullptr;
+     const bool controls_available =
+-        forced || mobile == 2 || (mobile == 1 && platform_ui_touch_device());
++        forced || g_native_visibility.enabled || mobile == 2 ||
++        (mobile == 1 && platform_ui_touch_device());
+     const bool enabled = controls_available && !name.empty() && g_have_layout;
+     if (enabled != g_enabled || g_router.enabled() != enabled) {
+         g_enabled = enabled;
+@@ -741,7 +751,11 @@
+     const bool shown =
+         enabled && layout_wanted(g_content, keyboard_hides_layout, g_controller_present,
+                                  mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW) != 0, false);
+-    const bool toggles_only = enabled && !shown;
++    const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
++    const bool hide_gameplay =
++        enabled && g_native_visibility.enabled && !forced && !g_native_visibility.always_show &&
++        (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present));
++    g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+     if (g_router.toggles_only() != toggles_only) {
+         g_router.set_toggles_only(toggles_only, g_sink);
+         if (trace())

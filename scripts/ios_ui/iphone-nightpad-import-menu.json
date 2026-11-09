@@ -1,0 +1,10 @@
+{"bundle_id":"local.montezumas-return.native","orientation":"portrait","relaunch":false,"actions":[
+ {"kind":"wait","label":"montezuma.menu","seconds":8},
+ {"kind":"tap","label":"montezuma.menu","name":"Open the iPhone launcher Menu"},
+ {"kind":"screenshot","name":"The iPhone three-dot launcher Menu"},
+ {"kind":"tap","label":"Data & Saves"},
+ {"kind":"tap","label":"Game Data"},
+ {"kind":"tap","label":"Import Game Disc…"},
+ {"kind":"wait","seconds":2},
+ {"kind":"screenshot","name":"Files opened from the new menu"}
+]}
