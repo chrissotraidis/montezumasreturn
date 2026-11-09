@@ -7,9 +7,10 @@ Native startup traces confirmed the rooms listed as starts. In Cat Caves,
 [native keyboard input](evidence/M7/live-cat-caves/RESULT.md) reached the
 first key, opened its blade door, and took that key back across the wind
 platforms to the first main door socket. A separate branch crossed the
-turtle pool, collected two pearls, and earned the second key in
-`CPPUSHZ`, opening its escape hatch. The remaining steps need input
-validation unless otherwise indicated.
+turtle pool, collected two pearls, earned the second key in
+`CPPUSHZ`, and used its escape hatch and the two ropes to collect
+the separate wind key. The remaining steps need input validation
+unless otherwise indicated.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json

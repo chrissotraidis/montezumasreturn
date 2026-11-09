@@ -1,4 +1,4 @@
-# Cat Caves: two keys, main socket, and turtle crossing
+# Cat Caves: two door keys, the wind key, and the first main socket
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -96,4 +96,20 @@ scripts/verify_native_feedback.py build/native/cat-second-key \
   --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 130 --close-on-stop \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
   --route scripts/fixtures/cat_caves_second_key.py
+```
+
+From the chamber, the route collects the coin under the hatch, dives
+beneath the ceiling in `CPPIPEZ`, and swims up the east ramp into
+`BUNCHALZ`. Max climbs the lower rope, jumps onto the upper rope, and
+dismounts onto the shelf holding `BLOWKEYZ`. The wind key disappears on
+the tick that awards its 100 points. The controller stops at tick 13,744
+with 13,800 points, eight treasures, and two lives. This key is distinct
+from the three keys for the main door.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ \
+scripts/verify_native_feedback.py build/native/cat-wind-key \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 150 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
+  --route scripts/fixtures/cat_caves_wind_key.py
 ```

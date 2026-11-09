@@ -65,15 +65,15 @@ class CatCavesSecondKey(CatCavesTurtle):
 control = CatCavesSecondKey().control
 
 
-def verify(output):
+def verify(output, *, end_room="CPPUSHZ", end_score="10200", end_treasure="2"):
     """Require CPKING's real drop and the original hatch release."""
-    verify_key(output, end_room="CPPUSHZ", end_score="10200", end_lives="2")
+    verify_key(output, end_room=end_room, end_score=end_score, end_lives="2")
     end = json.loads((output / "report.json").read_text())
     end_tick = int(end["tick"])
     with (output / "campaign.csv").open(newline="") as file:
         pickup = next((int(row["tick"]) for row in csv.DictReader(file)
                        if row["room"] == "CPPUSHZ" and row["score"] == "10200"), None)
-    if pickup is None or pickup >= end_tick or end["treasure"] != "2":
+    if pickup is None or pickup >= end_tick or end["treasure"] != end_treasure:
         raise ValueError("missing original second key award")
     active_key, collected_key, closed_hatch, open_hatch = set(), set(), set(), set()
     defeated = False
