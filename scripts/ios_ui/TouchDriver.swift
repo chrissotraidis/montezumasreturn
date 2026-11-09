@@ -18,6 +18,10 @@ private struct TouchAction: Decodable {
     let y: Double?
     let toX: Double?
     let toY: Double?
+    let secondX: Double?
+    let secondY: Double?
+    let secondOffset: Double?
+    let secondSeconds: Double?
     let seconds: Double?
     let label: String?
     let name: String?
@@ -27,6 +31,10 @@ private struct TouchAction: Decodable {
         case kind, x, y, seconds, label, name, orientation
         case toX = "to_x"
         case toY = "to_y"
+        case secondX = "second_x"
+        case secondY = "second_y"
+        case secondOffset = "second_offset"
+        case secondSeconds = "second_seconds"
     }
 }
 
@@ -84,6 +92,25 @@ final class TouchDriver: XCTestCase {
                     }
                 case "hold":
                     try point(action.x, action.y).press(forDuration: seconds)
+                case "hold_pair":
+                    let first = try point(action.x, action.y).screenPoint
+                    let second = try point(action.secondX, action.secondY).screenPoint
+                    let offset = try XCTUnwrap(action.secondOffset)
+                    let duration = try XCTUnwrap(action.secondSeconds)
+                    guard offset.isFinite, duration.isFinite, offset >= 0, offset < seconds,
+                          duration > 0, offset + duration <= 30 else {
+                        throw TouchPlanError.invalid("touch durations must overlap and end by 30 seconds")
+                    }
+                    let orientation: UIInterfaceOrientation
+                    switch XCUIDevice.shared.orientation {
+                    case .portrait: orientation = .portrait
+                    case .landscapeLeft: orientation = .landscapeRight
+                    case .landscapeRight: orientation = .landscapeLeft
+                    default: throw TouchPlanError.invalid("set a supported orientation for paired touches")
+                    }
+                    if let message = MonteHoldTwoTouches(first, seconds, second, offset, duration, orientation) {
+                        throw TouchPlanError.invalid(message)
+                    }
                 case "drag":
                     let origin = try point(action.x, action.y)
                     let destination = try point(action.toX, action.toY)

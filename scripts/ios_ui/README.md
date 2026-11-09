@@ -38,6 +38,7 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | --- | --- |
 | `tap` | `x`, `y`, or an accessibility `label` |
 | `hold` | `x`, `y`, `seconds` |
+| `hold_pair` | `x`, `y`, `seconds` for the first finger; `second_x`, `second_y`, `second_offset`, `second_seconds` for the overlapping second finger |
 | `drag` | `x`, `y`, `to_x`, `to_y`; `seconds` is the press time before moving |
 | `wait` | `seconds`; with a `label`, wait for that accessibility element |
 | `home` | Press the system Home button and verify the app leaves the foreground |
@@ -45,7 +46,16 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | `rotate` | `orientation`; wait for the app frame to adopt the requested shape |
 | `screenshot` | Save a screen capture in the result bundle |
 
-Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Gestures run in sequence; the runner does not drive simultaneous fingers.
+Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Actions run in sequence. A `hold_pair` action gives two Simulator touch paths separate press and release times. It uses XCTest's internal event record in the independent test runner; the game executable does not include the test helper. See the [Appium input events guide](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/guides/input-events.md) for how XCTest represents overlapping contacts.
+
+With the game running in Temple and Max on the ground, the
+`iphone-temple-running-jump.json` and `ipad-temple-running-jump.json`
+plans hold Move while pressing and releasing Jump. To verify the result,
+launch with `SIMCTL_CHILD_RECOMP_CONTROLS_TRACE=1`,
+`SIMCTL_CHILD_SDL_EVENT_LOGGING=2`, `SIMCTL_CHILD_RECOMP_KEYPAD=1`, and
+`SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` pointing to a writable path. Save that
+trace as `campaign.csv` and the app's stderr as `stderr.log` in an evidence
+directory, then run `python3 scripts/ios_ui/verify_running_jump.py "$OUTPUT"`.
 
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 

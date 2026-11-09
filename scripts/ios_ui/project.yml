@@ -8,10 +8,12 @@ targets:
     platform: iOS
     sources:
       - TouchDriver.swift
+      - TouchSynthesis.m
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.montezuma.ui.touch-driver
         GENERATE_INFOPLIST_FILE: YES
+        SWIFT_OBJC_BRIDGING_HEADER: TouchSynthesis.h
         TARGETED_DEVICE_FAMILY: '1,2'
 schemes:
   TouchDriver:

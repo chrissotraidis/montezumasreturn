@@ -1,0 +1,12 @@
+{
+  "bundle_id":"local.montezumas-return.native",
+  "orientation":"portrait",
+  "relaunch":false,
+  "actions":[
+    {"kind":"wait","seconds":0.6},
+    {"kind":"screenshot","name":"Temple before the running jump"},
+    {"kind":"hold_pair","name":"Keep Move down while pressing and releasing Jump","x":0.184,"y":0.816,"seconds":0.95,"second_x":0.132,"second_y":0.746,"second_offset":0.24,"second_seconds":0.24},
+    {"kind":"wait","seconds":0.7},
+    {"kind":"screenshot","name":"Temple after both fingers release"}
+  ]
+}

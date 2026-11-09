@@ -116,7 +116,7 @@ def main():
         output = ROOT / "build" / "mobile" / "ui-driver" / f"{timestamp}-{sim[:8]}"
         output.mkdir(parents=True)
         print(f"UI test artifacts: {output}", flush=True)
-        for member in ("project.yml", "TouchDriver.swift"):
+        for member in ("project.yml", "TouchDriver.swift", "TouchSynthesis.h", "TouchSynthesis.m"):
             shutil.copyfile(HERE / member, output / member)
         (output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
         derived = output / "DerivedData"
