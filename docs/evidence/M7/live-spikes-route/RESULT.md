@@ -54,6 +54,20 @@ scripts/verify_native_feedback.py build/native/spikes-boppers \
   --route scripts/fixtures/spikes_boppers.py
 ```
 
+From `LILINK`, Max collected fruit, passed the two swinging hammers in
+`MCEAST`, jumped the crusher plate in `HOEAST`, and entered the upper
+east balcony of `ENDOR`. The `SKEY` pickup disappeared when Max
+approached `(92.84, 13.22, 28.27)`. At tick 8,580 he was on the
+balcony with 2,500 points, one treasure, full health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR \
+scripts/verify_native_feedback.py build/native/spikes-key \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 125 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0' \
+  --route scripts/fixtures/spikes_key.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
