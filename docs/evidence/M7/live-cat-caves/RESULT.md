@@ -48,6 +48,25 @@ The environment flag adds anonymous moving platforms to the read-only
 trace. The route sends only keyboard events. Private evidence is in
 `build/native/cat-main-socket/{report.json,keys.csv,campaign.csv,entities.csv}`.
 
+## Alternate boss layout
+
+The disc's independent `RECX` start contains the original three
+Jaguars. The player beat the first Jaguar, jumped over the floor lip
+under its raised cage, and lost a life to the second Jaguar. The
+original respawn retained the 5,000 points and open first cage. From
+there the player defeated the next two Jaguars, crossed the exit
+door, and fell into ENDITX. At tick 4,039 the original zone set
+state 4 and the exit flag with 15,000 points and two lives. No campaign
+unlock was earned in this alternate layout.
+
+```sh
+scripts/verify_native_feedback.py build/native/cat-boss-recheck \
+  --route scripts/fixtures/cat_caves_boss.py --clock-step 8 --seconds 44 \
+  --guest-args="-wrec.wpr recx" --entity-ids="PLAYER,JAG*,CAGEY*,BYECAT"
+```
+
+Private output: `build/native/cat-boss-check/`.
+
 An independent branch from the same stock start takes the first key west
 from `CKWHALLZ` into `TURTLE`. Max jumps from the entry bank onto the narrow
 shelf, rides and jumps across five moving shells, and uses the last shell's

@@ -14,7 +14,7 @@ class TempleBoss(Temple):
         super().__init__()
         self.opening = None
 
-    def fight(self, enemy, seconds=60):
+    def fight(self, enemy, seconds=60, *, reentry=None):
         begin = self.t
         jump_until = kick_at = hit_until = recover_until = 0
         saw = False
@@ -25,6 +25,8 @@ class TempleBoss(Temple):
                 lives = int(self.row["lives"])
                 jump_until = kick_at = hit_until = recover_until = 0
                 yield from self.hold(.38)
+                if reentry is not None:
+                    yield from reentry(enemy)
             target = self.frame.entities.get(enemy, [])
             if not target:
                 if saw:
