@@ -49,6 +49,9 @@ the native app from the pinned disc.
 - The [controller test](evidence/M9/ios-controller/RESULT.md) verified
   stick movement, turning, jumping, and release on disconnect in the
   installed iPhone and iPad Simulator app using SDL's virtual controller.
+- The [live audio test](evidence/M9/ios-live-audio/RESULT.md) matched the
+  Temple intro soundtrack to the original disc on both simulators. The
+  game also played music and effects during Temple with no audio underruns.
 - The [crash test](evidence/M9/ios-crash-diagnostics/RESULT.md) kept the guest
   register dump and produced native Apple reports for an abort and a
   memory fault. Both resolved to source lines with the archived build symbols.
