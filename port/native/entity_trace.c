@@ -6,7 +6,7 @@
 
 static FILE *output;
 static const char *id_filter;
-static const char *anonymous_room;
+static const char *anonymous_rooms;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -53,9 +53,9 @@ int montezuma_entity_trace_enabled(void) {
         id_filter = getenv("MONTE_ENTITY_IDS");
         if (id_filter && !*id_filter)
             id_filter = NULL;
-        anonymous_room = getenv("MONTE_ENTITY_ANONYMOUS_ROOM");
-        if (anonymous_room && !*anonymous_room)
-            anonymous_room = NULL;
+        anonymous_rooms = getenv("MONTE_ENTITY_ANONYMOUS_ROOM");
+        if (anonymous_rooms && !*anonymous_rooms)
+            anonymous_rooms = NULL;
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health\n", output);
@@ -63,16 +63,17 @@ int montezuma_entity_trace_enabled(void) {
     return output != NULL;
 }
 
-// A comma-separated list of IDs; a trailing '*' matches a prefix.
-static int matches_id(const char *id) {
-    for (const char *start = id_filter; start && *start;) {
+// Room names match exactly. ID filters also accept a trailing '*' prefix.
+static int matches_list(const char *list, const char *name, int allow_prefix) {
+    const size_t name_length = strlen(name);
+    for (const char *start = list; start && *start;) {
         const char *end = strchr(start, ',');
         size_t length = end ? (size_t)(end - start) : strlen(start);
-        const int prefix = length && start[length - 1] == '*';
+        const int prefix = allow_prefix && length && start[length - 1] == '*';
         if (prefix)
             --length;
-        if ((length || prefix) && (prefix || strlen(id) == length) &&
-            !strncasecmp(start, id, length))
+        if ((length || prefix) && (prefix || name_length == length) &&
+            !strncasecmp(start, name, length))
             return 1;
         start = end ? end + 1 : NULL;
     }
@@ -116,9 +117,9 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         guest_name(object + 0x10u, 15, id);
         const unsigned active = rd32(object + 0x38u) != 0;
         if (*id) {
-            if (id_filter ? !matches_id(id) : !active)
+            if (id_filter ? !matches_list(id_filter, id, 1) : !active)
                 continue;
-        } else if (!anonymous_room || !active) {
+        } else if (!anonymous_rooms || !active) {
             continue;
         }
         const uint32_t vtable = rd32(object + 0x40u);
@@ -129,7 +130,7 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         // the engine at 004a7e1d. It has no physics getter or velocity slot.
         const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu : 0;
         guest_name(rd32(object + 0x50u), 8, home);
-        if (!*id && (!transform || strcasecmp(anonymous_room, home)))
+        if (!*id && (!transform || !matches_list(anonymous_rooms, home, 0)))
             continue;
         fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
                 (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
