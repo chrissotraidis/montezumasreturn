@@ -144,6 +144,20 @@ scripts/verify_native_feedback.py build/native/spikes-south \
   --route scripts/fixtures/spikes_south.py
 ```
 
+Max jumped from the south shelf onto the first rotating pad in
+`BOOJUMP`. In this phase the second pad launches toward the entrance,
+so he ran to the first pad's north edge and jumped past the second.
+He crossed the original north portal into `HDKEE` at tick 13,314
+with 8,000 points, nine treasures, full health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL \
+scripts/verify_native_feedback.py build/native/spikes-boojump \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 180 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
+  --route scripts/fixtures/spikes_boojump.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
