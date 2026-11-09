@@ -69,7 +69,7 @@ class Temple:
             )
         yield from self.hold(0.11)
 
-    def go(self, tx, tz, seconds, tol=.26, jump=False):
+    def go(self, tx, tz, seconds, tol=.26, jump=False, settle=.29):
         end = self.t + seconds
         while self.t < end:
             x, _, z, h = self.xyzh()
@@ -86,7 +86,7 @@ class Temple:
             if jump:
                 keys.append("ctrl")
             yield keys
-        yield from self.hold(.29)
+        yield from self.hold(settle)
 
     def flex_cross(self):
         yield from self.aim(-1.57)

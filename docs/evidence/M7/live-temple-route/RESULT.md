@@ -44,6 +44,20 @@ scripts/verify_native_feedback.py build/native/temple-waterway-check \
 
 Private output: `build/native/temple-waterway-probe/`.
 
+A longer run with the same test clock crossed the two moving floats,
+defeated the original Waterway George, and went through both side ramps.
+It pressed the west plate, jumped over the rising obstacle on the way
+back, and reached the east gate before the original timer expired. It
+stayed on the high bridge and entered the Exit chamber with 3,200 points,
+one treasure and all three lives. This still stops short of the boss.
+
+```sh
+scripts/verify_native_feedback.py build/native/temple-rope-recheck \
+  --route scripts/fixtures/temple_to_rope.py --clock-step 8 --seconds 53
+```
+
+Private output: `build/native/temple-rope-check/`.
+
 The original alternate boss layout also completed by ordinary key input.
 This was the stock `T1X` level selected with the original command line,
 independently of the normal Temple route. The player pressed the boss
