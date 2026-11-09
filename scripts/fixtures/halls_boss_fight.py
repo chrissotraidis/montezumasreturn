@@ -21,7 +21,21 @@ class HallsBossFight:
         yaw_prev=self.f("yaw")
         hp=10.
         retreat=False
+        lives = int(self.row["lives"])
         while self.t<end:
+            remaining = int(self.row["lives"])
+            if remaining < lives:
+                if not remaining:
+                    raise ValueError("ran out of lives in the original Montezuma fight")
+                lives = remaining
+                # The original respawn clears its keyboard state. Release
+                # every held key before applying fresh movement.
+                yield from self.hold(.22)
+                mode = None
+                retreat = False
+                jump_at = kick_at = -99.
+                yaw_prev = self.f("yaw")
+                self.checkpoint("resumed the original Montezuma fight after respawn")
             b=self.frame.entities["MBOSS"][0]
             cur=float(b["health"])
             if cur<hp:
