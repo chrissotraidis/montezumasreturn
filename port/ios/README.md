@@ -62,3 +62,9 @@ the original game successfully queried `D:` as `CDFS MONTEZUMA` and
 opened its opening video from the imported `VIDEO` directory.
 Run `python3 port/ios/tests/verify_atomic_save.py "$SIM_UDID"` to check
 recovery after an interrupted save on a booted Apple Silicon simulator.
+
+With the original disc imported and the game closed, run
+`./scripts/verify_ios_gamepad.py "$SIM_UDID" build/mobile/gamepad-check`
+to verify movement, turning, jumping, and unplugging a virtual controller
+in the installed app. A physical controller is needed to check pairing and
+haptics.

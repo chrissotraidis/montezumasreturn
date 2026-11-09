@@ -39,6 +39,9 @@ the native app from the pinned disc.
   [UIKit memory warning](evidence/M9/ios-memory-warning/RESULT.md). On the
   iPhone Simulator, the same Temple process continued rendering and accepted
   touch movement after the warning.
+- The [controller test](evidence/M9/ios-controller/RESULT.md) verified
+  stick movement, turning, jumping, and release on disconnect in the
+  installed iPhone and iPad Simulator app using SDL's virtual controller.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
