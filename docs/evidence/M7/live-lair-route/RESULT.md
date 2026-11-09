@@ -1,4 +1,4 @@
-# Native Lair of the Lavalord opening
+# Native Lair of the Lavalord
 
 The native headless host started the normal U.S. retail `UN.LEV` directly.
 The fixture supplies only original keyboard input and reads the resulting
@@ -179,3 +179,23 @@ scripts/verify_native_feedback.py build/lair-fuse-return-recheck \
 ```
 
 Private evidence: `build/lair-fuse-return-verified-a/`.
+
+A short jump through the shaft doorway returned the player to
+`BEGINT`. After knocking the guard into the pit, the player placed the
+fuse in the original socket. The game awarded 500 points and disabled
+the socket trigger at tick 19,391. The player then crossed the original
+rotating bridge and entered `RETHALLT` with 9,200 points and three lives.
+The original two melons beyond the bridge raised health from 27% to
+77% before the player entered the platform shaft in `FHITT`.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-bridge-recheck \
+  --route scripts/fixtures/lair_bridge.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2' \
+  --seconds 270 --close-on-stop
+```
+
+Private evidence: `build/lair-bridge-verified-a/` records the bridge
+crossing into `RETHALLT`. `build/lair-bridge-fhitt-a/` includes the
+continuation into the original seven platform shaft.
