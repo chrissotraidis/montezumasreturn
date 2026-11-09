@@ -28,3 +28,26 @@ Private evidence: `build/lair-verified-b/{report.json,campaign.csv,entities.csv,
 and the anonymous entity trace in `build/lair-fuse-b/entities.csv`.
 This run stops before returning the fuse to its socket, opening the bridge,
 or finishing the stage.
+
+The same normal map also ran from the opening through the first half of
+the fuse return loop. After the pickup, the player went east below the
+bridge, caught the horizontal rope in `ROPPILT`, traversed it, and dismounted
+into `TICTACT`. The fixture read the original blades' positions to time
+the eight jumps and used ordinary attacks against both guards. The player
+crossed the two bouncers in `BOHALLT`, rode the circular platform in
+`SPIRBRIT`, and reached `DONKSPIT` at tick 6,863 with 7,100 points,
+11 treasures, and all three lives. The bridge is still closed at this point.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT \
+scripts/verify_native_feedback.py build/lair-return-recheck \
+  --route scripts/fixtures/lair_return.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*' \
+  --seconds 69 --close-on-stop
+```
+
+Private evidence: `build/lair-return-verified-a/`. The anonymous trace
+emitted objects from exactly the two requested rooms. A separate probe
+reached `DONKEYT` and stopped against the blocker before its north exit;
+the supplied retail files put the required carrot in `BOUNCE` on the
+opposite side of `SPIRBRIT`.
