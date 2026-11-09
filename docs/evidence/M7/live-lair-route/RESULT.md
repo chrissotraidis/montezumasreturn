@@ -271,3 +271,20 @@ scripts/verify_native_feedback.py build/lair-wave-recheck \
 
 Private evidence: `build/lair-maze-a/` records the high hall and wave
 crossings and the first rope grab in the maze.
+
+In `ROPINTT`, the player caught the lower horizontal rope, released it
+on the northward swing to grab the vertical rope, and climbed to
+y 44.49. The next jump caught the high horizontal rope. The final
+release reached `TBOUNCET` at tick 27,245, with 12,200 points, full
+health and all three lives. The original movement trace records
+horizontal, vertical, and horizontal rope modes in order.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT,WAVE \
+scripts/verify_native_feedback.py build/lair-maze-recheck \
+  --route scripts/fixtures/lair_maze.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE' \
+  --seconds 360 --close-on-stop
+```
+
+Private evidence: `build/lair-maze-b/`.
