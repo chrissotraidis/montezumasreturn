@@ -11,7 +11,7 @@
     {"id": "menu", "controls": [
       {"kind": "key", "anchor": "top-right", "x": 11, "y": 7, "w": 56, "h": 44, "scancode": "Escape", "label": "PAUSE", "momentary": true},
       {"kind": "key", "anchor": "top-right", "x": 73, "y": 7, "w": 56, "h": 44, "scancode": "Return", "label": "ENTER", "momentary": true},
-      {"kind": "action", "anchor": "top-right", "x": 135, "y": 7, "w": 50, "h": 44, "action": "system_keyboard", "label": "KEYS"},
+      {"kind": "toggle", "anchor": "top-right", "x": 135, "y": 7, "w": 50, "h": 44, "target": "name-entry", "label": "KEYS"},
       {"kind": "action", "anchor": "top-right", "x": 191, "y": 7, "w": 50, "h": 44, "action": "settings", "label": "HOST"}
     ]}
   ]

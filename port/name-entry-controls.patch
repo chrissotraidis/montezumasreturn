@@ -1,0 +1,48 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index 9c5ba16b..a139e7f8 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -736,8 +736,10 @@ void host_pump(uint64_t now) {
+     }
+     // An auto-hidden layout keeps only layout-switch toggles; group HIDE/KEYS
+     // tabs disappear with the controls they would otherwise toggle.
++    const bool keyboard_hides_layout =
++        !(g_keyboard_absent || forced || g_layout.show_with_keyboard);
+     const bool shown =
+-        enabled && layout_wanted(g_content, !(g_keyboard_absent || forced), g_controller_present,
++        enabled && layout_wanted(g_content, keyboard_hides_layout, g_controller_present,
+                                  mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW) != 0, false);
+     const bool toggles_only = enabled && !shown;
+     if (g_router.toggles_only() != toggles_only) {
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index 352f1587..45f56fee 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -441,6 +441,7 @@ bool parse_layout(const std::string &text, Layout *out, std::string *error,
+     l.opacity = root.num("opacity", 1.0);
+     l.scale = root.num("scale", 1.0);
+     l.safe_inset = root.boolean("safe_inset", true);
++    l.show_with_keyboard = root.boolean("show_with_keyboard", false);
+ 
+     if (const Json *groups = root.get("groups")) {
+         if (groups->type != Json::Array) {
+@@ -562,6 +563,8 @@ std::string write_layout(const Layout &l) {
+         root.set("scale", Json::number(l.scale));
+     if (!l.safe_inset)
+         root.set("safe_inset", Json::boolean_value(false));
++    if (l.show_with_keyboard)
++        root.set("show_with_keyboard", Json::boolean_value(true));
+     Json groups = Json::array();
+     for (const Group &g : l.groups)
+         groups.a.push_back(write_group(g));
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index 528eb342..f72e97e9 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -85,5 +85,6 @@ struct Layout {
+     double opacity = 1.0;
+     double scale = 1.0;     // sizes only (not offsets); the "size" setting multiplies it
+     bool safe_inset = true; // anchors resolve inside the safe area
++    bool show_with_keyboard = false;
+     std::vector<Group> groups;
+ };

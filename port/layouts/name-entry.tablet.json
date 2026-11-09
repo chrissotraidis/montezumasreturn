@@ -1,0 +1,40 @@
+{
+  "version": 1, "name": "name-entry", "opacity": 0.97, "safe_inset": true,
+  "show_with_keyboard": true,
+  "groups": [
+    {"id": "letters", "anchor": "bottom-center", "y": 23,
+     "grid": {"cols": 10, "rows": 3, "key": 48, "gap": 5}, "controls": [
+      {"kind": "key", "col": 0, "row": 0, "scancode": "A", "label": "A", "momentary": true},
+      {"kind": "key", "col": 1, "row": 0, "scancode": "B", "label": "B", "momentary": true},
+      {"kind": "key", "col": 2, "row": 0, "scancode": "C", "label": "C", "momentary": true},
+      {"kind": "key", "col": 3, "row": 0, "scancode": "D", "label": "D", "momentary": true},
+      {"kind": "key", "col": 4, "row": 0, "scancode": "E", "label": "E", "momentary": true},
+      {"kind": "key", "col": 5, "row": 0, "scancode": "F", "label": "F", "momentary": true},
+      {"kind": "key", "col": 6, "row": 0, "scancode": "G", "label": "G", "momentary": true},
+      {"kind": "key", "col": 7, "row": 0, "scancode": "H", "label": "H", "momentary": true},
+      {"kind": "key", "col": 8, "row": 0, "scancode": "I", "label": "I", "momentary": true},
+      {"kind": "key", "col": 9, "row": 0, "scancode": "J", "label": "J", "momentary": true},
+      {"kind": "key", "col": 0, "row": 1, "scancode": "K", "label": "K", "momentary": true},
+      {"kind": "key", "col": 1, "row": 1, "scancode": "L", "label": "L", "momentary": true},
+      {"kind": "key", "col": 2, "row": 1, "scancode": "M", "label": "M", "momentary": true},
+      {"kind": "key", "col": 3, "row": 1, "scancode": "N", "label": "N", "momentary": true},
+      {"kind": "key", "col": 4, "row": 1, "scancode": "O", "label": "O", "momentary": true},
+      {"kind": "key", "col": 5, "row": 1, "scancode": "P", "label": "P", "momentary": true},
+      {"kind": "key", "col": 6, "row": 1, "scancode": "Q", "label": "Q", "momentary": true},
+      {"kind": "key", "col": 7, "row": 1, "scancode": "R", "label": "R", "momentary": true},
+      {"kind": "key", "col": 8, "row": 1, "scancode": "S", "label": "S", "momentary": true},
+      {"kind": "key", "col": 9, "row": 1, "scancode": "T", "label": "T", "momentary": true},
+      {"kind": "key", "col": 0, "row": 2, "scancode": "U", "label": "U", "momentary": true},
+      {"kind": "key", "col": 1, "row": 2, "scancode": "V", "label": "V", "momentary": true},
+      {"kind": "key", "col": 2, "row": 2, "scancode": "W", "label": "W", "momentary": true},
+      {"kind": "key", "col": 3, "row": 2, "scancode": "X", "label": "X", "momentary": true},
+      {"kind": "key", "col": 4, "row": 2, "scancode": "Y", "label": "Y", "momentary": true},
+      {"kind": "key", "col": 5, "row": 2, "scancode": "Z", "label": "Z", "momentary": true},
+      {"kind": "key", "col": 6, "row": 2, "scancode": "Backspace", "label": "DEL", "span": 2, "momentary": true},
+      {"kind": "key", "col": 8, "row": 2, "scancode": "Return", "label": "ENTER", "span": 2, "momentary": true}
+    ]},
+    {"id": "navigation", "controls": [
+      {"kind": "toggle", "anchor": "top-right", "x": 23, "y": 7, "w": 76, "h": 44, "target": "keys", "label": "CLOSE"}
+    ]}
+  ]
+}
