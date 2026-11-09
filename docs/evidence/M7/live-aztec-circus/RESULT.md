@@ -33,18 +33,19 @@ phase of the moving targets. This shot disabled the south blocker
 seconds). A normal jump crossed the raised threshold; the next original
 room was `BSHALL` at tick 17,123 (274.323212 stage seconds). A jump up the
 next step and a turn through the passage reached `SQUIRTUP` at tick
-17,465 (279.792206 stage seconds). Max still had all three lives, 9,000
-points and 16 treasures.
+17,465 (279.792206 stage seconds). The clean run stopped at tick 17,508
+in that room with all three lives, 9,000 points and 16 treasures. The
+guest called `ExitProcess(2)`, with no undeliverable calls.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
 scripts/verify_native_feedback.py build/native/aztec-circus-two-gongs \
   --route scripts/fixtures/aztec_circus_south.py \
-  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 200 \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 240 \
   --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK'
 ```
 
-Private evidence: `build/native/aztec-circus-south-06/{run.log,keys.csv,campaign.csv,entities.csv}`.
+Private evidence: `build/native/aztec-circus-two-gongs/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
 The normal-layout tests establish the two launcher gates and the route
 through the south hall to the elevator. They do not establish the west
 key or the route to King George.
