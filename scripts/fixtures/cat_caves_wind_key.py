@@ -95,9 +95,9 @@ class CatCavesWindKey(CatCavesSecondKey):
 control = CatCavesWindKey().control
 
 
-def verify(output):
+def verify(output, *, end_room="BUNCHALZ", end_score="13800", end_treasure="8"):
     """Require the original wind-key pickup after the flooded pipe and both ropes."""
-    verify_second(output, end_room="BUNCHALZ", end_score="13800", end_treasure="8")
+    verify_second(output, end_room=end_room, end_score=end_score, end_treasure=end_treasure)
     end = json.loads((output / "report.json").read_text())
     end_tick = int(end["tick"])
     underwater = lower_rope = upper_rope = False

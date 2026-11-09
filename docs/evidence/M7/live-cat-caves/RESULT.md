@@ -113,3 +113,18 @@ scripts/verify_native_feedback.py build/native/cat-wind-key \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
   --route scripts/fixtures/cat_caves_wind_key.py
 ```
+
+The return climbs the upper rope again, dismounts onto the east ledge,
+and enters `CHURLZ`. The stock cart flings Max over the lava, awarding
+five more pearls before landing on the far ramp. He walks through
+`FTHALLZ` and boards the lowest south platform in `BLOWHALZ`. The route
+stops there at tick 15,423 with 16,300 points, thirteen treasures, and
+two lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-wind-return \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 185 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
+  --route scripts/fixtures/cat_caves_wind_return.py
+```
