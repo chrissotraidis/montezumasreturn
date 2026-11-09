@@ -128,3 +128,19 @@ scripts/verify_native_feedback.py build/native/cat-wind-return \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
   --route scripts/fixtures/cat_caves_wind_return.py
 ```
+
+The wind gate route climbs from the lowest south platform to the
+main east and west platforms, then returns over the five lowered
+stalactites. In `BLOW2Z` the real socket consumes the separate wind
+key, disables `BLOWACT`, and awards 500 points. Max drops into the
+opened wind channel and rides the current to `BLOW2UP`. The elevator
+rises from y 28.99 to above y 44.7 and Max steps into `PUSHZ` at
+tick 19,719 with 16,800 points, thirteen treasures, and two lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-wind-gate \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 235 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP' \
+  --route scripts/fixtures/cat_caves_wind_gate.py
+```

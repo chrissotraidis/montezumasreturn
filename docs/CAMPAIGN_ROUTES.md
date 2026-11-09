@@ -10,8 +10,9 @@ platforms to the first main door socket. A separate branch crossed the
 turtle pool, collected two pearls, earned the second key in
 `CPPUSHZ`, and used its escape hatch and the two ropes to collect
 the separate wind key. The route carried that key through `CHURLZ`
-and `FTHALLZ` to the lowest return platform in `BLOWHALZ`. The
-remaining steps need input validation unless otherwise indicated.
+and `FTHALLZ`, climbed the wind platforms, and used it to unlock the
+original elevator route into the third keyholder chamber. The remaining
+steps need input validation unless otherwise indicated.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json

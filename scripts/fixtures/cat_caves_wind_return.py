@@ -62,7 +62,7 @@ class CatCavesWindReturn(CatCavesWindKey):
         yield from self.hold(.75, "up")
         self.checkpoint("fourth cart airborne second")
 
-    def board_south_wind(self):
+    def board_south_wind(self, *, dwell=3):
         yield from self.point(102.58, 310.27, tol=.23)
         yield from self.point(107.25, 310.23, tol=.23)
         yield from self.point(110.22, 310.29, tol=.23)
@@ -79,16 +79,8 @@ class CatCavesWindReturn(CatCavesWindKey):
         self.checkpoint("first south wind platform")
         if not 37.05 < self.f("player_y") < 37.65:
             raise ValueError("missed the low south wind platform")
-        yield from self.hold(3)
+        yield from self.hold(dwell)
         self.checkpoint("riding the low south wind platform")
-
-
-
-
-
-
-
-
 
 control = CatCavesWindReturn().control
 
