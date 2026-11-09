@@ -221,6 +221,22 @@ scripts/verify_native_feedback.py build/rat-spiral-ascent-recheck \
 
 Private evidence: `build/rat-spiral-ascent-recheck/`.
 
+## Conch socket, rotating flowers, and normal arena
+
+From `WELCOME`, the player took the south fork. The original `CONCHE`
+socket activated at tick 22,571 and raised both rings of six rotating
+seats. The player jumped across the west balcony gaps and from its south
+lip onto the first ring. He jumped backward between seats to go around
+the north end of the wall and transferred to the east ring. He used
+the same technique to reach the east balcony, then walked through the
+original `LIL` door to `RBOSS` at tick 25,250 (491.48 stage seconds).
+All three lives and full health remained, with 15,300 points. The
+normal boss island was reached at tick 26,004. The verifier also
+checks the actual normal-map boss award and result before accepting a
+full run.
+
+Private first-try route evidence: `build/rat-complete-direct-recheck/`.
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the

@@ -1,4 +1,4 @@
-"""Defeat the original Rat Boss and exit the alternate CHRISTX layout."""
+"""Fight the original Rat Boss; rehearse its alternate CHRISTX layout."""
 
 import csv
 import math
@@ -26,7 +26,11 @@ class RatBoss(RatOpening):
         yield from self.exit_arena("RATENDX")
 
     def exit_arena(self, room):
-        if self.f("player_y") < 6 or self.f("player_z") < 6.4:
+        # The death animation can throw Max over the back of the island.
+        # Wait for the landing before taking the north ramp again.
+        x, y, z, _ = self.xyzh()
+        if y < 6 or not (145.75 < x < 156.05 and 6.4 < z < 17.35):
+            yield from self.hold(.70)
             yield from self.remount_island()
         # Wait on the island beside the hatch. Standing on it carries Max
         # upward when the original death action raises it.
@@ -42,9 +46,9 @@ class RatBoss(RatOpening):
         self.checkpoint("fell into the original Rat Race exit", (room,))
 
     def fight_on_island(self, initial_score=0):
-        self.phase = "aiming at the boss from the raised island"
-        end = self.t + 145
-        kick_at = -4
+        self.phase = "jumping toward the original Boss Rat to reach its back"
+        end = self.t + 160
+        kick_at = jump_at = -4
         health = 8.0
         saw = False
         while self.t < end:
@@ -72,14 +76,22 @@ class RatBoss(RatOpening):
                 return
             dx, dz = bx - x, bz - z
             distance = max(.05, math.hypot(dx, dz))
-            face = math.remainder(math.atan2(dx + .06 * bvx, -dz - .06 * bvz) - yaw, math.tau)
-            tx = max(145.93, min(155.87, bx - .52 * dx / distance + .09 * bvx))
-            tz = max(7.04, min(17.02, bz - .52 * dz / distance + .09 * bvz))
+            on_back = y > 7.75
+            face = math.remainder(math.atan2(dx + .08 * bvx, -dz - .08 * bvz) - yaw, math.tau)
+            forecast = .09 if on_back else .23
+            gap = .52 if on_back else .05
+            tx = max(145.82, min(155.97, bx - gap * dx / distance + forecast * bvx))
+            tz = max(6.90, min(17.02, bz - gap * dz / distance + forecast * bvz))
             keys = self.steer(tx, tz)
             if abs(face) > .095:
                 keys.append("right" if face > 0 else "left")
-            if (distance < 2.30 and abs(face) < .47 and self.t >= kick_at + .24 and
-                    self.row["combat_phase"] == "0"):
+            if (y < 6.44 and .95 < distance < 3.17 and self.t >= jump_at + 1.14 and
+                    abs(face) < 1.38):
+                jump_at = self.t
+            if 0 <= self.t - jump_at < .68:
+                keys.append("ctrl")
+            if (distance < 2.28 and abs(face) < .46 and (on_back or self.t - jump_at > .75) and
+                    self.t >= kick_at + .24 and self.row["combat_phase"] == "0"):
                 kick_at = self.t
             if 0 <= self.t - kick_at < .12:
                 keys.append("space")
@@ -87,6 +99,18 @@ class RatBoss(RatOpening):
         raise ValueError("original Boss Rat was not defeated")
 
     def remount_island(self):
+        # A real respawn can interrupt either jump. Try again from the
+        # position where the original room's checkpoint put the player.
+        for attempt in range(3):
+            try:
+                yield from self.mount_from_floor()
+            except ValueError:
+                if attempt == 2:
+                    raise
+            else:
+                return
+
+    def mount_from_floor(self):
         x, _, z, _ = self.xyzh()
         if z > 17.8:
             side = 157.35 if x > 150.9 else 143.35
