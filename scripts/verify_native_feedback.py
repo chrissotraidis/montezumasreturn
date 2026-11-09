@@ -167,7 +167,7 @@ def control_game(listener, process, output, controller, deadline):
 
 
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
-                 menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG"):
+                 menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -192,6 +192,8 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
                    RECOMP_INPUT_SCRIPT=str(output / "menu.keys"), RECOMP_FRAMES=str(output),
                    RECOMP_FRAME_EVERY="300", RECOMP_MAX_SECONDS=str(seconds), RECOMP_MAX_FRAMES="0",
                    RECOMP_TRACE_IMPORTS="ExitProcess")
+        if clock_step:
+            env["RECOMP_PIN_CLOCK"] = f"100:{clock_step}"
         with (output / "run.log").open("xb") as log:
             process = subprocess.Popen([sys.executable, str(ROOT / "scripts/run_native.py"),
                                         "--binary", str(binary)], cwd=ROOT, env=env, stdout=log,
@@ -268,7 +270,11 @@ def main():
     parser.add_argument("--menu", type=Path, help="original front-end input script; default creates Y and starts Temple")
     parser.add_argument("--entity-ids", default="PLAYER,EAGLEX*,WATGEO,GOG")
     parser.add_argument("--seconds", type=int, default=32)
+    parser.add_argument("--clock-step", type=int, default=0, metavar="MS",
+                        help="pin the test clock to this many milliseconds per present (default: wall time)")
     args = parser.parse_args()
+    if not 0 <= args.clock_step <= 100:
+        parser.error("--clock-step must be in 0..100 ms")
     try:
         controller = OpeningLedge()
         if args.route:
@@ -282,6 +288,7 @@ def main():
             if not callable(controller):
                 raise ValueError("route module must define control(frame)")
         frame = run_feedback(args.output, controller, seconds=args.seconds, entity_ids=args.entity_ids,
+                             clock_step=args.clock_step,
                              menu=args.menu.read_text() if args.menu else TEMPLE_MENU)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"native feedback diagnostic: {exc}\n")
