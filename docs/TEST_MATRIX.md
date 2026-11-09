@@ -28,5 +28,6 @@ The [reference run](GAME_BEHAVIOR.md) and asset preview are separate evidence.
 The mobile columns above track **physical devices**. The
 [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) separately passed
 the Files import, opening playback, original Temple entry, and touch
-movement, turning, jumping, and pause. The arm64 device SDK build links;
+movement, turning, jumping, and pause. All nine main and all nine bonus
+entries also rendered in separate iPhone simulator runs. The arm64 device SDK build links;
 the app has yet to run on a physical iPhone or iPad.

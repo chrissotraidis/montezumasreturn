@@ -24,6 +24,8 @@ the native app from the pinned disc.
   [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) imported the
   original ISO through Files, played the opening movies, entered Temple
   from the original map, and verified movement, look, jump, and pause by touch.
-  Next: custom profile naming by touch, landscape/iPad gameplay, and resume.
+  Touch naming created the original `MAX` profile. All nine main and nine
+  bonus stages started and rendered in separate iPhone simulator runs.
+  Next: verify background and resume in live gameplay on the updated build.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical-device validation is deferred while we use Simulator.
