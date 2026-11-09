@@ -136,6 +136,30 @@ scripts/verify_native_feedback.py build/rat-spindy-recheck \
 Private evidence: `build/rat-spindy-recheck/`. The timed route is also
 visible in the [original PC playthrough](https://www.youtube.com/watch?v=_Avsm3BcnWk&t=455s).
 
+The player jumped over the `BUMHALL` return bumper, entered `CIRCK`,
+and collected the floating ring with a running jump over the shaft.
+The original pickup awarded 1,000 points. The player landed in `LOCRICK`
+and inserted the ring into the lower socket. `RINGKEY` activated and
+started the rocking `DPLANK`. The separate ring fixture stopped at tick
+15,310 with 13,100 points, 79% health, and three lives.
+
+The continuing run jumped onto the low east end of `DPLANK` from the
+higher `LOCRICK` ledge. It crossed to the west end, waited until it rose
+past y −26.25, and jumped over the protective bars. At tick 16,232 the
+original `CONKEY` pickup awarded another 1,000 points and started
+`KEYRAISE`. The player held the flower key at 14,100 points, 67% health,
+and all three lives. No undeliverable host calls were reported.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-conch-recheck \
+  --route scripts/fixtures/rat_conch.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID,RINGER,RINGKEY,CONKEY,DPLANK,KEYRAISE' \
+  --seconds 365 --close-on-stop
+```
+
+Private evidence: `build/rat-ring-recheck/` and `build/rat-back-o/`.
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the
