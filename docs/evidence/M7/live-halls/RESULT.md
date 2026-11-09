@@ -185,3 +185,26 @@ scripts/verify_native_feedback.py build/native/halls-ring \
 ```
 
 Private evidence: `build/native/halls-ring-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The north branch crossed all three conveyor decks after the original
+portal reversed their motion. It collected both exit watermelons and
+boarded all three Geer decks with ordinary jumps. Max landed on the
+west lip beside the descending elevator and entered `TOUND` at
+tick 21,154 (413.11 stage seconds) with 91% health.
+
+In `UNDIE`, the original `UNDIARCH` lost all 12 health and awarded
+2,000 points. His death lowered the cube, which disappeared when Max
+jumped into it at tick 21,986 (436.81 seconds). The normal run then
+had both cubes, 20,500 points, all three lives and 31% health. This
+proof stops at the pickup; its attempted return via the pit could
+not board the south elevator after the original portal parked it high.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS,KILLER,GEER,UNDIE \
+scripts/verify_native_feedback.py build/native/halls-north-cube \
+  --route scripts/fixtures/halls_north_cube.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,KILLAR,KILLMASK,CONNIE,GEERP,GEERP2,UNDIARCH,UNDENT,CUBPLAT' \
+  --clock-step 8 --seconds 580 --close-on-stop
+```
+
+Private pickup evidence: `build/native/halls-north-return-native-01/{run.log,keys.csv,campaign.csv,entities.csv}`.

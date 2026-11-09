@@ -158,9 +158,12 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
 3. From `TOUT` go `TORING → RING → TOCONMAN → CONMAN`. The normal
    native run verified the three spinning rings; jump while moving
    north near z `−212.03`, `−217.03`, and `−222.03`. Continue through
-   `TOGEER → GEER → TOUND → UNDIE`. Defeat
-   `UNDIARCH` around `(−12.04,2.33,−325.91)` to lower the cube pedestal
-   around `(−12.04,1.08,−328.74)`. Return to `WSTART` with both cubes.
+   `TOGEER → GEER → TOUND → UNDIE`. The native route crossed the three
+   reversed conveyors and the three Geer decks, exiting on the solid
+   west shelf beside the lift. Defeat `UNDIARCH` around
+   `(−12.04,2.33,−325.91)` and jump into the cube once it lowers to
+   `(−12.04,1.58,−328.74)`. The normal native run earned both cubes.
+   Return to `WSTART` to use them.
 4. Use both sockets around x `−0.51`, z `−187.74` and `−182.20`. The
    second cube opens the east boss door and closes the north branch.
    Enter `TOBOSS → MROOM`. Jump-kick Montezuma's head, the only damageable
