@@ -59,7 +59,9 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    the floor sensor near `(−3.75,7.46,36.4)` to start the wind.
    Stay near `(−3.68,36.42)` in X/Z while it carries Max through
    `GONE2` into `TOBOSS`. The normal input run verified this ascent.
-   The corridor continues through `SHORT` to `KGROOM`.
+   Collect the watermelons on the raised path in `TOBOSS` and jump
+   west over the threshold near x `−21.50`, z `36.12`. Follow
+   `SHORT` into `KGROOM`.
 5. King George has ten health and ignores ordinary attack damage. Lure him
    across the pendulum hammer and touch the lit button to swing it. The
    buttons alternate: start at x `−38.45`, z `27.22`, then use z `45.02`.

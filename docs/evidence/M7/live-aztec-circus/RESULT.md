@@ -237,8 +237,35 @@ scripts/verify_native_feedback.py build/native/aztec-circus-wind \
 ```
 
 Private evidence: `build/native/aztec-circus-swinghall-03/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-This normal-layout run reached the boss approach. The normal King George
-fight and exit remain to be verified from the original level start.
+## Normal-layout finish
+
+The full original-layout continuation collected two watermelons in
+`TOBOSS`, jumped the raised threshold into `SHORT`, and entered
+`KGROOM` at 670.20 stage seconds with one life and full health. Three
+alternating button presses swept the original hammer across King
+George. His health went from 10 to approximately 7.4, 2.2, and zero.
+The original game awarded 5,000 points and opened the exit. Max
+dropped through `ENDIT` at x −47.38, z 36.04. At tick 42,030
+(731.662964 stage seconds), the game recorded `exit_flag=1`,
+`state=4`, `replay=0`, and `level_mode=0`, with one life, 60%
+health, and 21,000 points.
+
+This is a direct start of the normal retail layout; it does not test
+the Stage 5-to-6 profile handoff. The private normal run's archive
+matched the extracted retail `flingy.wpr` byte for byte
+(SHA-256 `ff5b27c4ac129efdffec42914509228f939fdb36c3bd9e5353c0c8678d9a916d`).
+The late controller used for this run loaded the same approach and
+fight routines at the end of the wind route.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA,SWINGHAL,TOBOSS \
+scripts/verify_native_feedback.py build/native/aztec-circus-normal-finish \
+  --route scripts/fixtures/aztec_circus_finish.py \
+  --guest-args='-wflingy.wpr flingy' --clock-step 8 --seconds 360 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK,SWMASK,ZHBUTT,UP,KINGG,KGHAM,KGBUT0S,KGBUT1S,KG0,KG1'
+```
+
+Private evidence: `build/native/aztec-circus-normal-finish-02/{run.log,keys.csv,campaign.csv,entities.csv}`.
 
 ## Stock boss layout
 
