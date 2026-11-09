@@ -144,3 +144,21 @@ scripts/verify_native_feedback.py build/lair-basket-recheck \
 ```
 
 Private evidence: `build/lair-basket-verified-b/`.
+
+The balance gate also opened on the normal map. The player pushed the
+weight off the beam and rolled it around the east side of the launcher
+to its flush north entrance. The original launcher sent the weight back
+onto the west side of the beam, which tilted and lowered the door.
+The retail door moved from y 11.98 / z 6.59 to y 10.03 / z 3.46.
+All three lives remained. The launcher orientation can also be seen
+in [an original PC playthrough](https://www.youtube.com/watch?v=FIUQ0ZBRX9g&t=192s).
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-balance-gate-recheck \
+  --route scripts/fixtures/lair_balance_gate.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*' \
+  --seconds 235 --close-on-stop
+```
+
+Private evidence: `build/lair-balance-gate-verified-a/`.
