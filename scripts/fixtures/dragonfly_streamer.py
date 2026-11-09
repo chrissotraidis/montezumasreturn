@@ -7,6 +7,13 @@ from fixtures.dragonfly_lifts import DragonflyLifts
 
 
 class DragonflyStreamer(DragonflyLifts):
+    def first_stone(self):
+        yield from self.steer((-39.35, -13.79), 1.15, jump=True, maximum=4.25)
+        yield from self.steer((-39.23, -14.91), .49)
+
+    def stone_jump(self, x, z, duration):
+        yield from self.steer((x, z), duration, jump=True, maximum=4.25)
+
     def play(self):
         yield from super().play()
         for x, z, duration in ((-17.14, 2.80, .98), (-18.77, .25, 1.15), (-19.5, -2.74, 1.11),
@@ -17,8 +24,7 @@ class DragonflyStreamer(DragonflyLifts):
         yield from self.steer((-36.0, -7.8), 1.90)
         yield from self.steer((-37.0, -10.65), 1.20)
         self.checkpoint("at the STREAMER jumping bank")
-        yield from self.steer((-39.35, -13.79), 1.15, jump=True, maximum=4.25)
-        yield from self.steer((-39.23, -14.91), .49)
+        yield from self.first_stone()
         self.checkpoint("near the north edge of the first STREAMER stone")
         for x, z, duration, minimum_height in (
             (-37.34, -17.91, 1.13, 33.85),
@@ -26,7 +32,7 @@ class DragonflyStreamer(DragonflyLifts):
             (-41.36, -28.0, 1.15, 33.75), (-39.32, -31.81, 1.18, 33.75),
             (-40.0, -36.43, 1.45, 33.92),
         ):
-            yield from self.steer((x, z), duration, jump=True, maximum=4.25)
+            yield from self.stone_jump(x, z, duration)
             yield from self.steer((x, z), .21)
             self.checkpoint(f"STREAMER stepping stone near {z}")
             if self.f("player_y") < minimum_height:

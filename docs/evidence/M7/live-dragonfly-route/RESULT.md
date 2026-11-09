@@ -193,3 +193,24 @@ scripts/verify_native_feedback.py build/native/dragonfly-campaign-recheck \
 
 The original trace is in `build/native/dragonfly-earned-west-key-06/`.
 The campaign finish and fourth unlock remain in progress.
+
+The earned run crossed STREAMER by leaving its first sinking stone
+earlier. It rode the SHSWING rope, picked up the west octagonal key at
+stage time 289.91, and defeated both original pit guards with standing
+punches. Both guards reached zero health, their death awards took the
+score from 3,500 to 7,500, and the original pit floor began to rise.
+One ordinary respawn during the fight preserved the key and first
+guard's defeat. A separate run repeated the same route and rode the
+floor back to height 35.83.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE,NICKPIT \
+scripts/verify_native_feedback.py build/native/dragonfly-campaign-west-recheck \
+  --route scripts/fixtures/dragonfly_campaign_west.py --clock-step 8 --seconds 345 \
+  --resume-profile build/lair-upper-e-earned/profile --menu scripts/fixtures/menu_dragonfly.keys \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCS*,RUST*,SINK*,PIT*,NICKPIT*" --close-on-stop
+```
+
+Private output: `build/native/dragonfly-earned-nickpit-02/` (tick
+14,702, one life, full health). The return exploration is in
+`build/native/dragonfly-earned-return-01/`.
