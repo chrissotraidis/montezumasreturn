@@ -15,12 +15,15 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    all four active. Then take `TURNCAN → CIRFLIN2 → CFHOOK → BOINGRM →
    PHALL3 → HEADER → HALLA → FLING`, using the ropes and bouncers.
 2. The exit gate in `FLING` needs `DUHKEY`. Take `DROPHALL ↓ BIGSWING →
-   SWHALLA → BFLY → QSPIRE → BUFTRICK → BASHOOT2`. Roll the ball from
-   `(31.28,−3.78,110.47)` into the launcher near `(32.61,−2.60,118.33)`.
-   Step on the switch `(27.18,−5.78,107.03)` and time its shot against the west gong,
-   which oscillates in x around `(29.61,−1.51,128.36)`. The gong accepts
-   the launcher ball, and its hit removes the west barrier. The other gongs
-   lead to other branches. From the west opening take `PADKEYHA → LAVA`.
+   SWHALLA → BFLY → QSPIRE → BUFTRICK → BASHOOT2`. Roll the ball from its
+   resting point `(31.28,−5.70,110.47)` into the launcher basket at
+   `(32.61,−7.09,108.34)`. The switch near `(27.18,−5.78,106.85)` drives
+   the basket up to about `(32.61,−2.60,118.33)`. Time the shot against the
+   west gong at y `−1.51`, z `128.36`, moving between x `32.61` and `38.61`.
+   The hit raises the west barrier. The other gongs open separate routes.
+   The west opening is above the main floor and leads to `PADKEYHA → LAVA`.
+   [The native input test](evidence/M7/live-aztec-circus/RESULT.md) verifies
+   the path from the original start through the west gong.
 3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
    `119.67..125.39`, y `1.41..4.90`. It raises the cage near
    `(−41.89,0.40,122.13)` and wakes Glen. Take the key above it while raised.
@@ -37,6 +40,7 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
 5. King George has ten health and ignores ordinary attack damage. Lure him
    across the pendulum hammer and touch the lit button to swing it. The
    buttons alternate: start at x `−38.45`, z `27.22`, then use z `45.02`.
+   Go around the guard posts and jump onto each button from behind.
    The smaller Georges can respawn; the King's death opens `KGLITTLE`.
    Cross the low-x opening and drop down `ENDIT` around x `−47.39`, z
    `36.12` until the finish triggers at y `52.45..69.11`.
