@@ -7,6 +7,8 @@
 #include <time.h>
 
 void fn_00443cbc(X86 *c);
+int montezuma_entity_trace_enabled(void);
+void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms);
 
 static uint64_t monotonic_ns(void) {
     struct timespec time;
@@ -143,7 +145,8 @@ void montezuma_trace_gameplay_tick(X86 *c) {
                     "pressed_scans\n", columns);
         }
     }
-    if (!motion && !campaign)
+    const int entities = montezuma_entity_trace_enabled();
+    if (!motion && !campaign && !entities)
         return;
     const uint32_t tick = rd32(0x00714b58u);
     const uint32_t player = rd32(0x00714ebcu);
@@ -165,4 +168,6 @@ void montezuma_trace_gameplay_tick(X86 *c) {
         write_motion(campaign, tick, now - origin, player);
         write_campaign(campaign, player);
     }
+    if (entities)
+        montezuma_trace_entities(tick, now - origin);
 }

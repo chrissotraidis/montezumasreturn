@@ -1,0 +1,136 @@
+#include "adapters.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+static FILE *output;
+static const char *id_filter;
+
+static int guest_span(uint32_t address, uint32_t bytes) {
+    return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
+}
+
+static void guest_name(uint32_t address, size_t length, char *name) {
+    size_t i = 0;
+    if (guest_span(address, (uint32_t)length)) {
+        for (; i < length; ++i) {
+            const unsigned ch = rd8(address + (uint32_t)i);
+            if (!ch)
+                break;
+            name[i] = ch >= 0x21 && ch <= 0x7e && ch != ',' && ch != '"' ? (char)ch : '?';
+        }
+    }
+    name[i] = '\0';
+}
+
+static float read_float(uint32_t address) {
+    const uint32_t bits = rd32(address);
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+int montezuma_entity_trace_enabled(void) {
+    static int tried;
+    if (!tried) {
+        tried = 1;
+        const char *path = getenv("MONTE_ENTITY_TRACE");
+        if (!path || !*path)
+            return 0;
+        const char *motion = getenv("MONTE_GAMEPLAY_TRACE");
+        const char *campaign = getenv("MONTE_CAMPAIGN_TRACE");
+        if ((motion && !strcmp(motion, path)) || (campaign && !strcmp(campaign, path))) {
+            fputs("MONTE_ENTITY_TRACE needs its own path\n", stderr);
+            return 0;
+        }
+        output = fopen(path, "w");
+        if (!output) {
+            perror(path);
+            return 0;
+        }
+        id_filter = getenv("MONTE_ENTITY_IDS");
+        if (id_filter && !*id_filter)
+            id_filter = NULL;
+        setvbuf(output, NULL, _IOLBF, 0);
+        fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
+              "ai,health,initial_health\n", output);
+    }
+    return output != NULL;
+}
+
+// A comma-separated list of IDs; a trailing '*' matches a prefix.
+static int matches_id(const char *id) {
+    for (const char *start = id_filter; start && *start;) {
+        const char *end = strchr(start, ',');
+        size_t length = end ? (size_t)(end - start) : strlen(start);
+        const int prefix = length && start[length - 1] == '*';
+        if (prefix)
+            --length;
+        if ((length || prefix) && (prefix || strlen(id) == length) &&
+            !strncasecmp(start, id, length))
+            return 1;
+        start = end ? end + 1 : NULL;
+    }
+    return 0;
+}
+
+static void write_health(uint32_t object, uint32_t getter) {
+    // The body constructor copies its AI controller into object+0x25a.
+    // Its first callback identifies the controller's actual layout.
+    if (getter == 0x004465b4u && guest_span(object, 0x25eu)) {
+        const uint32_t ai = rd32(object + 0x25au);
+        if (guest_span(ai, 4u)) {
+            const uint32_t first = rd32(ai);
+            if (first == 0x0049b130u && guest_span(ai, 0x419u)) {
+                fprintf(output, ",land,%.9g,%.9g", read_float(ai + 0x415u),
+                        read_float(ai + 0x411u));
+                return;
+            }
+            if (first == 0x00481f90u && guest_span(ai, 0x4a6u)) {
+                fprintf(output, ",air,%.9g,%.9g", read_float(ai + 0x49eu),
+                        read_float(ai + 0x4a2u));
+                return;
+            }
+        }
+    }
+    fputs(",,,", output);
+}
+
+void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
+    char level[9], room[9];
+    guest_name(0x00794b04u, 8, level);
+    guest_name(rd32(0x00714de0u), 8, room);
+    // The original object-ID lookup walks the same list. Read only; never
+    // call guest callbacks. A bounded walk also handles a corrupt list.
+    uint32_t node = rd32(0x007152a8u);
+    for (unsigned n = 0; n < 4096 && guest_span(node, 8u); ++n, node = rd32(node)) {
+        const uint32_t object = rd32(node + 4u);
+        if (!guest_span(object, 0x54u))
+            continue;
+        char id[16], home[9];
+        guest_name(object + 0x10u, 15, id);
+        if (!*id)
+            continue;
+        const unsigned active = rd32(object + 0x38u) != 0;
+        if (id_filter ? !matches_id(id) : !active)
+            continue;
+        const uint32_t vtable = rd32(object + 0x40u);
+        const uint32_t getter = guest_span(vtable, 12u) ? rd32(vtable + 8u) : 0;
+        const uint32_t transform = getter == 0x004465b4u ? 0x25eu :
+                                   getter == 0x00454afcu ? 0x2f1u : 0;
+        guest_name(rd32(object + 0x50u), 8, home);
+        fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
+                (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
+        if (transform && guest_span(object, transform + 24u)) {
+            const uint32_t xyz = object + transform;
+            fprintf(output, ",%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", read_float(xyz),
+                    read_float(xyz + 4u), read_float(xyz + 8u), read_float(xyz + 12u),
+                    read_float(xyz + 16u), read_float(xyz + 20u));
+        } else {
+            fputs(",,,,,,", output);
+        }
+        write_health(object, getter);
+        fputc('\n', output);
+    }
+}
