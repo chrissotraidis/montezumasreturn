@@ -53,7 +53,25 @@ class HallsNorthReturn(HallsNorthCube):
                 yield from self.steer((-11.91, sz + 1.82), .01, maximum=4.1)
             else:
                 raise ValueError("missed an original return Geer transfer window")
-            yield from self.gear_jump(index - 1, -1.52, .76)
+            if index == 1:
+                # The camera is already facing south. A tiny sideways
+                # correction caps forward air speed and can miss the
+                # rising far deck; commit straight through touchdown.
+                takeoff = self.t
+                yield from self.hold(.28, "up", "ctrl")
+                while self.t < takeoff + 2.05:
+                    y, z = self.geer_decks()[0]
+                    _, player_y, player_z, _ = self.xyzh()
+                    if self.t > takeoff + .65 and .48 < player_y - y < .94 and player_z > z - 1.78:
+                        break
+                    # Landing at the trailing rim alone is insufficient;
+                    # take another step onto the deck before braking.
+                    yield ("up",)
+                else:
+                    raise ValueError("missed the first original Geer deck on return")
+                self.checkpoint("boarded original Geer deck 1", ("GEER",))
+            else:
+                yield from self.gear_jump(index - 1, -1.52, .76)
 
         deadline = self.t + 14
         while self.t < deadline:
