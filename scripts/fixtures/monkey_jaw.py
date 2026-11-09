@@ -36,9 +36,9 @@ class MonkeyJawRoute:
 
     def defeat_taylor_and_exit(self):
         yield from self.drive((-69.40, 5.02), 2.10)
-        self.phase = "fight original Taylor with ordinary attacks"
+        self.phase = "fight original Taylor with ordinary kicks"
         score = self.f("score")
-        yield from punch_guard(self, "TAYLOR", 125, gap=1.36, attacks=("space", "shift"))
+        yield from punch_guard(self, "TAYLOR", 125, gap=1.36)
         self.checkpoint("defeated original Taylor")
         self.phase = "wait for Taylor's original finish door"
         yield from self.wait_for(lambda: self.f("score") >= score + 5000, 9)

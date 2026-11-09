@@ -53,5 +53,12 @@ Max dropped into `GONER`, where the original engine recorded `state=4`,
 `exit_flag=1`, `replay=0` at tick 3301, with 6,200 points and two lives.
 This is a direct-stage finish, independent of the earned campaign save.
 
-Private evidence: `build/native/monkey-jaw-probe-04/{campaign.csv,entities.csv,keys.csv}`.
-The reusable original jaw and fight inputs are in `scripts/fixtures/monkey_jaw.py`.
+In the repeat, kicks alone defeated Taylor without a respawn. Max
+entered with three lives and full health, and reached the original
+finish with all three lives and 30% health. The original finish appeared
+at tick 2622. The reusable jaw and fight inputs in
+`scripts/fixtures/monkey_jaw.py` use the kick sequence.
+
+Private evidence: `build/native/monkey-jaw-probe-04/` (one respawn) and
+`build/native/monkey-jaw-probe-05/{campaign.csv,entities.csv,keys.csv}`
+(all lives retained).
