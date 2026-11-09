@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Audit the original finish and save handoff in each native campaign run."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import re
+
+from audit_profile import inspect, read_profile
+from inventory_inputs import EXTRACTION
+from smoke_native_levels import parse_campaign
+from verify_native_profile import PLAYER
+
+
+FINAL_MOVIE = re.compile(r"smacker: open .*FINAL\.SMK.*1530 frames", re.IGNORECASE)
+
+
+def audit_stage(output, level, index, previous_save):
+    # The saved profile in a later process must be the previous game's
+    # exact output, as archived by verify_native_feedback --resume-profile.
+    before = output / "before.plr"
+    if previous_save is None:
+        if before.exists():
+            raise ValueError(f"{output}: Temple must start with a fresh profile")
+    elif read_profile(before) != previous_save:
+        raise ValueError(f"{output}: copied save differs from previous stage's result")
+    with (output / "keys.csv").open(newline="") as file:
+        key_rows = list(csv.DictReader(file))
+        if not key_rows or key_rows[-1]["held_for_next_tick"] != "stop":
+            raise ValueError(f"{output}: no completed input route")
+    with (output / "campaign.csv").open(newline="") as file:
+        first = finish = None
+        for row in csv.DictReader(file):
+            if row["level"].lower() != level.lower():
+                continue
+            if (row["replay"] != "0" or row["campaign_enabled"] != "1"
+                    or row["campaign_index"] != str(index) or row["level_mode"] != "0"):
+                raise ValueError(f"{output}: found {level} outside normal campaign play")
+            if first is None:
+                first = row
+            if row["state"] == "4" and row["exit_flag"] == "1":
+                finish = row
+                break
+    if (not first or first["tick"] != "1" or first["checkpoint"] != "0"
+            or first["state"] != "3" or first["exit_flag"] != "0"
+            or first["best_time_recorded"] != "0" or not finish):
+        raise ValueError(f"{output}: expected {level} from a fresh stage start to its original finish")
+    log = (output / "run.log").read_text(errors="replace")
+    if "undeliverable calls: none" not in log:
+        raise ValueError(f"{output}: missing the native guest shutdown report")
+    save = read_profile(output / "profile" / PLAYER)
+    saved = inspect(save)
+    record = saved["stages"][index]
+    if (saved["highest_unlocked_stage_index"] != index + 1
+            or record["best_score"] < int(finish["score"]) or not record["best_time_raw"]):
+        raise ValueError(f"{output}: missing original saved result or next unlock")
+    return ({
+        "level": level, "start_room": first["room"], "finish_room": finish["room"],
+        "finish_tick": int(finish["tick"]), "game_seconds": float(finish["stage_seconds"]),
+        "lives_at_finish": int(finish["lives"]), "score_at_finish": int(finish["score"]),
+        "saved_score": record["best_score"], "unlock": saved["highest_unlocked_stage_index"],
+        "earned_checkpoint": record["boss_start"]["available"],
+        "save_sha256": saved["sha256"], "run": str(output),
+        "opened_original_final_movie": bool(FINAL_MOVIE.search(log)),
+    }, save)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage_runs", type=Path, nargs="+",
+                        help="private input-only run directories in original campaign order")
+    parser.add_argument("--allow-prefix", action="store_true",
+                        help="report a partial earned chain without marking the campaign complete")
+    args = parser.parse_args()
+    try:
+        campaign = parse_campaign(EXTRACTION / "DATA/monte.ga0")
+        n = len(args.stage_runs)
+        if n > len(campaign) or (n < len(campaign) and not args.allow_prefix):
+            raise ValueError(f"expected {len(campaign)} ordered stages; use --allow-prefix for partial evidence")
+        results, previous = [], None
+        for i, directory in enumerate(args.stage_runs):
+            record, previous = audit_stage(directory.resolve(), campaign[i][0], i, previous)
+            results.append(record)
+        complete = n == len(campaign)
+        if complete and not results[-1]["opened_original_final_movie"]:
+            raise ValueError("the last earned run did not open the original finale")
+    except (OSError, ValueError, KeyError) as exc:
+        parser.exit(1, f"campaign audit: {exc}\n")
+    print(json.dumps({"complete": complete, "retail_main_stages": len(campaign),
+                      "verified_stages": results}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
