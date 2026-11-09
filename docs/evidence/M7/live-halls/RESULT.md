@@ -209,6 +209,28 @@ scripts/verify_native_feedback.py build/native/halls-north-cube \
 
 Private pickup evidence: `build/native/halls-north-return-native-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
 
+A subsequent unmodified `WOOD` run carried the two cubes back across
+all three Geer decks, the reversed conveyors, and the rings. Holding
+forward through the last Geer landing kept Max on the moving deck.
+Both untouched east shelf watermelons in `ROTATE` raised health from
+16% to 66%. The original sockets filled at ticks 26,403 and 26,532,
+enabling the rotating boss door. Max timed a jump past the blade and
+entered `MROOM` at tick 27,413 (565.12 seconds), with 20,500 points and
+all three lives. Four face kicks took Montezuma down to 6.018 health.
+That run ended when the feedback controller held movement across a
+death; the original game cleared its key state and the remaining
+lives expired. It proves both cube sockets and the normal arena entry.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS,KILLER,GEER,UNDIE \
+scripts/verify_native_feedback.py build/native/halls-boss-door \
+  --route scripts/fixtures/halls_north_return.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,KILLAR,KILLMASK,CONNIE,GEERP,GEERP2,UNDIARCH,UNDENT,CUBPLAT,CUBE1,CUBE2,MBDOOR,WSTMASK' \
+  --clock-step 8 --seconds 340 --close-on-stop
+```
+
+Private normal arena-entry evidence: `build/native/halls-complete-native-02/{run.log,keys.csv,campaign.csv,entities.csv}`.
+
 An isolated exit mechanics test used a private WPR copy with two
 seeded cube pickups, a seeded boss key, and the original post-defeat
 message that lowers the arena door. The retail archive was unchanged.

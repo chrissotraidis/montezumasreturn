@@ -163,10 +163,14 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    west shelf beside the lift. Defeat `UNDIARCH` around
    `(−12.04,2.33,−325.91)` and jump into the cube once it lowers to
    `(−12.04,1.58,−328.74)`. The normal native run earned both cubes.
-   Return to `WSTART` to use them.
+   Cross the Geer decks, conveyors, and rings in reverse to return to
+   `WSTART`. If low on health, detour to the east shelf of `ROTATE`;
+   there are two watermelons at x `−5.13`, z `−199.34` and `−196.34`.
 4. Use both sockets around x `−0.51`, z `−187.74` and `−182.20`. The
-   second cube opens the east boss door and closes the north branch.
-   Enter `TOBOSS → MROOM`. Jump-kick Montezuma's head, the only damageable
+   second cube starts the east boss door rotating and closes the north
+   branch. Face east at x `0.90`, z `−184.99` and time a running jump
+   past the blade. The normal native run verified both sockets and
+   entry through `TOBOSS → MROOM`. Jump-kick Montezuma's head, the only damageable
    body part; watch for projectiles and use the floor bounce or an opening
    after a cast for height. Montezuma starts with ten health. His death
    ejects `MBKEY` into the room. Pick it up, return to `WSTART`, and
