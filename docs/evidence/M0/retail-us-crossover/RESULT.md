@@ -88,3 +88,18 @@ Bounded failures before this result:
 
 The mounted image may also be used by the native port's test harness. The
 reference leaves it mounted; detach the mount after all project runs finish.
+
+A separate read-only Win32 probe sampled the still-running paused reference
+without attaching a debugger or bringing it forward:
+
+```sh
+MR_REFERENCE_SAMPLE_MS=1500 scripts/reference_trace.sh > local/reference/live-sample.csv
+```
+
+The 66 consistent rows report original tick 3209, player position
+`(-16.3529644, 13.7024126, 176.472351)`, stage time 31.5684261 s,
+and last applied interval 0.0134474002 s. The sample verifies the
+read-only telemetry bridge and its original-game addresses; the
+paused interval itself is not a movement-speed benchmark.
+Capture SHA-256:
+`fce7aa6d2244be62ed365896aaa2259b042c1d821fee18b163c46420b139e0ad`.

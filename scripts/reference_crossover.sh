@@ -14,8 +14,7 @@ game="$prefix/drive_c/Montezuma"
 fmv="${MR_REFERENCE_FMV:-ON}"
 backend="${MR_REFERENCE_DDRAW:-cnc}"
 prepare_only="${MR_REFERENCE_PREPARE_ONLY:-0}"
-default_iso="$root/ref/Montezuma's Return! (USA).iso"
-iso="${1:-$default_iso}"
+iso="$root/ref/Montezuma's Return! (USA).iso"
 iso_hash=9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af
 exe_hash=14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b
 
@@ -25,9 +24,9 @@ hash_is() {
     got="$(shasum -a 256 <"$2")"
     [[ "${got%% *}" == "$1" ]] || die "SHA-256 mismatch: $2"
 }
-if [[ "${1:-}" == "--help" || $# -gt 1 ]]; then
+if [[ "${1:-}" == "--help" ]]; then
     cat <<'USAGE'
-Usage: scripts/reference_crossover.sh [path/to/USA.iso]
+Usage: scripts/reference_crossover.sh [path/to/USA.iso] [-- ORIGINAL_ARGS ...]
 
 Requires CrossOver and the pinned US retail disc. The ISO is mounted read-only.
 Optional settings:
@@ -38,6 +37,14 @@ Optional settings:
   MR_REFERENCE_PREPARE_ONLY  1 to stage and verify without opening the game
 USAGE
     exit 0
+fi
+if [[ $# -gt 0 && "$1" != -- ]]; then
+    iso="$1"
+    shift
+fi
+if [[ $# -gt 0 ]]; then
+    [[ "$1" == -- ]] || die "Pass original game arguments after --"
+    shift
 fi
 [[ "$fmv" == ON || "$fmv" == OFF ]] || die "MR_REFERENCE_FMV must be ON or OFF"
 [[ "$backend" == cnc || "$backend" == builtin ]] || die "MR_REFERENCE_DDRAW must be cnc or builtin"
@@ -162,4 +169,4 @@ if [[ "$prepare_only" == 1 ]]; then
     exit 0
 fi
 printf 'Launching original US WMONTE in CrossOver; log: %s\n' "$work/reference.log"
-"${wine[@]}" --workdir 'C:\Montezuma' --cx-app 'C:\Montezuma\wmonte.exe' 2>&1 | tee "$work/reference.log"
+"${wine[@]}" --workdir 'C:\Montezuma' --cx-app 'C:\Montezuma\wmonte.exe' "$@" 2>&1 | tee "$work/reference.log"

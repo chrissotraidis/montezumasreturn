@@ -58,3 +58,33 @@ See [the reference evidence](evidence/M0/retail-us-crossover/RESULT.md).
 Only the Temple opening was tested. This does not prove pickups, later
 levels, audio, video playback through Temple, save/load, or end-to-end
 completion.
+
+The [later Temple route](TEMPLE_ROUTE.md) uses the supplied level assets
+to identify where to go after the retail recording ends. The original
+record/play options take a filename attached to the flag; use a short
+basename in the private game working directory:
+
+```sh
+MR_REFERENCE_FMV=OFF scripts/reference_crossover.sh -- -Pt1.rec t1
+MR_REFERENCE_FMV=OFF scripts/reference_crossover.sh -- -Rtrial.rec t1
+python3 scripts/audit_replay.py local/retail-us/DATA/*.rec
+```
+
+`-P` uses the recorded game intervals; `-R` writes a new recording to
+the staged working directory. Give `-R` a new filename so it does not
+overwrite one of the staged retail replays.
+
+To sample the original process while playing, run the read-only probe
+from a second terminal. It requires LLVM 18 with COFF tools and makes no
+foreground or debugger changes:
+
+```sh
+MR_REFERENCE_SAMPLE_MS=15000 scripts/reference_trace.sh > local/reference/live.csv
+```
+
+The probe reports tick, time, position and facing. It verified 66 coherent
+samples of the paused original Temple at tick 3209 (31.568 stage seconds,
+last game interval about 13.45 ms). The original game floors live intervals
+at 1/120 s (`0x45cefc`), so a runtime that executes updates much faster
+than 120 Hz advances live simulation faster than wall time. Recorded
+playback obtains its next interval from each matching EF record instead.
