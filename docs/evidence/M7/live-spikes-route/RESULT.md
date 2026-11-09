@@ -238,3 +238,28 @@ scripts/verify_native_feedback.py build/native/spikes-water-key \
   --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM,SKIN*,RING,KEY1,KEY2' \
   --route scripts/fixtures/spikes_water_key.py
 ```
+
+The stock input continuation took `DIVER → UP → GASP → TANK`.
+The small GASP shaft had no breathable pocket on this route. Max
+surfaced in the larger TANK pool, refilled his air, and dove into
+the wheel's original key socket. The wheel moved left by 3.5 units
+and cleared the passage. Max swam through `UPTO`, walked up the
+east side ramp in lower Endor, and jumped from the north terrace
+onto the floating approach. The original brass ring started the
+platform and set the checkpoint. Max jumped to the bull's
+horizontal handle, held it until the door was fully open, then
+ran through the doorway before it could close.
+
+From `SLIDE`, Max took a running jump through the opening in the
+rotating ESCAPE wheel. Steering toward the center and jumping as
+the opening swept below him kept him aboard for the 35-unit rise.
+He jumped to the high shelf, followed its ramp, and jumped through
+the raised east portal into `LEAVE`. The fruit brought him to full
+health before `CONVOY`, with 16,500 points, twenty treasures and
+two lives.
+
+Private evidence: `build/native/spikes-opening-54/{keys.csv,campaign.csv,entities.csv}`.
+This diagnostic repeated earlier original keyboard input from the
+normal stock start, then took further original key input from
+read-only telemetry. It verifies the lower Endor and ESCAPE
+mechanics without an original replay, save edit or state injection.
