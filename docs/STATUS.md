@@ -7,12 +7,15 @@ The U.S. V1.29W port runs the original engine with no runtime translator.
 It checks the supplied ISO, plays the two opening movies, renders the
 original menus and Temple gameplay, and supports original input and audio.
 A scripted run verified turning, movement, jumping, restart to the Temple
-spawn, and guest shutdown. All nine main levels and nine bonus levels
-render in independent startup probes.
+spawn, guest shutdown, and live game time tracking wall time. All nine main
+levels and nine bonus levels render in independent startup probes. All six
+retail recordings run through their recorded ticks; all 39 Smacker clips
+decode. A clean checkout rebuilt the native app from the pinned disc.
 
 - Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh --regenerate`.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
-- Latest controls evidence: `build/native/temple-control-verification-v3/`.
-- Next: run all shipped recordings on the latest callback map, exercise
-  completion and saved campaign unlocks, and verify a start-to-finish run.
-  Full campaign completion remains unproved. No external blocker.
+- Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
+  [live timing](evidence/M6/live-timing/RESULT.md).
+- Next: play the normal campaign through its level objectives and earned
+  unlocks. Direct level starts, recordings, and isolated completion-handler
+  tests do not establish a complete campaign. No external blocker.

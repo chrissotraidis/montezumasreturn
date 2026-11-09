@@ -1,11 +1,51 @@
 #define _POSIX_C_SOURCE 200809L
 #include "adapters.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 void fn_00443cbc(X86 *c);
+
+static uint64_t monotonic_ns(void) {
+    struct timespec time;
+    if (clock_gettime(CLOCK_MONOTONIC, &time))
+        return 0;
+    return (uint64_t)time.tv_sec * 1000000000u + (uint64_t)time.tv_nsec;
+}
+
+static void pace_live_tick(void) {
+    // The retail engine clamps each live physics delta to at least 1/120 s.
+    // A fast ARM64 host can finish the whole frame in less time, which
+    // otherwise advances the simulation faster than the wall clock.
+    static uint64_t earliest;
+    static int checked, pinned;
+    if (!checked) {
+        const char *clock = getenv("RECOMP_PIN_CLOCK");
+        pinned = clock && *clock && strcmp(clock, "0");
+        checked = 1;
+    }
+    // Playback consumes the original recording's timing. Test runs that
+    // pin the guest clock already have a separate deterministic time source.
+    if (pinned || rd32(0x00714d1cu)) {
+        earliest = 0;
+        return;
+    }
+    uint64_t now = monotonic_ns();
+    if (!now)
+        return;
+    if (now < earliest) {
+        const uint64_t delay = earliest - now;
+        struct timespec remaining = { (time_t)(delay / 1000000000u),
+                                      (long)(delay % 1000000000u) };
+        while (nanosleep(&remaining, &remaining) && errno == EINTR) {}
+        now = monotonic_ns();
+    }
+    // Skip a missed deadline after a stall or pause. Never run a burst
+    // of extra ticks to catch up.
+    earliest = now + 16666667u;
+}
 
 static float guest_float(uint32_t address) {
     const uint32_t bits = rd32(address);
@@ -78,9 +118,10 @@ static void write_campaign(FILE *out, uint32_t player) {
     fputc('\n', out);
 }
 
-// The original state-3 update runs first. These opt-in traces only read its
-// resulting state. The extended trace is line buffered for a live reader.
+// Pace and run the original state-3 update, then sample it if requested.
+// The extended trace is line buffered for a live reader.
 void montezuma_trace_gameplay_tick(X86 *c) {
+    pace_live_tick();
     fn_00443cbc(c);
     static int tried;
     static FILE *motion, *campaign;
@@ -108,10 +149,9 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     const uint32_t player = rd32(0x00714ebcu);
     if (player < GUEST_NULL_LIMIT || player > GUEST_SIZE - 0x2fdu)
         return;
-    struct timespec time;
-    if (clock_gettime(CLOCK_MONOTONIC, &time))
+    const uint64_t now = monotonic_ns() / 1000000u;
+    if (!now)
         return;
-    const uint64_t now = (uint64_t)time.tv_sec * 1000u + (uint64_t)time.tv_nsec / 1000000u;
     static uint64_t origin;
     if (!origin)
         origin = now;

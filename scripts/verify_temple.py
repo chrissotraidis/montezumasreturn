@@ -14,7 +14,7 @@ from inventory_inputs import EXTRACTION, ROOT
 # The original movement keys are arrow keys and Left Control for jump.
 # Wait for the initial fall to finish before sampling player input.
 INPUT = """\
-wait 6500
+wait 13000
 key RIGHT down
 wait 400
 key RIGHT up
@@ -70,7 +70,7 @@ def verify_trace(trace):
         raise ValueError("too few gameplay updates before restart")
     # Ignore the opening fall and walk the actual sampled game state rather than
     # counting presented frames, since DirectDraw can submit more than one per tick.
-    settled = [r for r in original if r["elapsed_ms"] >= 4500]
+    settled = [r for r in original if r["elapsed_ms"] >= 12000]
     if not settled:
         raise ValueError("no gameplay samples after the opening fall")
     turn = max(abs(math.remainder(r["yaw"] - settled[0]["yaw"], math.tau))
@@ -90,11 +90,28 @@ def verify_trace(trace):
     # A reload can preserve the run's tick counter. Treat a return to the
     # original high spawn after the movement segment as independent evidence.
     respawn = any(r["player_y"] > rows[0]["player_y"] - 5
-                  for r in rows if r["elapsed_ms"] >= 10500)
+                  for r in rows if r["elapsed_ms"] >= 17000)
     if not restarted and not respawn:
         raise ValueError("restart did not return the player to the original Temple spawn")
     if respawn:
         print("Restart returned to Temple's opening spawn.")
+
+
+def verify_timing(trace):
+    # Sample steady live gameplay before the scripted movement, excluding
+    # initialization and the first tick's carried-over delta.
+    with trace.open() as file:
+        rows = [r for r in csv.DictReader(file) if 1000 <= int(r["elapsed_ms"]) <= 5500]
+    if len(rows) < 2:
+        raise ValueError("too few samples to verify live timing")
+    first, last = rows[0], rows[-1]
+    wall = (int(last["elapsed_ms"]) - int(first["elapsed_ms"])) / 1000
+    stage = float(last["stage_seconds"]) - float(first["stage_seconds"])
+    updates = (int(last["tick"]) - int(first["tick"])) / wall
+    print(f"Live clock: {stage:.3f} game seconds in {wall:.3f} wall seconds, "
+          f"{updates:.1f} updates/s")
+    if not 0.90 <= stage / wall <= 1.10 or not 0 < updates <= 61:
+        raise ValueError("live gameplay timing drifted or exceeded its update limit")
 
 
 def main():
@@ -113,14 +130,17 @@ def main():
         script = output / "inputs.txt"
         script.write_text(INPUT)
         trace = output / "ticks.csv"
+        campaign = output / "campaign.csv"
         env = dict(
             os.environ, RECOMP_EXE=str(play / "wmonte.exe"),
             RECOMP_PROFILE_DIR=str(output / "profile"), RECOMP_GUEST_ARGS="-wt1.wpr t1",
             RECOMP_INPUT_SCRIPT=str(script), MONTE_GAMEPLAY_TRACE=str(trace),
-            RECOMP_MAX_SECONDS="19", RECOMP_MAX_FRAMES="70000", RECOMP_FRAME_EVERY="600",
+            MONTE_CAMPAIGN_TRACE=str(campaign),
+            RECOMP_MAX_SECONDS="26", RECOMP_MAX_FRAMES="70000", RECOMP_FRAME_EVERY="600",
             RECOMP_FRAMES=str(output), RECOMP_HOST_AUDIO_CAPTURE=str(output / "audio.wav"),
             RECOMP_OBSERVE=str(output / "edges.tsv"), RECOMP_NO_MODS="1",
         )
+        env.pop("RECOMP_PIN_CLOCK", None)
         log = output / "run.log"
         with log.open("xb") as file:
             result = subprocess.run([
@@ -128,6 +148,7 @@ def main():
                 str(ROOT / "build/native/recomp/recomp_headless"),
             ], cwd=ROOT, env=env, stdout=file, stderr=subprocess.STDOUT, timeout=50)
         verify_trace(trace)
+        verify_timing(campaign)
         if result.returncode:
             report = log.read_text(errors="replace")
             # WM_CLOSE is handled by the retail WinMain as ExitProcess(2).
