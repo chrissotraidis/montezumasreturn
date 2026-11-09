@@ -51,3 +51,20 @@ emitted objects from exactly the two requested rooms. A separate probe
 reached `DONKEYT` and stopped against the blocker before its north exit;
 the supplied retail files put the required carrot in `BOUNCE` on the
 opposite side of `SPIRBRIT`.
+
+The original alternate `UNX` boss layout was also completed separately.
+The player moved up the hallway as each new mine was thrown, pushed the
+mines toward the Lavalord, and backed away before they exploded. The
+original death action awarded 5,000 points. The player crossed the opened
+door and fell into `UNDONEX`; at tick 2,237 the original finish action
+set the exit flag and dispatched results state 4. All three lives remained.
+The native host reported no undeliverable calls. This direct boss start
+does not demonstrate a normal route to the boss or earn an unlock.
+
+```sh
+scripts/verify_native_feedback.py build/lair-boss-recheck \
+  --route scripts/fixtures/lair_boss.py --guest-args='-wun.wpr unx' \
+  --clock-step 8 --entity-ids='PLAYER,HOT,LAVABALLPARENT' --seconds 23
+```
+
+Private evidence: `build/lair-boss-verified-a/`.
