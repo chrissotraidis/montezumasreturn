@@ -1,0 +1,157 @@
+diff --git a/host/present.h b/host/present.h
+--- a/host/present.h
++++ b/host/present.h
+@@ -269,6 +269,11 @@
+ void host_present_stop(void); // only after the guest scheduler has stopped
+ // While suspended the worker still composes and completes frames but acquires
+ // no drawable and presents nothing: what an iOS app must do in the background.
++struct HostIdleTrim {
++    uint64_t texture_bytes;
++    unsigned targets, composites;
++};
++struct HostIdleTrim host_present_trim_idle(void);
+ void host_present_suspend(bool suspended);
+ bool host_present_suspended(void);
+ void host_frame_seal(void);
+diff --git a/host/present_thread.cpp b/host/present_thread.cpp
+--- a/host/present_thread.cpp
++++ b/host/present_thread.cpp
+@@ -1887,6 +1887,39 @@
+     return host_present_transition_epoch();
+ }
+ 
++HostIdleTrim host_present_trim_idle() {
++    HostIdleTrim trim{};
++    auto s = active.load();
++    if (!s)
++        return trim;
++    std::lock_guard lock(s->mutex);
++    if (s->stop)
++        return trim;
++    const auto bytes = [&](gpu::Texture texture) -> uint64_t {
++        return s->device && texture ? s->device->allocated_bytes(texture) : 0;
++    };
++    // A lease for a writer, queued frame, GPU submission or history keeps
++    // its target alive. Only drop slots the normal allocator can reuse.
++    for (auto &target : s->targets) {
++        if (!target || target.use_count() != 1)
++            continue;
++        trim.texture_bytes += bytes(target->scene.world) + bytes(target->scene.overlay) +
++                              bytes(target->pixels);
++        for (auto texture : target->retired_pixels)
++            trim.texture_bytes += bytes(texture);
++        target.reset();
++        ++trim.targets;
++    }
++    std::erase_if(s->composite_pool, [&](const auto &composite) {
++        if (composite.use_count() != 1)
++            return false;
++        trim.texture_bytes += bytes(composite->texture);
++        ++trim.composites;
++        return true;
++    });
++    return trim;
++}
++
+ void host_present_suspend(bool suspended) {
+     g_present_suspended.store(suspended);
+     if (!suspended)
+diff --git a/dx/ddraw.h b/dx/ddraw.h
+--- a/dx/ddraw.h
++++ b/dx/ddraw.h
+@@ -16,6 +16,9 @@
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
++
++// The UI requests a trim; the guest thread frees only recycled recorder storage.
++void ddraw_request_memory_trim(void);
+ 
+ // The last accepted SetDisplayMode. False before a mode is set, leaving the
+ // caller's values unchanged. Read under the guest baton, like other DX state.
+diff --git a/dx/ddraw.cpp b/dx/ddraw.cpp
+--- a/dx/ddraw.cpp
++++ b/dx/ddraw.cpp
+@@ -28,6 +28,7 @@
+ #include <string.h>
+ #include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <iterator>
+ #include <deque>
+ #include <map>
+@@ -91,6 +92,8 @@
+ void (*present_seal)() = nullptr;
+ std::mutex present_release_mutex;
+ std::vector<HostFrameHandle> present_releases;
++std::atomic<bool> memory_trim_requested{false};
++void trim_idle_recorder_storage();
+ void presenter_write() {
+     ddraw_drain_present_releases();
+     if (present_first_write)
+@@ -115,6 +118,12 @@
+     }
+     for (auto f : retired)
+         host_frame_release(f);
++    if (memory_trim_requested.load(std::memory_order_relaxed) &&
++        memory_trim_requested.exchange(false, std::memory_order_relaxed))
++        trim_idle_recorder_storage();
++}
++extern "C" void ddraw_request_memory_trim() {
++    memory_trim_requested.store(true, std::memory_order_relaxed);
+ }
+ 
+ // The recorder's revision helpers, defined further down at file scope. The
+@@ -2394,6 +2403,16 @@
+             return v;
+         }
+     return std::vector<uint8_t>(n);
++}
++void trim_idle_recorder_storage() {
++    size_t bytes = 0;
++    for (const auto &frame : frame_pool())
++        bytes += frame.mapped().arena.bytes();
++    for (const auto &shadow : shadow_pool())
++        bytes += shadow.capacity();
++    frame_pool().clear();
++    shadow_pool().clear();
++    fprintf(stderr, "presenter: trimmed %zu bytes of idle DirectDraw storage\n", bytes);
+ }
+ void shadow_recycle(std::vector<uint8_t> &&v) {
+     auto &pool = shadow_pool();
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -2,6 +2,7 @@
+ // profiles, and the app lifecycle mapped onto audio and presentation.
+ #include "platform_ui.h"
+ 
++#include "../../dx/ddraw.h"
+ #include "../../platform/os.h"
+ #include "../../runtime/layout.h"
+ #include "../../runtime/win_path.h"
+@@ -22,6 +23,7 @@
+ #include <atomic>
+ #include <filesystem>
+ #include <fstream>
++#include <malloc/malloc.h>
+ #include <stdio.h>
+ #include <string>
+ 
+@@ -414,6 +416,16 @@
+ 
+ bool platform_ui_handle_lifecycle(const SDL_Event &e) {
+     switch (e.type) {
++    case SDL_EVENT_LOW_MEMORY: {
++        const auto trim = host_present_trim_idle();
++        ddraw_request_memory_trim();
++        const size_t allocator_bytes = malloc_zone_pressure_relief(nullptr, 0);
++        fprintf(stderr, "[ios] memory warning: discarded %u idle targets, %u idle composites "
++                        "(%llu texture bytes); allocator released %zu bytes\n",
++                trim.targets, trim.composites, static_cast<unsigned long long>(trim.texture_bytes),
++                allocator_bytes);
++        return true;
++    }
+     case SDL_EVENT_WILL_ENTER_BACKGROUND:
+         suspend_input();
+         fprintf(stderr, "[ios] will enter background: suspending presentation and audio\n");

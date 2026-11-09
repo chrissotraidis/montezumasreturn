@@ -35,6 +35,10 @@ the native app from the pinned disc.
   [Simulator save checks](evidence/M9/ios-save-durability/RESULT.md) preserved
   the previous save through a forced process kill and matched the original
   Temple-to-Cat Caves save handoff.
+- The iOS host now frees idle rendering storage on a
+  [UIKit memory warning](evidence/M9/ios-memory-warning/RESULT.md). On the
+  iPhone Simulator, the same Temple process continued rendering and accepted
+  touch movement after the warning.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
