@@ -78,9 +78,23 @@ scripts/verify_native_feedback.py build/native/aztec-circus-guard \
 ```
 
 Private evidence: `build/native/aztec-circus-glen-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish the launcher, the south hall, and the
-guard fight. They do not establish the west key or the route to King
-George.
+With the guard defeated, Max boarded the original elevator and crossed
+from side to side three times as the overhead wedges rose. He reached
+the high opening at player Y 9.047 and entered `ROLLERM` at tick 23,028
+(379.328186 stage seconds). The clean run ended on the upper shelf at
+tick 23,063, with two lives and 10,500 points.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP \
+scripts/verify_native_feedback.py build/native/aztec-circus-lift \
+  --route scripts/fixtures/aztec_circus_lift.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 270 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN'
+```
+
+Private evidence: `build/native/aztec-circus-glen-lift-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests reach the upper roller room. They do not
+establish the west key or the route to King George.
 
 ## Stock boss layout
 
