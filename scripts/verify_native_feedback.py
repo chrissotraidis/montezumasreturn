@@ -282,6 +282,7 @@ def main():
         parser.error("--clock-step must be in 0..100 ms")
     try:
         controller = OpeningLedge()
+        verify = None
         if args.route:
             spec = importlib.util.spec_from_file_location("native_route", args.route)
             if spec is None or spec.loader is None:
@@ -292,11 +293,16 @@ def main():
             controller = getattr(module, "control", None)
             if not callable(controller):
                 raise ValueError("route module must define control(frame)")
+            verify = getattr(module, "verify", None)
+            if verify is not None and not callable(verify):
+                raise ValueError("route verify(output) must be callable")
         frame = run_feedback(args.output, controller, seconds=args.seconds, entity_ids=args.entity_ids,
                              clock_step=args.clock_step,
                              guest_args=args.guest_args,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
+        if verify:
+            verify(args.output.resolve())
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"native feedback diagnostic: {exc}\n")
     print(f"Controller finished at original tick {frame.tick}; evidence: {args.output}")

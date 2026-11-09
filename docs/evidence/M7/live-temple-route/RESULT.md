@@ -43,3 +43,22 @@ scripts/verify_native_feedback.py build/native/temple-waterway-check \
 ```
 
 Private output: `build/native/temple-waterway-probe/`.
+
+The original alternate boss layout also completed by ordinary key input.
+This was the stock `T1X` level selected with the original command line,
+independently of the normal Temple route. The player pressed the boss
+button, fought Gog, and lost one life. Gog retained his damage across
+the respawn; further attacks defeated him and awarded 5,000 points.
+The resulting door allowed entry to the treasure hall. The player
+collected its treasure and dropped into SEEYAX. At tick 3,528 the game's
+own action zone set the exit flag and transitioned to results state 4
+with 6,000 points and two lives. The direct start had campaign mode
+off and earned no unlock.
+
+```sh
+scripts/verify_native_feedback.py build/native/temple-boss-recheck \
+  --route scripts/fixtures/temple_boss.py --guest-args="-wt1.wpr t1x" \
+  --clock-step 8 --seconds 32
+```
+
+Private output: `build/native/temple-boss-check/`.

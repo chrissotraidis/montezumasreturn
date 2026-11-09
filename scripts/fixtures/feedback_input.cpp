@@ -1,5 +1,6 @@
 // Private relink only. The production app never compiles this input fixture.
 #include "adapters.h"
+#include "host/boot.h"
 #include "host/input_gate.h"
 
 #include <arpa/inet.h>
@@ -45,8 +46,10 @@ void disconnect(const char *reason) {
     if (connection >= 0)
         close(connection);
     connection = -1;
-    if (reason)
+    if (reason) {
         fprintf(stderr, "[feedback-fixture] %s\n", reason);
+        boot_request_close("feedback controller disconnected");
+    }
 }
 
 void connect_once() {
