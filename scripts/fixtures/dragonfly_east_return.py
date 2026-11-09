@@ -39,9 +39,7 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
         yield from self.aim(0)
         self.checkpoint("surfaced before the original NJ return pad")
         self.phase = "jump onto the original NJ return bumper"
-        end = self.t + 4
-        while self.t < end and not self.bounced(50.77, -17.732, -42.873):
-            yield from self.steer_water(50.77, -42.873, .026, True)
+        yield from self.jump_nj_return_bumper()
         if not self.bounced(50.77, -17.732, -42.873):
             raise ValueError("did not jump onto the original NJ return pad")
         self.checkpoint("original NJ bumper launched the return")
@@ -49,6 +47,21 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
         yield from self.steer((50.77, -37.43), 1.05)
         yield from self.steer((50.77, -36.30), 1.28, jump=True)
         self.checkpoint("returned to original JOINT", ("JOINT",))
+
+    def jump_nj_return_bumper(self):
+        for keys in self.steer_water(50.77, -42.873, 2.1, True):
+            if self.bounced(50.77, -17.732, -42.873):
+                return
+            yield keys
+        # Release jump and back off the raised edge so Max can take off
+        # while still moving on the surface instead of pressing into it.
+        for takeoff in (-46.24, -46.62, -46.00):
+            yield from self.steer_water(50.76, takeoff, .99)
+            yield from self.hold(.16, "up")
+            for keys in self.steer_water(50.77, -42.873, 1.6, True):
+                if self.bounced(50.77, -17.732, -42.873):
+                    return
+                yield keys
 
     def reach_circa_middle(self):
         self.phase = "follow the original JOINT east dogleg"
@@ -68,7 +81,22 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
         yield from self.aim(0)
         self.phase = "swim to the original CIRCA bank"
         yield from self.steer_water(56.88, -13.28, 1.30)
-        yield from self.steer_water(56.88, 2.36, 13.0)
+        for keys in self.steer_water(56.88, 2.36, 13.0):
+            if self.row["locomotion"] == "2":
+                break
+            yield keys
+        if self.row["locomotion"] == "2":
+            # The surface slopes downward near the north wall. Once Max
+            # dives there, use the underwater heading controls to finish
+            # the crossing instead of continuing to hold a surface input.
+            yield from self.swim_to(56.88, -8.7, 1.70, 15, .50,
+                                    lambda: self.f("player_z") > 1.30)
+            yield from self.swim_to(56.88, -6.9, 2.10, 7, .46,
+                                    lambda: self.row["locomotion"] == "3"
+                                    and self.f("player_z") > 1.6)
+            yield from self.aim(0)
+            yield from self.steer_water(56.88, 2.13, .62)
+        self.checkpoint("reached the original CIRCA bank from the water")
         yield from self.aim(-math.pi / 2)
         yield from self.steer((56.88, 7.32), 3.20, jump=True)
         self.checkpoint("jumped sideways onto the original dry CIRCA bank")
@@ -195,6 +223,22 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
             if self.row["locomotion"] == "2":
                 break
             yield keys
+        if self.row["locomotion"] == "3":
+            # A shallow entry can leave Max bobbing above the low portal.
+            # Move clear of the wall and dive while moving toward it.
+            yield from self.aim(-math.pi / 2)
+            yield from self.steer((28.78, 1.30), 1.05)
+            for duration in (.48, .77, .90):
+                for keys in self.hold(duration, "ctrl", "up"):
+                    if self.row["locomotion"] == "2":
+                        break
+                    yield keys
+                if self.row["locomotion"] == "2":
+                    break
+                yield from self.hold(.22)
+                yield from self.steer((28.70, 1.30), .76)
+            if self.row["locomotion"] != "2":
+                raise ValueError("did not dive toward the original BELLE opening")
         yield from self.swim_to(26.28, 24.50, 1.29, 11, .55,
                                 lambda: self.room == "BELLE")
         self.checkpoint("returned under VENT to original BELLE", ("BELLE",))

@@ -271,3 +271,29 @@ scripts/verify_native_feedback.py build/native/dragonfly-campaign-east-recheck \
 ```
 
 Private output: `build/native/dragonfly-earned-east-02/`.
+
+## Earned normal finish
+
+A fresh native process opened the unedited Lair result and selected
+Dragonfly Dungeon through the stock map. Max took both discs and both
+octopus keys, defeated the four branch guards, returned from the east
+side, and gained an original extra life in CIRCA. Both SNICK bananas
+restored health. The original VENT button raised its platform; a dive
+under it returned through BELLE and DELUXE to TSQUARE. The two DIVE
+sockets opened the skull, enabled the original fan, and unlocked the
+route through DROPIN and DROPIT.
+
+The original Boss Start save was available on entering BMIKES. Ordinary
+combat defeated BIGMIKE, both middle dragonflies, and all six small
+dragonflies, opening the raised door. The original WATEND trigger
+registered `state=4` and `exit_flag=1` at tick 42,496, 1,000.50 stage
+seconds. Max finished with one life, 50% health and 31,000 live points.
+The saved result was 34,000 points at 1,000 seconds, advancing the
+campaign from unlock index 3 to 4. The next native process reopened
+that file to start Monkey Madness.
+
+The successful run used the original ISO data and a private controller
+with two paused input continuations: diving away from the VENT wall
+and jumping over the DIVE fan lip. Those input recoveries are included
+in the reusable `scripts/fixtures/dragonfly_campaign_finish.py` route.
+The private evidence is `build/native/dragonfly-earned-finish-02/`.

@@ -10,8 +10,9 @@ was entered through the original campaign map.
 | [Temple](../live-temple-route/RESULT.md) | SEEYA, tick 26,110 | 12,700 | 20,700 | 2 | 0 → 1 |
 | [Cat Caves](../live-cat-caves/RESULT.md) | ENDIT, tick 33,808 | 37,400 | 48,400 | 3 | 1 → 2 |
 | [Lair of the Lavalord](../live-lair-route/RESULT.md) | UNDONE, tick 35,310 | 21,200 | 32,700 | 3 | 2 → 3 |
+| [Dragonfly Dungeon](../live-dragonfly-route/RESULT.md) | WATEND, tick 42,496 | 31,000 | 34,000 | 1 | 3 → 4 |
 
-All three original finish rows have `state=4` and `exit_flag=1`. The Cat
+All four original finish rows have `state=4` and `exit_flag=1`. The Cat
 Caves run started with the exact file written by the Temple run. Its
 saved time was 732 seconds. The Cat Caves respawn in Z worked, but
 this run did not write the separate Boss Start record for that stage.
@@ -23,15 +24,21 @@ checkpoint, beat Lavalord, and saved the third unlock with a time of
 Dragonfly Dungeon through the original map. It collected both discs
 and installed them in their original sockets. Both sockets stayed set
 through the original respawn. Max then rode the two lifts and reached
-TSQUARE at tick 9,612 with two lives and 88% health.
+TSQUARE at tick 9,612 with two lives and 88% health. The complete
+Dragonfly run collected both octopus keys, rode the six CIRCA spikes,
+picked up the original extra life, and returned via VENT and BELLE.
+It seated both keys, took the updraft, saved the original Boss Start,
+defeated all nine dragonflies, and took the raised exit with 50% health.
+The engine saved a time of 1,000 seconds and unlocked Monkey Madness.
 
 ```sh
 scripts/audit_campaign_playthrough.py --allow-prefix \
   build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
-  build/lair-upper-e-earned
+  build/lair-upper-e-earned build/native/dragonfly-earned-finish-02
 ```
 
-The audit returned three verified stages and `complete: false`. The
-Dragonfly prefix is in `build/native/dragonfly-earned-west-key-06/`;
-its `before.plr` is the original Lair result. These private outputs
-are intentionally excluded from Git.
+The chain remains incomplete until all nine stages and the original
+finale pass. Dragonfly's `before.plr` is the original Lair result.
+Its saved result has SHA-256
+`4658b13f92b0fdabd1ac13e8086e777f2eb97fff042bfcde6ab92ee101277441`.
+These private outputs are intentionally excluded from Git.

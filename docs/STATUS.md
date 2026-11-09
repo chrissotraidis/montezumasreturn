@@ -16,13 +16,11 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). The
-  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has three
-  verified finishes: Temple, Cat Caves, and the Lair. Fresh processes
-  reopened each unedited save through the original map. The Lair's
-  save unlocked Dragonfly Dungeon. The earned Dragonfly run installed
-  both discs, earned both keys, and defeated all four branch guards.
-  It reached CIRCA on the east return. The original fan route and
-  descent into the arena also work in an isolated room test.
+  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has four
+  original finishes: Temple, Cat Caves, the Lair, and Dragonfly Dungeon.
+  Fresh processes reopened each unedited save through the original map.
+  Dragonfly's original finish and Boss Start saved, unlocking Monkey
+  Madness, which is now running from that exact profile.
 - Standalone runs from the normal retail starts finished
   [Aztec Circus](evidence/M7/live-aztec-circus/RESULT.md) and
   [Spikes 'n' Skulls](evidence/M7/live-spikes-route/RESULT.md).
@@ -32,7 +30,7 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   collected both cubes in [Halls of Montezuma](evidence/M7/live-halls/RESULT.md).
   The original final boss was defeated twice in the alternate arena;
   the normal Halls route is under test.
-- Next: complete Dragonfly Dungeon from the earned profile, then continue through
+- Next: complete Monkey Madness from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.
   No external blocker.

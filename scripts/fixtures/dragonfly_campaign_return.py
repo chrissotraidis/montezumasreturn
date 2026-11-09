@@ -6,8 +6,7 @@ from fixtures.dragonfly_campaign_west import DragonflyCampaignWest
 
 
 class DragonflyCampaignReturn(DragonflyCampaignWest):
-    def play(self):
-        yield from super().play()
+    def leave_nickpit(self):
         self.phase = "waiting for the original pit floor to reach the top"
         yield from self.wait_for(lambda: self.f("player_y") > 35.83, 10)
         self.checkpoint("rode the original NICKPIT floor back up")
@@ -18,7 +17,18 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
         if self.room == "NICKPIT":
             yield from self.hold(.22)
             yield from self.steer((-45.20, -93.38), 1.10, jump=True)
+        if self.room == "NICKPIT":
+            # A higher lift phase leaves Max on the portal sill after the
+            # second jump. Finish crossing before the pit floor sinks.
+            yield from self.steer((-45.20, -93.33), 1.10)
+        if self.room == "NICKPIT":
+            yield from self.hold(.15)
+            yield from self.steer((-45.20, -93.25), 1.22, jump=True)
         self.checkpoint("returned to TOKEY2", ("TOKEY2", ))
+
+    def play(self):
+        yield from super().play()
+        yield from self.leave_nickpit()
         for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-52.57, -81.72, 1.53)):
             yield from self.steer((x, z), secs)
         # Turn while still behind the doorway, then stay clear of the guard.
