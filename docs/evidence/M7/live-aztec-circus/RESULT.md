@@ -136,7 +136,21 @@ scripts/verify_native_feedback.py build/native/aztec-circus-fan \
 ```
 
 Private evidence: `build/native/aztec-circus-fan-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests reach the west key passage. They do not yet
+A longer input run passed the rotating paddle, entered `LAVA` at tick
+27,702 (454.087128 stage seconds), and jumped the first lava gap. It
+crossed the narrow bridge and activated the original cage trigger at
+tick 28,522, with two lives and no additional damage since the lift.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA \
+scripts/verify_native_feedback.py build/native/aztec-circus-west-passage \
+  --route scripts/fixtures/aztec_circus_west_passage.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 325 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,HIGLEN'
+```
+
+Private west passage evidence: `build/native/aztec-circus-westkey-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests reach and raise the key cage. They do not yet
 establish collection of the key or the route to King George.
 
 ## Stock boss layout
