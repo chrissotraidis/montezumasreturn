@@ -208,3 +208,16 @@ scripts/verify_native_feedback.py build/native/halls-north-cube \
 ```
 
 Private pickup evidence: `build/native/halls-north-return-native-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
+
+An isolated exit mechanics test used a private WPR copy with two
+seeded cube pickups, a seeded boss key, and the original post-defeat
+message that lowers the arena door. The retail archive was unchanged.
+Ordinary keyboard input used the stock cube sockets, timed a jump
+past the rotating boss door, carried the key back through the arena
+door, and jumped onto the hub walkway. The stock key socket enabled
+`MBKEYRING` and `ENDGAME`. Max coasted across the stock west finish
+trigger after the controller released the keys; tick 2,209 showed
+`WSTART`, `state=4`, and `exit_flag=1`. This establishes the exit
+mechanics in isolation, not a stock boss defeat or campaign finish.
+
+Private synthetic evidence: `build/native/halls-synthetic-boss-exit-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
