@@ -38,4 +38,10 @@ excluding host elapsed time. The direct-level test does not award a
 campaign completion.
 
 Private evidence: `build/audit-smacker/campaign-trace-final/` contains
-the binary hash, input script, logs and both CSV schemas.
+the binary hash, input script, logs and both CSV schemas. The additional
+timing probe in `build/audit-smacker/campaign-trace-timing/` observed
+255.462341 stage seconds in the Temple replay, within 0.00008 seconds
+of the sum of the original replay's frame times. The unpaced live run
+advanced 33.799 stage seconds over 14.185 wall seconds with the original
+minimum simulation step of 1/120 second. Both runs shut down through
+the original guest `ExitProcess(2)`.
