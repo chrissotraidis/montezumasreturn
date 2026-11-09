@@ -110,3 +110,21 @@ scripts/verify_native_feedback.py build/native/monkey-toothbar-recheck \
 ```
 
 Private output: `build/native/monkey-toothbar-07/`.
+
+## Separate original boss layout
+
+A direct start of the original `PLATTERX` layout dropped Max into
+Taylor's arena. Ordinary kicks and punches took Taylor from 15
+health to zero. The original defeat awarded 5,000 points and opened
+the finish shaft. Max picked up the gem and dropped into GONERX.
+The original engine registered the finish at tick 2,535 with two
+lives and 6,000 points. This alternate layout earns no campaign unlock.
+
+```sh
+scripts/verify_native_feedback.py build/native/monkey-boss-recheck \
+  --route scripts/fixtures/monkey_boss.py --clock-step 8 --seconds 130 \
+  --guest-args="-wplatter.wpr platterx" \
+  --entity-ids="PLAYER,TAYLOR,TBUMP,BBUMP,PILLDOOR,PILLGEM"
+```
+
+Private output: `build/native/monkey-boss-01/`.
