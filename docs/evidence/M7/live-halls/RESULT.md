@@ -88,3 +88,25 @@ scripts/verify_native_feedback.py build/native/halls-cross-return \
 
 Private evidence: `build/native/halls-cross-return-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
 Both cubes and the normal stage finish remain to be verified.
+
+The east branch continuation went from the earned cross gate into
+`FLIP`. It jumped from each of the four original rotating paddles
+at the rising part of its turn and reached `CLOW` at tick 12,680
+(245.33 stage seconds), still with three lives and 75% health.
+The tested matrix trace matched the four authored .55-scale paddles.
+Without matrix tracing the original entity CSV header was unchanged.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP \
+scripts/verify_native_feedback.py build/native/halls-flippers \
+  --route scripts/fixtures/halls_flippers.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE' \
+  --clock-step 8 --seconds 500 --close-on-stop
+```
+
+Private evidence: `build/native/halls-flippers-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+`MONTE_ENTITY_MATRIX=1` appends nine model basis components for the
+original path model class. Its matrix starts at object offset `0x128`,
+before its translation at `0x14c`. Other object classes have empty
+matrix fields. This is read-only telemetry; the native fixture sends
+the same keyboard commands as ordinary play.

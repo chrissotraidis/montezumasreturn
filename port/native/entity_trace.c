@@ -7,6 +7,7 @@
 static FILE *output;
 static const char *id_filter;
 static const char *anonymous_rooms;
+static int include_path_matrix;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -56,9 +57,14 @@ int montezuma_entity_trace_enabled(void) {
         anonymous_rooms = getenv("MONTE_ENTITY_ANONYMOUS_ROOM");
         if (anonymous_rooms && !*anonymous_rooms)
             anonymous_rooms = NULL;
+        const char *matrix = getenv("MONTE_ENTITY_MATRIX");
+        include_path_matrix = matrix && *matrix && strcmp(matrix, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
-              "ai,health,initial_health\n", output);
+              "ai,health,initial_health", output);
+        if (include_path_matrix)
+            fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
+        fputc('\n', output);
     }
     return output != NULL;
 }
@@ -149,6 +155,17 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             fputs(",,,", output);
         }
         write_health(object, getter);
+        if (include_path_matrix) {
+            // The path model stores nine basis components immediately
+            // before the translation. Actor physics uses another layout.
+            if (!physics && transform && guest_span(object, transform + 12u)) {
+                const uint32_t matrix = object + transform - 36u;
+                for (unsigned i = 0; i < 9; ++i)
+                    fprintf(output, ",%.9g", read_float(matrix + 4u * i));
+            } else {
+                fputs(",,,,,,,,,", output);
+            }
+        }
         fputc('\n', output);
     }
 }
