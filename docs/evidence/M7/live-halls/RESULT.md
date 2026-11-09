@@ -87,7 +87,7 @@ scripts/verify_native_feedback.py build/native/halls-cross-return \
 ```
 
 Private evidence: `build/native/halls-cross-return-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-Both cubes and the normal stage finish remain to be verified.
+This run stopped before either cube or the stage finish.
 
 The east branch continuation went from the earned cross gate into
 `FLIP`. It jumped from each of the four original rotating paddles
@@ -142,3 +142,29 @@ scripts/verify_native_feedback.py build/native/halls-wheels \
 ```
 
 Private evidence: `build/native/halls-wheels-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The next run went below the curved tunnel divider in `ROUND`, then
+jumped while moving uphill to `TSQ`. It dropped through `JUMPER` and
+held the original downhill momentum in `SKIING`. Jumping near z
+`−158.62` reached the far lip; a jump one update earlier hit its face
+and fell. Max landed at 303.86 stage seconds and entered `KILLER` at
+306.92 seconds.
+
+Approaching the east pedestal activated `KILLMASK` and woke `KILLAR`.
+Max defeated the archer with original combat controls, earning 2,000
+points, disabling `KILLMASK`, and lowering the west cube. He jumped
+from the pedestal lip and collected the east cube at tick 18,203
+(342.28 stage seconds). Its entity disappeared and the score rose to
+17,500. The run retained all three lives and 60% health. It closed
+through the guest message loop with no undeliverable calls. The other
+cube and the stage finish remain to be verified.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS,KILLER \
+scripts/verify_native_feedback.py build/native/halls-east-cube \
+  --route scripts/fixtures/halls_east_cube.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,KILLAR,KILLMASK' \
+  --clock-step 8 --seconds 520 --close-on-stop
+```
+
+Private evidence: `build/native/halls-east-cube-native-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.

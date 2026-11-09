@@ -149,10 +149,12 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    pedestal near z `−193.50`; the native run verified the open portal
    into `RAMPOUT`. Follow `RAMPOUT →
    FLIP → CLOW → CREPE → L01 → WHEELS → ROUND → TSQ → JUMPER ↓
-   SKIING → KILLER`. Approach the east pedestal around
+   SKIING → KILLER`. Keep the original downhill momentum and jump near
+   z `−158.62`; jumping early hits the far lip. Approach the east pedestal around
    `(16.33,22.00,−190.29)` to wake the archer `KILLAR`; defeat him to
    lower the actual cube pedestal near `(−1.67,22.00,−190.29)` and
-   unlock the way out. Take the cube and use `FALLING → TOUT` to return.
+   unlock the way out. The native run verified the fight and cube pickup.
+   Use `FALLING → TOUT` to return.
 3. For the other cube, from `TTOO` go `L3 → TOUT → TORING → RING →
    TOCONMAN → CONMAN → TOGEER → GEER → TOUND → UNDIE`. Defeat
    `UNDIARCH` around `(−12.04,2.33,−325.91)` to lower the cube pedestal
