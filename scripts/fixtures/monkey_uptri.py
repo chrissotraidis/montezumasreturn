@@ -61,6 +61,9 @@ class MonkeyUptri(MonkeyGlassesWest):
         self.checkpoint("landed on the top UPTRI lift")
         if self.f("player_y") < 12.5:
             raise ValueError("missed the top original lift")
+        yield from self.leave_tower()
+
+    def leave_tower(self):
         yield from self.steer_water(-16.69, 9.36, 1.25)
         self.checkpoint("near the top lift exit edge")
         self.phase = "riding the top UPTRI lift"

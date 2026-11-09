@@ -92,3 +92,21 @@ scripts/verify_native_feedback.py build/native/monkey-tower-recheck \
 ```
 
 Private output: `build/native/monkey-uptri-10/`.
+
+From the top tower lift, Max jumped directly to the first upper float.
+Moving right and then left on the float cleared two staggered blocks.
+At the far end Max jumped to the solid west shelf, used the second
+float, and reached TOOTHBAR. The original socket consumed the arrow
+at tick 12,741: `TARB`, `TLIZ1`, and `TLIZ2` became active and the
+`SINKT` platform started changing height. At the end of the run Max
+had 6,600 points, 60% health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB,GLASSES,LOWUPTRI,UPTRI,OBHALL,OBHALL2 \
+scripts/verify_native_feedback.py build/native/monkey-toothbar-recheck \
+  --route scripts/fixtures/monkey_toothbar.py --clock-step 8 --seconds 240 \
+  --guest-args="-wplatter.wpr platter" --close-on-stop \
+  --entity-ids="PLAYER,TAR*,SINKT,TLIZ*,LZCOUNT,TLOCK"
+```
+
+Private output: `build/native/monkey-toothbar-07/`.
