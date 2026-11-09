@@ -30,6 +30,8 @@ the native app from the pinned disc.
   simulator apps.
   Background and resume passed during live Temple play on both the
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
+  The [iPad landscape controls](evidence/M9/ipad-landscape-hud/RESULT.md)
+  clear the original HUD and pause menu on 11-inch and 13-inch simulators.
   [iPhone orientation](evidence/M10/ios-orientation/RESULT.md) passed
   portrait, landscape, and return to portrait with working touch in one run.
   The [landscape buttons](evidence/M10/ios-landscape-hud/RESULT.md) now leave
@@ -74,4 +76,4 @@ the native app from the pinned disc.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
-  The next Simulator layout check is the iPad controls over the original HUD.
+  The next touch check is moving and jumping together with two fingers.

@@ -5,7 +5,7 @@
   "actions":[
     {"kind":"wait","seconds":2},
     {"kind":"screenshot","name":"Temple before touch"},
-    {"kind":"hold","x":0.084,"y":0.803,"seconds":0.6,"name":"Walk with on-screen MOVE pad"},
+    {"kind":"hold","x":0.084,"y":0.616,"seconds":0.6,"name":"Walk with on-screen MOVE pad"},
     {"kind":"wait","seconds":0.7},
     {"kind":"hold","x":0.810,"y":0.913,"seconds":0.17,"name":"Jump with on-screen JUMP key"},
     {"kind":"wait","seconds":0.25},
@@ -15,7 +15,7 @@
     {"kind":"screenshot","name":"iPad Home Screen"},
     {"kind":"activate","name":"Resume existing game process"},
     {"kind":"wait","seconds":1},
-    {"kind":"hold","x":0.084,"y":0.803,"seconds":0.35,"name":"Walk after resume"},
+    {"kind":"hold","x":0.084,"y":0.616,"seconds":0.35,"name":"Walk after resume"},
     {"kind":"wait","seconds":0.4},
     {"kind":"screenshot","name":"Temple after resume"}
   ]
