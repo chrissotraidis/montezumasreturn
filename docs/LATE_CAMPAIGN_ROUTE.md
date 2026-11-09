@@ -28,10 +28,9 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    BLADHALL → THWACK ↓ FINSLIDE → FANBOUNC` and returns to the high east
    doorway of `BASHOOT2`. The high west doorway leads to `PADKEYHA → LAVA`.
    [The native input test](evidence/M7/live-aztec-circus/RESULT.md) verifies
-   all three gong hits, the original Glen fight, the lift past the three
-   moving wedges, the roller crossing, and the upper Thwack stones and
-   shaft to `FANBOUNC`. The launcher checkpoint retains the opened
-   gates and Glen's damage. The remaining room links come from the disc.
+   all three gong hits, the original Glen fight, the wedge lift, the roller,
+   the Thwack stones, and the fan return across the catwalk to `PADKEYHA`.
+   The launcher checkpoint retains the opened gates and Glen's damage.
 3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
    `119.67..125.39`, y `1.41..4.90`. It raises the cage near
    `(−41.89,0.40,122.13)` and wakes Glen. The lava trigger for Glen lowers

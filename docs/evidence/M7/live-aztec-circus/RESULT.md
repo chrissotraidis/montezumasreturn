@@ -121,8 +121,23 @@ scripts/verify_native_feedback.py build/native/aztec-circus-shaft \
 ```
 
 Private shaft evidence: `build/native/aztec-circus-fan-02/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests reach the fan room. They do not establish
-the west key or the route to King George.
+The fan run jumped to the switch passage and pressed both original
+switches. The resulting updraft lifted Max to the east doorway of
+`BASHOOT2` at tick 26,849. He crossed the original catwalk and entered
+`PADKEYHA` at tick 27,373 (448.826019 stage seconds), with two lives and
+11,500 points. The native process closed cleanly.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM \
+scripts/verify_native_feedback.py build/native/aztec-circus-fan \
+  --route scripts/fixtures/aztec_circus_fan.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 300 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE'
+```
+
+Private evidence: `build/native/aztec-circus-fan-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests reach the west key passage. They do not yet
+establish collection of the key or the route to King George.
 
 ## Stock boss layout
 
