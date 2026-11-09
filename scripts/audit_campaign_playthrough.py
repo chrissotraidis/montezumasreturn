@@ -10,12 +10,14 @@ import re
 from audit_profile import inspect, read_profile
 from inventory_inputs import EXE_SHA256, EXTRACTION, digest
 from smoke_native_levels import parse_campaign
+from verify_native_feedback import KEYS
 from verify_native_profile import PLAYER
 
 
 FINAL_MOVIE = re.compile(r"smacker: open .*FINAL\.SMK.*1530 frames", re.IGNORECASE)
 SMACK_FRAME = re.compile(r"import: .*!\S*SmackDoFrame\b", re.IGNORECASE)
 SMACK_CLOSE = re.compile(r"import: .*!\S*SmackClose\b", re.IGNORECASE)
+INPUT_KEYS = frozenset(KEYS)
 
 
 def audit_final_movie(log):
@@ -30,6 +32,29 @@ def audit_final_movie(log):
 
 def data_file(directory, name):
     return next((path for path in directory.iterdir() if path.name.lower() == name), directory / name)
+
+
+def audit_inputs(output):
+    sequence = 0
+    held = None
+    with (output / "keys.csv").open(newline="") as file:
+        for row in csv.DictReader(file):
+            if any(row.get(field) is None for field in ("sequence", "prior_tick", "held_for_next_tick")):
+                raise ValueError(f"{output}: incomplete keyboard transition")
+            next_sequence = int(row["sequence"])
+            next_held = row["held_for_next_tick"]
+            if ((sequence == 0 and (next_sequence != 1 or next_held != ""))
+                    or next_sequence <= sequence or int(row["prior_tick"]) != next_sequence - 1
+                    or held == "stop" or next_held == held):
+                raise ValueError(f"{output}: unexpected input transition at sequence {next_sequence}")
+            if next_held not in ("", "stop"):
+                names = next_held.split(":")
+                if len(set(names)) != len(names) or set(names) - INPUT_KEYS:
+                    raise ValueError(f"{output}: input outside original keyboard controls")
+            sequence, held = next_sequence, next_held
+    if held != "stop":
+        raise ValueError(f"{output}: no completed input route")
+    return sequence - 1
 
 
 def audit_stage(output, level, index, previous_save):
@@ -48,10 +73,7 @@ def audit_stage(output, level, index, previous_save):
             raise ValueError(f"{output}: Temple must start with a fresh profile")
     elif read_profile(before) != previous_save:
         raise ValueError(f"{output}: copied save differs from previous stage's result")
-    with (output / "keys.csv").open(newline="") as file:
-        key_rows = list(csv.DictReader(file))
-        if not key_rows or key_rows[-1]["held_for_next_tick"] != "stop":
-            raise ValueError(f"{output}: no completed input route")
+    input_stop_tick = audit_inputs(output)
     with (output / "campaign.csv").open(newline="") as file:
         first = finish = None
         expected_tick = 1
@@ -71,7 +93,8 @@ def audit_stage(output, level, index, previous_save):
                 break
     if (not first or first["tick"] != "1" or first["checkpoint"] != "0"
             or first["state"] != "3" or first["exit_flag"] != "0"
-            or first["best_time_recorded"] != "0" or not finish):
+            or first["best_time_recorded"] != "0" or not finish
+            or not 0 < input_stop_tick < int(finish["tick"])):
         raise ValueError(f"{output}: expected {level} from a fresh stage start to its original finish")
     log = (output / "run.log").read_text(errors="replace")
     if "undeliverable calls: none" not in log:
@@ -80,14 +103,15 @@ def audit_stage(output, level, index, previous_save):
     saved = inspect(save)
     record = saved["stages"][index]
     if (saved["highest_unlocked_stage_index"] != index + 1
-            or record["best_score"] < int(finish["score"]) or not record["best_time_raw"]):
+            or record["best_score"] < int(finish["score"]) or record["best_time_raw"] <= 0):
         raise ValueError(f"{output}: missing original saved result or next unlock")
     final_opened, final_frames, final_closed = audit_final_movie(log)
     return ({
         "level": level, "start_room": first["room"], "finish_room": finish["room"],
         "finish_tick": int(finish["tick"]), "game_seconds": float(finish["stage_seconds"]),
         "lives_at_finish": int(finish["lives"]), "score_at_finish": int(finish["score"]),
-        "saved_score": record["best_score"], "unlock": saved["highest_unlocked_stage_index"],
+        "saved_score": record["best_score"], "saved_time_seconds": record["best_time_raw"],
+        "unlock": saved["highest_unlocked_stage_index"],
         "earned_checkpoint": record["boss_start"]["available"],
         "save_sha256": saved["sha256"], "retail_archive_sha256": archive_sha, "run": str(output),
         "opened_original_final_movie": final_opened,
@@ -112,6 +136,11 @@ def main():
         for i, directory in enumerate(args.stage_runs):
             record, previous = audit_stage(directory.resolve(), campaign[i][0], i, previous)
             results.append(record)
+        final_records = inspect(previous)["stages"][:n]
+        for final_record, result in zip(final_records, results):
+            if (final_record["best_score"] != result["saved_score"]
+                    or final_record["best_time_raw"] != result["saved_time_seconds"]):
+                raise ValueError(f"last save changed the original result for {result['level']}")
         complete = n == len(campaign)
         if complete and (results[-1]["final_movie_frames"] != 1530
                          or not results[-1]["closed_original_final_movie"]):
@@ -119,6 +148,9 @@ def main():
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"campaign audit: {exc}\n")
     print(json.dumps({"complete": complete, "retail_main_stages": len(campaign),
+                      "total_gameplay_ticks": sum(r["finish_tick"] for r in results),
+                      "grand_total_saved_score": sum(r["best_score"] for r in final_records),
+                      "grand_total_saved_seconds": sum(r["best_time_raw"] for r in final_records),
                       "verified_stages": results}, indent=2))
 
 
