@@ -111,6 +111,9 @@ Collect a treasure before the checkpoint to make Boss Start available.
    → L → SHSWING → TOKEY2 → NICKPIT`; the key is at `(−45.19, 36.44,
    −116.44)`. The branch graph is bidirectional but each room may have
    moving platforms or enemies; `NICKPIT` has a floor and walkway puzzle.
+   The original pipe also links `DIVE ↓ PLUNGE → PLDOWN → PL2DOWN →
+   PL2UP → PLUP ↑ GUN → JOINT`. Native input has verified the swim to
+   GUN; the air supply is tight on this route.
 3. Back at `TSQUARE`, go north to `DIVE`. Use the keys on `OCTZ1` first
    (socket around `(−2.11, 0.87, −13.20)`) then `OCTZ2` (moving socket starts
    around `(−2.11, 3.36, −25.87)`). The second enables `FANFORCE` and opens

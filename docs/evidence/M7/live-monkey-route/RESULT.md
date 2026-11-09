@@ -77,3 +77,18 @@ scripts/verify_native_feedback.py build/native/monkey-glasses-west-recheck \
 
 Private output: `build/native/monkey-glasses-west-03/` and
 `build/native/monkey-uptri-01/`.
+
+The tower run waited beside the first lift so its underside would not
+push Max out of the way. It boarded as the deck came down, then made
+four timed jumps between the rising and falling lifts. The last jump
+entered OBHALL at tick 11,821 with the arrow, 3,600 points, 60% health,
+and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB,GLASSES,LOWUPTRI,UPTRI \
+scripts/verify_native_feedback.py build/native/monkey-tower-recheck \
+  --route scripts/fixtures/monkey_uptri.py --clock-step 8 --seconds 235 \
+  --guest-args="-wplatter.wpr platter" --entity-ids=PLAYER --close-on-stop
+```
+
+Private output: `build/native/monkey-uptri-10/`.

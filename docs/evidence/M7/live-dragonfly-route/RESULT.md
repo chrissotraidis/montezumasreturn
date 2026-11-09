@@ -125,3 +125,37 @@ scripts/verify_native_feedback.py build/native/dragonfly-nickpit-recheck \
 ```
 
 Private output: `build/native/dragonfly-nickpit-02/`.
+
+Max then crossed the original NICKPIT walkway and jumped to the west
+octagonal key. The key disappeared at tick 12,890, and the original
+game awarded 1,000 points. The walkway started retracting in that
+same tick and moved 15 units. The platform at the end also lowered,
+dropping Max into the guard pit with two lives and full health. The
+subsequent fight attempt did not clear both guards.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE,NICKPIT \
+scripts/verify_native_feedback.py build/native/dragonfly-west-key-recheck \
+  --route scripts/fixtures/dragonfly_west_key.py --clock-step 8 --seconds 240 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER,SINKER*,BOOTY*,LNICK,SHNICK,NICKPIT*,PIT*"
+```
+
+Private output: `build/native/dragonfly-west-pickup-01/`.
+
+A separate input run entered DIVE from TSQUARE and swam through
+PLUNGE, PLDOWN, PL2DOWN, PL2UP, and PLUP to surface in GUN on the
+east branch. It reached the surface at tick 11,630 with full air,
+two lives, 13,000 points and 11% health. The last portion of the
+swim exhausted the air supply. This proves the pipe route and
+its connection to the east branch; it does not prove the east key.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-pipe-recheck \
+  --route scripts/fixtures/dragonfly_pipe.py --clock-step 8 --seconds 230 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER,OC*,FANFORCE,GNICK"
+```
+
+Private output: `build/native/dragonfly-pipe-03/`.
