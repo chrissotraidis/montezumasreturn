@@ -1,9 +1,21 @@
 # Earned native retail campaign
 
-On Apple M2 and macOS 27.2, the native ARM64 game ran the original U.S.
-V1.29W campaign from a fresh Y profile. The fixtures sent ordinary keyboard
-events and read the original engine's state. Replay was off. Each stage
-was entered through the original campaign map.
+On Apple M2 and macOS 27.2 (26B123), the native ARM64 game finished the
+original U.S. V1.29W campaign from a fresh Y profile. The fixtures sent
+ordinary keyboard events and read the original engine's state. Replay was
+off. Each stage was entered through the original campaign map, with the
+unmodified save from the preceding stage. The traces contain 313,548
+original gameplay ticks from the nine stage entries through their exits.
+
+- Original ISO SHA-256:
+  `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
+- Original `wmonte.exe` SHA-256:
+  `14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b`.
+- Playable macOS ARM64 executable SHA-256:
+  `7aafecba5591e05a7a4727d2d01b99f11a6cbe1b0c0168b479f81a7ded085e8b`.
+- The headless tests relink the same translated game with read-only trace
+  and keyboard feedback code. Their fixed verification clock is separate
+  from the [real-time app test](../../M6/live-timing/RESULT.md).
 
 | Stage | Original finish | Points on exit | Saved best score | Lives | Unlock index |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -15,6 +27,7 @@ was entered through the original campaign map.
 | [Aztec Circus](../live-aztec-circus/RESULT.md) | ENDIT, tick 42,030 | 21,000 | 24,500 | 1 | 5 → 6 |
 | [Spikes 'n' Skulls](../live-spikes-route/RESULT.md) | T2DOWN, tick 39,328 | 16,500 | 21,500 | 1 | 6 → 7 |
 | [Rat Race](../live-rat-race/RESULT.md) | RATEND, tick 28,810 | 20,300 | 35,800 | 3 | 7 → 8 |
+| [Halls of Montezuma](../live-halls/RESULT.md) | WSTART, tick 32,331 | 31,500 | 45,500 | 3 | 8 → 9 |
 
 Each original finish row has `state=4` and `exit_flag=1`. The Cat
 Caves run started with the exact file written by the Temple run. Its
@@ -61,16 +74,32 @@ the same tick as the normal-layout rehearsal, saved its Boss Start and
 555-second time, and unlocked Halls of Montezuma. Save SHA-256:
 `9bf9c8555d958aa65a627698c42c38c446967418675da3b297affbb6c3e719bb`.
 
+Halls opened the unedited Rat Race save with the original cinematics
+enabled. Max placed the cross and both cubes, passed the timed rotating
+door, and defeated Montezuma with kicks. He picked up the key, used it
+back in `WSTART`, and triggered the original finish. Its keyboard trace
+and all 32,331 gameplay ticks matched the independent normal-layout
+run, excluding campaign state and host timestamps. The guest played
+and closed all 1,530 frames of `FINAL.SMK`; the original save wrote the
+661-second best time, the Boss Start, and the completion index. Final
+save SHA-256:
+`bff0ab2adbadbd53b1dcb69c852b5f48fd8c0b0f1526babde9d0e6063264a9a7`.
+The finale file on the original disc has SHA-256
+`21de43359aacfb4500c7968e75ccb06bec9ea502f11dc0df5b24a4cc8213276f`.
+
 ```sh
-scripts/audit_campaign_playthrough.py --allow-prefix \
+scripts/audit_campaign_playthrough.py \
   build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
   build/lair-upper-e-earned build/native/dragonfly-earned-finish-02 \
   build/native/monkey-earned-02 build/native/aztec-earned-01 \
-  build/native/spikes-earned-01 build/native/rat-earned-01
+  build/native/spikes-earned-01 build/native/rat-earned-01 \
+  build/native/halls-earned-01 > build/native/earned-campaign-audit.json
 ```
 
-The chain remains incomplete until all nine stages and the original
-finale pass. Dragonfly's `before.plr` is the original Lair result.
-Its saved result has SHA-256
-`4658b13f92b0fdabd1ac13e8086e777f2eb97fff042bfcde6ab92ee101277441`.
-These private outputs are intentionally excluded from Git.
+The audit returned `complete: true`; all nine runs closed with no
+undeliverable guest calls. The Halls run's `run.log` records the final movie open, the frame calls,
+and the close. The original map returned after the finale and displayed
+279,200 points and 1:46:43, matching the sum of the nine saved results.
+Frames from gameplay, the finale, and the results are in
+`build/native/earned-campaign-proof/`. The run outputs and game-bearing
+captures are intentionally excluded from Git.

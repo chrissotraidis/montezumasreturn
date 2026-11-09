@@ -1,10 +1,10 @@
 # Montezuma's Return! for Apple Silicon
 
 The U.S. English Windows retail software build, **V1.29W**, runs
-natively on Apple Silicon. See the [current status](docs/STATUS.md) and
-[campaign evidence](docs/evidence/M7/campaign-chain/RESULT.md) for the
-verified routes and original save handoffs. The original game files are
-supplied locally.
+natively on Apple Silicon. A [verified playthrough](docs/evidence/M7/campaign-chain/RESULT.md)
+finished all nine original campaign stages from a fresh player profile
+and played the complete finale. Supply the original game disc locally.
+The build was tested on an Apple M2 with macOS 27.2.
 
 The port recompiles the original executable ahead of time. The native host
 handles Win32 services, DirectDraw presentation and input. The build turns
@@ -21,16 +21,16 @@ On an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
 3. Run `scripts/build_native.sh`. Use `--regenerate` after changing the
    private code map. The first build fetches the locked toolkit and creates
    the AOT translation locally.
-4. Run `scripts/run_native.py`. The launcher mounts the verified original
-   disc read-only. The native app is in `build/native/MontezumaReturn.app`.
+4. From the repository directory, run `./scripts/run_native.py`. It launches
+   `build/native/MontezumaReturn.app` with the original disc mounted read-only.
    At the map, select the gold Temple icon, then **Level Start**. Use the
    arrow keys to move and turn, Z and X to strafe, Left Control to jump,
    Space to kick, Left Shift to punch, and Escape for the pause menu.
+   The game writes its saves under `local/native-profile/`.
 
 For offscreen capture use `scripts/run_native.py --binary
 build/native/recomp/recomp_headless`. Set `RECOMP_FRAMES`,
 `RECOMP_MAX_FRAMES`, and `RECOMP_MAX_SECONDS` to control the run.
-
 
 Run `scripts/verify_temple.py build/native/temple-check` to reproduce movement,
 jump, restart, live game timing and shutdown. The

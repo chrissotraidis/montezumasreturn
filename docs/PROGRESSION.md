@@ -68,19 +68,11 @@ playthrough or persist a campaign win.
 See the [later campaign routes](CAMPAIGN_ROUTES.md) for normal stage
 starts, portal waypoints, and gates derived from the original resources.
 
-The [campaign chain](evidence/M7/campaign-chain/RESULT.md) earned the
-first three unlocks from a fresh player through ordinary keyboard inputs.
-The playthrough audit checks the original finish rows, save records and
-byte-for-byte handoffs in campaign order:
-
-```sh
-scripts/audit_campaign_playthrough.py --allow-prefix \
-  build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
-  build/lair-upper-e-earned
-```
-
-Remove `--allow-prefix` when all nine runs are available. The audit then
-requires the original final movie in the ninth run as well.
+The [campaign chain](evidence/M7/campaign-chain/RESULT.md) uses ordinary
+keyboard input from a fresh profile. Its audit checks the original archive,
+every gameplay tick through the normal exit, the saved time and score, and
+each byte-for-byte save handoff in campaign order. A full audit also
+requires playback and closure of all 1,530 original finale frames.
 
 The [completion diagnostic](evidence/M7/native-progression/RESULT.md) invokes
 the original `GAME` action inside an isolated build. In Temple this exercises
