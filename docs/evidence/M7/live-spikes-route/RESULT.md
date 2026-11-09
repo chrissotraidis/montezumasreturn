@@ -1,0 +1,27 @@
+# Spikes 'n' Skulls: opening guard and flooded passage
+
+The normal retail V1.29W stage, `T2`, ran natively on ARM64 macOS
+from the original `INCOME` start. The private diagnostic supplied the
+original directional and attack keys based on read-only telemetry. It
+used the pinned, unmodified game data and no replay or state injection.
+
+Max landed in `FOYA`, punched the 12-health `SKG_ENTER` guard, and
+earned 1,500 points. The death released `FOYAMASK`, allowing him to
+cross the actual door into `WORKS`. He stepped off the south side
+of the ledge, dove to the lower `NBUTT`, and rose with the pool from
+y 3.72 to 19.72. Near the top he swam north into the alcove and
+approached the center of the upper button from the surface. The
+original `WORKSMASK` and `EXITUP` turned off and `EXITDOWN` turned on.
+Max reached the upper button at tick 3,038 with 1,500 points,
+65% health, and all three lives.
+
+```sh
+scripts/verify_native_feedback.py build/native/spikes-opening \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 110 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR' \
+  --route scripts/fixtures/spikes_opening.py
+```
+
+Private evidence: `build/native/spikes-opening-07/{keys.csv,campaign.csv,entities.csv,report.json}`.
+This direct start verifies the opening mechanics; it does not earn a
+campaign unlock.
