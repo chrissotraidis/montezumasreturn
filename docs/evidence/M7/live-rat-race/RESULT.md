@@ -56,3 +56,25 @@ scripts/verify_native_feedback.py build/rat-washer-recheck \
 ```
 
 Private evidence: `build/rat-washer-a/`.
+
+The player took the original bumper up to the moving `SWEEP` rope and
+released onto the first crossbeam. Four more jumps cleared the corridor,
+including a brief landing on a moving rod. The route then followed the
+descending `TOWELL` and `TOOWELL` passages into `INTOIT`, circled the
+raised well, and used its west bumper to clear the rim. The original
+`ATEKEY` awarded 1,000 points during the drop into `PURDIE` at tick 7,792.
+
+The player used `PURDIE`'s return bumper, walked around the well rim, and
+crossed `RESET` to the high north ledge in `DROPS`. At tick 8,296 the
+player carried the key, had 6,000 points and 54% health, and retained all
+three lives. The native host reported no undeliverable calls.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-key-return-recheck \
+  --route scripts/fixtures/rat_key_return.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY' \
+  --seconds 100 --close-on-stop
+```
+
+Private evidence: `build/rat-key-f/`.
