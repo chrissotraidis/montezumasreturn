@@ -1,4 +1,4 @@
-"""Play normal Aztec Circus through the two original launcher gong switches.
+"""Open both original launcher gates and enter the south hall in Aztec Circus.
 
 Use aztec_circus.py's feedback settings. In addition to the launcher route
 entities, trace SOUTARG and SLINK.
@@ -76,10 +76,21 @@ class AztecCircusSouth(AztecCircusLauncher):
         yield from self.wait_for(lambda: not self.active("SLINK"), 6)
         self.checkpoint("the original ball struck the south gong", ("BASHOOT2",))
 
+    def enter_south_hall(self):
+        self.phase = "south gate and raised threshold"
+        for x, z, seconds in ((28.17, 105.50, .65), (28.10, 112.50, 2.2),
+                              (29.10, 126.70, 4.0), (32.63, 139.70, 5.1),
+                              (32.61, 140.49, 1.0)):
+            yield from self.drive(x, z, seconds)
+        yield from self.drive(32.61, 143.00, 1.3, jump=True)
+        yield from self.drive(32.61, 146.56, 1.5)
+        self.checkpoint("crossed the south gate into the original hall", ("BSHALL",))
+
     def play(self):
         yield from super().play()
         yield from self.reload_from_east()
         yield from self.fire_south()
+        yield from self.enter_south_hall()
 
 
 control = AztecCircusSouth().control
