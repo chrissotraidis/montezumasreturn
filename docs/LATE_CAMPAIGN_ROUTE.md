@@ -39,8 +39,9 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    `3.40`. The native route uses jump kicks to knock Glen off the bridge,
    then jumps into the lowered cage. The native return crossed the paddle
    again and used the key's reopened north exit from `BASHOOT2` to
-   `BUFTRICK`, then climbed the spiral to the far butterfly switch.
-   Backtrack
+   `BUFTRICK`, climbed the spiral, and crossed the butterfly bridge in
+   reverse. The wing frames are open; jump from the ends of their
+   supporting middle strips. Backtrack
    to `FLING`, where the floor jet near `(13.44,−3.89,10.85)` leads back
    toward the flinger and long rope. Touch the key gate near
    `(24.90,14.33,22.08)` to open `SWINGHAL`.

@@ -189,8 +189,22 @@ health and 14,000 points.
 The same command with `--route scripts/fixtures/aztec_circus_spiral_return.py`
 repeats this portion. Private evidence:
 `build/native/aztec-circus-reverse-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish the key pickup, its unlock, and the
-return to the butterfly bridge. They do not yet establish the return
+A later run crossed the butterfly bridge in reverse, jumping from each
+wing's middle strip to the next support. It entered `BIGSWING` at tick
+33,443 (568.880432 stage seconds), rode the far rocker and roller, and
+landed on the spinner at 583.94 seconds with one life and 70% health.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA \
+scripts/verify_native_feedback.py build/native/aztec-circus-swing-return \
+  --route scripts/fixtures/aztec_circus_swing_return.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 385 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK'
+```
+
+Private evidence: `build/native/aztec-circus-reverse-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests carry the key back across the butterfly bridge
+and three of the reverse swings. They do not yet establish the return
 to Fling or the route to King George.
 
 ## Stock boss layout
