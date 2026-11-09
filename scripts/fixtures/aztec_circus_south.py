@@ -96,10 +96,13 @@ class AztecCircusSouth(AztecCircusLauncher):
             yield from self.drive(x, z, seconds)
         self.checkpoint("entered the original elevator room", ("SQUIRTUP",))
 
-    def play(self):
+    def open_two_gates(self):
         yield from super().play()
         yield from self.reload_from_east()
         yield from self.fire_south()
+
+    def play(self):
+        yield from self.open_two_gates()
         yield from self.enter_south_hall()
         yield from self.cross_south_hall()
 

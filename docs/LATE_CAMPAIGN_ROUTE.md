@@ -22,12 +22,13 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    west gong at y `−1.51`, z `128.36`, moving between x `32.61` and `38.61`.
    The hit raises the west barrier. Reload the ball from the east and time
    a second shot for the south gong at z `128.36`, oscillating around x
-   `32.61`. The east gong raises a third blocker on the high return
+   `32.61`. Reload from the west for the third shot; the east gong
+   swings around x `29.61` and raises the blocker on the high return
    catwalk. The south route connects `BSHALL → SQUIRTUP → ROLLERM →
    BLADHALL → THWACK ↓ FINSLIDE → FANBOUNC` and returns to the high east
    doorway of `BASHOOT2`. The high west doorway leads to `PADKEYHA → LAVA`.
    [The native input test](evidence/M7/live-aztec-circus/RESULT.md) verifies
-   both gong hits and the route through `BSHALL` to `SQUIRTUP`; the
+   all three gong hits and the route through `BSHALL` to `SQUIRTUP`; the
    remaining room links come from the disc.
 3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
    `119.67..125.39`, y `1.41..4.90`. It raises the cage near
