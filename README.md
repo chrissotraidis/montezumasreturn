@@ -22,8 +22,8 @@ On an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
 4. Run `scripts/run_native.py`. The launcher mounts the verified original
    disc read-only. The native app is in `build/native/MontezumaReturn.app`.
    At the map, select the gold Temple icon, then **Level Start**. Use the
-   arrow keys to move and turn, Left Control to jump, Space to kick, Left
-   Shift to punch, and Escape for the pause menu.
+   arrow keys to move and turn, Z and X to strafe, Left Control to jump,
+   Space to kick, Left Shift to punch, and Escape for the pause menu.
 
 For offscreen capture use `scripts/run_native.py --binary
 build/native/recomp/recomp_headless`. Set `RECOMP_FRAMES`,
@@ -31,5 +31,6 @@ build/native/recomp/recomp_headless`. Set `RECOMP_FRAMES`,
 
 
 Run `scripts/verify_temple.py build/native/temple-check` to reproduce movement,
-jump, restart and shutdown. `scripts/smoke_native_levels.py build/native/level-check`
-checks initial rendering for all main and bonus levels.
+jump, restart, live game timing and shutdown. The
+[coverage report](docs/TEST_MATRIX.md) distinguishes live gameplay, independent
+level starts, and tests of the original save and completion code.

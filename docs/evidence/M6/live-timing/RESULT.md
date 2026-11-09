@@ -31,9 +31,9 @@ scripts/verify_temple.py build/native/pacing-check
 ```
 
 Private captures: `build/audit-smacker/campaign-trace-timing/live/campaign.csv`
-and `build/native/pacing-controls/campaign.csv`. The
-[retail replay results](../../native-aot/original-replay/RESULT.md) are a
-separate check on the engine's recording time.
+and `build/native/pacing-controls/campaign.csv`. After pacing, the Temple
+recording still matched all 5,013 prior player and camera rows exactly,
+excluding wall time (`build/native/pacing-replay/`).
 
 The earlier controls baseline also rebuilt from a detached checkout of
 `d500993` with the pinned ISO and Ghidra provided locally. The clean ARM64
