@@ -1,4 +1,4 @@
-# Rat Race: normal route to the original lift
+# Rat Race: normal route through the north fork
 
 Native ARM64 macOS ran the original U.S. retail `CHRIST` map from its
 normal `WELCOME` start. The controller supplied ordinary movement and
@@ -78,3 +78,21 @@ scripts/verify_native_feedback.py build/rat-key-return-recheck \
 ```
 
 Private evidence: `build/rat-key-f/`.
+
+From the north ledge, the player returned to the east walkway and waited
+for the three original leaves to line up in reverse. The trace shows
+three separate landings at y 7.993, 6.990, and 5.998. The player jumped
+back to the west ledge, restored health with the north melon, and
+returned through `FLEFT`, `F`, and `THEREST` to `WELCOME` at tick 10,272
+with the placement key, 6,200 points, and all three lives. The native
+host reported no undeliverable calls.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-back-recheck \
+  --route scripts/fixtures/rat_back.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY' \
+  --seconds 120 --close-on-stop
+```
+
+Private evidence: `build/rat-back-recheck/`.
