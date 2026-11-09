@@ -99,6 +99,22 @@ scripts/verify_native_feedback.py build/native/spikes-maze \
   --route scripts/fixtures/spikes_maze.py
 ```
 
+The lower route branches west after bringing `SKEY` back through the
+hammers. Max goes through `ELBOW`, drops through the floor opening
+into `FUNNEL`, and stays clear of the center bumper to descend. He
+follows the west wall around the bottom and takes the east passage
+into `SKALLEY`. Four jumps across its gaps reach the south turn into
+`DUH`. The run reached `DUH` at tick 10,218 with 4,000 points, four
+treasures, full health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR \
+scripts/verify_native_feedback.py build/native/spikes-lower \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 155 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE' \
+  --route scripts/fixtures/spikes_lower.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
