@@ -40,3 +40,19 @@ scripts/verify_native_feedback.py build/rat-lift-recheck \
 ```
 
 Private evidence: `build/rat-route-m/`.
+
+The player crossed the skull corridor above the lift, jumped onto the
+footstep in `WASHER`, and boarded all three original rotating platforms.
+The controller used their live positions to time each jump. The final
+jump reached the north ledge, and the player entered `SWEEP` at tick
+6,388 with the same 70% health and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-washer-recheck \
+  --route scripts/fixtures/rat_washer.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2' \
+  --seconds 85 --close-on-stop
+```
+
+Private evidence: `build/rat-washer-a/`.
