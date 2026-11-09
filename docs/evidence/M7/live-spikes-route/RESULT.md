@@ -158,6 +158,22 @@ scripts/verify_native_feedback.py build/native/spikes-boojump \
   --route scripts/fixtures/spikes_boojump.py
 ```
 
+The four south stair jumps reached `HDBUT`. Its touch sensor moved
+the original `HDBAR` objects at tick 13,686. The button wall ends this
+branch; the bars open the separate north approach to the key. Max
+returned down the stairs, crossed the rotating room in reverse, and
+timed the four south gap jumps again. He reached the east ledge of
+`SKALLEY2` at tick 14,762 with 8,500 points, ten treasures, full
+health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL,SKALLEY2 \
+scripts/verify_native_feedback.py build/native/spikes-guard-return \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 195 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
+  --route scripts/fixtures/spikes_guard_return.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
