@@ -7,7 +7,8 @@ Native startup traces confirmed the rooms listed as starts. In Cat Caves,
 [native keyboard input](evidence/M7/live-cat-caves/RESULT.md) reached the
 first key, opened its blade door, and took that key back across the wind
 platforms to the first main door socket. A separate branch crossed the
-turtle pool and collected two pearls. The remaining steps need input
+turtle pool, collected two pearls, and earned the second key in
+`CPPUSHZ`, opening its escape hatch. The remaining steps need input
 validation unless otherwise indicated.
 
 ```sh

@@ -1,4 +1,4 @@
-# Cat Caves: first key, main socket, and turtle crossing
+# Cat Caves: two keys, main socket, and turtle crossing
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -33,8 +33,8 @@ original `DWAYZ` socket near x 153.40. At tick 10,027 `ZONE0` stopped accepting
 the key and the installed `KEY0` appeared; at tick 10,088 the matching
 `DOOR0` stopped blocking. The other two locks stayed active. The controller
 finished in `DWAYZ` at tick 10,341 with all three lives and 6,600 points.
-The remaining two keys, the open main doorway, and the Jaguars still need
-an input run.
+This branch installs only the first key. The open main doorway and the
+Jaguars still need a normal stage input run.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BLOWHALZ \
@@ -81,4 +81,19 @@ scripts/verify_native_feedback.py build/native/cat-turtle \
   --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 100 --close-on-stop \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,UNDTURTLE' \
   --route scripts/fixtures/cat_caves_turtle.py
+```
+
+A continuation of the pool route bends around the wall in `CFHALLZ` and
+enters `CPPUSHZ`. Max loses one life, resumes at the original chamber
+respawn point, then defeats `CPKING` for 2,500 points. The active key drop
+becomes inactive on the tick that awards another 100 points. The original
+`PREVENT` hatch blocker deactivates a second later. The controller stops at
+tick 12,212 with 10,200 points, two pearls, and two lives. This branch
+earns the first and second keys but does not use them at the main door.
+
+```sh
+scripts/verify_native_feedback.py build/native/cat-second-key \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 130 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT' \
+  --route scripts/fixtures/cat_caves_second_key.py
 ```

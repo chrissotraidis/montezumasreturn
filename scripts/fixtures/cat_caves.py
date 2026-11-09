@@ -209,12 +209,12 @@ class CatCaves(Temple):
 control = CatCaves().control
 
 
-def verify(output, *, end_room="CKWHALLZ", end_score="6600"):
+def verify(output, *, end_room="CKWHALLZ", end_score="6600", end_lives="3"):
     """Require the same original drop to be collected and both blades to move."""
     end = json.loads((output / "report.json").read_text())
     if (end["level"].lower() != "rec" or end["room"] != end_room
-            or end["replay"] != "0" or end["lives"] != "3" or end["score"] != end_score):
-        raise ValueError("Cat Caves did not finish the first-key route with all lives")
+            or end["replay"] != "0" or end["lives"] != end_lives or end["score"] != end_score):
+        raise ValueError("Cat Caves did not reach the expected room, score, and lives")
     end_tick = int(end["tick"])
     with (output / "campaign.csv").open(newline="") as file:
         pickup = next((int(r["tick"]) for r in csv.DictReader(file)
