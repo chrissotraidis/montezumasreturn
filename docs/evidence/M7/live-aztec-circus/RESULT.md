@@ -93,8 +93,22 @@ scripts/verify_native_feedback.py build/native/aztec-circus-lift \
 ```
 
 Private evidence: `build/native/aztec-circus-glen-lift-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests reach the upper roller room. They do not
-establish the west key or the route to King George.
+The next run jumped onto the roller at Z 149.1, rode it to Z 131.65,
+and jumped to the far shelf. It entered `BLADHALL` at tick 24,646
+(405.217987 stage seconds) with two lives, 11,500 points and 17
+treasures, then closed cleanly.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM \
+scripts/verify_native_feedback.py build/native/aztec-circus-roller \
+  --route scripts/fixtures/aztec_circus_roller.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 270 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN'
+```
+
+Private evidence: `build/native/aztec-circus-roller-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests cross the roller room. They do not establish
+the west key or the route to King George.
 
 ## Stock boss layout
 
