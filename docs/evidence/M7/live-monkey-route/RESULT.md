@@ -24,3 +24,19 @@ scripts/verify_native_feedback.py build/native/monkey-opening-recheck \
 ```
 
 Private output: `build/native/monkey-opening-check/`.
+
+The longer run boarded the original right float at its west
+turnaround. Each of the four narrow crossbeams blocks the player
+at deck height. The route jumped onto a beam, waited for the
+eastbound float below, and stepped back onto it. The final jump
+reached HUBEAST at tick 6,996 with three lives, seven pearls and
+3,500 points. The normal route beyond that doorway is in progress.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO \
+scripts/verify_native_feedback.py build/native/monkey-platro-recheck \
+  --route scripts/fixtures/monkey_platro.py --clock-step 8 --seconds 70 \
+  --guest-args="-wplatter.wpr platter" --entity-ids=PLAYER --close-on-stop
+```
+
+Private output: `build/native/monkey-platro-check/`.
