@@ -1,0 +1,23 @@
+name: MontezumaTouch
+options:
+  deploymentTarget:
+    iOS: '17.0'
+targets:
+  TouchDriver:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - TouchDriver.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.montezuma.ui.touch-driver
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: '1,2'
+schemes:
+  TouchDriver:
+    build:
+      targets:
+        TouchDriver: [test]
+    test:
+      debugEnabled: false
+      targets: [TouchDriver]

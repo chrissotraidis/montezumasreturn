@@ -1,0 +1,106 @@
+import XCTest
+
+private struct TouchPlan: Decodable {
+    let bundleID: String
+    let orientation: String?
+    let relaunch: Bool?
+    let actions: [TouchAction]
+
+    enum CodingKeys: String, CodingKey {
+        case bundleID = "bundle_id"
+        case orientation, relaunch, actions
+    }
+}
+
+private struct TouchAction: Decodable {
+    let kind: String
+    let x: Double?
+    let y: Double?
+    let toX: Double?
+    let toY: Double?
+    let seconds: Double?
+    let label: String?
+    let name: String?
+
+    enum CodingKeys: String, CodingKey {
+        case kind, x, y, seconds, label, name
+        case toX = "to_x"
+        case toY = "to_y"
+    }
+}
+
+private enum TouchPlanError: Error {
+    case invalid(String)
+}
+
+final class TouchDriver: XCTestCase {
+    @MainActor
+    func testInstalledApplication() throws {
+        continueAfterFailure = false
+        let encoded = try XCTUnwrap(ProcessInfo.processInfo.environment["MONTE_UI_PLAN"])
+        let plan = try JSONDecoder().decode(TouchPlan.self, from: Data(encoded.utf8))
+
+        switch plan.orientation {
+        case "landscapeLeft": XCUIDevice.shared.orientation = .landscapeLeft
+        case "landscapeRight": XCUIDevice.shared.orientation = .landscapeRight
+        case "portrait": XCUIDevice.shared.orientation = .portrait
+        case nil: break
+        default: throw TouchPlanError.invalid("unknown orientation")
+        }
+
+        let app = XCUIApplication(bundleIdentifier: plan.bundleID)
+        if plan.relaunch ?? true {
+            app.launch()
+        } else {
+            app.activate()
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        print("Touch coordinate frame: \(app.frame)")
+
+        func point(_ x: Double?, _ y: Double?) throws -> XCUICoordinate {
+            guard let x, let y, (0...1).contains(x), (0...1).contains(y) else {
+                throw TouchPlanError.invalid("touch coordinates must be in 0...1")
+            }
+            return app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+
+        for (index, action) in plan.actions.enumerated() {
+            try XCTContext.runActivity(named: "\(index + 1): \(action.name ?? action.kind)") { _ in
+                let seconds = action.seconds ?? 1
+                guard seconds.isFinite, (0...30).contains(seconds) else {
+                    throw TouchPlanError.invalid("duration must be in 0...30 seconds")
+                }
+                switch action.kind {
+                case "tap":
+                    if let label = action.label {
+                        let element = app.descendants(matching: .any).matching(identifier: label).firstMatch
+                        XCTAssertTrue(element.waitForExistence(timeout: 10))
+                        element.tap()
+                    } else {
+                        try point(action.x, action.y).tap()
+                    }
+                case "hold":
+                    try point(action.x, action.y).press(forDuration: seconds)
+                case "drag":
+                    let origin = try point(action.x, action.y)
+                    let destination = try point(action.toX, action.toY)
+                    origin.press(forDuration: seconds, thenDragTo: destination)
+                case "wait":
+                    if let label = action.label {
+                        let element = app.descendants(matching: .any).matching(identifier: label).firstMatch
+                        XCTAssertTrue(element.waitForExistence(timeout: seconds))
+                    } else {
+                        Thread.sleep(forTimeInterval: seconds)
+                    }
+                case "screenshot":
+                    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                    attachment.name = action.name ?? "screenshot-\(index + 1)"
+                    attachment.lifetime = .keepAlways
+                    add(attachment)
+                default:
+                    throw TouchPlanError.invalid("unknown action \(action.kind)")
+                }
+            }
+        }
+    }
+}

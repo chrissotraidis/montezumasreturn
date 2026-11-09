@@ -1,0 +1,33 @@
+# Simulator touch tests
+
+This driver uses XCTest to send real iOS touch gestures to a previously installed app. It builds an independent test runner with no application target or dependency. [XCUIApplication(bundleIdentifier:)](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/init%28bundleidentifier%3A%29) connects to the app already on the Simulator; the driver does not replace its executable or data. It does not use the game's input injection or require an instrumented build.
+
+Use Xcode with an iOS Simulator runtime, XcodeGen, and Python 3. Boot a test Simulator and install the Simulator build once. Run from the repo root, with the exact UUID of that Simulator:
+
+```sh
+xcrun simctl install "$SIM_UDID" build/mobile/simulator/ios/MontezumaReturn.app
+scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-open-disc-picker.json
+```
+
+The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. Inspect the before and after screenshots; the test records the gestures and screenshots but does not assert on the contents of the images. For another device or launcher state, adjust the plan coordinates.
+
+The driver prints the output directory under `build/mobile/ui-driver/`. It contains the plan, Xcode logs, and `touches.xcresult`. Export the screenshots with:
+
+```sh
+xcrun xcresulttool export attachments --path "$RUN_DIR/touches.xcresult" \
+  --output-path "$RUN_DIR/attachments"
+```
+
+The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts `landscapeLeft`, `landscapeRight`, or `portrait`; use landscape on iPad. `relaunch` defaults to true; set it to false to activate an already running instance. Coordinates are normalized within the app frame, with `(0, 0)` at its upper left. Each action may have a `name` for the test log.
+
+| Action | Fields |
+| --- | --- |
+| `tap` | `x`, `y`, or an accessibility `label` |
+| `hold` | `x`, `y`, `seconds` |
+| `drag` | `x`, `y`, `to_x`, `to_y`; `seconds` is the press time before moving |
+| `wait` | `seconds`; with a `label`, wait for that accessibility element |
+| `screenshot` | Save a screen capture in the result bundle |
+
+Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Gestures run in sequence; the runner does not drive simultaneous fingers.
+
+On Xcode 26.6 with the iOS 26.5 Simulator, the test runner on the development Mac sometimes stayed stopped when Xcode logged `DTServiceHubClient failed to bless service hub`. If that occurs, rerun with `--resume-stalled-runner`. It sends `SIGCONT` only when the Xcode log contains that error and the exact test-runner executable on the selected Simulator is stopped.

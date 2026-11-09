@@ -1,0 +1,11 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "landscapeLeft",
+  "actions": [
+    {"kind": "wait", "seconds": 2},
+    {"kind": "screenshot", "name": "Launcher before touch"},
+    {"kind": "hold", "x": 0.5, "y": 0.678, "seconds": 0.4, "name": "Open disc image picker"},
+    {"kind": "wait", "seconds": 8},
+    {"kind": "screenshot", "name": "Files picker after touch"}
+  ]
+}
