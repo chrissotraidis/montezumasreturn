@@ -32,6 +32,8 @@ the native app from the pinned disc.
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
   [iPhone orientation](evidence/M10/ios-orientation/RESULT.md) passed
   portrait, landscape, and return to portrait with working touch in one run.
+  The [landscape buttons](evidence/M10/ios-landscape-hud/RESULT.md) now leave
+  the original score, treasure count, and meters visible during play and pause.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
   [iPad Simulator campaigns](evidence/M11/ipad-simulator-campaign/RESULT.md)
   finished all nine original stages and the entire finale. The private

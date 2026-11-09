@@ -33,6 +33,7 @@ SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wt1.wpr t1' SIMCTL_CHILD_RECOMP_KEYPAD=1 \
 ./scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/iphone-temple-rotation.json
 ```
 
-The translucent landscape menu buttons can overlap parts of the original
-HUD. This run verifies working orientation and controls on Simulator;
-safe areas and input still need a check on physical iPhone hardware.
+This build's translucent landscape buttons partly covered the original
+HUD. The [landscape follow-up](../ios-landscape-hud/RESULT.md) verifies
+the corrected placement and live touch on Simulator. Safe areas and
+input still need a check on physical iPhone hardware.

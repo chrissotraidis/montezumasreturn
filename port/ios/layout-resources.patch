@@ -1,0 +1,30 @@
+diff --git a/cmake/IosBundle.cmake b/cmake/IosBundle.cmake
+--- a/cmake/IosBundle.cmake
++++ b/cmake/IosBundle.cmake
+@@ -54,15 +54,17 @@
+       COMMENT "Extracting the app icon from the game executable"
+       VERBATIM)
+   endif()
+-  # The game's shipped on-screen control layouts, when it has any (spec
+-  # section 5): host_resource("controls") is the flat bundle's own root here.
+-  add_custom_command(TARGET ${target} POST_BUILD
+-    COMMAND ${Python3_EXECUTABLE} ${RECOMP_ROOT}/tools/copy_layouts.py
+-            --game-dir ${RECOMP_GAME_DIR}
+-            --dest $<TARGET_BUNDLE_CONTENT_DIR:${target}>/controls
+-    WORKING_DIRECTORY ${RECOMP_ROOT}
+-    COMMENT "Bundling ${RECOMP_APP_NAME}.app's control layouts"
+-    VERBATIM)
++  # Track layouts as bundle resources, so a layout edit is installed even
++  # when the app's executable does not need relinking.
++  file(GLOB control_layouts "${RECOMP_GAME_DIR}/layouts/*.json")
++  set(default_mapper "${RECOMP_GAME_DIR}/layouts/mapper-v1.txt")
++  if(EXISTS "${default_mapper}")
++    list(APPEND control_layouts "${default_mapper}")
++  endif()
++  if(control_layouts)
++    set_source_files_properties(${control_layouts} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/controls")
++    target_sources(${target} PRIVATE ${control_layouts})
++  endif()
+   add_custom_command(TARGET ${target} POST_BUILD
+     COMMAND ${Python3_EXECUTABLE} ${RECOMP_ROOT}/tools/copy_soundfont.py
+             --game-dir ${RECOMP_GAME_DIR}
