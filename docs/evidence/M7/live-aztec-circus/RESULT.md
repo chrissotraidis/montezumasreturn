@@ -62,9 +62,25 @@ scripts/verify_native_feedback.py build/native/aztec-circus-three-gongs \
 ```
 
 Private evidence: `build/native/aztec-circus-east-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish all three launcher gates and the route
-through the south hall to the elevator. They do not establish the west
-key or the route to King George.
+The follow-on run used the normal controls to fight the original elevator
+guard. After one life was lost, the game resumed at the launcher
+checkpoint with all three gates open and the guard's health still at
+5.69 of its initial 12. Returning through the south hall and resuming
+the fight defeated the guard with two lives remaining at tick 21,581
+(355.30 stage seconds).
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
+scripts/verify_native_feedback.py build/native/aztec-circus-guard \
+  --route scripts/fixtures/aztec_circus_guard.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 265 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN'
+```
+
+Private evidence: `build/native/aztec-circus-glen-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the launcher, the south hall, and the
+guard fight. They do not establish the west key or the route to King
+George.
 
 ## Stock boss layout
 
