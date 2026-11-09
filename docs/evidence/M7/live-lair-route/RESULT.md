@@ -126,3 +126,21 @@ scripts/verify_native_feedback.py build/lair-francis-recheck \
 ```
 
 Private evidence: `build/lair-francis-verified-a/`.
+
+The next normal route entered `BASKTETT` through its small door, walked
+down the inclined launch ramp, and rode the original bouncer onto the
+beam. The player jumped across the narrow end of its diagonal divider,
+went around the weight, and reached the east side without displacing it.
+At tick 16,033, the original player was at y 14.34, with 7,700 points,
+41% health, and all three lives. This run ends before opening the large
+balance gate or returning to the fuse socket.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-basket-recheck \
+  --route scripts/fixtures/lair_basket.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASKPUSH' \
+  --seconds 205 --close-on-stop
+```
+
+Private evidence: `build/lair-basket-verified-b/`.
