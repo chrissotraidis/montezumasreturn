@@ -11,6 +11,13 @@ scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-open-disc-pi
 
 The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. Inspect the before and after screenshots; the test records the gestures and screenshots but does not assert on the contents of the images. For another device or launcher state, adjust the plan coordinates.
 
+`ipad-repair-disc.json` uses the same iPad model. Start the installed app
+on its repair screen with exactly one candidate, `Documents/Montezuma.iso`,
+and set `SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wflingy.wpr flingy'` at launch.
+The plan imports the disc and presses Play in the existing process. Use a
+disposable Simulator for the damaged import; confirm its data container
+belongs to that Simulator before altering the test copy.
+
 The driver prints the output directory under `build/mobile/ui-driver/`. It contains the plan, Xcode logs, and `touches.xcresult`. Export the screenshots with:
 
 ```sh

@@ -42,6 +42,8 @@ kit="$root/local/tools/recomp-toolkit"
 
 output="$root/build/mobile/$mode"
 mkdir -p "$output/recomp"
+"$root/local/tools/recomp-venv/bin/python" "$root/scripts/generate_ios_disc_manifest.py" \
+    "$root/build/native/disc-manifest.json" "$output/recomp/monte_disc_manifest.inc"
 link_input() {
     if [[ -L "$2" && $(readlink "$2") == "$1" ]]; then
         return

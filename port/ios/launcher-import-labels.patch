@@ -1,0 +1,30 @@
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -254,11 +254,21 @@
+                 add(kImportFolder,
+                     have ? "Import again from a folder..." : "Import game folder...");
+             if (info_.can_pick_zip)
+-                add(kImportZip, (have ? "Import again from " : "Import game ") +
+-                                    info_.file_import_label + "...");
+-            for (size_t i = 0; i < found_.size() && i < 3; ++i)
+-                if (found_[i] != status_.root)
+-                    add(kUseCandidate + int(i), "Import " + shorten(display(found_[i]), 40));
++                add(kImportZip, info_.repair_data_hint.empty()
++                                    ? (have ? "Import again from " : "Import game ") +
++                                          info_.file_import_label + "..."
++                                    : "Choose ISO in Files...");
++            for (size_t i = 0; i < found_.size() && i < 3; ++i) {
++                if (found_[i] == status_.root)
++                    continue;
++                std::string label = display(found_[i]);
++                if (!info_.repair_data_hint.empty()) {
++                    const size_t slash = label.rfind('/');
++                    if (slash != std::string::npos)
++                        label.erase(0, slash + 1);
++                }
++                add(kUseCandidate + int(i), "Import " + shorten(label, 40));
++            }
+         }
+         add(kManage, "Manage...");
+         add(kConfigure, "Configure...");

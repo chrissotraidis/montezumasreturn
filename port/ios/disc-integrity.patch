@@ -1,0 +1,51 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -272,7 +272,7 @@
+     # Their manifests are staged into APK assets by tools/build.py.
+     recomp_add_builtin_mods(recomp_app)
+   elseif(IOS)
+-    target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/ios)
++    target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/ios ${RECOMP_BUILD_ROOT}/recomp)
+     # No plugin loading on a stock device: the core mods are compiled in.
+     recomp_add_builtin_mods(recomp_app RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:recomp_app>)
+     recomp_ios_bundle(recomp_app)
+diff --git a/host/launcher/launcher_ui.h b/host/launcher/launcher_ui.h
+--- a/host/launcher/launcher_ui.h
++++ b/host/launcher/launcher_ui.h
+@@ -42,6 +42,7 @@
+     std::string auto_import;  // imported without asking when the game is not found (a bundled copy)
+     std::string file_import_label = "ZIP";
+     std::string missing_data_hint;
++    std::string repair_data_hint;
+     bool resumable_import = true;
+ };
+ 
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -746,7 +746,12 @@
+         std::string missing;
+         for (const std::string &m : status_.missing)
+             missing += (missing.empty() ? "" : ", ") + m;
+-        detail = display(status_.root) + "\nMissing: " + missing;
++        if (info_.repair_data_hint.empty()) {
++            detail = display(status_.root) + "\nMissing: " + missing;
++        } else {
++            headline = "Game data needs repair";
++            detail = "Missing or damaged: " + missing + "\n" + info_.repair_data_hint;
++        }
+         break;
+     }
+     case State::NotFound:
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -209,6 +209,7 @@
+         info.missing_data_hint = "Choose your original U.S. Montezuma's Return disc image (.iso).";
+         info.drop_hint = "You can also copy it into this app's folder in Files or Finder.";
+         info.resumable_import = false;
++        info.repair_data_hint = "Import the original disc image again. Your saves will stay in place.";
+         return info;
+     }
+     launcher::Status inspect_game(const launcher::Spec &spec, const std::string &root,

@@ -27,6 +27,13 @@ constexpr uint32_t volume_blocks = 124416;
 constexpr char image_hash[] = "9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af";
 constexpr char stamp_name[] = ".montezuma-disc";
 
+struct DiscFile {
+    const char *path;
+    uint64_t bytes;
+    const char *sha256;
+};
+#include "monte_disc_manifest.inc"
+
 struct BadImage : std::runtime_error { using std::runtime_error::runtime_error; };
 struct Cancelled {};
 
@@ -75,10 +82,10 @@ void write_all(int fd, const void *src, size_t bytes) {
     }
 }
 
-std::string sha256(int fd, uint64_t bytes, const std::function<void(size_t)> &advance = {}) {
+std::string sha256(int fd, uint64_t bytes, std::vector<uint8_t> &buffer,
+                   const std::function<void(size_t)> &advance = {}) {
     CC_SHA256_CTX ctx;
     CC_SHA256_Init(&ctx);
-    std::vector<uint8_t> buffer(1u << 20);
     for (uint64_t off = 0; off < bytes;) {
         const auto n = static_cast<size_t>(std::min<uint64_t>(buffer.size(), bytes - off));
         read_at(fd, off, buffer.data(), n);
@@ -254,29 +261,53 @@ launcher::Status inspect_disc(const launcher::Spec &spec, const std::string &roo
     if (root.empty() || !real_dir(root))
         return status;
     status.root = root;
-    const fs::path disc(root), data = disc / "DATA", video = disc / "VIDEO";
+    const fs::path disc(root), data = disc / "DATA";
     status.exe = (data / spec.executable).string();
     status.state = launcher::State::Incomplete;
+    const char *checking = "verified disc import";
     try {
-        if (!stamp_matches(disc / stamp_name))
-            status.missing.push_back("verified disc import");
-        if (!real_dir(data) || !regular_file(data / "monte.ga0", 337) ||
-            !regular_file(data / "t1.wpr", 6498306))
-            status.missing.push_back("original DATA files");
-        if (!real_dir(video) || !regular_file(video / "FINAL.SMK", 41049000))
-            status.missing.push_back("original VIDEO files");
-        if (!real_dir(data) || !regular_file(status.exe, 958976))
-            status.missing.push_back(spec.executable);
-        if (!status.missing.empty())
+        if (!stamp_matches(disc / stamp_name)) {
+            status.missing.emplace_back(checking);
             return status;
-        const File exe(open(status.exe.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
-        if (exe.fd < 0)
-            throw BadImage("Executable is unreadable.");
-        status.digest = sha256(exe.fd, 958976);
-        status.state = status.digest == spec.sha256 ? launcher::State::Ready
-                                                   : launcher::State::WrongVersion;
+        }
+        // The generated list orders parents before children. Check each parent
+        // before reading its entries, so a substituted directory link is rejected.
+        for (const char *dir : disc_directories) {
+            if (!real_dir(disc / dir)) {
+                status.missing.emplace_back(dir);
+                return status;
+            }
+        }
+        std::vector<uint8_t> buffer(1u << 20);
+        for (const DiscFile &entry : disc_files) {
+            checking = entry.path;
+            const fs::path path = disc / entry.path;
+            const File file(open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
+            struct stat st {};
+            if (file.fd < 0 || fstat(file.fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+                uint64_t(st.st_size) != entry.bytes) {
+                status.missing.emplace_back(checking);
+                return status;
+            }
+            const std::string digest = sha256(file.fd, entry.bytes, buffer);
+            if (path == status.exe) {
+                status.digest = digest;
+                if (digest != spec.sha256) {
+                    status.state = launcher::State::WrongVersion;
+                    return status;
+                }
+            }
+            if (digest != entry.sha256) {
+                status.missing.emplace_back(checking);
+                return status;
+            }
+        }
+        if (status.digest.empty())
+            status.missing.push_back(spec.executable);
+        else
+            status.state = launcher::State::Ready;
     } catch (const std::exception &) {
-        status.missing.push_back("readable disc data");
+        status.missing.emplace_back(checking);
     }
     return status;
 }
@@ -301,7 +332,8 @@ launcher::ImportOutcome import_disc(const std::string &image, const std::string 
                 throw Cancelled{};
         };
         report();
-        if (sha256(input.fd, image_size, [&](size_t n) { state.bytes_done += n; report(); }) != image_hash)
+        std::vector<uint8_t> buffer(1u << 20);
+        if (sha256(input.fd, image_size, buffer, [&](size_t n) { state.bytes_done += n; report(); }) != image_hash)
             throw BadImage("The disc does not match the supported U.S. retail edition.");
         const auto entries = directory(input.fd);
         const fs::path target(dest), parent = target.parent_path();
@@ -327,7 +359,6 @@ launcher::ImportOutcome import_disc(const std::string &image, const std::string 
         if (!mkdtemp(staging.data()))
             throw std::system_error(errno, std::generic_category(), "prepare private disc storage");
         Stage stage{staging};
-        std::vector<uint8_t> buffer(1u << 20);
         for (const Entry &entry : entries) {
             const fs::path out = stage.path / entry.path;
             if (entry.directory) {

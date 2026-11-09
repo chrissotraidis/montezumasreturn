@@ -7,6 +7,11 @@ original U.S. retail ISO in Files. An ISO copied into the app's Documents
 folder also appears as an import choice after reopening the app. The app
 reads the chosen ISO and leaves it where it was.
 
+Before starting the game, the launcher checks the contents of all 154
+files in the private disc copy. If a file is missing or damaged, the
+launcher names it and offers to re-import the original ISO. Re-importing
+the disc keeps the separate player profiles and saves.
+
 The importer requires the same complete ISO and SHA-256 as the macOS
 build. It copies the ISO9660 directory tree into the app's private
 `Library/Application Support/MontezumaReturn/Disc`, then publishes it only

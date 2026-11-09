@@ -61,8 +61,10 @@ the native app from the pinned disc.
 - The [disc isolation test](evidence/M9/ios-disc-isolation/RESULT.md) confirmed
   the original game writes to its private profile even with mods disabled.
   The iPad Simulator's 154 imported files were unchanged after Temple ran.
+- The [disc repair test](evidence/M11/ios-disc-repair/RESULT.md) restored a
+  missing Aztec Circus archive through the iPad launcher and entered the
+  original level. All 154 files matched and the saves were unchanged.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
-  The next Simulator check is recovery from a missing later-level archive
-  in a disposable imported copy.
+  The next Simulator check is live touch and safe areas on a smaller iPhone.

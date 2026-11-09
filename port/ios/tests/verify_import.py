@@ -14,6 +14,7 @@ IOS = ROOT / "port/ios"
 KIT = ROOT / "local/tools/recomp-toolkit"
 sys.path.insert(0, str(ROOT / "scripts"))
 from inventory_inputs import DISC, EXTRACTION, manifest, verify_disc  # noqa: E402
+from generate_ios_disc_manifest import generate  # noqa: E402
 
 
 def run(*args):
@@ -26,12 +27,13 @@ def reject(*args):
 
 def build(output):
     sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
+    generate(EXTRACTION / ".manifest.json", output / "monte_disc_manifest.inc")
     miniz = output / "miniz.o"
     run("xcrun", "--sdk", "macosx", "clang", "-isysroot", sdk, "-DMINIZ_NO_ZLIB_COMPATIBLE_NAMES",
         "-c", KIT / "third_party/miniz/miniz.c", "-o", miniz)
     binary = output / "import-check"
     run("xcrun", "--sdk", "macosx", "clang++", "-isysroot", sdk, "-std=c++17", "-Wall", "-Wextra",
-        "-Werror", f"-I{IOS}", f"-I{KIT}", IOS / "disc.cpp", IOS / "profile.cpp", miniz,
+        "-Werror", f"-I{IOS}", f"-I{KIT}", f"-I{output}", IOS / "disc.cpp", IOS / "profile.cpp", miniz,
         IOS / "tests/import_check.cpp", "-o", binary)
     return binary
 
@@ -55,9 +57,28 @@ def verify_import(binary, output):
         other.truncate(DISC.stat().st_size)  # wrong image of the correct size
     reject(binary, "disc", output / "other.iso", disc)
     assert disc.stat().st_ino == initial_inode and stamp.read_text() == sha + "\n"
+
+    archive = disc / "DATA/flingy.wpr"
+    saved_archive = output / archive.name
+    archive.rename(saved_archive)
+    run(binary, "inspect", disc, "DATA/flingy.wpr")
+    archive.symlink_to(saved_archive)
+    run(binary, "inspect", disc, "DATA/flingy.wpr")
+    archive.unlink()
+    archive.write_bytes(saved_archive.read_bytes())
+    with archive.open("r+b") as damaged:
+        original = damaged.read(1)
+        damaged.seek(0)
+        damaged.write(bytes([original[0] ^ 1]))
+    assert archive.stat().st_size == saved_archive.stat().st_size
+    run(binary, "inspect", disc, "DATA/flingy.wpr")
+
     run(binary, "disc", DISC, disc)
     assert disc.stat().st_ino != initial_inode and not list(output.glob(".montezuma-disc-*"))
+    assert archive.read_bytes() == saved_archive.read_bytes()
+    run(binary, "inspect", disc, "ready")
     print(f"{len(expected)} original disc files match; cancellation/rejection kept the prior disc.")
+    print("Missing, linked, and same-size damaged level archives were rejected; reimport repaired the disc.")
 
 
 def verify_saves(binary, output):
