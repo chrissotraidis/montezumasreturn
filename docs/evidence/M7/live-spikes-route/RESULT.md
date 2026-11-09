@@ -115,6 +115,21 @@ scripts/verify_native_feedback.py build/native/spikes-lower \
   --route scripts/fixtures/spikes_lower.py
 ```
 
+Max walked down `DUH` and swam under the low `DIVER` roof, then
+turned south into `CROSS`. He surfaced inside `WELL`, jumped up the
+west step, and collected the original `HDKEY1` from the raised shelf.
+The return dive followed the same rooms back to the east bank and
+climbed into dry `DUH`. At tick 11,910 the run had 5,000 points,
+six treasures, full health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL \
+scripts/verify_native_feedback.py build/native/spikes-well \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 175 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
+  --route scripts/fixtures/spikes_well.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
