@@ -37,8 +37,9 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    `(−41.89,0.40,122.13)` and wakes Glen. The lava trigger for Glen lowers
    the cage; the attached key moves from about y `6.65` back down to
    `3.40`. The native route uses jump kicks to knock Glen off the bridge,
-   then jumps into the lowered cage. The key reopens the north exit in
-   `BASHOOT2`. Backtrack
+   then jumps into the lowered cage. The native return crossed the paddle
+   again and used the key's reopened north exit from `BASHOOT2` to
+   `BUFTRICK`. Backtrack
    to `FLING`, where the floor jet near `(13.44,−3.89,10.85)` leads back
    toward the flinger and long rope. Touch the key gate near
    `(24.90,14.33,22.08)` to open `SWINGHAL`.

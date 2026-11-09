@@ -166,8 +166,24 @@ scripts/verify_native_feedback.py build/native/aztec-circus-west-key \
 ```
 
 Private evidence: `build/native/aztec-circus-westkey-06/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish the west key pickup. They do not yet
-establish the return to Fling or the route to King George.
+The return run repeated the pickup, jumped the lava gap in reverse,
+and crossed the paddle back to `BASHOOT2`. It verified that `NLINK`
+was inactive and used the original north exit. The first return to
+`BUFTRICK` was tick 32,277 (540.911804 stage seconds), with one life,
+70% health and 14,000 points. The native process closed cleanly.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA \
+scripts/verify_native_feedback.py build/native/aztec-circus-key-return \
+  --route scripts/fixtures/aztec_circus_key_return.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 360 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK'
+```
+
+Private evidence: `build/native/aztec-circus-keyreturn-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the key pickup and its unlock at the
+launcher. They do not yet establish the return to Fling or the route to
+King George.
 
 ## Stock boss layout
 
