@@ -167,7 +167,8 @@ def control_game(listener, process, output, controller, deadline):
 
 
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
-                 menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0):
+                 menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
+                 guest_args=None):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -184,7 +185,8 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
         listener.listen(1)
         listener.settimeout(0.25)
         env = dict(os.environ)
-        for name in ("RECOMP_GUEST_ARGS", "RECOMP_PIN_CLOCK", "MONTE_GAMEPLAY_TRACE"):
+        for name in ("RECOMP_GUEST_ARGS", "RECOMP_PIN_CLOCK", "RECOMP_NO_MODS",
+                     "MONTE_GAMEPLAY_TRACE"):
             env.pop(name, None)
         env.update(MONTE_FEEDBACK_SOCKET=path, MONTE_CAMPAIGN_TRACE=str(output / "campaign.csv"),
                    MONTE_ENTITY_TRACE=str(output / "entities.csv"), MONTE_ENTITY_IDS=entity_ids,
@@ -194,6 +196,8 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
                    RECOMP_TRACE_IMPORTS="ExitProcess")
         if clock_step:
             env["RECOMP_PIN_CLOCK"] = f"100:{clock_step}"
+        if guest_args is not None:
+            env["RECOMP_GUEST_ARGS"] = guest_args
         with (output / "run.log").open("xb") as log:
             process = subprocess.Popen([sys.executable, str(ROOT / "scripts/run_native.py"),
                                         "--binary", str(binary)], cwd=ROOT, env=env, stdout=log,
@@ -272,6 +276,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=32)
     parser.add_argument("--clock-step", type=int, default=0, metavar="MS",
                         help="pin the test clock to this many milliseconds per present (default: wall time)")
+    parser.add_argument("--guest-args", help="explicit original command line for a separate diagnostic")
     args = parser.parse_args()
     if not 0 <= args.clock_step <= 100:
         parser.error("--clock-step must be in 0..100 ms")
@@ -289,7 +294,9 @@ def main():
                 raise ValueError("route module must define control(frame)")
         frame = run_feedback(args.output, controller, seconds=args.seconds, entity_ids=args.entity_ids,
                              clock_step=args.clock_step,
-                             menu=args.menu.read_text() if args.menu else TEMPLE_MENU)
+                             guest_args=args.guest_args,
+                             menu=(args.menu.read_text() if args.menu else
+                                   "" if args.guest_args is not None else TEMPLE_MENU))
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"native feedback diagnostic: {exc}\n")
     print(f"Controller finished at original tick {frame.tick}; evidence: {args.output}")

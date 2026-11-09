@@ -27,3 +27,19 @@ Private evidence: `build/native/campaign-paced/ticks.csv`,
 Relevant trace rows: score 100 at tick 23,996, 200 at 24,374, 700 at
 29,417, 1,200 at 29,461, CURVE at 37,903, FALL at 42,744, and the
 respawn at 58,684. These ticks follow one early menu-driven restart.
+
+The separate [feedback driver](../../../../scripts/verify_native_feedback.py)
+repeated the original route from a fresh profile and continued through the
+lower cavern to Waterway. It sent ordinary key events and read original
+state after each tick. In this run the clock was pinned for reproducible
+test timing. At tick 8,667 the player still had three lives, earned the
+first pearl and 1,700 total points, and had not completed the level.
+The retail save still had no unlock. The guest handled a normal close
+after the test released its keys.
+
+```sh
+scripts/verify_native_feedback.py build/native/temple-waterway-check \
+  --route scripts/fixtures/temple_waterway.py --clock-step 8 --seconds 42
+```
+
+Private output: `build/native/temple-waterway-probe/`.
