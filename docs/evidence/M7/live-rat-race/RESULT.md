@@ -180,6 +180,26 @@ scripts/verify_native_feedback.py build/rat-bumps-recheck \
 
 Private evidence: `build/rat-shooter-recheck/` and `build/rat-bumps-recheck/`.
 
+From `MRTOP`, the player returned to the upper `CIRCK` chamber and
+restored full health with its three melons. The return jump crossed the
+raised lip into `BUMHALL`. The player went around the horizontal bumper
+and jumped into it from the east; its original impulse and the second
+bumper lifted Max back up `SLIDE`. The player crossed the lower
+`SPINDY` plinths in reverse and returned through `TOSPIND` to the floor
+of `SPIRAL`. The repeat stopped at tick 19,959 with the flower key,
+14,700 points, 33% health, and all three lives. No undeliverable host
+calls were reported.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-spiral-return-recheck \
+  --route scripts/fixtures/rat_spiral_return.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID,RINGER,RINGKEY,CONKEY,DPLANK,KEYRAISE,SHOOTER,BUMP*' \
+  --seconds 480 --close-on-stop
+```
+
+Private evidence: `build/rat-spiral-return-recheck/`.
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the
