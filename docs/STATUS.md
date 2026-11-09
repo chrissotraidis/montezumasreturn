@@ -21,8 +21,9 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   and first unlock. A fresh native process reopened that save, started
   Cat Caves from the original map, and installed the first of its three
   keys. Separate original direct starts verified the
-  [Lair fuse](evidence/M7/live-lair-route/RESULT.md) and
-  [Dragonfly Dungeon's submerged opening](evidence/M7/live-dragonfly-route/RESULT.md).
+  [Lair fuse and lifts](evidence/M7/live-lair-route/RESULT.md),
+  [both Dragonfly Dungeon discs](evidence/M7/live-dragonfly-route/RESULT.md),
+  and the [Monkey Madness climb](evidence/M7/live-monkey-route/RESULT.md).
 - Next: complete Cat Caves from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.

@@ -39,6 +39,21 @@ scripts/verify_native_feedback.py build/native/dragonfly-disc-recheck \
   --guest-args="-wwater.wpr water" --entity-ids="PLAYER" --close-on-stop
 ```
 
-Private output: `build/native/dragonfly-disc-check/`. The second disc,
-both sockets, the rest of Dragonfly Dungeon, and its campaign unlock
-still need played runs.
+Private output: `build/native/dragonfly-disc-check/`.
+
+The longer route rebounded out of ZING, climbed around the DOME bank,
+and entered WRITE. A dive reached the original bubble switch, which
+disabled the upward force. The second disc at
+(−34.282, −16.148, −14.224) disappeared after tick 4,399. The player
+surfaced, climbed onto the bridge, and returned to TOWRITE at tick
+4,898 with full air, three lives, and both original pickups recorded.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-write-recheck \
+  --route scripts/fixtures/dragonfly_write.py --clock-step 8 --seconds 87 \
+  --guest-args="-wwater.wpr water" --entity-ids="PLAYER,FBZOO,FZONE" --close-on-stop
+```
+
+Private output: `build/native/dragonfly-write-check/`. The two sockets
+and the rest of Dragonfly Dungeon still need played runs.
