@@ -200,6 +200,27 @@ scripts/verify_native_feedback.py build/rat-spiral-return-recheck \
 
 Private evidence: `build/rat-spiral-return-recheck/`.
 
+## Timed return to WELCOME
+
+The normal route carried the conch key to the floor of `SPIRAL`, then
+pressed the original ceiling switch. Max mounted the first ramp and
+cleared the final roofed jump 7.22 seconds after the switch moved its
+collision blocker. He landed on the broad balcony at +8.18 seconds,
+collected its melon, then returned to `WELCOME` with the key. The isolated
+repeat matched original tick 21,104 (413.69 stage seconds), with 14,900
+points, 58% health, and all three lives. There were no undeliverable
+host calls.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-spiral-ascent-recheck \
+  --route scripts/fixtures/rat_spiral_ascent.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID,RINGER,RINGKEY,CONKEY,DPLANK,KEYRAISE,SHOOTER,BUMP*,SPBLOX' \
+  --seconds 560 --close-on-stop
+```
+
+Private evidence: `build/rat-spiral-ascent-recheck/`.
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the
