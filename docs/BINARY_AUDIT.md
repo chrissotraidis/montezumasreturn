@@ -78,11 +78,11 @@ and boss checkpoint actions. A room's bare `TYPE GAME` sets the exit
 flag at `0x004efc04`. In live play, state 4 uses `0x004ac4f4` and
 `0x004ac040` to record main-level completion, then `0x004a2cd8` selects
 the next main level or `0x004a2b58` checks for a bonus round. The original
-treasure counters at `0x00794ba8` (picked up) and `0x00794ab4` (total)
+treasure counters at `0x00794ab4` (picked up) and `0x00794ba8` (total)
 determine perfect completion.
 
 `TYPE GAME` with `CONTENTS BOSS_SAVE` writes the checkpoint record at
-`0x007928ae + 0x29 * campaign_index` and invokes the original profile
+`0x007928ae + 0x19 * campaign_index` and invokes the original profile
 saver (`0x004a5958`). For Temple, the checkpoint is in `PLACE.RAT` and
 the end trigger is in `SEEYA.RAT`. The original replay path uses a live
 handle at `0x00714d1c`; it returns to attract mode before recording

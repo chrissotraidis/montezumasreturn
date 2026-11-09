@@ -14,30 +14,95 @@ static float guest_float(uint32_t address) {
     return result;
 }
 
-static FILE *trace_file(void) {
-    static int tried;
-    static FILE *file;
-    if (!tried) {
-        tried = 1;
-        const char *path = getenv("MONTE_GAMEPLAY_TRACE");
-        if (path && *path) {
-            file = fopen(path, "w");
-            if (file)
-                fputs("tick,elapsed_ms,player_x,player_y,player_z,camera_x,camera_y,camera_z,yaw,pitch\n",
-                      file);
-            else
-                perror(path);
-        }
-    }
+static FILE *open_trace(const char *path) {
+    if (!path || !*path)
+        return NULL;
+    FILE *file = fopen(path, "w");
+    if (!file)
+        perror(path);
     return file;
 }
 
-// The original state-3 update runs first. This diagnostic reads the resulting
-// original player and camera globals; it never writes to game state.
+static void write_motion(FILE *out, uint32_t tick, uint64_t elapsed, uint32_t player) {
+    fprintf(out, "%u,%llu,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", tick,
+            (unsigned long long)elapsed, guest_float(player + 0x2f1u),
+            guest_float(player + 0x2f5u), guest_float(player + 0x2f9u),
+            guest_float(0x006fdc78u), guest_float(0x006fdc7cu), guest_float(0x006fdc80u),
+            guest_float(0x006fdc88u), guest_float(0x006fdc84u));
+}
+
+// The room record and current level start with inline DOS resource stems.
+static void guest_stem(uint32_t address, char value[9]) {
+    size_t i = 0;
+    if (address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - 9u) {
+        for (; i < 8; ++i) {
+            const unsigned ch = rd8(address + (uint32_t)i);
+            if (!ch)
+                break;
+            value[i] = ch >= 0x21 && ch <= 0x7e && ch != ',' && ch != '"' ? (char)ch : '?';
+        }
+    }
+    value[i] = '\0';
+}
+
+static void write_scans(FILE *out, unsigned mask) {
+    int separator = 0;
+    for (unsigned scan = 0; scan < 256; ++scan) {
+        if (rd8(0x00796750u + scan) & mask) {
+            fprintf(out, "%s%02x", separator ? ":" : "", scan);
+            separator = 1;
+        }
+    }
+}
+
+static void write_campaign(FILE *out, uint32_t player) {
+    char level[9], room[9];
+    guest_stem(0x00794b04u, level);
+    guest_stem(rd32(0x00714de0u), room);
+    const uint32_t index = rd32(0x00791a84u);
+    const unsigned checkpoint = index < 9u ? rd8(0x007928c6u + 0x19u * index) & 1u : 0u;
+    const int completed = index < 9u && rd32(0x00792158u + 0x51u * index) != 0;
+    fprintf(out, ",%s,%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,"
+            "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%u,%u,%u,",
+            level, room, index, (unsigned)(rd32(0x007920e8u) != 0), rd32(0x0079211cu),
+            (unsigned)rd8(0x004efc08u), rd32(0x004efc04u),
+            (unsigned)(rd32(0x00714d1cu) != 0), checkpoint, (unsigned)completed,
+            rd32(0x00794aa4u), rd32(0x00794a90u), rd32(0x00794ab4u), rd32(0x00794ba8u),
+            guest_float(0x00794a9cu), guest_float(0x00794aa0u), guest_float(0x00794ba4u),
+            guest_float(0x00794ab0u), guest_float(0x00714b9cu), guest_float(0x00714b4cu),
+            (unsigned)rd8(player + 0x168u), (unsigned)rd8(0x00714ec0u),
+            (unsigned)rd8(0x00714ec6u));
+    write_scans(out, 3u);
+    fputc(',', out);
+    write_scans(out, 2u);
+    fputc('\n', out);
+}
+
+// The original state-3 update runs first. These opt-in traces only read its
+// resulting state. The extended trace is line buffered for a live reader.
 void montezuma_trace_gameplay_tick(X86 *c) {
     fn_00443cbc(c);
-    FILE *out = trace_file();
-    if (!out)
+    static int tried;
+    static FILE *motion, *campaign;
+    if (!tried) {
+        const char *columns = "tick,elapsed_ms,player_x,player_y,player_z,camera_x,camera_y,camera_z,yaw,pitch";
+        const char *motion_path = getenv("MONTE_GAMEPLAY_TRACE");
+        const char *campaign_path = getenv("MONTE_CAMPAIGN_TRACE");
+        tried = 1;
+        motion = open_trace(motion_path);
+        if (motion)
+            fprintf(motion, "%s\n", columns);
+        if (motion && campaign_path && !strcmp(motion_path, campaign_path)) {
+            fputs("MONTE_CAMPAIGN_TRACE needs a different path from MONTE_GAMEPLAY_TRACE\n", stderr);
+        } else if ((campaign = open_trace(campaign_path))) {
+            setvbuf(campaign, NULL, _IOLBF, 0);
+            fprintf(campaign, "%s,level,room,campaign_index,campaign_enabled,level_mode,state,exit_flag,"
+                    "replay,checkpoint,best_time_recorded,lives,score,treasure,treasure_total,health,air,"
+                    "timer,stage_seconds,sim_dt,next_dt,locomotion,combat_phase,combat_type,active_scans,"
+                    "pressed_scans\n", columns);
+        }
+    }
+    if (!motion && !campaign)
         return;
     const uint32_t tick = rd32(0x00714b58u);
     const uint32_t player = rd32(0x00714ebcu);
@@ -50,11 +115,14 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     static uint64_t origin;
     if (!origin)
         origin = now;
-    fprintf(out, "%u,%llu,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n", tick,
-            (unsigned long long)(now - origin), guest_float(player + 0x2f1u),
-            guest_float(player + 0x2f5u), guest_float(player + 0x2f9u),
-            guest_float(0x006fdc78u), guest_float(0x006fdc7cu), guest_float(0x006fdc80u),
-            guest_float(0x006fdc88u), guest_float(0x006fdc84u));
-    if (tick % 32 == 0)
-        fflush(out);
+    if (motion) {
+        write_motion(motion, tick, now - origin, player);
+        fputc('\n', motion);
+        if (tick % 32 == 0)
+            fflush(motion);
+    }
+    if (campaign) {
+        write_motion(campaign, tick, now - origin, player);
+        write_campaign(campaign, player);
+    }
 }
