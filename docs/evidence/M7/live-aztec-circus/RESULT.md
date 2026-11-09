@@ -181,9 +181,17 @@ scripts/verify_native_feedback.py build/native/aztec-circus-key-return \
 ```
 
 Private evidence: `build/native/aztec-circus-keyreturn-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish the key pickup and its unlock at the
-launcher. They do not yet establish the return to Fling or the route to
-King George.
+The next run continued from the reopened exit, climbed five original
+spiral steps, entered `BFLY` at tick 32,826 (554.080566 stage seconds),
+and pressed the far butterfly switch. It still had one life, 70%
+health and 14,000 points.
+
+The same command with `--route scripts/fixtures/aztec_circus_spiral_return.py`
+repeats this portion. Private evidence:
+`build/native/aztec-circus-reverse-01/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the key pickup, its unlock, and the
+return to the butterfly bridge. They do not yet establish the return
+to Fling or the route to King George.
 
 ## Stock boss layout
 
