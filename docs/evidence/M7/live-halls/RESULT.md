@@ -127,3 +127,18 @@ scripts/verify_native_feedback.py build/native/halls-crepe \
 ```
 
 Private evidence: `build/native/halls-crepe-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The Wheels continuation read the six original orbiting deck positions
+and used ordinary jumps to transfer between them. It reached `ROUND`
+at tick 15,235 (286.22 stage seconds) with all three lives, 80% health,
+and 9,000 points.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS \
+scripts/verify_native_feedback.py build/native/halls-wheels \
+  --route scripts/fixtures/halls_wheels.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE' \
+  --clock-step 8 --seconds 500 --close-on-stop
+```
+
+Private evidence: `build/native/halls-wheels-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
