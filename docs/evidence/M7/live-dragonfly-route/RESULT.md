@@ -108,3 +108,20 @@ scripts/verify_native_feedback.py build/native/dragonfly-streamer-recheck \
 ```
 
 Private output: `build/native/dragonfly-west-03/`.
+
+The next run passed the hall guard and used the three original BOOTY
+bouncers in SHSWING. The last jump caught the horizontal rope. Max
+swung toward the high bank and jumped off, then crossed TOKEY2 and
+entered NICKPIT at tick 12,460. The approach restored his health to
+100%; two lives remained. The key and return from NICKPIT are separate
+from this verified approach.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-nickpit-recheck \
+  --route scripts/fixtures/dragonfly_nickpit.py --clock-step 8 --seconds 225 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER,SINKER*,BOOTY*,LNICK,SHNICK"
+```
+
+Private output: `build/native/dragonfly-nickpit-02/`.
