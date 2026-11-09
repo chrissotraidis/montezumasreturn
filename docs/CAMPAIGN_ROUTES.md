@@ -6,7 +6,8 @@ They are landmarks; some need a moving platform, jump, climb, or fight.
 Native startup traces confirmed the rooms listed as starts. In Cat Caves,
 [native keyboard input](evidence/M7/live-cat-caves/RESULT.md) reached the
 first key, opened its blade door, and took that key back across the wind
-platforms to the first main door socket. The remaining steps need input
+platforms to the first main door socket. A separate branch crossed the
+turtle pool and collected two pearls. The remaining steps need input
 validation unless otherwise indicated.
 
 ```sh

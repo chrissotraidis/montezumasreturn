@@ -1,4 +1,4 @@
-# Cat Caves: first key, blade door, and main door socket
+# Cat Caves: first key, main socket, and turtle crossing
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -47,3 +47,19 @@ scripts/verify_native_feedback.py build/native/cat-main-socket \
 The environment flag adds anonymous moving platforms to the read-only
 trace. The route sends only keyboard events. Private evidence is in
 `build/native/cat-main-socket/{report.json,keys.csv,campaign.csv,entities.csv}`.
+
+An independent branch from the same stock start takes the first key west
+from `CKWHALLZ` into `TURTLE`. Max jumps from the entry bank onto the narrow
+shelf, rides and jumps across five moving shells, and uses the last shell's
+bounce to reach the far shore. The original game awarded two pearls. The
+controller stopped at tick 10,343 at `(42.79, 29.44, 329.10)` with all three
+lives and 7,600 points. This branch does not visit the main key socket.
+At tick 10,271, the original final shell changed the vertical velocity from
+−4.27 to +9.88 just before Max reached the far bank.
+
+```sh
+scripts/verify_native_feedback.py build/native/cat-turtle \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 100 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,UNDTURTLE' \
+  --route scripts/fixtures/cat_caves_turtle.py
+```
