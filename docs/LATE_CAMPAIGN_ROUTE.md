@@ -34,11 +34,12 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    gates and Glen's damage. The remaining room links come from the disc.
 3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
    `119.67..125.39`, y `1.41..4.90`. It raises the cage near
-   `(−41.89,0.40,122.13)` and wakes Glen. Take the key above it while raised.
-   Glen's fall into the lava lowers the cage; the trigger that raises it
-   does not require defeating him. The key itself reopens the north exit
-   in `BASHOOT2` for the return. Backtrack to `FLING` and touch the key
-   gate near `(24.90,14.33,22.08)` to open `SWINGHAL`.
+   `(−41.89,0.40,122.13)` and wakes Glen. The lava trigger for Glen lowers
+   the cage; the attached key moves from about y `6.65` back down to
+   `3.40`. Taking the key reopens the north exit in `BASHOOT2`. Backtrack
+   to `FLING`, where the floor jet near `(13.44,−3.89,10.85)` leads back
+   toward the flinger and long rope. Touch the key gate near
+   `(24.90,14.33,22.08)` to open `SWINGHAL`.
 4. Follow `SWINGHAL → TOCHICK → HELP`. `HELP` has three buttons that move
    the blocks on the path to the shaft. From their initial state, pressing
    each once toggles the three blocks and reaches the counter's target; the
