@@ -234,3 +234,19 @@ scripts/verify_native_feedback.py build/lair-bouncers-recheck \
 ```
 
 Private evidence: `build/lair-bouncers-verified-a/`.
+
+The player crossed the lava room on its original stones. The fixture's
+takeoff and landing targets came from the retail room mesh, and all
+movement and jumps used original keys. The ninth jump reached the south
+ledge and collected its melon; at tick 24,911 the player entered
+`LOWHOPT` with 11,200 points, full health and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT \
+scripts/verify_native_feedback.py build/lair-stones-recheck \
+  --route scripts/fixtures/lair_stones.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE' \
+  --seconds 315 --close-on-stop
+```
+
+Private evidence: `build/lair-stones-verified-a/`.
