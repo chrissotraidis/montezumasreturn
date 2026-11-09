@@ -83,6 +83,22 @@ scripts/verify_native_feedback.py build/native/spikes-maze-lock \
   --route scripts/fixtures/spikes_return.py
 ```
 
+The maze route lets the original door rise, runs below the first
+bouncing skull, jumps over the second, and takes `MZRIGHT → MZT →
+MZEXIT → MAZER`. A jump clears the stationary skull in `MZT`. Inside
+`MAZER`, the route keeps to the west ledge, then hops onto the north
+ramp at tick 12,720 with 93% health and all three lives. The ramp leads
+to the solid keyholes; the original hidden keys are needed to raise
+those barriers before taking the brass ring.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,MZENTER \
+scripts/verify_native_feedback.py build/native/spikes-maze \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 135 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,SKIN*,RING,KEY1,KEY2' \
+  --route scripts/fixtures/spikes_maze.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped

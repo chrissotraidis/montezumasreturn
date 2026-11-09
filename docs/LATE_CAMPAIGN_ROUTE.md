@@ -67,15 +67,13 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
 2. Backtrack to `BEACH → MZENTER` and walk into the lock near
    `(59.73,14.12,−17.14)` with `SKEY`. The shortest maze link sequence is
    `MZRIGHT → MZT → MZEXIT → MAZER`. Take the brass ring at
-   `(57.97,17.67,−48.29)`. If the ring is out of jump reach, two `HDKEY1`
-   pickups in `HDKEE` and `WELL` operate the raising key pedestals beside
-   it. From `ELBOW`, descend via `FUNNEL`; the guarded `HDKEE` key is at
-   `(63.44,0.78,30.97)`; the wall button at `(73.81,0.24,32.87)` opens
-   the bars. The
-   second key is at `(86.93,−3.92,43.18)` in `WELL`, reached via
-   `BOOJUMP → SKALLEY2 → DUH → DIVER → CROSS`. Use the two sockets on
-   one side of the ring to raise a pair of steps. The need for those steps
-   depends on the approach; there is no inventory check on the ring itself.
+   `(57.97,17.67,−48.29)`. The original west ramp reaches solid keyhole
+   barriers. Two `HDKEY1` pickups in `HDKEE` and `WELL` operate the
+   barriers on either side of the ring. The guarded `HDKEE` key is at
+   `(63.44,0.78,30.97)`. The wall button at `(73.81,0.24,32.87)` opens
+   its bars from the south. The second key is at `(86.60,−3.42,46.94)`
+   in `WELL`, reached through `DUH → DIVER → CROSS`. Use both sockets
+   on one side to raise the barriers and walk up that ramp.
 3. Return to `ENDOR` with the brass ring. Touch the floating approach
    platform around `(89.01,3.72,33.46)` to consume it. This enables the bull's
    nose ring and moves the platform and `ENDBLOCK`. Grab the bull ring's

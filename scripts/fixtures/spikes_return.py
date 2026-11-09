@@ -15,7 +15,7 @@ class SpikesReturn(SpikesKey):
         yield from self.return_to_beach()
         yield from self.maze_branch()
 
-    def return_from_endor(self):
+    def return_through_hammers(self):
         yield from self.steer((92.84, 34.20), 2.0)
         yield from self.steer((94.58, 34.23), .85)
         self.checkpoint("returned to HOEAST", ("HOEAST",))
@@ -37,6 +37,9 @@ class SpikesReturn(SpikesKey):
         yield from self.wait_hammer_south(87.93148)
         yield from self.steer((85.64, 21.89), 1.44)
         self.checkpoint("returned through the west hammer")
+
+    def return_from_endor(self):
+        yield from self.return_through_hammers()
         yield from self.steer((84.87, 21.92), .47)
         yield from self.hold(.13, "ctrl")
         yield from self.steer((84.87, 20.62), .82, jump=True)
