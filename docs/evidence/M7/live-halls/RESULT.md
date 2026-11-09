@@ -22,3 +22,19 @@ scripts/verify_native_feedback.py build/native/halls-opening   --route scripts/f
 
 Private evidence: `build/native/halls-cross-03/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`
 and `build/native/halls-cross-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The Rooter continuation followed the six original moving deck transforms.
+It boarded the first deck from the east shelf, transferred across the
+next two decks, and jumped to the far ledge. Max entered `LLEAV` at
+tick 4,364 (69.87 stage seconds), still at full health with all three
+lives. On the second deck, standing south of center during the bar's
+sweep prevented it from pushing Max off.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER \
+scripts/verify_native_feedback.py build/native/halls-rooter \
+  --route scripts/fixtures/halls_rooter.py --guest-args='-wwood.wpr wood' \
+  --entity-ids=PLAYER --clock-step 8 --seconds 56 --close-on-stop
+```
+
+Private evidence: `build/native/halls-rooter-verified/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
