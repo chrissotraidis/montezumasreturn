@@ -1,0 +1,40 @@
+# iOS game data and player saves
+
+Build the mobile app with `scripts/build_ios.sh`. The app bundle does not
+contain the Windows executable, WPR archives, videos, or the ISO. On the
+first launch, choose **Import game disc image (.iso)** and select the
+original U.S. retail ISO in Files. An ISO copied into the app's Documents
+folder also appears as an import choice after reopening the app. The app
+reads the chosen ISO and leaves it where it was.
+
+The importer requires the same complete ISO and SHA-256 as the macOS
+build. It copies the ISO9660 directory tree into the app's private
+`Library/Application Support/MontezumaReturn/Disc`, then publishes it only
+after every file is written. A failed or cancelled import preserves the
+previous disc. The imported copy is excluded from backup; the app can
+recreate it from the owner's ISO. The original game sees the copy as a
+case-insensitive, read-only `D:` drive with the `MONTEZUMA` label and
+`CDFS` filesystem. The Windows software renderer reads `DATA` from that
+copy. The host sends normal save and configuration writes to the
+separate `Library/Application Support/MontezumaReturn/Profile` folder.
+
+The launcher's **Manage** screen exports a ZIP containing the original
+`player.lst` and its `.plr` saves. Import the same ZIP to continue on
+another installation. A matching player name takes the imported save;
+other existing players and app settings are kept. For a Mac profile,
+make a ZIP with those files at the archive root. On iOS, deleting the
+imported game data leaves the player profiles in place.
+
+The Files picker holds a security-scoped URL for the duration of the
+coordinated ISO read. The archive importer does not accept paths, links,
+or unrelated configuration files from a save ZIP. iOS uses this data
+path rather than the macOS ISO mount; the native build still mounts the
+original disc read-only as before.
+
+Run `python3 port/ios/tests/verify_import.py` from a prepared checkout to
+compile the same importer with the macOS SDK and compare the resulting
+154 files with the audited retail extraction. The test also checks
+cancellation, rejection of an incorrect image, reimport, the save ZIP
+round trip, and rejection of unsafe ZIP entries. On the iPhone simulator,
+the original game successfully queried `D:` as `CDFS MONTEZUMA` and
+opened its opening video from the imported `VIDEO` directory.

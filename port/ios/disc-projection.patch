@@ -1,0 +1,138 @@
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+index d8381560..9a14c709 100644
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -786,8 +786,9 @@ void Launcher::draw(Canvas &c, int s) {
+         py += Canvas::text_height(2 * s) + 6 * s;
+         py += c.paragraph(
+             px, py, pw,
+-            "Keep the app open. If it stops, importing again continues where it left off.", 2 * s,
+-            kDim);
++            info_.resumable_import ? "Keep the app open. If it stops, importing again continues where it left off."
++                                   : "Keep the app open until the disc is imported.",
++            2 * s, kDim);
+     } else if (screen_ == Screen::Message) {
+         py += c.paragraph(px, py, pw, message_, 2 * s, kText);
+     } else {
+diff --git a/runtime/kernel32.cpp b/runtime/kernel32.cpp
+index 4da98ada..f0b0dc34 100644
+--- a/runtime/kernel32.cpp
++++ b/runtime/kernel32.cpp
+@@ -5305,7 +5305,7 @@ uint32_t find_first_start(const std::string &pattern) {
+     if (wildcard_match(leaf.c_str(), ".."))
+         add_dot("..");
+ 
+-    if (!vfs_has_lister() && host_dir.empty()) {
++    if (host_dir.empty() && (!vfs_has_lister() || win_path_is_imported_optical(dirpart))) {
+         handles().erase(h);
+         set_last_error(ERROR_PATH_NOT_FOUND_);
+         return 0;
+@@ -5315,8 +5315,8 @@ uint32_t find_first_start(const std::string &pattern) {
+         HObj *o;
+         const char *leaf;
+     } ctx{&o, leaf.c_str()};
+-    vfs_list(
+-        win_path_components(dirpart), host_dir,
++    win_path_list(
++        dirpart, host_dir,
+         [](void *p, const char *name, const char *host) {
+             Ctx *cx = (Ctx *)p;
+             if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0 ||
+diff --git a/runtime/win_path.cpp b/runtime/win_path.cpp
+index c9432d6c..c758e99e 100644
+--- a/runtime/win_path.cpp
++++ b/runtime/win_path.cpp
+@@ -79,12 +79,26 @@ const OpticalDisc &optical_disc() {
+     return disc;
+ #endif
+ }
++bool named_optical(const std::string &path) {
++    return path.size() >= 2 && (path[0] == 'D' || path[0] == 'd') && path[1] == ':';
++}
++#if defined(__APPLE__) && TARGET_OS_IOS
++bool slash(char c) { return c == '/' || c == '\\'; }
++#endif
+ std::string resolve_optical(const std::string &path) {
+     const OpticalDisc &disc = optical_disc();
+     if (disc.mount.empty())
+         return {};
++    std::string tail;
++#if defined(__APPLE__) && TARGET_OS_IOS
++    tail = named_optical(path) ? path.substr(2) : path;
++    if (named_optical(g_cur_dir) && (tail.empty() || !slash(tail[0])))
++        tail = g_cur_dir.substr(2) + "/" + tail;
++#else
++    tail = path.substr(2);
++#endif
+     std::vector<std::string> components;
+-    for (const std::string &part : split_path(path.substr(2))) {
++    for (const std::string &part : split_path(tail)) {
+         if (part == "..") {
+             if (!components.empty())
+                 components.pop_back();
+@@ -92,6 +106,10 @@ std::string resolve_optical(const std::string &path) {
+             components.push_back(part);
+         }
+     }
++#if defined(__APPLE__) && TARGET_OS_IOS
++    if (!components.empty() && lower(components.front()) == ".montezuma-disc")
++        return {};
++#endif
+     std::filesystem::path host(disc.mount);
+     for (const auto &part : components) {
+         std::error_code err;
+@@ -127,7 +145,40 @@ void win_path_set_imported_optical(const std::string &root, const std::string &l
+ }
+ 
+ bool win_path_is_optical(const std::string &path) {
+-    return path.size() >= 2 && (path[0] == 'D' || path[0] == 'd') && path[1] == ':';
++#if defined(__APPLE__) && TARGET_OS_IOS
++    if (named_optical(g_cur_dir) && (path.size() < 2 ||
++                                   (path[1] != ':' && !(slash(path[0]) && slash(path[1])))))
++        return true;
++#endif
++    return named_optical(path);
++}
++
++bool win_path_is_imported_optical(const std::string &path) {
++#if defined(__APPLE__) && TARGET_OS_IOS
++    return win_path_is_optical(path);
++#else
++    (void)path;
++    return false;
++#endif
++}
++
++void win_path_list(const std::string &guest_dir, const std::string &host_dir,
++                   VfsEmit emit, void *ctx) {
++    if (!win_path_is_imported_optical(guest_dir)) {
++        vfs_list(win_path_components(guest_dir), host_dir, emit, ctx);
++        return;
++    }
++    // The overlay's lister describes C:, not the projected disc. Exclude
++    // the private import stamp and do not follow links inside the optical tree.
++    std::error_code ec;
++    for (std::filesystem::directory_iterator it(host_dir, ec), end; !ec && it != end;
++         it.increment(ec)) {
++        const std::string name = it->path().filename().string();
++        const auto type = it->symlink_status(ec).type();
++        if (!ec && name != ".montezuma-disc" &&
++            (type == std::filesystem::file_type::regular || type == std::filesystem::file_type::directory))
++            emit(ctx, name.c_str(), it->path().c_str());
++    }
+ }
+ const std::string &win_path_optical_label() {
+     return optical_disc().label;
+diff --git a/runtime/win_path.h b/runtime/win_path.h
+index 9ef9b71e..ee1ead2b 100644
+--- a/runtime/win_path.h
++++ b/runtime/win_path.h
+@@ -8,5 +8,8 @@ void win_path_set_current(const std::string &path);
+ // iOS: project a private, verified ISO tree; the guest cannot write through D:.
+ void win_path_set_imported_optical(const std::string &root, const std::string &label);
+ bool win_path_is_optical(const std::string &path);
++bool win_path_is_imported_optical(const std::string &path);
++void win_path_list(const std::string &guest_dir, const std::string &host_dir, VfsEmit emit,
++                   void *ctx);
+ const std::string &win_path_optical_label();
+ VfsPath win_path_components(const std::string &path);

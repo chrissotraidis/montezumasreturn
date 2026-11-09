@@ -1,0 +1,630 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+index 3f7bf0f9..027d518a 100644
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -189,7 +189,8 @@ set(RECOMP_LAUNCHER_SOURCES $<TARGET_OBJECTS:launcher_core> $<TARGET_OBJECTS:rec
+                          ${HOST}/launcher/launcher_config.cpp ${HOST}/launcher/launcher_sdl.cpp
+                          ${HOST}/launcher/configure_ui.cpp ${HOST}/preferences.cpp)
+ if(IOS)
+-  set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm)
++  set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
++      ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp)
+   list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
+ elseif(ANDROID)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_desktop.cpp ${HOST}/launcher/launcher_platform_android.cpp)
+@@ -267,6 +268,7 @@ if(TARGET recomp_gen)
+     # Their manifests are staged into APK assets by tools/build.py.
+     recomp_add_builtin_mods(recomp_app)
+   elseif(IOS)
++    target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/ios)
+     # No plugin loading on a stock device: the core mods are compiled in.
+     recomp_add_builtin_mods(recomp_app RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:recomp_app>)
+     recomp_ios_bundle(recomp_app)
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+index 4ebce772..d8381560 100644
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -22,6 +22,33 @@ std::unique_ptr<Source> Platform::open(const Picked &p, std::string *error) {
+     return zip_source(p.path, error);
+ }
+ 
++Status Platform::inspect_game(const Spec &spec, const std::string &root, const std::string &cache) {
++    return check(spec, root, cache);
++}
++
++GameImport Platform::prepare_game_import(const Spec &spec, const Picked &p,
++                                         const std::string &dest, std::string *error) {
++    std::shared_ptr<Source> source(open(p, error).release());
++    if (!source)
++        return {};
++    const bool move = movable(p);
++    return [spec, source, dest, move, leftover = move ? p.path : std::string()](
++               const ImportProgress &progress) {
++        ImportOutcome outcome = import_game(spec, *source, dest, progress, move);
++        if (move && outcome.result == ImportResult::Done && !leftover.empty())
++            remove_tree(leftover);
++        return outcome;
++    };
++}
++
++bool Platform::import_saves(const std::string &path, const std::string &profile, std::string *error) {
++    return import_profile(path, profile, error);
++}
++
++bool Platform::export_saves(const std::string &profile, const std::string &path, std::string *error) {
++    return export_profile(profile, path, {"game", "logs", "*.log", "launcher-*"}, error);
++}
++
+ void Platform::run_in_background(std::function<void()> work) {
+     auto *heap = new std::function<void()>(std::move(work));
+     OsThread *t = os_thread_create(
+@@ -101,7 +128,7 @@ void Launcher::post(std::function<void()> fn) {
+ }
+ 
+ void Launcher::evaluate(const std::string &root) {
+-    status_ = check(spec_, root, info_.plays_in_place ? info_.cache_file : "");
++    status_ = platform_.inspect_game(spec_, root, info_.plays_in_place ? info_.cache_file : "");
+     dirty_ = true;
+ }
+ 
+@@ -110,7 +137,7 @@ void Launcher::start(const std::string &known) {
+     auto consider = [&](const std::string &root) {
+         if (root.empty() || best.state == State::Ready)
+             return;
+-        Status s = check(spec_, root, info_.plays_in_place ? info_.cache_file : "");
++        Status s = platform_.inspect_game(spec_, root, info_.plays_in_place ? info_.cache_file : "");
+         if (s.state == State::Ready ||
+             (best.state == State::NotFound && s.state != State::NotFound))
+             best = s;
+@@ -227,7 +254,8 @@ void Launcher::rebuild() {
+                 add(kImportFolder,
+                     have ? "Import again from a folder..." : "Import game folder...");
+             if (info_.can_pick_zip)
+-                add(kImportZip, have ? "Import again from a ZIP..." : "Import game ZIP...");
++                add(kImportZip, (have ? "Import again from " : "Import game ") +
++                                    info_.file_import_label + "...");
+             for (size_t i = 0; i < found_.size() && i < 3; ++i)
+                 if (found_[i] != status_.root)
+                     add(kUseCandidate + int(i), "Import " + shorten(display(found_[i]), 40));
+@@ -316,8 +344,9 @@ void Launcher::begin_import(const Picked &picked) {
+             return;
+         }
+     }
+-    std::shared_ptr<Source> source(platform_.open(picked, &error).release());
+-    if (!source) {
++    GameImport install = platform_.prepare_game_import(spec_, picked, info_.import_root, &error);
++    if (!install) {
++        platform_.release(picked);
+         show("Cannot read " + (picked.name.empty() ? picked.path : picked.name) + ": " + error);
+         return;
+     }
+@@ -332,28 +361,18 @@ void Launcher::begin_import(const Picked &picked) {
+     screen_ = Screen::Importing;
+     rebuild();
+     platform_.import_activity(true, nullptr);
+-    const std::string dest = info_.import_root;
+     auto shared = shared_;
+     auto cancel = cancel_;
+     Platform *platform = &platform_;
+-    const Spec spec = spec_;
+-    const bool move = platform_.movable(picked);
+-    const std::string leftover = move ? picked.path : std::string();
+-    platform_.run_in_background([shared, cancel, platform, spec, source, dest, move, leftover]() {
+-        ImportOutcome out = import_game(
+-            spec, *source, dest,
+-            [&](const Progress &p) {
+-                {
+-                    std::lock_guard<std::mutex> lock(shared->m);
+-                    shared->progress = p;
+-                }
+-                platform->import_activity(true, &p);
+-                return !cancel->load();
+-            },
+-            move);
+-        // What a move leaves behind (excluded files, empty folders) goes too.
+-        if (move && out.result == ImportResult::Done && !leftover.empty())
+-            remove_tree(leftover);
++    platform_.run_in_background([shared, cancel, platform, install = std::move(install)]() {
++        ImportOutcome out = install([&](const Progress &p) {
++            {
++                std::lock_guard<std::mutex> lock(shared->m);
++                shared->progress = p;
++            }
++            platform->import_activity(true, &p);
++            return !cancel->load();
++        });
+         std::lock_guard<std::mutex> lock(shared->m);
+         shared->outcome = out;
+         shared->importing = false;
+@@ -405,12 +424,14 @@ void Launcher::tick() {
+                  ".");
+         break;
+     case ImportResult::Cancelled:
+-        show("Import cancelled. Importing again continues where it stopped.");
++        show(info_.resumable_import ? "Import cancelled. Importing again continues where it stopped."
++                                    : "Import cancelled.");
+         break;
+     case ImportResult::NoSpace:
+         show("Not enough free space: the import needs " + human_bytes(outcome.bytes_needed) +
+              " and the device has " + human_bytes(outcome.bytes_free) +
+-             ". Free some space and import again; copied files are kept.");
++             (info_.resumable_import ? ". Free some space and import again; copied files are kept."
++                                     : ". Free some space and import again."));
+         break;
+     case ImportResult::NoExecutable:
+         show("The chosen files do not contain " + spec_.executable +
+@@ -503,8 +524,7 @@ void Launcher::activate(int id) {
+                         return;
+                     }
+                     std::string err;
+-                    if (export_profile(self->info_.profile_dir, p[0].path,
+-                                       {"game", "logs", "*.log", "launcher-*"}, &err)) {
++                    if (self->platform_.export_saves(self->info_.profile_dir, p[0].path, &err)) {
+                         self->show("Saves exported to " +
+                                    (p[0].name.empty() ? p[0].path : p[0].name) + ".");
+                         self->platform_.export_ready(p[0]);
+@@ -529,10 +549,11 @@ void Launcher::activate(int id) {
+                     return;
+                 }
+                 std::string err;
+-                if (import_profile(p[0].path, self->info_.profile_dir, &err))
++                if (self->platform_.import_saves(p[0].path, self->info_.profile_dir, &err))
+                     self->show("Saves imported.");
+                 else
+                     self->show("Could not import saves: " + err);
++                self->platform_.release(p[0]);
+             });
+         });
+         break;
+@@ -734,6 +755,8 @@ void Launcher::draw(Canvas &c, int s) {
+                                             " is installed in (it holds " + spec_.executable + ")."
+                                       : "Import your copy of " + spec_.title +
+                                             ": the installed game folder, or a ZIP of it.";
++        if (!info_.missing_data_hint.empty())
++            detail = info_.missing_data_hint;
+         if (!info_.drop_hint.empty())
+             detail += "\n" + info_.drop_hint;
+         if (!spec_.store_url.empty())
+diff --git a/host/launcher/launcher_ui.h b/host/launcher/launcher_ui.h
+index a480161e..05cfecd8 100644
+--- a/host/launcher/launcher_ui.h
++++ b/host/launcher/launcher_ui.h
+@@ -25,6 +25,8 @@ struct Picked {
+     std::string name; // for messages
+ };
+ using PickDone = std::function<void(std::vector<Picked> picked, std::string error)>;
++using ImportProgress = std::function<bool(const Progress &)>;
++using GameImport = std::function<ImportOutcome(const ImportProgress &)>;
+ 
+ struct PlatformInfo {
+     bool plays_in_place = true; // desktop: an install is played where it is
+@@ -38,6 +40,9 @@ struct PlatformInfo {
+     std::string cache_file;   // verified digests of installs played in place
+     std::string drop_hint;    // how else files can arrive ("copy it into ... with Finder")
+     std::string auto_import;  // imported without asking when the game is not found (a bundled copy)
++    std::string file_import_label = "ZIP";
++    std::string missing_data_hint;
++    bool resumable_import = true;
+ };
+ 
+ class Platform {
+@@ -51,6 +56,11 @@ class Platform {
+     virtual void pick_saves(PickDone done) = 0;
+     // A source over what was picked. The default opens a path as a folder or a ZIP.
+     virtual std::unique_ptr<Source> open(const Picked &p, std::string *error);
++    virtual Status inspect_game(const Spec &spec, const std::string &root, const std::string &cache);
++    virtual GameImport prepare_game_import(const Spec &spec, const Picked &p,
++                                           const std::string &dest, std::string *error);
++    virtual bool import_saves(const std::string &path, const std::string &profile, std::string *error);
++    virtual bool export_saves(const std::string &profile, const std::string &path, std::string *error);
+     // Folders that may hold the game.
+     virtual std::vector<std::string> candidates(const Spec &spec) = 0;
+     // Something the app was opened with (Android "Open with" on a ZIP), once.
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+index 96690a32..ced27ecc 100644
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -1,11 +1,12 @@
+-// platform_ui_ios.mm - the SDL host on iPadOS: one fullscreen Metal window, the
+-// game in Documents/game (imported by the launcher, from the bundle of a
+-// developer build or from files the player chose), the launcher's platform,
+-// and the app lifecycle mapped onto audio and presentation.
++// platform_ui_ios.mm - fullscreen Metal, the private retail disc and player
++// profiles, and the app lifecycle mapped onto audio and presentation.
+ #include "platform_ui.h"
+ 
+ #include "../../platform/os.h"
+ #include "../../runtime/layout.h"
++#include "../../runtime/win_path.h"
++#include "disc.h"
++#include <cstdlib>
+ #include "../audio.h"
+ #include "../launcher/launcher_sdl.h"
+ #include "../present.h"
+@@ -39,6 +40,47 @@ std::string documents_dir() {
+     return paths.count ? std::string([paths[0] fileSystemRepresentation]) : "";
+ }
+ 
++std::string support_dir() {
++    NSArray *paths =
++        NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
++    return paths.count ? std::string([paths[0] fileSystemRepresentation]) + "/MontezumaReturn" : "";
++}
++
++std::string disc_root() {
++    const std::string support = support_dir();
++    return support.empty() ? "" : support + "/Disc";
++}
++
++void set_profile_path() {
++    const std::string support = support_dir();
++    if (!support.empty())
++        os_setenv("RECOMP_PROFILE_DIR", (support + "/Profile").c_str());
++}
++
++bool is_iso(const fs::path &path) {
++    std::string extension = path.extension().string();
++    for (char &c : extension)
++        if ('A' <= c && c <= 'Z')
++            c += 'a' - 'A';
++    return extension == ".iso";
++}
++
++launcher::Status checked_disc(const launcher::Spec &spec) {
++    const std::string root = disc_root();
++    auto status = montezuma_ios::inspect_disc(spec, root);
++    if (status.state == launcher::State::Ready)
++        win_path_set_imported_optical(root, montezuma_ios::volume_label);
++    else
++        win_path_set_imported_optical("", "");
++    return status;
++}
++
++void default_switch(const char *name, const char *value) {
++    const char *present = getenv(name);
++    if (!present || !*present)
++        os_setenv(name, value);
++}
++
+ } // namespace
+ 
+ void platform_ui_init_hints() {
+@@ -55,35 +97,40 @@ void platform_ui_init_hints() {
+     // RECOMP_* switches for a device with no shell: Documents/switches.txt,
+     // put there with devicectl (see tools/ios_logs.py for the container).
+     recomp_env_apply_file((documents_dir() + "/switches.txt").c_str());
++    set_profile_path();
++    default_switch("RECOMP_SOFTWARE_FRAMEBUFFER", "1");
++    default_switch("RECOMP_SHOW_WINDOW_ON_BOOT", "1");
++    default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8");
+ }
+ 
+-// Documents/game when it is ready. Anything else - no game yet, a bundled copy
+-// still to import, a wrong or partial import - is the launcher's to show.
+ GamePath platform_ui_resolve_game(const char *, std::string *error) {
+-    GamePath g;
++    GamePath game;
+     if (error)
+         error->clear();
+-    const std::string docs = documents_dir() + "/game";
+-    const launcher::Status st = launcher::check(launcher::spec_from_config(), docs);
+-    if (st.state == launcher::State::Ready) {
+-        g.exe = st.exe;
+-        g.source = GamePathSource::Saved;
++    if (support_dir().empty()) {
++        if (error)
++            *error = "The app's private storage is unavailable.";
++        return game;
++    }
++    set_profile_path();
++    const auto status = checked_disc(launcher::spec_from_config());
++    if (status.state == launcher::State::Ready) {
++        game.exe = status.exe;
++        game.source = GamePathSource::Saved;
+     }
+-    return g;
++    return game;
+ }
+ 
+-// ---------------------------------------------------------------------------
+-// The launcher's iPadOS platform: the document picker for a folder or a ZIP,
+-// imports into Documents/game (kept out of iCloud backups), the Files app and
+-// Finder as another way in, and a share sheet for exported saves.
+-// ---------------------------------------------------------------------------
++// Files import grants access only while the verified game disc is read.
+ @interface RecompPickerDelegate : NSObject <UIDocumentPickerDelegate>
+ @property(nonatomic) launcher::PickDone done;
+ @property(nonatomic) bool scoped;
++@property(nonatomic) bool copied;
+ @end
+ 
+ namespace {
+-std::vector<NSURL *> g_scoped; // security-scoped URLs held for an import
++std::vector<NSURL *> g_scoped; // security-scoped URLs held for a coordinated read
++std::vector<NSURL *> g_copied; // small Files copies of player save ZIPs
+ NSMutableArray *g_delegates;   // picker delegates alive until they answer
+ UIBackgroundTaskIdentifier g_background = UIBackgroundTaskInvalid;
+ } // namespace
+@@ -92,16 +139,25 @@ UIBackgroundTaskIdentifier g_background = UIBackgroundTaskInvalid;
+ - (void)documentPicker:(UIDocumentPickerViewController *)controller
+     didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+     std::vector<launcher::Picked> picked;
+-    for (NSURL *url in urls) {
+-        if (self.scoped && [url startAccessingSecurityScopedResource])
+-            g_scoped.push_back(url);
+-        launcher::Picked p;
+-        p.path = url.fileSystemRepresentation;
+-        p.name = url.lastPathComponent.UTF8String;
+-        picked.push_back(p);
++    std::string error;
++    if (NSURL *url = urls.firstObject) {
++        if (!url.isFileURL || !url.fileSystemRepresentation)
++            error = "Files did not provide a readable file.";
++        else if (self.scoped && ![url startAccessingSecurityScopedResource])
++            error = "Files did not grant access to the disc image.";
++        else {
++            if (self.scoped)
++                g_scoped.push_back(url);
++            if (self.copied)
++                g_copied.push_back(url);
++            launcher::Picked item;
++            item.path = url.fileSystemRepresentation;
++            item.name = url.lastPathComponent.UTF8String ?: "";
++            picked.push_back(std::move(item));
++        }
+     }
+     if (self.done)
+-        self.done(picked, "");
++        self.done(std::move(picked), std::move(error));
+     [g_delegates removeObject:self];
+ }
+ - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {
+@@ -127,49 +183,102 @@ class IosPlatform final : public launcher::Platform {
+     explicit IosPlatform(SDL_Window *window) : window_(window) {}
+ 
+     launcher::PlatformInfo info() override {
+-        launcher::PlatformInfo i;
+-        i.plays_in_place = false;
+-        i.can_pick_folder = true;
+-        i.can_pick_zip = true;
+-        i.can_open_folder = false;
+-        i.touch = true;
+-        i.import_root = documents_dir() + "/game";
+-        i.profile_dir = host_layout().profile_dir;
+-        i.drop_hint =
+-            "Or copy the game folder into this app's files with Finder (iPad connected to a Mac) "
+-            "or the Files app, then open the app again.";
+-        const fs::path bundled = fs::path(bundle_dir()) / "game";
+-        std::error_code ec;
+-        if (fs::is_regular_file(bundled / RECOMP_EXECUTABLE, ec))
+-            i.auto_import = bundled.string();
+-        return i;
++        launcher::PlatformInfo info;
++        info.plays_in_place = false;
++        info.can_pick_folder = false;
++        info.can_pick_zip = true;
++        info.touch = true;
++        info.import_root = disc_root();
++        info.profile_dir = host_layout().profile_dir;
++        info.file_import_label = "disc image (.iso)";
++        info.missing_data_hint = "Choose your original U.S. Montezuma's Return disc image (.iso).";
++        info.drop_hint = "You can also copy it into this app's folder in Files or Finder.";
++        info.resumable_import = false;
++        return info;
+     }
+-    void present(UIDocumentPickerViewController *picker, launcher::PickDone done, bool scoped) {
++    launcher::Status inspect_game(const launcher::Spec &spec, const std::string &root,
++                                  const std::string &) override {
++        if (root.empty()) {
++            win_path_set_imported_optical("", "");
++            return {};
++        }
++        return root == disc_root() ? checked_disc(spec) : launcher::Status{};
++    }
++    launcher::GameImport prepare_game_import(const launcher::Spec &, const launcher::Picked &p,
++                                             const std::string &dest, std::string *error) override {
++        if (!is_iso(p.path)) {
++            *error = "choose the original U.S. disc image (.iso).";
++            return {};
++        }
++        NSURL *scoped = nil;
++        for (NSURL *url : g_scoped)
++            if (p.path == url.fileSystemRepresentation)
++                scoped = url;
++        // A file found directly in Documents is already in our sandbox. A
++        // Files provider's URL stays scoped until the import worker finishes.
++        return [path = p.path, dest, scoped](const launcher::ImportProgress &progress) {
++            @autoreleasepool {
++                if (!scoped)
++                    return montezuma_ios::import_disc(path, dest, progress);
++                __block launcher::ImportOutcome result;
++                NSError *error = nil;
++                NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
++                [coordinator coordinateReadingItemAtURL:scoped
++                                                options:NSFileCoordinatorReadingWithoutChanges
++                                                  error:&error
++                                             byAccessor:^(NSURL *local) {
++                    const char *file = local.fileSystemRepresentation;
++                    if (file)
++                        result = montezuma_ios::import_disc(file, dest, progress);
++                    else
++                        result.error = "Files did not provide a readable disc image.";
++                }];
++                if (error) {
++                    result.result = launcher::ImportResult::Failed;
++                    result.error = error.localizedDescription.UTF8String ?: "Could not read the disc image.";
++                }
++                return result;
++            }
++        };
++    }
++    bool import_saves(const std::string &path, const std::string &profile, std::string *error) override {
++        return montezuma_ios::import_saves(path, profile, error);
++    }
++    bool export_saves(const std::string &profile, const std::string &path, std::string *error) override {
++        return montezuma_ios::export_saves(profile, path, error);
++    }
++    void present(UIDocumentPickerViewController *picker, launcher::PickDone done, bool scoped,
++                 bool copied = false) {
++        UIViewController *view = top_controller(window_);
++        if (!view) {
++            if (done)
++                done({}, "The Files picker is unavailable.");
++            return;
++        }
+         RecompPickerDelegate *delegate = [RecompPickerDelegate new];
+         delegate.done = std::move(done);
+         delegate.scoped = scoped;
++        delegate.copied = copied;
+         if (!g_delegates)
+             g_delegates = [NSMutableArray new];
+         [g_delegates addObject:delegate];
+         picker.delegate = delegate;
++        picker.allowsMultipleSelection = NO;
+         picker.modalPresentationStyle = UIModalPresentationFormSheet;
+-        [top_controller(window_) presentViewController:picker animated:YES completion:nil];
+-    }
+-    void pick_folder(launcher::PickDone done) override {
+-        UIDocumentPickerViewController *picker =
+-            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeFolder ]];
+-        present(picker, std::move(done), true);
++        [view presentViewController:picker animated:YES completion:nil];
+     }
++    void pick_folder(launcher::PickDone done) override { done({}, "Choose the original ISO."); }
+     void pick_zip(launcher::PickDone done) override {
++        UTType *iso = [UTType typeWithFilenameExtension:@"iso"] ?: UTTypeDiskImage;
+         UIDocumentPickerViewController *picker =
+-            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeZIP ]];
++            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[iso] asCopy:NO];
+         present(picker, std::move(done), true);
+     }
+     void pick_saves(launcher::PickDone done) override {
+         UIDocumentPickerViewController *picker =
+-            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeZIP ]
++            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeZIP]
+                                                                         asCopy:YES];
+-        present(picker, std::move(done), false);
++        present(picker, std::move(done), false, true);
+     }
+     // Written to a temporary file first; export_ready offers it to the player.
+     void pick_export(const std::string &suggested, launcher::PickDone done) override {
+@@ -184,27 +293,20 @@ class IosPlatform final : public launcher::Platform {
+             [[UIDocumentPickerViewController alloc] initForExportingURLs:@[ url ] asCopy:YES];
+         present(picker, nullptr, false);
+     }
+-    std::vector<std::string> candidates(const launcher::Spec &spec) override {
+-        // A game folder the player copied into Documents under any name.
++    std::vector<std::string> candidates(const launcher::Spec &) override {
+         std::vector<std::string> out;
+         const std::string docs = documents_dir();
+-        std::error_code ec;
+-        for (const auto &entry : fs::directory_iterator(docs, ec)) {
+-            const std::string name = entry.path().filename().string();
+-            if (!entry.is_directory(ec) || name == "game" || name[0] == '.')
+-                continue;
+-            // The folder itself, so a move can remove all of it afterwards.
+-            if (!launcher::find_root(spec, entry.path().string()).empty())
+-                out.push_back(entry.path().string());
++        if (docs.empty())
++            return out;
++        std::error_code error;
++        for (fs::directory_iterator it(docs, error), end; !error && it != end; it.increment(error)) {
++            const auto &path = it->path();
++            if (is_iso(path) && fs::is_regular_file(it->symlink_status(error)))
++                out.push_back(path.string());
+         }
++        std::sort(out.begin(), out.end());
+         return out;
+     }
+-    // A folder the player copied into Documents is moved into Documents/game.
+-    bool movable(const launcher::Picked &p) override {
+-        const std::string docs = documents_dir() + "/";
+-        return !p.path.empty() && p.path.compare(0, docs.size(), docs) == 0 &&
+-               p.path.find('/', docs.size()) == std::string::npos && p.path != docs + "game";
+-    }
+     void open_url(const std::string &url) override {
+         NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url.c_str()]];
+         if (u)
+@@ -247,6 +349,16 @@ class IosPlatform final : public launcher::Platform {
+                 g_scoped.erase(it);
+                 return;
+             }
++        for (auto it = g_copied.begin(); it != g_copied.end(); ++it)
++            if (p.path == (*it).fileSystemRepresentation) {
++                // Only remove the copy the picker created in our own Inbox.
++                const fs::path inbox = fs::path(documents_dir()) / "Inbox";
++                std::error_code error;
++                if (fs::equivalent(fs::path(p.path).parent_path(), inbox, error) && !error)
++                    [[NSFileManager defaultManager] removeItemAtURL:*it error:nil];
++                g_copied.erase(it);
++                return;
++            }
+     }
+ 
+   private:
+diff --git a/runtime/win_path.cpp b/runtime/win_path.cpp
+index 9582e28c..c9432d6c 100644
+--- a/runtime/win_path.cpp
++++ b/runtime/win_path.cpp
+@@ -9,6 +9,7 @@
+ #include <filesystem>
+ #ifdef __APPLE__
+ #include <sys/mount.h>
++#include <TargetConditionals.h>
+ #endif
+ 
+ static_assert((int)WIN32_FILE_READ == (int)VFS_READ && (int)WIN32_FILE_WRITE == (int)VFS_WRITE &&
+@@ -53,7 +54,15 @@ struct OpticalDisc {
+     std::string mount;
+     std::string label;
+ };
++#if defined(__APPLE__) && TARGET_OS_IOS
++OpticalDisc imported_optical;
++#endif
+ const OpticalDisc &optical_disc() {
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // Configured by the native launcher from its private, verified ISO tree.
++    // iOS has no mount operation; do not accept an environment-provided drive.
++    return imported_optical;
++#else
+     static const OpticalDisc disc = []() -> OpticalDisc {
+ #ifdef __APPLE__
+         const char *mount = recomp_env("OPTICAL_MOUNT");
+@@ -68,6 +77,7 @@ const OpticalDisc &optical_disc() {
+         return {};
+     }();
+     return disc;
++#endif
+ }
+ std::string resolve_optical(const std::string &path) {
+     const OpticalDisc &disc = optical_disc();
+@@ -106,6 +116,16 @@ std::string resolve_optical(const std::string &path) {
+ }
+ } // namespace
+ 
++void win_path_set_imported_optical(const std::string &root, const std::string &label) {
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // Called on the launcher thread before any guest code is running.
++    imported_optical = {root, label};
++#else
++    (void)root;
++    (void)label;
++#endif
++}
++
+ bool win_path_is_optical(const std::string &path) {
+     return path.size() >= 2 && (path[0] == 'D' || path[0] == 'd') && path[1] == ':';
+ }
+diff --git a/runtime/win_path.h b/runtime/win_path.h
+index 6bdca230..9ef9b71e 100644
+--- a/runtime/win_path.h
++++ b/runtime/win_path.h
+@@ -5,6 +5,8 @@ void win_path_init(const std::string &game_dir);
+ const std::string &win_path_current();
+ void win_path_set_current(const std::string &path);
+ // The host can project a verified, physically mounted CD image as drive D:.
++// iOS: project a private, verified ISO tree; the guest cannot write through D:.
++void win_path_set_imported_optical(const std::string &root, const std::string &label);
+ bool win_path_is_optical(const std::string &path);
+ const std::string &win_path_optical_label();
+ VfsPath win_path_components(const std::string &path);
