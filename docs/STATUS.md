@@ -43,6 +43,8 @@ the native app from the pinned disc.
   The [Temple slab crossing](evidence/M10/ios-rocking-slab/RESULT.md) verified
   that touch can board and dismount an original moving platform on iPhone
   Simulator, with Max carried by the slab while the controls were released.
+  The [Gog combat check](evidence/M10/ios-gog-touch/RESULT.md) used touch
+  to open his gate, line up a jump kick, and damage the original boss.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
   also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and

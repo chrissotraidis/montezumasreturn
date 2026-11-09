@@ -1,0 +1,19 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind": "hold", "name": "Press Gog’s original wake button", "x": 0.184, "y": 0.816, "seconds": 3.4},
+    {"kind": "wait", "seconds": 3.8},
+    {"kind": "screenshot", "name": "Gog’s gate after pressing the wake button"},
+    {"kind": "hold", "name": "Approach Gog", "x": 0.184, "y": 0.816, "seconds": 3.29},
+    {"kind": "hold", "name": "Strafe to the center of the arena", "x": 0.071, "y": 0.869, "seconds": 0.43},
+    {"kind": "wait", "seconds": 0.23},
+    {"kind": "hold", "name": "Back up to meet Gog as he lands", "x": 0.184, "y": 0.918, "seconds": 0.25},
+    {"kind": "wait", "seconds": 1.19},
+    {"kind": "screenshot", "name": "Facing Gog from the center of his arena"},
+    {"kind": "hold_pair", "name": "Jump kick 1", "x": 0.132, "y": 0.746, "seconds": 0.27, "second_x": 0.883, "second_y": 0.746, "second_offset": 0.11, "second_seconds": 0.13},
+    {"kind": "wait", "seconds": 0.42},
+    {"kind": "screenshot", "name": "After the airborne kick"}
+  ]
+}

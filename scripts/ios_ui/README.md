@@ -63,6 +63,11 @@ opening pose to generate the first two setup touches. `verify_temple_slab.py`
 then checks the jump onto the slab, the ride with no touches, and the landing
 on the far ledge using the original game and model traces.
 
+The [Gog air kick check](../../docs/evidence/M10/ios-gog-touch/RESULT.md)
+uses the same iPhone in portrait. The plan walks through the original
+gate and overlaps Jump with Kick. The audit requires a drop in Gog's
+health during the original airborne attack.
+
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 
 ```sh
