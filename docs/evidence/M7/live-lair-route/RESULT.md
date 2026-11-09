@@ -68,3 +68,21 @@ scripts/verify_native_feedback.py build/lair-boss-recheck \
 ```
 
 Private evidence: `build/lair-boss-verified-a/`.
+
+A second normal route took the original `SPIRBRIT` platform east. The
+player used the `BINK` plate to return above the starter lip, crossed all
+four timed `UPPLATST` lifts, and reached the upper ledge at y 25.08. The
+player descended through `UPPLADOT`, crossed the guard hall and entered
+the `BOUNCE` carrot room at tick 8,853 with 7,100 points and all three
+lives. The original carrot was still inside its glass enclosure at this
+checkpoint.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT \
+scripts/verify_native_feedback.py build/lair-carrot-room-recheck \
+  --route scripts/fixtures/lair_carrot.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*' \
+  --seconds 125 --close-on-stop
+```
+
+Private evidence: `build/lair-carrot-room-verified-a/`.
