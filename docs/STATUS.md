@@ -24,8 +24,10 @@ the native app from the pinned disc.
   [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) imported the
   original ISO through Files, played the opening movies, entered Temple
   from the original map, and verified movement, look, jump, and pause by touch.
-  Touch naming created the original `MAX` profile. All nine main and nine
-  bonus stages started and rendered in separate iPhone simulator runs.
+  Touch naming created the original `MAX` profile. The
+  [retail level-entry checks](evidence/M11/ios-simulator-levels/RESULT.md)
+  passed all nine main and nine bonus stages in the normal iPhone and iPad
+  simulator apps.
   Background and resume passed during live Temple play on both the
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
 - The [iPhone Simulator campaign](evidence/M11/ios-simulator-campaign/RESULT.md)

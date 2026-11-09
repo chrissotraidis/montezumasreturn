@@ -20,6 +20,11 @@ and advanced 52 original gameplay ticks with two distinct frames. The
 whole imported tree matched all 154 original files both before and after
 the run. This isolated iPad app did not have any existing player saves.
 
+The same app build repeated the no-mods test on iPhone 17 Pro Simulator
+with 50 original ticks and two frames. The log went to `Profile` and all
+154 imported files still matched. The existing `MAX` save and
+`player.lst` were byte-identical before and after the test.
+
 ```sh
 ./scripts/build_ios.sh --simulator
 ./scripts/smoke_ios_levels.py "$SIM_UDID" build/mobile/disc-isolation-check \
@@ -29,5 +34,6 @@ the run. This isolated iPad app did not have any existing player saves.
 The original ISO SHA-256 is
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
 Local evidence is under `build/mobile/ipad-disc-projection-before/` and
-`build/mobile/ipad-no-mods-final-01/`. The original disc and compiled
+`build/mobile/ipad-no-mods-final-01/`, with the iPhone repeat under
+`build/mobile/iphone-no-mods-final-01/`. The original disc and compiled
 game files are excluded from version control.

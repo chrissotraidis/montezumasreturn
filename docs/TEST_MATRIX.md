@@ -28,8 +28,9 @@ The [reference run](GAME_BEHAVIOR.md) and asset preview are separate evidence.
 The mobile columns above track **physical devices**. The
 [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) separately passed
 the Files import, opening playback, original Temple entry, and touch
-movement, turning, jumping, and pause. All nine main and all nine bonus
-entries also rendered in separate iPhone simulator runs. Live gameplay
+movement, turning, jumping, and pause. The
+[retail level-entry checks](evidence/M11/ios-simulator-levels/RESULT.md)
+passed all nine main and nine bonus stages in both simulator apps. Live gameplay
 survived backgrounding and resumed with working touch on both iPhone and
 [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md). The private
 [iPhone Simulator campaign verifier](evidence/M11/ios-simulator-campaign/RESULT.md)
