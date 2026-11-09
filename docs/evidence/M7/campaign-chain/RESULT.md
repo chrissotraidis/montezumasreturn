@@ -13,8 +13,10 @@ was entered through the original campaign map.
 | [Dragonfly Dungeon](../live-dragonfly-route/RESULT.md) | WATEND, tick 42,496 | 31,000 | 34,000 | 1 | 3 → 4 |
 | [Monkey Madness](../live-monkey-cannon/RESULT.md) | GONER, tick 33,325 | 15,600 | 16,100 | 1 | 4 → 5 |
 | [Aztec Circus](../live-aztec-circus/RESULT.md) | ENDIT, tick 42,030 | 21,000 | 24,500 | 1 | 5 → 6 |
+| [Spikes 'n' Skulls](../live-spikes-route/RESULT.md) | T2DOWN, tick 39,328 | 16,500 | 21,500 | 1 | 6 → 7 |
+| [Rat Race](../live-rat-race/RESULT.md) | RATEND, tick 28,810 | 20,300 | 35,800 | 3 | 7 → 8 |
 
-All six original finish rows have `state=4` and `exit_flag=1`. The Cat
+Each original finish row has `state=4` and `exit_flag=1`. The Cat
 Caves run started with the exact file written by the Temple run. Its
 saved time was 732 seconds. The Cat Caves respawn in Z worked, but
 this run did not write the separate Boss Start record for that stage.
@@ -47,11 +49,24 @@ and the original Boss Start. The game unlocked Spikes 'n' Skulls,
 with save SHA-256
 `f054e2d08f686df7c0630e8e44de32427d4ac5a732b50d4cf78d1f48145e86db`.
 
+Spikes reopened that save from the map. The fixture sent the exact keyboard
+transitions of the independently repeated normal route. The original engine
+ran all 39,328 ticks, raised the door after all three skull defeats, saved
+its Boss Start and 862-second time, and unlocked Rat Race. Save SHA-256:
+`1b1c98fe87e4dad8bffa44b521f952cfdf00983964c3156963de23b5f4670d0f`.
+
+Rat Race opened that exact save, crossed both moving flowers, and
+defeated Boss Rat before dropping through the raised hatch. It finished at
+the same tick as the normal-layout rehearsal, saved its Boss Start and
+555-second time, and unlocked Halls of Montezuma. Save SHA-256:
+`9bf9c8555d958aa65a627698c42c38c446967418675da3b297affbb6c3e719bb`.
+
 ```sh
 scripts/audit_campaign_playthrough.py --allow-prefix \
   build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
   build/lair-upper-e-earned build/native/dragonfly-earned-finish-02 \
-  build/native/monkey-earned-02 build/native/aztec-earned-01
+  build/native/monkey-earned-02 build/native/aztec-earned-01 \
+  build/native/spikes-earned-01 build/native/rat-earned-01
 ```
 
 The chain remains incomplete until all nine stages and the original

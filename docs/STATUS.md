@@ -16,19 +16,19 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). The
-  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has six
+  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has eight
   original finishes: Temple, Cat Caves, the Lair, Dragonfly Dungeon,
-  Monkey Madness, and Aztec Circus.
+  Monkey Madness, Aztec Circus, Spikes 'n' Skulls, and Rat Race.
   Fresh processes reopened each unedited save through the original map.
-  Aztec Circus's original finish and Boss Start saved, unlocking Spikes
-  'n' Skulls, which is now running from that exact profile.
+  Rat Race's original finish and Boss Start saved, unlocking Halls of
+  Montezuma, which is now running from that exact profile.
 - Standalone runs from the normal retail starts finished
   [Aztec Circus](evidence/M7/live-aztec-circus/RESULT.md) and
   [Spikes 'n' Skulls](evidence/M7/live-spikes-route/RESULT.md),
   [Rat Race](evidence/M7/live-rat-race/RESULT.md), and
   [Halls of Montezuma](evidence/M7/live-halls/RESULT.md), including its
   original boss, key, and finish trigger.
-- Next: finish the three remaining stages in campaign order and play
+- Next: finish Halls in campaign order and play
   the complete original finale. Direct starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.
   No external blocker.
