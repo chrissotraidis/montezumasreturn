@@ -239,20 +239,23 @@ Private first-try route evidence: `build/rat-complete-direct-recheck/`.
 
 ## Original alternate arena and exit
 
-A separate native `CHRISTX` rehearsal mounted the raised island using the
-north wedge. Ground kicks depleted the original Boss Rat's eight health;
-after one respawn, Max landed on the rat's back and kept kicking until its
-death action awarded 5,000 points. The original hatch then lifted after its
-scripted delay. The player waited beside it, entered the opening underneath,
-and fell into `RATENDX`. The original results dispatcher recorded state 4
-with `exit_flag=1` at tick 7,910 (141.15 in-game seconds). Two lives and 90%
-health remained. No undeliverable host calls were reported. This boss-only
-layout does not earn a campaign unlock or complete the normal `CHRIST` map.
+A separate native `CHRISTX` rehearsal mounted the island using the north
+wedge. Jumping toward the original Boss Rat let Max land on its back,
+where repeated kicks defeated it at 35.34 stage seconds. Its original death
+action awarded 5,000 points. Max remounted the island after the death
+knockback and waited beside the hatch. The original hatch rose at 62.43
+seconds, and Max dropped into `RATENDX`. At tick 3,571 (64.93 stage
+seconds), the original results dispatcher recorded state 4 with
+`exit_flag=1`. Full health and all three lives remained. There were no
+undeliverable host calls. This boss-only rehearsal does not earn a campaign
+unlock.
 
 ```sh
 scripts/verify_native_feedback.py build/rat-boss-recheck \
   --route scripts/fixtures/rat_boss.py --guest-args='-wchrist.wpr christx' \
-  --clock-step 8 --entity-ids='PLAYER,BOSSRAT,LL*,RCTOP,FATCH,HATCH' --seconds 285
+  --clock-step 8 --entity-ids='PLAYER,BOSSRAT,HATCH' --seconds 150 --close-on-stop
 ```
 
-Private evidence: `build/rat-alt-boss-i/`.
+Private evidence: `build/rat-alt-leap-close-recheck/`. An earlier ground
+attack rehearsal used a life and reached the same exit at tick 7,910
+(`build/rat-alt-boss-i/`).

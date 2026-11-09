@@ -7,8 +7,14 @@ from fixtures.rat_opening import RatOpening
 
 
 class RatBoss(RatOpening):
+    results_ready = False
+
     def control(self, frame):
-        if not frame.campaign or frame.campaign["level"] != "christx" or "PLAYER" not in frame.entities:
+        row = frame.campaign
+        if self.results_ready and row and (row["level"] != "christx" or
+                                           row["state"] == "4" and row["exit_flag"] == "1"):
+            return None
+        if not row or row["level"] != "christx" or "PLAYER" not in frame.entities:
             return ()
         self.frame = frame
         if self.row["replay"] != "0" or not self.f("lives"):
@@ -24,6 +30,9 @@ class RatBoss(RatOpening):
         yield from self.wait_for(lambda: self.f("score") >= 5000, 7)
         self.checkpoint("defeated the original Boss Rat")
         yield from self.exit_arena("RATENDX")
+        self.results_ready = True
+        while True:
+            yield ()
 
     def exit_arena(self, room):
         # The death animation can throw Max over the back of the island.

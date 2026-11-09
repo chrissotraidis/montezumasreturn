@@ -254,7 +254,7 @@ def verify(output):
         if (before["highest_unlocked_stage_index"] != 7 or saved["highest_unlocked_stage_index"] != 8 or
                 finish["campaign_index"] != "7" or stage["best_score"] < int(finish["score"]) or
                 stage["best_time_raw"] <= 0 or not stage["boss_start"]["available"]):
-            raise ValueError("the Rat Race result, Boss Start, and Ice Cavern unlock were not saved")
+            raise ValueError("the Rat Race result, Boss Start, and Halls of Montezuma unlock were not saved")
 
 
 control = RatComplete().control
