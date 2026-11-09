@@ -203,9 +203,24 @@ scripts/verify_native_feedback.py build/native/aztec-circus-swing-return \
 ```
 
 Private evidence: `build/native/aztec-circus-reverse-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests carry the key back across the butterfly bridge
-and three of the reverse swings. They do not yet establish the return
-to Fling or the route to King George.
+The Fling return crossed the last rocker while it was rising, jumped
+through the upper opening onto the `DROPHALL` ramp, and returned to
+`FLING`. The original floor jet lifted Max out of the pit. The arm
+launched him to the long rope again, and he dropped onto the upper
+platform. The key disabled `SWMASK` at tick 35,760 and slid open the
+original gate. Max still had one life and 70% health.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING,SQUIRTUP,ROLLERM,PADKEYHA,LAVA \
+scripts/verify_native_feedback.py build/native/aztec-circus-fling-return \
+  --route scripts/fixtures/aztec_circus_fling_return.py \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 395 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK,EASTARG,ELINK,SQGLEN,FANZONE*,VZONE,GCAGE,HIGLEN,LAGLEN,NLINK,SWMASK'
+```
+
+Private evidence: `build/native/aztec-circus-reverse-06/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests use the key in Fling. The normal route beyond
+that gate and into King George's arena remains to be verified.
 
 ## Stock boss layout
 

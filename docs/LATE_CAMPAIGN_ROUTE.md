@@ -41,10 +41,11 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    again and used the key's reopened north exit from `BASHOOT2` to
    `BUFTRICK`, climbed the spiral, and crossed the butterfly bridge in
    reverse. The wing frames are open; jump from the ends of their
-   supporting middle strips. Backtrack
-   to `FLING`, where the floor jet near `(13.44,−3.89,10.85)` leads back
-   toward the flinger and long rope. Touch the key gate near
-   `(24.90,14.33,22.08)` to open `SWINGHAL`.
+   supporting middle strips. Ride the four return swings and jump
+   north across the ramp opening into `DROPHALL`. In `FLING`, the jet
+   near `(13.44,−3.89,10.85)` lifts Max back toward the arm and long rope.
+   The native run used the key at `(24.90,14.33,22.08)` to open
+   `SWINGHAL`.
 4. Follow `SWINGHAL → TOCHICK → HELP`. `HELP` has three buttons that move
    the blocks on the path to the shaft. From their initial state, pressing
    each once toggles the three blocks and reaches the counter's target; the
