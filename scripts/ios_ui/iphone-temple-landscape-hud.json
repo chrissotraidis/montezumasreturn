@@ -5,7 +5,7 @@
   "actions": [
     {"kind": "wait", "seconds": 1},
     {"kind": "screenshot", "name": "Original HUD and side buttons"},
-    {"kind": "hold", "name": "Move with the unchanged left pad", "x": 0.148, "y": 0.710, "seconds": 0.7},
+    {"kind": "hold", "name": "Move with the left pad", "x": 0.148, "y": 0.615, "seconds": 0.7},
     {"kind": "hold", "name": "Pause from the right side", "x": 0.889, "y": 0.199, "seconds": 0.3},
     {"kind": "wait", "seconds": 1},
     {"kind": "screenshot", "name": "Original pause menu"},

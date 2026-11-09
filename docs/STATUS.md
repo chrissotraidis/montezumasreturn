@@ -36,6 +36,8 @@ the native app from the pinned disc.
   the original score, treasure count, and meters visible during play and pause.
   The [compact iPhone test](evidence/M10/ios-compact-phone/RESULT.md) verified
   live movement, jump, and pause in both orientations on iPhone SE Simulator.
+  The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
+  also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
   [iPad Simulator campaigns](evidence/M11/ipad-simulator-campaign/RESULT.md)
   finished all nine original stages and the entire finale. The private
@@ -69,5 +71,5 @@ the native app from the pinned disc.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
-  The next Simulator layout pass is the remaining overlap at the bottom of
-  the compact landscape game and pause screens.
+  The next Simulator check is exporting an original save and restoring it
+  after reinstalling the app on a disposable Simulator.

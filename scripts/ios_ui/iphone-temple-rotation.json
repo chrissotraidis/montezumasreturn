@@ -8,7 +8,7 @@
     {"kind": "rotate", "name": "Rotate to landscape", "orientation": "landscapeLeft"},
     {"kind": "wait", "seconds": 1},
     {"kind": "screenshot", "name": "Landscape controls"},
-    {"kind": "hold", "name": "Landscape move forward", "x": 0.148, "y": 0.710, "seconds": 0.7},
+    {"kind": "hold", "name": "Landscape move forward", "x": 0.148, "y": 0.615, "seconds": 0.7},
     {"kind": "screenshot", "name": "Landscape after touch"},
     {"kind": "rotate", "name": "Return to portrait", "orientation": "portrait"},
     {"kind": "wait", "seconds": 1},

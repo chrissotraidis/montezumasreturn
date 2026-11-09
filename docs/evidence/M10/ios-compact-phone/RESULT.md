@@ -26,8 +26,9 @@ Move on stable ground and produced the measured ascent above.
 The top HUD remained readable. In compact landscape, the translucent
 Move pad still partly overlaps the first life icon, and the Punch
 button touches the right edge of the pause menu's `EXIT LEVEL` text.
-These overlaps did not affect the tested controls. Physical-device
-safe areas and touch remain unverified.
+These overlaps did not affect the tested controls. The
+[landscape follow-up](../ios-landscape-lower-hud/RESULT.md) verifies the
+revised placement. Physical-device safe areas and touch remain unverified.
 
 The app build was `0531ba8` (UUID
 `2712ae1d-cc5a-3b35-8b9c-05312e2198f6`). The private disc tree matched
