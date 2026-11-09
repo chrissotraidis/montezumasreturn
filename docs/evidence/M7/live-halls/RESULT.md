@@ -110,3 +110,20 @@ original path model class. Its matrix starts at object offset `0x128`,
 before its translation at `0x14c`. Other object classes have empty
 matrix fields. This is read-only telemetry; the native fixture sends
 the same keyboard commands as ordinary play.
+
+The Crepe continuation jumped onto the raised near edge of the original
+`CREPEE` board. Its triggered turn threw Max to the upper floor.
+He skirted the upper guard, went through `L01`, and reached the
+`WHEELS` launch ledge at tick 13,739 (262.30 stage seconds).
+A watermelon restored Max to 80% health; he retained three lives
+and 9,000 points.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP \
+scripts/verify_native_feedback.py build/native/halls-crepe \
+  --route scripts/fixtures/halls_crepe.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE' \
+  --clock-step 8 --seconds 500 --close-on-stop
+```
+
+Private evidence: `build/native/halls-crepe-native-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
