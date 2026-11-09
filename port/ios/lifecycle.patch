@@ -1,0 +1,15 @@
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -473,6 +473,11 @@
+ }
+ 
+ void update_native_cursor() {
++#if defined(SDL_PLATFORM_IOS)
++    // UIKit owns the pointer. SDL's UIKit driver cannot create Win32-style
++    // system cursors; the game requests one when its window loses focus.
++    return;
++#endif
+     if (!SDL_IsMainThread())
+         return;
+     const double scale = native_cursor_scale();
