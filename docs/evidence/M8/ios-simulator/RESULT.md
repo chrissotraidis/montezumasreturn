@@ -21,6 +21,12 @@ and ran the original code compiled ahead of time for ARM64.
   moved Max 3.40 world units, raised him 1.45 units in a jump, and opened
   the original pause screen. The host log recorded both key edges from
   the four touch controls.
+- A later Temple run went to Home, returned to the same process and room,
+  and accepted movement by touch. Across a 47.046-second wall-clock gap,
+  the original stage clock advanced 0.010 seconds. After resume, a Move
+  press displaced Max by 2.56 units. See `lifecycle-campaign.csv` and
+  `lifecycle-err.log` in the evidence directory. An
+  [independent iPad simulator run](IPAD_TEMPLE.md) also passed.
 
 Build: `scripts/build_ios.sh --simulator`. The local run logs, gameplay
 CSV, and pause capture are under `build/mobile/iphone-temple/`. The
@@ -38,5 +44,6 @@ earned stage finishes. The machine-readable result is in
 scripts/smoke_ios_levels.py "$SIM_UDID" build/mobile/iphone-retail-levels --seconds 55
 ```
 
-The device build links for ARM64 iOS separately. This evidence does not
-show a signed install or execution on physical hardware.
+The device build links for ARM64 iOS separately (`LC_BUILD_VERSION` platform
+`IOS`, SDK 26.5, minimum iOS 17.0). This evidence does not show a signed
+install or execution on physical hardware.

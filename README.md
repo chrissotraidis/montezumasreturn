@@ -41,5 +41,11 @@ For the mobile development build, run `./scripts/build_ios.sh --simulator`.
 Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
 or iPad simulator, then select the same ISO in the app's Files picker.
 The [mobile import guide](port/ios/README.md) describes data and saves.
+To keep touch controls visible when Simulator forwards the Mac keyboard:
+
+```sh
+SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native
+```
+
 `./scripts/build_ios.sh --unsigned-device` builds for the device SDK; actual
 device installation requires a development signing team.

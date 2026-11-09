@@ -26,6 +26,8 @@ the native app from the pinned disc.
   from the original map, and verified movement, look, jump, and pause by touch.
   Touch naming created the original `MAX` profile. All nine main and nine
   bonus stages started and rendered in separate iPhone simulator runs.
-  Next: verify background and resume in live gameplay on the updated build.
+  Background and resume passed during live Temple play on both the
+  iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
-  SDK target. Physical-device validation is deferred while we use Simulator.
+  SDK target. Physical-device validation is deferred while we use Simulator;
+  a full earned mobile campaign has yet to be verified.
