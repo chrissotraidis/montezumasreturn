@@ -65,6 +65,9 @@ The disc's `T1X` is an alternate test definition that starts at the boss
 room and uses the same end zone. That start does not prove a normal Temple
 playthrough or persist a campaign win.
 
+See the [later campaign routes](CAMPAIGN_ROUTES.md) for normal stage
+starts, portal waypoints, and gates derived from the original resources.
+
 The [completion diagnostic](evidence/M7/native-progression/RESULT.md) invokes
 the original `GAME` action inside an isolated build. In Temple this exercises
 results, the new unlock, the original save writer and a fresh production

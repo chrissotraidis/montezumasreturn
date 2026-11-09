@@ -1,0 +1,137 @@
+# Retail campaign routes: stages 6–9
+
+These routes use the normal U.S. retail levels from the supplied disc. They
+follow room links and placed triggers in the original `LEV`, `POR`, `RAT`, and
+`OAT` files. Positions are approximate world `(x, y, z)` landmarks; they are
+not player targets or a record of completed play. The room lists omit short
+detours for health and treasure. Collect some treasure before each checkpoint
+if testing Boss Start. Use the normal starts for a campaign playthrough.
+
+### 6 · Aztec Circus (`FLINGY`)
+
+1. In `FIVEJUMP`, touch the four pads at y about `0.7–1.7`, in a loop around
+   `(x,z)` `(7.76,−71.78) → (−4.37,−71.78) → (−4.37,−59.90) →
+   (7.76,−59.90)`. Each press expires after 16 seconds; the counter needs
+   all four active. Then take `TURNCAN → CIRFLIN2 → CFHOOK → BOINGRM →
+   PHALL3 → HEADER → HALLA → FLING`, using the ropes and bouncers.
+2. The exit gate in `FLING` needs `DUHKEY`. Take `DROPHALL ↓ BIGSWING →
+   SWHALLA → BFLY → QSPIRE → BUFTRICK → BASHOOT2`. Roll the ball from
+   `(31.28,−3.78,110.47)` into the launcher near `(32.61,−2.60,118.33)`.
+   Step on the switch `(27.18,−5.78,107.03)` and time its shot against the west gong,
+   which oscillates in x around `(29.61,−1.51,128.36)`. The gong accepts
+   the launcher ball, and its hit removes the west barrier. The other gongs
+   lead to other branches. From the west opening take `PADKEYHA → LAVA`.
+3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
+   `119.67..125.39`, y `1.41..4.90`. It raises the cage near
+   `(−41.89,0.40,122.13)` and wakes Glen. Take the key above it while raised.
+   Glen's fall into the lava lowers the cage; the trigger that raises it
+   does not require defeating him. The key itself reopens the north exit
+   in `BASHOOT2` for the return. Backtrack to `FLING` and touch the key
+   gate near `(24.90,14.33,22.08)` to open `SWINGHAL`.
+4. Follow `SWINGHAL → TOCHICK → HELP`. `HELP` has three buttons that move
+   the blocks on the path to the shaft. From their initial state, pressing
+   each once toggles the three blocks and reaches the counter's target; the
+   blocks reset on a timer. Glen can also trigger these buttons. The floor
+   sensor near `(−3.75,7.46,36.4)` switches on suction. Ride `GONE2` up,
+   then follow `TOBOSS → SHORT → KGROOM`.
+5. King George has ten health and ignores ordinary attack damage. Lure him
+   across the pendulum hammer and touch the lit button to swing it. The
+   buttons alternate: start at x `−38.45`, z `27.22`, then use z `45.02`.
+   The smaller Georges can respawn; the King's death opens `KGLITTLE`.
+   Cross the low-x opening and drop down `ENDIT` around x `−47.39`, z
+   `36.12` until the finish triggers at y `52.45..69.11`.
+
+### 7 · Spikes 'n' Skulls (`T2`)
+
+1. `INCOME` drops into `FOYA`. Kill the skull guard there; its death
+   clears the east link. Take `WORKS → BENDER ↑ BEACH → BALL → BOPPER →
+   LILINK → MCEAST → HOEAST → ENDOR`. Pick up `SKEY` from the balcony
+   at `(92.84,13.22,28.27)` before dropping toward the bull.
+2. Backtrack to `BEACH → MZENTER` and walk into the lock near
+   `(59.73,14.12,−17.14)` with `SKEY`. The shortest maze link sequence is
+   `MZRIGHT → MZT → MZEXIT → MAZER`. Take the brass ring at
+   `(57.97,17.67,−48.29)`. If the ring is out of jump reach, two `HDKEY1`
+   pickups in `HDKEE` and `WELL` operate the raising key pedestals beside
+   it. From `ELBOW`, descend via `FUNNEL`; the guarded `HDKEE` key is at
+   `(63.44,0.78,30.97)`; the wall button at `(73.81,0.24,32.87)` opens
+   the bars. The
+   second key is at `(86.93,−3.92,43.18)` in `WELL`, reached via
+   `BOOJUMP → SKALLEY2 → DUH → DIVER → CROSS`. Use the two sockets on
+   one side of the ring to raise a pair of steps. The need for those steps
+   depends on the approach; there is no inventory check on the ring itself.
+3. Return to `ENDOR` with the brass ring. Touch the floating approach
+   platform around `(89.01,3.72,33.46)` to consume it. This enables the bull's
+   nose ring and moves the platform and `ENDBLOCK`. Grab the bull ring's
+   rope near `(89.04,2.89,39.78)` to open the door and remove the south
+   link mask. `WATKEY` from the other upper balcony `(85.24,13.22,42.43)`
+   can turn the wheel in `TANK` around `(87.69,−7.95,32.86)` and flood
+   that lower approach. It is a separate mechanism from the brass ring.
+4. Take `SLIDE → ESCAPE → LEAVE → CONVOY ↓ SWITCHD ↓ SKBROOM`. There is a
+   checkpoint and gem in `SWITCHD`. Enter the arena to wake and defeat
+   `SKB0`, `SKB1`, and `SKB2` (five health each). Their deaths count;
+   the spawned `SKFELLA` skulls are hazards. Ten seconds after the third
+   counted death, the exit door starts opening. Cross east around
+   `(162.39,−16.26,76.56)` and drop through `T2DOWN`.
+
+### 8 · Rat Race (`CHRIST`)
+
+1. From `WELCOME`, go through `THEREST → F → FLEFT → DROPS → TOVAT →
+   VATOR`. Push either ball onto the plate centered near
+   `(118.52,1.19,−21.98)` so it keeps the lift active while you step off.
+   Ride up to `TOPVAT → WASHER → SWEEP → TOWELL → TOOWELL → INTOIT`.
+   Drop into `PURDIE` and collect `ATEKEY` near `(128.25,9.68,−51.77)`.
+   Return via `RESET → DROPS → FLEFT → F → THEREST → WELCOME`.
+2. Follow the other branch through `SPIBOUND → SPIRAL`. Touch the socket
+   near `(50.35,−2.88,14.61)` with `ATEKEY`, then follow `TOSPIND →
+   SPINDY → SLIDE → BUMHALL → CIRCK`. Pick up `RINGER` around
+   `(3.98,2.37,8.60)`. Go down to `LOCRICK`; the socket near
+   `(2.06,−29.26,8.33)` consumes `RINGER` and sets the rocking plank in
+   motion. Cross to `KEY1` and take `CONKEY` at `(−11.96,−30.00,8.34)`.
+   Picking it up starts the return lift; the `SHOOT → MRBOT → MRBUMP →
+   MRTOP → CIRCK` side of the loop also links back to the upper rooms.
+3. Return to `F`, take `FRIGHT → FLOWER`, and step into the flower's
+   key zone near `(121.01,4.95,−3.82)`. `CONKEY` opens the petals; pick
+   up health here if needed. Pass through `LIL` into `RBOSS` to save at
+   the checkpoint and wake the boss.
+4. Defeat the large rat `BRAT` (eight health), avoiding its leap and tail
+   attacks. Its death disables the small-rat factories and signals the
+   remaining little rats to die. All five little-rat slots count toward the
+   hatch; they do not each require a separate player kill. Drop through
+   the opened hatch at `(150.90,4.24,12.05)` into `RATEND`.
+
+### 9 · Halls of Montezuma (`WOOD`)
+
+1. Drop from `DROPIN` into `WSTART`. To get the cross, follow `SOLVE →
+   T0 → L2 → TTOO → ROTATE → LLEEV → ROOTER → LLEAV → FASTLANE →
+   OTOUND → OUNDIE`. Time the rotating platforms and crushers. Defeat
+   the archer in `OUNDIE` to free its platform and way out. Collect
+   `CROSS` at `(−110.24,4.39,−208.09)`.
+2. Backtrack to `T0 → RAMPS → RAMPUP`. Use `CROSS` at the socket near
+   `(52.97,18.44,−192.48)` to remove the blocker. Follow `RAMPOUT →
+   FLIP → CLOW → CREPE → L01 → WHEELS → ROUND → TSQ → JUMPER ↓
+   SKIING → KILLER`. Approach the east pedestal around
+   `(16.33,22.00,−190.29)` to wake the archer `KILLAR`; defeat him to
+   lower the actual cube pedestal near `(−1.67,22.00,−190.29)` and
+   unlock the way out. Take the cube and use `FALLING → TOUT` to return.
+3. For the other cube, from `TTOO` go `L3 → TOUT → TORING → RING →
+   TOCONMAN → CONMAN → TOGEER → GEER → TOUND → UNDIE`. Defeat
+   `UNDIARCH` around `(−12.04,2.33,−325.91)` to lower the cube pedestal
+   around `(−12.04,1.08,−328.74)`. Return to `WSTART` with both cubes.
+4. Use both sockets around x `−0.51`, z `−187.74` and `−182.20`. The
+   second cube opens the east boss door and closes the north branch.
+   Enter `TOBOSS → MROOM`. Jump-kick Montezuma's head, the only damageable
+   body part; watch for projectiles and use the floor bounce or an opening
+   after a cast for height. Montezuma starts with ten health. His death
+   ejects `MBKEY` into the room. Pick it up, return to `WSTART`, and
+   insert it at `(−11.59,0.67,−184.83)`. Approach the west doors through
+   the enabled `ENDGAME` box at x `−27.93..−16.81`, z `−189.86..−179.80`.
+
+The [PC boss guide](https://gamefaqs.gamespot.com/pc/197982-montezumas-return/faqs/58822)
+gives first-hand combat advice for a retail version. Some details differ
+from the U.S. disc, especially King George. Recorded PC runs are available
+for [Aztec Circus](https://www.speedrun.com/monte/runs/pyd5vqqm),
+[Spikes 'n' Skulls](https://www.speedrun.com/monte/runs/yw1j8e3z),
+[Rat Race](https://www.speedrun.com/monte/runs/2ywr53m4), and
+[Halls of Montezuma](https://www.speedrun.com/monte/runs/pydnpqwm); any%
+routes may skip puzzles. These recordings were not used to verify the route
+above.
