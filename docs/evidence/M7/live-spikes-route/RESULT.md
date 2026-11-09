@@ -40,6 +40,20 @@ scripts/verify_native_feedback.py build/native/spikes-beach \
   --route scripts/fixtures/spikes_beach.py
 ```
 
+Max swam east to the dry shore and followed the long ramp to the upper
+west deck. He jumped onto the moving platform, rode south, and jumped
+to the original `BALL` shelf. The next room requires four actual
+bounces over the spike floor; each pad sent Max upward before he steered
+to the next one. He reached `LILINK` at tick 7,326 with all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH \
+scripts/verify_native_feedback.py build/native/spikes-boppers \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 100 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR' \
+  --route scripts/fixtures/spikes_boppers.py
+```
+
 The original disc also contains `T2X`, an alternate start at the
 skull arena. A separate input-only run defeated `SKB0`, `SKB1`, and
 `SKB2`, observed their original door rise by 1.7 units, then jumped
