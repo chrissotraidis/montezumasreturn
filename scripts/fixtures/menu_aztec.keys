@@ -1,0 +1,20 @@
+wait 4200
+key SPACE down
+wait 100
+key SPACE up
+wait 1800
+key DOWN down
+wait 120
+key DOWN up
+wait 400
+key DOWN down
+wait 120
+key DOWN up
+wait 400
+key RETURN down
+wait 120
+key RETURN up
+wait 1300
+key RETURN down
+wait 120
+key RETURN up
