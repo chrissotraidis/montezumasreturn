@@ -108,6 +108,9 @@ void feedback() {
         disconnect("invalid controller reply");
     } else if (keys == stop) {
         disconnect(nullptr);
+        const char *close = getenv("MONTE_FEEDBACK_CLOSE_ON_STOP");
+        if (close && strcmp(close, "1") == 0)
+            boot_request_close("feedback route complete");
     } else {
         set_keys(keys);
     }
