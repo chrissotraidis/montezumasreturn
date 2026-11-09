@@ -20,14 +20,18 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   verified finishes: Temple, Cat Caves, and the Lair. Fresh processes
   reopened each unedited save through the original map. The Lair's
   save unlocked Dragonfly Dungeon. The earned Dragonfly run installed
-  both discs and returned to the junction with the original west key.
+  both discs, earned both keys, and defeated all four branch guards.
+  It reached CIRCA on the east return. The original fan route and
+  descent into the arena also work in an isolated room test.
 - Standalone runs from the normal retail starts finished
   [Aztec Circus](evidence/M7/live-aztec-circus/RESULT.md) and
   [Spikes 'n' Skulls](evidence/M7/live-spikes-route/RESULT.md).
-  Other runs reached the first tooth in
-  [Monkey Madness](evidence/M7/live-monkey-route/RESULT.md), the spiral
-  timer in [Rat Race](evidence/M7/live-rat-race/RESULT.md), and the first
-  cube branch in [Halls of Montezuma](evidence/M7/live-halls/RESULT.md).
+  Other runs collected the first tooth and all three spearheads in
+  [Monkey Madness](evidence/M7/live-monkey-route/RESULT.md), opened the
+  flower route in [Rat Race](evidence/M7/live-rat-race/RESULT.md), and
+  collected both cubes in [Halls of Montezuma](evidence/M7/live-halls/RESULT.md).
+  The original final boss was defeated twice in the alternate arena;
+  the normal Halls route is under test.
 - Next: complete Dragonfly Dungeon from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.

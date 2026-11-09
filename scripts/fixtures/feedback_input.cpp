@@ -66,7 +66,16 @@ void connect_once() {
     strcpy(address.sun_path, path);
     connection = socket(AF_UNIX, SOCK_STREAM, 0);
     const int one = 1;
-    const timeval timeout{1, 0};
+    long timeout_seconds = 1;
+    // Allow a local headless diagnostic to wait for a revised keyboard
+    // route. The ordinary test still fails promptly on a lost controller.
+    if (const char *value = getenv("MONTE_FEEDBACK_TIMEOUT")) {
+        char *end = nullptr;
+        const long requested = strtol(value, &end, 10);
+        if (end != value && *end == '\0' && requested > 0 && requested <= 180)
+            timeout_seconds = requested;
+    }
+    const timeval timeout{timeout_seconds, 0};
     if (connection < 0 ||
         setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one)) ||
         setsockopt(connection, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) ||

@@ -221,3 +221,28 @@ trigger after the controller released the keys; tick 2,209 showed
 mechanics in isolation, not a stock boss defeat or campaign finish.
 
 Private synthetic evidence: `build/native/halls-synthetic-boss-exit-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
+
+## Original Montezuma fight in WOODX
+
+Two native runs of the unmodified alternate layout landed the same 12
+face kicks. Read-only actor state identified the stomp windup and the
+boss's heading. The controller only pressed stock movement, jump, and
+kick keys. After hits moved him outside his authored range, Max stepped
+outward to let him move back before approaching again.
+
+The last hit at stage time 85.75 seconds lowered `MBOSS` from 0.371 to
+−0.625 health. The original death sequence awarded 10,000 points and
+created its anonymous key at tick 4,719 near (20.059, 0.517, −177.880).
+Max retained all three lives and 17.75% health. This alternate run
+establishes combat and the key drop. The normal campaign finish remains
+a separate check.
+
+```sh
+MONTE_ENTITY_AI_STATE=1 MONTE_ENTITY_ANONYMOUS_ROOM=MROOMX \
+scripts/verify_native_feedback.py build/native/wood-boss-recheck \
+  --route scripts/fixtures/halls_boss_fight.py --guest-args='-wwood.wpr woodx' \
+  --entity-ids='PLAYER,MBOSS,MBKEYF,EXPLODE,DIZZY,MGEORGE,START,MSLAMB' \
+  --clock-step 8 --seconds 180 --close-on-stop
+```
+
+Private output: `build/native/wood-boss-10/` and `build/native/wood-boss-11/`.

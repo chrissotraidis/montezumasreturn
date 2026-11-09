@@ -149,3 +149,26 @@ scripts/verify_native_feedback.py build/native/monkey-first-tooth-recheck \
 ```
 
 Private output: `build/native/monkey-first-key-02/`.
+
+## Return with all three spearheads
+
+The unchanged normal layout was played from its entry through the first
+tooth and all three spearheads. After the original respawn from the high
+UPHEAD drop, Max returned across the north float. He jumped onto the
+HUBSOUTH wedge, rode the LONGPOKE lift down, collected the spearhead, and
+jumped back before the float pulled away. He returned through the Hub
+and rode the original PLATRO float west, jumping over its four beams.
+In FIRSTUP he descended on the north side of the offset ledges, entered
+APEFACE and jumped from its central lip into the last spearhead. The
+final row was tick 23,980 at 507.66 seconds, 7,000 points, two lives and
+75% health. This direct start does not advance the campaign.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB,GLASSES,LOWUPTRI,UPTRI,OBHALL,OBHALL2,UPHEAD,HUBNORTH,TOOTHBAR,HUBSOUTH,LONGPOKE,APEFACE \
+scripts/verify_native_feedback.py build/native/monkey-ape-key \
+  --route scripts/fixtures/monkey_return_lava.py --clock-step 8 --seconds 395 \
+  --guest-args='-wplatter.wpr platter' --close-on-stop \
+  --entity-ids='PLAYER,DROPPER,LZCOUNT,SINKT,SPHEAD,TARB,THOLE,TLIZ1,TLIZ2,TLOCK,TOOTHNUM,ACHUCK'
+```
+
+Private output: `build/native/monkey-ape-key-02/`.
