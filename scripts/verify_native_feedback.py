@@ -208,7 +208,7 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
                    RECOMP_EXE=str(data / "wmonte.exe"), RECOMP_PROFILE_DIR=str(output / "profile"),
                    RECOMP_INPUT_SCRIPT=str(output / "menu.keys"), RECOMP_FRAMES=str(output),
                    RECOMP_FRAME_EVERY="300", RECOMP_MAX_SECONDS=str(seconds), RECOMP_MAX_FRAMES="0",
-                   RECOMP_TRACE_IMPORTS="ExitProcess")
+                   RECOMP_TRACE_IMPORTS=("ExitProcess,SmackDoFrame,SmackClose" if fmv else "ExitProcess"))
         if close_on_stop:
             env["MONTE_FEEDBACK_CLOSE_ON_STOP"] = "1"
         if clock_step:

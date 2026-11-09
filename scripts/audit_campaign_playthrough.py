@@ -14,6 +14,18 @@ from verify_native_profile import PLAYER
 
 
 FINAL_MOVIE = re.compile(r"smacker: open .*FINAL\.SMK.*1530 frames", re.IGNORECASE)
+SMACK_FRAME = re.compile(r"import: .*!\S*SmackDoFrame\b", re.IGNORECASE)
+SMACK_CLOSE = re.compile(r"import: .*!\S*SmackClose\b", re.IGNORECASE)
+
+
+def audit_final_movie(log):
+    opening = FINAL_MOVIE.search(log)
+    if not opening:
+        return False, 0, False
+    closing = SMACK_CLOSE.search(log, opening.end())
+    frames = sum(1 for _ in SMACK_FRAME.finditer(log, opening.end(),
+                                                 closing.start() if closing else len(log)))
+    return True, frames, closing is not None
 
 
 def audit_stage(output, level, index, previous_save):
@@ -55,6 +67,7 @@ def audit_stage(output, level, index, previous_save):
     if (saved["highest_unlocked_stage_index"] != index + 1
             or record["best_score"] < int(finish["score"]) or not record["best_time_raw"]):
         raise ValueError(f"{output}: missing original saved result or next unlock")
+    final_opened, final_frames, final_closed = audit_final_movie(log)
     return ({
         "level": level, "start_room": first["room"], "finish_room": finish["room"],
         "finish_tick": int(finish["tick"]), "game_seconds": float(finish["stage_seconds"]),
@@ -62,7 +75,9 @@ def audit_stage(output, level, index, previous_save):
         "saved_score": record["best_score"], "unlock": saved["highest_unlocked_stage_index"],
         "earned_checkpoint": record["boss_start"]["available"],
         "save_sha256": saved["sha256"], "run": str(output),
-        "opened_original_final_movie": bool(FINAL_MOVIE.search(log)),
+        "opened_original_final_movie": final_opened,
+        "final_movie_frames": final_frames,
+        "closed_original_final_movie": final_closed,
     }, save)
 
 
@@ -83,8 +98,9 @@ def main():
             record, previous = audit_stage(directory.resolve(), campaign[i][0], i, previous)
             results.append(record)
         complete = n == len(campaign)
-        if complete and not results[-1]["opened_original_final_movie"]:
-            raise ValueError("the last earned run did not open the original finale")
+        if complete and (results[-1]["final_movie_frames"] != 1530
+                         or not results[-1]["closed_original_final_movie"]):
+            raise ValueError("the last earned run did not play and close all 1530 original finale frames")
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"campaign audit: {exc}\n")
     print(json.dumps({"complete": complete, "retail_main_stages": len(campaign),

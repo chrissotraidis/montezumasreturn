@@ -39,3 +39,11 @@ First-pass evidence: `build/native/profile-roundtrip-v1/`,
 plus `reload-keyboard.log`), and `build/native/progression-diagnostic/finale/`
 (movie, results, map, and profile diff). Game screenshots and saves stay
 out of the tracked repository.
+
+The separate finale trace diagnostic counted 1,530 original
+`SmackDoFrame` calls between opening `FINAL.SMK` and its
+`SmackClose` call. The campaign audit now requires that full
+sequence in the earned final stage. The diagnostic still does not
+count as a playthrough.
+
+Private output: `build/native/finale-frames-diagnostic/`.
