@@ -20,10 +20,13 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    `(32.61,−7.09,108.34)`. The switch near `(27.18,−5.78,106.85)` drives
    the basket up to about `(32.61,−2.60,118.33)`. Time the shot against the
    west gong at y `−1.51`, z `128.36`, moving between x `32.61` and `38.61`.
-   The hit raises the west barrier. The other gongs open separate routes.
-   The west opening is above the main floor and leads to `PADKEYHA → LAVA`.
+   The hit raises the west barrier. Reload the ball from the east and time
+   a second shot for the south gong at z `128.36`, oscillating around x
+   `32.61`. The south route connects `BSHALL → SQUIRTUP → ROLLERM →
+   BLADHALL → THWACK ↓ FINSLIDE → FANBOUNC` and returns to the high east
+   doorway of `BASHOOT2`. The high west doorway leads to `PADKEYHA → LAVA`.
    [The native input test](evidence/M7/live-aztec-circus/RESULT.md) verifies
-   the path from the original start through the west gong.
+   both gong hits; the room links after the south gate come from the disc.
 3. In `LAVA`, move through the cage trigger at x `−35.36..−32.87`, z
    `119.67..125.39`, y `1.41..4.90`. It raises the cage near
    `(−41.89,0.40,122.13)` and wakes Glen. Take the key above it while raised.

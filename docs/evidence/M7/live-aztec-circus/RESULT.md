@@ -1,4 +1,4 @@
-# Aztec Circus: original west gong under live native input
+# Aztec Circus: two original gongs under live native input
 
 The normal `FLINGY` layout ran natively from its original `FIVEJUMP` start.
 The private controller sent the same key events as the app, reading the
@@ -27,8 +27,24 @@ Y 3.729878 to 7.729877. The guest called `ExitProcess(2)` when the headless
 run ended, with no undeliverable calls.
 
 Private evidence: `build/native/aztec-circus-17/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
-This normal-layout run stops at the gong. It does not establish the west
-key or the route to King George.
+A second normal-layout run followed the same opening. It rolled the ball
+back into the basket from the east and pressed the same switch at another
+phase of the moving targets. This shot disabled the south blocker
+(`SLINK` changed from active to inactive at tick 16,175, stage 259.16
+seconds). Max still had all three lives, 9,000 points and 16 treasures.
+
+```sh
+MONTE_FEEDBACK_CLOSE_ON_STOP=1 \
+MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
+scripts/verify_native_feedback.py build/native/aztec-circus-two-gongs \
+  --route scripts/fixtures/aztec_circus_south.py \
+  --guest-args='-wflingy.wpr flingy' --clock-step 8 --seconds 200 \
+  --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK'
+```
+
+Private evidence: `build/native/aztec-circus-south-04/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the two launcher gates. They do not
+establish the west key or the route to King George.
 
 ## Stock boss layout
 
