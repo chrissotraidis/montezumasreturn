@@ -238,9 +238,10 @@ The earned west return used a second jump from the raised pit floor
 to reach TOKEY2. The original SHSWING current carried Max toward the
 lower doorway. He jumped out of the water, returned through L, crossed
 all the STREAMER stones in reverse, and climbed the approach ramp to
-jump onto the TSQUARE shelf. Tick 16,994 returned to the junction with
-the west key, one life, 70% health, and 7,500 points. The profile was
-the unchanged Lair result when this run began.
+jump onto the TSQUARE shelf. Turning before entering SHSWING reduced
+damage from the guard. Tick 16,880 returned to the junction with the
+west key, one life, 90% health, and 7,500 points. The profile was the
+unchanged Lair result when this run began.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE,NICKPIT \
@@ -250,4 +251,4 @@ scripts/verify_native_feedback.py build/native/dragonfly-campaign-return-recheck
   --entity-ids="PLAYER,FBZOO,FZONE,DISCS*,RUST*,SINK*,PIT*,NICKPIT*" --close-on-stop
 ```
 
-Private output: `build/native/dragonfly-earned-return-07/`.
+Private output: `build/native/dragonfly-earned-return-08/`.

@@ -19,11 +19,13 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
             yield from self.hold(.22)
             yield from self.steer((-45.20, -93.38), 1.10, jump=True)
         self.checkpoint("returned to TOKEY2", ("TOKEY2", ))
-        for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-54.02, -81.72, 1.97)):
+        for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-52.57, -81.72, 1.53)):
             yield from self.steer((x, z), secs)
-        self.checkpoint("returned to SHSWING", ("SHSWING", ))
-        yield from self.steer((-58.43, -80.47), 1.75)
+        # Turn while still behind the doorway, then stay clear of the guard.
         yield from self.aim(0)
+        yield from self.steer((-54.12, -81.67), .84)
+        self.checkpoint("returned to SHSWING", ("SHSWING",))
+        yield from self.steer((-55.81, -77.91), 1.52)
         self.checkpoint("at the original reverse SHSWING drop")
         self.phase = "returning downstream in SHSWING"
         yield from self.wait_for(lambda: self.f("player_z") > -61, 9, "down")
