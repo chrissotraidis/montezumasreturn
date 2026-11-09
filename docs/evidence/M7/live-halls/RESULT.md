@@ -1,4 +1,4 @@
-# Native normal Halls of Montezuma opening
+# Native normal Halls of Montezuma finish
 
 The native feedback fixture started the unmodified retail `WOOD` layout
 in `DROPIN`. Original gameplay dropped Max into `WSTART`, and
@@ -253,6 +253,34 @@ death awarded 10,000 points and produced its actual key. Max collected
 it at tick 4,461 (81.33 seconds), raising the score to 11,000.
 
 Private synthetic arena evidence: `build/native/halls-synthetic-normal-mroom-fight-01/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The complete run started from the unmodified retail `WOOD` opening,
+earned the cross and both cubes, and repeated the stock arena entry.
+The controller released and reapplied input after Max's one original
+respawn. Eleven face kicks took Montezuma from 10 to −0.801 health.
+His original death action awarded 10,000 points and an extra life at
+tick 31,064. Max collected the key produced by the original factory
+at tick 31,265, returned to the hub, and used the key socket. The
+original west finish fired at tick 32,331 (661.576477 stage seconds),
+with `state=4`, `exit_flag=1`, `level_mode=0`, `replay=0`, 31,500
+points, three lives, and 70% health.
+
+The ARM64 host used the same extracted retail `wood.wpr` and
+`wmonte.exe`. The test sent ordinary keyboard events; it did not
+alter the archive, inventory, actor health, or finish flag. This is
+a direct start of the normal retail layout, so it does not establish
+the previous campaign stage's profile handoff into Halls.
+
+```sh
+MONTE_ENTITY_MATRIX=1 MONTE_ENTITY_AI_STATE=1 \
+MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE,FLIP,WHEELS,KILLER,GEER,UNDIE,MROOM \
+scripts/verify_native_feedback.py build/native/halls-complete \
+  --route scripts/fixtures/halls_complete.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,KILLAR,KILLMASK,CONNIE,GEERP,GEERP2,UNDIARCH,UNDENT,CUBPLAT,CUBE1,CUBE2,MBDOOR,WSTMASK,MBOSS,MSLAMB,MBKEYRING,ENDGAME,MBKEY' \
+  --clock-step 8 --seconds 820
+```
+
+Private complete-run evidence: `build/native/halls-complete-native-03/{run.log,keys.csv,campaign.csv,entities.csv}`.
 
 ## Original Montezuma fight in WOODX
 

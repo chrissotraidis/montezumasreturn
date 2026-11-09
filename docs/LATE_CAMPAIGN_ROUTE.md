@@ -174,8 +174,11 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    body part; watch for projectiles and use the floor bounce or an opening
    after a cast for height. Montezuma starts with ten health. His death
    ejects `MBKEY` into the room. Pick it up, return to `WSTART`, and
-   insert it at `(−11.59,0.67,−184.83)`. Approach the west doors through
-   the enabled `ENDGAME` box at x `−27.93..−16.81`, z `−189.86..−179.80`.
+   insert it at `(−11.59,0.67,−184.83)`. Jump onto the raised hub
+   walkway, then approach the west doors through the enabled `ENDGAME`
+   box at x `−27.93..−16.81`, z `−189.86..−179.80`. The [complete native
+   run](evidence/M7/live-halls/RESULT.md) defeated Montezuma, collected
+   the original key, and triggered this finish.
 
 The [PC boss guide](https://gamefaqs.gamespot.com/pc/197982-montezumas-return/faqs/58822)
 gives first-hand combat advice for a retail version. Some details differ
