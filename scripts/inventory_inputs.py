@@ -44,6 +44,18 @@ def manifest(tree, disc_hash):
     return {"disc_sha256": disc_hash, "files": files}
 
 
+def verify_imported_disc(tree):
+    """Check the exact Files import before using it in a mobile game test."""
+    stamp = tree / ".montezuma-disc"
+    if stamp.is_symlink() or not stamp.is_file() or stamp.read_text(encoding="ascii") != DISC_SHA256 + "\n":
+        raise ValueError("import the exact original disc through the iOS launcher first")
+    actual = manifest(tree, DISC_SHA256)
+    del actual["files"][stamp.name]
+    if actual != json.loads((EXTRACTION / ".manifest.json").read_text()):
+        raise ValueError("the imported disc tree differs from the audited retail extraction")
+    return actual["files"]
+
+
 def prepare(disc, tree):
     disc_hash = verify_disc(disc)
     stamp = tree / ".manifest.json"

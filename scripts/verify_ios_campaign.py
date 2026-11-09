@@ -22,7 +22,7 @@ from audit_campaign_playthrough import (
     FINAL_MOVIE, SMACK_CLOSE, SMACK_FRAME, audit_inputs, audit_stage, data_file,
 )
 from audit_profile import inspect, read_profile
-from inventory_inputs import DISC_SHA256, EXTRACTION, ROOT, digest, manifest
+from inventory_inputs import DISC_SHA256, EXTRACTION, ROOT, digest, verify_imported_disc
 from smoke_ios_levels import BUNDLE, sim
 from smoke_native_levels import parse_campaign
 from verify_native_profile import PLAYER
@@ -99,19 +99,6 @@ def load_plan(path):
             or not record["closed_original_final_movie"]):
         raise ValueError("the original Halls source run must include the complete finale")
     return plan
-
-
-def verify_disc_tree(path):
-    stamp = path / ".montezuma-disc"
-    if stamp.is_symlink() or stamp.read_text(encoding="ascii") != DISC_SHA256 + "\n":
-        raise ValueError("import the exact original disc through the iOS launcher first")
-    expected = json.loads((EXTRACTION / ".manifest.json").read_text())
-    if expected["disc_sha256"] != DISC_SHA256:
-        raise ValueError("the audited retail extraction has the wrong disc pin")
-    actual = manifest(path, DISC_SHA256)["files"]
-    actual.pop(stamp.name)
-    if actual != expected["files"]:
-        raise ValueError("the imported disc tree differs from the audited retail extraction")
 
 
 class Lines:
@@ -440,7 +427,7 @@ def main():
             container = Path(sim(args.udid, "get_app_container", args.app_bundle, "data").stdout.strip())
             disc = container / "Library/Application Support/MontezumaReturn/Disc"
         disc = disc.resolve()
-        verify_disc_tree(disc)
+        verify_imported_disc(disc)
         records, previous = resume_runs(args.resume, plan) if args.resume else ([], None)
         if len(records) >= args.through:
             raise ValueError("the resume prefix must end before the requested stage")

@@ -6,11 +6,14 @@ import csv
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
+import tempfile
 import time
 
-from inventory_inputs import DISC_SHA256, EXTRACTION, ROOT
+from inventory_inputs import DISC_SHA256, EXTRACTION, ROOT, digest, verify_imported_disc
+from ios_crash_symbols import uuid_for
 from smoke_native_levels import parse_campaign, render_metadata
 
 
@@ -26,21 +29,44 @@ def gameplay(trace, level):
     if not trace.is_file():
         return []
     with trace.open(newline="") as file:
-        return [r for r in csv.DictReader(file) if r.get("level", "").lower() == level.lower()
+        return [r for r in csv.DictReader(file) if (r.get("level") or "").lower() == level.lower()
                 and r.get("replay") == "0" and r.get("state") == "3" and r.get("stage_seconds")]
 
 
-def run_case(udid, temporary, output, level, title, cap):
+def running(udid):
+    services = sim(udid, "spawn", "launchctl", "list").stdout
+    match = re.search(rf"(?m)^(\d+)\s+\d+\s+UIKitApplication:{re.escape(BUNDLE)}\[", services)
+    return int(match[1]) if match else None
+
+
+def profiles(path):
+    return {p.name: digest(p) for p in path.glob("*") if p.is_file() and
+            (p.suffix.lower() == ".plr" or p.name.lower() == "player.lst")}
+
+
+def write_json(path, data):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2) + "\n")
+    temporary.replace(path)
+
+
+def run_case(udid, temporary, output, level, title, cap, no_mods):
     output.mkdir()
     temporary.mkdir()
     trace = temporary / "campaign.csv"
     frames = temporary / "frames"
-    env = dict(os.environ, SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE=str(trace),
-               SIMCTL_CHILD_RECOMP_HOST_DUMP_DIR=str(frames), SIMCTL_CHILD_RECOMP_HOST_DUMP_EVERY="10",
-               SIMCTL_CHILD_RECOMP_MAX_SECONDS=str(cap + 10),
+    env = {key: value for key, value in os.environ.items() if not key.startswith("SIMCTL_CHILD_")}
+    env.update(SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE=str(trace), SIMCTL_CHILD_RECOMP_HOST_DUMP_DIR=str(frames),
+               SIMCTL_CHILD_RECOMP_HOST_DUMP_EVERY="10", SIMCTL_CHILD_RECOMP_MAX_SECONDS=str(cap + 10),
                SIMCTL_CHILD_RECOMP_GUEST_ARGS=f"-w{level}.wpr {level}")
-    sim(udid, "launch", BUNDLE, options=("--terminate-running-process",
-        f"--stdout={output / 'stdout.log'}", f"--stderr={output / 'stderr.log'}"), env=env)
+    if no_mods:
+        env["SIMCTL_CHILD_RECOMP_NO_MODS"] = "1"
+        env["SIMCTL_CHILD_RECOMP_TRACE_FILES"] = "1"
+    if running(udid):
+        raise ValueError("close the game on the test simulator before starting")
+    launched = sim(udid, "launch", BUNDLE, options=(f"--stdout={output / 'stdout.log'}",
+                   f"--stderr={output / 'stderr.log'}"), env=env)
+    pid = int(launched.stdout.split()[-1])
     deadline = time.monotonic() + cap
     try:
         while len(gameplay(trace, level)) < 8 and time.monotonic() < deadline:
@@ -77,9 +103,11 @@ def run_case(udid, temporary, output, level, title, cap):
                     break
         shutil.copyfile(trace, output / "campaign.csv")
         return {"level": level, "title": title, "room": first["room"], "tick": int(last["tick"]),
-                "frames": list(kept.values())}
+                "stage_seconds_advanced": float(last["stage_seconds"]) - float(first["stage_seconds"]),
+                "pid": pid, "frames": list(kept.values())}
     finally:
-        sim(udid, "terminate", BUNDLE, check=False)
+        if running(udid) == pid:
+            sim(udid, "terminate", BUNDLE, check=False)
 
 
 def main():
@@ -88,6 +116,7 @@ def main():
     parser.add_argument("output", type=Path, help="new evidence directory below build/mobile/")
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--seconds", type=int, default=32, help="wall-clock cap per stage")
+    parser.add_argument("--no-mods", action="store_true", help="test the private profile without the mod loader")
     args = parser.parse_args()
     output = args.output.resolve()
     if ROOT / "build/mobile" not in output.parents or args.seconds < 1:
@@ -95,26 +124,44 @@ def main():
     try:
         container = Path(sim(args.udid, "get_app_container", BUNDLE, "data").stdout.strip())
         support = container / "Library/Application Support/MontezumaReturn"
-        if (support / "Disc/.montezuma-disc").read_text().strip() != DISC_SHA256:
-            raise ValueError("import the pinned disc through the app first")
+        disc = verify_imported_disc(support / "Disc")
+        archives = {key.lower(): value for key, value in disc.items()}
         cases = [(name, label) for level, title, bonus in parse_campaign(EXTRACTION / "DATA/monte.ga0")
                  for name, label in ((level, title), (bonus, f"{title} — Bonus"))]
         requested = {name.lower() for name in args.case}
         if requested - {name.lower() for name, _ in cases}:
             raise ValueError("unknown level in --case")
         output.mkdir(parents=True)
-        scratch = container / "Library/Caches/MontezumaSmoke" / output.name
-        scratch.mkdir(parents=True)
+        scratch = container / "Library/Caches/MontezumaSmoke"
+        scratch.mkdir(parents=True, exist_ok=True)
+        devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted", "-j"]))
+        identity = next(({"runtime": runtime, **item} for runtime, group in devices["devices"].items()
+                         for item in group if item["udid"].lower() == args.udid.lower()), None)
+        if identity is None:
+            raise ValueError("expected a booted simulator UUID")
+        executable = Path(sim(args.udid, "get_app_container", BUNDLE, "app").stdout.strip()) / "MontezumaReturn"
+        saved = profiles(support / "Profile")
+        write_json(output / "run.json", {"device": identity, "app_uuid": uuid_for(executable),
+                   "app_sha256": digest(executable), "disc_sha256": DISC_SHA256,
+                   "disc_files_verified": len(disc), "profile_files_checked": len(saved),
+                   "mods_disabled": args.no_mods})
         results = []
-        for name, label in cases:
-            if not requested or name.lower() in requested:
-                result = run_case(args.udid, scratch / name, output / name, name, label, args.seconds)
-                results.append(result)
-                print(f"{name}: {result['room']}, {result['tick']} original ticks, two distinct frames", flush=True)
-        (output / "report.json").write_text(json.dumps(results, indent=2) + "\n")
+        with tempfile.TemporaryDirectory(prefix="levels-", dir=scratch) as work:
+            for name, label in cases:
+                if not requested or name.lower() in requested:
+                    result = run_case(args.udid, Path(work) / name, output / name, name, label,
+                                      args.seconds, args.no_mods)
+                    if profiles(support / "Profile") != saved:
+                        raise ValueError(f"{name}: level-entry check changed a saved profile")
+                    result["archive_sha256"] = archives[f"data/{name.lower()}.wpr"]["sha256"]
+                    results.append(result)
+                    write_json(output / "progress.json", results)
+                    print(f"{name}: {result['room']}, {result['tick']} original ticks, two distinct frames", flush=True)
+        verify_imported_disc(support / "Disc")
+        write_json(output / "report.json", results)
     except subprocess.CalledProcessError as error:
         parser.exit(1, f"iOS level smoke: {(error.stderr or '').strip() or error}\n")
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"iOS level smoke: {error}\n")
 
 

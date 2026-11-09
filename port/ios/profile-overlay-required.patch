@@ -1,0 +1,64 @@
+diff --git a/host/boot.cpp b/host/boot.cpp
+--- a/host/boot.cpp
++++ b/host/boot.cpp
+@@ -566,6 +566,12 @@
+     // are real, and before the entry point, so a hook is installed before the
+     // code it hooks can run.
+     const bool mods_enabled = g_opt.load_mods && !recomp_env("NO_MODS");
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // The original executable is loaded directly from the imported disc.
++    // Its writable profile tier is required even if the mod loader is off.
++    if (!mods_enabled)
++        mods_overlay_reset();
++#endif
+     sched_set_checkpoint(boot_checkpoint);
+     bool page_enabled = false;
+     if (mods_enabled) {
+diff --git a/runtime/mods_seam.h b/runtime/mods_seam.h
+--- a/runtime/mods_seam.h
++++ b/runtime/mods_seam.h
+@@ -21,6 +21,8 @@
+ void mods_present_level_end(void);
+ 
+ // Lifecycle, called by the host.
++// Install the private writable profile tier without loading any mods.
++void mods_overlay_reset(void);
+ bool mods_load_all(void);
+ // Shutdown is two steps, because the teardown cannot run while a guest worker
+ // is still going. mods_shutdown_request revokes every mod at once, so nothing
+diff --git a/runtime/mods_seam.cpp b/runtime/mods_seam.cpp
+--- a/runtime/mods_seam.cpp
++++ b/runtime/mods_seam.cpp
+@@ -16,6 +16,7 @@
+ __attribute__((weak)) int ddraw_add_mode(int, int, int) {
+     return 0;
+ }
++__attribute__((weak)) void mods_overlay_reset(void) {}
+ __attribute__((weak)) bool mods_load_all(void) {
+     return true;
+ }
+diff --git a/runtime/vfs.cpp b/runtime/vfs.cpp
+--- a/runtime/vfs.cpp
++++ b/runtime/vfs.cpp
+@@ -4,6 +4,9 @@
+ #include <cctype>
+ #include <mutex>
+ #include <map>
++#ifdef __APPLE__
++#include <TargetConditionals.h>
++#endif
+ 
+ namespace {
+ std::string g_root = ".";
+@@ -114,6 +117,11 @@
+         if (op != VFS_READ && op != VFS_LIST)
+             return {};
+     }
++#if defined(__APPLE__) && TARGET_OS_IOS
++    // No resolver is never permission to write to the imported game root.
++    if (op != VFS_READ && op != VFS_LIST)
++        return {};
++#endif
+     return resolve_root(path, op == VFS_WRITE || op == VFS_RENAME_DST);
+ }
+ bool vfs_resolve_writable(const VfsPath &path, char *out, size_t size) {

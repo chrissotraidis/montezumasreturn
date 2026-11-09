@@ -45,6 +45,9 @@ the native app from the pinned disc.
 - The [crash test](evidence/M9/ios-crash-diagnostics/RESULT.md) kept the guest
   register dump and produced native Apple reports for an abort and a
   memory fault. Both resolved to source lines with the archived build symbols.
+- The [disc isolation test](evidence/M9/ios-disc-isolation/RESULT.md) confirmed
+  the original game writes to its private profile even with mods disabled.
+  The iPad Simulator's 154 imported files were unchanged after Temple ran.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).

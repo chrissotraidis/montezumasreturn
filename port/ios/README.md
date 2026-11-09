@@ -17,6 +17,8 @@ case-insensitive, read-only `D:` drive with the `MONTEZUMA` label and
 `CDFS` filesystem. The Windows software renderer reads `DATA` from that
 copy. The host sends normal save and configuration writes to the
 separate `Library/Application Support/MontezumaReturn/Profile` folder.
+The profile remains the writable location even when the mod loader is off;
+the imported disc is checked before and after automated level tests.
 The iOS host stages each original `player.lst` and `.plr` write privately,
 then flushes and replaces the file when the original game closes it. An
 interrupted write leaves the previous file in place, and the next app
