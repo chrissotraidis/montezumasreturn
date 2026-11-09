@@ -1,0 +1,224 @@
+diff --git a/cmake/Dependencies.cmake b/cmake/Dependencies.cmake
+index 5b1dc00..ae6fbf2 100644
+--- a/cmake/Dependencies.cmake
++++ b/cmake/Dependencies.cmake
+@@ -33,7 +33,7 @@ function(recomp_link_sdl target)
+   target_link_libraries(${target} PRIVATE SDL3::SDL3-static)
+ endfunction()
+
+-# Video is enabled on the hosts with shared-library packaging support.
++# Video is enabled on hosts with FFmpeg build support.
+ set(RECOMP_VIDEO_DEFAULT OFF)
+ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR IOS OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux"
+     OR (WIN32 AND NOT CMAKE_HOST_WIN32))
+@@ -59,9 +59,9 @@ set(RECOMP_FFMPEG_MSVC OFF)
+ if(WIN32 AND NOT MINGW AND (MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC"))
+   set(RECOMP_FFMPEG_MSVC ON)
+ endif()
+-option(RECOMP_VIDEO "Build the shared FFmpeg movie and music dependency" ${RECOMP_VIDEO_DEFAULT})
++option(RECOMP_VIDEO "Build the FFmpeg movie and music dependency" ${RECOMP_VIDEO_DEFAULT})
+ if(WIN32 AND CMAKE_HOST_WIN32 AND NOT RECOMP_VIDEO_DEFAULT)
+-  set(RECOMP_VIDEO OFF CACHE BOOL "Build the shared FFmpeg movie and music dependency" FORCE)
++  set(RECOMP_VIDEO OFF CACHE BOOL "Build the FFmpeg movie and music dependency" FORCE)
+ endif()
+
+ if(RECOMP_VIDEO)
+@@ -95,9 +95,16 @@ if(RECOMP_VIDEO)
+     endif()
+     set(RECOMP_FFMPEG_INSTALL "${RECOMP_FFMPEG_ROOT}/ffmpeg")
+   endif()
++  if(IOS)
++    set(RECOMP_FFMPEG_LINKAGE STATIC)
++    set(RECOMP_FFMPEG_BUILD_MODE --disable-shared --enable-static)
++  else()
++    set(RECOMP_FFMPEG_LINKAGE SHARED)
++    set(RECOMP_FFMPEG_BUILD_MODE --enable-shared --disable-static)
++  endif()
+   set(RECOMP_FFMPEG_CONFIGURE
+     --prefix=${RECOMP_FFMPEG_INSTALL}
+-    --enable-shared --disable-static --disable-programs --disable-doc
++    ${RECOMP_FFMPEG_BUILD_MODE} --disable-programs --disable-doc
+     --disable-everything --disable-avdevice --disable-avfilter
+     --disable-swscale --disable-swresample --disable-postproc --disable-network
+     --enable-pic
+@@ -117,20 +124,44 @@ if(RECOMP_VIDEO)
+     --disable-iconv --disable-zlib --disable-bzlib --disable-lzma
+     --disable-securetransport --disable-audiotoolbox --disable-videotoolbox)
+   if(IOS)
+-    # CMake accepts either an SDK name or an absolute sysroot; FFmpeg needs
+-    # the directory. This dependency targets arm64 devices, not the simulator.
+     set(RECOMP_FFMPEG_SYSROOT "${CMAKE_OSX_SYSROOT}")
++    if(IS_DIRECTORY "${RECOMP_FFMPEG_SYSROOT}")
++      file(REAL_PATH "${RECOMP_FFMPEG_SYSROOT}" RECOMP_FFMPEG_SDK_PATH)
++      get_filename_component(RECOMP_FFMPEG_SDK "${RECOMP_FFMPEG_SDK_PATH}" NAME)
++      string(TOLOWER "${RECOMP_FFMPEG_SDK}" RECOMP_FFMPEG_SDK)
++      string(REGEX REPLACE "[.]sdk$" "" RECOMP_FFMPEG_SDK "${RECOMP_FFMPEG_SDK}")
++    elseif(RECOMP_FFMPEG_SYSROOT)
++      set(RECOMP_FFMPEG_SDK "${RECOMP_FFMPEG_SYSROOT}")
++    else()
++      set(RECOMP_FFMPEG_SDK iphoneos)
++    endif()
++    if(RECOMP_FFMPEG_SDK MATCHES "^iphonesimulator")
++      set(RECOMP_FFMPEG_TARGET_SUFFIX -simulator)
++    elseif(NOT RECOMP_FFMPEG_SDK MATCHES "^iphoneos")
++      message(FATAL_ERROR "Unsupported iOS FFmpeg SDK: ${RECOMP_FFMPEG_SDK}")
++    endif()
+     if(NOT IS_DIRECTORY "${RECOMP_FFMPEG_SYSROOT}")
+-      execute_process(COMMAND xcrun -sdk iphoneos --show-sdk-path
++      execute_process(COMMAND xcrun --sdk "${RECOMP_FFMPEG_SDK}" --show-sdk-path
+         OUTPUT_VARIABLE RECOMP_FFMPEG_SYSROOT OUTPUT_STRIP_TRAILING_WHITESPACE
+         COMMAND_ERROR_IS_FATAL ANY)
+     endif()
++    set(RECOMP_FFMPEG_ARCH "${CMAKE_OSX_ARCHITECTURES}")
++    if(NOT RECOMP_FFMPEG_ARCH)
++      set(RECOMP_FFMPEG_ARCH arm64)
++    endif()
++    if(NOT RECOMP_FFMPEG_ARCH STREQUAL "arm64")
++      message(FATAL_ERROR "iOS FFmpeg requires a single arm64 target")
++    endif()
++    set(RECOMP_FFMPEG_IOS_MIN "${CMAKE_OSX_DEPLOYMENT_TARGET}")
++    if(NOT RECOMP_FFMPEG_IOS_MIN)
++      set(RECOMP_FFMPEG_IOS_MIN 17.0)
++    endif()
++    set(RECOMP_FFMPEG_TARGET "${RECOMP_FFMPEG_ARCH}-apple-ios${RECOMP_FFMPEG_IOS_MIN}${RECOMP_FFMPEG_TARGET_SUFFIX}")
+     list(APPEND RECOMP_FFMPEG_CONFIGURE
+-      --enable-cross-compile --target-os=darwin --arch=arm64
+-      "--cc=xcrun -sdk iphoneos clang" --sysroot=${RECOMP_FFMPEG_SYSROOT}
+-      "--extra-cflags=-arch arm64 -miphoneos-version-min=17.0"
+-      "--extra-ldflags=-arch arm64 -miphoneos-version-min=17.0"
+-      --install-name-dir=@rpath)
++      --enable-cross-compile --target-os=darwin --arch=${RECOMP_FFMPEG_ARCH}
++      "--cc=xcrun --sdk ${RECOMP_FFMPEG_SDK} clang" --sysroot=${RECOMP_FFMPEG_SYSROOT}
++      "--extra-cflags=-target ${RECOMP_FFMPEG_TARGET}"
++      "--extra-ldflags=-target ${RECOMP_FFMPEG_TARGET}")
+   elseif(ANDROID)
+     # CMake's compiler is inside the selected NDK prebuilt toolchain. Use its
+     # API-29 wrapper so configure and every FFmpeg probe target Android 10.
+@@ -189,6 +220,8 @@ if(RECOMP_VIDEO)
+       # FFmpeg's Android target installs unversioned names and SONAMEs.
+       set(filename lib${component}.so)
+       set(soname ${filename})
++    elseif(IOS)
++      set(filename lib${component}.a)
+     elseif(APPLE)
+       set(filename lib${component}.${major}.dylib)
+       set(soname @rpath/${filename})
+@@ -201,11 +234,13 @@ if(RECOMP_VIDEO)
+       set(soname ${filename})
+     endif()
+     list(APPEND RECOMP_FFMPEG_LIBRARIES "${RECOMP_FFMPEG_PREFIX}/${libdir}/${filename}")
+-    add_library(ffmpeg::${component} SHARED IMPORTED GLOBAL)
++    add_library(ffmpeg::${component} ${RECOMP_FFMPEG_LINKAGE} IMPORTED GLOBAL)
+     set_target_properties(ffmpeg::${component} PROPERTIES
+       IMPORTED_LOCATION "${RECOMP_FFMPEG_PREFIX}/${libdir}/${filename}"
+-      IMPORTED_SONAME "${soname}"
+       INTERFACE_INCLUDE_DIRECTORIES "${RECOMP_FFMPEG_PREFIX}/include")
++    if(NOT IOS)
++      set_target_properties(ffmpeg::${component} PROPERTIES IMPORTED_SONAME "${soname}")
++    endif()
+     if(WIN32)
+       if(RECOMP_FFMPEG_MSVC)
+         # FFmpeg's win64 target installs the import library beside the DLL.
+@@ -252,7 +287,7 @@ if(RECOMP_VIDEO)
+   endif()
+ endif()
+
+-# Object-library consumers must inherit both the headers and the dynamic link.
++# Object-library consumers must inherit both the headers and the libraries.
+ function(recomp_link_video target)
+   if(RECOMP_VIDEO)
+     target_link_libraries(${target} PUBLIC ffmpeg::avformat ffmpeg::avcodec ffmpeg::avutil)
+diff --git a/cmake/IosBundle.cmake b/cmake/IosBundle.cmake
+index 8aa5151..223447c 100644
+--- a/cmake/IosBundle.cmake
++++ b/cmake/IosBundle.cmake
+@@ -23,19 +23,9 @@ function(recomp_ios_bundle target)
+     set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
+   endif()
+   if(RECOMP_VIDEO)
+-    # Let Xcode copy and sign the imported dylibs with the app's selected
+-    # identity/team. Plain post-build copies are not signed automatically.
+-    # These properties are supported since CMake 3.20 (the kit needs 3.24).
+-    set_target_properties(${target} PROPERTIES
+-      BUILD_WITH_INSTALL_RPATH ON
+-      INSTALL_RPATH "@executable_path/Frameworks"
+-      XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "@executable_path/Frameworks"
+-      # Paths, not the imported target names: the Xcode generator resolves
+-      # embedded items by file, and the dylibs exist once the ffmpeg project
+-      # has built (the app depends on it through recomp_link_video).
+-      XCODE_EMBED_FRAMEWORKS "${RECOMP_FFMPEG_LIBRARIES}"
+-      XCODE_EMBED_FRAMEWORKS_CODE_SIGN_ON_COPY YES)
+-    add_dependencies(${target} ffmpeg)
++    if(TARGET ffmpeg)
++      add_dependencies(${target} ffmpeg)
++    endif()
+     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS
+       ${RECOMP_ROOT}/third_party/ffmpeg/NOTICE.md)
+     add_custom_command(TARGET ${target} POST_BUILD
+diff --git a/third_party/ffmpeg/NOTICE.md b/third_party/ffmpeg/NOTICE.md
+index 4295718..c099747 100644
+--- a/third_party/ffmpeg/NOTICE.md
++++ b/third_party/ffmpeg/NOTICE.md
+@@ -11,8 +11,10 @@ are enabled. The full LGPL 2.1 license from the release follows below.
+ - Project: https://ffmpeg.org/
+ - Exact source archive: https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+ - SHA-256: `733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1`
+-- macOS/iOS shared libraries: `libavformat.61.dylib`, `libavcodec.61.dylib`,
++- macOS shared libraries: `libavformat.61.dylib`, `libavcodec.61.dylib`,
+   `libavutil.59.dylib`.
++- iOS and Simulator static libraries: `libavformat.a`, `libavcodec.a`,
++  `libavutil.a`.
+ - Android shared libraries: `libavformat.so`, `libavcodec.so`, `libavutil.so`.
+ - Linux shared libraries: `libavformat.so.61`, `libavcodec.so.61`, `libavutil.so.59`.
+ - Windows shared libraries: `avformat-61.dll`, `avcodec-61.dll`, `avutil-59.dll`.
+@@ -83,18 +85,19 @@ that target. The cross prefix also selects FFmpeg's import-library generator
+ `dlltool`. The DLLs install into `ffmpeg/bin`; MinGW import libraries install
+ into `ffmpeg/lib`, while MSVC import libraries install into `ffmpeg/bin`.
+
+-iOS targets arm64 devices, minimum iOS 17.0. `CMAKE_OSX_SYSROOT` is the
+-absolute iPhoneOS SDK path; when CMake supplies an SDK name, resolve it
+-with `xcrun -sdk iphoneos --show-sdk-path`. The standalone verification used
+-that command's iPhoneOS 26.5 SDK and the same flags with a scratch prefix:
++iOS devices and Simulator use separate build directories and select the
++SDK with `CMAKE_OSX_SYSROOT`. The default minimum is iOS 17.0; use the
++configured `CMAKE_OSX_DEPLOYMENT_TARGET` when set. For each SDK, the iOS
++flags override the common shared linkage options above:
+
+ ```sh
++# SDK is iphoneos or iphonesimulator; TRIPLE is arm64-apple-ios17.0
++# or arm64-apple-ios17.0-simulator respectively.
++SYSROOT="$(xcrun --sdk "$SDK" --show-sdk-path)"
+ /bin/sh "$SOURCE_DIR/configure" "$@" \
+-  --enable-cross-compile --target-os=darwin --arch=arm64 \
+-  --cc="xcrun -sdk iphoneos clang" --sysroot="$CMAKE_OSX_SYSROOT" \
+-  --extra-cflags="-arch arm64 -miphoneos-version-min=17.0" \
+-  --extra-ldflags="-arch arm64 -miphoneos-version-min=17.0" \
+-  --install-name-dir=@rpath
++  --disable-shared --enable-static --enable-cross-compile --target-os=darwin \
++  --arch=arm64 --cc="xcrun --sdk $SDK clang" --sysroot="$SYSROOT" \
++  --extra-cflags="-target $TRIPLE" --extra-ldflags="-target $TRIPLE"
+ ```
+
+ Android targets arm64-v8a, minimum API 29 (Android 10). `NDK_TOOLCHAIN` is
+@@ -141,15 +144,12 @@ then sign the app with `codesign --force --deep --sign - /path/to/App.app`
+ and verify with `codesign --verify --deep --strict /path/to/App.app`.
+ The kit signs the libraries before the app automatically.
+
+-iOS uses the same dylib filenames and install names, embedded under the
+-app's `Frameworks/` by Xcode's Embed Frameworks phase, with signing on copy
+-using the app's selected development identity/team. The executable's rpath
+-is `@executable_path/Frameworks`; this notice is at the bundle root. Replace
+-libraries in the build's `ffmpeg/lib/` with ABI-compatible builds and rebuild
+-and sign the app with your development team before installing it. Inspect
+-the embedded copies with `codesign -dv` and verify the app's signature.
+-The standalone cross build and library dependencies have been checked;
+-actual embedded signatures and device launch still require verification.
++Private iOS builds link the three static archives into the application
++and copy this notice to the bundle root. To replace FFmpeg, build
++ABI-compatible archives for the same SDK and architecture, substitute
++them in the build's `ffmpeg/lib/`, then relink and sign the app. Review
++the LGPL relinking requirements before distributing a statically linked
++app.
+
+ Android installs unversioned `.so` filenames and SONAMEs. The packager
+ stages all three beside `libmain.so` in `jniLibs/arm64-v8a`, which Gradle
