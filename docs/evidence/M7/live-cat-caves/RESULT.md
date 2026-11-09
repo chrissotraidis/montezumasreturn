@@ -1,4 +1,4 @@
-# Cat Caves: two door keys, the wind key, and the first main socket
+# Cat Caves: all three door keys, the wind gate, and the first main socket
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -143,4 +143,20 @@ scripts/verify_native_feedback.py build/native/cat-wind-gate \
   --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 235 --close-on-stop \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP' \
   --route scripts/fixtures/cat_caves_wind_gate.py
+```
+
+The three-key route continues into `PUSHZ` and crosses its original
+chamber trigger, waking `PZKING` and closing the entrance. Max defeats
+the third keeper for 2,500 points and collects the original drop for
+100 more. On the pickup tick the original `KMASK` also deactivates.
+The route walks out through the reopened east door onto `BLOW2UP` at
+tick 20,621, with all three door keys earned, 19,400 points, thirteen
+treasures, and two lives. This run ends before installing the keys.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-third-key \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 270 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK' \
+  --route scripts/fixtures/cat_caves_third_key.py
 ```
