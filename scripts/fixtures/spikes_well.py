@@ -7,13 +7,14 @@ import math
 from fixtures.spikes_lower import SpikesLower, verify_lower_trace
 
 
-HIDDEN_KEY_XZ = {"WELL": (86.603, 46.941), "HDKEE": (63.440, 30.972)}
+HIDDEN_KEYS = {"WELL": (86.603, -3.419, 46.941), "HDKEE": (63.440, .781, 30.972)}
 
 
 def is_hidden_key(row, room):
-    x, z = HIDDEN_KEY_XZ[room]
-    return (row["home_room"] == room and row["x"] and row["z"]
-            and abs(float(row["x"]) - x) < .25 and abs(float(row["z"]) - z) < .25)
+    x, y, z = HIDDEN_KEYS[room]
+    return (row["home_room"] == room and row["x"] and row["y"] and row["z"]
+            and abs(float(row["x"]) - x) < .25 and abs(float(row["z"]) - z) < .25
+            and abs(float(row["y"]) - y) < .29)
 
 
 class SpikesWell(SpikesLower):
@@ -108,7 +109,7 @@ control = SpikesWell().control
 
 
 def verify_hidden_key(output, room, end_tick):
-    x, z = HIDDEN_KEY_XZ[room]
+    x, _, z = HIDDEN_KEYS[room]
     last_key, last_player = None, None
     with (output / "entities.csv").open(newline="") as file:
         for row in csv.DictReader(file):

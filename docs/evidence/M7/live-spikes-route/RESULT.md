@@ -188,3 +188,19 @@ scripts/verify_native_feedback.py build/native/spikes-boss \
   --entity-ids='PLAYER,SKB*,WAKEZONE,SKDEND,SKFELLA*,SKCOUNT' \
   --route scripts/fixtures/spikes_boss.py
 ```
+
+The north route returns through `DUH` and jumps the four original
+`SKALLEY` gaps westward. The bars are open when Max reenters
+`HDKEE` from `FUNNEL`. He defeats the 12-health `SKG_GUARD`,
+jumps to collect the second `HDKEY1`, and rides the center bumper
+in `FUNNEL` back up into `ELBOW`. At tick 17,424 he reached the
+upper `MCEAST` corridor carrying both keys, with 10,000 points,
+ten treasures, 20% health, and three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL,SKALLEY2,SKALLEY,HDKEE \
+scripts/verify_native_feedback.py build/native/spikes-guard-key \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 225 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM' \
+  --route scripts/fixtures/spikes_guard_key.py
+```
