@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from audit_profile import inspect, read_profile
-from inventory_inputs import EXTRACTION
+from inventory_inputs import EXE_SHA256, EXTRACTION, digest
 from smoke_native_levels import parse_campaign
 from verify_native_profile import PLAYER
 
@@ -28,7 +28,18 @@ def audit_final_movie(log):
     return True, frames, closing is not None
 
 
+def data_file(directory, name):
+    return next((path for path in directory.iterdir() if path.name.lower() == name), directory / name)
+
+
 def audit_stage(output, level, index, previous_save):
+    data = output / "data"
+    archive_name = f"{level.lower()}.wpr"
+    archive_sha = digest(data_file(data, archive_name))
+    if (digest(data_file(data, "wmonte.exe")) != EXE_SHA256
+            or archive_sha != digest(data_file(EXTRACTION / "DATA", archive_name))):
+        raise ValueError(f"{output}: executable or level archive differs from the original disc data")
+
     # The saved profile in a later process must be the previous game's
     # exact output, as archived by verify_native_feedback --resume-profile.
     before = output / "before.plr"
@@ -43,6 +54,7 @@ def audit_stage(output, level, index, previous_save):
             raise ValueError(f"{output}: no completed input route")
     with (output / "campaign.csv").open(newline="") as file:
         first = finish = None
+        expected_tick = 1
         for row in csv.DictReader(file):
             if row["level"].lower() != level.lower():
                 continue
@@ -51,6 +63,9 @@ def audit_stage(output, level, index, previous_save):
                 raise ValueError(f"{output}: found {level} outside normal campaign play")
             if first is None:
                 first = row
+            if int(row["tick"]) != expected_tick:
+                raise ValueError(f"{output}: missing original gameplay tick {expected_tick}")
+            expected_tick += 1
             if row["state"] == "4" and row["exit_flag"] == "1":
                 finish = row
                 break
@@ -74,7 +89,7 @@ def audit_stage(output, level, index, previous_save):
         "lives_at_finish": int(finish["lives"]), "score_at_finish": int(finish["score"]),
         "saved_score": record["best_score"], "unlock": saved["highest_unlocked_stage_index"],
         "earned_checkpoint": record["boss_start"]["available"],
-        "save_sha256": saved["sha256"], "run": str(output),
+        "save_sha256": saved["sha256"], "retail_archive_sha256": archive_sha, "run": str(output),
         "opened_original_final_movie": final_opened,
         "final_movie_frames": final_frames,
         "closed_original_final_movie": final_closed,
