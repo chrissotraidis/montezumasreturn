@@ -116,6 +116,26 @@ scripts/verify_native_feedback.py build/rat-socket-recheck \
 
 Private evidence: `build/rat-socket-recheck/`.
 
+The player entered `SPINDY` and pressed the original floor button. It
+lowered `SCORE` for 12 seconds. The player turned, crossed all three
+plinths, and returned over the three launch ramps without stopping between
+landings. The original bumper carried the player through the timed gate
+and onto the upper shelf at y 4.61. Two melons restored full health before
+the player descended through `SLIDE` to `BUMHALL`. The independent fixture
+stopped at tick 14,557 with 12,100 points and all three lives. No undeliverable
+host calls were reported.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-spindy-recheck \
+  --route scripts/fixtures/rat_spindy.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI,SCORE,SPID' \
+  --seconds 335 --close-on-stop
+```
+
+Private evidence: `build/rat-spindy-recheck/`. The timed route is also
+visible in the [original PC playthrough](https://www.youtube.com/watch?v=_Avsm3BcnWk&t=455s).
+
 ## Original alternate arena and exit
 
 A separate native `CHRISTX` rehearsal mounted the raised island using the
