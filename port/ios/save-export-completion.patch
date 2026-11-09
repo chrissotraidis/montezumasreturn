@@ -1,0 +1,81 @@
+diff --git a/host/launcher/launcher_ui.h b/host/launcher/launcher_ui.h
+--- a/host/launcher/launcher_ui.h
++++ b/host/launcher/launcher_ui.h
+@@ -85,6 +85,11 @@
+     // pick_export's file has been written: hand it to the player (a share
+     // sheet, a document the player creates). Desktop wrote it in place.
+     virtual void export_ready(const Picked &) {}
++    // Platforms with an asynchronous destination picker can report its result.
++    virtual void finish_save_export(const Picked &p, PickDone done) {
++        export_ready(p);
++        done({p}, "");
++    }
+     // The import copy runs on this thread; tests run it inline.
+     virtual void run_in_background(std::function<void()> work);
+ };
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -534,12 +534,28 @@
+                         return;
+                     }
+                     std::string err;
+-                    if (self->platform_.export_saves(self->info_.profile_dir, p[0].path, &err)) {
+-                        self->show("Saves exported to " +
+-                                   (p[0].name.empty() ? p[0].path : p[0].name) + ".");
+-                        self->platform_.export_ready(p[0]);
+-                    } else
++                    if (!self->platform_.export_saves(self->info_.profile_dir, p[0].path, &err)) {
+                         self->show("Could not export saves: " + err);
++                        return;
++                    }
++                    self->show("Choose where to save the ZIP.");
++                    self->platform_.finish_save_export(
++                        p[0], [weak = std::weak_ptr<Shared>(self->shared_), self](
++                                  std::vector<Picked> saved, std::string error) {
++                            auto shared = weak.lock();
++                            if (!shared)
++                                return;
++                            std::lock_guard<std::mutex> lock(shared->m);
++                            shared->posted.push_back([self, saved = std::move(saved), error = std::move(error)]() {
++                                if (!error.empty())
++                                    self->show("Could not export saves: " + error);
++                                else if (saved.empty())
++                                    self->show("Save export cancelled.");
++                                else
++                                    self->show("Saves exported to " +
++                                               (saved[0].name.empty() ? saved[0].path : saved[0].name) + ".");
++                            });
++                        });
+                 });
+             });
+         break;
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -296,18 +296,22 @@
+                                                                         asCopy:YES];
+         present(picker, std::move(done), false, true);
+     }
+-    // Written to a temporary file first; export_ready offers it to the player.
++    // Write to a temporary file before offering it in the Files picker.
+     void pick_export(const std::string &suggested, launcher::PickDone done) override {
+         launcher::Picked p;
+         p.path = std::string(NSTemporaryDirectory().fileSystemRepresentation) + "/" + suggested;
+         p.name = suggested;
+         done({p}, "");
+     }
+-    void export_ready(const launcher::Picked &p) override {
++    void finish_save_export(const launcher::Picked &p, launcher::PickDone done) override {
+         NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:p.path.c_str()]];
+         UIDocumentPickerViewController *picker =
+             [[UIDocumentPickerViewController alloc] initForExportingURLs:@[ url ] asCopy:YES];
+-        present(picker, nullptr, false);
++        present(picker, [path = p.path, done = std::move(done)](
++                            std::vector<launcher::Picked> picked, std::string error) {
++            os_unlink(path.c_str());
++            done(std::move(picked), std::move(error));
++        }, false);
+     }
+     std::vector<std::string> candidates(const launcher::Spec &) override {
+         std::vector<std::string> out;

@@ -18,6 +18,13 @@ The plan imports the disc and presses Play in the existing process. Use a
 disposable Simulator for the damaged import; confirm its data container
 belongs to that Simulator before altering the test copy.
 
+`ipad-export-saves.json` checks cancellation and then saves an existing
+profile to **On My iPad** through Files. Start the launcher with `--launcher`,
+the original disc imported, and one `Documents/Montezuma.iso` candidate.
+On a disposable reinstall, `ipad-import-saves.json` re-imports that ISO
+and restores the saved ZIP from **On My iPad**. The import plan expects
+the game's folder and one save ZIP at the top level of that location.
+
 The driver prints the output directory under `build/mobile/ui-driver/`. It contains the plan, Xcode logs, and `touches.xcresult`. Export the screenshots with:
 
 ```sh

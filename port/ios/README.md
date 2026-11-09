@@ -30,7 +30,9 @@ interrupted write leaves the previous file in place, and the next app
 launch removes the uncommitted temporary file.
 
 The launcher's **Manage** screen exports a ZIP containing the original
-`player.lst` and its `.plr` saves. Import the same ZIP to continue on
+`player.lst` and its `.plr` saves. The launcher confirms success after
+Files saves the ZIP. Keep it outside the game's own Files folder if you
+plan to uninstall the app. Import the same ZIP to continue on
 another installation. A matching player name takes the imported save;
 other existing players and app settings are kept. For a Mac profile,
 make a ZIP with those files at the archive root. On iOS, deleting the

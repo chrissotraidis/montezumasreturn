@@ -1,0 +1,20 @@
+{
+  "bundle_id":"local.montezumas-return.native",
+  "orientation":"landscapeLeft",
+  "relaunch":false,
+  "actions":[
+    {"kind":"wait","seconds":1},
+    {"kind":"screenshot","name":"Fresh app after reinstall"},
+    {"kind":"hold","name":"Re-import Montezuma.iso from Documents","x":0.5,"y":0.676,"seconds":0.3},
+    {"kind":"wait","seconds":7},
+    {"kind":"hold","name":"Open save management","x":0.5,"y":0.750,"seconds":0.3},
+    {"kind":"hold","name":"Import saves","x":0.5,"y":0.750,"seconds":0.3},
+    {"kind":"wait","seconds":2},
+    {"kind":"tap","name":"Browse local Files","label":"On My iPad"},
+    {"kind":"wait","seconds":5},
+    {"kind":"screenshot","name":"Saved ZIP in Files after reinstall"},
+    {"kind":"tap","name":"Restore the exported ZIP","x":0.639,"y":0.261},
+    {"kind":"wait","seconds":3},
+    {"kind":"screenshot","name":"Launcher confirmed saves were imported"}
+  ]
+}

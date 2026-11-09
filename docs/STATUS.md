@@ -68,8 +68,10 @@ the native app from the pinned disc.
 - The [disc repair test](evidence/M11/ios-disc-repair/RESULT.md) restored a
   missing Aztec Circus archive through the iPad launcher and entered the
   original level. All 154 files matched and the saves were unchanged.
+- The [save transfer test](evidence/M11/ios-save-transfer/RESULT.md) exported
+  a retail save through Files, restored it after reinstall, and resumed
+  the original Temple Boss Start with the saved score, treasure, and time.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
-  The next Simulator check is exporting an original save and restoring it
-  after reinstalling the app on a disposable Simulator.
+  The next Simulator layout check is the iPad controls over the original HUD.

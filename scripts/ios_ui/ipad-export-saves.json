@@ -1,0 +1,23 @@
+{
+  "bundle_id":"local.montezumas-return.native",
+  "orientation":"landscapeLeft",
+  "relaunch":false,
+  "actions":[
+    {"kind":"wait","seconds":1},
+    {"kind":"hold","name":"Manage saved games","x":0.5,"y":0.750,"seconds":0.3},
+    {"kind":"hold","name":"Open the save export picker","x":0.5,"y":0.678,"seconds":0.3},
+    {"kind":"wait","seconds":2},
+    {"kind":"screenshot","name":"Waiting for a Files destination"},
+    {"kind":"tap","name":"Cancel the native export picker","x":0.195,"y":0.149},
+    {"kind":"wait","seconds":1},
+    {"kind":"screenshot","name":"Save export cancelled"},
+    {"kind":"hold","name":"Dismiss the cancellation message","x":0.5,"y":0.897,"seconds":0.3},
+    {"kind":"hold","name":"Return to Manage","x":0.5,"y":0.750,"seconds":0.3},
+    {"kind":"hold","name":"Open the export picker again","x":0.5,"y":0.678,"seconds":0.3},
+    {"kind":"wait","seconds":2},
+    {"kind":"tap","name":"Choose On My iPad","x":0.266,"y":0.322},
+    {"kind":"tap","name":"Save the ZIP in Files","label":"Save"},
+    {"kind":"wait","seconds":1},
+    {"kind":"screenshot","name":"Files confirmed the save export"}
+  ]
+}
