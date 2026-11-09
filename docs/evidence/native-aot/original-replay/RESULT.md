@@ -1,4 +1,4 @@
-# Original Temple input recording in the native game
+# Original input recordings in the native game
 
 The translated original engine consumes the retail game's shipped
 input recordings. This is useful as a longer deterministic gameplay
@@ -22,26 +22,44 @@ finite recorded time; the engine itself interprets the original inputs.
 python3 scripts/audit_replay.py local/retail-us/DATA/*.rec > local/audit-ghidra/replays.json
 ```
 
-For the native playback probe, use a private writable copy of `DATA`
-with the original `FMV=OFF` preference, so cinematics do not affect the
-run duration. The command line enters the first retail level and asks
-the original engine to play the original replay file. The input disc
-remains mounted and checked by the native launcher.
+The [native replay probe](../../../../scripts/verify_native_replays.py)
+stages a private copy of `DATA` with the original `FMV=OFF` preference.
+Each launch selects the matching retail level and tells the original
+engine to play its own recording. The native launcher verifies the
+disc image and makes it available as a read-only CD.
 
 ```sh
-RECOMP_GUEST_ARGS='-wt1.wpr -pt1.rec t1' \
-RECOMP_EXE="$PWD/local/audit-verr-play/wmonte.exe" \
-RECOMP_PROFILE_DIR="$PWD/build/replay/profile" \
-RECOMP_FRAMES="$PWD/build/replay" \
-MONTE_GAMEPLAY_TRACE="$PWD/build/replay/trace.csv" \
-RECOMP_MAX_SECONDS=295 RECOMP_MAX_FRAMES=0 RECOMP_FRAME_EVERY=500 \
-python3 scripts/run_native.py --binary build/native/recomp/recomp_headless
+python3 scripts/verify_native_replays.py build/replay
 ```
 
-The earlier short probe recorded player motion and yaw changes from the
-original replay without host input. A longer run on the first code map
-advanced to 333 gameplay ticks before an indirect object callback
-(`0x0046bcf0`) hit a bad function boundary. See
-`build/audit-smacker/full-t1-replay/{run.log,trace.csv}`. The same callback
-was independently observed on another retail level path. The improved
-map was selected for a complete replay attempt.
+The native arm64 build from Ghidra map v3 played all six retail recordings.
+The first gameplay tick sequence in each trace matched the original
+recording's frame count, then attract mode began another recording. At
+the 45-second cap each original guest handled `WM_CLOSE` and called
+`ExitProcess(2)`. No runtime traps or unknown targets occurred.
+
+| Recording | Original level archive | Recorded and played ticks |
+| --- | --- | ---: |
+| `bonus5.rec` | `Bonus5.wpr` | 2,093 |
+| `flingy.rec` | `flingy.wpr` | 9,486 |
+| `platterx.rec` | `platter.wpr` | 3,218 |
+| `rec.rec` | `rec.wpr` | 8,147 |
+| `t1.rec` | `t1.wpr` | 5,013 |
+| `unx.rec` | `un.wpr` | 2,343 |
+
+The probe pins the guest wall clock to accelerate playback; the original
+engine still consumes the recording's frame times. On the same map v3
+binary, real-clock Temple playback completed all 5,013 ticks in 273.725
+seconds of wall time. All 5,013 player and camera telemetry rows match
+the pinned run exactly, excluding host elapsed time.
+
+```sh
+python3 scripts/verify_native_replays.py build/replay-real \
+  --case t1 --seconds 285 --real-clock
+```
+
+Private evidence: `build/audit-smacker/replay-batch-v3/` (binary SHA-256,
+per-case original file-open logs, traces and frames) and
+`build/audit-smacker/replay-real-v3/report.json`. Playback mode returns to
+attract mode before the original campaign's completion and unlock logic.
+This probe does not test a campaign unlock or persistent progress.
