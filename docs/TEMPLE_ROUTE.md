@@ -29,6 +29,12 @@ placement. Use them as landmarks, not fixed player targets.
    radius is 0.5 world units. The tops of the two trigger pillars are
    near (-48.89, -34.8, -133.22) and (-62.55, -34.8, -128.10). Touching
    their top zones sinks the pillars and raises the separate bridge links.
+   The west doorway leads into DRUM. Bounce across all three drums,
+   land on the west rim, then follow the high walkway back to EXIT.
+   Jump east onto the west pillar. On the east side, JEFFER has a lift
+   platter and a rotating platform leading back to the other pillar.
+   At the rope, jump inward to grab it, climb, orbit to face increasing
+   Z, and press Ctrl to dismount onto the high starting pad.
    The links are centered on X -55.56 near Z -132.98 and -127.15.
    Crossing toward decreasing Z reaches TOJAG past Z ≈ -146.42, then
    turning toward decreasing X enters PLACE.

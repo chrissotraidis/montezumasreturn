@@ -61,15 +61,32 @@ Private output: `build/native/temple-rope-check/`.
 The input test continued in the Exit chamber by jumping just outside the
 rope and moving into it from the side. Original locomotion mode 4 began
 at game time 211.62, with player height −45.943. Holding Up reached
-height −32.228 at 215.78 while still attached. This verifies the retail
-rope's grab and climb in the normal campaign.
+height −32.228 at 215.78 while still attached. Turning around the rope
+and releasing with Ctrl landed on the high starting pad at height
+−35.169. The original treasure there brought the score to 4,200.
 
 ```sh
 scripts/verify_native_feedback.py build/native/temple-climb-recheck \
-  --route scripts/fixtures/temple_rope_climb.py --clock-step 8 --seconds 65
+  --route scripts/fixtures/temple_rope_climb.py --clock-step 8 --seconds 100
 ```
 
-Private output: `build/native/temple-climb-check/`.
+Private outputs: `build/native/temple-climb-check/` and
+`build/native/route-pad-01/`.
+
+Another normal campaign run entered the west doorway into DRUM at floor
+height. Three original bounces took the player to the west rim, then the
+high path back into EXIT. The player jumped onto the west pillar with
+5,200 points, full health and three lives. The pillar sank and the
+original `NORTHBRIDGE` object's height rose above −44. This verifies
+the first bridge switch through its intended side room.
+
+```sh
+scripts/verify_native_feedback.py build/native/temple-drum-recheck \
+  --route scripts/fixtures/temple_drum.py --clock-step 8 --seconds 125 \
+  --entity-ids="PLAYER,EAGLEX*,WATGEO,GOG,NORTHBRIDGE*,SOUTHBRIDGE*,DRUMRAT"
+```
+
+Private output: `build/native/route-24/`.
 
 The original alternate boss layout also completed by ordinary key input.
 This was the stock `T1X` level selected with the original command line,
