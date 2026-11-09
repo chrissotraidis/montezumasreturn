@@ -74,5 +74,21 @@ scripts/verify_native_feedback.py build/native/dragonfly-sockets-recheck \
   --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER"
 ```
 
-Private output: `build/native/dragonfly-sockets-check/`. The lift
-ascent and rest of Dragonfly Dungeon are in progress.
+Private output: `build/native/dragonfly-sockets-check/`.
+
+The next run swam onto the low lift, jumped to the second lift when
+it was near the low point of its path, and rode it above the pool.
+The player landed on the upper slab, then made a second jump through
+the north doorway into TSQUARE. The original room changed at tick
+9,143 with two lives and about 76% health.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-lifts-recheck \
+  --route scripts/fixtures/dragonfly_lifts.py --clock-step 8 --seconds 152 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER"
+```
+
+Private output: `build/native/dragonfly-lifts-check/`. Both town
+square key branches and the campaign exit remain in progress.
