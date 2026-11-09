@@ -59,3 +59,21 @@ scripts/verify_native_feedback.py build/native/monkey-glasses-recheck \
 
 Private output: `build/native/monkey-glasses-return-01/` and
 `build/native/monkey-glasses-return-02/`.
+
+An input-only run returned to the middle of the entry ramp with the
+arrow. Max crossed the two orbiting ledges and the two linear ledges,
+then jumped from the west orbiting ledge to the original west ramp.
+The lower hub lift was unnecessary for this route. He crossed into
+LOWUPTRI at tick 10,625 with three lives, 3,600 points and 60% health.
+The prefix repeated in a separate run that climbed the next ramp and
+jumped through the UPTRI portal at tick 10,831.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB,GLASSES \
+scripts/verify_native_feedback.py build/native/monkey-glasses-west-recheck \
+  --route scripts/fixtures/monkey_glasses_west.py --clock-step 8 --seconds 210 \
+  --guest-args="-wplatter.wpr platter" --entity-ids=PLAYER --close-on-stop
+```
+
+Private output: `build/native/monkey-glasses-west-03/` and
+`build/native/monkey-uptri-01/`.

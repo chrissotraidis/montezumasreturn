@@ -13,9 +13,8 @@ the separate wind key. The route carried that key through `CHURLZ`
 and `FTHALLZ`, climbed the wind platforms, and used it to unlock the
 original elevator route into the third keyholder chamber. A continuation
 defeated all three keyholders, returned to `DWAYZ`, installed all
-three keys, and reached the original balloon in one run. The far side
-of the balloon room and the normal stage finish still need input
-validation.
+three keys, and crossed the original balloon room to the Jaguar
+checkpoint in one run. The normal stage finish is still under test.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json
@@ -63,6 +62,11 @@ Collect a treasure before the checkpoint to make Boss Start available.
    `SNAKE ↓ BALLYUP → BALLY → Z → NEWJAG`. In `BALLYUP` land on the low
    center pad, steer west to the second pad, and bounce across to the east
    shelf. Jump from the shelf in `BALLY` to catch the balloon's handle.
+   Dismount south onto the middle deck before the low beam. Climb the
+   four risers promptly and catch the drifting balloon from the high
+   bridge. Dismount north onto the far deck, jump across four sliders,
+   and steer from the final bumper onto the exit shelf. `BALDOOR`
+   opens as Max approaches `Z`.
    The original `NEWJAG.RAT` chains `JAG0`,
    `JAG1`, `JAG2`: the first two deaths raise `CAGEY0/1` and enable the next
    cat; the last opens `BYECAT`. Each Jaguar starts with eight health.
@@ -124,8 +128,11 @@ Collect a treasure before the checkpoint to make Boss Start available.
    Go east through `TOAPE → APEFACE → FIRSTUP → PLATRO → HUBEAST → HUB →
    HUBBOT → GLASSES`; the double-arrow pickup is near
    `(−0.04, −20.88, 5.96)`. Early treasure is in `FIRSTUP` and `PLATRO`.
-2. `GLASSES → HUBBOT → HUB → HUBNORTH → UPHEAD → TOOTHBAR` leads to the
-   `TARZ` socket (roughly `x −4.82, y 24.99, z 36.39`). It consumes the
+2. The verified exit with the arrow uses the four moving ledges in
+   `GLASSES → LOWUPTRI → UPTRI`. The map then links through `OBHALL →
+   OBHALL2 → TOOTHBAR`. The other branch runs through `HUBBOT → HUB →
+   HUBNORTH → UPHEAD → TOOTHBAR`, but requires getting back up the
+   drop shaft. The `TARZ` socket (roughly `x −4.82, y 24.99, z 36.39`) consumes the
    double arrow, starts `SINKT`, and enables `TLIZ1/2`. Fight both lizards
    at the far side to change `LZCOUNT` and reopen `TLOCK`. `TOOTH1` sits
    under `SINKT`, the sinking platform whose

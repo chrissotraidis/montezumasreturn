@@ -92,3 +92,19 @@ scripts/verify_native_feedback.py build/native/dragonfly-lifts-recheck \
 
 Private output: `build/native/dragonfly-lifts-check/`. Both town
 square key branches and the campaign exit remain in progress.
+
+The west branch reached STREAMER and crossed the original river. The
+current carried Max back on a swimming attempt. The successful route
+jumped across three sinking stones, the center bank, two more stones,
+and the far bank. Max reached L at stage time 264.23 seconds with two
+lives, 2,500 points, and 76% health, the same as at the start of the river.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-streamer-recheck \
+  --route scripts/fixtures/dragonfly_streamer.py --clock-step 8 --seconds 220 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER,SINKER*"
+```
+
+Private output: `build/native/dragonfly-west-03/`.

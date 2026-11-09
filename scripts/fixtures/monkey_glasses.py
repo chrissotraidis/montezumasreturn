@@ -63,25 +63,26 @@ class MonkeyGlasses(MonkeyPlatro):
             raise ValueError("double-arrow pickup did not award its original 100 points")
         self.checkpoint("collected the original double-arrow", ("GLASSES",))
 
-    def return_to_lower_hub(self):
+    def climb_glasses_ramp(self, steps=9):
         for x, z, duration in ((4.7, 10.39, 2), (10.96, 16.65, 2.80), (11.76, 17.86, .72)):
             yield from self.steer_water(x, z, duration)
         self.checkpoint("below the low end of the GLASSES ramp")
-        for x, z, minimum_height in (
+        ramp = (
             (12.48, 18.48, -20.9), (13.44, 19.44, -20.6), (14.40, 20.40, -19.75),
             (15.36, 21.36, -18.77), (16.32, 22.32, -18.19), (17.28, 23.28, -17.02),
             (18.24, 24.24, -16.29), (19.20, 25.20, -15.53), (19.66, 26.25, -15.39),
-        ):
+        )
+        for x, z, minimum_height in ramp[:steps]:
             yield from self.steer_water(x, z, .77, True)
             yield from self.hold(.21)
             if self.f("player_y") < minimum_height:
                 raise ValueError(f"missed the GLASSES ramp step near {z}")
-        self.checkpoint("returned to HUBBOT", ("HUBBOT",))
 
     def play(self):
         yield from self.enter_glasses()
         yield from self.collect_arrow()
-        yield from self.return_to_lower_hub()
+        yield from self.climb_glasses_ramp()
+        self.checkpoint("returned to HUBBOT", ("HUBBOT",))
 
 
 control = MonkeyGlasses().control
