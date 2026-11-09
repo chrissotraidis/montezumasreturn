@@ -25,3 +25,17 @@ scripts/verify_native_feedback.py build/native/spikes-opening \
 Private evidence: `build/native/spikes-opening-07/{keys.csv,campaign.csv,entities.csv,report.json}`.
 This direct start verifies the opening mechanics; it does not earn a
 campaign unlock.
+
+From the upper button, Max dives through the alcove rim, swims down
+the south side of the shaft to avoid the entrance ledge, then passes
+under the ledge through the newly opened `WORKS` portal. He follows
+the `BENDER` dogleg east and rises through its upper portal into
+`BEACH`. At tick 4,326 he surfaced with a full air meter, 1,500
+points, 65% health, and three lives.
+
+```sh
+scripts/verify_native_feedback.py build/native/spikes-beach \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 110 --close-on-stop \
+  --entity-ids='PLAYER,SKG_ENTER,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR' \
+  --route scripts/fixtures/spikes_beach.py
+```
