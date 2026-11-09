@@ -96,3 +96,42 @@ scripts/verify_native_feedback.py build/rat-back-recheck \
 ```
 
 Private evidence: `build/rat-back-recheck/`.
+
+The player jumped onto the foot of the first WELCOME ramp and then used
+the seven original rising ramps. Taking the outside edge on the last
+ramp cleared the bouncing skull. The route entered `SPIBOUND`, caught
+the vertical `SPIRAL` rope, climbed down without fall damage, and went
+around the columns to the key socket. `ATE` activated, `SPDOOR` lowered
+by one world unit, and `DOORHI` rose by one world unit. The player
+entered `TOSPIND` and stopped at tick 12,291 with 10,200 points, 53%
+health, and all three lives. No undeliverable host calls were reported.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=WASHER \
+scripts/verify_native_feedback.py build/rat-socket-recheck \
+  --route scripts/fixtures/rat_socket.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2,ATEKEY,ATE,SPDOOR,DOORHI' \
+  --seconds 320 --close-on-stop
+```
+
+Private evidence: `build/rat-socket-recheck/`.
+
+## Original alternate arena and exit
+
+A separate native `CHRISTX` rehearsal mounted the raised island using the
+north wedge. Ground kicks depleted the original Boss Rat's eight health;
+after one respawn, Max landed on the rat's back and kept kicking until its
+death action awarded 5,000 points. The original hatch then lifted after its
+scripted delay. The player waited beside it, entered the opening underneath,
+and fell into `RATENDX`. The original results dispatcher recorded state 4
+with `exit_flag=1` at tick 7,910 (141.15 in-game seconds). Two lives and 90%
+health remained. No undeliverable host calls were reported. This boss-only
+layout does not earn a campaign unlock or complete the normal `CHRIST` map.
+
+```sh
+scripts/verify_native_feedback.py build/rat-boss-recheck \
+  --route scripts/fixtures/rat_boss.py --guest-args='-wchrist.wpr christx' \
+  --clock-step 8 --entity-ids='PLAYER,BOSSRAT,LL*,RCTOP,FATCH,HATCH' --seconds 285
+```
+
+Private evidence: `build/rat-alt-boss-i/`.
