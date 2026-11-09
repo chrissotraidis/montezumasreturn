@@ -80,6 +80,9 @@ the native app from the pinned disc.
 - The [save transfer test](evidence/M11/ios-save-transfer/RESULT.md) exported
   a retail save through Files, restored it after reinstall, and resumed
   the original Temple Boss Start with the saved score, treasure, and time.
+- The [clean mobile rebuild](evidence/M11/ios-clean-install/RESULT.md) recreated
+  both ARM64 packages from the supplied ISO, then imported it through Files
+  and entered Temple from the original map on a fresh iPhone Simulator.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).

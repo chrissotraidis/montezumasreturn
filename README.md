@@ -51,6 +51,14 @@ SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-re
 With the `aarch64-apple-ios` Rust target installed,
 `./scripts/build_ios.sh --unsigned-device` builds for the device SDK.
 For signing and installation, see the [device instructions](port/ios/README.md).
+After building both packages, check their platforms, control layouts,
+and separation from the original disc:
+
+```sh
+./scripts/verify_ios_packages.py \
+  build/mobile/simulator/ios/MontezumaReturn.app \
+  build/mobile/unsigned-device/ios/MontezumaReturn.app
+```
 
 For campaign verification, build the separate simulator test executable
 with `./scripts/build_ios.sh --campaign-test`. Once the ISO is imported in

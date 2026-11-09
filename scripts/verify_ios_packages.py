@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Check both private iOS app packages against the pinned retail disc manifest."""
+
+import argparse
+import json
+from pathlib import Path
+import plistlib
+import re
+import subprocess
+
+from inventory_inputs import DISC_SHA256, ROOT, digest
+from ios_crash_symbols import APP, BUNDLE, uuid_for, xcode
+
+
+def inspect(app, platform, originals):
+    with (app / "Info.plist").open("rb") as file:
+        info = plistlib.load(file)
+    apple_platform = {"IOSSIMULATOR": "iPhoneSimulator", "IOS": "iPhoneOS"}[platform]
+    if (info.get("CFBundleIdentifier"), info.get("CFBundleExecutable"),
+            info.get("CFBundleSupportedPlatforms"), info.get("MinimumOSVersion")) != (
+                BUNDLE, APP, [apple_platform], "17.0"):
+        raise ValueError(f"unexpected bundle metadata for {platform}: {app}")
+    if (info.get("UIDeviceFamily") != [1, 2] or info.get("UIFileSharingEnabled") is not True
+            or info.get("LSSupportsOpeningDocumentsInPlace") is not True):
+        raise ValueError(f"expected an iPhone/iPad app with Files support: {app}")
+    executable = app / APP
+    if xcode("lipo", "-archs", executable).split() != ["arm64"]:
+        raise ValueError(f"expected only ARM64 in {executable}")
+    load_command = xcode("vtool", "-show-build", executable)
+    for key, expected in (("platform", platform), ("minos", "17.0")):
+        if re.findall(rf"(?m)^\s*{key}\s+(\S+)\s*$", load_command) != [expected]:
+            raise ValueError(f"expected {key} {expected} in {executable}")
+    sdk = re.findall(r"(?m)^\s*sdk\s+(\S+)\s*$", load_command)
+    if len(sdk) != 1:
+        raise ValueError(f"expected one SDK version in {executable}")
+    if "XCTest" in xcode("otool", "-L", executable):
+        raise ValueError(f"production binary links XCTest: {executable}")
+
+    prohibited = {".iso", ".wpr", ".smk", ".exe"}
+    files = 0
+    for path in app.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"unexpected symbolic link in package: {path}")
+        if not path.is_file():
+            continue
+        files += 1
+        if path.suffix.lower() in prohibited or digest(path) in originals:
+            raise ValueError(f"retail disc payload in package: {path}")
+
+    layouts = sorted((ROOT / "port/layouts").glob("*.json"))
+    for source in layouts:
+        packaged = app / "controls" / source.name
+        if packaged.read_bytes() != source.read_bytes():
+            raise ValueError(f"packaged controls do not match source: {packaged}")
+    if platform == "IOSSIMULATOR":
+        subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
+    return {"platform": platform, "architecture": "arm64", "minimum_os": "17.0",
+            "sdk": sdk[0],
+            "uuid": uuid_for(executable), "executable_sha256": digest(executable),
+            "files_checked_for_retail_payload": files, "matched_control_layouts": len(layouts)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("simulator", type=Path, help="ARM64 Simulator .app")
+    parser.add_argument("device", type=Path, help="ARM64 iOS device .app (signing not required)")
+    parser.add_argument("--disc-manifest", type=Path, default=ROOT / "build/native/disc-manifest.json")
+    args = parser.parse_args()
+    try:
+        manifest = json.loads(args.disc_manifest.read_text())
+        if manifest["disc_sha256"] != DISC_SHA256 or len(manifest["files"]) != 154:
+            raise ValueError("expected the pinned V1.29W manifest with all 154 files")
+        originals = {DISC_SHA256, *(entry["sha256"] for entry in manifest["files"].values())}
+        report = [inspect(args.simulator, "IOSSIMULATOR", originals),
+                  inspect(args.device, "IOS", originals)]
+        print(json.dumps({"disc_sha256": DISC_SHA256, "packages": report}, indent=2))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"iOS package check: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -39,5 +39,7 @@ Simulator also passed the touch-only
 campaign verifier passed all nine original stages and the 1,530-frame
 finale on both [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
 [iPad Simulator](evidence/M11/ipad-simulator-campaign/RESULT.md), with
-identical gameplay state and saves to macOS. The arm64 device SDK build links;
-the app has yet to run on physical hardware.
+identical gameplay state and saves to macOS. A
+[clean mobile rebuild](evidence/M11/ios-clean-install/RESULT.md) reproduced
+both packages and ran the first-launch flow on a fresh iPhone Simulator.
+The app has yet to run on physical hardware.
