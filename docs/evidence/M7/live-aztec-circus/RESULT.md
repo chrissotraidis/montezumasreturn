@@ -8,11 +8,10 @@ throughout. The stock recording itself stops in `BASHOOT2` before the
 launcher switch is pressed.
 
 ```sh
-MONTE_FEEDBACK_CLOSE_ON_STOP=1 \
 MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
 scripts/verify_native_feedback.py build/native/aztec-circus-gong \
   --route scripts/fixtures/aztec_circus_launcher.py \
-  --guest-args='-wflingy.wpr flingy' --clock-step 8 --seconds 108 \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 108 \
   --entity-ids='PLAYER,FBZONE*,BFZONE,BFLIES,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,WESTUFF'
 ```
 
@@ -36,11 +35,10 @@ room was `BSHALL` at tick 17,123 (274.323212 stage seconds). Max still had
 all three lives, 9,000 points and 16 treasures.
 
 ```sh
-MONTE_FEEDBACK_CLOSE_ON_STOP=1 \
 MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
 scripts/verify_native_feedback.py build/native/aztec-circus-two-gongs \
   --route scripts/fixtures/aztec_circus_south.py \
-  --guest-args='-wflingy.wpr flingy' --clock-step 8 --seconds 200 \
+  --guest-args='-wflingy.wpr flingy' --close-on-stop --clock-step 8 --seconds 200 \
   --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK'
 ```
 
