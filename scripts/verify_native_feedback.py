@@ -28,7 +28,8 @@ import time
 from typing import Optional
 
 from inventory_inputs import EXTRACTION, ROOT
-from verify_native_profile import NEW_PLAYER_INPUT
+from audit_profile import read_profile
+from verify_native_profile import NEW_PLAYER_INPUT, PLAYER
 
 
 KEYS = ("up", "down", "left", "right", "ctrl", "shift", "space", "z", "x", "pageup", "pagedown")
@@ -168,11 +169,24 @@ def control_game(listener, process, output, controller, deadline):
 
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
-                 guest_args=None):
+                 guest_args=None, resume_profile=None):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
+    if resume_profile is not None:
+        if guest_args is not None:
+            raise ValueError("reopen a campaign profile from the menus without direct level arguments")
+        player_list = (resume_profile / "player.lst").read_bytes()
+        if player_list != b"Y*\r\n":
+            raise ValueError("resume expects the Y player created by the feedback fixture")
+        initial_save = read_profile(resume_profile / PLAYER)
     output.mkdir(parents=True)
+    if resume_profile is not None:
+        profile = output / "profile"
+        profile.mkdir()
+        (profile / "player.lst").write_bytes(player_list)
+        (profile / PLAYER).write_bytes(initial_save)
+        (output / "before.plr").write_bytes(initial_save)
     data = output / "data"
     subprocess.run(["cp", "-cR", str(EXTRACTION / "DATA"), str(data)], check=True)
     shutil.copyfile(data / "lowmem.cfg", data / "Monte.cfg")
@@ -272,6 +286,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--route", type=Path, help="Python module providing control(frame)")
     parser.add_argument("--menu", type=Path, help="original front-end input script; default creates Y and starts Temple")
+    parser.add_argument("--resume-profile", type=Path,
+                        help="copy a prior fixture's Y profile unchanged and reopen it from the menus")
     parser.add_argument("--entity-ids", default="PLAYER,EAGLEX*,WATGEO,GOG")
     parser.add_argument("--seconds", type=int, default=32)
     parser.add_argument("--clock-step", type=int, default=0, metavar="MS",
@@ -280,6 +296,8 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.clock_step <= 100:
         parser.error("--clock-step must be in 0..100 ms")
+    if args.resume_profile and not args.menu:
+        parser.error("--resume-profile requires a --menu input script")
     try:
         controller = OpeningLedge()
         verify = None
@@ -299,6 +317,7 @@ def main():
         frame = run_feedback(args.output, controller, seconds=args.seconds, entity_ids=args.entity_ids,
                              clock_step=args.clock_step,
                              guest_args=args.guest_args,
+                             resume_profile=args.resume_profile,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
         if verify:
