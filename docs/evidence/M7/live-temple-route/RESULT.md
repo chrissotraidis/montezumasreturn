@@ -106,3 +106,50 @@ scripts/verify_native_feedback.py build/native/temple-boss-recheck \
 ```
 
 Private output: `build/native/temple-boss-check/`.
+
+## Normal Temple completion and earned unlock
+
+The combined route started at CANNY after creating a fresh player through
+the original front end. It ran the original campaign with replay off.
+Only held keys came from the private driver. The test clock was pinned
+to eight milliseconds per present; these are game times.
+
+| Game time | Original result |
+| --- | --- |
+| 257.97 s | Rode Jeffer's platter and Whiz walkway; returned through the high east portal. |
+| 265.18 s | The east pillar had started raising SouthBridge. |
+| 318.47 s | The three west drums and high return led to the west pillar, which started raising NorthBridge. |
+| 345.24 s | Climbed the rope, jumped beside it, and crossed both raised bridge segments. |
+| 360.43 s | Entered PLACE and earned the original Boss Start checkpoint with 6,700 points and seven treasures. |
+| 399.43 s | Lost one life to Gog and respawned at the earned checkpoint. |
+| 421.98 s | Defeated Gog for 5,000 points, opening the final door. |
+| 437.32 s | Original SEEYA action set the exit flag and results state 4 at tick 26,110; two lives and 12,700 points before results bonuses. |
+
+The original save writer stored the checkpoint, 20,700 best score after
+results bonuses, and the first unlock. The earned save SHA-256 was
+`d6871b2dd9aa4e62305d73a0d4bcb7f119c26e4636e8ba300eee0b4b5a348ab4`.
+A fresh native process copied that file byte for byte, selected the
+newly unlocked Cat Caves through the original map, and reached its
+starting room. It then repeated the first-key route from that earned
+save, installed the key in the original socket, and stopped in DWAYZ
+at tick 10,341. This establishes the first campaign handoff.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=JEFFER \
+scripts/verify_native_feedback.py build/native/temple-campaign \
+  --route scripts/fixtures/temple_complete.py --clock-step 8 --seconds 195 \
+  --entity-ids="PLAYER,EAGLEX*,WATGEO,GOG,NORTHBRIDGE*,SOUTHBRIDGE*,DRUMRAT,JEFFRAT"
+
+MONTE_ENTITY_ANONYMOUS_ROOM=BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-earned-socket-check \
+  --resume-profile build/native/temple-campaign/profile \
+  --menu scripts/fixtures/menu_cat_caves.keys \
+  --route scripts/fixtures/cat_caves_socket.py --clock-step 8 --seconds 120 \
+  --entity-ids="PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,DOOR*,ZONE*" --close-on-stop
+```
+
+Private outputs: `build/native/temple-complete-03/`,
+`build/native/cat-earned-entry/`, and `build/native/cat-earned-socket/`.
+The tracked Temple fixture reproduced all 26,110 original gameplay rows
+and the exact save bytes in `build/native/temple-campaign-recheck/`.
+Only the elapsed host timestamp differed.

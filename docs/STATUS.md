@@ -17,13 +17,13 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). A
   [normal Temple campaign run](evidence/M7/live-temple-route/RESULT.md)
-  cleared the entrance puzzle, bird fight and moving bridge, then
-  verified death and respawn in the lower cavern. A repeatable native
-  input test continued through Waterway, the timed gates, and the high
-  bridge. In the Exit chamber it climbed and dismounted from the
-  original rope, and raised the west switch's bridge segment via
-  the three drums. The stock alternate boss start separately reached
-  its exit.
-- Next: play the normal campaign through its level objectives and earned
-  unlocks. Direct level starts, recordings, and isolated completion-handler
-  tests do not establish a complete campaign. No external blocker.
+  beat Gog, reached the original exit, and saved the earned checkpoint
+  and first unlock. A fresh native process reopened that save, started
+  Cat Caves from the original map, and installed the first of its three
+  keys. Separate original direct starts verified the
+  [Lair fuse](evidence/M7/live-lair-route/RESULT.md) and
+  [Dragonfly Dungeon's submerged opening](evidence/M7/live-dragonfly-route/RESULT.md).
+- Next: complete Cat Caves from the earned profile, then continue through
+  the rest of the retail campaign. Direct level starts, recordings, and
+  isolated completion-handler tests do not establish a complete campaign.
+  No external blocker.
