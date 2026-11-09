@@ -1,4 +1,4 @@
-# Cat Caves: all three door keys and main locks
+# Cat Caves: all three door keys and the balloon
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -33,8 +33,7 @@ original `DWAYZ` socket near x 153.40. At tick 10,027 `ZONE0` stopped accepting
 the key and the installed `KEY0` appeared; at tick 10,088 the matching
 `DOOR0` stopped blocking. The other two locks stayed active. The controller
 finished in `DWAYZ` at tick 10,341 with all three lives and 6,600 points.
-This branch installs only the first key. The open main doorway and the
-Jaguars still need a normal stage input run.
+This shorter branch ends after installing the first key.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BLOWHALZ \
@@ -178,6 +177,19 @@ scripts/verify_native_feedback.py build/native/cat-main-door \
   --route scripts/fixtures/cat_caves_main_door.py
 ```
 
-In the extended input probe, a centered jump cleared the installed key
-and low lip and entered `SNAKE`. Max then followed the chute into
-`BALLYUP`. The balloon route and normal stage win are still under test.
+A centered jump clears the installed key and low lip into `SNAKE`.
+Max follows the chute into `BALLYUP`, brakes above its lowest pad,
+and uses that bounce to reach the west pad. The second bounce reaches
+the east shelf and the actual `BALLY` balloon handle. The game reports
+horizontal rope mode 5 while Max rides east to x 179.23 at tick 26,706,
+with 22,400 points, nineteen treasures, two lives, and 50% health.
+The far side of the balloon room and the normal stage win are still
+under test.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-balloon \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 360 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*,BALLOON' \
+  --route scripts/fixtures/cat_caves_balloon.py
+```

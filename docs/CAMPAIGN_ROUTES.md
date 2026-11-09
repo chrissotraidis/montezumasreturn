@@ -13,8 +13,9 @@ the separate wind key. The route carried that key through `CHURLZ`
 and `FTHALLZ`, climbed the wind platforms, and used it to unlock the
 original elevator route into the third keyholder chamber. A continuation
 defeated all three keyholders, returned to `DWAYZ`, installed all
-three keys, and reached `BALLYUP` in one run. The balloon route and
-normal stage finish still need input validation.
+three keys, and reached the original balloon in one run. The far side
+of the balloon room and the normal stage finish still need input
+validation.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json
@@ -58,8 +59,11 @@ Collect a treasure before the checkpoint to make Boss Start available.
    one `KEY`, shows its installed key, and disables its matching `DOOR0/1/2`.
    All three rotating door bodies occupy the same opening; the light changes
    after two keys, so use the socket visuals to check all three.
-4. Cross the south opening `(153.58, 40.52, 314.26)`, then `SNAKE ↓
-   BALLYUP → BALLY → Z → NEWJAG`. The original `NEWJAG.RAT` chains `JAG0`,
+4. Hop through the south opening `(153.58, 40.52, 314.26)`, then follow
+   `SNAKE ↓ BALLYUP → BALLY → Z → NEWJAG`. In `BALLYUP` land on the low
+   center pad, steer west to the second pad, and bounce across to the east
+   shelf. Jump from the shelf in `BALLY` to catch the balloon's handle.
+   The original `NEWJAG.RAT` chains `JAG0`,
    `JAG1`, `JAG2`: the first two deaths raise `CAGEY0/1` and enable the next
    cat; the last opens `BYECAT`. Each Jaguar starts with eight health.
    Follow increasing Z through the south portal `(247.35, −7.58, 363.22)`
