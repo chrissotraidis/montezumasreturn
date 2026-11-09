@@ -31,8 +31,10 @@ back into the basket from the east and pressed the same switch at another
 phase of the moving targets. This shot disabled the south blocker
 (`SLINK` changed from active to inactive at tick 16,175, stage 259.16
 seconds). A normal jump crossed the raised threshold; the next original
-room was `BSHALL` at tick 17,123 (274.323212 stage seconds). Max still had
-all three lives, 9,000 points and 16 treasures.
+room was `BSHALL` at tick 17,123 (274.323212 stage seconds). A jump up the
+next step and a turn through the passage reached `SQUIRTUP` at tick
+17,465 (279.792206 stage seconds). Max still had all three lives, 9,000
+points and 16 treasures.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=BOINGRM,HEADER,FLING,BIGSWING \
@@ -42,10 +44,10 @@ scripts/verify_native_feedback.py build/native/aztec-circus-two-gongs \
   --entity-ids='PLAYER,FBZONE*,BFZONE,TOSSBLOK,TOSSCART,WESTARG,WLINK,SHOTZONE,SOUTARG,SLINK'
 ```
 
-Private evidence: `build/native/aztec-circus-south-05/{run.log,keys.csv,campaign.csv,entities.csv}`.
-The normal-layout tests establish the two launcher gates and the south
-hall entrance. They do not establish the west key or the route to King
-George.
+Private evidence: `build/native/aztec-circus-south-06/{run.log,keys.csv,campaign.csv,entities.csv}`.
+The normal-layout tests establish the two launcher gates and the route
+through the south hall to the elevator. They do not establish the west
+key or the route to King George.
 
 ## Stock boss layout
 

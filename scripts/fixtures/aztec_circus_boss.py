@@ -2,7 +2,7 @@
 
 Use the private feedback runner with --guest-args='-wflingy.wpr flingyx',
 --clock-step 8, --seconds 45 and --entity-ids='PLAYER,KINGG,KGHAM,KGBUT0S,KGBUT1S'.
-Allow the original shaft fall to finish: leave MONTE_FEEDBACK_CLOSE_ON_STOP unset.
+Allow the original shaft fall to finish without --close-on-stop.
 This test covers the shipped alternate layout, not the normal campaign handoff.
 """
 

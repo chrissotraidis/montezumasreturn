@@ -1,4 +1,4 @@
-"""Open both original launcher gates and enter the south hall in Aztec Circus.
+"""Open both launcher gates and reach the original elevator room in Aztec Circus.
 
 Use aztec_circus.py's feedback settings. In addition to the launcher route
 entities, trace SOUTARG and SLINK.
@@ -86,11 +86,22 @@ class AztecCircusSouth(AztecCircusLauncher):
         yield from self.drive(32.61, 146.56, 1.5)
         self.checkpoint("crossed the south gate into the original hall", ("BSHALL",))
 
+    def cross_south_hall(self):
+        self.phase = "south hall step and bend"
+        yield from self.drive(34.84, 146.90, 1.0)
+        yield from self.drive(36.40, 147.20, 1.25, jump=True)
+        # Follow the bend around the right-hand wall before aiming at the door.
+        for x, z, seconds in ((37.50, 148.52, .98), (38.39, 148.02, .65),
+                              (38.87, 147.12, .73), (39.65, 147.12, .85)):
+            yield from self.drive(x, z, seconds)
+        self.checkpoint("entered the original elevator room", ("SQUIRTUP",))
+
     def play(self):
         yield from super().play()
         yield from self.reload_from_east()
         yield from self.fire_south()
         yield from self.enter_south_hall()
+        yield from self.cross_south_hall()
 
 
 control = AztecCircusSouth().control
