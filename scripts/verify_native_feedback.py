@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Drive the native headless game with original key input and per-tick feedback.
+
+Use --route with a private Python module defining control(frame). Return an
+iterable of held key names, or None to finish and release all keys. The frame
+contains the last completed original tick, the campaign row (or None before
+the first update), and entity rows grouped by ID. CSV values remain strings.
+The default route creates a fresh profile and jumps onto Temple's east
+ledge. The shipped app is unchanged.
+"""
+
+import argparse
+import csv
+from dataclasses import dataclass
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from typing import Optional
+
+from inventory_inputs import EXTRACTION, ROOT
+from verify_native_profile import NEW_PLAYER_INPUT
+
+
+KEYS = ("up", "down", "left", "right", "ctrl", "shift", "space", "z", "x", "pageup", "pagedown")
+PACKET = struct.Struct("!II")
+STOP = 0x80000000
+TEMPLE_MENU = NEW_PLAYER_INPUT + "wait 2200\nguestclick 320 126\nwait 1400\nguestclick 320 258\n"
+
+
+@dataclass(frozen=True)
+class Frame:
+    sequence: int
+    tick: int
+    campaign: Optional[dict]
+    entities: dict
+
+
+class Trace:
+    def __init__(self, path):
+        self.path = path
+        self.file = self.rows = None
+
+    def read(self):
+        if self.file is None:
+            if not self.path.is_file():
+                return []
+            self.file = self.path.open(newline="")
+            self.rows = csv.DictReader(self.file)
+        return list(self.rows)
+
+    def close(self):
+        if self.file is not None:
+            self.file.close()
+
+
+def relink(output, host):
+    # Read the configured host's recipes. Replace only the telemetry member in
+    # a private copy of the archive, and leave the standard GUI binary alone.
+    commands = json.loads((host / "compile_commands.json").read_text())
+
+    def compile_source(reference, source, name, extra=()):
+        row = next((d for d in commands if Path(d["file"]).name == reference and
+                    (reference != "input_script_host.cpp" or "recomp_headless.dir" in d["command"])), None)
+        if row is None:
+            raise ValueError(f"native compile recipe unavailable: {reference}")
+        command = shlex.split(row["command"])
+        obj = output / name
+        command[command.index("-o") + 1] = str(obj)
+        command[command.index("-c") + 1] = str(source)
+        command[1:1] = extra
+        subprocess.run(command, cwd=row["directory"], check=True)
+        return str(obj)
+
+    native = ROOT / "port/native"
+    objects = [
+        compile_source("telemetry.c", native / "telemetry.c", "telemetry.c.o",
+                       ("-Dmontezuma_trace_gameplay_tick=montezuma_fixture_original_tick",)),
+        compile_source("telemetry.c", native / "entity_trace.c", "entity_trace.c.o"),
+        compile_source("input_script_host.cpp", ROOT / "scripts/fixtures/feedback_input.cpp",
+                       "feedback_input.cpp.o", ("-I" + str(native),)),
+    ]
+    archive = output / "librecomp_gen-feedback.a"
+    shutil.copyfile(host / "lib/librecomp_gen.a", archive)
+    subprocess.run(["xcrun", "ar", "-r", str(archive), *objects], check=True)
+    target = host.parent / "recomp/recomp_headless"
+    line = subprocess.check_output(["ninja", "-t", "commands", "-s", str(target)], cwd=host, text=True)
+    tokens = shlex.split(line)
+    if (tokens[:2] != [":", "&&"] or tokens[-2:] != ["&&", ":"] or
+            tokens.count("lib/librecomp_gen.a") != 1 or "-o" not in tokens):
+        raise ValueError("unexpected native headless link recipe")
+    command = tokens[2:-2]
+    binary = output / "recomp_headless_feedback_fixture"
+    command[command.index("-o") + 1] = str(binary)
+    command[command.index("lib/librecomp_gen.a")] = str(archive)
+    subprocess.run(command, cwd=host, check=True)
+    return binary
+
+
+def recv_packet(connection, process, deadline):
+    packet = bytearray()
+    while len(packet) < PACKET.size and process.poll() is None and time.monotonic() < deadline:
+        try:
+            block = connection.recv(PACKET.size - len(packet))
+        except socket.timeout:
+            continue
+        if not block:
+            return None
+        packet.extend(block)
+    return PACKET.unpack(packet) if len(packet) == PACKET.size else None
+
+
+def control_game(listener, process, output, controller, deadline):
+    campaign, objects = (Trace(output / name) for name in ("campaign.csv", "entities.csv"))
+    previous = 0
+    try:
+        while process.poll() is None and time.monotonic() < deadline:
+            try:
+                connection, _ = listener.accept()
+                break
+            except socket.timeout:
+                continue
+        else:
+            return None
+        with connection, (output / "keys.csv").open("w", newline="") as log:
+            connection.settimeout(0.25)
+            writer = csv.writer(log)
+            writer.writerow(("sequence", "prior_tick", "held_for_next_tick"))
+            last_mask = None
+            while (packet := recv_packet(connection, process, deadline)) is not None:
+                sequence, tick = packet
+                if sequence != previous + 1:
+                    raise ValueError("unexpected private controller sequence")
+                previous = sequence
+                rows = campaign.read()
+                row = rows[-1] if rows and int(rows[-1]["tick"]) == tick else None
+                entities = {}
+                for entity in objects.read():
+                    if row and int(entity["tick"]) == tick and entity["level"] == row["level"]:
+                        entities.setdefault(entity["id"], []).append(entity)
+                frame = Frame(sequence, tick, row, entities)
+                desired = controller(frame)
+                names = set() if desired is None else set(desired)
+                if names - set(KEYS):
+                    raise ValueError(f"unknown held keys: {sorted(names - set(KEYS))}")
+                mask = STOP if desired is None else sum(1 << i for i, key in enumerate(KEYS) if key in names)
+                connection.sendall(PACKET.pack(sequence, mask))
+                if mask != last_mask:
+                    writer.writerow((sequence, tick, "stop" if mask == STOP else ":".join(sorted(names))))
+                    log.flush()
+                    last_mask = mask
+                if mask == STOP:
+                    return frame
+        return None
+    finally:
+        campaign.close()
+        objects.close()
+
+
+def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
+                 menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG"):
+    output = output.resolve()
+    if ROOT / "build" not in output.parents or seconds < 1:
+        raise ValueError("use a new directory below build/ and a positive wall-clock cap")
+    output.mkdir(parents=True)
+    data = output / "data"
+    subprocess.run(["cp", "-cR", str(EXTRACTION / "DATA"), str(data)], check=True)
+    shutil.copyfile(data / "lowmem.cfg", data / "Monte.cfg")
+    (output / "menu.keys").write_text(menu)
+    binary = relink(output, host.resolve())
+    with tempfile.TemporaryDirectory(prefix="monte-feedback-", dir="/tmp") as private, \
+            socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+        path = str(Path(private) / "keys")
+        listener.bind(path)
+        listener.listen(1)
+        listener.settimeout(0.25)
+        env = dict(os.environ)
+        for name in ("RECOMP_GUEST_ARGS", "RECOMP_PIN_CLOCK", "MONTE_GAMEPLAY_TRACE"):
+            env.pop(name, None)
+        env.update(MONTE_FEEDBACK_SOCKET=path, MONTE_CAMPAIGN_TRACE=str(output / "campaign.csv"),
+                   MONTE_ENTITY_TRACE=str(output / "entities.csv"), MONTE_ENTITY_IDS=entity_ids,
+                   RECOMP_EXE=str(data / "wmonte.exe"), RECOMP_PROFILE_DIR=str(output / "profile"),
+                   RECOMP_INPUT_SCRIPT=str(output / "menu.keys"), RECOMP_FRAMES=str(output),
+                   RECOMP_FRAME_EVERY="300", RECOMP_MAX_SECONDS=str(seconds), RECOMP_MAX_FRAMES="0",
+                   RECOMP_TRACE_IMPORTS="ExitProcess")
+        with (output / "run.log").open("xb") as log:
+            process = subprocess.Popen([sys.executable, str(ROOT / "scripts/run_native.py"),
+                                        "--binary", str(binary)], cwd=ROOT, env=env, stdout=log,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+            deadline = time.monotonic() + seconds + 15
+            try:
+                final = control_game(listener, process, output, controller, deadline)
+            finally:
+                try:
+                    process.wait(timeout=max(1, deadline - time.monotonic()))
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGTERM)
+                    process.wait(timeout=5)
+    log = (output / "run.log").read_text(errors="replace")
+    guest_close = process.returncode == 3 and "guest exit code:    2" in log
+    if (process.returncode != 0 and not guest_close) or "undeliverable calls: none" not in log:
+        raise ValueError(f"native host did not shut down cleanly; see {output / 'run.log'}")
+    if final is None:
+        raise ValueError(f"controller did not finish before native close; see {output}")
+    (output / "report.json").write_text(json.dumps(final.campaign, indent=2) + "\n")
+    return final
+
+
+class OpeningLedge:
+    """Let the opening fall finish, then jump onto NGCAVE's east ledge."""
+
+    def __init__(self):
+        self.phase = "fall"
+        self.until = 0
+        self.descended = False
+
+    def __call__(self, frame):
+        row = frame.campaign
+        if not row or row["room"] != "NGCAVE":
+            return ()
+        if row["campaign_enabled"] != "1" or row["replay"] != "0":
+            raise ValueError("expected live campaign gameplay through the original menus")
+        players = frame.entities.get("PLAYER")
+        if not players:
+            return ()
+        x, y, z, elapsed = (float(row[k]) for k in ("player_x", "player_y", "player_z", "stage_seconds"))
+        vx, vy, vz = (float(players[0][k]) for k in ("vx", "vy", "vz"))
+        if self.phase == "fall" and 13.6 <= y <= 13.8 and z <= 177.1 and abs(vz) < 0.08:
+            self.phase = "align"
+        if self.phase == "align":
+            # Floor friction continues to move the player after release.
+            if z + 0.18 * vz > 176.22:
+                return ("up",)
+            self.phase = "settle"
+        if self.phase == "settle" and abs(vz) < 0.08:
+            self.phase, self.until = "jump", elapsed + 2
+            return ("ctrl", "x")
+        if self.phase == "jump":
+            self.descended |= vy < -0.12
+            if (self.descended and -14.6 < x < -12.8 and 14.18 < y < 14.65 and
+                    abs(vy) < 0.08 and abs(vx) < 0.35):
+                return None
+            if elapsed >= self.until:
+                raise ValueError(f"opening jump did not land on east ledge: {(x, y, z)}")
+            # Brake with the opposite strafe key in the air instead of
+            # assuming that releasing a key immediately stops the player.
+            target_vx = max(-2.7, min(2.7, (-13.95 - x) * 5))
+            if vx < target_vx - 0.22:
+                return ("x",)
+            if vx > target_vx + 0.22:
+                return ("z",)
+        return ()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--route", type=Path, help="Python module providing control(frame)")
+    parser.add_argument("--menu", type=Path, help="original front-end input script; default creates Y and starts Temple")
+    parser.add_argument("--entity-ids", default="PLAYER,EAGLEX*,WATGEO,GOG")
+    parser.add_argument("--seconds", type=int, default=32)
+    args = parser.parse_args()
+    try:
+        controller = OpeningLedge()
+        if args.route:
+            spec = importlib.util.spec_from_file_location("native_route", args.route)
+            if spec is None or spec.loader is None:
+                raise ValueError("--route must name a Python module")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+            controller = getattr(module, "control", None)
+            if not callable(controller):
+                raise ValueError("route module must define control(frame)")
+        frame = run_feedback(args.output, controller, seconds=args.seconds, entity_ids=args.entity_ids,
+                             menu=args.menu.read_text() if args.menu else TEMPLE_MENU)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        parser.exit(1, f"native feedback diagnostic: {exc}\n")
+    print(f"Controller finished at original tick {frame.tick}; evidence: {args.output}")
+
+
+if __name__ == "__main__":
+    main()
