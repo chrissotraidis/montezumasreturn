@@ -55,5 +55,24 @@ scripts/verify_native_feedback.py build/native/dragonfly-write-recheck \
   --guest-args="-wwater.wpr water" --entity-ids="PLAYER,FBZOO,FZONE" --close-on-stop
 ```
 
-Private output: `build/native/dragonfly-write-check/`. The two sockets
-and the rest of Dragonfly Dungeon still need played runs.
+Private output: `build/native/dragonfly-write-check/`.
+
+The next input run brought both discs back through DOME, BREATH, ARCH
+and DRAIN, then surfaced and walked around the HICHAIR pool. It
+installed the west disc, lost one life to the dragonflies, and
+respawned from the original entrance. The west socket stayed set and
+the remaining disc survived. The player installed it in the east
+socket, then both lift models changed height. At tick 8,292 both
+original discs were active, both socket zones were inactive, and
+the player had two lives and 90% health.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-sockets-recheck \
+  --route scripts/fixtures/dragonfly_sockets.py --clock-step 8 --seconds 160 \
+  --guest-args="-wwater.wpr water" --close-on-stop \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCSL,DISCSR,RUSTL,RUSTH,PLATCOUNT,ZONEL,ZONER"
+```
+
+Private output: `build/native/dragonfly-sockets-check/`. The lift
+ascent and rest of Dragonfly Dungeon are in progress.
