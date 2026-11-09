@@ -1,8 +1,10 @@
 # Montezuma's Return! for Apple Silicon
 
 The U.S. English Windows retail software build, **V1.29W**, now runs
-and plays natively on Apple Silicon. Full campaign validation is in progress. See [current status](docs/STATUS.md) for the latest
-capability proved by a run. The original game files are supplied locally.
+and plays natively on Apple Silicon. The original Temple has been played
+from the campaign menu through the earned Cat Caves unlock. See
+[current status](docs/STATUS.md) for the remaining campaign coverage.
+The original game files are supplied locally.
 
 The port recompiles the original executable ahead of time. The native host
 handles Win32 services, DirectDraw presentation and input. The build turns
