@@ -68,13 +68,14 @@ playthrough or persist a campaign win.
 See the [later campaign routes](CAMPAIGN_ROUTES.md) for normal stage
 starts, portal waypoints, and gates derived from the original resources.
 
-The [Temple campaign run](evidence/M7/live-temple-route/RESULT.md) earned
-the first checkpoint and unlock from a fresh player, then reopened that
-exact save to enter Cat Caves. The playthrough audit checks the original
-finish rows, save records and byte-for-byte handoffs in campaign order:
+The [campaign chain](evidence/M7/campaign-chain/RESULT.md) earned the
+first two unlocks from a fresh player through ordinary keyboard inputs.
+The playthrough audit checks the original finish rows, save records and
+byte-for-byte handoffs in campaign order:
 
 ```sh
-scripts/audit_campaign_playthrough.py --allow-prefix build/native/temple-campaign
+scripts/audit_campaign_playthrough.py --allow-prefix \
+  build/native/temple-campaign-recheck build/native/cat-earned-complete-02
 ```
 
 Remove `--allow-prefix` when all nine runs are available. The audit then

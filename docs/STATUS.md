@@ -15,21 +15,20 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh --regenerate`.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
-  [live timing](evidence/M6/live-timing/RESULT.md). A
-  [normal Temple campaign run](evidence/M7/live-temple-route/RESULT.md)
-  beat Gog, reached the original exit, and saved the earned checkpoint
-  and first unlock. A fresh native process reopened that save, started
-  Cat Caves from the original map, and opened all three locks. One of
-  nine stages has a verified earned finish so far.
+  [live timing](evidence/M6/live-timing/RESULT.md). The
+  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has two
+  verified finishes: Temple and Cat Caves. Fresh processes reopened each
+  unedited save through the original map. The Lair then reached its
+  rotating bridge and far hall using the unlock earned in Cat Caves.
 - Input-only runs through the normal level layouts have
-  [reached the Cat Caves balloon](evidence/M7/live-cat-caves/RESULT.md),
-  [passed Francis and reached the Lair balance weight](evidence/M7/live-lair-route/RESULT.md),
-  [reached the Dragonfly Dungeon town square](evidence/M7/live-dragonfly-route/RESULT.md),
-  [collected the Monkey Madness double-arrow](evidence/M7/live-monkey-route/RESULT.md),
-  and [opened all three Aztec Circus gong gates and defeated Glen](evidence/M7/live-aztec-circus/RESULT.md).
+  [completed Cat Caves](evidence/M7/live-cat-caves/RESULT.md),
+  [passed the Lair fuse and bridge](evidence/M7/live-lair-route/RESULT.md),
+  [crossed the Dragonfly Dungeon river](evidence/M7/live-dragonfly-route/RESULT.md),
+  [carried the Monkey Madness double-arrow through the west exit](evidence/M7/live-monkey-route/RESULT.md),
+  and [opened all three Aztec Circus gong gates and reached the key cage](evidence/M7/live-aztec-circus/RESULT.md).
   The stock alternate boss layouts separately verified the Jaguar,
   Lavalord, and King George fights through their original exits.
-- Next: complete Cat Caves from the earned profile, then continue through
+- Next: complete the Lair from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.
   No external blocker.
