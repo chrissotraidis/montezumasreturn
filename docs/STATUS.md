@@ -16,10 +16,10 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). The
-  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has two
-  verified finishes: Temple and Cat Caves. Fresh processes reopened each
-  unedited save through the original map. The Lair then reached its
-  rotating bridge and far hall using the unlock earned in Cat Caves.
+  [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has three
+  verified finishes: Temple, Cat Caves, and the Lair. Fresh processes
+  reopened each unedited save through the original map. The Lair's
+  save unlocked Dragonfly Dungeon and a fresh native process entered it.
 - Input-only runs through the normal level layouts have
   [completed Cat Caves](evidence/M7/live-cat-caves/RESULT.md),
   [passed the Lair fuse and bridge](evidence/M7/live-lair-route/RESULT.md),
@@ -28,7 +28,7 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   and [opened all three Aztec Circus gong gates and reached the key cage](evidence/M7/live-aztec-circus/RESULT.md).
   The stock alternate boss layouts separately verified the Jaguar,
   Lavalord, and King George fights through their original exits.
-- Next: complete the Lair from the earned profile, then continue through
+- Next: complete Dragonfly Dungeon from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.
   No external blocker.

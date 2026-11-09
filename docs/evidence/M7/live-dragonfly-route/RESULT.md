@@ -159,3 +159,14 @@ scripts/verify_native_feedback.py build/native/dragonfly-pipe-recheck \
 ```
 
 Private output: `build/native/dragonfly-pipe-03/`.
+
+For the lift investigation, a private room diagnostic kept the original
+VENT collision mesh and lift objects, used an entry camera in the pool,
+and omitted unrelated rooms. A native input recording was played through
+the pinned original Win32 executable in CrossOver. Both executions put
+Max at `(31.378529, 28.961016, 1.424556)` against the lift at tick 258 and
+matched the same sampled position on the subsequent dive at tick 312.
+This comparison checks the obstruction under those inputs. It does not
+establish that this is the intended route out of the pool.
+
+Private output: `build/native/vent-isolate-minimal-01/`.

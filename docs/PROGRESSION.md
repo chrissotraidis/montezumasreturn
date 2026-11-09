@@ -69,13 +69,14 @@ See the [later campaign routes](CAMPAIGN_ROUTES.md) for normal stage
 starts, portal waypoints, and gates derived from the original resources.
 
 The [campaign chain](evidence/M7/campaign-chain/RESULT.md) earned the
-first two unlocks from a fresh player through ordinary keyboard inputs.
+first three unlocks from a fresh player through ordinary keyboard inputs.
 The playthrough audit checks the original finish rows, save records and
 byte-for-byte handoffs in campaign order:
 
 ```sh
 scripts/audit_campaign_playthrough.py --allow-prefix \
-  build/native/temple-campaign-recheck build/native/cat-earned-complete-02
+  build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
+  build/lair-upper-e-earned
 ```
 
 Remove `--allow-prefix` when all nine runs are available. The audit then
