@@ -310,3 +310,31 @@ scripts/verify_native_feedback.py build/lair-upper-recheck \
 Private evidence: `build/lair-upper-b/` records the direct normal-map
 run through the fourth conveyor. `build/lair-upper-c-earned/` repeats
 this route from the Lair unlocked by the original Cat Caves win.
+
+The normal campaign run then jumped from the fourth conveyor to `REPE`,
+rode it upward, and swung west to the upper exit shelf. It collected
+three gems and used the original launch pad to enter `SURFACET` at tick
+29,272. The game saved Boss Start there, with 16,200 points at 605 seconds.
+
+The player entered `HBOSS` with full health and used the original movement
+keys to push the Lavalord's exploding mines back toward him. The original
+death action awarded 5,000 points at tick 34,721. The player then crossed
+the opened door and fell into `UNDONE`. At tick 35,310 the original finish
+action set the exit flag and dispatched results state 4 with 21,200 points
+and all three lives. The retail save writer recorded a best score of
+32,700, a best time of 709 seconds, and unlock index `2 → 3` (Dragonfly
+Dungeon). The save SHA-256 was
+`6858e71aa1fd79f4b6006f78bb0167fcf53282984238f51815601101245b3d84`.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT,WAVE,CONNIE \
+scripts/verify_native_feedback.py build/lair-complete-recheck \
+  --resume-profile build/native/cat-earned-complete-02/profile \
+  --menu scripts/fixtures/menu_lair.keys --route scripts/fixtures/lair_complete.py \
+  --clock-step 8 --seconds 235 \
+  --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE,HOT,HBOSSPARENT,LAVABALLPARENT,SURFDOOR'
+```
+
+Private evidence and earned profile: `build/lair-upper-e-earned/`.
+Allow the original game to dispatch the results after the controller
+releases the keys; omit `--close-on-stop` for this run.
