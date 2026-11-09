@@ -5,7 +5,7 @@
 | AOT retail initialization and original input | PASS — original CD check, DirectInput/DirectDraw, game menus | NOT RUN | NOT RUN |
 | Retail archives and original simulation | PASS — original Temple state advances; 18 campaign entries start and render | NOT RUN | NOT RUN |
 | Original renderer and camera | PASS — windowed framebuffer, HUD, movement and camera changes | NOT RUN | NOT RUN |
-| Movement, jump, collision, interaction and restart | PARTIAL — movement/jump/restart proved; later mechanics and collision parity still in progress | NOT RUN | NOT RUN |
+| Movement, jump, collision, interaction and restart | PARTIAL — live Temple jumps, pressure buttons, bird fight, moving bridge and death/respawn; later mechanics still in progress | NOT RUN | NOT RUN |
 | Gameplay clock | PASS — native live stage time matches wall time; retail recording timing retained | NOT RUN | NOT RUN |
 | Effects, music and cinematics | PARTIAL — original opening and Temple videos, sequenced music and PCM effects; all 39 retail Smacker files decoded in the adapter probe | NOT RUN | NOT RUN |
 | Clean shutdown | PASS — original game handled close and exited through ExitProcess | NOT RUN | NOT RUN |

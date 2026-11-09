@@ -1,0 +1,29 @@
+# Live retail Temple route on macOS
+
+An Apple M2 running macOS 27.2 (26B123) launched the ARM64 app from
+the pinned [U.S. retail V1.29W ISO](../../../INPUTS.md). The build included
+the live pacing fix (`bf3a323`). This run used a fresh copy of the disc's
+game directory with the disc's FMV-off configuration. Player `Y` was
+created through the original UI, then Temple was started from the
+campaign map using **Level Start**. The original campaign flag was on,
+the replay flag was off, and the application received ordinary macOS
+key events. No room, score, action, or progression state was injected.
+
+| Original event | Observed result |
+| --- | --- |
+| Opening fall and NGCAVE stone jumps | Traversed CANNY, FUNNEL, NGCAVE and the rocking slab; entered NSHOOT through the high portal. |
+| ENTER pressure buttons | Each original button awarded 100 points. The player crossed the eye gate into DROP. |
+| FLEX bird fight | Two defeats added 500 points each. The original bridge enabled and the player crossed it to CURVE. |
+| ENTERT and HOLLY | Continued through the next hall and dropped into FALL through the floor opening. |
+| FALL hazard and respawn | Original skull hazard killed the player. Lives changed from 3 to 2, health returned to full, and the player respawned in CANNY with 1,200 points. The previous button and bird progress remained set on the return trip. |
+
+The furthest live point was the lower cavern ramp in FALL. The attempt
+did not beat Temple or earn a campaign unlock. The
+[private completion fixture](../native-progression/RESULT.md) verifies
+what happens after an original finish action separately.
+
+Private evidence: `build/native/campaign-paced/ticks.csv`,
+`flex.png`, `entert.png`, and `ROUTE.md` in the same run directory.
+Relevant trace rows: score 100 at tick 23,996, 200 at 24,374, 700 at
+29,417, 1,200 at 29,461, CURVE at 37,903, FALL at 42,744, and the
+respawn at 58,684. These ticks follow one early menu-driven restart.

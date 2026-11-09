@@ -15,7 +15,10 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
 - Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh --regenerate`.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
-  [live timing](evidence/M6/live-timing/RESULT.md).
+  [live timing](evidence/M6/live-timing/RESULT.md). A
+  [normal Temple campaign run](evidence/M7/live-temple-route/RESULT.md)
+  cleared the entrance puzzle, bird fight and moving bridge, then
+  verified death and respawn in the lower cavern.
 - Next: play the normal campaign through its level objectives and earned
   unlocks. Direct level starts, recordings, and isolated completion-handler
   tests do not establish a complete campaign. No external blocker.
