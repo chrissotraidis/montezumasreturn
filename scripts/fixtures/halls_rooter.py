@@ -41,6 +41,15 @@ class HallsRooter(HallsOpening):
             yield from self.steer((x, z), seconds)
         self.checkpoint("reached the original Rooter launch shelf", ("ROOTER",))
 
+    def rooter_deck_offset(self, pivot, x, z):
+        # The second bar sweeps toward the north. Stand south of the
+        # deck center on this part of its orbit.
+        zoff = -.64 if pivot == self.ROOTER_PIVOTS[1] and x > pivot + .45 and z < self.ROOTER_Z - .55 else 0
+        return -.60, zoff
+
+    def rooter_exit_jump(self):
+        return -59.08, -1.04, 3.8
+
     def rooter_bridge(self):
         self.phase = "crossing the original Rooter decks"
         z0 = self.ROOTER_Z
@@ -77,10 +86,8 @@ class HallsRooter(HallsOpening):
                     break
                 if y < -.32:
                     raise ValueError("fell from an original Rooter deck")
-                # The second bar sweeps toward the north. Stand south of
-                # the deck center on this part of its orbit.
-                zoff = -.64 if source == pivots[1] and sx > source + .45 and sz < z0 - .55 else 0
-                yield from self.steer(self.deck_xz(obj, -.60, zoff), .01)
+                offset = self.rooter_deck_offset(source, sx, sz)
+                yield from self.steer(self.deck_xz(obj, *offset), .01)
             else:
                 raise ValueError("missed an original Rooter transfer window")
             obj = next_obj
@@ -93,20 +100,21 @@ class HallsRooter(HallsOpening):
             self.checkpoint("landed on the next original Rooter deck")
 
         deadline = self.t + 15
+        takeoff, edge, speed = self.rooter_exit_jump()
         while self.t < deadline:
             _, sz = self.deck_xz(obj)
             x, y, z, _ = self.xyzh()
-            if x < -59.08 and abs(z - sz) < .65 and y > .18:
+            if x < takeoff and abs(z - sz) < .65 and y > .18:
                 break
             if y < -.32:
                 raise ValueError("fell from the last original Rooter deck")
-            yield from self.steer(self.deck_xz(obj, -1.04), .01)
+            yield from self.steer(self.deck_xz(obj, edge), .01)
         else:
             raise ValueError("missed the original Rooter exit window")
         z = self.f("player_z")
-        yield from self.steer((-62.88, z), .23, jump=True)
+        yield from self.steer((-62.88, z), .23, jump=True, maximum=speed)
         for _ in range(7):
-            yield from self.steer((-62.88, z), .18)
+            yield from self.steer((-62.88, z), .18, maximum=speed)
         if self.f("player_x") > -62.5 or self.f("player_y") < .54:
             raise ValueError("missed the original Rooter west shelf")
         self.checkpoint("landed on the original Rooter west shelf")

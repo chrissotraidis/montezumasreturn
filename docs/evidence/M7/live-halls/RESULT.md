@@ -62,3 +62,29 @@ scripts/verify_native_feedback.py build/native/halls-cross \
 Private evidence: `build/native/halls-cross-native-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
 This run establishes original cross acquisition, not the cube branches
 or normal stage finish.
+
+The full cross branch used the normal route back through the three
+bridges, collected another gem and a watermelon in `ROTATE`, and
+carried the cross into `RAMPS`. Four jumps from the original rising
+ramps put Max on the `RAMPUP` socket platform. At tick 11,370
+(224.358719 stage seconds), the original socket enabled `SCROSS`,
+disabled `BLZONE` and `BLOCKER`, and enabled the rising `NBLOCKER`.
+The fixture walked around the solid socket pedestal and entered
+`RAMPOUT` at tick 11,688 (229.448776 seconds) with 9,000 points,
+three lives, and 75% health. The guest closed through the original
+message loop with no undeliverable calls.
+
+The tested `wood.wpr` matched the extracted retail archive byte for
+byte (SHA-256
+`9e63a3b19c7e843d230039cb4ecb14229d1bcddd4623a32f73653ed42ba94da5`).
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE \
+scripts/verify_native_feedback.py build/native/halls-cross-return \
+  --route scripts/fixtures/halls_cross_return.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR,SCROSS,BLZONE,BLOCKER,NBLOCKER' \
+  --clock-step 8 --seconds 510 --close-on-stop
+```
+
+Private evidence: `build/native/halls-cross-return-04/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+Both cubes and the normal stage finish remain to be verified.

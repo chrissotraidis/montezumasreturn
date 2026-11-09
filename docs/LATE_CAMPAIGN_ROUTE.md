@@ -142,8 +142,12 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    the bars. Ride `UNUP`, then jump east from its edge around
    `(−114.54,5.40,−208.09)` to catch `CROSS` at
    `(−110.24,4.39,−208.09)`.
-2. Backtrack to `T0 → RAMPS → RAMPUP`. Use `CROSS` at the socket near
-   `(52.97,18.44,−192.48)` to remove the blocker. Follow `RAMPOUT →
+2. Backtrack over the same three bridges to `T0 → RAMPS → RAMPUP`.
+   Jump near x `12.22`, `22.52`, `33.11`, and `43.67` as
+   the four ramps lift Max. Use `CROSS` at the socket near
+   `(52.97,18.44,−192.48)` to remove the blocker. Go around the
+   pedestal near z `−193.50`; the native run verified the open portal
+   into `RAMPOUT`. Follow `RAMPOUT →
    FLIP → CLOW → CREPE → L01 → WHEELS → ROUND → TSQ → JUMPER ↓
    SKIING → KILLER`. Approach the east pedestal around
    `(16.33,22.00,−190.29)` to wake the archer `KILLAR`; defeat him to
