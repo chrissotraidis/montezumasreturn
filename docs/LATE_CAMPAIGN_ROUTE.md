@@ -135,9 +135,13 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
 
 1. Drop from `DROPIN` into `WSTART`. To get the cross, follow `SOLVE →
    T0 → L2 → TTOO → ROTATE → LLEEV → ROOTER → LLEAV → FASTLANE →
-   OTOUND → OUNDIE`. Time the rotating platforms and crushers. Defeat
-   the archer in `OUNDIE` to free its platform and way out. Collect
-   `CROSS` at `(−110.24,4.39,−208.09)`.
+   OTOUND → OUNDIE`. In `TTOO`, circle the divider near z `−199.65`;
+   its arms do not connect across the middle. Time the tilting decks
+   and the two sets of orbiting decks. The [native route](evidence/M7/live-halls/RESULT.md)
+   crossed all three bridges. Punch the archer in `OUNDIE` to lower
+   the bars. Ride `UNUP`, then jump east from its edge around
+   `(−114.54,5.40,−208.09)` to catch `CROSS` at
+   `(−110.24,4.39,−208.09)`.
 2. Backtrack to `T0 → RAMPS → RAMPUP`. Use `CROSS` at the socket near
    `(52.97,18.44,−192.48)` to remove the blocker. Follow `RAMPOUT →
    FLIP → CLOW → CREPE → L01 → WHEELS → ROUND → TSQ → JUMPER ↓

@@ -110,6 +110,8 @@ class HallsRooter(HallsOpening):
         if self.f("player_x") > -62.5 or self.f("player_y") < .54:
             raise ValueError("missed the original Rooter west shelf")
         self.checkpoint("landed on the original Rooter west shelf")
+
+    def leave_rooter(self):
         yield from self.steer((-63.41, -204.55), 1.37)
         yield from self.steer((-63.41, -206.36), .99)
         self.checkpoint("crossed the original Rooter bridge", ("LLEAV",))
@@ -118,6 +120,7 @@ class HallsRooter(HallsOpening):
         yield from super().play()
         yield from self.approach_rooter()
         yield from self.rooter_bridge()
+        yield from self.leave_rooter()
 
 
 control = HallsRooter().control

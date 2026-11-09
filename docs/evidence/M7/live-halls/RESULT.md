@@ -38,3 +38,27 @@ scripts/verify_native_feedback.py build/native/halls-rooter \
 ```
 
 Private evidence: `build/native/halls-rooter-verified/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+
+The normal cross run continued from `LLEAV` into `FASTLANE` and
+boarded its three faster original decks. Steering west first when
+jumping ahead of the rotating bars kept enough momentum to reach
+the next platform. Max landed on the west shelf at 88.01 seconds
+and reached `OUNDIE` through `OTOUND` at 91.40 seconds.
+
+The original archer lost all 12 health to punches, awarding 2,000
+points and lowering the bars. Max rode `UNUP` and jumped east from
+its inner edge. The cross disappeared from the original entity trace
+at tick 6,732 (112.95 stage seconds), awarding 1,000 additional points.
+Max had 4,000 points, three lives, and 50% health when the original
+message loop closed.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ROOTER,FASTLANE,OUNDIE \
+scripts/verify_native_feedback.py build/native/halls-cross \
+  --route scripts/fixtures/halls_cross.py --guest-args='-wwood.wpr wood' \
+  --entity-ids='PLAYER,OUNDIEAR' --clock-step 8 --seconds 85 --close-on-stop
+```
+
+Private evidence: `build/native/halls-cross-native-02/{report.json,run.log,keys.csv,campaign.csv,entities.csv}`.
+This run establishes original cross acquisition, not the cube branches
+or normal stage finish.
