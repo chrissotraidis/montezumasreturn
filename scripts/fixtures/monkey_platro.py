@@ -25,8 +25,7 @@ class MonkeyPlatro(MonkeyOpening):
             yield ()
         raise ValueError("float did not pass the beam on its eastbound leg")
 
-    def play(self):
-        yield from super().play()
+    def cross_lava(self, shore_x):
         yield from self.steer_water(-10.4, 25.54, 2.05)
         self.checkpoint("PLATRO boarding ramp", ("PLATRO",))
         self.phase = "waiting for the right float"
@@ -57,10 +56,14 @@ class MonkeyPlatro(MonkeyOpening):
         end = self.t + 2.5
         while self.f("player_x") < 8.73 and self.t < end:
             yield from self.steer_water(self.float_x() + .72, 26.18, .08)
-        yield from self.steer_water(12.10, 25.56, 1.14, True)
-        self.checkpoint("entered HUBEAST", ("HUBEAST",))
+        yield from self.steer_water(shore_x, 25.56, 1.14, True)
         if self.f("treasure") < 7:
             raise ValueError("expected the original pearls from all four beams")
+
+    def play(self):
+        yield from super().play()
+        yield from self.cross_lava(12.10)
+        self.checkpoint("entered HUBEAST", ("HUBEAST",))
 
 
 control = MonkeyPlatro().control

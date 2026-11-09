@@ -19,11 +19,16 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   [normal Temple campaign run](evidence/M7/live-temple-route/RESULT.md)
   beat Gog, reached the original exit, and saved the earned checkpoint
   and first unlock. A fresh native process reopened that save, started
-  Cat Caves from the original map, and installed the first of its three
-  keys. Separate original direct starts verified the
-  [Lair fuse and lifts](evidence/M7/live-lair-route/RESULT.md),
-  [both Dragonfly Dungeon discs](evidence/M7/live-dragonfly-route/RESULT.md),
-  and the [Monkey Madness climb](evidence/M7/live-monkey-route/RESULT.md).
+  Cat Caves from the original map, and opened all three locks. One of
+  nine stages has a verified earned finish so far.
+- Input-only runs through the normal level layouts have
+  [reached the Cat Caves balloon](evidence/M7/live-cat-caves/RESULT.md),
+  [passed Francis and reached the Lair balance weight](evidence/M7/live-lair-route/RESULT.md),
+  [reached the Dragonfly Dungeon town square](evidence/M7/live-dragonfly-route/RESULT.md),
+  [collected the Monkey Madness double-arrow](evidence/M7/live-monkey-route/RESULT.md),
+  and [opened all three Aztec Circus gong gates and defeated Glen](evidence/M7/live-aztec-circus/RESULT.md).
+  The stock alternate boss layouts separately verified the Jaguar,
+  Lavalord, and King George fights through their original exits.
 - Next: complete Cat Caves from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.

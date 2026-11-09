@@ -1,4 +1,4 @@
-# Monkey Madness: entry and first climb
+# Monkey Madness: lava room and double-arrow key
 
 On Apple M2 with macOS 27.2 (26B123), a native diagnostic used the
 [pinned U.S. retail disc](../../../INPUTS.md) and its original
@@ -30,7 +30,7 @@ turnaround. Each of the four narrow crossbeams blocks the player
 at deck height. The route jumped onto a beam, waited for the
 eastbound float below, and stepped back onto it. The final jump
 reached HUBEAST at tick 6,996 with three lives, seven pearls and
-3,500 points. The normal route beyond that doorway is in progress.
+3,500 points.
 
 ```sh
 MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO \
@@ -40,3 +40,22 @@ scripts/verify_native_feedback.py build/native/monkey-platro-recheck \
 ```
 
 Private output: `build/native/monkey-platro-check/`.
+
+The next run passed Chucky along the east wall, rode the first hub
+lift, and used the central lift to reach the lower opening into
+HUBBOT. Inside GLASSES the player walked across the low floor and
+collected the original double-arrow at tick 8,943. The pickup awarded
+100 points without costing any health. The player climbed back up the
+entry ramp and crossed into HUBBOT at tick 9,541 with three lives,
+3,600 points and 60% health. The lower hub lift was parked at its
+upper endpoint, so this proves the pickup and ramp return only.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB \
+scripts/verify_native_feedback.py build/native/monkey-glasses-recheck \
+  --route scripts/fixtures/monkey_glasses.py --clock-step 8 --seconds 170 \
+  --guest-args="-wplatter.wpr platter" --entity-ids=PLAYER --close-on-stop
+```
+
+Private output: `build/native/monkey-glasses-return-01/` and
+`build/native/monkey-glasses-return-02/`.
