@@ -5,11 +5,17 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
 [[ $(uname -m) == arm64 && $(uname -s) == Darwin ]] || { echo "Apple Silicon macOS required" >&2; exit 1; }
-if [[ "$#" -gt 1 || ( "$#" -eq 1 && "$1" != "--regenerate" ) ]]; then
-    echo "Usage: $0 [--regenerate]" >&2
-    exit 2
-fi
-rebuild=${1:-}
+rebuild=
+prepare_only=
+mobile_prepare=
+for option in "$@"; do
+    case "$option" in
+        --regenerate) rebuild=$option ;;
+        --prepare-only) prepare_only=1 ;;
+        --mobile-prepare) prepare_only=1; mobile_prepare=1 ;;
+        *) echo "Usage: $0 [--regenerate] [--prepare-only | --mobile-prepare]" >&2; exit 2 ;;
+    esac
+done
 kit="$root/local/tools/recomp-toolkit"
 kit_output="$root/build/native"
 play="$root/local/play-us"
@@ -36,13 +42,11 @@ if [[ $(git -C "$kit" rev-parse HEAD) != "$kit_revision" ]]; then
     echo "$kit must be at $kit_revision" >&2
     exit 1
 fi
-for patch in "$root"/port/*.patch; do
-    if git -C "$kit" apply --reverse --check "$patch" 2>/dev/null; then
-        continue
-    fi
-    git -C "$kit" apply --check "$patch"
-    git -C "$kit" apply "$patch"
-done
+patches=("$root"/port/*.patch)
+if [[ -n "$mobile_prepare" ]]; then
+    patches+=("$root"/port/ios/*.patch)
+fi
+"$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 
 "$py" scripts/inventory_inputs.py --extract "$root/local/retail-us" > "$kit_output/disc-manifest.json"
 if [[ ! -d "$play" ]]; then
@@ -88,6 +92,7 @@ PY
     trap - EXIT
 fi
 
+[[ -z "$prepare_only" ]] || exit 0
 cmake -S "$kit" -B "$kit_output/host" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_SYSROOT="$SDKROOT" \
     -DPython3_EXECUTABLE="$venv/bin/python" -DRECOMP_GAME_DIR="$root/port" \

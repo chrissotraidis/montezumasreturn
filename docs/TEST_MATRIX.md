@@ -24,3 +24,9 @@ original finishes and exact save handoffs. The separate
 [progression diagnostic](evidence/M7/native-progression/RESULT.md)
 exercises the original finale after an injected finish action.
 The [reference run](GAME_BEHAVIOR.md) and asset preview are separate evidence.
+
+The mobile columns above track **physical devices**. The
+[iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) separately passed
+the Files import, opening playback, original Temple entry, and touch
+movement, turning, jumping, and pause. The arm64 device SDK build links;
+the app has yet to run on a physical iPhone or iPad.

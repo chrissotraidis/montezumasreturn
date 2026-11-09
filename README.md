@@ -36,3 +36,10 @@ Run `scripts/verify_temple.py build/native/temple-check` to reproduce movement,
 jump, restart, live game timing and shutdown. The
 [coverage report](docs/TEST_MATRIX.md) distinguishes live gameplay, independent
 level starts, and tests of the original save and completion code.
+
+For the mobile development build, run `./scripts/build_ios.sh --simulator`.
+Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
+or iPad simulator, then select the same ISO in the app's Files picker.
+The [mobile import guide](port/ios/README.md) describes data and saves.
+`./scripts/build_ios.sh --unsigned-device` builds for the device SDK; actual
+device installation requires a development signing team.

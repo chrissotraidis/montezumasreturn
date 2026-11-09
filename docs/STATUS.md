@@ -1,6 +1,6 @@
 # Current status
 
-**M7 passed: the U.S. V1.29W campaign finished on native macOS ARM64.**
+**M7 passed on macOS. M8 is in progress for iPhone and iPad.**
 
 The U.S. V1.29W port runs the original engine with no runtime translator.
 It checks the supplied ISO, plays the two opening movies, renders the
@@ -19,4 +19,11 @@ the native app from the pinned disc.
   all nine original finishes, exact save handoffs through the original
   map, and all 1,530 frames of the original finale. The nine runs contain
   313,548 original gameplay ticks through their finish triggers.
-- The next platform phase can reuse the [ahead-of-time core](PORT_ARCHITECTURE.md).
+- iOS: `scripts/build_ios.sh --simulator` builds the same
+  [ahead-of-time core](PORT_ARCHITECTURE.md) for the simulator SDK. The
+  [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) imported the
+  original ISO through Files, played the opening movies, entered Temple
+  from the original map, and verified movement, look, jump, and pause by touch.
+  Next: custom profile naming by touch, landscape/iPad gameplay, and resume.
+- `scripts/build_ios.sh --unsigned-device` builds the physical-device
+  SDK target. Physical-device validation is deferred while we use Simulator.

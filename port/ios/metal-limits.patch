@@ -1,0 +1,49 @@
+diff --git a/graphics/d3d8-wgpu/src/backend/mod.rs b/graphics/d3d8-wgpu/src/backend/mod.rs
+index 8202cf6d..735fcac4 100644
+--- a/graphics/d3d8-wgpu/src/backend/mod.rs
++++ b/graphics/d3d8-wgpu/src/backend/mod.rs
+@@ -367,11 +367,21 @@ impl GpuContext {
+         // selects a feature the adapter lacks fails with a named error later
+         // instead of stopping the whole device from opening.
+         let required_features = adapter.features() & requested_features;
++        let required_limits = wgpu::Limits::default();
++        #[cfg(target_os = "ios")]
++        let required_limits = wgpu::Limits {
++            // Metal can offer 15 rather than 16 varying slots on iOS. This
++            // does not constrain the software framebuffer's present pipeline.
++            max_inter_stage_shader_variables: required_limits
++                .max_inter_stage_shader_variables
++                .min(adapter.limits().max_inter_stage_shader_variables),
++            ..required_limits
++        };
+         let (device, queue) = adapter
+             .request_device(&wgpu::DeviceDescriptor {
+                 label: Some("d3d8-wgpu"),
+                 required_features,
+-                required_limits: wgpu::Limits::default(),
++                required_limits,
+                 ..Default::default()
+             })
+             .await
+diff --git a/graphics/d3d8-wgpu/src/host_gpu/surface.rs b/graphics/d3d8-wgpu/src/host_gpu/surface.rs
+index 6703972c..78daf701 100644
+--- a/graphics/d3d8-wgpu/src/host_gpu/surface.rs
++++ b/graphics/d3d8-wgpu/src/host_gpu/surface.rs
+@@ -10,7 +10,7 @@ pub(super) struct SurfaceState {
+ }
+ 
+ impl SurfaceState {
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     unsafe fn create_surface(
+         instance: &wgpu::Instance,
+         native_surface: *mut c_void,
+@@ -27,7 +27,7 @@ impl SurfaceState {
+         Ok(surface)
+     }
+ 
+-    #[cfg(not(target_os = "macos"))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+     unsafe fn create_surface(
+         instance: &wgpu::Instance,
+         native_surface: *mut c_void,

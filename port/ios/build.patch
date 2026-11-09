@@ -1,0 +1,202 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6bd17a83..945611d7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -122,8 +122,14 @@ else()
+ endif()
+ 
+ if(IOS)
++  option(RECOMP_IOS_UNSIGNED "Build an unsigned iOS device artifact for verification" OFF)
++  option(RECOMP_IOS_BUNDLE_GAME "Stage the developer's raw game files in the iOS bundle" ON)
++  if(CMAKE_OSX_SYSROOT MATCHES "[Ii][Pp]hone[Ss]imulator")
++    set(RECOMP_IOS_SIMULATOR ON)
++  endif()
+   set(RECOMP_IOS_TEAM "$ENV{RECOMP_IOS_TEAM}" CACHE STRING "Apple development team for automatic signing")
+-  if(RECOMP_IOS_TEAM STREQUAL "" AND NOT RECOMP_TRANSLATE STREQUAL "STUB")
++  if(RECOMP_IOS_TEAM STREQUAL "" AND NOT RECOMP_TRANSLATE STREQUAL "STUB"
++     AND NOT RECOMP_IOS_SIMULATOR AND NOT RECOMP_IOS_UNSIGNED)
+     message(FATAL_ERROR "iOS builds need a signing team: set RECOMP_IOS_TEAM or pass tools/build.py --team; "
+                         "`security find-identity -v -p codesigning` lists them")
+   endif()
+diff --git a/cmake/IosBundle.cmake b/cmake/IosBundle.cmake
+index 44697cda..8aa51515 100644
+--- a/cmake/IosBundle.cmake
++++ b/cmake/IosBundle.cmake
+@@ -1,6 +1,9 @@
+-# recomp_ios_bundle(<target>): an iPad app under build/ios, signed automatically by
+-# Xcode with RECOMP_IOS_TEAM, carrying the game files under game/.
++# recomp_ios_bundle(<target>): an iPhone/iPad app under build/ios.
+ function(recomp_ios_bundle target)
++  set(RECOMP_IOS_PLATFORM iPhoneOS)
++  if(RECOMP_IOS_SIMULATOR)
++    set(RECOMP_IOS_PLATFORM iPhoneSimulator)
++  endif()
+   configure_file(${RECOMP_ROOT}/host/Info-ios.plist.in ${CMAKE_BINARY_DIR}/generated/Info-ios.plist @ONLY)
+   set_target_properties(${target} PROPERTIES
+     MACOSX_BUNDLE ON
+@@ -11,9 +14,12 @@ function(recomp_ios_bundle target)
+     XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${RECOMP_IOS_TEAM}"
+     XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
+     XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Development"
+-    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2"
+-    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET 17.0
++    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
++    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+     XCODE_ATTRIBUTE_ENABLE_BITCODE NO
+     "XCODE_ATTRIBUTE_INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad"
+       "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight")
++  if(RECOMP_IOS_SIMULATOR OR RECOMP_IOS_UNSIGNED)
++    set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
++  endif()
+   if(RECOMP_VIDEO)
+@@ -40,7 +46,7 @@ function(recomp_ios_bundle target)
+   endif()
+   # The game itself, filtered by games/<id>/game.toml [bundle].exclude. A stub
+   # build has no game to bundle.
+-  if(NOT RECOMP_TRANSLATE STREQUAL "STUB")
++  if(RECOMP_IOS_BUNDLE_GAME AND NOT RECOMP_TRANSLATE STREQUAL "STUB")
+     add_custom_command(TARGET ${target} POST_BUILD
+       COMMAND ${Python3_EXECUTABLE} ${RECOMP_ROOT}/tools/stage_game_files.py
+               --game-dir ${RECOMP_GAME_DIR}
+diff --git a/cmake/RustGraphics.cmake b/cmake/RustGraphics.cmake
+index 9c43007c..38cd6148 100644
+--- a/cmake/RustGraphics.cmake
++++ b/cmake/RustGraphics.cmake
+@@ -1,5 +1,13 @@
+ find_program(RECOMP_GRAPHICS_CARGO cargo REQUIRED)
+-if(CMAKE_CROSSCOMPILING OR (CMAKE_OSX_ARCHITECTURES AND
++if(IOS)
++  if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
++    message(FATAL_ERROR "Rust iOS graphics require a single arm64 target")
++  endif()
++  set(RECOMP_RENDERER_CARGO_TARGET aarch64-apple-ios)
++  if(RECOMP_IOS_SIMULATOR)
++    set(RECOMP_RENDERER_CARGO_TARGET aarch64-apple-ios-sim)
++  endif()
++elseif(CMAKE_CROSSCOMPILING OR (CMAKE_OSX_ARCHITECTURES AND
+     NOT CMAKE_OSX_ARCHITECTURES STREQUAL CMAKE_HOST_SYSTEM_PROCESSOR))
+   message(FATAL_ERROR "Rust graphics integration requires a native single-architecture build")
+ endif()
+@@ -19,7 +27,7 @@ if(RECOMP_RENDERER_CARGO_TARGET)
+   if(NOT RECOMP_RUSTC_STATUS EQUAL 0 OR NOT RECOMP_RUSTC_VERSION MATCHES "host: ([^\r\n]+)")
+     message(FATAL_ERROR "Could not determine Rust host target: ${RECOMP_RUSTC_ERROR}")
+   endif()
+-  if(NOT RECOMP_RENDERER_CARGO_TARGET STREQUAL CMAKE_MATCH_1)
++  if(NOT IOS AND NOT RECOMP_RENDERER_CARGO_TARGET STREQUAL CMAKE_MATCH_1)
+     message(FATAL_ERROR "Renderer Cargo target ${RECOMP_RENDERER_CARGO_TARGET} does not match Rust host ${CMAKE_MATCH_1}")
+   endif()
+   list(APPEND RECOMP_GRAPHICS_TARGET_ARGS --target "${RECOMP_RENDERER_CARGO_TARGET}")
+diff --git a/host/Info-ios.plist.in b/host/Info-ios.plist.in
+index 242d49e5..fe189a1e 100644
+--- a/host/Info-ios.plist.in
++++ b/host/Info-ios.plist.in
+@@ -10,10 +10,10 @@
+     <key>CFBundlePackageType</key><string>APPL</string>
+     <key>CFBundleShortVersionString</key><string>0.1</string>
+     <key>CFBundleVersion</key><string>1</string>
+-    <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
++    <key>CFBundleSupportedPlatforms</key><array><string>@RECOMP_IOS_PLATFORM@</string></array>
+     <key>LSRequiresIPhoneOS</key><true/>
+-    <key>MinimumOSVersion</key><string>17.0</string>
+-    <key>UIDeviceFamily</key><array><integer>2</integer></array>
++    <key>MinimumOSVersion</key><string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
++    <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+     <key>UIRequiresFullScreen</key><true/>
+     <key>UIStatusBarHidden</key><true/>
+     <key>UIViewControllerBasedStatusBarAppearance</key><false/>
+diff --git a/tools/build_compositor.py b/tools/build_compositor.py
+index 3b4e16e3..931720f3 100644
+--- a/tools/build_compositor.py
++++ b/tools/build_compositor.py
+@@ -2,7 +2,7 @@
+ import argparse
+ import os
+ from pathlib import Path
+-from cargo_build import build_static_library, native_target_args
++from cargo_build import build_static_library, native_target_args, set_apple_deployment
+ 
+ 
+ def main():
+@@ -15,8 +15,7 @@ def main():
+     parser.add_argument("--deployment-target")
+     args = parser.parse_args()
+     env = dict(os.environ, CARGO_TARGET_DIR=str(args.target_dir))
+-    if args.deployment_target:
+-        env["MACOSX_DEPLOYMENT_TARGET"] = args.deployment_target
++    set_apple_deployment(env, args.target, args.deployment_target)
+     try:
+         build_static_library(args.cargo, args.crate, native_target_args(args.target), env,
+                              "recomp_compositor", args.native_libs)
+diff --git a/tools/build_d3d8_wgpu.py b/tools/build_d3d8_wgpu.py
+index bd4da032..210fe18d 100644
+--- a/tools/build_d3d8_wgpu.py
++++ b/tools/build_d3d8_wgpu.py
+@@ -3,7 +3,7 @@ import os
+ from pathlib import Path
+ import shutil
+ import subprocess
+-from cargo_build import build_static_library, native_target_args
++from cargo_build import IOS_TARGETS, build_static_library, native_target_args, set_apple_deployment
+ 
+ 
+ def main():
+@@ -23,19 +23,19 @@ def main():
+     except ValueError as error:
+         parser.error(str(error))
+     build_env = dict(os.environ, CARGO_TARGET_DIR=str(args.target_dir), CXX=args.cxx)
+-    if args.deployment_target:
+-        build_env["MACOSX_DEPLOYMENT_TARGET"] = args.deployment_target
++    set_apple_deployment(build_env, args.target, args.deployment_target)
+     try:
+         output_dir = build_static_library(args.cargo, args.crate, target_args, build_env,
+                                           "d3d8_wgpu", args.native_libs)
+     except RuntimeError as error:
+         parser.exit(1, str(error) + "\n")
+-    corpus = subprocess.run(
+-        [args.cargo, "build", "--release", "--locked", "--manifest-path",
+-         str(args.crate / "Cargo.toml"), "--bin", "shader-corpus", *target_args],
+-        env=build_env)
+-    if corpus.returncode:
+-        parser.exit(corpus.returncode, "D3D8 shader corpus CLI build failed\n")
++    if args.target not in IOS_TARGETS:
++        corpus = subprocess.run(
++            [args.cargo, "build", "--release", "--locked", "--manifest-path",
++             str(args.crate / "Cargo.toml"), "--bin", "shader-corpus", *target_args],
++            env=build_env)
++        if corpus.returncode:
++            parser.exit(corpus.returncode, "D3D8 shader corpus CLI build failed\n")
+     if output_dir is None:
+         parser.exit(1, "Cargo did not report the D3D8 bridge output directory\n")
+     generated = (
+diff --git a/tools/cargo_build.py b/tools/cargo_build.py
+index 23bb8418..468797ee 100644
+--- a/tools/cargo_build.py
++++ b/tools/cargo_build.py
+@@ -5,17 +5,26 @@ import re
+ import subprocess
+ 
+ 
++IOS_TARGETS = {"aarch64-apple-ios", "aarch64-apple-ios-sim"}
++
++
+ def native_target_args(target):
+     if not target:
+         return []
+     version = subprocess.check_output([os.environ.get("RUSTC", "rustc"), "-vV"], text=True)
+     host = next((line.removeprefix("host: ") for line in version.splitlines()
+                  if line.startswith("host: ")), None)
+-    if target != host:
++    if target != host and not (target in IOS_TARGETS and host == "aarch64-apple-darwin"):
+         raise ValueError(f"graphics Cargo target {target} does not match Rust host {host}")
+     return ["--target", target]
+ 
+ 
++def set_apple_deployment(env, target, deployment):
++    if deployment:
++        name = "IPHONEOS_DEPLOYMENT_TARGET" if target in IOS_TARGETS else "MACOSX_DEPLOYMENT_TARGET"
++        env[name] = deployment
++
++
+ def build_static_library(cargo, crate, target_args, env, name, native_libs_path):
+     process = subprocess.Popen(
+         [cargo, "rustc", "--release", "--lib", "--locked", "--message-format=json",

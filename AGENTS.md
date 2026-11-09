@@ -1,8 +1,9 @@
 # Montezuma's Return! port
 
 Use [the goal loop](docs/MONTEZUMA_APPLE_GOAL_LOOP.md) and [current status](docs/STATUS.md).
-This phase ends at a verified native macOS retail playthrough. Preserve the
-portable core and defer mobile work until the user's next phase.
+The verified native macOS retail playthrough is the baseline for the mobile
+phase. Reuse the same portable core on iPhone and iPad. Keep simulator checks
+and physical-device evidence separate.
 
 Keep the source disc, disc data, decompiler projects, original-derived
 translation output, screenshots and game-bearing builds in ignored directories.

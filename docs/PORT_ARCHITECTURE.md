@@ -6,10 +6,13 @@ inside the Mac process. Native host adapters supply imported Windows services
 and DirectDraw/DirectInput object methods. Unknown code targets remain fatal;
 the JIT and interpreter are omitted from the runtime build.
 
-The same ahead-of-time generated sources and portable host adapters are the
-candidate shared core for a later mobile phase. Current optical mount
-plumbing is macOS-specific. A mobile data import must implement an equivalent
-read-only optical file and volume view before testing on physical devices.
+The same generated sources now compile for both Apple iOS SDKs and have run
+the original Temple on an iPhone simulator. The UIKit/SDL host presents the
+original framebuffer with Metal and maps the touch controls to original
+keyboard inputs. The Mac projects a mounted disc as read-only `D:`. On iOS,
+the Files importer verifies the pinned ISO, extracts its files into private
+storage, and gives the original game the same read-only drive and volume
+label. The game's original save files live in a separate writable directory.
 
 The independent original geometry preview in `src/render` is for asset and
 coordinate diagnosis. It does not execute original simulation.
