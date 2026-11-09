@@ -169,7 +169,7 @@ def control_game(listener, process, output, controller, deadline):
 
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
-                 guest_args=None, resume_profile=None, close_on_stop=False):
+                 guest_args=None, resume_profile=None, close_on_stop=False, fmv=False):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -189,7 +189,8 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
         (output / "before.plr").write_bytes(initial_save)
     data = output / "data"
     subprocess.run(["cp", "-cR", str(EXTRACTION / "DATA"), str(data)], check=True)
-    shutil.copyfile(data / "lowmem.cfg", data / "Monte.cfg")
+    if not fmv:
+        shutil.copyfile(data / "lowmem.cfg", data / "Monte.cfg")
     (output / "menu.keys").write_text(menu)
     binary = relink(output, host.resolve())
     with tempfile.TemporaryDirectory(prefix="monte-feedback-", dir="/tmp") as private, \
@@ -297,6 +298,8 @@ def main():
     parser.add_argument("--guest-args", help="explicit original command line for a separate diagnostic")
     parser.add_argument("--close-on-stop", action="store_true",
                         help="close through the original message loop as soon as the route stops")
+    parser.add_argument("--fmv", action="store_true",
+                        help="retain the retail configuration for movie playback")
     args = parser.parse_args()
     if not 0 <= args.clock_step <= 100:
         parser.error("--clock-step must be in 0..100 ms")
@@ -323,6 +326,7 @@ def main():
                              guest_args=args.guest_args,
                              resume_profile=args.resume_profile,
                              close_on_stop=args.close_on_stop,
+                             fmv=args.fmv,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
         if verify:
