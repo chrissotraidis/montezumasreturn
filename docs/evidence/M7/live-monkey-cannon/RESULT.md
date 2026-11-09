@@ -62,3 +62,22 @@ at tick 2622. The reusable jaw and fight inputs in
 Private evidence: `build/native/monkey-jaw-probe-04/` (one respawn) and
 `build/native/monkey-jaw-probe-05/{campaign.csv,entities.csv,keys.csv}`
 (all lives retained).
+
+## Earned normal campaign finish
+
+The native process opened the exact Dragonfly Dungeon result and
+selected Monkey Madness through the original map. The input route
+collected all three spearheads, both teeth, and Taylor's gem.
+The stock timer let Max enter the second-tooth room via the north
+orbit before the door closed. The original jaw opened, the Boss Start
+saved, and Taylor lost all 15 health to ordinary attacks. The exit
+registered in GONER at tick 33,325, stage time 716.92 seconds.
+Max finished with one life, 5.3% health, and 15,600 live points.
+The original saved result was 16,100 points at 716 seconds and
+unlocked Aztec Circus.
+
+The complete route is `scripts/fixtures/monkey_campaign_finish.py`.
+Use the original `scripts/fixtures/menu_monkey.keys` and
+`--resume-profile` from the earned Dragonfly Dungeon run. Do not
+close at the last control frame: the original results must save.
+Private output: `build/native/monkey-earned-02/`.

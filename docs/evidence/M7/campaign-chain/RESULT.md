@@ -1,4 +1,4 @@
-# Earned native campaign: Temple to Dragonfly Dungeon
+# Earned native retail campaign
 
 On Apple M2 and macOS 27.2, the native ARM64 game ran the original U.S.
 V1.29W campaign from a fresh Y profile. The fixtures sent ordinary keyboard
@@ -11,8 +11,9 @@ was entered through the original campaign map.
 | [Cat Caves](../live-cat-caves/RESULT.md) | ENDIT, tick 33,808 | 37,400 | 48,400 | 3 | 1 → 2 |
 | [Lair of the Lavalord](../live-lair-route/RESULT.md) | UNDONE, tick 35,310 | 21,200 | 32,700 | 3 | 2 → 3 |
 | [Dragonfly Dungeon](../live-dragonfly-route/RESULT.md) | WATEND, tick 42,496 | 31,000 | 34,000 | 1 | 3 → 4 |
+| [Monkey Madness](../live-monkey-cannon/RESULT.md) | GONER, tick 33,325 | 15,600 | 16,100 | 1 | 4 → 5 |
 
-All four original finish rows have `state=4` and `exit_flag=1`. The Cat
+All five original finish rows have `state=4` and `exit_flag=1`. The Cat
 Caves run started with the exact file written by the Temple run. Its
 saved time was 732 seconds. The Cat Caves respawn in Z worked, but
 this run did not write the separate Boss Start record for that stage.
@@ -31,10 +32,18 @@ It seated both keys, took the updraft, saved the original Boss Start,
 defeated all nine dragonflies, and took the raised exit with 50% health.
 The engine saved a time of 1,000 seconds and unlocked Monkey Madness.
 
+The next process opened that exact save. Max earned all three
+spearheads and both teeth, opened the original jaw, defeated Taylor,
+and collected his gem before dropping into GONER. The stage saved a
+716-second time and its original Boss Start, then unlocked Aztec
+Circus. Its result has SHA-256
+`25beffa9eac51bf4fd36290373837b92034ab05b173539d21baf8b105fda74e6`.
+
 ```sh
 scripts/audit_campaign_playthrough.py --allow-prefix \
   build/native/temple-campaign-recheck build/native/cat-earned-complete-02 \
-  build/lair-upper-e-earned build/native/dragonfly-earned-finish-02
+  build/lair-upper-e-earned build/native/dragonfly-earned-finish-02 \
+  build/native/monkey-earned-02
 ```
 
 The chain remains incomplete until all nine stages and the original
