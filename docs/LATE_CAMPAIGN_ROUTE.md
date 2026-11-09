@@ -86,14 +86,19 @@ if testing Boss Start. Use the normal starts for a campaign playthrough.
    its bars from the south. The second key is at `(86.60,−3.42,46.94)`
    in `WELL`, reached through `DUH → DIVER → CROSS`. Use both sockets
    on one side to raise the barriers and walk up that ramp.
-3. Return to `ENDOR` with the brass ring. Touch the floating approach
-   platform around `(89.01,3.72,33.46)` to consume it. This enables the bull's
-   nose ring and moves the platform and `ENDBLOCK`. Grab the bull ring's
-   rope near `(89.04,2.89,39.78)` to open the door and remove the south
-   link mask. `WATKEY` from the other upper balcony `(85.24,13.22,42.43)`
-   can turn the wheel in `TANK` around `(87.69,−7.95,32.86)` and flood
-   that lower approach. It is a separate mechanism from the brass ring.
-4. Take `SLIDE → ESCAPE → LEAVE → CONVOY ↓ SWITCHD ↓ SKBROOM`. There is a
+3. Take `ELBOW → MCWEST → HOWEST` to the west upper balcony in `ENDOR`
+   and collect `WATKEY` near `(85.24,13.22,42.43)`. Return to
+   `ELBOW → FUNNEL → SKALLEY → DUH`. Dive through `DIVER → UP → GASP →
+   TANK` with the water key. Its socket is near
+   `(87.69,−7.95,32.86)`; the wheel blocks the submerged passage to
+   `UPTO` until it moves. `UPTO` leads up into lower `ENDOR`.
+4. Touch the original floating platform initially at
+   `(89.01,3.72,30.46)` with the brass ring. The platform and
+   `ENDBLOCK` begin moving and the bull's nose ring becomes available.
+   Grab its horizontal handle near `(89.04,5.50,39.78)` to open the
+   door and remove the south link mask. Its path lowers the handle
+   toward y `2.89`.
+5. Take `SLIDE → ESCAPE → LEAVE → CONVOY ↓ SWITCHD ↓ SKBROOM`. There is a
    checkpoint and gem in `SWITCHD`. Enter the arena to wake and defeat
    `SKB0`, `SKB1`, and `SKB2` (five health each). Their deaths count;
    the spawned `SKFELLA` skulls are hazards. Ten seconds after the third

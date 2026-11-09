@@ -1,4 +1,4 @@
-# Spikes 'n' Skulls: opening guard and flooded passage
+# Spikes 'n' Skulls: original route verification
 
 The normal retail V1.29W stage, `T2`, ran natively on ARM64 macOS
 from the original `INCOME` start. The private diagnostic supplied the
@@ -219,4 +219,22 @@ scripts/verify_native_feedback.py build/native/spikes-ring \
   --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 250 --close-on-stop \
   --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM,SKIN*,RING,KEY1,KEY2' \
   --route scripts/fixtures/spikes_ring.py
+```
+
+On the way back, Max crossed the moving skull in `MZEXIT` and
+jumped the stationary skull in `MZT`. Another skull took one life
+in `MZRIGHT`; the original game respawned Max at the upper
+`BEACH` ledge. The fixture took over from that position using the
+same directional keys, crossed the beach platform and BOPPER pads,
+and followed `ELBOW → MCWEST → HOWEST` through the west hammers
+and crusher. Max took `WATKEY` from Endor's west balcony and
+returned to `ELBOW` at tick 24,042 with 12,000 points, twelve
+treasures, 95% health, and two lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BEACH,MCEAST,ENDOR,WELL,SKALLEY2,SKALLEY,HDKEE,MZENTER,MZEXIT,MCWEST,HOWEST \
+scripts/verify_native_feedback.py build/native/spikes-water-key \
+  --guest-args='-wt2.wpr t2' --clock-step 8 --seconds 275 --close-on-stop \
+  --entity-ids='PLAYER,SKG*,FOYAMASK,FAQ,WORKS*,WORK2FOYA,EXITUP,EXITDOWN,NBUTT,BUTTON1,WATWORKS,TSENSOR,MASHER0,HDBAR,HDBUT,FUNZONE,DUHAMM,SKIN*,RING,KEY1,KEY2' \
+  --route scripts/fixtures/spikes_water_key.py
 ```
