@@ -250,3 +250,24 @@ scripts/verify_native_feedback.py build/lair-stones-recheck \
 ```
 
 Private evidence: `build/lair-stones-verified-a/`.
+
+The original `HOPHALLT` pad launched the player onto the crossbar at
+y 39.41. The player caught its horizontal rope, swung south, and jumped
+to the ledge. At tick 25,635 the player stopped on `WAVE`'s entrance
+lip with 12,200 points, full health and all three lives.
+
+The player jumped across all three original floating rocks, timing
+the second rock's rise and taking the final jump while the third rock
+was near its high point. At tick 26,175 the player landed on the
+`ROPINTT` entry ledge at y 38.83, with the same score, health and lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE,FHITT,WAVE \
+scripts/verify_native_feedback.py build/lair-wave-recheck \
+  --route scripts/fixtures/lair_wave.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*,FUSE*,BEGIN2,PENROPE' \
+  --seconds 350 --close-on-stop
+```
+
+Private evidence: `build/lair-maze-a/` records the high hall and wave
+crossings and the first rope grab in the maze.
