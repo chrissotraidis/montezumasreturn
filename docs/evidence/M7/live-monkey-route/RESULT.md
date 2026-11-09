@@ -128,3 +128,24 @@ scripts/verify_native_feedback.py build/native/monkey-boss-recheck \
 ```
 
 Private output: `build/native/monkey-boss-01/`.
+
+## First tooth from the original lower doorway
+
+After using the arrow, Max backtracked into OBHALL2, jumped from the
+upper shelf across the lava, then used the original OBHALL3 chute and
+HUBTOP shaft. The HUBNORTH float took him to the lower UPHEAD shelf.
+He picked up the spearhead and rode all three original lifts to the
+lower TOOTHBAR doorway. Ordinary punches defeated both lizards and
+reopened the gate. A second jump onto SINKT took the first tooth and
+awarded 100 points. Max returned to UPHEAD at tick 17,191 with three
+lives, 2% health, and 6,800 points.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=PLATRO,HUB,GLASSES,LOWUPTRI,UPTRI,OBHALL,OBHALL2,OBHALL3,HUBTOP,HUBNORTH,UPHEAD,TOOTHBAR \
+scripts/verify_native_feedback.py build/native/monkey-first-tooth-recheck \
+  --route scripts/fixtures/monkey_first_tooth.py --clock-step 8 --seconds 275 \
+  --guest-args="-wplatter.wpr platter" --close-on-stop \
+  --entity-ids="PLAYER,TARB,THOLE,TLIZ*,TLOCK,SINKT,TOOTH*,LZCOUNT,SPHEAD"
+```
+
+Private output: `build/native/monkey-first-key-02/`.

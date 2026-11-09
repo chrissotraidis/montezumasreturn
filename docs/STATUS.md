@@ -19,15 +19,15 @@ decode. A clean checkout rebuilt the native app from the pinned disc.
   [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) has three
   verified finishes: Temple, Cat Caves, and the Lair. Fresh processes
   reopened each unedited save through the original map. The Lair's
-  save unlocked Dragonfly Dungeon and a fresh native process entered it.
-- Input-only runs through the normal level layouts have
-  [completed Cat Caves](evidence/M7/live-cat-caves/RESULT.md),
-  [passed the Lair fuse and bridge](evidence/M7/live-lair-route/RESULT.md),
-  [crossed the Dragonfly Dungeon river](evidence/M7/live-dragonfly-route/RESULT.md),
-  [carried the Monkey Madness double-arrow through the west exit](evidence/M7/live-monkey-route/RESULT.md),
-  and [opened all three Aztec Circus gong gates and reached the key cage](evidence/M7/live-aztec-circus/RESULT.md).
-  The stock alternate boss layouts separately verified the Jaguar,
-  Lavalord, and King George fights through their original exits.
+  save unlocked Dragonfly Dungeon. The earned Dragonfly run installed
+  both discs and returned to the junction with the original west key.
+- Standalone runs from the normal retail starts finished
+  [Aztec Circus](evidence/M7/live-aztec-circus/RESULT.md) and
+  [Spikes 'n' Skulls](evidence/M7/live-spikes-route/RESULT.md).
+  Other runs reached the first tooth in
+  [Monkey Madness](evidence/M7/live-monkey-route/RESULT.md), the spiral
+  timer in [Rat Race](evidence/M7/live-rat-race/RESULT.md), and the first
+  cube branch in [Halls of Montezuma](evidence/M7/live-halls/RESULT.md).
 - Next: complete Dragonfly Dungeon from the earned profile, then continue through
   the rest of the retail campaign. Direct level starts, recordings, and
   isolated completion-handler tests do not establish a complete campaign.

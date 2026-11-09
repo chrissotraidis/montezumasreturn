@@ -9,59 +9,60 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
     def play(self):
         yield from super().play()
         self.phase = "waiting for the original pit floor to reach the top"
-        yield from self.wait_for(lambda: self.f("player_y") > 35.83,10)
+        yield from self.wait_for(lambda: self.f("player_y") > 35.83, 10)
         self.checkpoint("rode the original NICKPIT floor back up")
         yield from self.steer((-45.20, -101.92), 1.68)
         yield from self.steer((-45.20, -95.25), 2.26)
         self.checkpoint("at the original NICKPIT exit takeoff")
-        yield from self.steer((-45.20, -93.48), 1.16,jump=True)
+        yield from self.steer((-45.20, -93.48), 1.16, jump=True)
         if self.room == "NICKPIT":
             yield from self.hold(.22)
-            yield from self.steer((-45.20, -93.38), 1.10,jump=True)
-        self.checkpoint("returned to TOKEY2", ("TOKEY2",))
-        for x,z,secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-54.02, -81.72, 1.97)):
-            yield from self.steer((x,z),secs)
-        self.checkpoint("returned to SHSWING", ("SHSWING",))
+            yield from self.steer((-45.20, -93.38), 1.10, jump=True)
+        self.checkpoint("returned to TOKEY2", ("TOKEY2", ))
+        for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-54.02, -81.72, 1.97)):
+            yield from self.steer((x, z), secs)
+        self.checkpoint("returned to SHSWING", ("SHSWING", ))
         yield from self.steer((-58.43, -80.47), 1.75)
         yield from self.aim(0)
         self.checkpoint("at the original reverse SHSWING drop")
         self.phase = "returning downstream in SHSWING"
         yield from self.wait_for(lambda: self.f("player_z") > -61, 9, "down")
         self.checkpoint("arrived at the south SHSWING current edge")
-        yield from self.steer_water(-58.06, -57.15, 1.55,True)
+        yield from self.steer_water(-58.06, -57.15, 1.55, True)
         if self.room == "SHSWING":
             yield from self.hold(.20)
-            yield from self.steer_water(-58.06, -56.93, 1.10,True)
-        self.checkpoint("returned from SHSWING to L", ("L",))
-        for x,z,secs in ((-57.35, -55.3, 1.05), (-55.95, -52.2, 1.4), (-56.16, -48.1, 1.5),
+            yield from self.steer_water(-58.06, -56.93, 1.10, True)
+        self.checkpoint("returned from SHSWING to L", ("L", ))
+        for x, z, secs in ((-57.35, -55.3, 1.05), (-55.95, -52.2, 1.4), (-56.16, -48.1, 1.5),
                          (-53.8, -44.22, 1.6), (-51.2, -40.25, 1.65), (-46.9, -40.24, 1.55)):
-            yield from self.steer((x,z),secs,jump=True)
-        self.checkpoint("returned to STREAMER", ("STREAMER",))
+            yield from self.steer((x, z), secs, jump=True)
+        self.checkpoint("returned to STREAMER", ("STREAMER", ))
         yield from self.steer((-40, -36.05), 2.25)
-        self.checkpoint("reached the downstream bank", ("STREAMER",))
-        for x,z,secs in ((-39.32, -32.12, 1.05), (-41.36, -28.35, 1.18),
+        self.checkpoint("reached the downstream bank", ("STREAMER", ))
+        for x, z, secs in ((-39.32, -32.12, 1.05), (-41.36, -28.35, 1.18),
                          (-40.78, -24.52, 1.18), (-40.20, -20.96, 1.18),
                          (-37.34, -17.91, 1.18), (-39.35, -13.79, 1.18),
                          (-37.0, -10.65, 1.20)):
-            yield from self.steer((x,z),secs,jump=True,maximum=4.45)
-            yield from self.steer((x,z), .09 if z == -32.12 else .15)
+            yield from self.steer((x, z), secs, jump=True, maximum=4.45)
+            yield from self.steer((x, z), .09 if z == -32.12 else .15)
             self.checkpoint(f"reverse STREAMER stone near {z}")
             if self.f("player_y") < 33.65:
                 raise ValueError("missed a reverse STREAMER stepping stone")
         yield from self.steer((-38.21, -10.58), .65)
         yield from self.steer((-38.23, -4.02), 2.25)
-        yield from self.steer((-36.11, -4.06), .97,jump=True)
+        yield from self.steer((-36.11, -4.06), .97, jump=True)
         yield from self.hold(.17)
         self.checkpoint("at the low end of the original STREAMER ramp")
         yield from self.steer((-35.95, -7.55), 1.42)
         self.checkpoint("reached the STREAMER ramp top")
-        yield from self.steer((-33.45, -7.70), 1.08,jump=True,maximum=4.45)
+        yield from self.steer((-33.45, -7.70), 1.08, jump=True, maximum=4.45)
         self.checkpoint("jumped onto the TSQUARE return shelf")
         yield from self.steer((-30.10, -7.79), 1.40)
-        self.checkpoint("returned with the west key", ("TSQUARE",))
+        self.checkpoint("returned with the west key", ("TSQUARE", ))
 
 
 control = DragonflyCampaignReturn().control
+
 
 def verify(output):
     end = json.loads((output / "report.json").read_text())
