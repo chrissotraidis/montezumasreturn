@@ -22,7 +22,7 @@ class CatCavesThirdKey(CatCavesWindGate):
         self.checkpoint("awoke PZKING")
         before = self.f("score")
         self.may_respawn = True
-        yield from TempleBoss.fight(self, "PZKING", 85)
+        yield from self.fight_third_keyholder()
         self.phase = "PZKING original award"
         yield from self.wait_for(lambda: self.f("score") >= before + 2500, 6)
         self.checkpoint("PZKING defeated")
@@ -41,6 +41,9 @@ class CatCavesThirdKey(CatCavesWindGate):
         yield from self.hold(2.4)
         self.may_respawn = False
         self.checkpoint("third KEY collected and east door opened")
+
+    def fight_third_keyholder(self):
+        yield from TempleBoss.fight(self, "PZKING", 85)
 
     def leave_pushz(self):
         yield from self.point(-9.65, 235.75, tol=.22)

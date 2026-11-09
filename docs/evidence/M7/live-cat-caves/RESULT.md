@@ -1,4 +1,4 @@
-# Cat Caves: all three door keys, the wind gate, and the first main socket
+# Cat Caves: all three door keys and main locks
 
 Native ARM64 macOS ran the normal, unmodified Cat Caves map from the pinned
 [retail disc](../../../INPUTS.md). The game was started directly with its
@@ -160,3 +160,24 @@ scripts/verify_native_feedback.py build/native/cat-third-key \
   --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK' \
   --route scripts/fixtures/cat_caves_third_key.py
 ```
+
+The main-door route keeps more health by retreating after each kick
+in `PUSHZ`. It rides the upper wind channel back and clears the gate
+hardware before braking, landing safely at the east shelf. It crosses
+the earlier rooms and platforms in reverse, then places each key at
+its original socket in `DWAYZ`. `KEY0/1/2` appear, `ZONE0/1/2` stop
+accepting keys, and `DOOR0/1/2` deactivate. The run stops in front of
+the original doorway with 22,400 points, nineteen treasures, two lives,
+and 50% health.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=BUNCHALZ,BLOWHALZ \
+scripts/verify_native_feedback.py build/native/cat-main-door \
+  --guest-args='-wrec.wpr rec' --clock-step 8 --seconds 330 --close-on-stop \
+  --entity-ids='PLAYER,LTTONY,RPKING,CRUNCH,BLADES,KEY*,CPKING,PREVENT,BLOWACT,BLOW2UP,PZKING,PZKEY,KMASK,DOOR*,ZONE*' \
+  --route scripts/fixtures/cat_caves_main_door.py
+```
+
+In the extended input probe, a centered jump cleared the installed key
+and low lip and entered `SNAKE`. Max then followed the chute into
+`BALLYUP`. The balloon route and normal stage win are still under test.
