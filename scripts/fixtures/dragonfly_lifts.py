@@ -13,7 +13,13 @@ class DragonflyLifts(DragonflySockets):
 
     def play(self):
         yield from super().play()
+        yield from self.reach_first_lift()
+        yield from self.ride_lifts()
+
+    def reach_first_lift(self):
         yield from self.steer_water(-16.65, 18.18, 3.12, True)
+
+    def ride_lifts(self):
         self.phase = "swimming below the first HICHAIR lift"
         yield from self.swim_to(-16.68, 3.55, 11.7, 14, .58,
                                 lambda: self.f("player_z") < 12 and self.f("player_y") > 2.2)

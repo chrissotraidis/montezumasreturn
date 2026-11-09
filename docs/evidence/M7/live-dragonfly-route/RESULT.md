@@ -170,3 +170,26 @@ This comparison checks the obstruction under those inputs. It does not
 establish that this is the intended route out of the pool.
 
 Private output: `build/native/vent-isolate-minimal-01/`.
+
+## Earned campaign through TSQUARE
+
+The original profile saved by the Lair of the Lavalord completion
+was copied unchanged to a fresh native process. The original map
+selected Dragonfly Dungeon. This run adjusted the DOME jumps to the
+player's surface motion and confirmed the second disc disappeared
+before leaving WRITE. Both original sockets were active before and
+after a death. From the pool respawn Max swam straight to the first
+lift, transferred to the high lift, and reached TSQUARE at tick
+9,612 with two lives, 88% health, and full air. The original campaign
+index was 3, with mode 0 and replay disabled.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE \
+scripts/verify_native_feedback.py build/native/dragonfly-campaign-recheck \
+  --route scripts/fixtures/dragonfly_campaign.py --clock-step 8 --seconds 310 \
+  --resume-profile build/lair-upper-e-earned/profile --menu scripts/fixtures/menu_dragonfly.keys \
+  --entity-ids="PLAYER,FBZOO,FZONE,DISCS*,RUST*" --close-on-stop
+```
+
+The original trace is in `build/native/dragonfly-earned-west-key-06/`.
+The campaign finish and fourth unlock remain in progress.

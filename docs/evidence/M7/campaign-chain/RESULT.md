@@ -20,8 +20,10 @@ A third native process opened the unedited Cat Caves profile and
 selected the newly unlocked Lair. It earned the original boss
 checkpoint, beat Lavalord, and saved the third unlock with a time of
 709 seconds. A fourth process opened that exact save and selected
-Dragonfly Dungeon through the original map. It collected the five
-opening pearls and swam through DRAIN and ARCH to the DOME surface.
+Dragonfly Dungeon through the original map. It collected both discs
+and installed them in their original sockets. Both sockets stayed set
+through the original respawn. Max then rode the two lifts and reached
+TSQUARE at tick 9,612 with two lives and 88% health.
 
 ```sh
 scripts/audit_campaign_playthrough.py --allow-prefix \
@@ -30,6 +32,6 @@ scripts/audit_campaign_playthrough.py --allow-prefix \
 ```
 
 The audit returned three verified stages and `complete: false`. The
-Dragonfly entry is in `build/native/dragonfly-earned-west-key-01/`;
+Dragonfly prefix is in `build/native/dragonfly-earned-west-key-06/`;
 its `before.plr` is the original Lair result. These private outputs
 are intentionally excluded from Git.
