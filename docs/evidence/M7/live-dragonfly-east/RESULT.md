@@ -33,3 +33,25 @@ west door and woke both guards. This isolated pickup does not
 establish a normal campaign return with the east key.
 
 Private diagnostic: `build/native/dragonfly-gun-key-02/`.
+
+The stock continuation stayed north from the last `NJ` bounce and
+followed the far wall to avoid the shelf guard. It crossed `TOKEY1`,
+collected the original east `OCTKEY`, and earned its 1,000 points.
+The guards actively fought Max in the stock room. Both original
+deaths reopened the west door; Max lost one life during the fight.
+He jumped through the raised portal with the key and one life left.
+In `NJ` he dropped into the pool, swam beneath the southern edge
+of the return bumper, surfaced, and jumped onto it. Its original
+launch put him above the south ledge. A final jump through the raised
+portal returned to `JOINT` with 60% health and 19,500 points.
+
+Private evidence: `build/native/dragonfly-gun-stock-05/` (east key and
+guards) and `build/native/dragonfly-gun-stock-06/` (east key back to
+`JOINT`). The stock game retained the original key through the guard
+respawn. The safe one-life fight and return from `JOINT` remain
+separate checks.
+
+`DragonflyEastRoute` in `scripts/fixtures/dragonfly_east.py` continues
+the GUN route around the shelf guard and through the original east
+key pickup. It also provides the raised west portal jump once both
+guards have reopened the door.

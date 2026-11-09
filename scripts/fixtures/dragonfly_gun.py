@@ -189,7 +189,10 @@ class DragonflyGunRoute:
                 self.checkpoint("missed original NJ bumper")
                 raise ValueError("original NJ bumper landing missed")
             self.checkpoint("bounced from "+self.phase)
-        self.phase="take the original high NJ exit"
+        yield from self.land_nj_shelf()
+
+    def land_nj_shelf(self):
+        self.phase = "take the original high NJ exit"
         yield from self.steer((41.43, -67.85), 4.70, maximum=5.9)
         self.checkpoint("landed on the original high NJ shelf")
         if self.f("player_y") < 25.1:
