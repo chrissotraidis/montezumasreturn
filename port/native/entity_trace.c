@@ -6,6 +6,7 @@
 
 static FILE *output;
 static const char *id_filter;
+static const char *anonymous_room;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -52,6 +53,9 @@ int montezuma_entity_trace_enabled(void) {
         id_filter = getenv("MONTE_ENTITY_IDS");
         if (id_filter && !*id_filter)
             id_filter = NULL;
+        anonymous_room = getenv("MONTE_ENTITY_ANONYMOUS_ROOM");
+        if (anonymous_room && !*anonymous_room)
+            anonymous_room = NULL;
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health\n", output);
@@ -110,25 +114,38 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             continue;
         char id[16], home[9];
         guest_name(object + 0x10u, 15, id);
-        if (!*id)
-            continue;
         const unsigned active = rd32(object + 0x38u) != 0;
-        if (id_filter ? !matches_id(id) : !active)
+        if (*id) {
+            if (id_filter ? !matches_id(id) : !active)
+                continue;
+        } else if (!anonymous_room || !active) {
             continue;
+        }
         const uint32_t vtable = rd32(object + 0x40u);
         const uint32_t getter = guest_span(vtable, 12u) ? rd32(vtable + 8u) : 0;
-        const uint32_t transform = getter == 0x004465b4u ? 0x25eu :
-                                   getter == 0x00454afcu ? 0x2f1u : 0;
+        const uint32_t physics = getter == 0x004465b4u ? 0x25eu :
+                                 getter == 0x00454afcu ? 0x2f1u : 0;
+        // The path-driven model class supplies its matrix translation to
+        // the engine at 004a7e1d. It has no physics getter or velocity slot.
+        const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu : 0;
         guest_name(rd32(object + 0x50u), 8, home);
+        if (!*id && (!transform || strcasecmp(anonymous_room, home)))
+            continue;
         fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
                 (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
-        if (transform && guest_span(object, transform + 24u)) {
+        if (transform && guest_span(object, transform + 12u)) {
             const uint32_t xyz = object + transform;
-            fprintf(output, ",%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", read_float(xyz),
-                    read_float(xyz + 4u), read_float(xyz + 8u), read_float(xyz + 12u),
-                    read_float(xyz + 16u), read_float(xyz + 20u));
+            fprintf(output, ",%.9g,%.9g,%.9g", read_float(xyz), read_float(xyz + 4u),
+                    read_float(xyz + 8u));
         } else {
-            fputs(",,,,,,", output);
+            fputs(",,,", output);
+        }
+        if (physics && guest_span(object, physics + 24u)) {
+            const uint32_t velocity = object + physics + 12u;
+            fprintf(output, ",%.9g,%.9g,%.9g", read_float(velocity),
+                    read_float(velocity + 4u), read_float(velocity + 8u));
+        } else {
+            fputs(",,,", output);
         }
         write_health(object, getter);
         fputc('\n', output);
