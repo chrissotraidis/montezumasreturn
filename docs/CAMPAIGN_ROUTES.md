@@ -3,9 +3,11 @@
 These notes use the normal `monte.ga0` campaign and its original room,
 portal, placement, and object resources. Coordinates are world `(x, y, z)`.
 They are landmarks; some need a moving platform, jump, climb, or fight.
-Native startup traces confirmed the rooms listed as starts. Only the first
-part of Cat Caves was also observed in the shipped recording. The later
-routes are inferred from assets and still need ordinary input validation.
+Native startup traces confirmed the rooms listed as starts. In Cat Caves,
+[native keyboard input](evidence/M7/live-cat-caves/RESULT.md) reached the
+first key, opened its blade door, and took that key back across the wind
+platforms to the first main door socket. The remaining steps need input
+validation unless otherwise indicated.
 
 ```sh
 scripts/audit_campaign_route.py > build/campaign-route.json
@@ -28,18 +30,22 @@ Collect a treasure before the checkpoint to make Boss Start available.
 ### 2 · Cat Caves
 
 1. Land in `DWAYZ`. Go west through `LEDHALLZ → LTHALLZ → BLOWHALZ →
-   WTPNHALZ → STALFALZ → CCBHALLZ → BLOW2Z → PUSHZ`. The shipped `rec.rec`
+   WTPNHALZ → STALFALZ → CCBHALLZ`. The shipped `rec.rec`
    confirms the route to `STALFALZ` and visits treasure side room `SCHNOZRZ`.
    The second attempt in that recording defeats `LTTONY` in `LTHALLZ` and
    continues west through the portal near `(131.8, 40.2, 299.0)`.
    `BLOW2Z` has pearls; a coin in `CPPUSHZ` is at `(55.36, 23.64, 348.19)`.
-2. Defeat and collect the three interchangeable `KEY` drops: `PZKING` in
-   `PUSHZ` `(−15.54, 46.87, 235.44)`, `RPKING` in `RPPUSHZ`
-   `(62.61, 35.27, 278.99)`, and `CPKING` in `CPPUSHZ`
-   `(55.26, 29.14, 350.74)`. From `PUSHZ` return through `BLOW2Z →
-   CCBHALLZ → CURVCAVZ → CKWHALLZ → RPPUSHZ`; then `CKWHALLZ → TURTLE →
-   CFHALLZ → CPPUSHZ`. The return loop from `CPPUSHZ` is `CPPIPEZ →
-   BUNCHALZ → CHURLZ → FTHALLZ → BLOWHALZ → LTHALLZ → LEDHALLZ → DWAYZ`.
+2. Defeat and collect the three interchangeable `KEY` drops: `RPKING` in
+   `RPPUSHZ` `(62.61, 35.27, 278.99)`, `CPKING` in `CPPUSHZ`
+   `(55.26, 29.14, 350.74)`, and `PZKING` in `PUSHZ`
+   `(−15.54, 46.87, 235.44)`. From `CCBHALLZ` take `CURVCAVZ → CKWHALLZ`
+   and use the bumper near `(63.05, 29.52, 270.71)` to reach `RPPUSHZ`.
+   Then take `CKWHALLZ → TURTLE → CFHALLZ → CPPUSHZ`. The return loop
+   is `CPPIPEZ → BUNCHALZ → CHURLZ → FTHALLZ → BLOWHALZ → LTHALLZ →
+   LEDHALLZ → DWAYZ`. Pick up the separate `BLOWKEYZ` in `BUNCHALZ`
+   `(87.73, 32.62, 345.75)`. It moves the `BLOWSLID` obstacle when used
+   in `BLOW2Z` near `(53.25, 36.62, 235.80)`, on the `CCBHALLZ →
+   BLOW2Z → PUSHZ` branch.
 3. Walk into all three `DWAYZ` sockets at y `39.27`, z `312.42`, x
    `151.40`, `153.40`, and `155.40`. Each `DOORZONE.OAT` instance consumes
    one `KEY`, shows its installed key, and disables its matching `DOOR0/1/2`.
