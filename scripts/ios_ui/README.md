@@ -26,8 +26,18 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | `hold` | `x`, `y`, `seconds` |
 | `drag` | `x`, `y`, `to_x`, `to_y`; `seconds` is the press time before moving |
 | `wait` | `seconds`; with a `label`, wait for that accessibility element |
+| `home` | Press the system Home button and verify the app leaves the foreground |
+| `activate` | Bring the existing instance back to the foreground |
 | `screenshot` | Save a screen capture in the result bundle |
 
 Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Gestures run in sequence; the runner does not drive simultaneous fingers.
+
+With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
+
+```sh
+SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wt1.wpr t1' SIMCTL_CHILD_RECOMP_KEYPAD=1 \
+  xcrun simctl launch --terminate-running-process "$SIM_UDID" local.montezumas-return.native
+scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-temple-lifecycle.json
+```
 
 On Xcode 26.6 with the iOS 26.5 Simulator, the test runner on the development Mac sometimes stayed stopped when Xcode logged `DTServiceHubClient failed to bless service hub`. If that occurs, rerun with `--resume-stalled-runner`. It sends `SIGCONT` only when the Xcode log contains that error and the exact test-runner executable on the selected Simulator is stopped.

@@ -92,6 +92,17 @@ final class TouchDriver: XCTestCase {
                     } else {
                         Thread.sleep(forTimeInterval: seconds)
                     }
+                case "home":
+                    XCUIDevice.shared.press(.home)
+                    let background = XCTNSPredicateExpectation(
+                        predicate: NSPredicate { _, _ in
+                            app.state == .runningBackground || app.state == .runningBackgroundSuspended
+                        }, object: nil)
+                    XCTAssertEqual(XCTWaiter.wait(for: [background], timeout: 10), .completed)
+                case "activate":
+                    XCTAssertNotEqual(app.state, .notRunning, "Expected the existing game process")
+                    app.activate()
+                    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
                 case "screenshot":
                     let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
                     attachment.name = action.name ?? "screenshot-\(index + 1)"
