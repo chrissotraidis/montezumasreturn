@@ -28,6 +28,9 @@ the native app from the pinned disc.
   bonus stages started and rendered in separate iPhone simulator runs.
   Background and resume passed during live Temple play on both the
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
+- The [iPhone Simulator campaign](evidence/M11/ios-simulator-campaign/RESULT.md)
+  finished all nine original stages and the entire finale. The private
+  verifier matched all 313,548 macOS gameplay ticks and all nine save files.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
-  SDK target. Physical-device validation is deferred while we use Simulator;
-  a full earned mobile campaign has yet to be verified.
+  SDK target. Physical iPhone and iPad validation is deferred while we
+  use Simulator. See the [device instructions](../port/ios/README.md).

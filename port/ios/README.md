@@ -31,6 +31,24 @@ or unrelated configuration files from a save ZIP. iOS uses this data
 path rather than the macOS ISO mount; the native build still mounts the
 original disc read-only as before.
 
+To resume physical-device testing, configure an Apple Development signing
+identity and provisioning profile for the app in Xcode. Connect an unlocked
+iPhone or iPad with Developer Mode enabled and use its identifier from
+`xcrun devicectl list devices`:
+
+```sh
+RECOMP_IOS_TEAM="$TEAM_ID" ./scripts/build_ios.sh --device
+app=$(find build/mobile/device/ios -type d -name MontezumaReturn.app -prune -print -quit)
+codesign --verify --strict "$app"
+xcrun devicectl device install app --device "$DEVICE_ID" "$app"
+xcrun devicectl device process launch --console --device "$DEVICE_ID" local.montezumas-return.native
+```
+
+Use Files to import the original ISO on the device and start Temple from the
+original map. Record the hardware model and OS version, the gameplay and touch
+results, and the console log. The unsigned device SDK build and simulator
+runs do not verify this signed installation.
+
 Run `python3 port/ios/tests/verify_import.py` from a prepared checkout to
 compile the same importer with the macOS SDK and compare the resulting
 154 files with the audited retail extraction. The test also checks

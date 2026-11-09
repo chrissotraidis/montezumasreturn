@@ -37,7 +37,8 @@ jump, restart, live game timing and shutdown. The
 [coverage report](docs/TEST_MATRIX.md) distinguishes live gameplay, independent
 level starts, and tests of the original save and completion code.
 
-For the mobile development build, run `./scripts/build_ios.sh --simulator`.
+For the mobile development build, install the `aarch64-apple-ios-sim` Rust
+target and run `./scripts/build_ios.sh --simulator`.
 Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
 or iPad simulator, then select the same ISO in the app's Files picker.
 The [mobile import guide](port/ios/README.md) describes data and saves.
@@ -47,8 +48,9 @@ To keep touch controls visible when Simulator forwards the Mac keyboard:
 SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native
 ```
 
-`./scripts/build_ios.sh --unsigned-device` builds for the device SDK; actual
-device installation requires a development signing team.
+With the `aarch64-apple-ios` Rust target installed,
+`./scripts/build_ios.sh --unsigned-device` builds for the device SDK.
+For signing and installation, see the [device instructions](port/ios/README.md).
 
 For campaign verification, build the separate simulator test executable
 with `./scripts/build_ios.sh --campaign-test`. Once the ISO is imported in
@@ -58,6 +60,7 @@ the simulator and the Mac campaign input audit is available locally, run:
 ./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/campaign-check
 ```
 
-The verifier sends recorded keyboard inputs to the original game and
-checks the saves it writes. It keeps its own profile and leaves the touch
-app's profile in place.
+The [iPhone Simulator campaign run](docs/evidence/M11/ios-simulator-campaign/RESULT.md)
+finished the nine stages and the entire finale. The verifier sends
+recorded keyboard inputs to the original game and checks the saves it
+writes. It keeps its own profile and leaves the touch app's profile in place.

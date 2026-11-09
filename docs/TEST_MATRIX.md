@@ -31,5 +31,8 @@ the Files import, opening playback, original Temple entry, and touch
 movement, turning, jumping, and pause. All nine main and all nine bonus
 entries also rendered in separate iPhone simulator runs. Live gameplay
 survived backgrounding and resumed with working touch on both iPhone and
-[iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md). The arm64 device
-SDK build links; the app has yet to run on physical hardware.
+[iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md). The private
+[iPhone Simulator campaign verifier](evidence/M11/ios-simulator-campaign/RESULT.md)
+passed all nine original stages and the 1,530-frame finale, with identical
+gameplay state and saves to macOS. The arm64 device SDK build links;
+the app has yet to run on physical hardware.
