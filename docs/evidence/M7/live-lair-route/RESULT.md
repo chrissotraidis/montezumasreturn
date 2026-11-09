@@ -162,3 +162,20 @@ scripts/verify_native_feedback.py build/lair-balance-gate-recheck \
 ```
 
 Private evidence: `build/lair-balance-gate-verified-a/`.
+
+The player then used the launcher again and landed on the lowered door
+ramp. The route crossed into `EXBASKT`, returned via the second
+`STBASK2T` lift, and used the still-powered `ASTARTT` plate to reach the
+drop shaft. The original melon restored health before the fall. At tick
+19,120 the player reached the lip of the upper fuse approach, with 7,700
+points and all three lives.
+
+```sh
+MONTE_ENTITY_ANONYMOUS_ROOM=TICTACT,SPIRBRIT,BOUNCE \
+scripts/verify_native_feedback.py build/lair-fuse-return-recheck \
+  --route scripts/fixtures/lair_fuse_return.py --guest-args='-wun.wpr un' \
+  --clock-step 8 --entity-ids='PLAYER,BOUNCEA,BOUNCEB,TIC*,UPPL*,SL*,REPE,SCARROT,FRANCIS,BASK*' \
+  --seconds 255 --close-on-stop
+```
+
+Private evidence: `build/lair-fuse-return-verified-a/`.
