@@ -48,10 +48,37 @@ portal returned to `JOINT` with 60% health and 19,500 points.
 Private evidence: `build/native/dragonfly-gun-stock-05/` (east key and
 guards) and `build/native/dragonfly-gun-stock-06/` (east key back to
 `JOINT`). The stock game retained the original key through the guard
-respawn. The safe one-life fight and return from `JOINT` remain
-separate checks.
+respawn. This run had two lives entering the fight and does not
+establish that the same approach works with one life.
 
 `DragonflyEastRoute` in `scripts/fixtures/dragonfly_east.py` continues
 the GUN route around the shelf guard and through the original east
 key pickup. It also provides the raised west portal jump once both
 guards have reopened the door.
+
+From `JOINT`, Max followed the dogleg into `CIRCA`, jumped sideways
+out of the pool, and took the sloped bumper to the middle slab. He
+rode the original `SPIKE3 → SPIKE2 → SPIKE1 → SPIKE0 → SPIKE5 →
+SPIKE4` platforms and jumped to the high shelf. A stop near the west
+end of the shelf let `MIKE1` catch Max and knock him into the pool.
+He climbed again, ran continuously along the north edge to x 51.9,
+then turned toward the raised door and jumped into `SNICK` without
+taking damage on that crossing.
+
+Both `SNICK` bananas restored a total of 50 percentage points of
+health. In `VENT`, Max sidestepped the guard, jumped onto `VENTOR`,
+and touched the south button to raise the platform. He went back
+around its east side, swam under it into `BELLE`, surfaced in
+`DELUXE`, then jumped into `TSQUARE`. The original stock run reached
+`TSQUARE` at tick 27723 with one life, 59% health, 19,500 points, and
+the original replay flag off. This was a stock stage launch using
+captured and live directional, swim, and jump input; it did not
+load an earned campaign profile or finish the stage.
+
+Private evidence: `build/native/dragonfly-gun-stock-08/` (initial
+platform ascent), `build/native/dragonfly-gun-stock-09/{campaign.csv,entities.csv,keys.csv}`
+(full east return), and
+`local/resources/dragonfly-east/live-stock-09/controller.log`
+(input checkpoints). `DragonflyEastReturnRoute.return_east_to_tsquare()`
+in `scripts/fixtures/dragonfly_east_return.py` combines these moves
+from `TOKEY1` after the guard door.

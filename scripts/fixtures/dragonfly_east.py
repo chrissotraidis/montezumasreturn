@@ -27,6 +27,7 @@ class DragonflyEastRoute(DragonflyGunRoute):
         yield from self.steer((58.29, -73.03), .54)
         yield from self.steer((58.29, -74.05), 1.25, jump=True)
         self.checkpoint("reached original TOKEY1", ("TOKEY1",))
+        # The corridor passes the original bananas before the key room.
         self.phase = "follow the original TOKEY1 corridor"
         for x, z, seconds in ((58.33, -77.73, 1.43), (59.68, -79.73, .93),
                               (62.13, -81.29, 1.13), (65.15, -82.77, 1.26),
@@ -42,12 +43,6 @@ class DragonflyEastRoute(DragonflyGunRoute):
                 and 25.60 < float(e["y"]) < 26.65)
 
     def take_east_key(self):
-        if self.f("health") < .87:
-            for x, z, seconds in ((79.10, -81.03, 1.9), (82.24, -79.55, 1.3),
-                                  (85.01, -82.97, 1.5), (87.20, -86.17, 1.4),
-                                  (90.80, -86.8, 1.3), (95.23, -87.81, 1.5)):
-                yield from self.steer((x, z), seconds)
-            self.checkpoint("ate original STATUES fruit")
         self.phase = "collect the original east OCTKEY"
         key = next((e["object"] for e in self.frame.entities.get("", ())
                     if e["active"] == "1" and self.is_east_key(e)), None)
