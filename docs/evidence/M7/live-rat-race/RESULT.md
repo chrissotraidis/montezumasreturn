@@ -19,3 +19,24 @@ scripts/verify_native_feedback.py build/rat-opening-recheck \
 
 Private evidence: `build/rat-opening-recheck/`. This direct normal-map run
 ends at the lift room and does not record a campaign result or unlock.
+
+In `VATOR`, the player rolled the first weight onto the floor switch,
+lowering the lift. The second weight was freed from the corner and rolled
+into the lowered cage. It held the cage at the bottom after the first
+weight was removed from the switch. The player jumped into the centered
+opening, rolled the second weight off, rode the rising cage, and jumped
+to the upper walkway. At tick 5,306 the player entered `TOPVAT` with 70%
+health and three lives. The trace shows the elevator at its lower stop
+under each weight in turn and then rising past y 30. The native host
+reported no undeliverable calls.
+
+The two weights and lift can be seen in the [original PC playthrough](https://www.youtube.com/watch?v=_Avsm3BcnWk&t=155s).
+
+```sh
+scripts/verify_native_feedback.py build/rat-lift-recheck \
+  --route scripts/fixtures/rat_lift.py --guest-args='-wchrist.wpr christ' \
+  --clock-step 8 --entity-ids='PLAYER,LEAF*,PDPUSH*,PULV2,PDBUTT2' \
+  --seconds 75 --close-on-stop
+```
+
+Private evidence: `build/rat-route-m/`.
