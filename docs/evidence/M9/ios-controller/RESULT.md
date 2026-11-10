@@ -41,3 +41,24 @@ under `build/mobile/ios-gamepad-phone-01/` and `build/mobile/ios-gamepad-ipad-01
 This test covers the app's controller mapping and SDL connect/disconnect
 path. Bluetooth and USB pairing, model-specific behavior, and haptics on
 physical iPhone or iPad still need hardware.
+
+## Current iPhone Simulator build
+
+The normal iPhone 17 Pro Simulator app with UUID
+`878f2c8e-b279-3b44-9048-3c68248a4be7` passed the same controller test.
+The left stick moved Max 1.311 world units; the right stick turned him
+0.356 radians. The turn was held at tick 674 and clear by tick 698 after
+disconnect. The new controller instance jumped 0.506 world units.
+The runner checked all 154 imported files and preserved the existing saves.
+It now records the app identity and keeps partial debugger output on timeout.
+The run is under `build/mobile/current-clean-repro/controller-retry/`.
+
+In a second session on the same build, the native three-dot menu reported
+**Controller connected**. With the controller attached and idle, **Always
+Show** displayed the touch pads. An XCTest hold on Move delivered 46
+original `c8` ticks, then released, moving Max 2.987 world units. Returning
+the setting to its prior value hid the pads again. The test kept the prior
+settings and saves. This proves the explicit override; it does not isolate
+automatic controller hiding from the Simulator's hardware keyboard.
+See the [touch test guide](../../../../scripts/ios_ui/README.md) and the
+`menu/` subdirectory of the private run for screenshots and the trace.

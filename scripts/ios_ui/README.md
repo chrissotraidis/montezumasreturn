@@ -98,6 +98,12 @@ The original game should create `player.lst` and the corresponding save
 (`Y_______.plr` on iPhone or `MAX_____.plr` on iPad). The campaign trace
 should record a Move input in live Temple gameplay.
 
+`iphone-controller-touch.json` expects live Temple on an iPhone 17 Pro
+Simulator with a controller connected and **Always Show** off. It checks
+the controller status, turns **Always Show** on, holds on-screen Move,
+then restores the setting. Compare the three visibility screenshots and
+check the original `c8` Move scan and release in the campaign trace.
+
 `iphone-dragonfly-swim.json` starts the original Dragonfly Dungeon opening
 on an iPhone 17 Pro Simulator with the disc already imported. It uses touch
 to pitch upward, swim, refill air, and open the native Control Guide.

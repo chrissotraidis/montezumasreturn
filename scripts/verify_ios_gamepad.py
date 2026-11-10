@@ -11,8 +11,9 @@ import re
 import subprocess
 import time
 
-from inventory_inputs import DISC_SHA256, ROOT
-from smoke_ios_levels import BUNDLE, sim
+from inventory_inputs import DISC_SHA256, ROOT, digest, verify_imported_disc
+from ios_crash_symbols import uuid_for
+from smoke_ios_levels import BUNDLE, profiles, sim
 
 
 ATTACH = ("([](){ SDL_VirtualJoystickDesc monte_pad{}; monte_pad.version=sizeof(monte_pad); "
@@ -27,15 +28,21 @@ class Run:
         self.trace = output / "campaign.csv"
         self.stderr = output / "err.log"
         self.pid = None
+        self.identity = None
+        self.support = None
+        self.saved = None
 
     def start(self):
         pattern = rf"(?m)^\d+\s+\d+\s+UIKitApplication:{re.escape(BUNDLE)}\["
         if re.search(pattern, sim(self.udid, "spawn", "launchctl", "list").stdout):
             raise ValueError("close the game on this test simulator before starting")
         data = Path(sim(self.udid, "get_app_container", BUNDLE, "data").stdout.strip())
-        stamp = data / "Library/Application Support/MontezumaReturn/Disc/.montezuma-disc"
-        if not stamp.is_file() or stamp.read_text() != DISC_SHA256 + "\n":
-            raise ValueError("import the pinned original ISO in the test app first")
+        self.support = data / "Library/Application Support/MontezumaReturn"
+        disc = verify_imported_disc(self.support / "Disc")
+        self.saved = profiles(self.support / "Profile")
+        binary = Path(sim(self.udid, "get_app_container", BUNDLE, "app").stdout.strip()) / "MontezumaReturn"
+        self.identity = {"app_uuid": uuid_for(binary), "app_sha256": digest(binary),
+                         "disc_sha256": DISC_SHA256, "disc_files_verified": len(disc)}
         env = {k: v for k, v in os.environ.items() if not k.startswith("SIMCTL_CHILD_")}
         env.update(SIMCTL_CHILD_SDL_JOYSTICK_MFI="0", SIMCTL_CHILD_SDL_JOYSTICK_HIDAPI="0",
                    SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE=str(self.trace),
@@ -48,13 +55,22 @@ class Run:
     def debug(self, name, expression, value=r"true"):
         command = ["xcrun", "lldb", "--batch", "-p", str(self.pid), "-o", "thread select 1",
                    "-o", "expression -l c++ -- " + expression, "-o", "process detach"]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=24)
         log = self.output / f"{name}.log"
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=24)
+        except subprocess.TimeoutExpired as error:
+            log.write_bytes((error.stdout or b"") + (error.stderr or b""))
+            raise ValueError(f"SDL operation {name} timed out; see {log}") from error
         log.write_text(result.stdout + result.stderr)
         observed = re.search(rf"(?m)^\([^\n]*\) \$\d+ = ({value})\s*$", result.stdout)
         if result.returncode or observed is None:
             raise ValueError(f"SDL operation {name} failed; see {log}")
         return observed[1]
+
+    def check_data(self):
+        verify_imported_disc(self.support / "Disc")
+        if profiles(self.support / "Profile") != self.saved:
+            raise ValueError("the controller test changed a saved profile")
 
     def log_count(self, needle):
         return self.stderr.read_text(errors="replace").count(needle) if self.stderr.is_file() else 0
@@ -162,7 +178,9 @@ def main():
     try:
         output.mkdir(parents=True)
         run.start()
-        result = json.dumps(run_controls(run), indent=2)
+        observed = run_controls(run)
+        run.check_data()
+        result = json.dumps({**run.identity, **observed}, indent=2)
         (output / "report.json").write_text(result + "\n")
         print(result)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
