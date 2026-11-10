@@ -12,6 +12,14 @@ from inventory_inputs import DISC_SHA256, ROOT, digest
 from ios_crash_symbols import APP, BUNDLE, uuid_for, xcode
 
 
+TOOLKIT = ROOT / "local/tools/recomp-toolkit/third_party"
+SUPPORT_FILES = {
+    "ffmpeg-NOTICE.md": TOOLKIT / "ffmpeg/NOTICE.md",
+    "general-midi-LICENSE.txt": TOOLKIT / "soundfonts/generaluser-gs/LICENSE",
+    "general-midi.sf2": TOOLKIT / "soundfonts/generaluser-gs/GeneralUser-GS.sf2",
+}
+
+
 def inspect(app, platform, originals, symbol_sha256):
     with (app / "Info.plist").open("rb") as file:
         info = plistlib.load(file)
@@ -64,6 +72,9 @@ def inspect(app, platform, originals, symbol_sha256):
     art = ROOT / "port/ios/art/temple-entrance.jpg"
     if (app / art.name).read_bytes() != art.read_bytes():
         raise ValueError(f"packaged launcher artwork does not match source: {app / art.name}")
+    for name, source in SUPPORT_FILES.items():
+        if digest(app / name) != digest(source):
+            raise ValueError(f"packaged support file does not match the toolkit: {app / name}")
     symbols = app / "symbols.json"
     if not symbols.is_file() or digest(symbols) != symbol_sha256:
         raise ValueError(f"missing or stale generated guest symbol map: {symbols}")
@@ -73,7 +84,8 @@ def inspect(app, platform, originals, symbol_sha256):
             "sdk": sdk[0],
             "uuid": uuid_for(executable), "executable_sha256": digest(executable),
             "files_checked_for_retail_payload": files, "matched_control_layouts": len(layouts),
-            "matched_launcher_artwork": art.name, "guest_symbol_sha256": symbol_sha256}
+            "matched_launcher_artwork": art.name, "matched_support_files": sorted(SUPPORT_FILES),
+            "guest_symbol_sha256": symbol_sha256}
 
 
 def main():

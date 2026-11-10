@@ -58,7 +58,7 @@ Add `--xcode` to exercise the same Xcode project used for signed device builds
 without a signing identity or a connected device.
 For signing and installation, see the [device instructions](port/ios/README.md).
 After building both packages, check their platforms, control layouts,
-and separation from the original disc:
+bundled support files, and separation from the original disc:
 
 ```sh
 ./scripts/verify_ios_packages.py \
@@ -78,3 +78,6 @@ The [iPhone Simulator campaign run](docs/evidence/M11/ios-simulator-campaign/RES
 finished the nine stages and the entire finale. The verifier sends
 recorded keyboard inputs to the original game and checks the saves it
 writes. It keeps its own profile and leaves the touch app's profile in place.
+
+The [local release review](docs/LEGAL_AND_RELEASE.md) explains which files
+belong in private builds and how to audit the tracked source.

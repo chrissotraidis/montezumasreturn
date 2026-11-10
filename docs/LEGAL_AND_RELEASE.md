@@ -1,10 +1,70 @@
 # Local builds and release
 
-Use the supplied original game image for local verification. Keep game
-executables, assets, extracted data, disassembly, code maps, original-derived
-generated code, screenshots and game-bearing builds out of the tracked tree.
-The pinned toolkit's MIT license covers its own implementation; its NOTICE
-separates that code from the games it adapts. Dependency pins are in
-`third_party/deps.lock.json` and the toolkit's manifests.
+The supported input is the owner-supplied U.S. English Windows retail
+V1.29W disc fingerprinted in [Inputs](INPUTS.md). Local builds generate
+ARM64 code from the retail executable. The mobile app bundle does not
+contain the ISO, Windows executable, or level archives, but its native
+executable still contains translated game code. Treat macOS and mobile
+builds, guest symbol maps, and original game captures as private artifacts.
 
-No public distribution or rights clearance has been requested or performed.
+| Material | Where it belongs |
+| --- | --- |
+| Handwritten adapters, scripts, tests, patches, and technical notes | Tracked source. Reverse engineering notes document observations and addresses; private decompiler output stays out. |
+| Launcher background | Tracked artwork. [Its provenance](../port/ios/art/README.md) records generation without retail assets. |
+| Original ISO, executable, WPR levels, movies, and extraction | Ignored `ref/` and `local/`. Preserve the original input and compare its hashes. |
+| Private Ghidra projects, generated C, compiled game, symbol maps, saves, and screenshots | Ignored `local/` or `build/`. Do not include these in a source snapshot. |
+
+Run the [source audit](../scripts/audit_source_snapshot.py) before preparing
+a source snapshot. It checks Git objects, so ignored or unstaged files
+cannot hide a staged copy. Check the reachable history too if preparing
+the existing history for review:
+
+```sh
+python3 scripts/audit_source_snapshot.py --staged
+python3 scripts/audit_source_snapshot.py --history HEAD \
+  --retail-manifest local/retail-us/.manifest.json
+```
+
+The manifest is optional on a clean source checkout. With it, the audit
+checks exact matches against every audited retail file, even if renamed.
+It also rejects unexpected binary files and private paths, and checks the
+authored JPEG by digest. It cannot detect rewritten excerpts or establish
+ownership or publication rights.
+
+## Dependencies observed in the private Apple builds
+
+The [dependency lock](../third_party/deps.lock.json) pins Recomp Toolkit at
+`05392effc17c354a7315fd0102d2a304925be80d`. Its `LICENSE` and `NOTICE`
+cover its own code and list bundled components. They do not license the
+original game or the game's translated code.
+
+| Component | Verified source and use |
+| --- | --- |
+| SDL 3.4.16 | Build checkout `fa2c02bb6e21974a89ea9824bc53c9932abe5f9c`; zlib notice in SDL's `LICENSE.txt`. Linked statically. |
+| FFmpeg 7.1.1 | The source archive matched the SHA-256 in `cmake/Dependencies.cmake`. The LGPL-2.1-or-later libraries are separate dylibs on Mac and static on iOS. The mobile configuration has Smacker decoding enabled and GPL, nonfree, version 3, and networking disabled. Both mobile packages carry the matching FFmpeg notice. |
+| vkd3d-shader 2.1 and SPIR-V Headers | The downloaded vkd3d and Vulkan SDK 1.3.268.0 header archives matched the SHA-256 values in `cmake/Vkd3dShader.cmake`. The iOS link uses the static shader library. Its source headers identify LGPL-2.1-or-later; the SPIR-V headers carry the Khronos notice. This is a shader dependency, not a Wine runtime. |
+| Rust compositor and graphics | The renderer's Cargo lock pins wgpu and Naga at 30.0.1; each declares MIT OR Apache-2.0. The locked per-target Cargo trees record the rest of the dependency licenses individually. |
+| Lua, miniz, TinySoundFont, minimp3, and Open Sans | These are identified in the toolkit's `NOTICE` and local license files. Lua, miniz, and TinySoundFont carry MIT notices; minimp3 carries CC0 1.0; the bundled Open Sans faces carry Apache 2.0. |
+| GeneralUser GS 2.0.3 | The bundled SoundFont matches the toolkit's unmodified copy and its own license. Both mobile packages contain that license. This is separate from retail disc audio. |
+| Offline build and audit tools | Ghidra and the translator generate local code, but do not run in the app. The translator and graphics have separate Cargo locks. Toolkit Python tool dependencies are pinned in `tools/requirements-library.txt`. |
+
+The [local audit evidence](evidence/M12/local-provenance/RESULT.md) records
+the exact checks and the command for each Cargo target.
+
+## Compatibility and publication status
+
+The [local build instructions](../README.md) require the matching disc.
+The native macOS campaign passed on Apple Silicon. The same original core
+passed the full campaign on iPhone and iPad Simulator. The iOS device SDK
+build compiles for ARM64 with a 17.0 deployment target; installation,
+performance, and controls on physical hardware are unverified. Use the
+[device instructions](../port/ios/README.md) when hardware and signing are
+available.
+
+No public distribution or rights clearance has been requested or obtained.
+The current private package has FFmpeg and SoundFont notices but does not
+include a consolidated set of notices for vkd3d, SPIR-V, or the Rust graph.
+Before any publication, review the exact source or binary candidate and
+its notices, the statically linked components, and the rights for the
+material it contains. The source scan and local runtime tests do not clear
+an app package or the repository for publication.

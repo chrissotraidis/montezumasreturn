@@ -121,3 +121,7 @@ the native app from the pinned disc.
   also builds the Release project used for signed installs, with signing off.
   Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
+- The [local provenance audit](evidence/M12/local-provenance/RESULT.md)
+  checks tracked history against the audited disc and verifies bundled
+  mobile support files. The [release review](LEGAL_AND_RELEASE.md) records
+  the build dependencies and the remaining publication questions.
