@@ -1,0 +1,25 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -278,6 +278,9 @@
+     # No plugin loading on a stock device: the core mods are compiled in.
+     recomp_add_builtin_mods(recomp_app RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:recomp_app>)
+     recomp_ios_bundle(recomp_app)
++    set(launcher_art "${RECOMP_GAME_DIR}/ios/art/temple-entrance.jpg")
++    set_source_files_properties("${launcher_art}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
++    target_sources(recomp_app PRIVATE "${launcher_art}")
+   elseif(EMSCRIPTEN)
+     # The web: core mods compiled in, the host's resources packaged at
+     # /app/resources (runtime/layout.cpp), threads for the game.
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -65,6 +65,8 @@
+                 stage = MonteLauncherStage::Damaged;
+                 if (state == State::WrongVersion)
+                     detail = "The installed data does not match the supported U.S. retail edition.";
++                else if (!launcher.status().missing.empty())
++                    detail = "Missing or damaged: " + launcher.status().missing.front() + ".";
+             }
+             const int id = candidate_action(launcher);
+             if (id >= kUseCandidate) {

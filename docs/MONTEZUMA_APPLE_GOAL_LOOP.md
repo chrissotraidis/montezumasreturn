@@ -186,6 +186,8 @@ D. **Independent engine reconstruction**: if translation is fundamentally unsuit
 
 **Apple controls and menu:** Use the native three-dot menu and control styling from the owner's Nightpad family as the reference. Keep a reachable Menu button on the launcher and in the game, group actions by purpose (Display, Controls, Audio, Data & Saves, and Help where they apply), and reuse the original Pause and name-entry behavior. Use the same menu on iPhone, with phone- and tablet-specific touch layouts that preserve the original move, look, and action mappings. Verify that opening the menu releases held controls and pauses the game, that controls can be shown or hidden appropriately with a controller, and that the menu reaches the real Files and settings actions.
 
+**First launch and disc recovery:** Give the iPhone and iPad launcher the game's temple theme. From a fresh install, **Choose ISO in Files** must open Files directly and explain which original disc is supported. Show a named import option if the ISO is already in the game's Files folder, communicate progress and verification, and offer **Start Game** only when the disc passes the existing checks. From a rejected ISO, offer a direct retry; cancelling or rejecting a replacement must leave the previous disc and profile intact. Verify the fresh and ready states, selection and cancellation in Files, failed replacement and retry, and repair on a disposable test install.
+
 **Pass:** authentic game running and meaningfully playable **touch-only on a physical iPad**, then with a controller. Compare game state with macOS, measure sustained performance, and validate suspend/relaunch/import scenarios. Complete content coverage is a separate final gate.
 
 ### M10 — Native iOS game

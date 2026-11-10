@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 
 #include "native-menu.h"
+#include "native-launcher.h"
 #include "audio.h"
 #include "boot.h"
 #include <atomic>
@@ -29,6 +30,7 @@
 
 namespace {
 MonteMenuButton *button;
+MonteLauncherView *launcher_view;
 SDL_Window *current_window;
 bool game;
 bool menu_open, sheet_open;
@@ -63,15 +65,20 @@ void reconcile() {
     }
 }
 
+void send_action(MonteMenuAction id) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_USER;
+    event.user.code = MonteMenuEvent;
+    event.user.windowID = current_window ? SDL_GetWindowID(current_window) : 0;
+    event.user.data1 = reinterpret_cast<void *>(static_cast<intptr_t>(id));
+    SDL_PushEvent(&event);
+}
+
 UIAction *action(NSString *title, NSString *symbol, MonteMenuAction id,
                  UIMenuElementAttributes attributes = UIMenuElementAttributes(0)) {
     UIAction *item = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
         identifier:nil handler:^(__kindof UIAction *) {
-            SDL_Event event{};
-            event.type = SDL_EVENT_USER;
-            event.user.code = MonteMenuEvent;
-            event.user.data1 = reinterpret_cast<void *>(static_cast<intptr_t>(id));
-            SDL_PushEvent(&event);
+            send_action(id);
         }];
     item.attributes = attributes;
     return item;
@@ -134,6 +141,8 @@ UIAction *info(NSString *title, NSString *symbol, NSString *message) {
                     }
                     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
                         message:message preferredStyle:UIAlertControllerStyleAlert];
+                    alert.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+                    alert.view.tintColor = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
                     [alert addAction:[UIAlertAction actionWithTitle:@"Done"
                         style:UIAlertActionStyleCancel handler:^(__kindof UIAlertAction *) {
                             sheet_open = false;
@@ -155,12 +164,15 @@ UIMenu *make_menu() {
     if (!game) {
         const auto unavailable = state & kReady ? UIMenuElementAttributes(0) : UIMenuElementAttributesDisabled;
         UIMenu *data = group(@"Data & Saves", @"internaldrive", @[
-            group(@"Game Data", @"internaldrive", @[
-                action(@"Import Game Disc…", @"folder.badge.plus", MonteMenuAction::ImportDisc)]),
+            group(@"Game Data", @"opticaldisc", @[
+                action(state & kReady ? @"Change Game Disc…" : @"Choose ISO in Files…",
+                    @"folder", MonteMenuAction::ImportDisc),
+                info(@"About Game Discs", @"info.circle",
+                     @"Choose the original U.S. retail V1.29W ISO in Files. You can browse Downloads, iCloud Drive, or external storage. Your ISO stays where you picked it, and changing discs keeps your saves.")]),
             group(@"Saves", @"tray.full", @[
                 action(@"Share Saves…", @"square.and.arrow.up", MonteMenuAction::ExportSaves),
                 action(@"Import Saves…", @"square.and.arrow.down", MonteMenuAction::ImportSaves)])]);
-        return [UIMenu menuWithTitle:@"" children:@[
+        return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
             action(@"Configure…", @"gearshape", MonteMenuAction::ConfigureLauncher),
             data, help, action(@"Start Game", @"play.fill", MonteMenuAction::StartGame, unavailable)]];
     }
@@ -181,7 +193,7 @@ UIMenu *make_menu() {
         guide]);
     UIAction *smooth = action(@"Smooth Scaling", @"viewfinder", MonteMenuAction::Display);
     smooth.state = state & kSmooth ? UIMenuElementStateOn : UIMenuElementStateOff;
-    return [UIMenu menuWithTitle:@"" children:@[
+    return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
         group(@"Display", @"display", @[smooth]), controls, audio_menu(), help,
         action(@"Pause / Resume Game", @"pause.fill", MonteMenuAction::PauseGame),
         action(@"Stop Game", @"stop.fill", MonteMenuAction::StopGame, UIMenuElementAttributesDestructive)]];
@@ -193,6 +205,10 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
         return;
     if (current_window != window)
         montezuma_menu_remove(current_window);
+    if (running && launcher_view) {
+        [launcher_view removeFromSuperview];
+        launcher_view = nil;
+    }
     const bool phase_changed = game != running;
     game = running;
     if (phase_changed && game)
@@ -202,6 +218,7 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
         button = [MonteMenuButton buttonWithType:UIButtonTypeCustom];
         button.accessibilityIdentifier = @"montezuma.menu";
         button.accessibilityLabel = @"Menu";
+        button.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         button.showsMenuAsPrimaryAction = YES;
         button.changesSelectionAsPrimaryAction = NO;
         button.menuVisibility = ^(BOOL visible) {
@@ -216,18 +233,19 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
             configurationWithPointSize:19.0 weight:UIImageSymbolWeightBold];
         UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
         configuration.image = [UIImage systemImageNamed:@"ellipsis" withConfiguration:symbol];
-        configuration.baseForegroundColor = UIColor.whiteColor;
+        UIColor *amber = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
+        configuration.baseForegroundColor = amber;
         configuration.contentInsets = NSDirectionalEdgeInsetsZero;
         configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
-        background.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.72];
+        background.backgroundColor = [UIColor colorWithRed:.12 green:.09 blue:.12 alpha:0.89];
         background.cornerRadius = 22.0;
-        background.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.30];
+        background.strokeColor = [amber colorWithAlphaComponent:.44];
         background.strokeWidth = 1.0;
         configuration.background = background;
         button.automaticallyUpdatesConfiguration = NO;
         button.configuration = configuration;
-        button.tintColor = UIColor.whiteColor;
+        button.tintColor = amber;
         [parent addSubview:button];
     }
     if (button.superview != parent)
@@ -244,13 +262,24 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
 }
 } // namespace
 
-void montezuma_menu_launcher(SDL_Window *window, bool ready) {
+void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation &presentation) {
     UIView *view = controller(window).view;
     if (!view)
         return;
     const UIEdgeInsets safe = view.safeAreaInsets;
-    update(window, false, ready ? kReady : 0,
+    update(window, false, presentation.stage == MonteLauncherStage::Ready ? kReady : 0,
         CGRectMake(CGRectGetWidth(view.bounds) - safe.right - 56, safe.top + 12, 44, 44));
+    if (!launcher_view) {
+        launcher_view = [[MonteLauncherView alloc] initWithAction:^(MonteMenuAction selected) {
+            send_action(selected);
+        }];
+        launcher_view.frame = view.bounds;
+        launcher_view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [view insertSubview:launcher_view belowSubview:button];
+    }
+    button.hidden = presentation.stage == MonteLauncherStage::Importing ||
+                    presentation.stage == MonteLauncherStage::Message;
+    [launcher_view presentState:presentation];
 }
 
 void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
@@ -259,6 +288,7 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
         | (touch_feedback ? kRumble : 0) | (controller_connected ? kController : 0)
         | (smooth ? kSmooth : 0);
     update(window, true, settings, CGRectMake(x, y, 44, 44));
+    button.hidden = NO;
 }
 
 void montezuma_menu_remove(SDL_Window *window) {
@@ -266,6 +296,8 @@ void montezuma_menu_remove(SDL_Window *window) {
         return;
     [button removeFromSuperview];
     button = nil;
+    [launcher_view removeFromSuperview];
+    launcher_view = nil;
     menu_open = sheet_open = refresh_pending = false;
     reconcile();
     current_window = nullptr;

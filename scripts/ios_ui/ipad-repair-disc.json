@@ -5,10 +5,10 @@
   "actions": [
     {"kind":"wait","seconds":1},
     {"kind":"screenshot","name":"Repair prompt names the missing archive"},
-    {"kind":"hold","name":"Import Montezuma.iso from Documents","x":0.5,"y":0.676,"seconds":0.35},
-    {"kind":"wait","seconds":7},
+    {"kind":"tap","name":"Import Montezuma.iso from Documents","label":"montezuma.detectedISO"},
+    {"kind":"wait","label":"montezuma.start","seconds":30},
     {"kind":"screenshot","name":"Ready to play after repair"},
-    {"kind":"hold","name":"Play with the repaired disc","x":0.5,"y":0.53,"seconds":0.35},
+    {"kind":"tap","name":"Play with the repaired disc","label":"montezuma.start"},
     {"kind":"wait","seconds":7},
     {"kind":"screenshot","name":"Original Aztec Circus after repair"}
   ]

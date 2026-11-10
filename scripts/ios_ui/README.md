@@ -9,12 +9,12 @@ xcrun simctl install "$SIM_UDID" build/mobile/simulator/ios/MontezumaReturn.app
 scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-open-disc-picker.json
 ```
 
-The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. Inspect the before and after screenshots; the test records the gestures and screenshots but does not assert on the contents of the images. For another device or launcher state, adjust the plan coordinates.
+The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. The plan uses the launcher's accessibility identifiers; inspect the screenshots to verify the Files sheet.
 
 `ipad-repair-disc.json` uses the same iPad model. Start the installed app
 on its repair screen with exactly one candidate, `Documents/Montezuma.iso`,
 and set `SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wflingy.wpr flingy'` at launch.
-The plan imports the disc and presses Play in the existing process. Use a
+The plan imports the disc and taps **Start Game** in the existing process. Use a
 disposable Simulator for the damaged import; confirm its data container
 belongs to that Simulator before altering the test copy.
 
@@ -46,7 +46,7 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | `rotate` | `orientation`; wait for the app frame to adopt the requested shape |
 | `screenshot` | Save a screen capture in the result bundle |
 
-Use coordinates for the SDL-drawn launcher and game, which do not expose accessibility labels for their controls. Actions run in sequence. A `hold_pair` action gives two Simulator touch paths separate press and release times. It uses XCTest's internal event record in the independent test runner; the game executable does not include the test helper. See the [Appium input events guide](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/guides/input-events.md) for how XCTest represents overlapping contacts.
+Use identifiers for native launcher and menu controls, and coordinates for the original SDL game controls. Actions run in sequence. A `hold_pair` action gives two Simulator touch paths separate press and release times. It uses XCTest's internal event record in the independent test runner; the game executable does not include the test helper. See the [Appium input events guide](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/guides/input-events.md) for how XCTest represents overlapping contacts.
 
 With the game running in Temple and Max on the ground, the
 `iphone-temple-running-jump.json` and `ipad-temple-running-jump.json`

@@ -2,7 +2,7 @@
  {"kind":"screenshot","name":"Nightpad controls in portrait"},
  {"kind":"tap","label":"montezuma.menu"},
  {"kind":"wait","seconds":1.8},
- {"kind":"screenshot","name":"White ellipsis and native iPhone Menu"},
+ {"kind":"screenshot","name":"Brass ellipsis and native iPhone Menu"},
  {"kind":"tap","label":"Pause / Resume Game"},
  {"kind":"wait","seconds":0.6},
  {"kind":"screenshot","name":"Original Temple Pause menu"},

@@ -1,0 +1,596 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+index 31dd1b32..72517d09 100644
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -191,7 +191,7 @@ set(RECOMP_LAUNCHER_SOURCES $<TARGET_OBJECTS:launcher_core> $<TARGET_OBJECTS:rec
+ if(IOS)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
+       ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp
+-      ${RECOMP_GAME_DIR}/ios/native-menu.mm)
++      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/native-launcher.mm)
+   list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
+ elseif(ANDROID)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_desktop.cpp ${HOST}/launcher/launcher_platform_android.cpp)
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+index 751ac096..de41dc35 100644
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -18,6 +18,7 @@
+ #endif
+ 
+ #include <algorithm>
++#include <array>
+ #include <cmath>
+ #include <cstdio>
+ #include <cstring>
+@@ -46,11 +47,62 @@ class NativeLauncherMenu {
+     ~NativeLauncherMenu() { hide(); }
+ 
+     void sync(const Launcher &launcher) {
+-        if (!launcher.main_actions_available()) {
++        if (launcher.finished() || launcher.quit() || launcher.configure_requested() ||
++            launcher.screen() == Screen::Manage) {
+             hide();
+             return;
+         }
+-        montezuma_menu_launcher(window_, launcher.status().state == State::Ready);
++        MonteLauncherStage stage = MonteLauncherStage::Missing;
++        std::string candidate, detail;
++        double progress = -1;
++        bool can_cancel = false;
++        switch (launcher.screen()) {
++        case Screen::Main: {
++            const State state = launcher.status().state;
++            if (state == State::Ready)
++                stage = MonteLauncherStage::Ready;
++            else if (state != State::NotFound) {
++                stage = MonteLauncherStage::Damaged;
++                if (state == State::WrongVersion)
++                    detail = "The installed data does not match the supported U.S. retail edition.";
++            }
++            const int id = candidate_action(launcher);
++            if (id >= kUseCandidate) {
++                const std::string &path = launcher.found()[size_t(id - kUseCandidate)];
++                const size_t slash = path.rfind('/');
++                candidate = slash == std::string::npos ? path : path.substr(slash + 1);
++            }
++            break;
++        }
++        case Screen::Importing: {
++            stage = MonteLauncherStage::Importing;
++            const Progress p = launcher.import_progress();
++            // The ISO hash pass reports only its own size. The full total is
++            // known once the importer has also listed the files to extract.
++            if (p.files_total != 0 && p.bytes_total != 0)
++                progress = std::min(1.0, double(p.bytes_done) / double(p.bytes_total));
++            can_cancel = launcher.can_cancel_import();
++            if (!can_cancel)
++                detail = "Cancelling import…";
++            else if (p.files_total != 0)
++                detail = "Installing the original game files.";
++            else if (p.bytes_total != 0)
++                detail = "Checking the original disc image.";
++            break;
++        }
++        case Screen::Message:
++            stage = MonteLauncherStage::Message;
++            detail = launcher.message();
++            break;
++        case Screen::Manage:
++            return;
++        }
++        const auto actions = visible_actions(launcher);
++        if (std::find(actions.begin(), actions.end(), focused_) == actions.end())
++            focused_ = MonteMenuAction::None;
++        montezuma_menu_launcher(window_, {stage, candidate.empty() ? nullptr : candidate.c_str(),
++                                          detail.empty() ? nullptr : detail.c_str(), progress,
++                                          can_cancel, focused_, launcher.can_retry_disc()});
+         installed_ = true;
+     }
+ 
+@@ -58,30 +110,127 @@ class NativeLauncherMenu {
+         if (installed_)
+             montezuma_menu_remove(window_);
+         installed_ = false;
++        focused_ = MonteMenuAction::None;
+     }
+ 
++    bool presenting() const { return installed_; }
++
+     bool handle(const SDL_Event &event, Launcher &launcher) {
+         const auto action = montezuma_menu_action(event);
+         if (action == MonteMenuAction::None)
+             return false;
+         if (event.user.windowID && event.user.windowID != SDL_GetWindowID(window_))
+             return true;
++        focused_ = MonteMenuAction::None;
++        activate(action, launcher);
++        sync(launcher);
++        return true;
++    }
++
++    bool handle_key(Key key, Launcher &launcher) {
++        if (!installed_)
++            return false;
++        if (launcher.picker_active() || montezuma_menu_visible())
++            return true;
++        if (launcher.counting_down()) {
++            launcher.set_auto_play(0);
++            return true;
++        }
++        const auto actions = visible_actions(launcher);
++        const auto end = std::find(actions.begin(), actions.end(), MonteMenuAction::None);
++        const auto current = std::find(actions.begin(), end, focused_);
++        if (key == Key::Back) {
++            if (launcher.screen() == Screen::Importing)
++                activate(MonteMenuAction::CancelImport, launcher);
++            else if (launcher.screen() == Screen::Message)
++                activate(MonteMenuAction::DismissLauncherMessage, launcher);
++            else
++                launcher.key(key);
++        } else if (actions.begin() != end) {
++            if (key == Key::Activate) {
++                activate(current == end ? actions.front() : *current, launcher);
++            } else {
++                const bool forward = key == Key::Down || key == Key::Right || key == Key::Next;
++                if (forward)
++                    focused_ = current == end || current + 1 == end ? actions.front() : *(current + 1);
++                else
++                    focused_ = current == end || current == actions.begin() ? *(end - 1) : *(current - 1);
++            }
++        }
++        sync(launcher);
++        return true;
++    }
++
++  private:
++    static int candidate_action(const Launcher &launcher) {
++        if (launcher.screen() != Screen::Main || launcher.status().state == State::Ready)
++            return -1;
++        // iOS lists only regular .iso files already in this app's Documents
++        // folder. Honor the model's enabled candidate action and validation.
++        for (const Button &button : launcher.buttons())
++            if (button.enabled && button.id >= kUseCandidate &&
++                size_t(button.id - kUseCandidate) < launcher.found().size())
++                return button.id;
++        return -1;
++    }
++
++    static std::array<MonteMenuAction, 2> visible_actions(const Launcher &launcher) {
++        using A = MonteMenuAction;
++        switch (launcher.screen()) {
++        case Screen::Main:
++            if (launcher.status().state == State::Ready)
++                return {A::StartGame, A::ImportDisc};
++            return {A::ImportDisc, candidate_action(launcher) >= kUseCandidate
++                                      ? A::UseDetectedDisc : A::None};
++        case Screen::Importing:
++            return {launcher.can_cancel_import() ? A::CancelImport : A::None, A::None};
++        case Screen::Message:
++            if (launcher.can_retry_disc())
++                return {A::ImportDisc, A::DismissLauncherMessage};
++            return {A::DismissLauncherMessage, A::None};
++        case Screen::Manage:
++            return {A::None, A::None};
++        }
++        return {A::None, A::None};
++    }
++
++    static void activate(MonteMenuAction action, Launcher &launcher) {
++        if (launcher.picker_active())
++            return;
+         switch (action) {
+         case MonteMenuAction::StartGame: launcher.activate_from_main(kPlay); break;
+-        case MonteMenuAction::ImportDisc: launcher.activate_from_main(kImportZip); break;
++        case MonteMenuAction::ImportDisc:
++            if (launcher.can_retry_disc())
++                launcher.activate(kOk);
++            launcher.activate_from_main(kImportZip);
++            break;
++        case MonteMenuAction::UseDetectedDisc: {
++            const int id = candidate_action(launcher);
++            if (launcher.main_actions_available() && id >= kUseCandidate)
++                launcher.activate(id);
++            break;
++        }
++        case MonteMenuAction::CancelImport:
++            if (launcher.can_cancel_import())
++                launcher.activate(kCancel);
++            break;
++        case MonteMenuAction::DismissLauncherMessage:
++            if (launcher.screen() == Screen::Message) {
++                launcher.activate(kOk);
++                launcher.refresh_candidates();
++            }
++            break;
+         case MonteMenuAction::ExportSaves: launcher.activate_from_main(kExportSaves); break;
+         case MonteMenuAction::ImportSaves: launcher.activate_from_main(kImportSaves); break;
+         case MonteMenuAction::ConfigureLauncher: launcher.activate_from_main(kConfigure); break;
+         case MonteMenuAction::QuitLauncher: launcher.activate_from_main(kQuit); break;
+         default: break;
+         }
+-        sync(launcher);
+-        return true;
+     }
+ 
+-  private:
+     SDL_Window *window_;
+     bool installed_ = false;
++    MonteMenuAction focused_ = MonteMenuAction::None;
+ };
+ #endif
+ 
+@@ -640,6 +789,13 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+     NativeLauncherMenu native_menu(window);
+     native_menu.sync(launcher);
+ #endif
++    const auto physical_key = [&](Key key) {
++#if defined(__APPLE__) && TARGET_OS_IOS
++        if (native_menu.handle_key(key, launcher))
++            return;
++#endif
++        launcher.key(key);
++    };
+     uint64_t last = SDL_GetTicksNS();
+     bool redraw = true;
+     std::vector<std::string> script;
+@@ -697,11 +853,20 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+                 case SDL_EVENT_WINDOW_EXPOSED:
+                     redraw = true;
+                     break;
++#if defined(__APPLE__) && TARGET_OS_IOS
++                case SDL_EVENT_DID_ENTER_FOREGROUND:
++                    launcher.refresh_candidates();
++                    break;
++#endif
+                 case SDL_EVENT_KEYMAP_CHANGED:
+                     host_key_names_refresh();
+                     break;
+                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                 case SDL_EVENT_MOUSE_BUTTON_UP:
++#if defined(__APPLE__) && TARGET_OS_IOS
++                    if (native_menu.presenting())
++                        break;
++#endif
+                     if (e.button.button == SDL_BUTTON_LEFT) {
+                         int x, y;
+                         geometry.pointer(e.button.x, e.button.y, &x, &y);
+@@ -710,6 +875,10 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+                     break;
+                 case SDL_EVENT_FINGER_DOWN:
+                 case SDL_EVENT_FINGER_UP:
++#if defined(__APPLE__) && TARGET_OS_IOS
++                    if (native_menu.presenting())
++                        break;
++#endif
+                     launcher.pointer(int(e.tfinger.x * dw) - geometry.safe.x,
+                                      int(e.tfinger.y * dh) - geometry.safe.y,
+                                      e.type == SDL_EVENT_FINGER_DOWN);
+@@ -717,33 +886,33 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+                 case SDL_EVENT_KEY_DOWN:
+                     switch (e.key.scancode) {
+                     case SDL_SCANCODE_UP:
+-                        launcher.key(Key::Up);
++                        physical_key(Key::Up);
+                         break;
+                     case SDL_SCANCODE_DOWN:
+-                        launcher.key(Key::Down);
++                        physical_key(Key::Down);
+                         break;
+                     case SDL_SCANCODE_LEFT:
+-                        launcher.key(Key::Left);
++                        physical_key(Key::Left);
+                         break;
+                     case SDL_SCANCODE_RIGHT:
+-                        launcher.key(Key::Right);
++                        physical_key(Key::Right);
+                         break;
+                     case SDL_SCANCODE_TAB:
+-                        launcher.key((e.key.mod & SDL_KMOD_SHIFT) ? Key::Previous : Key::Next);
++                        physical_key((e.key.mod & SDL_KMOD_SHIFT) ? Key::Previous : Key::Next);
+                         break;
+                     case SDL_SCANCODE_RETURN:
+                     case SDL_SCANCODE_KP_ENTER:
+                     case SDL_SCANCODE_SPACE:
+-                        launcher.key(Key::Activate);
++                        physical_key(Key::Activate);
+                         break;
+                     case SDL_SCANCODE_ESCAPE:
+                     case SDL_SCANCODE_AC_BACK:
+-                        launcher.key(Key::Back);
++                        physical_key(Key::Back);
+                         break;
+                     default:
+                         // Any key stops a countdown and does nothing else.
+                         if (launcher.counting_down())
+-                            launcher.key(Key::Back);
++                            physical_key(Key::Back);
+                         break;
+                     }
+                     break;
+@@ -754,30 +923,34 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+                 case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+                     switch (e.gbutton.button) {
+                     case SDL_GAMEPAD_BUTTON_DPAD_UP:
+-                        launcher.key(Key::Up);
++                        physical_key(Key::Up);
+                         break;
+                     case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+-                        launcher.key(Key::Down);
++                        physical_key(Key::Down);
+                         break;
+                     case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+-                        launcher.key(Key::Left);
++                        physical_key(Key::Left);
+                         break;
+                     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+-                        launcher.key(Key::Right);
++                        physical_key(Key::Right);
+                         break;
+                     case SDL_GAMEPAD_BUTTON_SOUTH:
+                     case SDL_GAMEPAD_BUTTON_START:
+-                        launcher.key(Key::Activate);
++                        physical_key(Key::Activate);
+                         break;
+                     case SDL_GAMEPAD_BUTTON_EAST:
+                     case SDL_GAMEPAD_BUTTON_BACK:
+-                        launcher.key(Key::Back);
++                        physical_key(Key::Back);
+                         break;
+                     default:
+                         break;
+                     }
+                     break;
+                 case SDL_EVENT_DROP_FILE:
++#if defined(__APPLE__) && TARGET_OS_IOS
++                    if (launcher.picker_active())
++                        break;
++#endif
+                     if (e.drop.data)
+                         launcher.drop(e.drop.data);
+                     break;
+@@ -805,6 +978,9 @@ std::string run(SDL_Window *window, gpu::Device *device, void *native_surface, P
+             presenter.close();
+             if (!configure(window, device, native_surface))
+                 launcher.show_message("Configure could not load preferences or open the window.");
++#if defined(__APPLE__) && TARGET_OS_IOS
++            launcher.refresh_candidates();
++#endif
+             geometry.refresh(window);
+             if (!presenter.open(native_surface, std::max(1, dw), std::max(1, dh))) {
+                 fprintf(stderr, "[launcher] no swapchain for the window: %s\n", SDL_GetError());
+diff --git a/host/launcher/launcher_ui.cpp b/host/launcher/launcher_ui.cpp
+index bfa64cd6..d4438b25 100644
+--- a/host/launcher/launcher_ui.cpp
++++ b/host/launcher/launcher_ui.cpp
+@@ -132,6 +132,22 @@ void Launcher::evaluate(const std::string &root) {
+     dirty_ = true;
+ }
+ 
++bool Launcher::scan_candidates() {
++    std::vector<std::string> found;
++    for (const std::string &path : platform_.candidates(spec_))
++        if (std::find(found.begin(), found.end(), path) == found.end())
++            found.push_back(path);
++    if (found_ == found)
++        return false;
++    found_ = std::move(found);
++    return true;
++}
++
++void Launcher::refresh_candidates() {
++    if (screen_ == Screen::Main && scan_candidates())
++        rebuild();
++}
++
+ void Launcher::start(const std::string &known) {
+     Status best;
+     auto consider = [&](const std::string &root) {
+@@ -147,10 +163,7 @@ void Launcher::start(const std::string &known) {
+     if (info_.plays_in_place)
+         for (const std::string &f : load_folders(info_.folders_file))
+             consider(f);
+-    found_.clear();
+-    for (const std::string &c : platform_.candidates(spec_))
+-        if (std::find(found_.begin(), found_.end(), c) == found_.end())
+-            found_.push_back(c);
++    scan_candidates();
+     // Desktop plays a found install in place; elsewhere a found folder is only
+     // something to import.
+     if (info_.plays_in_place && best.state != State::Ready)
+@@ -223,9 +236,10 @@ void Launcher::drop(const std::string &path) {
+     begin_import(p);
+ }
+ 
+-void Launcher::show(const std::string &text) {
++void Launcher::show(const std::string &text, bool retry_disc) {
+     message_ = text;
+     screen_ = Screen::Message;
++    retry_disc_ = retry_disc;
+     rebuild();
+ }
+ 
+@@ -301,10 +315,15 @@ void Launcher::rebuild() {
+     dirty_ = true;
+ }
+ 
+-const std::vector<Button> &Launcher::buttons() {
++const std::vector<Button> &Launcher::buttons() const {
+     return buttons_;
+ }
+ 
++Progress Launcher::import_progress() const {
++    std::lock_guard<std::mutex> lock(shared_->m);
++    return shared_->progress;
++}
++
+ void Launcher::pick_then(bool folder, bool play_in_place) {
+     picker_active_ = true;
+     auto weak = std::weak_ptr<Shared>(shared_);
+@@ -318,7 +337,7 @@ void Launcher::pick_then(bool folder, bool play_in_place) {
+             self->picker_active_ = false;
+             if (picked.empty()) {
+                 if (!error.empty())
+-                    self->show("The picker failed: " + error);
++                    self->show("The picker failed: " + error, !play_in_place);
+                 return;
+             }
+             if (play_in_place && !picked[0].path.empty()) {
+@@ -352,14 +371,15 @@ void Launcher::begin_import(const Picked &picked) {
+         const std::string root = find_root(spec_, picked.path);
+         if (root == info_.import_root) {
+             show("That is the game this app already imported. Choose the folder the game is "
+-                 "installed in.");
++                 "installed in.", true);
+             return;
+         }
+     }
+     GameImport install = platform_.prepare_game_import(spec_, picked, info_.import_root, &error);
+     if (!install) {
+         platform_.release(picked);
+-        show("Cannot read " + (picked.name.empty() ? picked.path : picked.name) + ": " + error);
++        show("Cannot read " + (picked.name.empty() ? picked.path : picked.name) + ": " + error,
++             true);
+         return;
+     }
+     {
+@@ -420,10 +440,7 @@ void Launcher::tick() {
+     importing_ = Picked{};
+     evaluate(info_.import_root);
+     // A moved folder is gone; a new one may have appeared.
+-    found_.clear();
+-    for (const std::string &c : platform_.candidates(spec_))
+-        if (std::find(found_.begin(), found_.end(), c) == found_.end())
+-            found_.push_back(c);
++    scan_candidates();
+     switch (outcome.result) {
+     case ImportResult::Done:
+         platform_.protect_import(info_.import_root);
+@@ -433,7 +450,7 @@ void Launcher::tick() {
+         rebuild();
+         if (status_.state != State::Ready)
+             show(std::string("The import finished, but the game is ") + state_name(status_.state) +
+-                 ".");
++                 ".", true);
+         break;
+     case ImportResult::Cancelled:
+         show(info_.resumable_import ? "Import cancelled. Importing again continues where it stopped."
+@@ -443,20 +460,20 @@ void Launcher::tick() {
+         show("Not enough free space: the import needs " + human_bytes(outcome.bytes_needed) +
+              " and the device has " + human_bytes(outcome.bytes_free) +
+              (info_.resumable_import ? ". Free some space and import again; copied files are kept."
+-                                     : ". Free some space and import again."));
++                                     : ". Free some space and import again."), true);
+         break;
+     case ImportResult::NoExecutable:
+         show("The chosen files do not contain " + spec_.executable +
+-             ". Choose the folder the game is installed in (or a ZIP of it).");
++             ". Choose the folder the game is installed in (or a ZIP of it).", true);
+         break;
+     case ImportResult::WrongVersion:
+-        show("This is not the supported version of " + spec_.title + ". " + outcome.error);
++        show("This is not the supported version of " + spec_.title + ". " + outcome.error, true);
+         break;
+     case ImportResult::Incomplete:
+-        show("The chosen files are incomplete: " + outcome.error + ".");
++        show("The chosen files are incomplete: " + outcome.error + ".", true);
+         break;
+     case ImportResult::Failed:
+-        show("The import failed: " + outcome.error);
++        show("The import failed: " + outcome.error, true);
+         break;
+     }
+ }
+@@ -555,14 +572,15 @@ void Launcher::execute_action(int id) {
+                     return;
+                 std::lock_guard<std::mutex> lock(shared->m);
+                 shared->posted.push_back([self, p, error]() {
+-                    self->picker_active_ = false;
+                     if (p.empty()) {
++                        self->picker_active_ = false;
+                         if (!error.empty())
+                             self->show("The picker failed: " + error);
+                         return;
+                     }
+                     std::string err;
+                     if (!self->platform_.export_saves(self->info_.profile_dir, p[0].path, &err)) {
++                        self->picker_active_ = false;
+                         self->show("Could not export saves: " + err);
+                         return;
+                     }
+@@ -575,6 +593,7 @@ void Launcher::execute_action(int id) {
+                                 return;
+                             std::lock_guard<std::mutex> lock(shared->m);
+                             shared->posted.push_back([self, saved = std::move(saved), error = std::move(error)]() {
++                                self->picker_active_ = false;
+                                 if (!error.empty())
+                                     self->show("Could not export saves: " + error);
+                                 else if (saved.empty())
+@@ -826,11 +845,7 @@ void Launcher::draw(Canvas &c, int s) {
+     }
+     std::vector<std::pair<std::string, Color>> lines;
+     if (screen_ == Screen::Importing) {
+-        Progress p;
+-        {
+-            std::lock_guard<std::mutex> lock(shared_->m);
+-            p = shared_->progress;
+-        }
++        const Progress p = import_progress();
+         c.text(px, py, "Importing...", 2 * s, kText);
+         py += Canvas::text_height(2 * s) + 8 * s;
+         const Rect bar{px, py, pw, 14 * s};
+diff --git a/host/launcher/launcher_ui.h b/host/launcher/launcher_ui.h
+index 70f9147a..72684fb7 100644
+--- a/host/launcher/launcher_ui.h
++++ b/host/launcher/launcher_ui.h
+@@ -157,7 +157,18 @@ class Launcher {
+         show(text);
+     }
+     void tick(); // picker results and import progress, on the host's thread
++    void refresh_candidates(); // e.g. a disc copied in Files while the app was inactive
+     void draw(Canvas &canvas, int scale);
++    Progress import_progress() const;
++    bool can_cancel_import() const {
++        return screen_ == Screen::Importing && !cancel_->load();
++    }
++    bool picker_active() const {
++        return picker_active_;
++    }
++    bool can_retry_disc() const {
++        return screen_ == Screen::Message && retry_disc_;
++    }
+ 
+     bool finished() const {
+         return finished_;
+@@ -186,7 +197,7 @@ class Launcher {
+     const std::vector<std::string> &found() const {
+         return found_;
+     }
+-    const std::vector<Button> &buttons();
++    const std::vector<Button> &buttons() const;
+     bool dirty() const {
+         return dirty_;
+     }
+@@ -195,12 +206,13 @@ class Launcher {
+     }
+ 
+   private:
++    bool scan_candidates();
+     void rebuild();
+     void execute_action(int id);
+     void evaluate(const std::string &root);
+     void pick_then(bool folder, bool play_in_place);
+     void begin_import(const Picked &p);
+-    void show(const std::string &text);
++    void show(const std::string &text, bool retry_disc = false);
+     void layout(int w, int h, int scale, int top);
+ 
+     const Spec &spec_;
+@@ -217,6 +229,7 @@ class Launcher {
+     bool finished_ = false, quit_ = false, dirty_ = true, confirm_delete_ = false;
+     bool configure_requested_ = false;
+     bool picker_active_ = false;
++    bool retry_disc_ = false;
+     double countdown_ = 0;
+     std::string unplayable_;
+     Picked importing_;

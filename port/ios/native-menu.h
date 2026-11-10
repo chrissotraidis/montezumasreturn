@@ -5,7 +5,20 @@
 
 enum class MonteMenuAction : int {
     None, StartGame, ImportDisc, ExportSaves, ImportSaves, ConfigureLauncher, QuitLauncher,
-    Display, EditLayout, AlwaysShow, AutoHide, Rumble, PauseGame, StopGame
+    Display, EditLayout, AlwaysShow, AutoHide, Rumble, PauseGame, StopGame,
+    UseDetectedDisc, CancelImport, DismissLauncherMessage
+};
+
+enum class MonteLauncherStage { Missing, Ready, Damaged, Importing, Message };
+
+struct MonteLauncherPresentation {
+    MonteLauncherStage stage;
+    const char *candidate = nullptr;
+    const char *detail = nullptr;
+    double progress = -1;
+    bool can_cancel = false;
+    MonteMenuAction focused = MonteMenuAction::None;
+    bool can_retry_disc = false;
 };
 
 inline constexpr Sint32 MonteMenuEvent = 0x4d5a4d4e;
@@ -18,7 +31,7 @@ inline MonteMenuAction montezuma_menu_action(const SDL_Event &event) {
 
 // The normal SDL launcher and game share a UIKit Menu button on their window.
 // Layout is in UIKit points; the game can place it below the original HUD.
-void montezuma_menu_launcher(SDL_Window *window, bool ready);
+void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation &presentation);
 void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
                          bool auto_hide, bool touch_feedback, bool controller_connected, bool smooth);
 void montezuma_menu_remove(SDL_Window *window);
