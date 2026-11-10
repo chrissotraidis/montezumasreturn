@@ -52,6 +52,7 @@ References: [MobyGames releases](https://www.mobygames.com/game/5878/montezumas-
 - Do not contact rights holders, purchase software, push public releases, change signing/account settings, or modify unrelated repositories without authorization. Safe project-local tool installs are permitted where the execution environment allows; log tool versions and dependency licenses.
 - Do not silently pivot to an emulator wrapper or completely different game. Source-licensed engine code, if discovered and usable, is preferable to reverse engineering.
 - No fraudulent “pass”: compiling is not running; loading is not rendering; rendering is not playable gameplay; a macOS test is not iPadOS compatibility.
+- Use one booted Simulator at a time for ordinary checks. Shut down the test Simulator before booting another unless a specific test needs them together. Leave existing user game sessions alone.
 - On missing original game inputs or unavailable physical-device signing, complete all independent work, record exact missing dependency, and leave an exact resume command. Do not repeatedly search indefinitely or fabricate results.
 
 ## 2. Working repository and mandatory state

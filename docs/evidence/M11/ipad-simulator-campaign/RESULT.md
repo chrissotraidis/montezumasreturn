@@ -31,6 +31,15 @@ The complete run is `build/mobile/campaign-ipad-final-01/report.json`;
 `build/mobile/earned-campaign-ipad-audit.json` independently verifies the
 full gameplay and save chain. The raw logs and game files stay outside Git.
 
+The corrected-translation rerun also matched all 313,548 ticks, nine saves,
+and 1,530 finale frames. The first iPad process was interrupted before
+the first gameplay tick of Halls of Montezuma. The verifier reaudited the
+eight completed stages and resumed from the exact Rat Race save on the
+same iPad Simulator and the same diagnostic executable as before. Its
+UUID `23294df9-c781-3b24-8a3c-fb7c3d0940d6` also matches the fresh iPhone
+campaign. The independent report is
+`build/mobile/current-clean-repro/current-campaign/ipad-finale-audit.json`.
+
 ```sh
 ./scripts/build_ios.sh --campaign-test
 ./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/ipad-campaign-check --seconds 420
