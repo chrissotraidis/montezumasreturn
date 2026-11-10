@@ -41,12 +41,19 @@ The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts
 | `hold_pair` | `x`, `y`, `seconds` for the first finger; `second_x`, `second_y`, `second_offset`, `second_seconds` for the overlapping second finger |
 | `drag` | `x`, `y`, `to_x`, `to_y`; `seconds` is the press time before moving |
 | `wait` | `seconds`; with a `label`, wait for that accessibility element |
+| `assert_visible` | `label` and `seconds`; require the element to fit in the app's viewport and be hittable without scrolling |
 | `home` | Press the system Home button and verify the app leaves the foreground |
 | `activate` | Bring the existing instance back to the foreground |
 | `rotate` | `orientation`; wait for the app frame to adopt the requested shape |
 | `screenshot` | Save a screen capture in the result bundle |
 
 Use identifiers for native launcher and menu controls, and coordinates for the original SDL game controls. Actions run in sequence. A `hold_pair` action gives two Simulator touch paths separate press and release times. It uses XCTest's internal event record in the independent test runner; the game executable does not include the test helper. See the [Appium input events guide](https://github.com/appium/appium-xcuitest-driver/blob/master/docs/guides/input-events.md) for how XCTest represents overlapping contacts.
+
+On a compact iPhone Simulator with an imported disc, set the maximum text size
+with `xcrun simctl ui "$SIM_UDID" content_size accessibility-extra-extra-extra-large`,
+launch to the normal launcher, and run `iphone-launcher-large-text.json`. It
+requires **Start Game** to fit in both orientations without scrolling. Restore
+the Simulator's previous text setting when the test is done.
 
 With the game running in Temple and Max on the ground, the
 `iphone-temple-running-jump.json` and `ipad-temple-running-jump.json`

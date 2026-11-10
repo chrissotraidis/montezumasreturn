@@ -32,6 +32,8 @@ UILabel *label(CGFloat size, UIFontWeight weight, UIFontTextStyle style, UIColor
 
 UILabel *eyebrow(NSString *text, UIColor *color) {
     UILabel *view = label(11, UIFontWeightBold, UIFontTextStyleCaption2, color);
+    view.font = [UIFont systemFontOfSize:11 weight:UIFontWeightBold];
+    view.adjustsFontForContentSizeCategory = NO;
     view.attributedText = [[NSAttributedString alloc] initWithString:text
         attributes:@{NSKernAttributeName:@1.8}];
     return view;
@@ -87,6 +89,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     UIImageView *_art;
     CAGradientLayer *_shade;
     UIScrollView *_scroll;
+    UILabel *_headerName;
+    UILabel *_headerEdition;
     UIView *_field;
     UIStackView *_composition;
     UIStackView *_brand;
@@ -109,6 +113,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     NSLayoutConstraint *_brandWidth;
     UIButton *_primary;
     UIButton *_secondary;
+    __weak UIButton *_focusedControl;
     MonteMenuAction _primaryAction;
     MonteMenuAction _secondaryAction;
     MonteLauncherStage _stage;
@@ -119,6 +124,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     bool _lastRetry;
     bool _wide;
     bool _laidOut;
+    bool _actionsFirst;
 }
 
 - (instancetype)initWithAction:(void (^)(MonteMenuAction))action {
@@ -139,12 +145,14 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _shade.endPoint = CGPointMake(.5, 1);
     [self.layer insertSublayer:_shade above:_art.layer];
 
-    UIStackView *header = stack(@[
-        eyebrow(@"MONTEZUMA’S RETURN!", gold()), eyebrow(@"THE RETAIL EDITION", muted())
-    ], UILayoutConstraintAxisHorizontal, 12);
+    _headerName = eyebrow(@"MONTEZUMA’S RETURN!", gold());
+    _headerName.accessibilityLabel = @"Montezuma’s Return!";
+    _headerName.accessibilityTraits |= UIAccessibilityTraitHeader;
+    _headerEdition = eyebrow(@"THE RETAIL EDITION", muted());
+    _headerEdition.isAccessibilityElement = NO;
+    UIStackView *header = stack(@[_headerName, _headerEdition], UILayoutConstraintAxisHorizontal, 12);
     header.alignment = UIStackViewAlignmentCenter;
     header.distribution = UIStackViewDistributionEqualSpacing;
-    header.accessibilityElementsHidden = YES;
     header.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:header];
 
@@ -271,6 +279,11 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         [_cardBody.bottomAnchor constraintEqualToAnchor:_card.bottomAnchor constant:-17]
     ]];
     _brandWidth = [_brand.widthAnchor constraintEqualToAnchor:_composition.widthAnchor multiplier:.41];
+    [self registerForTraitChanges:@[UITraitPreferredContentSizeCategory.class]
+        withHandler:^(__kindof id<UITraitEnvironment> view, UITraitCollection *) {
+            MonteLauncherView *launcher = (MonteLauncherView *)view;
+            [launcher setNeedsLayout];
+        }];
     return self;
 }
 
@@ -280,7 +293,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     const CGFloat height = CGRectGetHeight(self.bounds);
     const bool accessibility = UIContentSizeCategoryIsAccessibilityCategory(
         self.traitCollection.preferredContentSizeCategory);
-    const bool wide = width >= (accessibility ? 850 : 640);
+    const bool wide = !accessibility && width >= 640;
     const bool tall = CGRectGetWidth(self.bounds) < height;
     _art.frame = CGRectMake(0, 0, CGRectGetWidth(self.bounds), tall ? height * .62 : height);
     _shade.frame = _art.frame;
@@ -289,6 +302,21 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         (__bridge id)[ink() colorWithAlphaComponent:tall ? .36 : .21].CGColor,
         (__bridge id)[ink() colorWithAlphaComponent:tall ? 1 : .63].CGColor];
     _shade.locations = tall ? @[@0, @.19, @.49, @1] : @[@0, @.15, @.60, @1];
+    // On small screens, large text is for the disc task. The compact header
+    // preserves the title without putting a second title and tagline above it.
+    _brand.hidden = accessibility;
+    _headerEdition.hidden = accessibility;
+    _headerName.isAccessibilityElement = accessibility;
+    const bool discScreen = _hasStage && (_stage == MonteLauncherStage::Missing ||
+        _stage == MonteLauncherStage::Ready || _stage == MonteLauncherStage::Damaged);
+    const bool actionsFirst = accessibility && discScreen;
+    if (_actionsFirst != actionsFirst) {
+        _actionsFirst = actionsFirst;
+        [_cardBody removeArrangedSubview:_body];
+        const NSUInteger index = actionsFirst ? [_cardBody.arrangedSubviews indexOfObject:_actions] + 1 : 1;
+        [_cardBody insertArrangedSubview:_body atIndex:index];
+        [_cardBody setCustomSpacing:14 afterView:_body];
+    }
     _brandSpaceHeight.constant = std::fmin(164, height * .20);
     _brandSpace.hidden = !wide || height < 530 || accessibility;
     if (!_laidOut || _wide != wide) {
@@ -310,6 +338,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
              action:(MonteMenuAction)action primary:(bool)primary {
     auto send = _send;
     UIButton *view = control(title, symbol, identifier, primary, ^{ send(action); });
+    if (action == MonteMenuAction::ImportDisc)
+        view.accessibilityHint = @"Opens Files to choose the original U.S. retail V1.29W disc image.";
     [_actions addArrangedSubview:view];
     if (primary) {
         _primary = view;
@@ -421,6 +451,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         _medallion.backgroundColor = [accent colorWithAlphaComponent:.12];
 
         if (transition) {
+            [self setNeedsLayout];
             [_scroll setContentOffset:CGPointZero animated:NO];
             if (UIAccessibilityIsVoiceOverRunning())
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _title);
@@ -438,14 +469,25 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
             _progressNote.text = note;
     }
     const Action focus = presentation.focused;
+    UIButton *focusedControl = nil;
     for (UIButton *item in @[_primary ?: (id)NSNull.null, _secondary ?: (id)NSNull.null]) {
         if (![item isKindOfClass:UIButton.class])
             continue;
         const Action target = item == _primary ? _primaryAction : _secondaryAction;
         const bool selected = focus != Action::None && focus == target;
+        if (selected)
+            focusedControl = item;
         item.layer.borderWidth = selected ? 2 : 0;
         item.layer.cornerRadius = 12;
         item.layer.borderColor = (item == _primary ? ink() : gold()).CGColor;
+    }
+    if (focusedControl != _focusedControl) {
+        _focusedControl = focusedControl;
+        if (focusedControl) {
+            [self layoutIfNeeded];
+            CGRect frame = [_scroll convertRect:focusedControl.bounds fromView:focusedControl];
+            [_scroll scrollRectToVisible:CGRectInset(frame, -4, -4) animated:NO];
+        }
     }
 }
 @end

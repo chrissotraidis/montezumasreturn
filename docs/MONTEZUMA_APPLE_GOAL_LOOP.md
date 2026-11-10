@@ -188,6 +188,8 @@ D. **Independent engine reconstruction**: if translation is fundamentally unsuit
 
 **First launch and disc recovery:** Give the iPhone and iPad launcher the game's temple theme. From a fresh install, **Choose ISO in Files** must open Files directly and explain which original disc is supported. Show a named import option if the ISO is already in the game's Files folder, communicate progress and verification, and offer **Start Game** only when the disc passes the existing checks. From a rejected ISO, offer a direct retry; cancelling or rejecting a replacement must leave the previous disc and profile intact. Verify the fresh and ready states, selection and cancellation in Files, failed replacement and retry, and repair on a disposable test install.
 
+On compact iPhones, verify that **Choose ISO in Files**, **Start Game**, and the three-dot menu remain reachable at the largest system text size in portrait and landscape.
+
 **Pass:** authentic game running and meaningfully playable **touch-only on a physical iPad**, then with a controller. Compare game state with macOS, measure sustained performance, and validate suspend/relaunch/import scenarios. Complete content coverage is a separate final gate.
 
 ### M10 — Native iOS game

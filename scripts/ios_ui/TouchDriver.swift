@@ -122,6 +122,12 @@ final class TouchDriver: XCTestCase {
                     } else {
                         Thread.sleep(forTimeInterval: seconds)
                     }
+                case "assert_visible":
+                    let label = try XCTUnwrap(action.label)
+                    let element = app.descendants(matching: .any).matching(identifier: label).firstMatch
+                    XCTAssertTrue(element.waitForExistence(timeout: seconds))
+                    XCTAssertTrue(element.isHittable, "\(label) is offscreen or covered")
+                    XCTAssertTrue(app.frame.contains(element.frame), "\(label) does not fit in the viewport")
                 case "home":
                     XCUIDevice.shared.press(.home)
                     let background = XCTNSPredicateExpectation(

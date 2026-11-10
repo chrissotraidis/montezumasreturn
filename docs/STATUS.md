@@ -52,6 +52,8 @@ the native app from the pinned disc.
   The [temple launcher and disc flow](evidence/M10/temple-launcher/RESULT.md)
   make Files selection the primary action, show verification and repair,
   and preserve the installed disc and saves when a replacement is rejected.
+  The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
+  verifies primary actions and the three-dot menu on a compact iPhone.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
   also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
