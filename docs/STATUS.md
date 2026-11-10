@@ -55,6 +55,9 @@ the native app from the pinned disc.
   original countdown results from a disposable unlocked save on iPhone and
   iPad Simulator. It verified both touch choices on the original restart
   prompt on iPhone and returning to the map in landscape on iPad.
+  The [Dragonfly swim check](evidence/M10/ios-dragonfly-touch/RESULT.md)
+  verified touch aiming, propulsion, and a full air refill in the original
+  pool. The three-dot menu's Control Guide explains the swim inputs.
   The [Gog combat check](evidence/M10/ios-gog-touch/RESULT.md) used touch
   to open his gate, line up a jump kick, and damage the original boss.
   The [Nightpad-style menu and controls](evidence/M10/nightpad-menu/RESULT.md)

@@ -4,10 +4,12 @@ private struct TouchPlan: Decodable {
     let bundleID: String
     let orientation: String?
     let relaunch: Bool?
+    let launchEnvironment: [String: String]?
     let actions: [TouchAction]
 
     enum CodingKeys: String, CodingKey {
         case bundleID = "bundle_id"
+        case launchEnvironment = "launch_environment"
         case orientation, relaunch, actions
     }
 }
@@ -61,8 +63,14 @@ final class TouchDriver: XCTestCase {
 
         let app = XCUIApplication(bundleIdentifier: plan.bundleID)
         if plan.relaunch ?? true {
+            if let environment = plan.launchEnvironment {
+                app.launchEnvironment.merge(environment) { _, explicit in explicit }
+            }
             app.launch()
         } else {
+            guard plan.launchEnvironment == nil else {
+                throw TouchPlanError.invalid("launch_environment requires a fresh app launch")
+            }
             app.activate()
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))

@@ -91,6 +91,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--udid", required=True, type=uuid.UUID, help="booted iOS Simulator UUID")
     parser.add_argument("--plan", required=True, type=Path, help="JSON bundle ID and touch actions")
+    parser.add_argument("--launch-env", action="append", default=[], metavar="NAME=VALUE",
+                        help="add an environment variable to the test app's fresh launch")
     parser.add_argument("--resume-stalled-runner", action="store_true",
                         help="work around Xcode's Simulator service-hub failure")
     args = parser.parse_args()
@@ -102,6 +104,19 @@ def main():
             raise ValueError("plan requires a bundle_id")
         if not isinstance(plan.get("actions"), list) or not 1 <= len(plan["actions"]) <= 256:
             raise ValueError("plan requires 1–256 touch actions")
+        if "launch_environment" in plan or args.launch_env:
+            environment = plan.get("launch_environment", {})
+            if plan.get("relaunch", True) is not True or not isinstance(environment, dict):
+                raise ValueError("launch_environment requires a fresh app launch and a mapping of strings")
+            for assignment in args.launch_env:
+                name, delimiter, value = assignment.partition("=")
+                if not delimiter:
+                    raise ValueError("--launch-env requires NAME=VALUE")
+                environment[name] = value
+            if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or
+                   not isinstance(value, str) or "\0" in value for name, value in environment.items()):
+                raise ValueError("invalid test app launch environment")
+            plan["launch_environment"] = environment
         devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted", "-j"]))
         ios_devices = [device for runtime, entries in devices["devices"].items()
                        if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")

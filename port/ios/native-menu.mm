@@ -156,7 +156,9 @@ UIAction *info(NSString *title, NSString *symbol, NSString *message) {
 UIMenu *make_menu() {
     UIAction *guide = info(@"Control Guide", @"questionmark.circle",
         @"Move: walk forward, back, or strafe. Look: turn and tilt the camera.\n\n"
-         "Jump, Punch, and Kick can be combined with movement. Pause opens the original game menu. "
+         "Jump, Punch, and Kick can be combined with movement.\n\n"
+         "Underwater: the top of Move aims down and the bottom aims up. Hold Jump to swim.\n\n"
+         "Pause opens the original game menu. "
          "Keys opens the name keypad and Enter confirms selections.");
     UIMenu *help = group(@"Help & Feedback", @"questionmark.circle", @[guide,
         info(@"About Montezuma’s Return!", @"info.circle",

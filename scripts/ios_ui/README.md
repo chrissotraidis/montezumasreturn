@@ -42,6 +42,10 @@ xcrun xcresulttool export attachments --path "$RUN_DIR/touches.xcresult" \
 
 The JSON plan requires `bundle_id` and `actions`. Optional `orientation` accepts `landscapeLeft`, `landscapeRight`, or `portrait`; use landscape on iPad. `relaunch` defaults to true; set it to false to activate an already running instance. Coordinates are normalized within the app frame, with `(0, 0)` at its upper left. Each action may have a `name` for the test log.
 
+Plans that start the app can set a `launch_environment` dictionary. Use
+`--launch-env NAME=VALUE` for a setting that depends on the machine, such as
+an absolute trace path. Both forms require `relaunch: true` or its default.
+
 | Action | Fields |
 | --- | --- |
 | `tap` | `x`, `y`, or an accessibility `label` |
@@ -93,6 +97,16 @@ return to the gameplay controls in Temple.
 The original game should create `player.lst` and the corresponding save
 (`Y_______.plr` on iPhone or `MAX_____.plr` on iPad). The campaign trace
 should record a Move input in live Temple gameplay.
+
+`iphone-dragonfly-swim.json` starts the original Dragonfly Dungeon opening
+on an iPhone 17 Pro Simulator with the disc already imported. It uses touch
+to pitch upward, swim, refill air, and open the native Control Guide.
+
+```sh
+scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/iphone-dragonfly-swim.json \
+  --launch-env "MONTE_CAMPAIGN_TRACE=$TRACE" --resume-stalled-runner
+python3 scripts/ios_ui/verify_dragonfly_swim.py "$TRACE"
+```
 
 Run `ipad-campaign-menu.json` on the same iPad Simulator once the original
 campaign map is open. It taps both original Back arrows and then starts

@@ -1,0 +1,23 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": true,
+  "launch_environment": {"RECOMP_GUEST_ARGS":"-wwater.wpr water","RECOMP_KEYPAD":"1"},
+  "actions": [
+    {"kind":"wait","seconds":9},
+    {"kind":"screenshot","name":"Dragonfly Dungeon after the original opening dive"},
+    {"kind":"hold","name":"Aim upward with the lower half of Move","x":0.184,"y":0.905,"seconds":3.4},
+    {"kind":"wait","seconds":0.3},
+    {"kind":"hold","name":"Hold Jump to swim to the surface","x":0.132,"y":0.746,"seconds":3.5},
+    {"kind":"wait","seconds":0.4},
+    {"kind":"screenshot","name":"Dragonfly Dungeon after surfacing with touch"},
+    {"kind":"tap","label":"montezuma.menu","name":"Open the three-dot menu"},
+    {"kind":"tap","label":"Controls"},
+    {"kind":"tap","label":"Control Guide"},
+    {"kind":"wait","label":"Done","seconds":8},
+    {"kind":"screenshot","name":"The native Control Guide explains underwater controls"},
+    {"kind":"tap","label":"Done"},
+    {"kind":"tap","label":"montezuma.menu"},
+    {"kind":"tap","label":"Stop Game"}
+  ]
+}
