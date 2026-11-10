@@ -6,6 +6,9 @@ generated game code. The ISO SHA-256 was
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
 Ghidra 11.1.2 reproduced the private code map byte for byte, and all 154
 disc manifest entries matched the existing audited extraction.
+The same checkout built the unsigned Release app with the iOS device SDK.
+Package inspection passed for both clean builds; the device executable UUID
+was `d409c984-9076-3e98-b5e5-5f67090ad2ca`.
 
 The clean translation differed from the old incremental output in four of
 its 46 generated files. The incremental build had kept C from before several

@@ -78,8 +78,9 @@ the simulator and the Mac campaign input audit is available locally, run:
 
 The [iPhone Simulator campaign run](docs/evidence/M11/ios-simulator-campaign/RESULT.md)
 finished the nine stages and the entire finale. The verifier sends
-recorded keyboard inputs to the original game and checks the saves it
-writes. It keeps its own profile and leaves the touch app's profile in place.
+recorded keyboard inputs to the original game and requires every gameplay
+tick and save to match the verified Mac run. It keeps its own profile and
+leaves the touch app's profile in place.
 
 The [local release review](docs/LEGAL_AND_RELEASE.md) explains which files
 belong in private builds and how to audit the tracked source.

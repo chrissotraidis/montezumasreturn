@@ -70,6 +70,12 @@ three stages link back to `build/mobile/campaign-ios-01/`.
 including the macOS comparison. The raw logs and game-bearing files stay
 in `build/` outside version control.
 
+The campaign build now compiles its disc reader with the app's own ISO
+manifest. The verifier rejects a difference in either a gameplay tick or
+any byte of a saved profile, during both a new run and an independent
+audit. Both archived Simulator campaigns passed the stricter check, with
+313,548 matching ticks and nine byte-identical saves per platform.
+
 A detached, clean checkout of `5aacdaf` rebuilt the Simulator app with
 `scripts/build_ios.sh --simulator`, using the original ISO and the pinned
 Ghidra installation. All 46 generated translation files matched the

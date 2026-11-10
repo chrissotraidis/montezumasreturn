@@ -384,6 +384,20 @@ def compare_gameplay(mobile, mac):
     return {"matched_ticks": 0, "matched_finish": False, "difference": "no original finish"}
 
 
+def compare_mac_stage(record, stage):
+    mobile, mac = Path(record["run"]), Path(stage["source"])
+    result = compare_gameplay(mobile, mac)
+    if (not result["matched_finish"] or
+            result["matched_ticks"] != record["finish_tick"] or
+            result["matched_ticks"] != stage["mac_finish_tick"]):
+        detail = result.get("difference", "finish tick differs")
+        raise ValueError(f"{stage['level']}: macOS gameplay diverged after "
+                         f"{result['matched_ticks']} matching ticks: {detail}")
+    if read_profile(mobile / "profile" / PLAYER) != read_profile(mac / "profile" / PLAYER):
+        raise ValueError(f"{stage['level']}: original save differs from macOS")
+    return {"level": stage["level"], **result, "matched_save": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("udid", help="UUID of the booted test simulator")
@@ -411,8 +425,7 @@ def main():
             records, previous = resume_runs(output, plan)
             report = report_for(records, previous, len(plan))
             report["mac_gameplay_comparison"] = [
-                {"level": stage["level"], **compare_gameplay(Path(record["run"]), Path(stage["source"]))}
-                for stage, record in zip(plan, records)
+                compare_mac_stage(record, stage) for stage, record in zip(plan, records)
             ]
             print(json.dumps(report, indent=2))
             return
@@ -431,6 +444,7 @@ def main():
         records, previous = resume_runs(args.resume, plan) if args.resume else ([], None)
         if len(records) >= args.through:
             raise ValueError("the resume prefix must end before the requested stage")
+        comparisons = [compare_mac_stage(record, stage) for stage, record in zip(plan, records)]
         output.mkdir(parents=True)
         data = output / "data"
         shutil.copytree(disc / "DATA", data)
@@ -445,11 +459,14 @@ def main():
             print(f"Starting {index + 1}: {stage['title']}", flush=True)
             record, previous = run_stage(args.udid, binary, output / stage["level"].lower(), data,
                                          disc, stage, index, previous, args.seconds, args.extra_ticks, build)
+            comparisons.append(compare_mac_stage(record, stage))
             records.append(record)
             write_json(output / "progress.json", report_for(records, previous, len(plan)))
             print(f"{stage['title']}: original tick {record['finish_tick']}, earned unlock {record['unlock']}",
                   flush=True)
-        write_json(output / "report.json", report_for(records, previous, len(plan)))
+        report = report_for(records, previous, len(plan))
+        report["mac_gameplay_comparison"] = comparisons
+        write_json(output / "report.json", report)
     except subprocess.CalledProcessError as error:
         parser.exit(1, f"iOS campaign: {(error.stderr or '').strip() or error}\n")
     except (OSError, ValueError, KeyError, csv.Error) as error:
