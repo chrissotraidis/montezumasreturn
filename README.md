@@ -1,86 +1,128 @@
 # Montezuma's Return! for Apple Silicon
 
-The U.S. English Windows retail software build, **V1.29W**, runs
-natively on Apple Silicon. A [verified playthrough](docs/evidence/M7/campaign-chain/RESULT.md)
-finished all nine original campaign stages from a fresh player profile
-and played the complete finale. Supply the original game disc locally.
-The build was tested on an Apple M2 with macOS 27.2.
+<p align="center">
+  <strong>The original 3D platformer, running natively on Apple Silicon.</strong><br>
+  Explore the original campaign on Mac, or try the iPhone and iPad Simulator preview.
+</p>
 
-The port recompiles the original executable ahead of time. The native host
-handles Win32 services, DirectDraw presentation and input. The build turns
-off the toolkit's runtime translation fallback; missing original code is a
-visible failure. [The reference workflow](docs/GAME_BEHAVIOR.md) is separate
-and exists to compare the port against the original.
+<p align="center">
+  <img alt="Apple Silicon ARM64" src="https://img.shields.io/badge/Apple%20Silicon-ARM64-433458?logo=apple&amp;logoColor=white">
+  <img alt="macOS campaign verified" src="https://img.shields.io/badge/macOS-campaign%20verified-356553">
+  <img alt="iPhone and iPad Simulator preview" src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Simulator%20preview-68507B">
+  <img alt="Ahead-of-time recompilation" src="https://img.shields.io/badge/x86-ahead--of--time%20recompilation-976025">
+  <img alt="Original disc required" src="https://img.shields.io/badge/game%20disc-required-79443C">
+</p>
 
-On an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
-7-Zip, and Ghidra 11.1.2 with a JDK 17:
+<p align="center">
+  <img src="port/ios/art/temple-entrance.jpg" alt="Illustration of an ancient stepped temple with an amber doorway at dusk" width="800">
+  <br>
+  <sub>Original artwork from the mobile launcher.</sub>
+</p>
 
-1. Place the matching retail ISO at `ref/Montezuma's Return! (USA).iso`.
-2. Run `scripts/doctor.sh`. Set `GHIDRA_HOME` if the Ghidra installation is
-   outside `local/audit-tools/ghidra_11.1.2_PUBLIC`.
-3. Run `scripts/build_native.sh`. The first build fetches the locked toolkit
-   and creates the AOT translation locally. The build regenerates it when
-   inputs such as the private code map or native adapter headers change.
-   Use `--regenerate` to force a fresh translation.
-4. From the repository directory, run `./scripts/run_native.py`. It launches
-   `build/native/MontezumaReturn.app` with the original disc mounted read-only.
-   At the map, select the gold Temple icon, then **Level Start**. Use the
-   arrow keys to move and turn, Z and X to strafe, Left Control to jump,
-   Space to kick, Left Shift to punch, and Escape for the pause menu.
-   The game writes its saves under `local/native-profile/`.
+<p align="center">
+  <a href="#play-on-mac">Play on Mac</a> ·
+  <a href="#try-iphone-or-ipad-simulator">Try the Simulator</a> ·
+  <a href="docs/STATUS.md">Project Status</a> ·
+  <a href="docs/PORT_ARCHITECTURE.md">How It Works</a>
+</p>
 
-For offscreen capture use `scripts/run_native.py --binary
-build/native/recomp/recomp_headless`. Set `RECOMP_FRAMES`,
-`RECOMP_MAX_FRAMES`, and `RECOMP_MAX_SECONDS` to control the run.
+> [!IMPORTANT]
+> **Build from source using your own U.S. English Windows retail V1.29W disc.**
+> This repository contains the port source and build tools. Game data, generated
+> game code, and app downloads are kept out of the repository.
 
-Run `scripts/verify_temple.py build/native/temple-check` to reproduce movement,
-jump, restart, live game timing and shutdown. The
-[coverage report](docs/TEST_MATRIX.md) distinguishes live gameplay, independent
-level starts, and tests of the original save and completion code.
+## What works today
 
-For the mobile development build, install the `aarch64-apple-ios-sim` Rust
-target and run `./scripts/build_ios.sh --simulator`.
-Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
-or iPad simulator. Tap **Choose ISO in Files** and select the original U.S.
-V1.29W ISO. If the launcher finds one ISO in the app’s Files folder, tap
-**Verify & Import ISO**. Once it says **Disc verified**, tap **Start Game**.
-The three-dot menu holds settings, game data, and saves.
-The [mobile import guide](port/ios/README.md) describes data and saves.
-In the game, **Menu → Controls → Touch Controls → Always Show** keeps the
-controls visible with a keyboard or controller. For automated Simulator
-tests, the same override is available at launch:
+| Platform | Verified |
+| --- | --- |
+| **Apple Silicon Mac** | The [original campaign](docs/evidence/M7/campaign-chain/RESULT.md) finished all nine stages from a fresh profile and played the full finale. A [clean rebuild](docs/evidence/M6/current-clean-mac/RESULT.md) also verified Temple controls, restart, and saving and reloading. |
+| **iPhone and iPad Simulator** | The [iPhone](docs/evidence/M11/ios-simulator-campaign/RESULT.md) and [iPad](docs/evidence/M11/ipad-simulator-campaign/RESULT.md) campaign replays matched all 313,548 original gameplay ticks and all nine saves from the Mac run. Touch, disc import, and the three-dot menu were [tested separately](docs/STATUS.md). |
+| **Physical iPhone and iPad** | The unsigned ARM64 build passes with an iOS 17.0 deployment target. Signed installation, controls, and performance still need testing on hardware. |
+
+## Play on Mac
+
+Use an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
+7-Zip, and Ghidra 11.1.2 with a compatible ARM64 JDK (17 recommended). Put the
+[matching ISO](docs/INPUTS.md) at `ref/Montezuma's Return! (USA).iso`. If
+Ghidra is outside `local/audit-tools/ghidra_11.1.2_PUBLIC`, set
+`GHIDRA_HOME` to its installation directory.
 
 ```sh
-SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native
+./scripts/doctor.sh
+./scripts/build_native.sh
+./scripts/run_native.py
 ```
 
-With the `aarch64-apple-ios` Rust target installed,
-`./scripts/build_ios.sh --unsigned-device` builds for the device SDK.
-Add `--xcode` to exercise the same Xcode project used for signed device builds
-without a signing identity or a connected device.
-For signing and installation, see the [device instructions](port/ios/README.md).
-After building both packages, check their platforms, control layouts,
-bundled support files, and separation from the original disc:
+The first build fetches the pinned toolkit and translates the game locally.
+The launcher runs `build/native/MontezumaReturn.app` with the disc mounted
+read-only. Saves go to `local/native-profile/`.
+
+At the campaign map, select the gold **Temple** icon, then **Level Start**.
+
+| Action | Key |
+| --- | --- |
+| Move and turn | Arrow keys |
+| Strafe | Z / X |
+| Jump | Left Control |
+| Kick / punch | Space / Left Shift |
+| Pause | Escape |
+
+## Try iPhone or iPad Simulator
+
+Install the Rust Simulator target, build the app, and boot the iPhone or
+iPad Simulator you want to use. Set `SIM_UDID` to its ID from
+`xcrun simctl list devices booted`.
 
 ```sh
-./scripts/verify_ios_packages.py \
-  build/mobile/simulator/ios/MontezumaReturn.app \
-  build/mobile/unsigned-device/ios/MontezumaReturn.app
+rustup target add aarch64-apple-ios-sim
+./scripts/build_ios.sh --simulator
+xcrun simctl install "$SIM_UDID" build/mobile/simulator/ios/MontezumaReturn.app
 ```
 
-For campaign verification, build the separate simulator test executable
-with `./scripts/build_ios.sh --campaign-test`. Once the ISO is imported in
-the simulator and the Mac campaign input audit is available locally, run:
+1. Open **Montezuma's Return!**. Tap **Choose ISO in Files** to find your
+   original disc image. If there’s already one ISO in the game’s Files
+   folder, its name appears with a **Verify & Import ISO** button.
+2. When the launcher says **Disc verified**, tap **Start Game**.
+3. Tap the original menus directly. The touch keypad opens at the player name
+   prompt if no hardware keyboard is connected. Use the **•••** menu to pause,
+   open the Control Guide, edit the touch layout, or change display and audio
+   settings.
 
-```sh
-./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/campaign-check
-```
+For controller and touch together, set **••• → Controls → Touch Controls → Always Show**.
+Use **Manage** on the launcher to back up or restore saves. Changing the disc
+keeps your player profiles. The [mobile guide](port/ios/README.md) covers
+disc repair, saves, controller checks, and signing for a physical device.
 
-The [iPhone Simulator campaign run](docs/evidence/M11/ios-simulator-campaign/RESULT.md)
-finished the nine stages and the entire finale. The verifier sends
-recorded keyboard inputs to the original game and requires every gameplay
-tick and save to match the verified Mac run. It keeps its own profile and
-leaves the touch app's profile in place.
+## How it works
 
-The [local release review](docs/LEGAL_AND_RELEASE.md) explains which files
-belong in private builds and how to audit the tracked source.
+The build translates the original x86 executable into code compiled for
+ARM64. The original game code still drives the campaign, physics, and
+save format. The native host supplies Win32 services, DirectDraw
+presentation, input, and audio. The same core runs on all three Apple
+targets, with runtime translation disabled.
+
+- [Architecture](docs/PORT_ARCHITECTURE.md) · [Original game behavior](docs/GAME_BEHAVIOR.md)
+- [Test matrix](docs/TEST_MATRIX.md) · [Current status and evidence](docs/STATUS.md)
+- [Inputs and disc fingerprints](docs/INPUTS.md) · [Source and build boundaries](docs/LEGAL_AND_RELEASE.md)
+
+<details>
+<summary>Build and verification commands</summary>
+
+- Force a fresh translation with `./scripts/build_native.sh --regenerate`.
+- Test live Mac movement, jump, restart, timing, and shutdown with
+  `./scripts/verify_temple.py build/native/temple-check`.
+- For offscreen capture, run
+  `./scripts/run_native.py --binary build/native/recomp/recomp_headless`.
+  Set `RECOMP_FRAMES`, `RECOMP_MAX_FRAMES`, and `RECOMP_MAX_SECONDS` as needed.
+- For an unsigned device build, install `aarch64-apple-ios` with Rustup and run
+  `./scripts/build_ios.sh --unsigned-device --xcode`. Use
+  `./scripts/verify_ios_packages.py` with the Simulator and device app paths to
+  check the packages.
+- To force touch controls on for a Simulator test, launch with
+  `SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native`.
+- To replay the campaign on Simulator, build with
+  `./scripts/build_ios.sh --campaign-test`. With the disc imported and the
+  private Mac input audit available, run
+  `./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/campaign-check`.
+
+</details>
