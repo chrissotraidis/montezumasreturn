@@ -100,8 +100,9 @@ Temple through the original menus. With the same campaign trace settings,
 check that the map tap passes the overlay, each Back returns to its parent
 screen, and Move is accepted in live Temple.
 
-For `iphone-temple-bonus.json`, use a disposable iPhone 17 Pro Simulator
-install with the original disc imported. Copy the original Temple completion
+For `iphone-temple-bonus.json` or `ipad-temple-bonus.json`, use a disposable
+iPhone 17 Pro or 11-inch iPad Air (M4) Simulator install with the original
+disc imported. Copy the original Temple completion
 save from an audited campaign run into the test profile with its `Y*` player
 list. In the test copy only, set byte `0x4c` to `1` to enable Bonus Round;
 `scripts/audit_profile.py` can compare the two saves. Launch normally with

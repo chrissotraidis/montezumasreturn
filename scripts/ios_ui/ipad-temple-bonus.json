@@ -1,0 +1,23 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "landscapeLeft",
+  "relaunch": false,
+  "actions": [
+    {"kind":"tap","label":"montezuma.start","name":"Start the original game with the disposable bonus-ready save"},
+    {"kind":"wait","seconds":22},
+    {"kind":"wait","seconds":14},
+    {"kind":"hold","name":"Open the golden Temple on the map","x":0.50,"y":0.27,"seconds":0.2},
+    {"kind":"wait","seconds":1.2},
+    {"kind":"screenshot","name":"Original Temple options with Bonus Round enabled"},
+    {"kind":"hold","name":"Select the original Bonus Round item","x":0.50,"y":0.64,"seconds":0.2},
+    {"kind":"wait","seconds":4},
+    {"kind":"screenshot","name":"Temple bonus round with the original countdown"},
+    {"kind":"wait","seconds":30},
+    {"kind":"wait","seconds":30},
+    {"kind":"wait","seconds":3},
+    {"kind":"screenshot","name":"Original restart prompt clear of gameplay pads on iPad"},
+    {"kind":"hold","name":"Tap No on the original Restart prompt","x":0.58,"y":0.536,"seconds":0.2},
+    {"kind":"wait","seconds":1.5},
+    {"kind":"screenshot","name":"Original campaign map after declining on iPad"}
+  ]
+}

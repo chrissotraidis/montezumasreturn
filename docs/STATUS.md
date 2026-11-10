@@ -49,8 +49,9 @@ the native app from the pinned disc.
   that touch can board and dismount an original moving platform on iPhone
   Simulator, with Max carried by the slab while the controls were released.
   The [Temple bonus check](evidence/M11/ios-temple-bonus/RESULT.md) reached the
-  original countdown results from a disposable unlocked save and verified
-  both touch choices on the original restart prompt.
+  original countdown results from a disposable unlocked save on iPhone and
+  iPad Simulator. It verified both touch choices on the original restart
+  prompt on iPhone and returning to the map in landscape on iPad.
   The [Gog combat check](evidence/M10/ios-gog-touch/RESULT.md) used touch
   to open his gate, line up a jump kick, and damage the original boss.
   The [Nightpad-style menu and controls](evidence/M10/nightpad-menu/RESULT.md)

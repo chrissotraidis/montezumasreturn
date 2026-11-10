@@ -1,4 +1,4 @@
-# Original Temple bonus timeout and restart on iPhone Simulator
+# Original Temple bonus timeout and restart on iPhone and iPad Simulator
 
 The normal ARM64 app opened the original **Bonus Round** from the campaign
 map on an iPhone 17 Pro Simulator running iOS 26.5. The original U.S. V1.29W
@@ -27,10 +27,17 @@ ended in the same timeout. The screenshot shows that the gameplay pads are
 hidden at the Restart prompt; tapping **Yes** started a new `BOUNCE` run
 at tick 1 with a fresh 60-second timer and restored the gameplay pads.
 
+The same executable ran the test in landscape on an 11-inch iPad Air (M4)
+Simulator. The room timed out after 3,264 original ticks and 59.794 wall
+seconds, with one life remaining. The Restart prompt stayed clear of the
+gameplay pads, and tapping **No** returned to the original map without
+starting another round.
+
 The matching unsigned device SDK package passed package inspection
 (`9729c179-14e2-3175-93b6-36c5a3d03919`). This does not validate a physical
 device. The original test profile was restored after the run.
 
-See `scripts/ios_ui/iphone-temple-bonus.json` and `verify_bonus_round.py`.
+See the iPhone and iPad `temple-bonus` plans and `verify_bonus_round.py`
+in `scripts/ios_ui`.
 Private traces, app identities, screenshots, and the fixture audit are under
 `build/mobile/current-clean-repro/current-bonus/`.
