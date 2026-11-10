@@ -63,6 +63,14 @@ launch to the normal launcher, and run `iphone-launcher-large-text.json`. It
 requires **Start Game** to fit in both orientations without scrolling. Restore
 the Simulator's previous text setting when the test is done.
 
+For the first launch at the same text size, use an iPhone SE (3rd generation)
+with an empty app container and run `iphone-launcher-large-text-fresh.json`.
+After this plan opens Files, restart the app with the original ISO in
+`Documents/Montezuma.iso` and no installed disc. The
+`iphone-launcher-large-text-detected.json` plan checks that the filename,
+import and browse buttons, and the three-dot menu all fit in both orientations.
+It then imports the original disc and checks **Start Game** in landscape.
+
 With the game running in Temple and Max on the ground, the
 `iphone-temple-running-jump.json` and `ipad-temple-running-jump.json`
 plans hold Move while pressing and releasing Jump. To verify the result,

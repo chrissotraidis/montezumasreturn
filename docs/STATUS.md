@@ -76,6 +76,7 @@ the native app from the pinned disc.
   and [iPad Simulator](evidence/M11/ipad-current-app/RESULT.md).
   The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
   verifies primary actions and the three-dot menu on a compact iPhone.
+  The detected ISO, import button and Browse also fit at maximum text size.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
   also clears the life icons and full pause menu on iPhone SE and 17 Pro.
 - The [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
@@ -83,8 +84,8 @@ the native app from the pinned disc.
   finished all nine original stages and the entire finale. The private
   verifier matched all 313,548 macOS gameplay ticks and all nine save files.
   Both archived runs passed the stricter verifier. The fresh translation
-  rerun has matched Temple on iPhone Simulator; the remaining stages and
-  the iPad rerun are in progress.
+  rerun has matched the first four stages on iPhone Simulator; the remaining
+  stages and the iPad rerun are in progress.
 - The iOS host now stages live retail save writes before replacing them.
   [Simulator save checks](evidence/M9/ios-save-durability/RESULT.md) preserved
   the previous save through a forced process kill and matched the original

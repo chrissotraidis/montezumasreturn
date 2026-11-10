@@ -1,0 +1,18 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"assert_visible","label":"montezuma.menu","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":8,"name":"Choose ISO fits on the first portrait screen"},
+    {"kind":"screenshot","name":"Maximum text fresh launcher in portrait"},
+    {"kind":"rotate","orientation":"landscapeLeft"},
+    {"kind":"assert_visible","label":"montezuma.menu","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":8,"name":"Choose ISO fits on the first landscape screen"},
+    {"kind":"screenshot","name":"Maximum text fresh launcher in landscape"},
+    {"kind":"rotate","orientation":"portrait"},
+    {"kind":"tap","label":"montezuma.chooseISO","name":"Open the real Files picker"},
+    {"kind":"wait","seconds":5},
+    {"kind":"screenshot","name":"Files opens at maximum text size"}
+  ]
+}

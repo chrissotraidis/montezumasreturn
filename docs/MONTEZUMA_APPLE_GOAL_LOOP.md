@@ -193,7 +193,7 @@ With touch alone, a new player must be able to continue from **Start Game** into
 Keep the original campaign map and level-selection targets visible and tappable. Verify Back and Level Start with touch, and verify that the gameplay controls return when the level starts.
 Verify that touch opens the selected item in the original main menu and that the original Pause menu can open Options and resume the same level by touch.
 
-On compact iPhones, verify that **Choose ISO in Files**, **Start Game**, and the three-dot menu remain reachable at the largest system text size in portrait and landscape.
+On compact iPhones, verify that **Choose ISO in Files**, **Start Game**, and the three-dot menu remain reachable at the largest system text size in portrait and landscape. When one ISO is found, its filename and both choices should also fit without scrolling.
 
 **Pass:** authentic game running and meaningfully playable **touch-only on a physical iPad**, then with a controller. Compare game state with macOS, measure sustained performance, and validate suspend/relaunch/import scenarios. Complete content coverage is a separate final gate.
 

@@ -1,0 +1,21 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"assert_visible","label":"montezuma.menu","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.discFilename","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.detectedISO","seconds":8,"name":"Import fits on the first portrait screen"},
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":8,"name":"Browse fits on the first portrait screen"},
+    {"kind":"screenshot","name":"Detected ISO at maximum text size in portrait"},
+    {"kind":"rotate","orientation":"landscapeLeft"},
+    {"kind":"assert_visible","label":"montezuma.menu","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.discFilename","seconds":8},
+    {"kind":"assert_visible","label":"montezuma.detectedISO","seconds":8,"name":"Import fits on the first landscape screen"},
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":8,"name":"Browse fits on the first landscape screen"},
+    {"kind":"screenshot","name":"Detected ISO at maximum text size in landscape"},
+    {"kind":"tap","label":"montezuma.detectedISO","name":"Verify and import at maximum text size"},
+    {"kind":"assert_visible","label":"montezuma.start","seconds":30,"name":"Start Game fits immediately after import"},
+    {"kind":"screenshot","name":"Verified at maximum text size"}
+  ]
+}

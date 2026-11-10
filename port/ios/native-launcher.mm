@@ -100,6 +100,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     NSLayoutConstraint *_brandSpaceHeight;
     UIView *_card;
     UIStackView *_cardBody;
+    UIStackView *_cardHead;
     UILabel *_chapter;
     UILabel *_title;
     UILabel *_body;
@@ -125,6 +126,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     bool _wide;
     bool _laidOut;
     bool _actionsFirst;
+    bool _detectedFirst;
 }
 
 - (instancetype)initWithAction:(void (^)(MonteMenuAction))action {
@@ -225,9 +227,9 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _progressNote = label(12, UIFontWeightSemibold, UIFontTextStyleFootnote, gold());
 
     UIStackView *headText = stack(@[_chapter, _title], UILayoutConstraintAxisVertical, 4);
-    UIStackView *head = stack(@[_medallion, headText], UILayoutConstraintAxisHorizontal, 12);
-    head.alignment = UIStackViewAlignmentCenter;
-    _cardBody = stack(@[head, _body, _progress, _progressNote, _candidate, _actions, rule(), _footnote],
+    _cardHead = stack(@[_medallion, headText], UILayoutConstraintAxisHorizontal, 12);
+    _cardHead.alignment = UIStackViewAlignmentCenter;
+    _cardBody = stack(@[_cardHead, _body, _progress, _progressNote, _candidate, _actions, rule(), _footnote],
                       UILayoutConstraintAxisVertical, 10);
     [_cardBody setCustomSpacing:14 afterView:_body];
     _cardBody.translatesAutoresizingMaskIntoConstraints = NO;
@@ -311,10 +313,18 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     const bool discScreen = _hasStage && (_stage == MonteLauncherStage::Missing ||
         _stage == MonteLauncherStage::Ready || _stage == MonteLauncherStage::Damaged);
     const bool actionsFirst = accessibility && discScreen;
-    if (_actionsFirst != actionsFirst) {
+    // At large text sizes a wrapped heading can fill a compact phone's
+    // first screen. Keep both choices with the name of the ISO they refer to.
+    const bool detectedFirst = actionsFirst && !_candidate.hidden && std::fmin(width, height) < 430;
+    if (_actionsFirst != actionsFirst || _detectedFirst != detectedFirst) {
         _actionsFirst = actionsFirst;
+        _detectedFirst = detectedFirst;
         [_cardBody removeArrangedSubview:_body];
-        const NSUInteger index = actionsFirst ? [_cardBody.arrangedSubviews indexOfObject:_actions] + 1 : 1;
+        [_cardBody removeArrangedSubview:_cardHead];
+        const NSUInteger headIndex = detectedFirst ? [_cardBody.arrangedSubviews indexOfObject:_actions] + 1 : 0;
+        [_cardBody insertArrangedSubview:_cardHead atIndex:headIndex];
+        UIView *lastPriority = detectedFirst ? _cardHead : _actions;
+        const NSUInteger index = actionsFirst ? [_cardBody.arrangedSubviews indexOfObject:lastPriority] + 1 : 1;
         [_cardBody insertArrangedSubview:_body atIndex:index];
         [_cardBody setCustomSpacing:14 afterView:_body];
     }
@@ -402,6 +412,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
                           action:Action::UseDetectedDisc primary:true];
                 _candidate.hidden = NO;
                 _candidate.text = candidate;
+                _candidate.accessibilityLabel = [NSString stringWithFormat:@"Disc image: %@", candidate];
                 _primary.accessibilityHint = [NSString stringWithFormat:@"Verifies and imports %@.", candidate];
             }
             [self addControl:candidate.length ? @"Browse for another ISO" : @"Choose ISO in Files"
@@ -458,8 +469,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         _glyph.tintColor = accent;
         _medallion.backgroundColor = [accent colorWithAlphaComponent:.12];
 
+        [self setNeedsLayout];
         if (transition) {
-            [self setNeedsLayout];
             [_scroll setContentOffset:CGPointZero animated:NO];
             if (UIAccessibilityIsVoiceOverRunning())
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _title);

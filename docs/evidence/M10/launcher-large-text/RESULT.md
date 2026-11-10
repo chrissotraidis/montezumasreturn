@@ -38,3 +38,21 @@ under `build/mobile/launcher-accessibility/`. Final Simulator UUID
 `1085d04d-3b4e-391d-a90d-6befd99e55ab`. Both passed the package audit
 against the original U.S. V1.29W ISO, SHA-256
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
+
+## Detected ISO follow-up
+
+The one-tap import introduced in `588cff9` clipped **Browse for another ISO**
+on the first portrait screen at the maximum text size. The filename and
+both actions now appear before the heading and explanatory text when the
+launcher is compact and accessibility text is enabled.
+
+On a disposable iPhone SE (3rd generation) Simulator, the fixed app
+(`a93db7ae-badf-3c24-ad01-2d66f75c00c7`) opened Files from the empty launcher.
+With the original ISO in Documents, XCTest confirmed that the filename,
+**Verify & Import ISO**, **Browse for another ISO**, and the three-dot menu
+all fit without scrolling in portrait and landscape. It tapped the direct
+import in landscape, then verified **Start Game** in both orientations.
+The imported tree matched all 154 audited files. The matching unsigned iOS
+device package (`e472a1cd-6976-3a35-b1c0-0d688aefad15`) also passed package
+inspection. Screenshots, logs and the pre-fix failure are under
+`build/mobile/current-clean-repro/compact-disc/`.
