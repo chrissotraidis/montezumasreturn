@@ -15,6 +15,7 @@ void montezuma_observe_retail_menu(X86 *c);
 void montezuma_observe_menu_dispatch(X86 *c);
 void montezuma_observe_menu_dialog(X86 *c);
 void montezuma_observe_menu_hit_test(X86 *c);
+void montezuma_observe_dialog_cursor(X86 *c);
 int montezuma_retail_menu_active(void);
 void montezuma_place_menu_cursor(int x, int y);
 void montezuma_queue_menu_cursor(void);
@@ -24,6 +25,7 @@ int montezuma_waiting_for_menu_cursor(void);
 #define FN_004a6f10 montezuma_observe_menu_dispatch
 #define FN_0048bdc0 montezuma_observe_menu_dialog
 #define FN_0048cb14 montezuma_observe_menu_hit_test
+#define FN_004bb6c0 montezuma_observe_dialog_cursor
 #endif
 #ifdef __cplusplus
 }

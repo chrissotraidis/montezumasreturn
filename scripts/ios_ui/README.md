@@ -100,6 +100,19 @@ Temple through the original menus. With the same campaign trace settings,
 check that the map tap passes the overlay, each Back returns to its parent
 screen, and Move is accepted in live Temple.
 
+For `iphone-temple-bonus.json`, use a disposable iPhone 17 Pro Simulator
+install with the original disc imported. Copy the original Temple completion
+save from an audited campaign run into the test profile with its `Y*` player
+list. In the test copy only, set byte `0x4c` to `1` to enable Bonus Round;
+`scripts/audit_profile.py` can compare the two saves. Launch normally with
+`SIMCTL_CHILD_RECOMP_KEYPAD=1` and `SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` set to
+a writable path. The plan starts the original bonus from the map, lets its
+timer expire, and taps **No** on the original Restart prompt. Check the
+last screenshot for the map and run `verify_bonus_round.py` on the trace
+to confirm the 60-second timeout and that a second round did not start.
+This tests the unlocked round without testing how the player earns the
+unlock. Restore the test install's prior profile.
+
 `iphone-original-menu.json` starts at the original main menu on iPhone 17 Pro
 in portrait. To reach it, launch with an imported disc, enter the campaign
 map, and tap its red Back arrow. The plan selects **Options**, **Controls**,

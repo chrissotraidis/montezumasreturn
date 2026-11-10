@@ -8,6 +8,7 @@ void fn_0048a0e0(X86 *c);
 void fn_004a6f10(X86 *c);
 void fn_0048bdc0(X86 *c);
 void fn_0048cb14(X86 *c);
+void fn_004bb6c0(X86 *c);
 static atomic_uint prompt_depth;
 static unsigned menu_loop_depth; // Only read by the retail code under the guest baton.
 static atomic_uint menu_active;
@@ -59,6 +60,7 @@ void montezuma_observe_menu_dialog(X86 *c) {
     // The standalone confirmation dialog has its own cursor loop.
     leave_menu_touch();
     fn_0048bdc0(c);
+    leave_menu_touch();
 }
 
 void montezuma_queue_menu_cursor(void) {
@@ -70,16 +72,28 @@ int montezuma_waiting_for_menu_cursor(void) {
            atomic_load_explicit(&menu_cursor, memory_order_relaxed) != CURSOR_READY;
 }
 
-void montezuma_observe_menu_hit_test(X86 *c) {
-    fn_0048cb14(c);
-    if (!menu_loop_depth)
-        return;
+static void menu_cursor_polled(void) {
     atomic_store_explicit(&menu_active, 1, memory_order_relaxed);
     // A completed presentation may still show an older cursor. Allow the
     // touch press only after the retail menu has tested the placed cursor.
     unsigned placed = CURSOR_PLACED;
     atomic_compare_exchange_strong_explicit(&menu_cursor, &placed, CURSOR_READY,
                                             memory_order_relaxed, memory_order_relaxed);
+}
+
+void montezuma_observe_menu_hit_test(X86 *c) {
+    fn_0048cb14(c);
+    if (menu_loop_depth)
+        menu_cursor_polled();
+}
+
+void montezuma_observe_dialog_cursor(X86 *c) {
+    // The dialog also reads the cursor while setting it up. Only the read
+    // in the choice loop can acknowledge placement for a tap.
+    const int choosing = rd32(c->r[R_ESP]) == 0x0048c760u;
+    fn_004bb6c0(c);
+    if (choosing)
+        menu_cursor_polled();
 }
 
 void montezuma_place_menu_cursor(int x, int y) {

@@ -35,7 +35,9 @@ survived backgrounding and resumed with working touch on both iPhone and
 [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md). The iPhone
 Simulator also passed the touch-only
 [moving slab crossing](evidence/M10/ios-rocking-slab/RESULT.md) and
-[air kick against Gog](evidence/M10/ios-gog-touch/RESULT.md). The private
+[air kick against Gog](evidence/M10/ios-gog-touch/RESULT.md). The original
+[Temple bonus](evidence/M11/ios-temple-bonus/RESULT.md) timed out and accepted
+both restart choices from a test save with the bonus already unlocked. The private
 campaign verifier passed all nine original stages and the 1,530-frame
 finale on both [iPhone](evidence/M11/ios-simulator-campaign/RESULT.md) and
 [iPad Simulator](evidence/M11/ipad-simulator-campaign/RESULT.md), with

@@ -17,7 +17,9 @@ label. The game's original save files live in a separate writable directory.
 On iOS, direct taps on the original menus place the game's own cursor
 and wait for the original hover check before sending the click. The host
 hides the gameplay controls while that menu loop is active. The original
-game still tests the menu items and runs their actions.
+game still tests the menu items and runs their actions. Its standalone
+confirmation dialog uses a separate cursor poll, so a touch waits for that
+poll before confirming Yes or No.
 
 The local build bundles the generated guest symbol map alongside the native
 executable so the runtime can check symbol addresses against the mapped retail
