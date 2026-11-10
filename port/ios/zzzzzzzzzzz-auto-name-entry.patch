@@ -1,0 +1,111 @@
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -36,6 +36,8 @@
+ // keyboard_absent: no hardware keyboard is attached (or RECOMP_KEYPAD forces
+ // the controls on). controller_present: a physical SDL gamepad is connected.
+ void host_set_wanted(bool keyboard_absent, bool controller_present);
++// Temporarily show the name keypad while the original game requests text.
++void host_set_name_prompt(bool active);
+ // Native mobile settings own gameplay visibility while enabled. The system
+ // controls and name entry remain available even when gameplay is hidden.
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide);
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -48,6 +48,8 @@
+ Screen g_screen;
+ bool g_keyboard_absent = false;
+ bool g_controller_present = false;
++bool g_name_prompt = false;
++bool g_name_prompt_dismissed = false;
+ bool g_game_focused = false;
+ 
+ // RECOMP_CONTROLS_TRACE: log the merged pad on every change, and each
+@@ -235,6 +237,16 @@
+     // "next" steps to the following layout name, wrapping and never landing
+     // on the Hidden choice; any other target selects that name.
+     void switch_layout(const std::string &target) override {
++        // Close/Keys during the prompt switches only for this prompt. Keep
++        // the player's chosen gameplay layout for when the prompt ends.
++        if (g_name_prompt && target == "keys" && g_loaded_name == "name-entry") {
++            g_name_prompt_dismissed = true;
++            return;
++        }
++        if (g_name_prompt && target == "name-entry") {
++            g_name_prompt_dismissed = false;
++            return;
++        }
+         const std::vector<std::string> names = g_store.names();
+         if (names.empty())
+             return;
+@@ -475,6 +487,12 @@
+     g_controller_present = controller_present;
+ }
+ 
++void host_set_name_prompt(bool active) {
++    if (g_name_prompt != active)
++        g_name_prompt_dismissed = false;
++    g_name_prompt = active;
++}
++
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide) {
+     g_native_visibility = {enabled, always_show, auto_hide};
+ }
+@@ -689,7 +707,11 @@
+     EditorNext next = EditorNext::Keep;
+     if (g_editor.is_open())
+         next = apply_editor_results(g_editor, g_editor_host, g_editor_name, &g_editor_renamed);
+-    const std::string name = mods_controls_layout_name();
++    const std::string configured_name = mods_controls_layout_name();
++    const bool show_name_prompt = g_name_prompt && !g_name_prompt_dismissed;
++    const std::string name = show_name_prompt ? "name-entry"
++        : g_name_prompt_dismissed && configured_name == "name-entry" ? "keys"
++        : configured_name;
+     mods_controls_set_layout_available(g_have_layout && !name.empty());
+     const Form form = g_screen.dw > 0 && g_screen.dh > 0
+                           ? form_for(g_screen.dw, g_screen.dh, g_screen.scale)
+@@ -700,7 +722,7 @@
+         g_force_reload = true;
+     if (g_force_reload || !g_loaded || name != g_loaded_name || form != g_loaded_form) {
+         g_force_reload = false;
+-        reload(mods_controls_layout_name(), form);
++        reload(name, form);
+     }
+     if (next == EditorNext::Close)
+         close_editor();
+@@ -728,7 +750,7 @@
+         // same groups; the bits are still taken as they apply to the layout in
+         // hand (hidden_bits_for) and the row is left alone, so a form whose
+         // file has fewer groups never trims the other's.
+-        const uint32_t bits =
++        const uint32_t bits = show_name_prompt ? 0 :
+             hidden_bits_for(g_layout, mods_controls_hidden_groups(settings_form(g_loaded_form)));
+         if (bits != hidden_bits(g_layout))
+             apply_hidden_bits(g_layout, bits);
+@@ -753,7 +775,8 @@
+                                  mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW) != 0, false);
+     const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
+     const bool hide_gameplay =
+-        enabled && g_native_visibility.enabled && !forced && !g_native_visibility.always_show &&
++        enabled && g_native_visibility.enabled && !show_name_prompt && !forced &&
++        !g_native_visibility.always_show &&
+         (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present));
+     g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+     if (g_router.toggles_only() != toggles_only) {
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -49,6 +49,7 @@
+ #include "platform_ui.h"
+ #ifdef RECOMP_IOS_NATIVE_MENU
+ #include "native-menu.h"
++extern "C" int montezuma_name_prompt_active(void);
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1727,6 +1728,7 @@
+         const bool controller = controls::gamepad_connected();
+         controls::host_set_wanted(absent, controller);
+ #ifdef RECOMP_IOS_NATIVE_MENU
++        controls::host_set_name_prompt(montezuma_name_prompt_active() && (absent || force));
+         // Consume the native Edit Layout request before pumping controls so
+         // the editor and its pause take effect in the same host turn.
+         if (window_focused())

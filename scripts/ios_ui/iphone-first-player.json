@@ -1,0 +1,23 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"tap","label":"montezuma.start","name":"Start Game with an empty profile"},
+    {"kind":"wait","seconds":22},
+    {"kind":"wait","seconds":14},
+    {"kind":"screenshot","name":"Original player prompt with the automatic touch keypad"},
+    {"kind":"hold","name":"Enter the name Y without opening Keys","x":0.20,"y":0.735,"seconds":0.20},
+    {"kind":"screenshot","name":"Original game receives the name"},
+    {"kind":"hold","name":"Submit the original player name","x":0.737,"y":0.735,"seconds":0.20},
+    {"kind":"wait","seconds":2.4},
+    {"kind":"screenshot","name":"Original campaign map with the gameplay controls restored"},
+    {"kind":"hold","name":"Choose the golden Temple on the map","x":0.5,"y":0.161,"seconds":0.2},
+    {"kind":"wait","seconds":1.5},
+    {"kind":"hold","name":"Choose the original Level Start","x":0.5,"y":0.256,"seconds":0.2},
+    {"kind":"wait","seconds":25},
+    {"kind":"wait","seconds":12},
+    {"kind":"hold","name":"Move in the original Temple using the restored controls","x":0.184,"y":0.816,"seconds":0.8},
+    {"kind":"screenshot","name":"Live Temple after the Move touch"}
+  ]
+}
