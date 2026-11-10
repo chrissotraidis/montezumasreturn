@@ -12,7 +12,7 @@ from inventory_inputs import DISC_SHA256, ROOT, digest
 from ios_crash_symbols import APP, BUNDLE, uuid_for, xcode
 
 
-def inspect(app, platform, originals):
+def inspect(app, platform, originals, symbol_sha256):
     with (app / "Info.plist").open("rb") as file:
         info = plistlib.load(file)
     apple_platform = {"IOSSIMULATOR": "iPhoneSimulator", "IOS": "iPhoneOS"}[platform]
@@ -55,13 +55,16 @@ def inspect(app, platform, originals):
     art = ROOT / "port/ios/art/temple-entrance.jpg"
     if (app / art.name).read_bytes() != art.read_bytes():
         raise ValueError(f"packaged launcher artwork does not match source: {app / art.name}")
+    symbols = app / "symbols.json"
+    if not symbols.is_file() or digest(symbols) != symbol_sha256:
+        raise ValueError(f"missing or stale generated guest symbol map: {symbols}")
     if platform == "IOSSIMULATOR":
         subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
     return {"platform": platform, "architecture": "arm64", "minimum_os": "17.0",
             "sdk": sdk[0],
             "uuid": uuid_for(executable), "executable_sha256": digest(executable),
             "files_checked_for_retail_payload": files, "matched_control_layouts": len(layouts),
-            "matched_launcher_artwork": art.name}
+            "matched_launcher_artwork": art.name, "guest_symbol_sha256": symbol_sha256}
 
 
 def main():
@@ -69,14 +72,21 @@ def main():
     parser.add_argument("simulator", type=Path, help="ARM64 Simulator .app")
     parser.add_argument("device", type=Path, help="ARM64 iOS device .app (signing not required)")
     parser.add_argument("--disc-manifest", type=Path, default=ROOT / "build/native/disc-manifest.json")
+    parser.add_argument("--symbol-map", type=Path,
+                        default=ROOT / "build/native/recomp/gen/symbols.json")
     args = parser.parse_args()
     try:
         manifest = json.loads(args.disc_manifest.read_text())
         if manifest["disc_sha256"] != DISC_SHA256 or len(manifest["files"]) != 154:
             raise ValueError("expected the pinned V1.29W manifest with all 154 files")
+        symbols = json.loads(args.symbol_map.read_text())
+        if (symbols["exe_sha256"] != manifest["files"]["DATA/wmonte.exe"]["sha256"] or
+                not symbols["functions"]):
+            raise ValueError("expected a generated symbol map for the audited retail executable")
+        symbol_sha256 = digest(args.symbol_map)
         originals = {DISC_SHA256, *(entry["sha256"] for entry in manifest["files"].values())}
-        report = [inspect(args.simulator, "IOSSIMULATOR", originals),
-                  inspect(args.device, "IOS", originals)]
+        report = [inspect(args.simulator, "IOSSIMULATOR", originals, symbol_sha256),
+                  inspect(args.device, "IOS", originals, symbol_sha256)]
         print(json.dumps({"disc_sha256": DISC_SHA256, "packages": report}, indent=2))
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"iOS package check: {error}\n")

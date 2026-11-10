@@ -1,0 +1,87 @@
+diff --git a/cmake/IosBundle.cmake b/cmake/IosBundle.cmake
+--- a/cmake/IosBundle.cmake
++++ b/cmake/IosBundle.cmake
+@@ -70,10 +70,9 @@
+             --game-dir ${RECOMP_GAME_DIR}
+             --dest $<TARGET_BUNDLE_CONTENT_DIR:${target}>
+     VERBATIM)
+-  if(EXISTS ${RECOMP_BUILD_ROOT}/recomp/symbols.json)
+-    add_custom_command(TARGET ${target} POST_BUILD
+-      COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RECOMP_BUILD_ROOT}/recomp/symbols.json
+-              $<TARGET_BUNDLE_CONTENT_DIR:${target}>/symbols.json
+-      VERBATIM)
++  set(guest_symbols "${RECOMP_BUILD_ROOT}/recomp/gen/symbols.json")
++  if(EXISTS "${guest_symbols}")
++    set_source_files_properties("${guest_symbols}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
++    target_sources(${target} PRIVATE "${guest_symbols}")
+   endif()
+ endfunction()
+diff --git a/mods/loader.cpp b/mods/loader.cpp
+--- a/mods/loader.cpp
++++ b/mods/loader.cpp
+@@ -27,6 +27,9 @@
+ // thread could still be inside one of its hooks.
+ #include "../runtime/win32.h"
+ #include "../platform/os.h"
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -39,6 +42,12 @@
+ #include <vector>
+ 
+ namespace {
++
++#if defined(__APPLE__) && TARGET_OS_IOS
++constexpr bool bundled_plugins_only = true;
++#else
++constexpr bool bundled_plugins_only = false;
++#endif
+ 
+ struct ModContext {
+     // Stable for the life of the process: plugins keep both the API pointer
+@@ -591,7 +600,7 @@
+     mods_host_set_main_thread();
+     // Lifecycle step 2: the Lua runtime is a core plugin with its own init,
+     // ordered before every user mod so a [script] mod has an interpreter.
+-    if (!mods_lua_core_init())
++    if (!bundled_plugins_only && !mods_lua_core_init())
+         LOGW("mods: no Lua runtime in this build; [script] mods will be rejected");
+ 
+     // 1. Discover and validate.
+@@ -629,8 +638,11 @@
+             }
+         }
+     };
+-    discover(roots.core, true);
+-    discover(roots.user, false);
++    // On iOS discover only manifests that ship with the signed app. A
++    // writable or externally supplied root cannot add runtime code.
++    discover(bundled_plugins_only ? host_resource("mods/core") : roots.core, true);
++    if (!bundled_plugins_only)
++        discover(roots.user, false);
+     mods_resolve_order(manifests, &rejected);
+ 
+     // 2 and 3. Each mod in load order, inside its own transaction.
+@@ -700,6 +712,8 @@
+         const RecompBuiltinMod *builtin = why.empty() ? builtin_for(m.plugin_path) : nullptr;
+         if (builtin) {
+             c.handle = (void *)builtin;
++        } else if (why.empty() && !m.plugin_path.empty() && bundled_plugins_only) {
++            why = "only built-in plugins are available on iOS";
+         } else if (why.empty() && !m.plugin_path.empty()) {
+             std::string path = m.dir + "/" + m.plugin_path;
+             OsStat st;
+@@ -741,7 +755,9 @@
+             }
+         }
+         if (why.empty() && !m.script_path.empty()) {
+-            if (!mods_lua_available())
++            if (bundled_plugins_only)
++                why = "external scripts are unavailable on iOS";
++            else if (!mods_lua_available())
+                 why = "this build has no Lua runtime, so its [script] cannot load";
+             else if (const char *e =
+                          mods_lua_run_script(c.owner, (m.dir + "/" + m.script_path).c_str()))

@@ -14,5 +14,11 @@ the Files importer verifies the pinned ISO, extracts its files into private
 storage, and gives the original game the same read-only drive and volume
 label. The game's original save files live in a separate writable directory.
 
+The local build bundles the generated guest symbol map alongside the native
+executable so the runtime can check symbol addresses against the mapped retail
+executable. The map stays in ignored build output. On iOS only plugins compiled
+into the app can run; the runtime does not discover plugins in writable folders
+or execute external scripts.
+
 The independent original geometry preview in `src/render` is for asset and
 coordinate diagnosis. It does not execute original simulation.

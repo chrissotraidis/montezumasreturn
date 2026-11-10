@@ -1,0 +1,14 @@
+diff --git a/cmake/MacBundle.cmake b/cmake/MacBundle.cmake
+--- a/cmake/MacBundle.cmake
++++ b/cmake/MacBundle.cmake
+@@ -66,6 +66,10 @@
+     ${RECOMP_ROOT}/tools/recomp/finish_bundle.py
+     ${RECOMP_ROOT}/tools/app_icons.py
+     ${RECOMP_ROOT}/tools/extract_icon.py)
++  if(EXISTS "${RECOMP_BUILD_ROOT}/recomp/symbols.json")
++    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS
++      "${RECOMP_BUILD_ROOT}/recomp/symbols.json")
++  endif()
+   file(GLOB icon_sidecars CONFIGURE_DEPENDS
+     "${RECOMP_DEVELOPER_GAME_DIR}/*.[iI][cC][oO]")
+   foreach(icon_source "${RECOMP_DEVELOPER_EXE}" ${icon_sidecars})

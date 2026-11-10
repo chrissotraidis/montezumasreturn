@@ -92,6 +92,10 @@ the native app from the pinned disc.
 - The [clean mobile rebuild](evidence/M11/ios-clean-install/RESULT.md) recreated
   both ARM64 packages from the supplied ISO, then imported it through Files
   and entered Temple from the original map on a fresh iPhone Simulator.
+- The [runtime symbol map check](evidence/M11/guest-symbol-map/RESULT.md)
+  verifies that private builds include the metadata generated with the game.
+  iOS uses it to initialize diagnostics and limits executable extensions to
+  plugins compiled into the app.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
   SDK target. Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).

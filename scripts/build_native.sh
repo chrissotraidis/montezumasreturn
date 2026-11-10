@@ -71,7 +71,8 @@ fi
 "$venv/bin/python" "$kit/tools/setup.py" --game-dir "$root/port" --build-root "$kit_output" \
     --install "$root/local/retail-us/DATA"
 
-if [[ ! -f "$kit_output/recomp/gen/table.c" || "$rebuild" == "--regenerate" ]]; then
+if [[ ! -f "$kit_output/recomp/gen/table.c" || ! -s "$kit_output/recomp/gen/symbols.json" ||
+      "$rebuild" == "--regenerate" ]]; then
     cargo build --manifest-path "$kit/translator/Cargo.toml" --locked --release -p recomp-translate
     "$venv/bin/python" - "$root" "$kit_output" <<'PY'
 from pathlib import Path
@@ -87,8 +88,19 @@ PY
     "$kit/translator/target/release/recomp-translate" \
         --input "$kit_output/recomp/translate-input.json" --out "$stage" \
         --report "$kit_output/recomp/translate-report.json"
+    [[ -s "$stage/symbols.json" ]]
     rm -rf "$kit_output/recomp/gen"
     mv "$stage" "$kit_output/recomp/gen"
+    trap - EXIT
+fi
+
+# The toolkit's runtime and bundle builders look beside gen/, not inside it.
+symbols="$kit_output/recomp/symbols.json"
+if ! cmp -s "$kit_output/recomp/gen/symbols.json" "$symbols"; then
+    staged_symbols=$(mktemp "$kit_output/recomp/symbols.XXXXXX")
+    trap 'rm -f "$staged_symbols"' EXIT
+    install -m 0644 "$kit_output/recomp/gen/symbols.json" "$staged_symbols"
+    mv "$staged_symbols" "$symbols"
     trap - EXIT
 fi
 
