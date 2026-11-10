@@ -1,0 +1,177 @@
+diff --git a/host/boot.cpp b/host/boot.cpp
+--- a/host/boot.cpp
++++ b/host/boot.cpp
+@@ -28,6 +28,7 @@
+ #endif
+ 
+ #include <atomic>
++#include <mutex>
+ #include <vector>
+ 
+ namespace {
+@@ -149,15 +150,15 @@
+     fflush(stdout);
+ }
+ 
+-uint64_t g_clock_epoch_us = 0;
+-// A native modal can hold the guest while the host continues to service UI.
++// UIKit lifecycle notifications and the guest scheduler can observe the
++// clock from different threads. Keep the pause reasons and times coherent.
++std::mutex g_guest_clock_lock;
+ uint32_t g_guest_pause_start_ms = 0, g_guest_paused_ms = 0;
+-bool g_guest_clock_paused = false;
+-
+-uint32_t guest_wall_millis(uint32_t wall) {
+-    const uint32_t effective = g_guest_clock_paused ? g_guest_pause_start_ms : wall;
+-    return effective - g_guest_paused_ms;
+-}
++unsigned g_guest_pause_reasons = 0;
++
++struct WallGuestMillis {
++    uint32_t wall, guest;
++};
+ // The offscreen display has the same 60 Hz mode reported by user32. Pace
+ // refreshes on its monotonic clock, independently of the guest clock pin:
+ // each actual present still advances that pin exactly once. Two refresh
+@@ -166,10 +167,15 @@
+ constexpr uint64_t kWindowPeriodNs = 1000000000ull / 60;
+ uint64_t g_window_next_ns = 0, g_primary_present_ns = 0;
+ uint32_t raw_millis() {
+-    uint64_t us = os_monotonic_ns() / 1000ull;
+-    if (!g_clock_epoch_us)
+-        g_clock_epoch_us = us;
+-    return (uint32_t)((us - g_clock_epoch_us) / 1000ull);
++    static const uint64_t epoch_us = os_monotonic_ns() / 1000ull;
++    const uint64_t us = os_monotonic_ns() / 1000ull;
++    return (uint32_t)((us - epoch_us) / 1000ull);
++}
++
++WallGuestMillis read_guest_wall_millis() {
++    std::lock_guard<std::mutex> lock(g_guest_clock_lock);
++    const uint32_t wall = raw_millis();
++    return {wall, (g_guest_pause_reasons ? g_guest_pause_start_ms : wall) - g_guest_paused_ms};
+ }
+ 
+ void report(FILE *out, bool abnormal) {
+@@ -258,8 +264,9 @@
+ uint32_t boot_time_source() {
+     boot_clock_poll();
+     const bool pinned = host_time_source_is_pinned();
+-    const uint32_t wall = pinned ? host_pinned_clock_value() : raw_millis();
+-    const uint32_t t = pinned ? wall : guest_wall_millis(wall);
++    const uint32_t pinned_time = pinned ? host_pinned_clock_value() : 0;
++    const auto [wall, t] = pinned ? WallGuestMillis{pinned_time, pinned_time}
++                                  : read_guest_wall_millis();
+     // A paused guest clock must not slow the host's own event heartbeat.
+     if (!g_in_tick && wall != g_last_tick_ms) {
+         g_last_tick_ms = wall;
+@@ -703,18 +710,18 @@
+ }
+ 
+ uint32_t boot_guest_millis() {
+-    return host_time_source_is_pinned() ? host_pinned_clock_value() : guest_wall_millis(raw_millis());
+-}
+-
+-void boot_pause_guest_clock(bool pause) {
+-    if (host_time_source_is_pinned() || pause == g_guest_clock_paused)
+-        return;
+-    const uint32_t now = raw_millis();
+-    if (pause)
+-        g_guest_pause_start_ms = now;
+-    else
+-        g_guest_paused_ms += now - g_guest_pause_start_ms;
+-    g_guest_clock_paused = pause;
++    return host_time_source_is_pinned() ? host_pinned_clock_value() : read_guest_wall_millis().guest;
++}
++
++void boot_pause_guest_clock(BootGuestPause reason, bool pause) {
++    std::lock_guard<std::mutex> lock(g_guest_clock_lock);
++    const unsigned bit = static_cast<unsigned>(reason);
++    const unsigned next = pause ? (g_guest_pause_reasons | bit) : (g_guest_pause_reasons & ~bit);
++    if (next && !g_guest_pause_reasons)
++        g_guest_pause_start_ms = raw_millis();
++    else if (!next && g_guest_pause_reasons)
++        g_guest_paused_ms += raw_millis() - g_guest_pause_start_ms;
++    g_guest_pause_reasons = next;
+ }
+ 
+ void boot_note_primary_present() {
+diff --git a/host/boot.h b/host/boot.h
+--- a/host/boot.h
++++ b/host/boot.h
+@@ -101,7 +101,7 @@
+ // from a tick: it dispatches to the time source, which is what called it.
+ uint32_t boot_millis();
+ 
+-// The clock the GUEST sees. It excludes native modal holds, or returns
++// The clock the GUEST sees. It excludes native and system holds, or returns
+ // the pinned counter when RECOMP_PIN_CLOCK is set. A host that times
+ // its own actions against the game's behaviour - the smoke script does - has
+ // to use this one: on a pinned run the wall clock and the guest's clock are no
+@@ -109,9 +109,10 @@
+ // at a different point of the game every run, which is the whole of what the
+ // pin exists to stop.
+ uint32_t boot_guest_millis();
+-// Called under the guest baton while a host modal blocks guest execution.
+-// Does not alter wall-clock deadlines or pinned playback clocks.
+-void boot_pause_guest_clock(bool pause);
++// Pause reasons can overlap and may be set from native lifecycle callbacks.
++// They do not alter wall-clock deadlines or pinned playback clocks.
++enum class BootGuestPause : unsigned { NativeMenu = 1, SystemInactive = 2 };
++void boot_pause_guest_clock(BootGuestPause reason, bool pause);
+ // Move a pinned clock on by one step. The host calls this exactly once per
+ // presented frame; nothing else calls it, and on an unpinned run it does
+ // nothing. See the comment on the pin in boot.cpp for why a frame is the unit.
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -2009,16 +2009,12 @@
+     service(0.0);
+     after_events();
+ #ifdef RECOMP_IOS_NATIVE_MENU
+-    // The clock callback runs on the guest thread. Keep pumping UIKit, but
+-    // do not return to the simulation until the native menu or sheet closes.
+-    if (montezuma_menu_visible() && !boot_close_requested()) {
+-        boot_pause_guest_clock(true);
+-        do {
+-            service(0.012);
+-            after_events();
+-        } while (montezuma_menu_visible() && !boot_close_requested());
+-    }
+-    boot_pause_guest_clock(false);
++    // Keep UIKit responsive while a native menu or the system owns focus,
++    // but leave the original simulation on the same tick until play resumes.
++    while (!platform_ui_input_active() && !boot_close_requested()) {
++        service(0.012);
++        after_events();
++    }
+ #endif
+     host_input_script_tick(host_present_count());
+     update_native_cursor();
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -11,6 +11,7 @@
+ #include "native-menu.h"
+ #include <cstdlib>
+ #include "../audio.h"
++#include "../boot.h"
+ #include "../launcher/launcher_sdl.h"
+ #include "../present.h"
+ #include "game_config.h"
+@@ -38,6 +39,7 @@
+ void suspend_input() {
+     g_input_active = false;
+     g_focus_reset = true;
++    boot_pause_guest_clock(BootGuestPause::SystemInactive, true);
+ }
+ 
+ std::string bundle_dir() {
+@@ -451,6 +453,7 @@
+         fprintf(stderr, "[ios] did enter foreground: resuming audio and presentation\n");
+         host_audio_pause(montezuma_menu_visible());
+         host_present_suspend(false);
++        boot_pause_guest_clock(BootGuestPause::SystemInactive, false);
+         g_input_active = true;
+         return true;
+     case SDL_EVENT_TERMINATING:

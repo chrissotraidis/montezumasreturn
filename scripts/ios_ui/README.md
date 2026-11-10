@@ -75,6 +75,17 @@ uses the same iPhone in portrait. The plan walks through the original
 gate and overlaps Jump with Kick. The audit requires a drop in Gog's
 health during the original airborne attack.
 
+`iphone-system-overlay.json` tests the original Temple on iPhone 17 Pro
+in portrait. Start `-wt1.wpr t1` with `RECOMP_KEYPAD=1`, set a writable
+`MONTE_CAMPAIGN_TRACE`, and set `SDL_IOS_HIDE_HOME_INDICATOR=0` for the test
+process so the system accepts a single edge swipe. Wait until the trace
+shows live gameplay in `NGCAVE` before starting the plan. Record
+`(int)(boot_millis() - boot_guest_millis())` with LLDB before and after the
+plan, detaching after each read. Pass the two offsets in milliseconds to
+`python3 scripts/ios_ui/verify_system_overlay.py /path/to/campaign.csv
+--clock-offsets BEFORE AFTER`. The original touch controls must work again
+after the system and the in-game guide have both released focus.
+
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 
 ```sh

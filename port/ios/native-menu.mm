@@ -55,11 +55,10 @@ UIViewController *controller(SDL_Window *window) {
 
 void reconcile() {
     const bool visible = menu_open || sheet_open;
-    if (menu_visible.exchange(visible) != visible && visible && game) {
-        boot_pause_guest_clock(true);
+    if (menu_visible.exchange(visible) != visible && visible && game)
         focus_reset.store(true);
-    }
     if (game) {
+        boot_pause_guest_clock(BootGuestPause::NativeMenu, visible);
         const bool active = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
         host_audio_pause(visible || !active);
     }
