@@ -1,0 +1,16 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"assert_visible","label":"montezuma.discFilename","seconds":10,"name":"The launcher shows the detected ISO filename"},
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":5,"name":"Files is still available for another ISO"},
+    {"kind":"screenshot","name":"Temple launcher with the detected disc"},
+    {"kind":"tap","label":"montezuma.detectedISO","name":"Verify and import the detected ISO directly"},
+    {"kind":"assert_visible","label":"montezuma.start","seconds":30,"name":"The verified disc can start the game"},
+    {"kind":"screenshot","name":"Disc verified and ready to play"},
+    {"kind":"tap","label":"montezuma.menu","name":"Open the native three-dot menu"},
+    {"kind":"assert_visible","label":"Data & Saves","seconds":5,"name":"The menu keeps game data and saves accessible"},
+    {"kind":"screenshot","name":"Native three-dot menu with Start Game and Data & Saves"}
+  ]
+}

@@ -212,7 +212,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _title.accessibilityTraits |= UIAccessibilityTraitHeader;
     _body = label(15, UIFontWeightRegular, UIFontTextStyleSubheadline, muted());
     _footnote = label(12, UIFontWeightMedium, UIFontTextStyleFootnote, muted());
-    _candidate = label(12, UIFontWeightMedium, UIFontTextStyleFootnote, muted());
+    _candidate = label(14, UIFontWeightSemibold, UIFontTextStyleFootnote, ivory());
+    _candidate.accessibilityIdentifier = @"montezuma.discFilename";
     _candidate.lineBreakMode = NSLineBreakByTruncatingMiddle;
     _candidate.numberOfLines = 1;
 
@@ -226,7 +227,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     UIStackView *headText = stack(@[_chapter, _title], UILayoutConstraintAxisVertical, 4);
     UIStackView *head = stack(@[_medallion, headText], UILayoutConstraintAxisHorizontal, 12);
     head.alignment = UIStackViewAlignmentCenter;
-    _cardBody = stack(@[head, _body, _progress, _progressNote, _actions, _candidate, rule(), _footnote],
+    _cardBody = stack(@[head, _body, _progress, _progressNote, _candidate, _actions, rule(), _footnote],
                       UILayoutConstraintAxisVertical, 10);
     [_cardBody setCustomSpacing:14 afterView:_body];
     _cardBody.translatesAutoresizingMaskIntoConstraints = NO;
@@ -378,8 +379,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         NSString *symbol = @"opticaldisc";
         NSString *chapter = @"01  /  GAME DISC";
         NSString *title = @"Bring your game disc";
-        NSString *body = @"Choose the original U.S. retail disc image (.iso), version V1.29W, to unlock the game.";
-        NSString *note = @"In Files, tap Browse to find Downloads, iCloud Drive, or an external drive.";
+        NSString *body = @"Select the original Montezuma’s Return! disc image (.iso). The launcher checks it before installing the game.";
+        NSString *note = @"Use the U.S. retail disc, version V1.29W. If Recents is empty, tap Browse in Files to find your download.";
 
         switch (stage) {
         case Stage::Missing:
@@ -391,14 +392,21 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
                 body = detail.length ? [detail stringByAppendingString:@" Choose the original ISO to repair it."] :
                     @"The imported game data is incomplete or has changed. Choose the original ISO to repair it.";
             }
-            [self addControl:@"Choose ISO in Files" symbol:@"folder" id:@"montezuma.chooseISO"
-                      action:Action::ImportDisc primary:true];
             if (candidate.length) {
-                [self addControl:@"Import detected ISO" symbol:@"arrow.down.to.line" id:@"montezuma.detectedISO"
-                          action:Action::UseDetectedDisc primary:false];
+                if (stage == Stage::Missing) {
+                    title = @"Disc image found";
+                    body = @"An ISO is already in this app’s Files folder. Verify and import it to open the game.";
+                }
+                note = @"Your ISO stays in Files. Import checks for the U.S. retail disc, version V1.29W.";
+                [self addControl:@"Verify & Import ISO" symbol:@"arrow.down.to.line" id:@"montezuma.detectedISO"
+                          action:Action::UseDetectedDisc primary:true];
                 _candidate.hidden = NO;
                 _candidate.text = candidate;
+                _primary.accessibilityHint = [NSString stringWithFormat:@"Verifies and imports %@.", candidate];
             }
+            [self addControl:candidate.length ? @"Browse for another ISO" : @"Choose ISO in Files"
+                       symbol:@"folder" id:@"montezuma.chooseISO"
+                       action:Action::ImportDisc primary:!candidate.length];
             break;
         case Stage::Ready:
             accent = jade();

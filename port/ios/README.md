@@ -4,20 +4,21 @@ Build the mobile app with `scripts/build_ios.sh`. The app bundle does not
 contain the Windows executable, WPR archives, videos, or the ISO. On the
 first launch, tap **Choose ISO in Files** and select the original U.S.
 retail V1.29W `.iso`. Use **Browse** in Files if you need to find Downloads,
-iCloud Drive, local storage, or an external drive. If you put the ISO in
-the game's own Files folder, **Import detected ISO** offers it by name.
+iCloud Drive, local storage, or an external drive. If exactly one ISO is in
+the game’s Files folder, the launcher shows its filename and offers
+**Verify & Import ISO**. Use **Browse for another ISO** to pick a different file.
 The app reads the selected ISO and leaves the original file where it was.
 
 Once the launcher says **Disc verified**, tap **Start Game**. Use **Change
 Disc** to select a replacement. If the app rejects a disc, **Choose Another
 ISO** takes you straight back to Files. In the game, the three-dot **Menu**
-pauses the action and releases held controls. It contains display, touch
-layout and visibility, controller status, and master volume. **Pause**
-still opens the original game menu. When the original game asks for a
-player name, the touch keypad opens automatically if no hardware keyboard
-is connected. **Keys** can also open the keypad manually. Tap the original
-menus, campaign map, and level options directly. Move, Look, and the action
-buttons return when you start or resume play.
+pauses the action and releases held controls. **Pause / Resume Game** is at
+the top, followed by touch layout, controller, display, and audio settings.
+The on-screen **Pause** button also opens the original game menu. When the
+original game asks for a player name, the touch keypad opens automatically if
+no hardware keyboard is connected. **Keys** can also open it manually. Tap
+the original menus, campaign map, and level options directly. Move, Look,
+and the action buttons return when you start or resume play.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the

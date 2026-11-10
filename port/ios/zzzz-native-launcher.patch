@@ -88,7 +88,7 @@ index 751ac096..de41dc35 100644
          installed_ = true;
      }
  
-@@ -58,30 +110,127 @@ class NativeLauncherMenu {
+@@ -58,30 +110,128 @@ class NativeLauncherMenu {
          if (installed_)
              montezuma_menu_remove(window_);
          installed_ = false;
@@ -145,7 +145,8 @@ index 751ac096..de41dc35 100644
 +
 +  private:
 +    static int candidate_action(const Launcher &launcher) {
-+        if (launcher.screen() != Screen::Main || launcher.status().state == State::Ready)
++        if (launcher.screen() != Screen::Main || launcher.status().state == State::Ready ||
++            launcher.found().size() != 1)
 +            return -1;
 +        // iOS lists only regular .iso files already in this app's Documents
 +        // folder. Honor the model's enabled candidate action and validation.
@@ -162,8 +163,8 @@ index 751ac096..de41dc35 100644
 +        case Screen::Main:
 +            if (launcher.status().state == State::Ready)
 +                return {A::StartGame, A::ImportDisc};
-+            return {A::ImportDisc, candidate_action(launcher) >= kUseCandidate
-+                                      ? A::UseDetectedDisc : A::None};
++            return candidate_action(launcher) >= kUseCandidate ?
++                std::array{A::UseDetectedDisc, A::ImportDisc} : std::array{A::ImportDisc, A::None};
 +        case Screen::Importing:
 +            return {launcher.can_cancel_import() ? A::CancelImport : A::None, A::None};
 +        case Screen::Message:

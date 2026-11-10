@@ -11,6 +11,14 @@ scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-open-disc-pi
 
 The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. The plan uses the launcher's accessibility identifiers; inspect the screenshots to verify the Files sheet.
 
+Use separate fresh iPhone 17 Pro Simulator installs for the two import paths.
+On each, put the original disc in the app’s `Documents/Montezuma.iso` and
+launch the app. `iphone-detected-import.json` checks the filename, imports
+directly from the launcher, and opens the three-dot menu after verification.
+For `iphone-first-import.json`, also put a synthetic `ZZ Unsupported.iso`
+in Documents before launch. The plan opens Files directly from the menu
+and chooses `Montezuma.iso` from the app’s folder on **On My iPhone**.
+
 `ipad-repair-disc.json` uses the same iPad model. Start the installed app
 on its repair screen with exactly one candidate, `Documents/Montezuma.iso`,
 and set `SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wflingy.wpr flingy'` at launch.

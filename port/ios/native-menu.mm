@@ -162,19 +162,22 @@ UIMenu *make_menu() {
         info(@"About Montezuma’s Return!", @"info.circle",
              @"The original U.S. V1.29W game, running natively on Apple Silicon.")]);
     if (!game) {
-        const auto unavailable = state & kReady ? UIMenuElementAttributes(0) : UIMenuElementAttributesDisabled;
+        const bool ready = state & kReady;
+        UIAction *primary = ready ? action(@"Start Game", @"play.fill", MonteMenuAction::StartGame) :
+            action(@"Choose ISO in Files…", @"folder", MonteMenuAction::ImportDisc);
         UIMenu *data = group(@"Data & Saves", @"internaldrive", @[
             group(@"Game Data", @"opticaldisc", @[
-                action(state & kReady ? @"Change Game Disc…" : @"Choose ISO in Files…",
-                    @"folder", MonteMenuAction::ImportDisc),
+                action(ready ? @"Change Game Disc…" : @"Browse for a Game Disc…",
+                    @"opticaldisc", MonteMenuAction::ImportDisc),
                 info(@"About Game Discs", @"info.circle",
                      @"Choose the original U.S. retail V1.29W ISO in Files. You can browse Downloads, iCloud Drive, or external storage. Your ISO stays where you picked it, and changing discs keeps your saves.")]),
             group(@"Saves", @"tray.full", @[
                 action(@"Share Saves…", @"square.and.arrow.up", MonteMenuAction::ExportSaves),
                 action(@"Import Saves…", @"square.and.arrow.down", MonteMenuAction::ImportSaves)])]);
         return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
+            primary,
             action(@"Configure…", @"gearshape", MonteMenuAction::ConfigureLauncher),
-            data, help, action(@"Start Game", @"play.fill", MonteMenuAction::StartGame, unavailable)]];
+            data, help]];
     }
     UIAction *always = action(@"Always Show", @"hand.tap", MonteMenuAction::AlwaysShow);
     always.state = state & kAlways ? UIMenuElementStateOn : UIMenuElementStateOff;
@@ -194,8 +197,8 @@ UIMenu *make_menu() {
     UIAction *smooth = action(@"Smooth Scaling", @"viewfinder", MonteMenuAction::Display);
     smooth.state = state & kSmooth ? UIMenuElementStateOn : UIMenuElementStateOff;
     return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
-        group(@"Display", @"display", @[smooth]), controls, audio_menu(), help,
         action(@"Pause / Resume Game", @"pause.fill", MonteMenuAction::PauseGame),
+        controls, group(@"Display", @"display", @[smooth]), audio_menu(), help,
         action(@"Stop Game", @"stop.fill", MonteMenuAction::StopGame, UIMenuElementAttributesDestructive)]];
 }
 

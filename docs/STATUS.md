@@ -11,7 +11,7 @@ render in independent startup probes. All six retail recordings run through
 their recorded ticks; all 39 Smacker clips decode. A clean checkout rebuilt
 the native app from the pinned disc.
 
-- Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh --regenerate`.
+- Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh`.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). The
@@ -58,8 +58,9 @@ the native app from the pinned disc.
   game until Done. A moved and saved Jump button worked in live Temple after
   a Home Screen round trip.
   The [temple launcher and disc flow](evidence/M10/temple-launcher/RESULT.md)
-  make Files selection the primary action, show verification and repair,
-  and preserve the installed disc and saves when a replacement is rejected.
+  show verification and repair and preserve the installed disc and saves
+  when a replacement is rejected. The [current launcher](evidence/M11/current-clean-repro/RESULT.md)
+  offers one-tap import for a named ISO already in the app’s Files folder.
   The [touch-only first-player flow](evidence/M10/ios-auto-name-entry/RESULT.md)
   opens the keypad at the original name prompt, creates the original save,
   and restores the movement controls for the map and Temple.
@@ -113,6 +114,9 @@ the native app from the pinned disc.
 - The [clean mobile rebuild](evidence/M11/ios-clean-install/RESULT.md) recreated
   both ARM64 packages from the supplied ISO, then imported it through Files
   and entered Temple from the original map on a fresh iPhone Simulator.
+  The [current clean rebuild](evidence/M11/current-clean-repro/RESULT.md)
+  found and fixed stale translated code in incremental builds, then verified
+  a first launch and original Temple movement from the freshly generated app.
 - The [runtime symbol map check](evidence/M11/guest-symbol-map/RESULT.md)
   verifies that private builds include the metadata generated with the game.
   iOS uses it to initialize diagnostics and limits executable extensions to

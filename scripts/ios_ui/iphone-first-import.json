@@ -1,0 +1,22 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"assert_visible","label":"montezuma.chooseISO","seconds":10,"name":"Files is the action when multiple ISOs are present"},
+    {"kind":"screenshot","name":"The launcher lets the player choose between multiple ISOs"},
+    {"kind":"tap","label":"montezuma.menu","name":"Open the native three-dot menu"},
+    {"kind":"tap","label":"Choose ISO in Files…","name":"Choose a disc directly from the menu"},
+    {"kind":"wait","seconds":1.5},
+    {"kind":"screenshot","name":"Apple Files opened from the temple launcher"},
+    {"kind":"tap","label":"Browse","name":"Open the Browse tab"},
+    {"kind":"tap","label":"On My iPhone","name":"Browse files stored on this iPhone"},
+    {"kind":"wait","seconds":0.8},
+    {"kind":"tap","name":"Open the Montezuma's Return folder","x":0.176,"y":0.301},
+    {"kind":"wait","seconds":0.8},
+    {"kind":"screenshot","name":"The original ISO inside the Files picker"},
+    {"kind":"tap","name":"Choose Montezuma.iso from Files","x":0.176,"y":0.301},
+    {"kind":"wait","label":"montezuma.start","seconds":30},
+    {"kind":"screenshot","name":"Disc verified in the temple launcher"}
+  ]
+}

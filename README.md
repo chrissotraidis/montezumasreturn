@@ -18,9 +18,10 @@ On an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
 1. Place the matching retail ISO at `ref/Montezuma's Return! (USA).iso`.
 2. Run `scripts/doctor.sh`. Set `GHIDRA_HOME` if the Ghidra installation is
    outside `local/audit-tools/ghidra_11.1.2_PUBLIC`.
-3. Run `scripts/build_native.sh`. Use `--regenerate` after changing the
-   private code map. The first build fetches the locked toolkit and creates
-   the AOT translation locally.
+3. Run `scripts/build_native.sh`. The first build fetches the locked toolkit
+   and creates the AOT translation locally. The build regenerates it when
+   inputs such as the private code map or native adapter headers change.
+   Use `--regenerate` to force a fresh translation.
 4. From the repository directory, run `./scripts/run_native.py`. It launches
    `build/native/MontezumaReturn.app` with the original disc mounted read-only.
    At the map, select the gold Temple icon, then **Level Start**. Use the
@@ -40,9 +41,10 @@ level starts, and tests of the original save and completion code.
 For the mobile development build, install the `aarch64-apple-ios-sim` Rust
 target and run `./scripts/build_ios.sh --simulator`.
 Install `build/mobile/simulator/ios/MontezumaReturn.app` on a booted iPhone
-or iPad simulator. Tap **Choose ISO in Files** on the launcher and select
-the original U.S. V1.29W ISO. Once the launcher says **Disc verified**, tap
-**Start Game**. The three-dot menu holds settings, game data, and saves.
+or iPad simulator. Tap **Choose ISO in Files** and select the original U.S.
+V1.29W ISO. If the launcher finds one ISO in the app’s Files folder, tap
+**Verify & Import ISO**. Once it says **Disc verified**, tap **Start Game**.
+The three-dot menu holds settings, game data, and saves.
 The [mobile import guide](port/ios/README.md) describes data and saves.
 In the game, **Menu → Controls → Touch Controls → Always Show** keeps the
 controls visible with a keyboard or controller. For automated Simulator
