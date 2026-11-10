@@ -1,0 +1,24 @@
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1399,6 +1399,20 @@
+         g_menu_action = action;
+         return;
+     }
++    if (montezuma_menu_visible()) {
++        switch (event.type) {
++        case SDL_EVENT_FINGER_DOWN:
++        case SDL_EVENT_FINGER_MOTION:
++        case SDL_EVENT_MOUSE_BUTTON_DOWN:
++        case SDL_EVENT_MOUSE_MOTION:
++        case SDL_EVENT_MOUSE_WHEEL:
++        case SDL_EVENT_KEY_DOWN:
++        case SDL_EVENT_TEXT_INPUT:
++            return;
++        default:
++            break; // Releases and lifecycle events still clear their state.
++        }
++    }
+ #endif
+     if (platform_ui_handle_lifecycle(event))
+         return;

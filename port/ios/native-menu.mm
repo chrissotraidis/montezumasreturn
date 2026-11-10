@@ -2,6 +2,7 @@
 
 #include "native-menu.h"
 #include "audio.h"
+#include "boot.h"
 #include <atomic>
 
 @interface MonteMenuButton : UIButton
@@ -52,8 +53,10 @@ UIViewController *controller(SDL_Window *window) {
 
 void reconcile() {
     const bool visible = menu_open || sheet_open;
-    if (menu_visible.exchange(visible) != visible && visible && game)
+    if (menu_visible.exchange(visible) != visible && visible && game) {
+        boot_pause_guest_clock(true);
         focus_reset.store(true);
+    }
     if (game) {
         const bool active = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
         host_audio_pause(visible || !active);

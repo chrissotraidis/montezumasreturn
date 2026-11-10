@@ -42,3 +42,33 @@ expects live Temple, Always Show off, and the iPad in landscape.
 Run either with the [touch driver](../../../../scripts/ios_ui/README.md).
 Private build logs, screenshots, and test results are recorded under
 `build/mobile/nightpad-menu/`.
+
+## Menu clock and held input
+
+A follow-up on the iPhone 17 Pro Simulator used the normal ARM64 app
+(`c367e0cd-ae48-3a97-81e1-9676dccfcbad`) and the original Temple boss
+arena. It paused the guest clock when UIKit opened Menu while retaining
+wall time for host deadlines. This removed the delayed physics step
+that an earlier build produced immediately after a long menu.
+
+| UIKit surface | Wall time between game ticks | First resumed step | First three steps |
+| --- | ---: | ---: | ---: |
+| Menu | 31.007 s | 33 ms | 59 ms |
+| Control Guide | 13.664 s | 21 ms | 47 ms |
+
+An SDL virtual controller held Look during the native Menu opening.
+SDL logged key-up before the test centered the stick. The original tick
+that had already polled input finished with its prior scan; the next
+poll and later ticks had no held Look. The same process accepted a
+fresh touch Move after both surfaces closed. This proves controller
+input release in Simulator; the earlier simultaneous touch attempt
+still does not prove opening Menu while holding a finger on Move.
+
+Run the [clock plan](../../../../scripts/ios_ui/iphone-native-menu-clock.json)
+on iPhone 17 Pro portrait after the original arena starts
+(`SIMCTL_CHILD_RECOMP_GUEST_ARGS='-wt1.wpr t1x'`), with the touch layout
+visible. Save the original campaign CSV and run
+`python3 scripts/ios_ui/verify_menu_clock.py /path/to/campaign.csv`.
+The archived controller run lengthened the first wait to leave time
+for the virtual stick to center. Evidence and both package audits are
+under `build/mobile/native-menu-pause/`.
