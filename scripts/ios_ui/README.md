@@ -92,8 +92,15 @@ and verify the gameplay pads stay clear of the menu items.
 
 `iphone-original-pause.json` starts in live Temple on the same Simulator.
 It opens the original Pause from the native three-dot menu, then taps
-**Options**, **Back**, and **Resume Game** in the original UI. Use the
-campaign trace to confirm Move works again after resuming.
+**Options**, **Back**, and **Resume Game** in the original UI.
+
+`ipad-original-menu.json` starts at the original main menu on iPad Air
+11-inch (M4) in landscape. It tests the same menu branches, starts Temple,
+and opens and closes Options from Pause before resuming. For either
+Simulator, launch with `SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` set to a writable
+path. Run `python3 scripts/ios_ui/verify_original_pause.py /path/to/campaign.csv`
+to check continuity of the original Temple state, the paused clock, and
+the movement and release after resuming.
 
 The [Temple rocking slab check](../../docs/evidence/M10/ios-rocking-slab/RESULT.md)
 uses an iPhone 17 Pro in portrait. `temple_slab_plan.py` reads the settled

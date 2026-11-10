@@ -71,7 +71,8 @@ the native app from the pinned disc.
   of the gameplay controls in Temple.
   The [original main and pause menus](evidence/M10/ios-original-menu-touch/RESULT.md)
   accept direct taps in the original Options, Controls, and player screens.
-  Resume returns to the same Temple session with Move working.
+  Resume returns to the same Temple session with Move working on iPhone
+  and [iPad Simulator](evidence/M11/ipad-current-app/RESULT.md).
   The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
   verifies primary actions and the three-dot menu on a compact iPhone.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)
