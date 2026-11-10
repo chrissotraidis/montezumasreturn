@@ -90,6 +90,14 @@ launch. Pass that CSV as `--presentation` and app stderr as `--presenter-log`.
 The verifier checks that window frame completions pause and then recover
 without a presenter fault.
 
+`iphone-layout-editor.json` uses the same live Temple setup on a disposable
+iPhone 17 Pro Simulator with the default portrait touch layout. The test
+moves and saves Jump, so use an isolated test profile. Record the raw clock
+offsets as above, then run `python3 scripts/ios_ui/verify_layout_editor.py
+/path/to/campaign.csv /path/to/saved/keys.phone-portrait.json
+--clock-offsets BEFORE AFTER`. It checks the hold across a Home Screen visit,
+the saved layout, and the original Jump and Move inputs after **Done**.
+
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 
 ```sh

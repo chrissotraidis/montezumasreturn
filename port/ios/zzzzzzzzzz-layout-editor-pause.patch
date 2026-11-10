@@ -1,0 +1,72 @@
+diff --git a/host/boot.h b/host/boot.h
+--- a/host/boot.h
++++ b/host/boot.h
+@@ -111,7 +111,7 @@
+ uint32_t boot_guest_millis();
+ // Pause reasons can overlap and may be set from native lifecycle callbacks.
+ // They do not alter wall-clock deadlines or pinned playback clocks.
+-enum class BootGuestPause : unsigned { NativeMenu = 1, SystemInactive = 2 };
++enum class BootGuestPause : unsigned { NativeMenu = 1, SystemInactive = 2, LayoutEditor = 4 };
+ void boot_pause_guest_clock(BootGuestPause reason, bool pause);
+ // Move a pinned clock on by one step. The host calls this exactly once per
+ // presented frame; nothing else calls it, and on an unpinned run it does
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1727,6 +1727,10 @@
+         const bool controller = controls::gamepad_connected();
+         controls::host_set_wanted(absent, controller);
+ #ifdef RECOMP_IOS_NATIVE_MENU
++        // Consume the native Edit Layout request before pumping controls so
++        // the editor and its pause take effect in the same host turn.
++        if (window_focused())
++            service_native_menu_action();
+         const bool always = mods_controls_value(CONTROLS_MOBILE_ROW) == 2;
+         const bool auto_hide = !mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW);
+         controls::host_set_native_visibility(true, always, auto_hide);
+@@ -1744,6 +1748,9 @@
+         }
+ #endif
+         controls::host_pump(SDL_GetTicksNS());
++#ifdef RECOMP_IOS_NATIVE_MENU
++        montezuma_menu_set_layout_editing(controls::host_editing());
++#endif
+         update_editor_text_input();
+     }
+     // A shell-launched process does not always come forward on its own, and a
+@@ -1752,10 +1759,6 @@
+     if (g_window && !window_focused() && boot_elapsed() < 3.0)
+         SDL_RaiseWindow(g_window);
+     note_focus(window_focused());
+-#ifdef RECOMP_IOS_NATIVE_MENU
+-    if (window_focused())
+-        service_native_menu_action();
+-#endif
+ 
+     // Capture follows the window and the page. Released whenever the window
+     // is not focused, is minimised or is showing the settings page; taken back
+@@ -2009,9 +2012,9 @@
+     service(0.0);
+     after_events();
+ #ifdef RECOMP_IOS_NATIVE_MENU
+-    // Keep UIKit responsive while a native menu or the system owns focus,
+-    // but leave the original simulation on the same tick until play resumes.
+-    while (!platform_ui_input_active() && !boot_close_requested()) {
++    // Keep UIKit and the layout editor responsive while the guest is held.
++    // The editor still accepts touch input and draws over the cached frame.
++    while ((!platform_ui_input_active() || controls::host_editing()) && !boot_close_requested()) {
+         service(0.012);
+         after_events();
+     }
+diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
+--- a/host/sdl/platform_ui_ios.mm
++++ b/host/sdl/platform_ui_ios.mm
+@@ -451,7 +451,7 @@
+         return true;
+     case SDL_EVENT_DID_ENTER_FOREGROUND:
+         fprintf(stderr, "[ios] did enter foreground: resuming audio and presentation\n");
+-        host_audio_pause(montezuma_menu_visible());
++        host_audio_pause(montezuma_game_ui_holds_game());
+         host_present_suspend(false);
+         boot_pause_guest_clock(BootGuestPause::SystemInactive, false);
+         g_input_active = true;

@@ -36,4 +36,6 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
                          bool auto_hide, bool touch_feedback, bool controller_connected, bool smooth);
 void montezuma_menu_remove(SDL_Window *window);
 bool montezuma_menu_visible();
+void montezuma_menu_set_layout_editing(bool editing);
+bool montezuma_game_ui_holds_game();
 bool montezuma_menu_take_focus_reset();

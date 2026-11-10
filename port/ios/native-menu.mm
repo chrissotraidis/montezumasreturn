@@ -37,6 +37,7 @@ bool menu_open, sheet_open;
 int state = -1;
 bool refresh_pending;
 std::atomic<bool> menu_visible{false};
+std::atomic<bool> layout_editing{false};
 std::atomic<bool> focus_reset{false};
 
 constexpr int kReady = 1 << 0;
@@ -60,7 +61,7 @@ void reconcile() {
     if (game) {
         boot_pause_guest_clock(BootGuestPause::NativeMenu, visible);
         const bool active = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
-        host_audio_pause(visible || !active);
+        host_audio_pause(visible || layout_editing.load() || !active);
     }
 }
 
@@ -287,7 +288,7 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
         | (touch_feedback ? kRumble : 0) | (controller_connected ? kController : 0)
         | (smooth ? kSmooth : 0);
     update(window, true, settings, CGRectMake(x, y, 44, 44));
-    button.hidden = NO;
+    button.hidden = layout_editing.load();
 }
 
 void montezuma_menu_remove(SDL_Window *window) {
@@ -298,6 +299,8 @@ void montezuma_menu_remove(SDL_Window *window) {
     [launcher_view removeFromSuperview];
     launcher_view = nil;
     menu_open = sheet_open = refresh_pending = false;
+    if (layout_editing.exchange(false))
+        boot_pause_guest_clock(BootGuestPause::LayoutEditor, false);
     reconcile();
     current_window = nullptr;
     state = -1;
@@ -306,6 +309,20 @@ void montezuma_menu_remove(SDL_Window *window) {
 
 bool montezuma_menu_visible() {
     return menu_visible.load();
+}
+
+void montezuma_menu_set_layout_editing(bool editing) {
+    if (layout_editing.exchange(editing) == editing)
+        return;
+    boot_pause_guest_clock(BootGuestPause::LayoutEditor, editing);
+    if (editing)
+        focus_reset.store(true);
+    button.hidden = editing;
+    reconcile();
+}
+
+bool montezuma_game_ui_holds_game() {
+    return montezuma_menu_visible() || layout_editing.load();
 }
 
 bool montezuma_menu_take_focus_reset() {
