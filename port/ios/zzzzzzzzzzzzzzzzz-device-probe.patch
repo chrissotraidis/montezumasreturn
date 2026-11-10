@@ -1,0 +1,32 @@
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -191,7 +191,8 @@
+ if(IOS)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
+       ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp
+-      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/native-launcher.mm)
++      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/native-launcher.mm
++      ${RECOMP_GAME_DIR}/ios/native-probe.mm)
+   list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
+ elseif(ANDROID)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_desktop.cpp ${HOST}/launcher/launcher_platform_android.cpp)
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -49,6 +49,7 @@
+ #include "platform_ui.h"
+ #ifdef RECOMP_IOS_NATIVE_MENU
+ #include "native-menu.h"
++#include "native-probe.h"
+ extern "C" int montezuma_name_prompt_active(void);
+ extern "C" int montezuma_retail_menu_active(void);
+ extern "C" void montezuma_place_menu_cursor(int x, int y);
+@@ -2353,6 +2354,9 @@
+ }
+ 
+ int main(int argc, char **argv) {
++#ifdef RECOMP_IOS_NATIVE_MENU
++    montezuma_prepare_ios_probe();
++#endif
+ #ifdef __EMSCRIPTEN__
+     return web_main(argc, argv);
+ #endif

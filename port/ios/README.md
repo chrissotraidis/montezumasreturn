@@ -77,13 +77,47 @@ RECOMP_IOS_TEAM="$TEAM_ID" ./scripts/build_ios.sh --device
 app=build/mobile/device/ios/Release/MontezumaReturn.app
 codesign --verify --strict "$app"
 xcrun devicectl device install app --device "$DEVICE_ID" "$app"
-xcrun devicectl device process launch --console --device "$DEVICE_ID" local.montezumas-return.native
 ```
 
-Use Files to import the original ISO on the device and start Temple from the
-original map. Record the hardware model and OS version, the gameplay and touch
-results, and the console log. The unsigned device SDK build and simulator
-runs do not verify this signed installation.
+Use a fresh capture ID with the normal launcher to record the first
+physical gameplay check:
+
+```sh
+run_id=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
+capture="build/mobile/physical/$run_id"
+mkdir -p "$capture"
+xcrun devicectl device info details --device "$DEVICE_ID" \
+  --json-output "$capture/device.json"
+DEVICECTL_CHILD_MONTE_IOS_PROBE="$run_id" \
+  xcrun devicectl device process launch --console --device "$DEVICE_ID" \
+  local.montezumas-return.native 2>&1 | tee "$capture/console.log"
+```
+
+Close any previous game instance before the capture launch. Use Files to
+import the original ISO if needed, then start Temple from the original
+map. After Max lands, hold the upper part of **Move** for about a second,
+release it, and wait at least two seconds. Capture the screen to document
+the actual display and controls. Use **Menu → Stop Game** to leave the
+session, then copy its three private capture files:
+
+```sh
+for file in session.json campaign.csv presentation.csv; do
+  xcrun devicectl device copy from --device "$DEVICE_ID" \
+    --domain-type appDataContainer \
+    --domain-identifier local.montezumas-return.native \
+    --source "Library/Caches/MontezumaDeviceProbe/$run_id/$file" \
+    --destination "$capture/$file"
+done
+python3 scripts/verify_ios_device_probe.py "$capture" --app "$app" \
+  --run-id "$run_id" --console "$capture/console.log"
+```
+
+The capture records the actual binary UUID, model and OS version, live
+original Temple ticks, movement, and renderer completions. Keep the
+capture and the exact signed app private. The verifier rejects Simulator
+evidence by default. The unsigned device SDK build does not verify a
+signed installation, and this first Temple check does not cover the
+later physical performance, lifecycle, or campaign tests.
 
 Each normal mobile build keeps its debug symbols in
 `build/mobile/symbols/<build-uuid>/`. Keep that folder for each build you
