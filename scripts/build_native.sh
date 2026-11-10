@@ -71,28 +71,49 @@ fi
 "$venv/bin/python" "$kit/tools/setup.py" --game-dir "$root/port" --build-root "$kit_output" \
     --install "$root/local/retail-us/DATA"
 
-if [[ ! -f "$kit_output/recomp/gen/table.c" || ! -s "$kit_output/recomp/gen/symbols.json" ||
-      "$rebuild" == "--regenerate" ]]; then
-    cargo build --manifest-path "$kit/translator/Cargo.toml" --locked --release -p recomp-translate
-    "$venv/bin/python" - "$root" "$kit_output" <<'PY'
+"$venv/bin/python" - "$root" "$kit_output" "$rebuild" <<'PY'
 from pathlib import Path
+import shutil
+import subprocess
 import sys
-root, output = map(Path, sys.argv[1:])
+import tempfile
+
+root, output = map(Path, sys.argv[1:3])
 sys.path.insert(0, str(root / "local/tools/recomp-toolkit/tools"))
 import build, game_config
+
 cfg = game_config.load(root / "port", output)
-build.write_translation_input(cfg, output)
+input_path = build.write_translation_input(cfg, output)
+fingerprint = build.rust_translation_fingerprints(cfg, output)["main"] + "\n"
+recomp = output / "recomp"
+gen = recomp / "gen"
+stamp = recomp / "translation-input.sha256"
+if (not sys.argv[3] and stamp.is_file() and stamp.read_text() == fingerprint
+        and all(path.is_file() and path.stat().st_size for path in
+                (gen / "table.c", gen / "symbols.json"))):
+    print("Reusing generated retail code (translation inputs match)")
+    sys.exit(0)
+
+reason = "requested" if sys.argv[3] else "translation inputs changed or output is missing"
+print(f"Regenerating retail code ({reason})", flush=True)
+with tempfile.TemporaryDirectory(prefix="translation.", dir=recomp) as tmp:
+    stage = Path(tmp) / "gen"
+    stage.mkdir()
+    report = Path(tmp) / "translate-report.json"
+    subprocess.run([str(build.rust_translator(output)), "--input", str(input_path),
+                    "--out", str(stage), "--report", str(report)], check=True)
+    if not all(path.is_file() and path.stat().st_size for path in
+               (stage / "table.c", stage / "symbols.json", report)):
+        raise RuntimeError("Translator did not produce the required output")
+    stamp.unlink(missing_ok=True)
+    if gen.exists():
+        shutil.rmtree(gen)
+    stage.rename(gen)
+    report.replace(recomp / report.name)
+    staged_stamp = Path(tmp) / stamp.name
+    staged_stamp.write_text(fingerprint)
+    staged_stamp.replace(stamp)
 PY
-    stage=$(mktemp -d "$kit_output/recomp/gen.XXXXXX")
-    trap 'rm -rf "$stage"' EXIT
-    "$kit/translator/target/release/recomp-translate" \
-        --input "$kit_output/recomp/translate-input.json" --out "$stage" \
-        --report "$kit_output/recomp/translate-report.json"
-    [[ -s "$stage/symbols.json" ]]
-    rm -rf "$kit_output/recomp/gen"
-    mv "$stage" "$kit_output/recomp/gen"
-    trap - EXIT
-fi
 
 # The toolkit's runtime and bundle builders look beside gen/, not inside it.
 symbols="$kit_output/recomp/symbols.json"
