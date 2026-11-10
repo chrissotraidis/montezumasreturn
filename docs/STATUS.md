@@ -13,6 +13,9 @@ the native app from the pinned disc.
 
 - Launch: `scripts/run_native.py`. Build: `scripts/build_native.sh`.
 - Controls regression: `scripts/verify_temple.py build/native/temple-check`.
+- The [current clean Mac check](evidence/M6/current-clean-mac/RESULT.md)
+  rebuilt the shared translation and verified original Temple controls,
+  restart, shutdown, and byte-identical save creation and reload.
 - Evidence: [Temple controls](evidence/M6/native-temple/RESULT.md) and
   [live timing](evidence/M6/live-timing/RESULT.md). The
   [earned campaign chain](evidence/M7/campaign-chain/RESULT.md) includes
