@@ -7,31 +7,48 @@ cd "$root"
 mode=simulator
 regenerate=()
 campaign_test=OFF
+xcode_unsigned=OFF
 for option in "$@"; do
     case "$option" in
         --simulator) mode=simulator ;;
         --unsigned-device) mode=unsigned-device ;;
         --device) mode=device ;;
+        --xcode) xcode_unsigned=ON ;;
         --campaign-test) campaign_test=ON ;;
         --regenerate) regenerate+=("$option") ;;
-        *) echo "Usage: $0 [--simulator | --unsigned-device | --device] [--regenerate] [--campaign-test]" >&2; exit 2 ;;
+        *) echo "Usage: $0 [--simulator | --unsigned-device [--xcode] | --device] [--regenerate] [--campaign-test]" >&2; exit 2 ;;
     esac
 done
 [[ "$campaign_test" == OFF || "$mode" == simulator ]] || { echo "Campaign test builds require Simulator." >&2; exit 2; }
+[[ "$xcode_unsigned" == OFF || "$mode" == unsigned-device ]] || {
+    echo "Use --xcode with --unsigned-device to validate the device project without signing." >&2
+    exit 2
+}
 
 sdk=iphoneos
 rust_target=aarch64-apple-ios
 generator=Ninja
 unsigned=OFF
 team=${RECOMP_IOS_TEAM:-}
+output_mode=$mode
+build_options=()
 case "$mode" in
     simulator) sdk=iphonesimulator; rust_target=aarch64-apple-ios-sim ;;
-    unsigned-device) unsigned=ON ;;
+    unsigned-device)
+        unsigned=ON
+        if [[ "$xcode_unsigned" == ON ]]; then
+            generator=Xcode
+            output_mode=unsigned-xcode-device
+        fi
+        ;;
     device)
         generator=Xcode
         [[ -n "$team" ]] || { echo "Set RECOMP_IOS_TEAM to your development team for a signed device build." >&2; exit 2; }
         ;;
 esac
+if [[ "$generator" == Xcode ]]; then
+    build_options=(-- -destination 'generic/platform=iOS')
+fi
 xcrun --sdk "$sdk" --show-sdk-path >/dev/null
 rustup target list --installed | awk -v target="$rust_target" '$0 == target { found=1 } END { exit !found }' || {
     echo "Install the Rust target with: rustup target add $rust_target" >&2; exit 1;
@@ -40,7 +57,7 @@ rustup target list --installed | awk -v target="$rust_target" '$0 == target { fo
 "$root/scripts/build_native.sh" --mobile-prepare ${regenerate[@]+"${regenerate[@]}"}
 kit="$root/local/tools/recomp-toolkit"
 
-output="$root/build/mobile/$mode"
+output="$root/build/mobile/$output_mode"
 mkdir -p "$output/recomp"
 "$root/local/tools/recomp-venv/bin/python" "$root/scripts/generate_ios_disc_manifest.py" \
     "$root/build/native/disc-manifest.json" "$output/recomp/monte_disc_manifest.inc"
@@ -73,12 +90,19 @@ if [[ "$campaign_test" == ON ]]; then
     xcrun vtool -show-build "$output/ios/recomp/recomp_ios_campaign"
     exit 0
 fi
-cmake --build "$output/host" --config Release --parallel "${MONTE_JOBS:-8}" --target recomp_app
-app=$(find "$output/ios" -type d -name MontezumaReturn.app -prune -print -quit)
-[[ -n "$app" && -x "$app/MontezumaReturn" ]]
+cmake --build "$output/host" --config Release --parallel "${MONTE_JOBS:-8}" --target recomp_app \
+    ${build_options[@]+"${build_options[@]}"}
+app="$output/ios/MontezumaReturn.app"
+if [[ "$generator" == Xcode ]]; then
+    app="$output/ios/Release/MontezumaReturn.app"
+fi
+[[ -x "$app/MontezumaReturn" ]] || { echo "Expected the Release app at $app." >&2; exit 1; }
 if [[ "$mode" == simulator ]]; then
     codesign --force --sign - "$app"
     codesign --verify --strict "$app"
+elif [[ "$mode" == device ]]; then
+    codesign --verify --strict "$app"
+    [[ -f "$app/embedded.mobileprovision" ]] || { echo "Signed app is missing its provisioning profile." >&2; exit 1; }
 fi
 file "$app/MontezumaReturn"
 xcrun vtool -show-build "$app/MontezumaReturn"

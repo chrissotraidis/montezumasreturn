@@ -23,6 +23,11 @@ def inspect(app, platform, originals, symbol_sha256):
     if (info.get("UIDeviceFamily") != [1, 2] or info.get("UIFileSharingEnabled") is not True
             or info.get("LSSupportsOpeningDocumentsInPlace") is not True):
         raise ValueError(f"expected an iPhone/iPad app with Files support: {app}")
+    landscape = {"UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"}
+    if (set(info.get("UISupportedInterfaceOrientations", ())) !=
+            landscape | {"UIInterfaceOrientationPortrait"} or
+            set(info.get("UISupportedInterfaceOrientations~ipad", ())) != landscape):
+        raise ValueError(f"unexpected iPhone or iPad orientation policy in {app}")
     executable = app / APP
     if xcode("lipo", "-archs", executable).split() != ["arm64"]:
         raise ValueError(f"expected only ARM64 in {executable}")
@@ -33,8 +38,12 @@ def inspect(app, platform, originals, symbol_sha256):
     sdk = re.findall(r"(?m)^\s*sdk\s+(\S+)\s*$", load_command)
     if len(sdk) != 1:
         raise ValueError(f"expected one SDK version in {executable}")
-    if "XCTest" in xcode("otool", "-L", executable):
+    libraries = xcode("otool", "-L", executable)
+    if "XCTest" in libraries:
         raise ValueError(f"production binary links XCTest: {executable}")
+    for framework in ("UIKit", "Metal", "CoreAudio"):
+        if f"/System/Library/Frameworks/{framework}.framework/{framework} " not in libraries:
+            raise ValueError(f"missing {framework} framework in {executable}")
 
     prohibited = {".iso", ".wpr", ".smk", ".exe"}
     files = 0

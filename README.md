@@ -54,6 +54,8 @@ SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-re
 
 With the `aarch64-apple-ios` Rust target installed,
 `./scripts/build_ios.sh --unsigned-device` builds for the device SDK.
+Add `--xcode` to exercise the same Xcode project used for signed device builds
+without a signing identity or a connected device.
 For signing and installation, see the [device instructions](port/ios/README.md).
 After building both packages, check their platforms, control layouts,
 and separation from the original disc:

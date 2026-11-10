@@ -97,5 +97,7 @@ the native app from the pinned disc.
   iOS uses it to initialize diagnostics and limits executable extensions to
   plugins compiled into the app.
 - `scripts/build_ios.sh --unsigned-device` builds the physical-device
-  SDK target. Physical iPhone and iPad validation is deferred while we
+  SDK target. The [Xcode device build](evidence/M8/xcode-device-build/RESULT.md)
+  also builds the Release project used for signed installs, with signing off.
+  Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).

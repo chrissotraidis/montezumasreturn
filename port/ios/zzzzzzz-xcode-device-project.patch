@@ -1,0 +1,65 @@
+diff --git a/cmake/Translate.cmake b/cmake/Translate.cmake
+--- a/cmake/Translate.cmake
++++ b/cmake/Translate.cmake
+@@ -53,6 +53,14 @@
+ 
+ # Generated bodies keep line tables for profiling without full debug-info cost.
+ function(recomp_generated_source_options)
++  # Xcode source options must be the same in every configuration.
++  if(CMAKE_GENERATOR STREQUAL "Xcode")
++    if(CMAKE_C_COMPILER_ID MATCHES "^(AppleClang|Clang)$")
++      set_property(SOURCE ${ARGN} APPEND PROPERTY COMPILE_OPTIONS
++        -Xclang -disable-lifetime-markers)
++    endif()
++    return()
++  endif()
+   set_property(SOURCE ${ARGN} APPEND PROPERTY COMPILE_OPTIONS
+     "$<$<C_COMPILER_ID:Clang,AppleClang>:-Xclang;-disable-lifetime-markers>"
+     "$<$<AND:$<NOT:$<CONFIG:Debug>>,$<C_COMPILER_ID:Clang,AppleClang>>:-gline-tables-only>"
+diff --git a/dx/CMakeLists.txt b/dx/CMakeLists.txt
+--- a/dx/CMakeLists.txt
++++ b/dx/CMakeLists.txt
+@@ -182,10 +182,13 @@
+             ${RECOMP_D3D8_WGPU_SOURCES}
+     COMMENT "Building d3d8-wgpu Rust static library"
+     VERBATIM)
+-  add_custom_target(d3d_bridge_headers DEPENDS
+-    "${RECOMP_D3D8_BRIDGE_HEADER}" "${RECOMP_D3D8_CXX_HEADER}")
++  # Cargo emits the archive and headers in one invocation. Give that
++  # invocation one owner so the Xcode build system cannot schedule it twice.
++  add_custom_target(d3d8_wgpu_rust DEPENDS "${RECOMP_D3D8_WGPU_LIB}"
++    "${RECOMP_D3D8_BRIDGE_HEADER}" "${RECOMP_D3D8_CXX_HEADER}" "${RECOMP_D3D8_NATIVE_LIBS}")
++  add_custom_target(d3d_bridge_headers)
++  add_dependencies(d3d_bridge_headers d3d8_wgpu_rust)
+   add_dependencies(recomp_dx d3d_bridge_headers)
+-  add_custom_target(d3d8_wgpu_rust DEPENDS "${RECOMP_D3D8_WGPU_LIB}")
+ else()
+   message(FATAL_ERROR "D3D7/D3D8 Rust host crate was not found")
+ endif()
+diff --git a/cmake/IosBundle.cmake b/cmake/IosBundle.cmake
+--- a/cmake/IosBundle.cmake
++++ b/cmake/IosBundle.cmake
+@@ -15,6 +15,7 @@
+     XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
+     XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "Apple Development"
+     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
++    XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
+     XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+     XCODE_ATTRIBUTE_ENABLE_BITCODE NO
+     "XCODE_ATTRIBUTE_INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad"
+diff --git a/host/gpu/CMakeLists.txt b/host/gpu/CMakeLists.txt
+--- a/host/gpu/CMakeLists.txt
++++ b/host/gpu/CMakeLists.txt
+@@ -17,7 +17,11 @@
+ add_library(gpu_backend STATIC wgpu_device.cpp)
+ if(APPLE)
+   target_sources(gpu_backend PRIVATE wgpu_surface.mm)
+-  target_compile_options(gpu_backend PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
++  if(CMAKE_GENERATOR STREQUAL "Xcode")
++    set_target_properties(gpu_backend PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES)
++  else()
++    target_compile_options(gpu_backend PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
++  endif()
+   target_link_libraries(gpu_backend PUBLIC "-framework QuartzCore" "-framework Foundation")
+ else()
+   target_sources(gpu_backend PRIVATE wgpu_surface.cpp)

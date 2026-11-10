@@ -52,6 +52,17 @@ or unrelated configuration files from a save ZIP. iOS uses this data
 path rather than the macOS ISO mount; the native build still mounts the
 original disc read-only as before.
 
+To build the iPhone/iPad Release target with Xcode without signing, run:
+
+```sh
+./scripts/build_ios.sh --unsigned-device --xcode
+```
+
+It uses the generic iOS device destination and writes a separate build under
+`build/mobile/unsigned-xcode-device/ios/Release/MontezumaReturn.app`. This
+verifies the device build path but does not produce an app you can install on
+a stock device.
+
 To resume physical-device testing, configure an Apple Development signing
 identity and provisioning profile for the app in Xcode. Connect an unlocked
 iPhone or iPad with Developer Mode enabled and use its identifier from
@@ -59,7 +70,7 @@ iPhone or iPad with Developer Mode enabled and use its identifier from
 
 ```sh
 RECOMP_IOS_TEAM="$TEAM_ID" ./scripts/build_ios.sh --device
-app=$(find build/mobile/device/ios -type d -name MontezumaReturn.app -prune -print -quit)
+app=build/mobile/device/ios/Release/MontezumaReturn.app
 codesign --verify --strict "$app"
 xcrun devicectl device install app --device "$DEVICE_ID" "$app"
 xcrun devicectl device process launch --console --device "$DEVICE_ID" local.montezumas-return.native
