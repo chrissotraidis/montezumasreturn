@@ -66,6 +66,9 @@ the native app from the pinned disc.
   The [themed keypad check](evidence/M10/ios-themed-keypad/RESULT.md)
   covers the larger amber keys in both iPhone orientations and a full
   touch-only first start on iPad.
+  The [campaign menu touch check](evidence/M10/ios-campaign-menu-touch/RESULT.md)
+  verifies both original Back arrows, direct level selection, and the return
+  of the gameplay controls in Temple.
   The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
   verifies primary actions and the three-dot menu on a compact iPhone.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)

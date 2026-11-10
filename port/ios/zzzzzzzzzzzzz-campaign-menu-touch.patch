@@ -1,0 +1,64 @@
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -38,6 +38,8 @@
+ void host_set_wanted(bool keyboard_absent, bool controller_present);
+ // Temporarily show the name keypad while the original game requests text.
+ void host_set_name_prompt(bool active);
++// Let original map and level-selection targets receive direct touches.
++void host_set_campaign_menu(bool active);
+ // Native mobile settings own gameplay visibility while enabled. The system
+ // controls and name entry remain available even when gameplay is hidden.
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide);
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -50,6 +50,7 @@
+ bool g_controller_present = false;
+ bool g_name_prompt = false;
+ bool g_name_prompt_dismissed = false;
++bool g_campaign_menu = false;
+ bool g_game_focused = false;
+ 
+ // RECOMP_CONTROLS_TRACE: log the merged pad on every change, and each
+@@ -493,6 +494,10 @@
+     g_name_prompt = active;
+ }
+ 
++void host_set_campaign_menu(bool active) {
++    g_campaign_menu = active;
++}
++
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide) {
+     g_native_visibility = {enabled, always_show, auto_hide};
+ }
+@@ -775,9 +780,10 @@
+                                  mods_controls_value(CONTROLS_PAD_WITH_CONTROLLER_ROW) != 0, false);
+     const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
+     const bool hide_gameplay =
+-        enabled && g_native_visibility.enabled && !show_name_prompt && !forced &&
+-        !g_native_visibility.always_show &&
+-        (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present));
++        enabled && g_native_visibility.enabled && !show_name_prompt &&
++        (g_campaign_menu ||
++         (!forced && !g_native_visibility.always_show &&
++          (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present))));
+     g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+     if (g_router.toggles_only() != toggles_only) {
+         g_router.set_toggles_only(toggles_only, g_sink);
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -50,6 +50,7 @@
+ #ifdef RECOMP_IOS_NATIVE_MENU
+ #include "native-menu.h"
+ extern "C" int montezuma_name_prompt_active(void);
++extern "C" int montezuma_campaign_menu_active(void);
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1729,6 +1730,7 @@
+         controls::host_set_wanted(absent, controller);
+ #ifdef RECOMP_IOS_NATIVE_MENU
+         controls::host_set_name_prompt(montezuma_name_prompt_active() && (absent || force));
++        controls::host_set_campaign_menu(montezuma_campaign_menu_active());
+         // Consume the native Edit Layout request before pumping controls so
+         // the editor and its pause take effect in the same host turn.
+         if (window_focused())

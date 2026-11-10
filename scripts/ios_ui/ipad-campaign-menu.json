@@ -1,0 +1,26 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "landscapeLeft",
+  "relaunch": false,
+  "actions": [
+    {"kind":"wait","label":"montezuma.menu","seconds":8},
+    {"kind":"screenshot","name":"Original map without gameplay controls"},
+    {"kind":"hold","name":"Choose the golden Temple","x":0.50,"y":0.27,"seconds":0.20},
+    {"kind":"wait","seconds":1.3},
+    {"kind":"hold","name":"Tap the Temple options Back arrow","x":0.795,"y":0.683,"seconds":0.20},
+    {"kind":"wait","seconds":1.3},
+    {"kind":"screenshot","name":"Temple options Back arrow returns to the map"},
+    {"kind":"hold","name":"Tap the original map Back arrow previously covered by Look","x":0.898,"y":0.710,"seconds":0.20},
+    {"kind":"wait","seconds":1.3},
+    {"kind":"screenshot","name":"Original main menu after map Back"},
+    {"kind":"hold","name":"Start Game from the original main menu","x":0.50,"y":0.410,"seconds":0.20},
+    {"kind":"wait","seconds":1.5},
+    {"kind":"hold","name":"Choose the golden Temple again","x":0.50,"y":0.27,"seconds":0.20},
+    {"kind":"wait","seconds":1.5},
+    {"kind":"hold","name":"Choose Level Start from the original submenu","x":0.50,"y":0.538,"seconds":0.20},
+    {"kind":"wait","seconds":25},
+    {"kind":"wait","seconds":12},
+    {"kind":"hold","name":"Move once the gameplay controls return","x":0.084,"y":0.616,"seconds":0.8},
+    {"kind":"screenshot","name":"Original Temple after touching Move"}
+  ]
+}

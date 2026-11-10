@@ -72,10 +72,17 @@ profile. Launch at **Disc verified** with
 and set `SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` to a writable CSV path. Both plans
 start the original game and verify that the keypad appears automatically.
 The iPad plan also closes and reopens it with **Keys** before naming. Check
-the screenshots for the keypad and the return to the gameplay controls.
+the screenshots for the keypad, the unobstructed campaign map, and the
+return to the gameplay controls in Temple.
 The original game should create `player.lst` and the corresponding save
 (`Y_______.plr` on iPhone or `MAX_____.plr` on iPad). The campaign trace
 should record a Move input in live Temple gameplay.
+
+Run `ipad-campaign-menu.json` on the same iPad Simulator once the original
+campaign map is open. It taps both original Back arrows and then starts
+Temple through the original menus. With the same campaign trace settings,
+check that the map tap passes the overlay, each Back returns to its parent
+screen, and Move is accepted in live Temple.
 
 The [Temple rocking slab check](../../docs/evidence/M10/ios-rocking-slab/RESULT.md)
 uses an iPhone 17 Pro in portrait. `temple_slab_plan.py` reads the settled

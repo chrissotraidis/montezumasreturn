@@ -16,7 +16,7 @@
     {"kind":"screenshot","name":"Original name field contains MAX"},
     {"kind":"hold","name":"Submit the original player name","x":0.679,"y":0.853,"seconds":0.20},
     {"kind":"wait","seconds":2.4},
-    {"kind":"screenshot","name":"Original campaign map with gameplay controls restored"},
+    {"kind":"screenshot","name":"Original campaign map clear of gameplay controls"},
     {"kind":"hold","name":"Choose the golden Temple","x":0.50,"y":0.27,"seconds":0.20},
     {"kind":"wait","seconds":1.5},
     {"kind":"hold","name":"Choose the original Level Start","x":0.50,"y":0.538,"seconds":0.20},

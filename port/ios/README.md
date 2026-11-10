@@ -15,8 +15,9 @@ pauses the action and releases held controls. It contains display, touch
 layout and visibility, controller status, and master volume. **Pause**
 still opens the original game menu. When the original game asks for a
 player name, the touch keypad opens automatically if no hardware keyboard
-is connected. After naming, the gameplay controls return. **Keys** can
-also open the keypad manually.
+is connected. **Keys** can also open the keypad manually. Tap the original
+campaign map and level options directly. Move, Look, and the action buttons
+appear when play begins.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the

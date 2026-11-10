@@ -1,0 +1,42 @@
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -51,6 +51,7 @@
+ #include "native-menu.h"
+ extern "C" int montezuma_name_prompt_active(void);
+ extern "C" int montezuma_campaign_menu_active(void);
++extern "C" void montezuma_place_campaign_cursor(int x, int y);
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1089,6 +1090,17 @@
+         apply_pointer_capture(false);
+         break;
+     case PendingInput::PLACE:
++#ifdef RECOMP_IOS_NATIVE_MENU
++        if (montezuma_campaign_menu_active()) {
++            if (host_gate_pointer_place(e.x, e.y)) {
++                int32_t dx, dy;
++                const auto hit = host_gate_window_pointer(e.x, e.y, &dx, &dy);
++                if (hit.kind == HitResult::HIT_SCENE)
++                    montezuma_place_campaign_cursor(hit.gx, hit.gy);
++            }
++            break;
++        }
++#endif
+         host_gate_pointer_place(e.x, e.y);
+         break;
+     }
+@@ -1150,7 +1162,12 @@
+             e.motion.which = SDL_TOUCH_MOUSEID;
+             e.motion.x = (float)a.x;
+             e.motion.y = (float)a.y;
+-            SDL_PushEvent(&e);
++#ifdef RECOMP_IOS_NATIVE_MENU
++            // The campaign menu has an absolute touch placement path. Do
++            // not give its private cursor the same movement as a delta too.
++            if (!a.place || !montezuma_campaign_menu_active())
++#endif
++                SDL_PushEvent(&e);
+             if (!a.place)
+                 return;
+             SDL_Event place{};

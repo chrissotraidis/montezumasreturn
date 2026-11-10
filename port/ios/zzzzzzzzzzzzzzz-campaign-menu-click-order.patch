@@ -1,0 +1,93 @@
+--- a/host/input_touch.h
++++ b/host/input_touch.h
+@@ -107,6 +107,7 @@
+     // The host's running count of presented frames. Once told, a click presses
+     // one frame after placement and releases kTouchClickHoldFrames after press.
+     void frames_presented(uint32_t count);
++    void wait_for_placement(bool wait) { placement_pending_ = wait; }
+     // The system took the finger away (SDL_EVENT_FINGER_CANCELED): forget it
+     // without a click; a drag it was holding is released.
+     void finger_cancel(int64_t id, std::vector<TouchAction> *out);
+@@ -142,6 +143,7 @@
+     // A click's press waits for a frame after placement, or the time deadline
+     // when the host has not supplied presented-frame counts.
+     bool press_pending_ = false;
++    bool placement_pending_ = false;
+     int press_button_ = 0;
+     double press_x_ = 0, press_y_ = 0;
+     uint64_t press_deadline_ = 0;
+--- a/host/input_touch.cpp
++++ b/host/input_touch.cpp
+@@ -182,8 +182,12 @@
+ void TouchMapper::finger_down(TouchPoint p, uint64_t now, std::vector<TouchAction> *out) {
+-    // Finish an earlier tap before starting this finger, even if its press
+-    // has not reached a presented frame yet. Both taps keep their own point.
++    // Finish an earlier tap before this finger takes over. A new finger
++    // supersedes a tap if the game has not resolved its placement yet.
+-    if (press_pending_)
+-        press_held(out, now);
++    if (press_pending_) {
++        if (placement_pending_)
++            press_pending_ = false;
++        else
++            press_held(out, now);
++    }
+     if (release_pending_) {
+         // A new finger before the last click released: release it first so
+         // the two clicks stay distinct.
+@@ -337,7 +341,7 @@
+ }
+ 
+ void TouchMapper::tick(uint64_t now, std::vector<TouchAction> *out) {
+-    if (press_pending_ &&
++    if (press_pending_ && !placement_pending_ &&
+         (presents_known_ ? presents_ != presents_at_place_ : now >= press_deadline_))
+         press_held(out, now);
+     if (release_pending_ && release_ready(now))
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -52,6 +52,8 @@
+ extern "C" int montezuma_name_prompt_active(void);
+ extern "C" int montezuma_campaign_menu_active(void);
+ extern "C" void montezuma_place_campaign_cursor(int x, int y);
++extern "C" void montezuma_queue_campaign_cursor(void);
++extern "C" int montezuma_waiting_for_campaign_cursor(void);
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1095,9 +1097,12 @@
+             if (host_gate_pointer_place(e.x, e.y)) {
+                 int32_t dx, dy;
+                 const auto hit = host_gate_window_pointer(e.x, e.y, &dx, &dy);
+-                if (hit.kind == HitResult::HIT_SCENE)
++                if (hit.kind == HitResult::HIT_SCENE) {
+                     montezuma_place_campaign_cursor(hit.gx, hit.gy);
++                    break;
++                }
+             }
++            montezuma_place_campaign_cursor(-1, -1);
+             break;
+         }
+ #endif
+@@ -1165,7 +1170,10 @@
+ #ifdef RECOMP_IOS_NATIVE_MENU
+             // The campaign menu has an absolute touch placement path. Do
+             // not give its private cursor the same movement as a delta too.
+-            if (!a.place || !montezuma_campaign_menu_active())
++            if (a.place && montezuma_campaign_menu_active()) {
++                montezuma_queue_campaign_cursor();
++                g_touch.wait_for_placement(true);
++            } else
+ #endif
+                 SDL_PushEvent(&e);
+             if (!a.place)
+@@ -1722,6 +1730,9 @@
+         // the game has presented frames that sampled the press.
+         std::vector<TouchAction> actions;
+         g_touch.frames_presented(host_present_count());
++#ifdef RECOMP_IOS_NATIVE_MENU
++        g_touch.wait_for_placement(montezuma_waiting_for_campaign_cursor());
++#endif
+         g_touch.tick(SDL_GetTicksNS(), &actions);
+         push_touch_actions(actions);
+         // The controls follow the hardware keyboard (attached: key layouts
