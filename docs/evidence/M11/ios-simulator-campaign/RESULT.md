@@ -75,10 +75,11 @@ manifest. The verifier rejects a difference in either a gameplay tick or
 any byte of a saved profile, during both a new run and an independent
 audit. Both archived Simulator campaigns passed the stricter check, with
 313,548 matching ticks and nine byte-identical saves per platform.
-The rerun with the corrected, clean-matching translation has verified Temple,
-Cat Caves, Lair of the Lavalord, and Dragonfly Dungeon: 137,724 matching ticks
-and four exact saves. It continues from that save in Monkey Madness. New run artifacts are in
-`build/mobile/current-clean-repro/current-campaign/`.
+The rerun with the corrected translation finished all nine original stages
+and all 1,530 finale frames. Its 313,548 ticks and nine saves again matched
+macOS. The diagnostic executable UUID was
+`23294df9-c781-3b24-8a3c-fb7c3d0940d6`. The report and the independent
+audit are in `build/mobile/current-clean-repro/current-campaign/`.
 
 A detached, clean checkout of `5aacdaf` rebuilt the Simulator app with
 `scripts/build_ios.sh --simulator`, using the original ISO and the pinned

@@ -84,8 +84,8 @@ the native app from the pinned disc.
   finished all nine original stages and the entire finale. The private
   verifier matched all 313,548 macOS gameplay ticks and all nine save files.
   Both archived runs passed the stricter verifier. The fresh translation
-  rerun has matched the first four stages on iPhone Simulator; the remaining
-  stages and the iPad rerun are in progress.
+  rerun finished all nine stages and the finale on iPhone Simulator.
+  The matching iPad rerun is in progress.
 - The iOS host now stages live retail save writes before replacing them.
   [Simulator save checks](evidence/M9/ios-save-durability/RESULT.md) preserved
   the previous save through a forced process kill and matched the original
