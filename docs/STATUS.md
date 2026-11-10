@@ -32,7 +32,9 @@ the native app from the pinned disc.
   iPhone and [iPad simulator](evidence/M8/ios-simulator/IPAD_TEMPLE.md).
   [System interruptions](evidence/M10/ios-system-overlay/RESULT.md) now hold
   the original guest clock through Control Center and an overlapping Home
-  Screen interruption, then return control to the same game process.
+  Screen interruption, then return control to the same game process. The
+  window renderer stops taking frames while inactive and resumes without
+  the previous drawable fault on iPhone Simulator.
   The [iPad landscape controls](evidence/M9/ipad-landscape-hud/RESULT.md)
   clear the original HUD and pause menu on 11-inch and 13-inch simulators.
   [iPhone orientation](evidence/M10/ios-orientation/RESULT.md) passed

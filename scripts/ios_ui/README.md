@@ -85,6 +85,10 @@ plan, detaching after each read. Pass the two offsets in milliseconds to
 `python3 scripts/ios_ui/verify_system_overlay.py /path/to/campaign.csv
 --clock-offsets BEFORE AFTER`. The original touch controls must work again
 after the system and the in-game guide have both released focus.
+For the renderer check, set `RECOMP_FRAME_TIMINGS` to a writable CSV path at
+launch. Pass that CSV as `--presentation` and app stderr as `--presenter-log`.
+The verifier checks that window frame completions pause and then recover
+without a presenter fault.
 
 With the original disc already imported, the iPad Temple plan checks walking and jumping with the built-in touch controls, then backgrounds and reactivates the same process. This diagnostic starts directly in the original Temple level. `RECOMP_KEYPAD` shows the built-in controls even when the Simulator reports an attached Mac keyboard. Wait for Temple to finish its opening sequence before running the plan.
 

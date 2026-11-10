@@ -42,3 +42,25 @@ U.S. V1.29W ISO SHA-256:
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
 Private traces, process logs, and XCTest screen captures are under
 `build/mobile/ios-system-overlay/`. Physical hardware remains unverified.
+
+## Renderer recovery
+
+The earlier build still selected a frame after iOS marked the window
+inactive, then treated its own drawable guard as a renderer fault. The
+presenter now keeps queued work while the window is inactive, lets submitted
+work drain, and wakes on foregrounding. It still reports unexpected
+drawable failures while the window is active.
+
+The same iPhone 17 Pro Simulator plan passed on the rebuilt app. Window
+frame completions stopped for 10.839 seconds at Control Center and for
+23.415 seconds across the Control Guide and Home Screen. The first 1.25
+seconds after each return contained 75 and 76 fresh frames, respectively.
+The same process excluded 34.227 seconds from the original clock and resumed
+touch movement. It logged no presenter faults; the audit rejects the prior
+run's fault log. Frame timings record completed submissions on Simulator,
+not physical display acknowledgements.
+
+Simulator UUID `86e31ad7-ac12-35af-9c39-69e2f8f8e9bd` and unsigned Xcode
+device UUID `2462d509-1a88-3e60-a97d-93ef6dd914ff` passed the package audit.
+The renderer trace, original tick trace, and XCTest result are under
+`build/mobile/ios-present-resume/`.

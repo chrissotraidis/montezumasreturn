@@ -53,14 +53,50 @@ def audit(path, clock_offsets):
             "move_bursts": [len(burst) for burst in bursts]}
 
 
+def audit_presentation(path, log, pauses):
+    if "presenter: FAULT:" in log.read_text():
+        raise ValueError("presenter reported a fault during the interruption run")
+    with path.open(newline="") as trace:
+        # The original software framebuffer is classified as a legacy UI
+        # surface even during live gameplay. Match to the original tick gaps.
+        frames = [(int(row["frame_id"]), float(row["presented_s"])) for row in csv.DictReader(trace)
+                  if row["repeat"] == "0" and
+                  int(row["drawable_w"]) > 0 and int(row["drawable_h"]) > 0]
+    gaps = []
+    start = 1
+    for pause in pauses:
+        expected = pause["wall_seconds"]
+        matches = (i for i in range(start, len(frames))
+                   if abs(frames[i][1] - frames[i - 1][1] - expected) <= 1)
+        i = next(matches, None)
+        if i is None:
+            raise ValueError(f"{pause['surface']}: no matching pause in completed window frames")
+        first_time = frames[i][1]
+        fresh = {frame_id for frame_id, time in frames[i:] if 0 <= time - first_time <= 1.25}
+        if len(fresh) < 10:
+            raise ValueError(f"{pause['surface']}: too few fresh frames completed after resume")
+        gaps.append({"surface": pause["surface"], "frame_gap_seconds": first_time - frames[i - 1][1],
+                     "fresh_window_frames_in_first_1_25s": len(fresh)})
+        start = i + 1
+    return gaps
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("--clock-offsets", required=True, nargs=2, type=int,
                         metavar=("BEFORE_MS", "AFTER_MS"),
                         help="wall minus guest clock before and after the touch plan")
+    parser.add_argument("--presentation", type=Path, help="frame timings from the same run")
+    parser.add_argument("--presenter-log", type=Path, help="app stderr from the same run")
     args = parser.parse_args()
+    if (args.presentation is None) != (args.presenter_log is None):
+        parser.error("use --presentation and --presenter-log together")
     try:
-        print(json.dumps(audit(args.campaign, args.clock_offsets), indent=2))
+        report = audit(args.campaign, args.clock_offsets)
+        if args.presentation is not None:
+            report["presentation"] = audit_presentation(args.presentation, args.presenter_log,
+                                                        report["pauses"])
+        print(json.dumps(report, indent=2))
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"System overlay: {error}\n")

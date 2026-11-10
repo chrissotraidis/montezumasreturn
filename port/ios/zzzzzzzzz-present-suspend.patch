@@ -1,0 +1,120 @@
+diff --git a/graphics/compositor/src/presenter/turn.rs b/graphics/compositor/src/presenter/turn.rs
+--- a/graphics/compositor/src/presenter/turn.rs
++++ b/graphics/compositor/src/presenter/turn.rs
+@@ -231,7 +231,7 @@
+     offscreen: bool,
+     suspended: bool,
+ ) {
+-    if !ts.is_finite() || ts < 0.0 {
++    if !ts.is_finite() || ts < 0.0 || (suspended && !offscreen) {
+         return;
+     }
+     let context = callbacks.context;
+@@ -253,7 +253,7 @@
+         (callbacks.complete)(context, frame, ts, u8::from(automatic));
+         return;
+     }
+-    let drawable = surface.acquire(offscreen || suspended);
++    let drawable = surface.acquire(offscreen);
+     if !offscreen && drawable == 0 {
+         (callbacks.failed)(context, frame, Failure::NoDrawable as u8);
+         return;
+diff --git a/host/present_thread.cpp b/host/present_thread.cpp
+--- a/host/present_thread.cpp
++++ b/host/present_thread.cpp
+@@ -123,7 +123,7 @@
+         fprintf(stderr, "presenter: FAULT: %s (unique=%llu drops=%llu flight=%llu mailbox=%zu)\n",
+                 reason, (unsigned long long)timeline.counters().unique,
+                 (unsigned long long)timeline.counters().drops,
+-                (unsigned long long)(timeline.size() == 0 ? 0 : timeline.frame(0)->frame_id),
++                (unsigned long long)timeline.size(),
+                 mailbox.size());
+     }
+     RcTurnInput turn_input(double ts) const {
+@@ -139,6 +139,8 @@
+                 uint8_t(surface.pending())};
+     }
+     bool window_ready() const {
++        if (!offscreen && g_present_suspended.load())
++            return false;
+         return rc_presenter_ready(presenter.value, turn_input(now()));
+     }
+     void signal_tick(double ts) {
+@@ -376,8 +378,10 @@
+     void ack_presented(const std::shared_ptr<Frame> &f, double ts) {
+         std::lock_guard lock(mutex);
+         trace_ack(*f, "presented", ts);
+-        if (rc_frame_presented(f->state, ts, fake))
++        if (rc_frame_presented(f->state, ts, fake)) {
+             sweep();
++            completed.notify_all();
++        }
+     }
+     void commit_present(std::shared_ptr<Frame> frame, gpu::Texture drawable,
+                         gpu::CommandBuffer cb) {
+@@ -729,7 +733,9 @@
+         bool placed = false;
+         {
+             std::lock_guard lock(mutex);
+-            if (stop)
++            // A turn already scheduled by the worker may have raced with
++            // the lifecycle transition. Do not admit a new window frame.
++            if (stop || (!offscreen && g_present_suspended.load()))
+                 return nullptr;
+             if (fake)
+                 fake_now = ts;
+@@ -958,7 +964,9 @@
+             auto &s = *static_cast<Service *>(opaque);
+             const auto &f = static_cast<Turn *>(payload)->frame;
+             std::lock_guard lock(s.mutex);
+-            if (retry)
++            // The OS can hide the layer after this turn was admitted.
++            // Keep the frame for retry; it is only a fault while active.
++            if (retry && !g_present_suspended.load())
+                 s.fault(RC_FAULT_NO_DRAWABLE,
+                         "swapchain returned no drawable; retrying newest frame");
+             const auto rejected =
+@@ -982,8 +990,10 @@
+         callbacks.state = [](void *opaque) noexcept -> RcPresenterWorkerState {
+             auto &s = **static_cast<std::shared_ptr<Service> *>(opaque);
+             std::lock_guard lock(s.mutex);
++            const double now = s.now();
++            if (!s.offscreen && g_present_suspended.load())
++                return {now, s.frame_period, -1.0, 0, 0, 0};
+             s.frame_period = s.surface.refresh(s.frame_period);
+-            const double now = s.now();
+             const double deadline = s.timeline.deadline(now);
+             const bool native_pending = rc_presenter_native_pending(s.presenter.value);
+             const bool poll_native = rc_presenter_poll_native(s.presenter.value, s.turn_input(now));
+@@ -1921,18 +1931,21 @@
+ }
+ 
+ void host_present_suspend(bool suspended) {
+-    g_present_suspended.store(suspended);
++    auto s = active.load();
++    if (!s) {
++        g_present_suspended.store(suspended);
++        return;
++    }
++    std::unique_lock lock(s->mutex);
++    if (g_present_suspended.exchange(suspended) == suspended)
++        return;
+     if (!suspended)
+-        return;
+-    // Going to the background: the GPU completes nothing there, so any command
+-    // buffer still in flight when the process is frozen stays in flight, and
+-    // on resume the worker would wait on completions that never come. Give the
+-    // worker up to a second to see the flag and let the in-flight work finish.
+-    auto s = active.load();
+-    if (!s)
+-        return;
+-    std::unique_lock lock(s->mutex);
++        rc_presenter_signal(s->presenter.value, s->now(), true);
+     s->notify_worker();
++    if (!suspended)
++        return;
++    // Stop admitting window frames and let work already submitted drain
++    // before the process is suspended. The mailbox stays available for resume.
+     s->completed.wait_for(lock, std::chrono::seconds(1), [&] {
+         s->sweep();
+         return s->timeline.size() == 0 && s->timeline.counters().pending_commands == 0;
