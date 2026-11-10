@@ -63,6 +63,9 @@ the native app from the pinned disc.
   The [touch-only first-player flow](evidence/M10/ios-auto-name-entry/RESULT.md)
   opens the keypad at the original name prompt, creates the original save,
   and restores the movement controls for the map and Temple.
+  The [themed keypad check](evidence/M10/ios-themed-keypad/RESULT.md)
+  covers the larger amber keys in both iPhone orientations and a full
+  touch-only first start on iPad.
   The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
   verifies primary actions and the three-dot menu on a compact iPhone.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)

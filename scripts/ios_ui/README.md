@@ -64,15 +64,17 @@ launch with `SIMCTL_CHILD_RECOMP_CONTROLS_TRACE=1`,
 trace as `campaign.csv` and the app's stderr as `stderr.log` in an evidence
 directory, then run `python3 scripts/ios_ui/verify_running_jump.py "$OUTPUT"`.
 
-`iphone-first-player.json` starts the normal app on an iPhone 17 Pro
-Simulator in portrait. Use an isolated test install with the disc already
-imported and no player profile. Launch at **Disc verified** with
+`iphone-first-player.json` runs on iPhone 17 Pro in portrait, and
+`ipad-first-player.json` runs on iPad Air 11-inch (M4) in landscape.
+Use an isolated test install with the disc already imported and no player
+profile. Launch at **Disc verified** with
 `SIMCTL_CHILD_RECOMP_KEYPAD=1` so the Simulator acts as a touch device,
-and set `SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` to a writable CSV path. The plan
-starts the original game, enters a name without pressing **Keys**, then
-chooses Temple from the original map and moves. Check the screenshots for
-the keypad appearing and returning to the gameplay layout. The original
-game should create `player.lst` and `Y_______.plr`, and the campaign trace
+and set `SIMCTL_CHILD_MONTE_CAMPAIGN_TRACE` to a writable CSV path. Both plans
+start the original game and verify that the keypad appears automatically.
+The iPad plan also closes and reopens it with **Keys** before naming. Check
+the screenshots for the keypad and the return to the gameplay controls.
+The original game should create `player.lst` and the corresponding save
+(`Y_______.plr` on iPhone or `MAX_____.plr` on iPad). The campaign trace
 should record a Move input in live Temple gameplay.
 
 The [Temple rocking slab check](../../docs/evidence/M10/ios-rocking-slab/RESULT.md)

@@ -1,0 +1,73 @@
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -30,7 +30,7 @@
+     Count
+ };
+ enum class Form { Tablet, PhoneLandscape, PhonePortrait };
+-enum class ControlArt { Default, Graphite, Green, Blue, Red };
++enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass };
+ 
+ const char *form_name(Form f);            // "tablet", "phone-landscape", "phone-portrait"
+ const char *pad_button_name(PadButton b); // "cross" ... "ps"
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -243,6 +243,8 @@
+     {"green", Kind::Key, ControlArt::Green},
+     {"blue", Kind::Key, ControlArt::Blue},
+     {"red", Kind::Key, ControlArt::Red},
++    {"brass", Kind::Key, ControlArt::Brass},
++    {"brass", Kind::Toggle, ControlArt::Brass},
+ };
+ 
+ // --- parsing ---------------------------------------------------------------
+--- a/host/controls/overlay_view.cpp
++++ b/host/controls/overlay_view.cpp
+@@ -73,6 +73,8 @@
+             h.num(d.pressed ? 1 : 0);
+     } else if (d.kind == Kind::Toggle) {
+         h.str(d.group_visible ? d.label : d.label_off);
++        if (d.art == ControlArt::Brass)
++            h.num(d.pressed ? 1 : 0);
+     } else {
+         // The pad art (pad_art.cpp): labels, the button's glyph, its press,
+         // the dpad's lit arrows and a stick's base.
+--- a/host/controls/overlay_paint.cpp
++++ b/host/controls/overlay_paint.cpp
+@@ -17,9 +17,37 @@
+     return p;
+ }
+ 
++// The name keypad uses the launcher's dark surface and warm accent. Paint
++// inside the hit rectangle so the same grid works in the layout editor.
++void paint_brass_key(Canvas &c, const DrawControl &d, const Rect &r) {
++    const int x = d.rect.x - r.x, y = d.rect.y - r.y, w = d.rect.w, h = d.rect.h;
++    if (w <= 0 || h <= 0)
++        return;
++    const bool active = d.pressed || d.lit;
++    const int edge = std::max(1, std::min(w, h) / 40);
++    const double radius = std::min(w, h) / 6.0;
++    c.round_rect(x, y, w, h, radius, flat(189, 135, 62, 255));
++    if (w > 2 * edge && h > 2 * edge)
++        c.round_rect(x + edge, y + edge, w - 2 * edge, h - 2 * edge,
++                     std::max(0.0, radius - edge),
++                     active ? flat(255, 197, 107, 255) : flat(42, 32, 31, 255));
++    const char *label = d.kind == Kind::Toggle && !d.group_visible ? d.label_off.c_str()
++                                                                  : d.label.c_str();
++    int scale = std::max(1, h / 22);
++    while (scale > 1 && c.text_width(label, scale) > w - 4 * edge)
++        --scale;
++    const Rgba ink = active ? Rgba{42, 27, 13, 255} : Rgba{255, 224, 174, 255};
++    c.text(x + (w - c.text_width(label, scale)) / 2, y + (h - 8 * scale) / 2, label, ink,
++           scale, true);
++}
++
+ // One control, wherever it is drawn: the play overlay's layers and the
+ // editor's layer draw an untouched control identically.
+ void paint_one(Canvas &c, const DrawControl &d, const Rect &r) {
++    if (d.art == ControlArt::Brass) {
++        paint_brass_key(c, d, r);
++        return;
++    }
+     if (d.art != ControlArt::Default) {
+         paint_control(c, d, r.x, r.y);
+         return;
