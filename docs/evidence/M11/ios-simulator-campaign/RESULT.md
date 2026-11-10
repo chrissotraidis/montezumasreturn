@@ -75,6 +75,10 @@ manifest. The verifier rejects a difference in either a gameplay tick or
 any byte of a saved profile, during both a new run and an independent
 audit. Both archived Simulator campaigns passed the stricter check, with
 313,548 matching ticks and nine byte-identical saves per platform.
+The rerun with the corrected, clean-matching translation reached Temple's
+original finish at tick 26,110 and verified the exact first save. It continues
+from that save in Cat Caves. New run artifacts are in
+`build/mobile/current-clean-repro/current-campaign/`.
 
 A detached, clean checkout of `5aacdaf` rebuilt the Simulator app with
 `scripts/build_ios.sh --simulator`, using the original ISO and the pinned
