@@ -1,0 +1,113 @@
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -38,8 +38,8 @@
+ void host_set_wanted(bool keyboard_absent, bool controller_present);
+ // Temporarily show the name keypad while the original game requests text.
+ void host_set_name_prompt(bool active);
+-// Let original map and level-selection targets receive direct touches.
+-void host_set_campaign_menu(bool active);
++// Keep gameplay controls off the original menu targets.
++void host_set_retail_menu(bool active);
+ // Native mobile settings own gameplay visibility while enabled. The system
+ // controls and name entry remain available even when gameplay is hidden.
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide);
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -50,7 +50,7 @@
+ bool g_controller_present = false;
+ bool g_name_prompt = false;
+ bool g_name_prompt_dismissed = false;
+-bool g_campaign_menu = false;
++bool g_retail_menu = false;
+ bool g_game_focused = false;
+ 
+ // RECOMP_CONTROLS_TRACE: log the merged pad on every change, and each
+@@ -494,8 +494,8 @@
+     g_name_prompt = active;
+ }
+ 
+-void host_set_campaign_menu(bool active) {
+-    g_campaign_menu = active;
++void host_set_retail_menu(bool active) {
++    g_retail_menu = active;
+ }
+ 
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide) {
+@@ -781,7 +781,7 @@
+     const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
+     const bool hide_gameplay =
+         enabled && g_native_visibility.enabled && !show_name_prompt &&
+-        (g_campaign_menu ||
++        (g_retail_menu ||
+          (!forced && !g_native_visibility.always_show &&
+           (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present))));
+     g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -50,10 +50,10 @@
+ #ifdef RECOMP_IOS_NATIVE_MENU
+ #include "native-menu.h"
+ extern "C" int montezuma_name_prompt_active(void);
+-extern "C" int montezuma_campaign_menu_active(void);
+-extern "C" void montezuma_place_campaign_cursor(int x, int y);
+-extern "C" void montezuma_queue_campaign_cursor(void);
+-extern "C" int montezuma_waiting_for_campaign_cursor(void);
++extern "C" int montezuma_retail_menu_active(void);
++extern "C" void montezuma_place_menu_cursor(int x, int y);
++extern "C" void montezuma_queue_menu_cursor(void);
++extern "C" int montezuma_waiting_for_menu_cursor(void);
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1093,16 +1093,16 @@
+         break;
+     case PendingInput::PLACE:
+ #ifdef RECOMP_IOS_NATIVE_MENU
+-        if (montezuma_campaign_menu_active()) {
++        if (montezuma_retail_menu_active()) {
+             if (host_gate_pointer_place(e.x, e.y)) {
+                 int32_t dx, dy;
+                 const auto hit = host_gate_window_pointer(e.x, e.y, &dx, &dy);
+                 if (hit.kind == HitResult::HIT_SCENE) {
+-                    montezuma_place_campaign_cursor(hit.gx, hit.gy);
++                    montezuma_place_menu_cursor(hit.gx, hit.gy);
+                     break;
+                 }
+             }
+-            montezuma_place_campaign_cursor(-1, -1);
++            montezuma_place_menu_cursor(-1, -1);
+             break;
+         }
+ #endif
+@@ -1168,10 +1168,10 @@
+             e.motion.x = (float)a.x;
+             e.motion.y = (float)a.y;
+ #ifdef RECOMP_IOS_NATIVE_MENU
+-            // The campaign menu has an absolute touch placement path. Do
++            // The original menu has an absolute touch placement path. Do
+             // not give its private cursor the same movement as a delta too.
+-            if (a.place && montezuma_campaign_menu_active()) {
+-                montezuma_queue_campaign_cursor();
++            if (a.place && montezuma_retail_menu_active()) {
++                montezuma_queue_menu_cursor();
+                 g_touch.wait_for_placement(true);
+             } else
+ #endif
+@@ -1731,7 +1731,7 @@
+         std::vector<TouchAction> actions;
+         g_touch.frames_presented(host_present_count());
+ #ifdef RECOMP_IOS_NATIVE_MENU
+-        g_touch.wait_for_placement(montezuma_waiting_for_campaign_cursor());
++        g_touch.wait_for_placement(montezuma_waiting_for_menu_cursor());
+ #endif
+         g_touch.tick(SDL_GetTicksNS(), &actions);
+         push_touch_actions(actions);
+@@ -1758,7 +1758,7 @@
+         controls::host_set_wanted(absent, controller);
+ #ifdef RECOMP_IOS_NATIVE_MENU
+         controls::host_set_name_prompt(montezuma_name_prompt_active() && (absent || force));
+-        controls::host_set_campaign_menu(montezuma_campaign_menu_active());
++        controls::host_set_retail_menu(montezuma_retail_menu_active());
+         // Consume the native Edit Layout request before pumping controls so
+         // the editor and its pause take effect in the same host turn.
+         if (window_focused())

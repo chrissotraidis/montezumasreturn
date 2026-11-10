@@ -69,6 +69,9 @@ the native app from the pinned disc.
   The [campaign menu touch check](evidence/M10/ios-campaign-menu-touch/RESULT.md)
   verifies both original Back arrows, direct level selection, and the return
   of the gameplay controls in Temple.
+  The [original main and pause menus](evidence/M10/ios-original-menu-touch/RESULT.md)
+  accept direct taps in the original Options, Controls, and player screens.
+  Resume returns to the same Temple session with Move working.
   The [large-text launcher check](evidence/M10/launcher-large-text/RESULT.md)
   verifies primary actions and the three-dot menu on a compact iPhone.
   The [lower landscape layout](evidence/M10/ios-landscape-lower-hud/RESULT.md)

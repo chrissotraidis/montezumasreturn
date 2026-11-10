@@ -1,0 +1,21 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"hold","name":"Tap the original Options row","x":0.50,"y":0.249,"seconds":0.20},
+    {"kind":"wait","seconds":1.0},
+    {"kind":"screenshot","name":"Original Options screen opened by touch"},
+    {"kind":"hold","name":"Tap Back to Main Menu in the original Options","x":0.50,"y":0.298,"seconds":0.20},
+    {"kind":"wait","seconds":1.0},
+    {"kind":"screenshot","name":"Original main menu after the Options Back row"},
+    {"kind":"hold","name":"Tap the original Controls row","x":0.50,"y":0.265,"seconds":0.20},
+    {"kind":"wait","seconds":1.0},
+    {"kind":"screenshot","name":"Original Controls screen opened by touch"},
+    {"kind":"hold","name":"Use Escape to close the original Controls","x":0.892,"y":0.449,"seconds":0.20},
+    {"kind":"wait","seconds":1.0},
+    {"kind":"hold","name":"Tap the original Player Menu row","x":0.50,"y":0.231,"seconds":0.20},
+    {"kind":"wait","seconds":1.0},
+    {"kind":"screenshot","name":"Original Player Menu screen opened by touch"}
+  ]
+}

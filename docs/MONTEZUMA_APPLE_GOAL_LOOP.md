@@ -191,6 +191,7 @@ D. **Independent engine reconstruction**: if translation is fundamentally unsuit
 With touch alone, a new player must be able to continue from **Start Game** into the original map and Temple. Show the touch keypad when the original game asks for a name. Give it readable labels that match the launcher, keep the prompt visible, and dismiss it when the prompt ends. Verify on phone and tablet that the original game accepts the name and creates its normal save files.
 
 Keep the original campaign map and level-selection targets visible and tappable. Verify Back and Level Start with touch, and verify that the gameplay controls return when the level starts.
+Verify that touch opens the selected item in the original main menu and that the original Pause menu can open Options and resume the same level by touch.
 
 On compact iPhones, verify that **Choose ISO in Files**, **Start Game**, and the three-dot menu remain reachable at the largest system text size in portrait and landscape.
 

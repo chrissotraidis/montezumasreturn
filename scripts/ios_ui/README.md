@@ -84,6 +84,17 @@ Temple through the original menus. With the same campaign trace settings,
 check that the map tap passes the overlay, each Back returns to its parent
 screen, and Move is accepted in live Temple.
 
+`iphone-original-menu.json` starts at the original main menu on iPhone 17 Pro
+in portrait. To reach it, launch with an imported disc, enter the campaign
+map, and tap its red Back arrow. The plan selects **Options**, **Controls**,
+and **Player Menu** by touch. Check the screenshots for each original screen
+and verify the gameplay pads stay clear of the menu items.
+
+`iphone-original-pause.json` starts in live Temple on the same Simulator.
+It opens the original Pause from the native three-dot menu, then taps
+**Options**, **Back**, and **Resume Game** in the original UI. Use the
+campaign trace to confirm Move works again after resuming.
+
 The [Temple rocking slab check](../../docs/evidence/M10/ios-rocking-slab/RESULT.md)
 uses an iPhone 17 Pro in portrait. `temple_slab_plan.py` reads the settled
 opening pose to generate the first two setup touches. `verify_temple_slab.py`

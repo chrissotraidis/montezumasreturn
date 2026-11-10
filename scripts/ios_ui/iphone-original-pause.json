@@ -1,0 +1,21 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "relaunch": false,
+  "actions": [
+    {"kind":"tap","label":"montezuma.menu","name":"Open the native three-dot menu in live Temple"},
+    {"kind":"tap","label":"Pause / Resume Game","name":"Open the original in-game Pause"},
+    {"kind":"wait","seconds":1},
+    {"kind":"screenshot","name":"Original pause menu without the gameplay pads"},
+    {"kind":"hold","name":"Tap Options from the original pause menu","x":0.50,"y":0.188,"seconds":0.20},
+    {"kind":"wait","seconds":0.9},
+    {"kind":"screenshot","name":"Original Options opened from Temple Pause"},
+    {"kind":"hold","name":"Tap Back from Options in the gameplay viewport","x":0.50,"y":0.261,"seconds":0.20},
+    {"kind":"wait","seconds":0.9},
+    {"kind":"screenshot","name":"Original pause menu returned after Options"},
+    {"kind":"hold","name":"Tap Resume Game in the original pause menu","x":0.50,"y":0.159,"seconds":0.20},
+    {"kind":"wait","seconds":0.8},
+    {"kind":"hold","name":"Move after resuming Temple","x":0.184,"y":0.816,"seconds":0.80},
+    {"kind":"screenshot","name":"Temple moving with the gameplay controls restored"}
+  ]
+}

@@ -14,6 +14,11 @@ the Files importer verifies the pinned ISO, extracts its files into private
 storage, and gives the original game the same read-only drive and volume
 label. The game's original save files live in a separate writable directory.
 
+On iOS, direct taps on the original menus place the game's own cursor
+and wait for the original hover check before sending the click. The host
+hides the gameplay controls while that menu loop is active. The original
+game still tests the menu items and runs their actions.
+
 The local build bundles the generated guest symbol map alongside the native
 executable so the runtime can check symbol addresses against the mapped retail
 executable. The map stays in ignored build output. On iOS only plugins compiled
