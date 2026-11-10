@@ -1,6 +1,7 @@
 # Current status
 
-**M7 passed on macOS. M8 is in progress for iPhone and iPad.**
+**M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
+Physical-device verification is blocked on hardware and signing.**
 
 The U.S. V1.29W port runs the original engine with no runtime translator.
 It checks the supplied ISO, plays the two opening movies, renders the
@@ -143,8 +144,11 @@ the native app from the pinned disc.
   the installed executable's UUID and verifies renderer completions during
   the same live Temple and Move intervals. The capture passed on Simulator
   and rejects Simulator results when checking physical-device evidence.
-  Physical iPhone and iPad validation is deferred while we
-  use Simulator. See the [device instructions](../port/ios/README.md).
+  The Mac reports no devices in `xcrun devicectl list devices` and no valid
+  code-signing identities in `security find-identity -v -p codesigning`.
+  Resume with a connected device and Apple Development signing. Run
+  `RECOMP_IOS_TEAM="$TEAM_ID" ./scripts/build_ios.sh --device`, then use the
+  [device instructions](../port/ios/README.md) to install and capture Temple.
 - The [local provenance audit](evidence/M12/local-provenance/RESULT.md)
   checks tracked history against the audited disc and verifies bundled
   mobile support files. The [release review](LEGAL_AND_RELEASE.md) records

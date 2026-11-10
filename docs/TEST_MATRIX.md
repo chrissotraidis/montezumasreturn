@@ -11,7 +11,7 @@
 | Clean shutdown | PASS — original game handled close and exited through ExitProcess | NOT RUN | NOT RUN |
 | Player profiles | PASS — original menus create and reload a save byte-identical to the Windows reference | NOT RUN | NOT RUN |
 | Campaign progression and complete playthrough | PASS — nine original finishes from a fresh profile with exact save handoffs and 1,530 finale frames | NOT RUN | NOT RUN |
-| Clean checkout rebuild | PASS — `d500993` rebuilt ARM64 app and passed Temple controls with the pinned input | NOT RUN | NOT RUN |
+| Clean checkout rebuild | PASS — `98c482b` rebuilt the ARM64 app and passed Temple controls and save reload with the pinned input | NOT RUN | NOT RUN |
 
 macOS runs on Apple Silicon, macOS 27.2 (26B123), on the U.S. V1.29W
 input identified in [INPUTS](INPUTS.md). See [native evidence](evidence/native-aot/RESULT.md),
