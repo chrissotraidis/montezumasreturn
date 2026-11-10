@@ -1,5 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
 #include "adapters.h"
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+#include "platform/os.h"
+#endif
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,7 +120,6 @@ static void write_campaign(FILE *out, uint32_t player) {
     write_scans(out, 3u);
     fputc(',', out);
     write_scans(out, 2u);
-    fputc('\n', out);
 }
 
 // Pace and run the original state-3 update, then sample it if requested.
@@ -127,6 +129,9 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     fn_00443cbc(c);
     static int tried;
     static FILE *motion, *campaign;
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+    static int probe_clock;
+#endif
     if (!tried) {
         const char *columns = "tick,elapsed_ms,player_x,player_y,player_z,camera_x,camera_y,camera_z,yaw,pitch";
         const char *motion_path = getenv("MONTE_GAMEPLAY_TRACE");
@@ -138,11 +143,17 @@ void montezuma_trace_gameplay_tick(X86 *c) {
         if (motion && campaign_path && !strcmp(motion_path, campaign_path)) {
             fputs("MONTE_CAMPAIGN_TRACE needs a different path from MONTE_GAMEPLAY_TRACE\n", stderr);
         } else if ((campaign = open_trace(campaign_path))) {
+            const char *probe_columns = "";
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+            probe_clock = getenv("MONTE_CAMPAIGN_HOST_UPTIME") != NULL;
+            if (probe_clock)
+                probe_columns = ",host_uptime_ns";
+#endif
             setvbuf(campaign, NULL, _IOLBF, 0);
             fprintf(campaign, "%s,level,room,campaign_index,campaign_enabled,level_mode,state,exit_flag,"
                     "replay,checkpoint,best_time_recorded,lives,score,treasure,treasure_total,health,air,"
                     "timer,stage_seconds,sim_dt,next_dt,locomotion,combat_phase,combat_type,active_scans,"
-                    "pressed_scans\n", columns);
+                    "pressed_scans%s\n", columns, probe_columns);
         }
     }
     const int entities = montezuma_entity_trace_enabled();
@@ -167,6 +178,12 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     if (campaign) {
         write_motion(campaign, tick, now - origin, player);
         write_campaign(campaign, player);
+#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+        // The Apple presenter uses this same raw uptime clock for its frames.
+        if (probe_clock)
+            fprintf(campaign, ",%llu", (unsigned long long)os_monotonic_ns());
+#endif
+        fputc('\n', campaign);
     }
     if (entities)
         montezuma_trace_entities(tick, now - origin);

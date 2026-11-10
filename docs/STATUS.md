@@ -132,9 +132,9 @@ the native app from the pinned disc.
   SDK target. The [Xcode device build](evidence/M8/xcode-device-build/RESULT.md)
   also builds the Release project used for signed installs, with signing off.
   The [device capture workflow](evidence/M8/device-probe/RESULT.md) records
-  the installed executable's UUID, original gameplay and renderer
-  completions. The capture passed on Simulator and rejects Simulator
-  results when checking physical-device evidence.
+  the installed executable's UUID and verifies renderer completions during
+  the same live Temple and Move intervals. The capture passed on Simulator
+  and rejects Simulator results when checking physical-device evidence.
   Physical iPhone and iPad validation is deferred while we
   use Simulator. See the [device instructions](../port/ios/README.md).
 - The [local provenance audit](evidence/M12/local-provenance/RESULT.md)

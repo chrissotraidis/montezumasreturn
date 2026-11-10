@@ -35,7 +35,7 @@ def read_csv(path):
         return list(csv.DictReader(file))
 
 
-def gameplay(rows):
+def gameplay(rows, require_clock=False):
     def live(row):
         return (row["level"] == "t1" and row["room"] == "NGCAVE" and
                 row["campaign_enabled"] == "1" and row["level_mode"] == "0" and
@@ -66,22 +66,47 @@ def gameplay(rows):
     distance = math.dist(pos(rows[first - 1]), pos(rows[last + 1]))
     if not math.isfinite(seconds) or seconds < 1 or not math.isfinite(distance) or distance < .5:
         raise ValueError("the original Temple clock or player did not advance")
-    return {"room": "NGCAVE", "ticks": len(ticks), "stage_seconds": seconds,
-            "move_ticks": len(move), "move_world_units": distance}
+    result = {"room": "NGCAVE", "ticks": len(ticks), "stage_seconds": seconds,
+              "move_ticks": len(move), "move_world_units": distance}
+    if require_clock:
+        uptime = [int(row["host_uptime_ns"]) for row in ticks]
+        start_ms = int(ticks[0]["elapsed_ms"])
+        if (uptime[0] <= 0 or any(b <= a for a, b in zip(uptime, uptime[1:])) or
+                any(abs((stamp - uptime[0]) / 1e6 - (int(row["elapsed_ms"]) - start_ms)) > 100
+                    for stamp, row in zip(uptime, ticks))):
+            raise ValueError("the live Temple uptime clock is missing or inconsistent")
+        result["host_uptime_interval_ns"] = [uptime[0], uptime[-1]]
+        result["move_uptime_interval_ns"] = [uptime[first - start], uptime[last + 4 - start]]
+    return result
 
 
-def presentation(rows):
+def presentation(rows, interval=None, movement=None):
+    def during(frame, bounds):
+        start, end = (time / 1e9 for time in bounds)
+        return (start <= float(frame["sealed_s"]) <= end and
+                start <= float(frame["presented_s"]) <= end)
+
     window_frames = [row for row in rows if row["repeat"] == "0" and
                      int(row["drawable_w"]) > 0 and int(row["drawable_h"]) > 0]
+    if interval is not None:
+        window_frames = [row for row in window_frames if during(row, interval)]
     distinct = len({row["frame_id"] for row in window_frames})
     times = [float(row["presented_s"]) for row in window_frames]
     if distinct < 20 or any(not math.isfinite(t) or t <= 0 for t in times):
-        raise ValueError("expected completed original window frames")
+        where = " during live Temple" if interval is not None else ""
+        raise ValueError(f"expected completed original window frames{where}")
     span = max(times) - min(times)
     if span < .25:
         raise ValueError("the window did not keep completing frames")
-    return {"distinct_window_frames": distinct, "completion_span_seconds": span,
-            "display_acknowledgements": sum(row["display_ack"] == "1" for row in window_frames)}
+    result = {"distinct_window_frames": distinct, "completion_span_seconds": span,
+              "overlaps_live_temple": interval is not None,
+              "display_acknowledgements": sum(row["display_ack"] == "1" for row in window_frames)}
+    if movement is not None:
+        moving_frames = {row["frame_id"] for row in window_frames if during(row, movement)}
+        if not moving_frames:
+            raise ValueError("no original window frame completed during the Move and release interval")
+        result["move_window_frames"] = len(moving_frames)
+    return result
 
 
 def has_move_touch(log):
@@ -100,11 +125,14 @@ def has_move_touch(log):
 
 def audit(capture, app, run_id, allow_simulator, console):
     session = json.loads((capture / "session.json").read_text(encoding="utf-8"))
-    if (session["schema"], session["bundle_id"], session["run_id"]) != (1, BUNDLE, run_id):
+    if (session["bundle_id"], session["run_id"]) != (BUNDLE, run_id):
         raise ValueError("capture metadata does not match the requested app and run ID")
     platform = session["platform"]
     if platform != "IOS" and not (allow_simulator and platform == "IOSSIMULATOR"):
         raise ValueError("expected physical-device evidence; Simulator capture is separate")
+    schema = session["schema"]
+    if schema != 2 and not (schema == 1 and platform == "IOSSIMULATOR"):
+        raise ValueError("expected a capture with the shared gameplay and presentation clock")
     if not re.fullmatch(r"(iPhone|iPad)\d+,\d+", session["hardware_model"]) or not re.fullmatch(
             r"\d+(?:\.\d+){0,2}", session["os_version"]):
         raise ValueError("missing a valid iPhone or iPad model and system version")
@@ -116,8 +144,11 @@ def audit(capture, app, run_id, allow_simulator, console):
             raise ValueError("the console recorded a presenter fault")
         if not has_move_touch(log):
             raise ValueError("the console did not record the Move touch and release")
-    return {"session": session, "gameplay": gameplay(read_csv(capture / "campaign.csv")),
-            "presentation": presentation(read_csv(capture / "presentation.csv")),
+    live = gameplay(read_csv(capture / "campaign.csv"), require_clock=schema == 2)
+    return {"session": session, "gameplay": live,
+            "presentation": presentation(read_csv(capture / "presentation.csv"),
+                                         live.get("host_uptime_interval_ns"),
+                                         live.get("move_uptime_interval_ns")),
             "checked_console": console is not None}
 
 

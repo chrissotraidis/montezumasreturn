@@ -95,7 +95,7 @@ void montezuma_prepare_ios_probe() {
         NSString *platform = @"IOS";
 #endif
         NSDictionary *metadata = @{
-            @"schema": @1, @"run_id": [NSString stringWithUTF8String:run],
+            @"schema": @2, @"run_id": [NSString stringWithUTF8String:run],
             @"platform": platform, @"app_uuid": identity, @"bundle_id": bundle,
             @"hardware_model": model, @"os_version": UIDevice.currentDevice.systemVersion,
         };
@@ -107,6 +107,7 @@ void montezuma_prepare_ios_probe() {
         }
         setenv("MONTE_CAMPAIGN_TRACE",
                [session URLByAppendingPathComponent:@"campaign.csv"].fileSystemRepresentation, 1);
+        setenv("MONTE_CAMPAIGN_HOST_UPTIME", "1", 1);
         setenv("RECOMP_FRAME_TIMINGS",
                [session URLByAppendingPathComponent:@"presentation.csv"].fileSystemRepresentation, 1);
         setenv("RECOMP_CONTROLS_TRACE", "1", 1);

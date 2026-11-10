@@ -114,8 +114,10 @@ python3 scripts/verify_ios_device_probe.py "$capture" --app "$app" \
 ```
 
 The capture records the actual binary UUID, model and OS version, live
-original Temple ticks, movement, and renderer completions. Keep the
-capture and the exact signed app private. The verifier rejects Simulator
+original Temple ticks, movement, and renderer completions. The verifier
+uses the app's shared uptime clock to require completed frames during
+live Temple and during the Move hold or release. Keep the capture and the
+exact signed app private. The verifier rejects Simulator
 evidence by default. The unsigned device SDK build does not verify a
 signed installation, and this first Temple check does not cover the
 later physical performance, lifecycle, or campaign tests.

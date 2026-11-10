@@ -35,3 +35,26 @@ signed app and retain the actual device report, console, screen capture
 and three app files. The signed installation and device transfer still
 need a physical run; this Simulator check validates the capture and audit.
 Private artifacts are in `build/mobile/ios-device-probe/`.
+
+## Shared gameplay and presentation clock
+
+The current probe adds the same Apple uptime clock to the gameplay trace
+that the renderer uses for frame timings. The verifier requires frames
+sealed and completed in live Temple, including during the Move hold or
+release. It can still read the older Simulator capture without claiming
+the two traces overlap. A physical capture requires the new format.
+
+On iPhone 17 Pro Simulator, the normal app
+(`7334dfba-4a0f-36b1-9751-d87e0850bc5d`) entered Temple from a fresh
+player profile. It recorded 1,306 consecutive live Temple ticks, 46 Move
+ticks, about 3.0 world units of movement, and 1,360 distinct window frames
+in the live interval. Fifty completed in the Move interval. The audit also
+checked the native touch and release in the console. These were window
+completions; Simulator recorded no display acknowledgements.
+
+The audit rejected a copy with only the 4,810 earlier frame records and
+rejected the full Simulator capture in physical mode. Both packages passed
+inspection; the unsigned device executable UUID is
+`a5a8e362-794e-30e4-82d3-3b1a48e658d1`. Logs, XCTest attachments, the exact
+capture, and both rejection reports are under
+`build/mobile/current-clean-repro/device-timeline/`.
