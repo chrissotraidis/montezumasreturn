@@ -98,6 +98,12 @@ The original game should create `player.lst` and the corresponding save
 (`Y_______.plr` on iPhone or `MAX_____.plr` on iPad). The campaign trace
 should record a Move input in live Temple gameplay.
 
+`iphone-expanded-view.json` starts in live Temple on iPhone 17 Pro with
+the default **Balanced** view. It checks **Start** in both orientations,
+captures the original Pause menu, compares all three display choices,
+and returns to Balanced. Use the campaign trace to check movement and
+pause input, and the screenshots to compare the HUD and 3D view.
+
 `iphone-controller-touch.json` expects live Temple on an iPhone 17 Pro
 Simulator with a controller connected and **Always Show** off. It checks
 the controller status, turns **Always Show** on, holds on-screen Move,

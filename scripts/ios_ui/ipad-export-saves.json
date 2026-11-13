@@ -5,7 +5,7 @@
   "actions":[
     {"kind":"wait","seconds":1},
     {"kind":"tap","label":"montezuma.menu"},
-    {"kind":"tap","label":"Data & Saves"},
+    {"kind":"tap","label":"Game Data & Saves"},
     {"kind":"tap","label":"Saves"},
     {"kind":"tap","label":"Share Saves…"},
     {"kind":"wait","seconds":2},
@@ -15,7 +15,7 @@
     {"kind":"screenshot","name":"Save export cancelled"},
     {"kind":"tap","label":"montezuma.dismissLauncherMessage"},
     {"kind":"tap","label":"montezuma.menu"},
-    {"kind":"tap","label":"Data & Saves"},
+    {"kind":"tap","label":"Game Data & Saves"},
     {"kind":"tap","label":"Saves"},
     {"kind":"tap","label":"Share Saves…"},
     {"kind":"wait","seconds":2},

@@ -10,7 +10,7 @@
     {"kind":"assert_visible","label":"montezuma.start","seconds":30,"name":"The verified disc can start the game"},
     {"kind":"screenshot","name":"Disc verified and ready to play"},
     {"kind":"tap","label":"montezuma.menu","name":"Open the native three-dot menu"},
-    {"kind":"assert_visible","label":"Data & Saves","seconds":5,"name":"The menu keeps game data and saves accessible"},
+    {"kind":"assert_visible","label":"Game Data & Saves","seconds":5,"name":"The menu keeps game data and saves accessible"},
     {"kind":"screenshot","name":"Native three-dot menu with Start Game and Data & Saves"}
   ]
 }

@@ -26,6 +26,8 @@ exercises the original finale after an injected finish action.
 The [reference run](GAME_BEHAVIOR.md) and asset preview are separate evidence.
 
 The mobile columns above track **physical devices**. The
+[Balanced view and Start checks](evidence/M10/balanced-mobile-view/RESULT.md)
+cover the current mobile display and menu on Simulator. The
 [iPhone simulator run](evidence/M8/ios-simulator/RESULT.md) separately passed
 the Files import, opening playback, original Temple entry, and touch
 movement, turning, jumping, and pause. The

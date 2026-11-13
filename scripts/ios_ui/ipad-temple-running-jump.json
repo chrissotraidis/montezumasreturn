@@ -5,7 +5,7 @@
   "actions":[
     {"kind":"wait","seconds":0.6},
     {"kind":"screenshot","name":"Temple before the running jump"},
-    {"kind":"hold_pair","name":"Keep Move down while pressing and releasing Jump","x":0.084,"y":0.616,"seconds":0.95,"second_x":0.810,"second_y":0.913,"second_offset":0.24,"second_seconds":0.24},
+    {"kind":"hold_pair","name":"Keep Move down while pressing and releasing Jump","x":0.078,"y":0.808,"seconds":0.95,"second_x":0.929,"second_y":0.694,"second_offset":0.24,"second_seconds":0.24},
     {"kind":"wait","seconds":0.7},
     {"kind":"screenshot","name":"Temple after both fingers release"}
   ]

@@ -126,7 +126,7 @@ def run_controls(run):
     ready = run.wait(lambda rows: rows[-1] if len(rows) >= 20 else None, "original Temple entry", 75)
     first = run.attach("attach")
     start = run.neutral(tick(ready))
-    run.control(first, "Axis", 1, -25500, "left-stick-forward")
+    run.control(first, "Axis", 1, -13500, "left-stick-forward")
     move = run.wait(lambda rows: next((r for r in scans(rows, start, "c8")
                                        if math.dist(position(start), position(r)) >= 1), None), "left stick")
     run.control(first, "Axis", 1, 0, "left-stick-center")
@@ -157,13 +157,34 @@ def run_controls(run):
                                        position(r)[1] - position(floor)[1] >= .5), None)
                     if scans(rows, floor, "1d") else None, "south-button jump")
     run.control(second, "Button", 0, "false", "south-button-release")
-    run.neutral(tick(jump))
+    centered = run.neutral(tick(jump))
+
+    run.control(second, "Axis", 3, 24500, "right-stick-down")
+    pitched = run.wait(lambda rows: next((r for r in scans(rows, centered, "d1")
+                           if float(r["pitch"]) < float(centered["pitch"]) - .05), None),
+                       "right stick looks down")
+    run.control(second, "Axis", 3, 0, "right-stick-pitch-center")
+    centered = run.neutral(tick(pitched))
+
+    # Right Bumper mirrors A and Right Trigger mirrors B, keeping the thumb
+    # free to aim. Press and release them independently on the same pad.
+    run.control(second, "Button", 10, "true", "right-bumper-jump")
+    bumper = run.wait(lambda rows: next(iter(scans(rows, centered, "1d")), None), "bumper jump")
+    run.control(second, "Axis", 5, 32767, "right-trigger-kick")
+    chord = run.wait(lambda rows: next((r for r in scans(rows, bumper, "39")
+                          if "1d" in r["active_scans"].split(":")), None), "bumper and trigger chord")
+    run.control(second, "Button", 10, "false", "bumper-release")
+    kick_only = run.wait(lambda rows: next((r for r in scans(rows, chord, "39")
+                          if "1d" not in r["active_scans"].split(":")), None), "kick remains held")
+    run.control(second, "Axis", 5, -32768, "trigger-release")
+    run.neutral(tick(kick_only))
     run.debug("detach", f"SDL_DetachVirtualJoystick({second})")
     return {"simulator": run.udid, "pid": run.pid, "room": "NGCAVE", "virtual_instances": [first, second],
             "forward_distance": math.dist(position(start), position(move)), "forward_tick": tick(move),
             "turn_radians": angle(turned), "turn_tick": tick(turned), "held_before_unplug_tick": tick(held),
             "neutral_after_unplug_tick": tick(released),
-            "jump_height": position(jump)[1] - position(floor)[1], "jump_tick": tick(jump)}
+            "jump_height": position(jump)[1] - position(floor)[1], "jump_tick": tick(jump),
+            "pitch_tick": tick(pitched), "bumper_trigger_chord_tick": tick(chord)}
 
 
 def main():

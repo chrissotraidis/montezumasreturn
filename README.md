@@ -84,14 +84,29 @@ xcrun simctl install "$SIM_UDID" build/mobile/simulator/ios/MontezumaReturn.app
    folder, its name appears with a **Verify & Import ISO** button.
 2. When the launcher says **Disc verified**, tap **Start Game**.
 3. Tap the original menus directly. The touch keypad opens at the player name
-   prompt if no hardware keyboard is connected. Use the **•••** menu to pause,
-   open the Control Guide, edit the touch layout, or change display and audio
-   settings.
+   prompt if no hardware keyboard is connected. Tap **Start** below **•••**
+   to open the original Pause menu. **•••** holds the game while you change
+   display, touch, controller, or audio settings.
 
-For controller and touch together, set **••• → Controls → Touch Controls → Always Show**.
-Use **Manage** on the launcher to back up or restore saves. Changing the disc
-keeps your player profiles. The [mobile guide](port/ios/README.md) covers
-disc repair, saves, controller checks, and signing for a physical device.
+The mobile game defaults to **Balanced** in the original 320×200 mode. It
+enlarges the 3D view while keeping more of the scene visible on wide phones.
+A compact readout shows the game's health, air, treasure, score, lives,
+and timer when applicable. Under **••• → Display**, choose **Full Width**
+for a closer crop or **Original Frame** for the original borders and HUD.
+
+| Input | Move and look | Actions |
+| --- | --- | --- |
+| Touch on iPhone and iPad | Left stick moves and strafes. The yellow stick looks. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** pauses. |
+| Xbox-style controller | Left stick moves and strafes. Right stick looks. D-pad navigates original menus. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, and **Menu / Start** pauses. **A / Y** confirms in menus. |
+| Keyboard and mouse | **WASD** moves and strafes. Click inside the game to capture the mouse, then move it to look. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** pauses and releases the pointer. |
+
+The original keyboard controls still work. For controller and touch together,
+choose **••• → Controls → Always Show**. Use **Manage** on the launcher
+to back up or restore saves. Changing the disc keeps your player profiles.
+On iPad, Move and Look sit by opposite lower corners so you can use both
+thumbs without reaching across the game.
+The [mobile guide](port/ios/README.md) covers disc repair, saves, and signing
+for a physical device.
 
 ## How it works
 

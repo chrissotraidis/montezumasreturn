@@ -1,0 +1,17 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index 2c9028f3..7ac255e9 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -538,8 +538,10 @@ void host_gamepad_state(const PadState &raw) {
+     for (size_t i = 0; i < axes.size(); ++i) {
+         const AxisBinding &binding = profile.axis_bindings[i];
+         const int old = g_mapper_axis_keys[i];
+-        const float negative_threshold = old && old == binding.negative_guest_key ? .34f : .50f;
+-        const float positive_threshold = old && old == binding.positive_guest_key ? .34f : .50f;
++        const float press = i < 4 ? .28f : .50f;
++        const float release = i < 4 ? .18f : .34f;
++        const float negative_threshold = old && old == binding.negative_guest_key ? release : press;
++        const float positive_threshold = old && old == binding.positive_guest_key ? release : press;
+         const int key = axes[i] < -negative_threshold ? binding.negative_guest_key
+                       : axes[i] > positive_threshold  ? binding.positive_guest_key
+                                                      : 0;

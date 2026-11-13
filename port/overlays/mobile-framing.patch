@@ -1,0 +1,260 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+index 437c3a28..5741b767 100644
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -191,7 +191,8 @@ set(RECOMP_LAUNCHER_SOURCES $<TARGET_OBJECTS:launcher_core> $<TARGET_OBJECTS:rec
+ if(IOS)
+   set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
+       ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp
+-      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/native-launcher.mm
++      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/mobile-hud.mm
++      ${RECOMP_GAME_DIR}/ios/native-launcher.mm
+       ${RECOMP_GAME_DIR}/ios/native-probe.mm)
+   list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
+ elseif(ANDROID)
+diff --git a/host/Info-ios.plist.in b/host/Info-ios.plist.in
+index fe189a1e..316045d1 100644
+--- a/host/Info-ios.plist.in
++++ b/host/Info-ios.plist.in
+@@ -16,7 +16,7 @@
+     <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+     <key>UIRequiresFullScreen</key><true/>
+     <key>UIStatusBarHidden</key><true/>
+-    <key>UIViewControllerBasedStatusBarAppearance</key><false/>
++    <key>UIViewControllerBasedStatusBarAppearance</key><true/>
+     <key>UILaunchScreen</key><dict/>
+     <key>UISupportedInterfaceOrientations</key>
+     <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+diff --git a/host/compositor.cpp b/host/compositor.cpp
+index bd9344b5..01f424e0 100644
+--- a/host/compositor.cpp
++++ b/host/compositor.cpp
+@@ -118,6 +118,18 @@ void draw(Pass &pass, const CompositorInput &in, gpu::Texture tex, CompositeRect
+     pass.device->set_sampler(pass.cb, gpu::Stage::Fragment, 0, sampler);
+     pass.device->draw(pass.cb, gpu::Primitive::TriangleStrip, 0, 4);
+ }
++#ifdef RECOMP_IOS_NATIVE_MENU
++void append_mobile_frame(std::vector<gpu::CompositionDraw> &commands, const CompositorInput &in) {
++    using namespace montezuma_mobile;
++    const auto scene = compose(in.drawable_w, in.drawable_h, in.mobile_portrait, in.mobile_view);
++    const auto &d = scene.destination;
++    const auto &s = scene.source;
++    commands.push_back({in.legacy_frame.id, {d.x, d.y, d.w, d.h},
++        {s.x / frame_width, s.y / frame_height, s.w / frame_width, s.h / frame_height},
++        RC_OPAQUE, uint32_t(in.presentation_filter)});
++}
++#endif
++
+ gpu::Texture upload(Pass &pass, const UiElement &e) {
+     if (e.w <= 0 || e.h <= 0)
+         return {};
+@@ -259,6 +271,12 @@ void compositor_compose(gpu::Device *device, const CompositorInput *in, gpu::Tex
+             texture = in->overlay;
+             break;
+         case RC_LEGACY:
++#ifdef RECOMP_IOS_NATIVE_MENU
++            if (in->mobile_view != montezuma_mobile::View::Original) {
++                append_mobile_frame(commands, *in);
++                continue;
++            }
++#endif
+             texture = in->legacy_frame;
+             break;
+         case RC_SETTINGS:
+diff --git a/host/compositor.h b/host/compositor.h
+index 0f23d09e..cf26109f 100644
+--- a/host/compositor.h
++++ b/host/compositor.h
+@@ -3,6 +3,9 @@
+ #include "../dx/host_api.h"
+ #include "gpu/gpu.h"
+ #include <vector>
++#ifdef RECOMP_IOS_NATIVE_MENU
++#include "mobile-framing.h"
++#endif
+ 
+ struct UiElement;
+ struct UiFrame;
+@@ -63,6 +66,10 @@ struct CompositorInput {
+     // Wide view off: the scene was projected at the guest's aspect, so on a
+     // wider drawable it is boxed at that aspect with its HUD and input.
+     bool narrow = false;
++#ifdef RECOMP_IOS_NATIVE_MENU
++    montezuma_mobile::View mobile_view = montezuma_mobile::View::Original;
++    bool mobile_portrait = false;
++#endif
+     gpu::Filter presentation_filter = gpu::Filter::Nearest;
+ };
+ 
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+index bece6e0a..28147754 100644
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -287,7 +287,7 @@ void stick(Canvas &cv, const DrawControl &c, double x, double y, double w, doubl
+ void galaxy_glyph(Canvas &cv, const std::string &label, double x, double y,
+                   double scale, Rgba color) {
+     const double unit = 7.0 * scale;
+-    const double half = 1.15 * scale;
++    const double half = 1.28 * scale;
+     auto path = [&](std::initializer_list<std::pair<double,double>> points) {
+         if (points.size() < 2)
+             return;
+@@ -329,12 +329,12 @@ void galaxy_glyph(Canvas &cv, const std::string &label, double x, double y,
+ }
+ 
+ void galaxy_face(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
+-    Rgba fill{56,56,56,224}, text{255,255,255,255};
++    Rgba fill{29,31,34,239}, text{255,248,231,255}, edge{218,213,202,159};
+     switch (c.art) {
+-    case ControlArt::GalaxyA: fill = {20,143,74,235}; break;
+-    case ControlArt::GalaxyB: fill = {199,26,33,235}; break;
+-    case ControlArt::GalaxySilver: fill = {184,184,184,235}; text = {31,31,31,255}; break;
+-    case ControlArt::GalaxyZ: fill = {97,46,148,240}; break;
++    case ControlArt::GalaxyA: fill = {21,103,69,255}; edge = {116,219,167,210}; break;
++    case ControlArt::GalaxyB: fill = {149,44,49,255}; edge = {244,151,151,210}; break;
++    case ControlArt::GalaxySilver: fill = {54,58,65,248}; break;
++    case ControlArt::GalaxyZ: fill = {85,56,125,252}; edge = {201,170,243,211}; break;
+     default: if (c.label == "+") fill = {71,71,71,235}; break;
+     }
+     if (c.pressed)
+@@ -343,7 +343,7 @@ void galaxy_face(Canvas &cv, const DrawControl &c, double x, double y, double w,
+     cv.round_rect(x, y, w, h, r, flat(fill));
+     // The outline follows the actual ellipse/pill, including the wide + key.
+     if (std::abs(w-h) < 1)
+-        cv.ring(x+w/2, y+h/2, r, r-rim, flat({255,255,255,173}));
++        cv.ring(x+w/2, y+h/2, r, r-rim, flat(edge));
+     else {
+         cv.round_rect(x, y, w, h, r, flat({255,255,255,173}));
+         cv.round_rect(x+rim, y+rim, w-2*rim, h-2*rim, r-rim, flat(fill));
+@@ -354,8 +354,8 @@ void galaxy_face(Canvas &cv, const DrawControl &c, double x, double y, double w,
+ void galaxy_stick(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
+     const bool look = c.art == ControlArt::GalaxyLook;
+     const double r = std::min(w,h)*.5, cx = x+w*.5, cy = y+h*.5;
+-    cv.disc(cx, cy, r, flat(look ? Rgba{232,168,20,230} : Rgba{33,33,33,219}));
+-    cv.ring(cx, cy, r, r-c.scale, flat({255,255,255,173}));
++    cv.disc(cx, cy, r, flat(look ? Rgba{64,46,24,248} : Rgba{23,26,30,248}));
++    cv.ring(cx, cy, r, r-c.scale, flat(look ? Rgba{247,196,107,224} : Rgba{206,212,223,162}));
+     if (!c.pressed)
+         paint_galaxy_knob(cv, cx, cy, .42*r, look);
+ }
+@@ -363,7 +363,7 @@ void galaxy_stick(Canvas &cv, const DrawControl &c, double x, double y, double w
+ } // namespace
+ 
+ void paint_galaxy_knob(Canvas &cv, double cx, double cy, double r, bool look) {
+-    cv.disc(cx, cy, r, flat(look ? Rgba{255,214,64,250} : Rgba{148,148,148,240}));
++    cv.disc(cx, cy, r, flat(look ? Rgba{242,183,81,250} : Rgba{166,176,192,230}));
+ }
+ 
+ double knob_radius(int radius_px) {
+diff --git a/host/present_thread.cpp b/host/present_thread.cpp
+index b01372a5..e1b96514 100644
+--- a/host/present_thread.cpp
++++ b/host/present_thread.cpp
+@@ -2,6 +2,11 @@
+ #include "../runtime/display_seam.h"
+ // Worker-owned swapchain and sealed-frame mailbox, over gpu.h. No window code here.
+ #include "present.h"
++#ifdef RECOMP_IOS_NATIVE_MENU
++#include "mobile-framing.h"
++#include "native-menu.h"
++extern "C" int montezuma_playing(void);
++#endif
+ #include "present_frame.h"
+ #include "present_state.h"
+ #include "present_surface.h"
+@@ -160,8 +165,12 @@ struct Service : std::enable_shared_from_this<Service> {
+     // `placed` is set when the rectangle is not the whole drawable.
+     HostGameRect game_rect(bool *placed = nullptr) {
+         const int dw = drawable_w, dh = drawable_h;
+-        const HostGameRect r =
+-            host_present_game_rect(dw, dh, guest_w, guest_h, host_present_safe_top());
++        const int safe_top = host_present_safe_top();
++        HostGameRect r = host_present_game_rect(dw, dh, guest_w, guest_h, safe_top);
++#ifdef RECOMP_IOS_NATIVE_MENU
++        if (mobile_expanded && dh > dw && r.h > 0 && r.y == safe_top)
++            r.h = montezuma_mobile::portrait_height(dw, dh - safe_top);
++#endif
+         if (placed)
+             *placed = r.x != 0 || r.y != 0 || r.w != dw || r.h != dh;
+         if (gate_rect_w > 0 && (r.w != gate_rect_w || r.h != gate_rect_h))
+@@ -214,6 +223,9 @@ struct Service : std::enable_shared_from_this<Service> {
+     uint64_t settings_pages = 0; // sealed frames that carried the settings page
+     uint64_t epoch = 0;
+     bool class_known = false;
++#ifdef RECOMP_IOS_NATIVE_MENU
++    bool mobile_expanded = false;
++#endif
+     HostScreenClass last_class = HOST_SCREEN_MENU;
+     Metric metric;
+     FramePacing pacing;
+@@ -439,7 +451,8 @@ struct Service : std::enable_shared_from_this<Service> {
+             });
+         rc_presenter_submit(surface.get(), submission);
+     }
+-    void seal(uint64_t id, HostScreenClass cls, bool had_draws, bool prefix_pending = false) {
++    void seal(uint64_t id, HostScreenClass cls, bool had_draws, bool prefix_pending = false,
++              [[maybe_unused]] bool software_window = false) {
+         std::lock_guard lock(mutex);
+         if (stop || !writing)
+             return;
+@@ -480,6 +493,12 @@ struct Service : std::enable_shared_from_this<Service> {
+             return;
+         }
+         f->input.cls = cls;
++#ifdef RECOMP_IOS_NATIVE_MENU
++        if (software_window && f->staged_pixels && montezuma_playing() &&
++            montezuma_mobile::supported(guest_w, guest_h))
++            f->input.mobile_view = montezuma_menu_view();
++        mobile_expanded = f->input.mobile_view != montezuma_mobile::View::Original;
++#endif
+         const HostGameRect rect = game_rect();
+         f->input.drawable_w = rect.w;
+         f->input.drawable_h = rect.h;
+@@ -785,6 +804,9 @@ struct Service : std::enable_shared_from_this<Service> {
+             }
+             f->input.drawable_w = rect.w;
+             f->input.drawable_h = rect.h;
++#ifdef RECOMP_IOS_NATIVE_MENU
++            f->input.mobile_portrait = drawable_h > drawable_w;
++#endif
+         }
+         return new Turn{std::move(f), rect, placed, ts};
+     }
+@@ -2002,5 +2024,6 @@ extern "C" void host_present_seal_window() {
+     // A separate sequence avoids collisions with DirectDraw's frame leases.
+     static uint64_t next = uint64_t(1) << 63;
+     attach_settings_page(s);
+-    s->seal(next++, HOST_SCREEN_MENU, false);
++    static const bool software = recomp_env("SOFTWARE_FRAMEBUFFER") != nullptr;
++    s->seal(next++, HOST_SCREEN_MENU, false, false, software);
+ }
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index e8f14464..8589011c 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1900,9 +1900,12 @@ void after_events() {
+             const int x = int((screen.safe.x + screen.safe.w) / screen.scale) - 64;
+             const int y = portrait ? int((game.y + game.h) / screen.scale) + 12
+                                    : int(screen.safe.y / screen.scale) + 20;
++            const bool live = montezuma_playing();
+             montezuma_menu_game(g_window, std::max(0, x), y, always, auto_hide,
+                 mods_controls_value(CONTROLS_HAPTICS_ROW) != 0, controller,
+-                host_preferences::get(host_preferences::Setting::PresentationFilter) != 0);
++                host_preferences::get(host_preferences::Setting::PresentationFilter) != 0,
++                live || montezuma_retail_menu_active(),
++                live && montezuma_mobile::supported(g_mode_w, g_mode_h));
+         }
+ #endif
+         controls::host_pump(SDL_GetTicksNS());
+@@ -1963,6 +1966,11 @@ void fit_borderless_window() {
+ // window events; another setting can supersede it meanwhile.
+ void apply_window_mode() {
+     int request = host_display_take_window();
++#ifdef RECOMP_IOS_NATIVE_MENU
++    // A saved desktop Windowed setting must not exit the UIKit fullscreen window.
++    (void)request;
++    return;
++#endif
+     if (request >= 0)
+         g_wanted_window_mode = request;
+     if (!g_window || g_viewport_active || !g_game_window_shown || g_fullscreen_transition)

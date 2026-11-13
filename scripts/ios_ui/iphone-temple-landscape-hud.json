@@ -5,11 +5,11 @@
   "actions": [
     {"kind": "wait", "seconds": 1},
     {"kind": "screenshot", "name": "Original HUD and side buttons"},
-    {"kind": "hold", "name": "Move with the left pad", "x": 0.148, "y": 0.615, "seconds": 0.7},
-    {"kind": "hold", "name": "Pause from the right side", "x": 0.889, "y": 0.199, "seconds": 0.3},
+    {"kind": "hold", "name": "Move with the Move stick", "x": 0.177, "y": 0.660, "seconds": 0.7},
+    {"kind":"tap","name":"Pause from the right side","label":"montezuma.pause"},
     {"kind": "wait", "seconds": 1},
     {"kind": "screenshot", "name": "Original pause menu"},
-    {"kind": "hold", "name": "Return to gameplay with Escape", "x": 0.889, "y": 0.199, "seconds": 0.3},
+    {"kind":"tap","name":"Return to gameplay with Escape","label":"montezuma.pause"},
     {"kind": "wait", "seconds": 0.5},
     {"kind": "screenshot", "name": "Resumed with HUD visible"},
     {"kind": "rotate", "name": "Restore portrait", "orientation": "portrait"}

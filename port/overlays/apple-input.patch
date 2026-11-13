@@ -1,0 +1,262 @@
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index 0d141ab6..f08765b1 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -47,2 +47,9 @@
+ #include "../window_presentation.h"
++
++extern "C" int montezuma_playing(void);
++extern "C" int montezuma_retail_menu_active(void);
++extern "C" void montezuma_place_menu_cursor(int x, int y);
++extern "C" void montezuma_mouse_look(double dx, double dy);
++extern "C" void montezuma_clear_mouse_look(void);
++
+ #include "keymap.h"
+@@ -348,2 +355,3 @@ struct PendingInput {
+     bool inside = false, edge = false;
++    bool physical_mouse = false;
+     uint16_t key = 0;
+@@ -574,2 +582,3 @@ void update_native_cursor() {
+ bool g_relative_mouse = false;
++bool g_mouse_seen = false;
+ double g_mouse_sensitivity = 1.0;
+@@ -602,5 +611,12 @@ static bool trace_wheel_on() {
+     } while (0)
++bool mouse_capture_available() {
++    return platform_ui_pointer_capture_supported() ||
++           (platform_ui_touch_device() && (g_mouse_seen || SDL_HasMouse()));
++}
++
+ void apply_pointer_capture(bool want) {
+     // No pointer to capture on a touch platform: fingers are placed absolutely.
+-    want = want && platform_ui_pointer_capture_supported();
++    want = want && mouse_capture_available();
++    if (!want)
++        montezuma_clear_mouse_look();
+     host_pointer_capture(want);
+@@ -624,7 +640,5 @@ bool window_fullscreen() {
+ 
+-// Capture is for a window that is focused, showing, and not displaying the mod
+-// settings page - the page is navigated with a real cursor. It is not tied to
+-// what the guest is doing: an FMV reads the mouse exactly as gameplay does.
++// Relative mouse belongs to live gameplay. Menus and settings use a pointer.
+ bool pointer_capture_wanted() {
+-    if (g_viewport_active || !platform_ui_pointer_capture_supported())
++    if (g_viewport_active || !mouse_capture_available() || !montezuma_playing())
+         return false;
+@@ -650,5 +664,5 @@ void update_platform_pointer_capture() {
+             fprintf(stderr, "[host] relative mouse capture failed: %s\n", SDL_GetError());
+-            abort();
++            g_platform_capture_requested = false;
+         }
+-        g_relative_mouse = relative;
++        g_relative_mouse = SDL_GetWindowRelativeMouseMode(g_window);
+         g_pointer_sample_valid = false;
+@@ -803,3 +817,4 @@ void handle_mouse_move(const SDL_MouseMotionEvent &motion) {
+     PendingInput e;
+-    if (g_relative_mouse) {
++    e.physical_mouse = motion.which != SDL_TOUCH_MOUSEID && motion.which != SDL_PEN_MOUSEID;
++    if (g_relative_mouse && e.physical_mouse) {
+         e.kind = PendingInput::RELATIVE_MOTION;
+@@ -839,3 +854,4 @@ void handle_mouse_move(const SDL_MouseMotionEvent &motion) {
+ 
+-void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool edge) {
++void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool edge,
++                  bool physical_mouse) {
+     if (down && (!inside || edge)) {
+@@ -848,3 +864,3 @@ void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool
+     HitResult hit;
+-    if (kRelativeMouseCapture && host_pointer_captured()) {
++    if (physical_mouse && kRelativeMouseCapture && host_pointer_captured()) {
+         host_pointer_cursor(&hit.gx, &hit.gy);
+@@ -863,3 +879,3 @@ void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool
+     }
+-    if (!host_pointer_captured() &&
++    if (physical_mouse && !host_pointer_captured() &&
+         host_pointer_can_capture(pointer_capture_wanted(), inside, down, g_capture_release_held,
+@@ -867,3 +883,3 @@ void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool
+         apply_pointer_capture(true);
+-    if (kRelativeMouseCapture && host_pointer_captured()) {
++    if (physical_mouse && kRelativeMouseCapture && host_pointer_captured()) {
+         host_pointer_cursor(&hit.gx, &hit.gy);
+@@ -873,2 +889,5 @@ void apply_button(int button, bool down, int32_t x, int32_t y, bool inside, bool
+     y = hit.gy;
++    if (physical_mouse && down && hit.kind == HitResult::HIT_SCENE && !mods_page_visible() &&
++        montezuma_retail_menu_active())
++        montezuma_place_menu_cursor(x, y);
+     if (!down && !(g_buttons & ~(1u << button)))
+@@ -906,2 +925,3 @@ void handle_button(const SDL_MouseButtonEvent &event, int button, bool down) {
+     e.kind = PendingInput::BUTTON;
++    e.physical_mouse = event.which != SDL_TOUCH_MOUSEID && event.which != SDL_PEN_MOUSEID;
+     e.button = button;
+@@ -965,3 +985,20 @@ bool is_modifier_scancode(SDL_Scancode sc) {
+ constexpr SDL_KeyboardID kControlsKeyboard = 0xffffffffu;
++constexpr SDL_KeyboardID kAliasKeyboard = 0xfffffffeu;
++constexpr SDL_KeyboardID kMouseKeyboard = 0xfffffffdu;
+ uint8_t g_key_sources[SDL_SCANCODE_COUNT] = {};
++SDL_Scancode g_key_routes[SDL_SCANCODE_COUNT] = {};
++SDL_Scancode g_mouse_routes[3] = {};
++
++SDL_Scancode gameplay_alias(SDL_Scancode key) {
++    switch (key) {
++    case SDL_SCANCODE_W: return SDL_SCANCODE_UP;
++    case SDL_SCANCODE_S: return SDL_SCANCODE_DOWN;
++    case SDL_SCANCODE_A: return SDL_SCANCODE_Z;
++    case SDL_SCANCODE_D: return SDL_SCANCODE_X;
++    case SDL_SCANCODE_J: return SDL_SCANCODE_LCTRL;
++    case SDL_SCANCODE_K: return SDL_SCANCODE_SPACE;
++    case SDL_SCANCODE_L: return SDL_SCANCODE_LSHIFT;
++    default: return SDL_SCANCODE_UNKNOWN;
++    }
++}
+ 
+@@ -972,3 +1009,4 @@ void handle_key(SDL_KeyboardEvent event, bool down) {
+     const bool synthetic = event.which == kControlsKeyboard;
+-    const uint8_t source = synthetic ? 2 : 1;
++    const uint8_t source = synthetic ? 2 : event.which == kMouseKeyboard ? 8
++                                     : event.which == kAliasKeyboard ? 4 : 1;
+     const uint8_t previous = g_key_sources[scan];
+@@ -980,3 +1018,3 @@ void handle_key(SDL_KeyboardEvent event, bool down) {
+         return;
+-    if (synthetic)
++    if (source != 1)
+         event.mod = SDL_GetModState();
+@@ -985,3 +1023,3 @@ void handle_key(SDL_KeyboardEvent event, bool down) {
+                                  std::pair{SDL_SCANCODE_LALT, SDL_KMOD_LALT}})
+-        if (g_key_sources[modifier.first] & 2)
++        if (g_key_sources[modifier.first] & ~1u)
+             event.mod |= modifier.second;
+@@ -1028,2 +1066,40 @@ void handle_key(SDL_KeyboardEvent event, bool down) {
+ 
++void route_keyboard(SDL_KeyboardEvent event, bool down) {
++    const int scan = event.scancode;
++    if (event.which == kControlsKeyboard || scan <= 0 || scan >= SDL_SCANCODE_COUNT) {
++        handle_key(event, down);
++        return;
++    }
++    auto &route = g_key_routes[scan];
++    if (down && !event.repeat && montezuma_playing() && !mods_page_visible() &&
++        !(event.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)))
++        route = gameplay_alias(event.scancode);
++    if (route != SDL_SCANCODE_UNKNOWN) {
++        event.which = kAliasKeyboard;
++        event.scancode = route;
++        // A gameplay alias is held input; repeats should not emit text.
++        if (!event.repeat)
++            handle_key(event, down);
++        if (!down)
++            route = SDL_SCANCODE_UNKNOWN;
++    } else {
++        handle_key(event, down);
++    }
++}
++
++void mouse_key(SDL_Scancode key, bool down) {
++    SDL_KeyboardEvent event{};
++    event.which = kMouseKeyboard;
++    event.scancode = key;
++    handle_key(event, down);
++}
++
++void release_mouse_keys() {
++    for (auto &key : g_mouse_routes) {
++        if (key != SDL_SCANCODE_UNKNOWN)
++            mouse_key(key, false);
++        key = SDL_SCANCODE_UNKNOWN;
++    }
++}
++
+ // Called from the event pump, including inside an idle slice. It decides that
+@@ -1035,4 +1111,7 @@ void note_focus(bool focused) {
+     g_focused = focused;
+-    if (!focused)
++    if (!focused) {
+         std::fill(std::begin(g_key_sources), std::end(g_key_sources), 0);
++        std::fill(std::begin(g_key_routes), std::end(g_key_routes), SDL_SCANCODE_UNKNOWN);
++        std::fill(std::begin(g_mouse_routes), std::end(g_mouse_routes), SDL_SCANCODE_UNKNOWN);
++    }
+     g_guest_activated = true;
+@@ -1053,2 +1132,11 @@ void apply_input(const PendingInput &e) {
+     case PendingInput::MOTION:
++        if (e.physical_mouse && montezuma_retail_menu_active() && !mods_page_visible()) {
++            int32_t dx, dy;
++            const auto hit = host_gate_window_pointer(e.x, e.y, &dx, &dy);
++            if (hit.kind == HitResult::HIT_SCENE) {
++                host_gate_pointer_place(e.x, e.y);
++                montezuma_place_menu_cursor(hit.gx, hit.gy);
++            }
++            break;
++        }
+         apply_motion(e.x, e.y, e.dx, e.dy);
+@@ -1057,2 +1145,4 @@ void apply_input(const PendingInput &e) {
+         if (host_gate_relative_motion(e.dx, e.dy)) {
++            if (e.physical_mouse)
++                montezuma_mouse_look(e.dx, e.dy);
+             host_pointer_cursor(&g_cursor_x, &g_cursor_y);
+@@ -1062,3 +1152,3 @@ void apply_input(const PendingInput &e) {
+     case PendingInput::BUTTON:
+-        apply_button(e.button, e.down, e.x, e.y, e.inside, e.edge);
++        apply_button(e.button, e.down, e.x, e.y, e.inside, e.edge, e.physical_mouse);
+         break;
+@@ -1382,4 +1472,22 @@ void handle_event(const SDL_Event &event) {
+                                                                           : -1;
+-            if (button >= 0)
+-                handle_button(event.button, button, event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
++            if (button >= 0) {
++                const bool down = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
++                const bool physical = event.button.which != SDL_TOUCH_MOUSEID &&
++                                      event.button.which != SDL_PEN_MOUSEID;
++                if (physical && down)
++                    g_mouse_seen = true;
++                auto &key = g_mouse_routes[button];
++                if (!down && key != SDL_SCANCODE_UNKNOWN) {
++                    mouse_key(key, false);
++                    key = SDL_SCANCODE_UNKNOWN;
++                } else if (down && physical && g_relative_mouse &&
++                           montezuma_playing()) {
++                    constexpr SDL_Scancode keys[] = {
++                        SDL_SCANCODE_LSHIFT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LCTRL};
++                    key = keys[button];
++                    mouse_key(key, true);
++                } else {
++                    handle_button(event.button, button, down);
++                }
++            }
+         }
+@@ -1421,3 +1529,21 @@ void handle_event(const SDL_Event &event) {
+             break;
+-        handle_key(event.key, event.type == SDL_EVENT_KEY_DOWN);
++        route_keyboard(event.key, event.type == SDL_EVENT_KEY_DOWN);
++        break;
++    case SDL_EVENT_MOUSE_REMOVED: {
++        release_mouse_keys();
++        g_mouse_seen = false;
++        PendingInput release;
++        release.kind = PendingInput::RELEASE_CAPTURE;
++        queue_or_apply(release);
++        break;
++    }
++    case SDL_EVENT_KEYBOARD_REMOVED:
++        for (int i = 1; i < SDL_SCANCODE_COUNT; ++i) {
++            if (g_key_routes[i] == SDL_SCANCODE_UNKNOWN && !(g_key_sources[i] & 1))
++                continue;
++            SDL_KeyboardEvent released{};
++            released.scancode = SDL_Scancode(i);
++            released.mod = SDL_GetModState();
++            route_keyboard(released, false);
++        }
+         break;
+@@ -1655,4 +1781,11 @@ void after_events() {
+     // by a click, not automatically.
+-    if (host_pointer_captured() && !pointer_capture_wanted())
+-        apply_pointer_capture(false);
++    if (!pointer_capture_wanted()) {
++        release_mouse_keys();
++        if (g_platform_capture_requested) {
++            PendingInput release;
++            release.kind = PendingInput::RELEASE_CAPTURE;
++            queue_or_apply(release);
++            g_platform_capture_requested = false;
++        }
++    }
+     update_platform_pointer_capture();

@@ -1,4 +1,4 @@
-# iOS game data and player saves
+# iPhone and iPad setup, display, and saves
 
 Build the mobile app with `scripts/build_ios.sh`. The app bundle does not
 contain the Windows executable, WPR archives, videos, or the ISO. On the
@@ -12,13 +12,28 @@ The app reads the selected ISO and leaves the original file where it was.
 Once the launcher says **Disc verified**, tap **Start Game**. Use **Change
 Disc** to select a replacement. If the app rejects a disc, **Choose Another
 ISO** takes you straight back to Files. In the game, the three-dot **Menu**
-pauses the action and releases held controls. **Pause / Resume Game** is at
-the top, followed by touch layout, controller, display, and audio settings.
-The on-screen **Pause** button also opens the original game menu. When the
-original game asks for a player name, the touch keypad opens automatically if
+pauses the action and releases held controls. **Resume** dismisses it.
+The **Start** button just below it opens or closes the original Pause menu.
+When the original game asks for a player name, the touch keypad opens automatically if
 no hardware keyboard is connected. **Keys** can also open it manually. Tap
 the original menus, campaign map, and level options directly. Move, Look,
-and the action buttons return when you start or resume play.
+and the action buttons return when you start or resume play. The sticks and
+buttons use the [GalaxyPad layout](../../README.md). Connect a controller or
+hardware keyboard and mouse to use the same bindings as on Mac. Choose
+**••• → Controls → Always Show** to keep touch controls with hardware attached.
+The iPad layout keeps Move and the D-pad on the left, and Look and the face
+buttons on the right. The sticks stay the same distance from the bottom
+corners in either landscape orientation.
+
+**Balanced** is the default for live play in the original 320×200 mode.
+On wide landscape screens, the scene takes up most of the display and
+the side space gives your thumbs room. In portrait the touch controls
+stay below the game. The compact HUD reads health, air, treasure, score,
+lives, and the active countdown from the game. Under **••• → Display**,
+choose **Full Width** to fill the screen horizontally with a closer crop,
+or **Original Frame** for the original borders and HUD. The app remembers
+the choice. Menus, movies, and other original resolutions keep their
+original framing. **Smooth Scaling** is a separate option.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the
@@ -98,7 +113,7 @@ Close any previous game instance before the capture launch. Use Files to
 import the original ISO if needed, then start Temple from the original
 map. After Max lands, hold the upper part of **Move** for about a second,
 release it, and wait at least two seconds. Capture the screen to document
-the actual display and controls. Use **Menu → Stop Game** to leave the
+the actual display and controls. Use **Menu → Stop Game… → Stop Game** to leave the
 session, then copy its three private capture files:
 
 ```sh

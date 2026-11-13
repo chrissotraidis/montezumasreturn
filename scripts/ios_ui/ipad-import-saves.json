@@ -8,7 +8,7 @@
     {"kind":"tap","name":"Re-import Montezuma.iso from Documents","label":"montezuma.detectedISO"},
     {"kind":"wait","label":"montezuma.start","seconds":30},
     {"kind":"tap","label":"montezuma.menu"},
-    {"kind":"tap","label":"Data & Saves"},
+    {"kind":"tap","label":"Game Data & Saves"},
     {"kind":"tap","label":"Saves"},
     {"kind":"tap","label":"Import Saves…"},
     {"kind":"wait","seconds":2},

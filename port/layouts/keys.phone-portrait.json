@@ -1,17 +1,22 @@
 {
-  "version": 1, "name": "keys", "opacity": 0.93, "safe_inset": true,
+  "version": 1, "name": "keys", "opacity": 0.64, "safe_inset": true,
   "groups": [
     {"id": "gameplay", "controls": [
-      {"kind": "dpad", "anchor": "bottom-left", "x": 15, "y": 30, "size": 117, "label": "MOVE", "art": "graphite", "keys": ["Up", "X", "Down", "Z"]},
-      {"kind": "dpad", "anchor": "bottom-right", "x": 15, "y": 30, "size": 117, "label": "LOOK", "art": "graphite", "keys": ["PageUp", "Right", "PageDown", "Left"]},
-      {"kind": "key", "anchor": "bottom-left", "x": 15, "y": 164, "w": 76, "h": 49, "scancode": "LCtrl", "label": "JUMP", "art": "green", "momentary": true},
-      {"kind": "key", "anchor": "bottom-right", "x": 87, "y": 164, "w": 63, "h": 49, "scancode": "LShift", "label": "PUNCH", "art": "blue", "momentary": true},
-      {"kind": "key", "anchor": "bottom-right", "x": 15, "y": 164, "w": 63, "h": 49, "scancode": "Space", "label": "KICK", "art": "red", "momentary": true}
+      {"kind": "stick", "stick": "left", "mode": "fixed", "radius": 61.0, "deadzone": 0.08, "label": "", "art": "galaxy-move", "center": [0.215, 0.79], "keys": ["Up", "X", "Down", "Z"]},
+      {"kind": "stick", "stick": "right", "mode": "fixed", "radius": 42.0, "deadzone": 0.08, "label": "", "art": "galaxy-look", "center": [0.82, 0.81], "keys": ["PageUp", "Right", "PageDown", "Left"]},
+      {"kind": "key", "label": "A", "scancode": "LCtrl", "art": "galaxy-a", "momentary": true, "size": 76, "center": [0.865, 0.6]},
+      {"kind": "key", "label": "B", "scancode": "Space", "art": "galaxy-b", "momentary": true, "size": 65, "center": [0.669, 0.68]},
+      {"kind": "key", "label": "X", "scancode": "LShift", "art": "galaxy-silver", "momentary": true, "size": 45, "center": [0.81, 0.395]},
+      {"kind": "key", "label": "Y", "scancode": "PageUp", "art": "galaxy-silver", "momentary": true, "size": 45, "center": [0.665, 0.465]},
+      {"kind": "key", "label": "Z", "scancode": "PageDown", "art": "galaxy-z", "momentary": true, "size": 45, "center": [0.923, 0.35]},
+      {"kind": "key", "label": "▲", "scancode": "Up", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.215, 0.36], "x": 0, "y": -44},
+      {"kind": "key", "label": "▶", "scancode": "Right", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.215, 0.36], "x": 44, "y": 0},
+      {"kind": "key", "label": "▼", "scancode": "Down", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.215, 0.36], "x": 0, "y": 44},
+      {"kind": "key", "label": "◀", "scancode": "Left", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.215, 0.36], "x": -44, "y": 0}
     ]},
-    {"id": "menu", "controls": [
-      {"kind": "key", "anchor": "top-right", "x": 15, "y": 7, "w": 56, "h": 44, "scancode": "Escape", "label": "PAUSE", "momentary": true},
-      {"kind": "key", "anchor": "top-right", "x": 77, "y": 7, "w": 56, "h": 44, "scancode": "Return", "label": "ENTER", "momentary": true},
-      {"kind": "toggle", "anchor": "top-right", "x": 139, "y": 7, "w": 50, "h": 44, "target": "name-entry", "label": "KEYS"}
+    {"id": "retail-menu", "controls": [
+      {"kind": "key", "label": "A", "scancode": "Return", "art": "galaxy-a", "momentary": true, "size": 76, "center": [0.865, 0.6]},
+      {"kind": "toggle", "anchor": "top-left", "x": 14, "y": 14, "w": 56, "h": 44, "target": "name-entry", "label": "KEYS"}
     ]}
   ]
 }

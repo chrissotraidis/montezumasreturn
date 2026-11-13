@@ -2,6 +2,7 @@
 
 #include "native-menu.h"
 #include "native-launcher.h"
+#include "mobile-hud.h"
 #include "audio.h"
 #include "boot.h"
 #include <atomic>
@@ -29,13 +30,17 @@
 @end
 
 namespace {
+using montezuma_mobile::View;
 MonteMenuButton *button;
+UIButton *start_button;
 MonteLauncherView *launcher_view;
 SDL_Window *current_window;
 bool game;
 bool menu_open, sheet_open;
 int state = -1;
 bool refresh_pending;
+bool start_allowed;
+std::atomic<View> game_view{View::Balanced};
 std::atomic<bool> menu_visible{false};
 std::atomic<bool> layout_editing{false};
 std::atomic<bool> focus_reset{false};
@@ -47,6 +52,16 @@ constexpr int kRumble = 1 << 3;
 constexpr int kController = 1 << 4;
 constexpr int kSmooth = 1 << 5;
 NSString *const volume_key = @"MontezumaMasterVolume";
+NSString *const view_key = @"MontezumaGameView";
+
+UIMenu *make_menu();
+
+void refresh_menu() {
+    if (menu_open)
+        refresh_pending = true;
+    else
+        dispatch_async(dispatch_get_main_queue(), ^{ button.menu = make_menu(); });
+}
 
 UIViewController *controller(SDL_Window *window) {
     UIWindow *native = (__bridge UIWindow *)SDL_GetPointerProperty(
@@ -78,7 +93,8 @@ UIAction *action(NSString *title, NSString *symbol, MonteMenuAction id,
                  UIMenuElementAttributes attributes = UIMenuElementAttributes(0)) {
     UIAction *item = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
         identifier:nil handler:^(__kindof UIAction *) {
-            send_action(id);
+            if (id != MonteMenuAction::None)
+                send_action(id);
         }];
     item.attributes = attributes;
     return item;
@@ -97,8 +113,6 @@ int master_volume() {
     return int(MIN(100, MAX(0, value)));
 }
 
-UIMenu *make_menu();
-
 UIMenu *audio_menu() {
     NSMutableArray<UIMenuElement *> *levels = [NSMutableArray new];
     constexpr int volumes[] = {0, 25, 50, 75, 100};
@@ -108,10 +122,7 @@ UIMenu *audio_menu() {
             handler:^(__kindof UIAction *) {
                 [NSUserDefaults.standardUserDefaults setInteger:level forKey:volume_key];
                 host_audio_set_master_volume(level);
-                if (menu_open)
-                    refresh_pending = true;
-                else
-                    dispatch_async(dispatch_get_main_queue(), ^{ button.menu = make_menu(); });
+                refresh_menu();
             }];
         item.state = master_volume() == level ? UIMenuElementStateOn : UIMenuElementStateOff;
         [levels addObject:item];
@@ -121,8 +132,9 @@ UIMenu *audio_menu() {
             options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:levels]]);
 }
 
-UIAction *info(NSString *title, NSString *symbol, NSString *message) {
-    return [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
+UIAction *info(NSString *title, NSString *symbol, NSString *message,
+               MonteMenuAction confirmation = MonteMenuAction::None) {
+    UIAction *item = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
         identifier:nil handler:^(__kindof UIAction *) {
             if (!current_window)
                 return;
@@ -143,31 +155,62 @@ UIAction *info(NSString *title, NSString *symbol, NSString *message) {
                         message:message preferredStyle:UIAlertControllerStyleAlert];
                     alert.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
                     alert.view.tintColor = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
-                    [alert addAction:[UIAlertAction actionWithTitle:@"Done"
+                    const bool confirm = confirmation != MonteMenuAction::None;
+                    [alert addAction:[UIAlertAction actionWithTitle:confirm ? @"Cancel" : @"Done"
                         style:UIAlertActionStyleCancel handler:^(__kindof UIAlertAction *) {
                             sheet_open = false;
                             reconcile();
                         }]];
+                    if (confirm)
+                        [alert addAction:[UIAlertAction actionWithTitle:@"Stop Game"
+                            style:UIAlertActionStyleDestructive handler:^(__kindof UIAlertAction *) {
+                                sheet_open = false;
+                                reconcile();
+                                send_action(confirmation);
+                            }]];
                     [presenter presentViewController:alert animated:YES completion:nil];
                 });
         }];
+    if (confirmation != MonteMenuAction::None)
+        item.attributes = UIMenuElementAttributesDestructive;
+    return item;
+}
+
+UIMenu *section(NSString *title, NSArray<UIMenuElement *> *children) {
+    return [UIMenu menuWithTitle:title image:nil identifier:nil
+        options:UIMenuOptionsDisplayInline children:children];
+}
+
+UIAction *frame_choice(NSString *title, NSString *symbol, NSString *subtitle, View view) {
+    UIAction *item = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
+        identifier:nil handler:^(__kindof UIAction *) {
+            [NSUserDefaults.standardUserDefaults setInteger:int(view) forKey:view_key];
+            game_view.store(view);
+            refresh_menu();
+        }];
+    item.subtitle = subtitle;
+    item.state = game_view.load() == view ? UIMenuElementStateOn : UIMenuElementStateOff;
+    return item;
 }
 
 UIMenu *make_menu() {
-    UIAction *guide = info(@"Control Guide", @"questionmark.circle",
-        @"Move: walk forward, back, or strafe. Look: turn and tilt the camera.\n\n"
-         "Jump, Punch, and Kick can be combined with movement.\n\n"
-         "Underwater: the top of Move aims down and the bottom aims up. Hold Jump to swim.\n\n"
-         "Pause opens the original game menu. "
-         "Keys opens the name keypad and Enter confirms selections.");
-    UIMenu *help = group(@"Help & Feedback", @"questionmark.circle", @[guide,
-        info(@"About Montezuma’s Return!", @"info.circle",
-             @"The original U.S. V1.29W game, running natively on Apple Silicon.")]);
+    UIAction *guide = info(@"Touch Control Guide…", @"questionmark.circle",
+        @"Left stick: walk or strafe. Right stick: turn or tilt the camera.\n\n"
+         "A jumps, B kicks, and X punches. Y levels the view and Z glances down. "
+         "The D-pad sends the original arrow keys. Hold an action while moving.\n\n"
+         "Underwater: move the left stick up to dive or down to aim up. Hold A to swim.\n\n"
+         "Start opens the original Pause menu. A confirms in menus; Keys opens the name keypad.");
+    UIAction *keyboard = info(@"Keyboard & Mouse…", @"keyboard",
+        @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work.\n\n"
+         "Click the game to capture the mouse, then move it to look. Left click punches, "
+         "right click kicks, and middle click jumps. Esc opens Pause and releases the pointer.");
+    UIAction *about = info(@"About Montezuma’s Return!", @"info.circle",
+        @"The original U.S. V1.29W game, running natively on Apple Silicon.");
     if (!game) {
         const bool ready = state & kReady;
         UIAction *primary = ready ? action(@"Start Game", @"play.fill", MonteMenuAction::StartGame) :
             action(@"Choose ISO in Files…", @"folder", MonteMenuAction::ImportDisc);
-        UIMenu *data = group(@"Data & Saves", @"internaldrive", @[
+        UIMenu *data = group(@"Game Data & Saves", @"internaldrive", @[
             group(@"Game Data", @"opticaldisc", @[
                 action(ready ? @"Change Game Disc…" : @"Browse for a Game Disc…",
                     @"opticaldisc", MonteMenuAction::ImportDisc),
@@ -179,7 +222,7 @@ UIMenu *make_menu() {
         return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
             primary,
             action(@"Configure…", @"gearshape", MonteMenuAction::ConfigureLauncher),
-            data, help]];
+            data, group(@"Help & Feedback", @"questionmark.circle", @[guide, keyboard, about])]];
     }
     UIAction *always = action(@"Always Show", @"hand.tap", MonteMenuAction::AlwaysShow);
     always.state = state & kAlways ? UIMenuElementStateOn : UIMenuElementStateOff;
@@ -190,18 +233,39 @@ UIMenu *make_menu() {
     UIAction *feedback = action(@"Touch Feedback", @"waveform", MonteMenuAction::Rumble);
     feedback.state = state & kRumble ? UIMenuElementStateOn : UIMenuElementStateOff;
     UIMenu *controls = group(@"Controls", @"gamecontroller", @[
-        group(@"Touch Controls", @"hand.tap", @[
+        section(@"Touch", @[
             action(@"Edit Layout…", @"hand.draw", MonteMenuAction::EditLayout), always, hide, feedback]),
-        group(@"Controller", @"gamecontroller", @[
+        section(@"Controller", @[
             action(state & kController ? @"Controller connected" : @"No controller connected",
-                @"gamecontroller", MonteMenuAction::None, UIMenuElementAttributesDisabled)]),
-        guide]);
+                @"gamecontroller", MonteMenuAction::None, UIMenuElementAttributesDisabled),
+            info(@"Controller Buttons…", @"gamecontroller",
+                 @"Left stick moves and strafes. Right stick looks. The D-pad navigates menus.\n\n"
+                  "A or Right Bumper jumps. B or Right Trigger kicks. X punches. Y levels the view, "
+                  "Left Trigger glances down, and A or Y confirms in menus. "
+                  "Menu / Start opens Pause.")])]);
     UIAction *smooth = action(@"Smooth Scaling", @"viewfinder", MonteMenuAction::Display);
     smooth.state = state & kSmooth ? UIMenuElementStateOn : UIMenuElementStateOff;
-    return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
-        action(@"Pause / Resume Game", @"pause.fill", MonteMenuAction::PauseGame),
-        controls, group(@"Display", @"display", @[smooth]), audio_menu(), help,
-        action(@"Stop Game", @"stop.fill", MonteMenuAction::StopGame, UIMenuElementAttributesDestructive)]];
+    UIMenu *display = group(@"Display", @"display", @[
+        [UIMenu menuWithTitle:@"Game View" image:nil identifier:nil
+            options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:@[
+                frame_choice(@"Balanced", @"rectangle.inset.filled",
+                             @"Keep more in view", View::Balanced),
+                frame_choice(@"Full Width", @"arrow.up.left.and.arrow.down.right",
+                             @"Closer crop", View::Fill),
+                frame_choice(@"Original Frame", @"viewfinder",
+                             @"Original HUD and border", View::Original)]],
+        section(@"", @[smooth])]);
+    UIMenu *help = group(@"Help", @"questionmark.circle", @[guide, keyboard,
+        info(@"Saves & Disc", @"internaldrive",
+             @"To share or import saves or change the game disc, stop the game and use Manage "
+              "from the launcher."), about]);
+    return [UIMenu menuWithTitle:@"Game" children:@[
+        section(@"", @[action(@"Resume", @"play.fill", MonteMenuAction::None)]),
+        section(@"Settings", @[display, controls, audio_menu()]),
+        help,
+        info(@"Stop Game…", @"stop.circle",
+             @"Close the app and end the current session? Your existing saves are kept.",
+             MonteMenuAction::StopGame)]];
 }
 
 void update(SDL_Window *window, bool running, int settings, CGRect frame) {
@@ -216,13 +280,20 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
     }
     const bool phase_changed = game != running;
     game = running;
-    if (phase_changed && game)
+    if (phase_changed && game) {
         host_audio_set_master_volume(master_volume());
+        NSUserDefaults *settings = NSUserDefaults.standardUserDefaults;
+        const NSInteger saved = [settings objectForKey:view_key] ? [settings integerForKey:view_key]
+            : ([settings boolForKey:@"MontezumaOriginalFrame"] ? int(View::Original) : int(View::Balanced));
+        game_view.store(saved == int(View::Original) ? View::Original :
+            saved == int(View::Fill) ? View::Fill : View::Balanced);
+    }
     current_window = window;
     if (!button) {
         button = [MonteMenuButton buttonWithType:UIButtonTypeCustom];
         button.accessibilityIdentifier = @"montezuma.menu";
         button.accessibilityLabel = @"Menu";
+        button.accessibilityHint = @"Opens display, controls and audio settings.";
         button.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         button.showsMenuAsPrimaryAction = YES;
         button.changesSelectionAsPrimaryAction = NO;
@@ -238,19 +309,18 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
             configurationWithPointSize:19.0 weight:UIImageSymbolWeightBold];
         UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
         configuration.image = [UIImage systemImageNamed:@"ellipsis" withConfiguration:symbol];
-        UIColor *amber = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
-        configuration.baseForegroundColor = amber;
+        configuration.baseForegroundColor = UIColor.whiteColor;
         configuration.contentInsets = NSDirectionalEdgeInsetsZero;
         configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
-        background.backgroundColor = [UIColor colorWithRed:.12 green:.09 blue:.12 alpha:0.89];
+        background.backgroundColor = [UIColor colorWithWhite:.06 alpha:.72];
         background.cornerRadius = 22.0;
-        background.strokeColor = [amber colorWithAlphaComponent:.44];
+        background.strokeColor = [UIColor colorWithWhite:1 alpha:.30];
         background.strokeWidth = 1.0;
         configuration.background = background;
         button.automaticallyUpdatesConfiguration = NO;
         button.configuration = configuration;
-        button.tintColor = amber;
+        button.tintColor = UIColor.whiteColor;
         [parent addSubview:button];
     }
     if (button.superview != parent)
@@ -264,6 +334,40 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
         else
             button.menu = make_menu();
     }
+}
+
+void update_start(UIView *parent, int x, int y, bool can_start) {
+    if (!parent)
+        return;
+    start_allowed = can_start;
+    if (!start_button) {
+        start_button = [UIButton buttonWithType:UIButtonTypeCustom];
+        start_button.accessibilityIdentifier = @"montezuma.pause";
+        start_button.accessibilityLabel = @"Start";
+        start_button.accessibilityHint = @"Opens or closes the original pause menu.";
+        UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
+        configuration.attributedTitle = [[NSAttributedString alloc] initWithString:@"START"
+            attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:11 weight:UIFontWeightBold],
+                         NSKernAttributeName: @1.1}];
+        configuration.baseForegroundColor = [UIColor colorWithRed:1 green:.85 blue:.59 alpha:1];
+        configuration.contentInsets = NSDirectionalEdgeInsetsZero;
+        configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+        UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
+        background.backgroundColor = [UIColor colorWithWhite:.06 alpha:.86];
+        background.strokeColor = [UIColor colorWithRed:1 green:.76 blue:.39 alpha:.55];
+        background.strokeWidth = 1.0;
+        configuration.background = background;
+        start_button.configuration = configuration;
+        [start_button addAction:[UIAction actionWithHandler:^(__kindof UIAction *) {
+            send_action(MonteMenuAction::PauseGame);
+        }] forControlEvents:UIControlEventPrimaryActionTriggered];
+    }
+    if (start_button.superview != parent)
+        [parent insertSubview:start_button belowSubview:button];
+    const CGRect frame = CGRectMake(x - 9, y + 48, 62, 44);
+    if (!CGRectEqualToRect(start_button.frame, frame))
+        start_button.frame = frame;
+    start_button.hidden = !start_allowed || layout_editing.load();
 }
 } // namespace
 
@@ -288,12 +392,24 @@ void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation
 }
 
 void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
-                         bool auto_hide, bool touch_feedback, bool controller_connected, bool smooth) {
+                         bool auto_hide, bool touch_feedback, bool controller_connected,
+                         bool smooth, bool can_start, bool modern_hud) {
+    UIView *view = controller(window).view;
+    const int w = int(CGRectGetWidth(view.bounds)), h = int(CGRectGetHeight(view.bounds));
+    if (h > w && w > 0) {
+        // Keep Start in the same place while the original pause screen
+        // replaces the expanded view above it.
+        const int top = int(view.safeAreaInsets.top);
+        y = std::max(y, top + montezuma_mobile::portrait_height(w, h - top) + 12);
+    }
     int settings = (always_show ? kAlways : 0) | (auto_hide ? kAutoHide : 0)
         | (touch_feedback ? kRumble : 0) | (controller_connected ? kController : 0)
         | (smooth ? kSmooth : 0);
     update(window, true, settings, CGRectMake(x, y, 44, 44));
     button.hidden = layout_editing.load();
+    update_start(button.superview, x, y, can_start);
+    montezuma_mobile_hud_update(view, modern_hud && game_view.load() != View::Original &&
+                                     !layout_editing.load());
 }
 
 void montezuma_menu_remove(SDL_Window *window) {
@@ -301,6 +417,10 @@ void montezuma_menu_remove(SDL_Window *window) {
         return;
     [button removeFromSuperview];
     button = nil;
+    [start_button removeFromSuperview];
+    start_button = nil;
+    start_allowed = false;
+    montezuma_mobile_hud_remove();
     [launcher_view removeFromSuperview];
     launcher_view = nil;
     menu_open = sheet_open = refresh_pending = false;
@@ -316,6 +436,10 @@ bool montezuma_menu_visible() {
     return menu_visible.load();
 }
 
+montezuma_mobile::View montezuma_menu_view() {
+    return game_view.load();
+}
+
 void montezuma_menu_set_layout_editing(bool editing) {
     if (layout_editing.exchange(editing) == editing)
         return;
@@ -323,6 +447,7 @@ void montezuma_menu_set_layout_editing(bool editing) {
     if (editing)
         focus_reset.store(true);
     button.hidden = editing;
+    start_button.hidden = editing || !start_allowed;
     reconcile();
 }
 

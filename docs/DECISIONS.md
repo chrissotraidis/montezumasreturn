@@ -19,3 +19,12 @@
 6. Keep callback targets found through runtime observations or validated
    PE relocations in the private map generator. Do not enable fallback
    interpretation for callbacks the first analysis missed.
+7. On mobile, expand the verified 320×200 live gameplay view at the host
+   compositor. Preserve the original HUD bands and the proportions of the
+   3D image. Offer Original Frame to restore all source pixels. Original
+   menus keep their full image and input geometry; the engine and Mac
+   presentation continue to use the original framebuffer.
+8. The first expanded view cropped too much on wide phones and left
+   disconnected strips around the picture. Default to Balanced with a
+   bounded landscape crop, draw a compact HUD from original game state,
+   and retain Full Width and Original Frame as separate choices.

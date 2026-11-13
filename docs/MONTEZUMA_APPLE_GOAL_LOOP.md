@@ -185,11 +185,25 @@ D. **Independent engine reconstruction**: if translation is fundamentally unsuit
 
 **Build:** proper iPadOS host with authentic gameplay, Files-based game-data import and version validation, native Metal/SDL presentation, virtual sticks or other usable touch UI, gamepad, keyboard/mouse where appropriate, pause/settings, audio, sandbox paths, suspension/resumption, safe atomic saves, crash diagnostics, and memory-pressure recovery. Reuse **the same game core** and the macOS content coverage rather than maintaining a second gameplay implementation.
 
-**Apple controls and menu:** Use the native three-dot menu and control styling from the owner's Nightpad family as the reference. Keep a reachable Menu button on the launcher and in the game, group actions by purpose (Display, Controls, Audio, Data & Saves, and Help where they apply), and reuse the original Pause and name-entry behavior. Use the same menu on iPhone, with phone- and tablet-specific touch layouts that preserve the original move, look, and action mappings. Verify that opening the menu releases held controls and pauses the game, that controls can be shown or hidden appropriately with a controller, and that the menu reaches the real Files and settings actions.
+**Apple controls and menu:** Use the owner's GalaxyPad shell and input layout
+as the reference. Keep the left stick for moving and strafing, the right
+stick for looking, and A/B/X/+ for the original Jump, Kick, Punch, and Pause
+actions. Xbox-style shoulder aliases let a player act while aiming. Keep
+the native three-dot menu on the launcher and in play, with Display,
+Controls, Audio, Game Data & Saves, and Help & Feedback where applicable.
+Opening it should release held controls and pause the game. Support touch
+on iPhone and iPad and controller, keyboard, and mouse input on all Apple
+builds. Keep gameplay actions independent of Apple device APIs so a future
+N64 host can bind them to the N64 stick, C buttons, and action buttons.
 
 **First launch and disc recovery:** Give the iPhone and iPad launcher the game's temple theme. **Choose ISO in Files** must open Files directly and explain which original disc is supported. If exactly one ISO is already in the game's Files folder, show its filename and make **Verify & Import ISO** the first action. Keep **Browse for another ISO** available. When there are several ISOs, let the player choose in Files. Communicate progress and offer **Start Game** only after verification. From a rejected ISO, offer a direct retry; cancelling or rejecting a replacement must leave the previous disc and profile intact. Verify both import routes, the fresh and ready states, selection and cancellation in Files, failed replacement and retry, and repair on a disposable test install.
 
 With touch alone, a new player must be able to continue from **Start Game** into the original map and Temple. Show the touch keypad when the original game asks for a name. Give it readable labels that match the launcher, keep the prompt visible, and dismiss it when the prompt ends. Verify on phone and tablet that the original game accepts the name and creates its normal save files.
+
+In live mobile gameplay, default to **Balanced** framing with a compact
+HUD fed by the original game, and retain **Full Width** and **Original Frame**.
+Keep **Start** immediately below the ellipsis so the original Pause menu is
+easy to reach in both orientations. Keep original menu taps and movie framing.
 
 Keep the original campaign map and level-selection targets visible and tappable. Verify Back and Level Start with touch, and verify that the gameplay controls return when the level starts.
 Verify that touch opens the selected item in the original main menu and that the original Pause menu can open Options and resume the same level by touch.

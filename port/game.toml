@@ -19,7 +19,7 @@ source_notes = "Use DATA from the pinned U.S. disc."
 [translate]
 code_map = "../local/audit-ghidra/wmonte-map-v3"
 watcom_setjmp = [0x004c8836]
-native = { header = "native/adapters.h", sources = ["native/watcom.c", "native/telemetry.c", "native/entity_trace.c", "native/retail_menu.c"] }
+native = { header = "native/adapters.h", sources = ["native/watcom.c", "native/telemetry.c", "native/entity_trace.c", "native/retail_menu.c", "native/input.c"] }
 
 [settings]
 window_mode = "windowed"

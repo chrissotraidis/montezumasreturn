@@ -1,0 +1,49 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index 02ce9844..100810b8 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -21,2 +21,3 @@
+ #include <array>
++#include <cmath>
+ #include <filesystem>
+@@ -64,2 +65,3 @@ std::mutex g_mapper_view_mutex;
+ PadState g_mapper_raw;
++bool g_controller_needs_neutral = false;
+ std::set<int> g_mapper_keys, g_touch_keys;
+@@ -365,2 +367,3 @@ void release_mapper_keys() {
+ void release_everything() {
++    g_controller_needs_neutral = true;
+     release_mapper_keys();
+@@ -404,3 +406,6 @@ void close_editor() {
++    const bool was_open = g_editor.is_open();
+     g_editor.close();
++    if (was_open)
++        host_gamepad_state(host_mapper_raw_state());
+     g_editor_renamed = false;
+     mods_controls_set_editing(false);
+@@ -500,2 +503,3 @@ void host_gamepad_state(const PadState &raw) {
+     if (!g_game_focused || g_editor.is_open()) {
++        g_controller_needs_neutral = true;
+         release_mapper_keys();
+@@ -504,2 +508,12 @@ void host_gamepad_state(const PadState &raw) {
+     }
++    // A stick or button held across an interruption must be released before
++    // it can act again. Use the mapper's release thresholds to ignore drift.
++    if (g_controller_needs_neutral) {
++        if (calibrated.buttons || calibrated.hat ||
++            std::abs(calibrated.lx) > .18f || std::abs(calibrated.ly) > .18f ||
++            std::abs(calibrated.rx) > .18f || std::abs(calibrated.ry) > .18f ||
++            calibrated.l2 > .34f || calibrated.r2 > .34f)
++            return;
++        g_controller_needs_neutral = false;
++    }
+     std::set<int> keys;
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index f08765b1..e81c25f6 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1527,3 +1527,3 @@ void handle_event(const SDL_Event &event) {
+         // Command-Q quits through SDL_EVENT_QUIT and Command-H hides.
+-        if (event.key.mod & SDL_KMOD_GUI)
++        if (event.type == SDL_EVENT_KEY_DOWN && (event.key.mod & SDL_KMOD_GUI))
+             break;
