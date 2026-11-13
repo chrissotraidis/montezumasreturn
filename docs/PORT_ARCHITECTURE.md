@@ -14,6 +14,15 @@ the Files importer verifies the pinned ISO, extracts its files into private
 storage, and gives the original game the same read-only drive and volume
 label. The game's original save files live in a separate writable directory.
 
+On mobile, Balanced and Full Width compose the 3D rectangle from the
+original software framebuffer during live play in the audited 320×200 mode.
+Balanced limits the landscape crop. The guest camera and renderer are
+unchanged. A read-only snapshot after each original gameplay update feeds
+the UIKit HUD. Original Frame, movies, and original menus use the existing
+whole-frame mapping, including its touch coordinates. Portrait reserves
+space below the game for the touch layout, and UIKit owns the HUD, ellipsis,
+and Start button.
+
 On iOS, direct taps on the original menus place the game's own cursor
 and wait for the original hover check before sending the click. The host
 hides the gameplay controls while that menu loop is active. The original
@@ -29,3 +38,12 @@ or execute external scripts.
 
 The independent original geometry preview in `src/render` is for asset and
 coordinate diagnosis. It does not execute original simulation.
+
+
+The Apple input host separates movement (forward/back and strafe), camera
+(turn and pitch), actions (jump, kick, punch), and menu navigation. Touch
+and SDL gamepads bind these to the original retail input; mouse deltas feed
+the original turn command and camera pitch reader in live play. The adapter
+does not replace the physics or add Apple device code to the translated
+game. A future N64 host can supply the same actions from its analog stick,
+C buttons, A/B and shoulder buttons, and Start. There is no ROM target yet.

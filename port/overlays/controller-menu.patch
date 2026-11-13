@@ -1,0 +1,88 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index c3680fee..0a26188d 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -28,2 +28,3 @@
+ extern "C" void dinput_feedback_focus_lost();
++extern "C" int montezuma_retail_menu_active(void);
+ 
+@@ -63,6 +63,7 @@ std::mutex g_mapper_view_mutex;
+ PadState g_mapper_raw;
+ std::set<int> g_mapper_keys, g_touch_keys;
+ std::array<int, kSdlAxisCount> g_mapper_axis_keys{};
++std::array<int, size_t(PadButton::Count)> g_mapper_button_keys{};
+ std::string g_mapper_status;
+ 
+ void set_mapper_status(std::string status) {
+@@ -350,6 +351,7 @@ HostEditorHost g_editor_host;
+ 
+ void release_mapper_keys() {
+     g_mapper_axis_keys.fill(0);
++    g_mapper_button_keys.fill(0);
+     for (int key : g_mapper_keys)
+         if (g_hooks.key && !g_touch_keys.count(key))
+             g_hooks.key(key, false);
+@@ -517,9 +519,16 @@ void host_gamepad_state(const PadState &raw) {
+         if (key)
+             keys.insert(key);
+     }
+-    for (size_t i = 0; i < profile.buttons.size(); ++i)
+-        if ((calibrated.buttons & (1u << i)) && profile.buttons[i].guest_key)
+-            keys.insert(profile.buttons[i].guest_key);
++    for (size_t i = 0; i < profile.buttons.size(); ++i) {
++        int &key = g_mapper_button_keys[i];
++        const auto &binding = profile.buttons[i];
++        if (!(calibrated.buttons & (1u << i)))
++            key = 0;
++        else if (!key)
++            key = montezuma_retail_menu_active() && binding.menu_guest_key ? binding.menu_guest_key : binding.guest_key;
++        if (key)
++            keys.insert(key);
++    }
+     for (size_t i = 0; i < profile.hat.size(); ++i)
+         if ((calibrated.hat & (1u << i)) && profile.hat[i].guest_key)
+             keys.insert(profile.hat[i].guest_key);
+diff --git a/host/controls/pad_mapper.cpp b/host/controls/pad_mapper.cpp
+index dfd51846..d1da8083 100644
+--- a/host/controls/pad_mapper.cpp
++++ b/host/controls/pad_mapper.cpp
+@@ -268,6 +268,8 @@ bool parse_field(const std::string &key, const std::string &value, PadMapperProf
+             }
+             if (field == "guest_key")
+                 return parse_int(value, &b.guest_key);
++            if (field == "menu_guest_key")
++                return parse_int(value, &b.menu_guest_key);
+             if (field == "guest_hat") {
+                 if (!parse_int(value, &v))
+                     return false;
+@@ -396,7 +398,8 @@ bool validate_pad_mapper_profile(const PadMapperProfile &p, std::string *error)
+         const ButtonBinding &b = p.buttons[size_t(i)];
+         if (b.guest_buttons & ~uint16_t(0x1fff))
+             return fail("button " + std::to_string(i) + " has invalid guest button bits");
+-        if (b.guest_key && !scancode_name(b.guest_key))
++        if ((b.guest_key && !scancode_name(b.guest_key)) ||
++            (b.menu_guest_key && !scancode_name(b.menu_guest_key)))
+             return fail("invalid keyboard output");
+         if (b.guest_hat & ~uint8_t(0x0f))
+             return fail("button " + std::to_string(i) + " has invalid guest hat bits");
+@@ -453,6 +456,8 @@ std::string serialize_pad_mapper_profile(const PadMapperProfile &p, std::string
+         out += x + "guest_buttons=" + std::to_string(b.guest_buttons) + "\n";
+         out += x + "guest_hat=" + std::to_string(b.guest_hat) + "\n";
+         out += x + "guest_key=" + std::to_string(b.guest_key) + "\n";
++        if (b.menu_guest_key)
++            out += x + "menu_guest_key=" + std::to_string(b.menu_guest_key) + "\n";
+     }
+     for (int i = 0; i < 4; ++i) {
+         const ButtonBinding &b = p.hat[size_t(i)];
+diff --git a/host/controls/pad_mapper.h b/host/controls/pad_mapper.h
+index cdcda00b..b69d50cf 100644
+--- a/host/controls/pad_mapper.h
++++ b/host/controls/pad_mapper.h
+@@ -37,6 +37,7 @@ struct ButtonBinding {
+     uint16_t guest_buttons = 0;
+     uint8_t guest_hat = 0;
+     int guest_key = 0;
++    int menu_guest_key = 0;
+ };
+ 
+ struct PadMapperProfile {

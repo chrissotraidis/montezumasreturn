@@ -12,9 +12,10 @@ import sys
 from inventory_inputs import EXTRACTION, ROOT
 
 # The original movement keys are arrow keys and Left Control for jump.
-# Wait for the initial fall to finish before sampling player input.
+# The input script runs on the host clock. Allow for startup as well as the
+# guest's 12-second settling window before sending the first turn.
 INPUT = """\
-wait 13000
+wait 15500
 key RIGHT down
 wait 400
 key RIGHT up

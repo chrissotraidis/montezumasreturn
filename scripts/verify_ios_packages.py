@@ -69,6 +69,9 @@ def inspect(app, platform, originals, symbol_sha256):
         packaged = app / "controls" / source.name
         if packaged.read_bytes() != source.read_bytes():
             raise ValueError(f"packaged controls do not match source: {packaged}")
+    mapper = ROOT / "port/layouts/mapper-v1.txt"
+    if (app / "controls" / mapper.name).read_bytes() != mapper.read_bytes():
+        raise ValueError(f"missing or stale controller profile in {app}")
     art = ROOT / "port/ios/art/temple-entrance.jpg"
     if (app / art.name).read_bytes() != art.read_bytes():
         raise ValueError(f"packaged launcher artwork does not match source: {app / art.name}")
@@ -84,7 +87,7 @@ def inspect(app, platform, originals, symbol_sha256):
             "sdk": sdk[0],
             "uuid": uuid_for(executable), "executable_sha256": digest(executable),
             "files_checked_for_retail_payload": files, "matched_control_layouts": len(layouts),
-            "matched_launcher_artwork": art.name, "matched_support_files": sorted(SUPPORT_FILES),
+            "matched_controller_profile": mapper.name, "matched_launcher_artwork": art.name, "matched_support_files": sorted(SUPPORT_FILES),
             "guest_symbol_sha256": symbol_sha256}
 
 

@@ -1,0 +1,419 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index 8b69e63d..dadcb3c4 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -771,6 +771,9 @@ void host_pump(uint64_t now) {
+             hidden_bits_for(g_layout, mods_controls_hidden_groups(settings_form(g_loaded_form)));
+         if (bits != hidden_bits(g_layout))
+             apply_hidden_bits(g_layout, bits);
++        for (auto &group : g_layout.groups)
++            if (group.id == "retail-menu")
++                group.visible = g_retail_menu || g_name_prompt;
+     }
+ 
+     const int mobile = mods_controls_value(CONTROLS_MOBILE_ROW);
+@@ -783,6 +786,6 @@ void host_pump(uint64_t now) {
+     const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
+     const bool hide_gameplay =
+         enabled && g_native_visibility.enabled && !show_name_prompt &&
+-        (g_retail_menu ||
++        (g_retail_menu || g_name_prompt ||
+          (!forced && !g_native_visibility.always_show &&
+           (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present))));
+diff --git a/host/controls/editor.cpp b/host/controls/editor.cpp
+index 5ebd0ccc..4798ad9a 100644
+--- a/host/controls/editor.cpp
++++ b/host/controls/editor.cpp
+@@ -385,6 +385,12 @@ void Editor::set_moving_rect(const Rect &r, bool reanchor) {
+         y = &g.y;
+     } else {
+         Control &c = g.controls[sel_control_];
++        if (c.center_x >= 0 && c.center_y >= 0 && area.w > 0 && area.h > 0) {
++            c.center_x = double(r.x + r.w / 2 - area.x) / area.w;
++            c.center_y = double(r.y + r.h / 2 - area.y) / area.h;
++            c.x = c.y = 0;
++            return;
++        }
+         anchor = &c.anchor;
+         x = &c.x;
+         y = &c.y;
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index b0238008..2ba13b7f 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -244,6 +244,13 @@ constexpr struct {
+     {"blue", Kind::Key, ControlArt::Blue},
+     {"red", Kind::Key, ControlArt::Red},
+     {"silver", Kind::Key, ControlArt::Silver},
++    {"galaxy-move", Kind::Stick, ControlArt::GalaxyMove},
++    {"galaxy-look", Kind::Stick, ControlArt::GalaxyLook},
++    {"galaxy-a", Kind::Key, ControlArt::GalaxyA},
++    {"galaxy-b", Kind::Key, ControlArt::GalaxyB},
++    {"galaxy-silver", Kind::Key, ControlArt::GalaxySilver},
++    {"galaxy-z", Kind::Key, ControlArt::GalaxyZ},
++    {"galaxy-gray", Kind::Key, ControlArt::GalaxyGray},
+     {"brass", Kind::Key, ControlArt::Brass},
+     {"brass", Kind::Toggle, ControlArt::Brass},
+ };
+@@ -270,6 +277,12 @@ bool parse_control(const Json &cj, const Group &grp, size_t group_index, size_t
+     c.anchor = anchor_from_name(cj.str("anchor", "bottom-left"));
+     c.x = cj.num("x", 0);
+     c.y = cj.num("y", 0);
++    if (const Json *center = cj.get("center"); center && center->type == Json::Array &&
++        center->a.size() == 2 && center->a[0].type == Json::Number &&
++        center->a[1].type == Json::Number) {
++        c.center_x = std::clamp(center->a[0].n, 0.0, 1.0);
++        c.center_y = std::clamp(center->a[1].n, 0.0, 1.0);
++    }
+     if (kind == Kind::Stick) {
+         // radius is the knob's travel, independent of the zone (w/h): the
+         // hit-test and floating-base-clamp rect. "zone" sets it explicitly;
+@@ -492,6 +505,12 @@ Json write_control(const Control &c) {
+         j.set("x", Json::number(c.x));
+     if (c.y != 0)
+         j.set("y", Json::number(c.y));
++    if (c.center_x >= 0 && c.center_y >= 0) {
++        Json center = Json::array();
++        center.a.push_back(Json::number(c.center_x));
++        center.a.push_back(Json::number(c.center_y));
++        j.set("center", center);
++    }
+     if (c.kind == Kind::Stick) {
+         j.set("radius", Json::number(c.radius));
+         if (c.w != 2 * c.radius || c.h != 2 * c.radius) {
+@@ -663,6 +682,12 @@ Rect control_rect(const Layout &l, int group, int control, const Screen &s) {
+     int ox = px(c.x, s);
+     int oy = px(c.y, s);
+     Rect r = place(area, w, h, c.anchor, ox, oy);
++    if (c.center_x >= 0 && c.center_y >= 0) {
++        r.x = area.x + std::clamp(int(std::lround(area.w * c.center_x)) - w / 2 + ox,
++                                  0, std::max(0, area.w - w));
++        r.y = area.y + std::clamp(int(std::lround(area.h * c.center_y)) - h / 2 + oy,
++                                  0, std::max(0, area.h - h));
++    }
+ 
+     if (!c.stack_on.empty()) {
+         // A toggle stacked on its own group is the obvious cycle, and
+@@ -704,6 +729,8 @@ Hit hit_test(const Layout &l, const Screen &s, double px_, double py_, int exclu
+         if (int(g) == excluded_group)
+             continue;
+         const Group &grp = l.groups[g];
++        if (grp.id == "retail-menu" && !grp.visible)
++            continue;
+         for (size_t c = 0; c < grp.controls.size(); ++c) {
+             if (grp.controls[c].kind != Kind::Toggle)
+                 continue;
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index a0be44f2..b7556b89 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -30,7 +30,7 @@ enum class PadButton {
+     Count
+ };
+ enum class Form { Tablet, PhoneLandscape, PhonePortrait };
+-enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass, Silver };
++enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass, Silver, GalaxyMove, GalaxyLook, GalaxyA, GalaxyB, GalaxySilver, GalaxyZ, GalaxyGray };
+ 
+ const char *form_name(Form f);            // "tablet", "phone-landscape", "phone-portrait"
+ const char *pad_button_name(PadButton b); // "cross" ... "ps"
+@@ -49,6 +49,8 @@ struct Control {
+     // w/h are the zone (hit test and floating base clamp), independent of
+     // `radius` below; "zone": [w, h] sets them, else they default to 2r.
+     double x = 0, y = 0, w = 0, h = 0;
++    // Optional center in fractions of the safe area, with x/y offsets in points.
++    double center_x = -1, center_y = -1;
+     int col = -1, row = -1, span = 1;    // inside a grid group only
+     int scancode = 0;                    // Key
+     bool momentary = false;              // Key: release modifiers on lift; no latch
+diff --git a/host/controls/overlay.cpp b/host/controls/overlay.cpp
+index b886ab39..6d96e8ad 100644
+--- a/host/controls/overlay.cpp
++++ b/host/controls/overlay.cpp
+@@ -27,12 +27,13 @@ void Overlay::release() {
+         for (LayerTexture &t : layers_)
+             if (t.texture)
+                 device_->destroy(t.texture);
+-        if (knob_)
+-            device_->destroy(knob_);
++        for (auto texture : knobs_)
++            if (texture)
++                device_->destroy(texture);
+     }
+     layers_.clear();
+-    knob_ = gpu::Texture();
+-    knob_opacity_ = -1;
++    knobs_.fill(gpu::Texture());
++    knob_opacity_.fill(-1);
+ }
+ 
+ // Re-rasterizes and re-uploads layer `index` when its revision or the
+@@ -68,19 +69,24 @@ void Overlay::update_layer(gpu::Device *device, const ControlsView &view, int in
+ }
+ 
+ // Paints the knob once, and again only when the opacity changes.
+-void Overlay::update_knob(gpu::Device *device, double opacity) {
+-    if (knob_ && knob_opacity_ == opacity)
++void Overlay::update_knob(gpu::Device *device, double opacity, int index) {
++    auto &knob = knobs_[index];
++    if (knob && knob_opacity_[index] == opacity)
+         return;
+-    if (!knob_)
+-        knob_ = device->create_texture(
++    if (!knob)
++        knob = device->create_texture(
+             {kKnobSize, kKnobSize, gpu::Format::RGBA8, gpu::UsageSampled | gpu::UsageCpu, 1});
+-    if (!knob_)
++    if (!knob)
+         return;
+     std::vector<uint8_t> px(size_t(kKnobSize) * kKnobSize * 4, 0);
+     Canvas c(px, kKnobSize, kKnobSize, opacity);
+-    paint_knob(c, kKnobSize / 2.0, kKnobSize / 2.0, kKnobSize / 2.0 - 1, true);
+-    device->upload(knob_, {0, 0, kKnobSize, kKnobSize}, px.data(), kKnobSize * 4);
+-    knob_opacity_ = opacity;
++    const double r = kKnobSize / 2.0;
++    if (index)
++        paint_galaxy_knob(c, r, r, r - 1, index == 2);
++    else
++        paint_knob(c, r, r, r - 1, true);
++    device->upload(knob, {0, 0, kKnobSize, kKnobSize}, px.data(), kKnobSize * 4);
++    knob_opacity_[index] = opacity;
+ }
+ 
+ void Overlay::blit(gpu::Device *device, gpu::CommandBuffer cb, gpu::Texture target, int w, int h) {
+@@ -145,14 +151,17 @@ void Overlay::draw(gpu::Device *device, gpu::CommandBuffer cb, gpu::Texture targ
+     for (const DrawControl &d : view.controls) {
+         if (d.kind != Kind::Stick || !d.pressed || d.radius_px <= 0)
+             continue;
+-        update_knob(device, view.opacity);
+-        if (!knob_)
+-            break;
+-        const int kr = int(std::lround(knob_radius(d.radius_px)));
+-        const double cx = d.base_x + d.knob_x * d.radius_px;
+-        const double cy = d.base_y + d.knob_y * d.radius_px;
++        const int art = d.art == ControlArt::GalaxyMove ? 1 :
++                        d.art == ControlArt::GalaxyLook ? 2 : 0;
++        update_knob(device, view.opacity, art);
++        if (!knobs_[art])
++            continue;
++        const int kr = int(std::lround(art ? d.radius_px * 0.42 : knob_radius(d.radius_px)));
++        const double travel = art ? std::max(0.0, d.radius_px - kr - 3.0 * d.scale) : d.radius_px;
++        const double cx = d.base_x + d.knob_x * travel;
++        const double cy = d.base_y + d.knob_y * travel;
+         quads_.push_back(
+-            {knob_, Rect{int(std::lround(cx)) - kr, int(std::lround(cy)) - kr, 2 * kr, 2 * kr}});
++            {knobs_[art], Rect{int(std::lround(cx)) - kr, int(std::lround(cy)) - kr, 2 * kr, 2 * kr}});
+     }
+     if (!quads_.empty())
+         blit(device, cb, target, w, h);
+diff --git a/host/controls/overlay.h b/host/controls/overlay.h
+index 5fafe5ba..9078e8f8 100644
+--- a/host/controls/overlay.h
++++ b/host/controls/overlay.h
+@@ -41,6 +41,7 @@ struct DrawControl {
+     bool group_visible = true; // Toggle: its target group is shown (else label_off is drawn)
+     std::string label_off;
+     ControlArt art = ControlArt::Default;
++    double scale = 1;
+ };
+ 
+ struct DrawMeter {
+@@ -136,14 +137,15 @@ class Overlay {
+     };
+     void release();
+     void update_layer(gpu::Device *device, const ControlsView &view, int index, int w, int h);
+-    void update_knob(gpu::Device *device, double opacity);
++    void update_knob(gpu::Device *device, double opacity, int index);
+     void blit(gpu::Device *device, gpu::CommandBuffer cb, gpu::Texture target, int w, int h);
+ 
+     gpu::Device *device_ = nullptr;
+     std::vector<LayerTexture> layers_;
+     int dw_ = 0, dh_ = 0;
+-    gpu::Texture knob_; // kKnobSize square, painted at knob_opacity_
+-    double knob_opacity_ = -1;
++    // Default, GalaxyPad movement, and GalaxyPad camera knob textures.
++    std::array<gpu::Texture, 3> knobs_{};
++    std::array<double, 3> knob_opacity_{{-1, -1, -1}};
+     std::vector<uint8_t> pixels_; // scratch for the layer being rasterized
+     std::vector<Quad> quads_;     // this frame's blits, reused
+ };
+diff --git a/host/controls/overlay_view.cpp b/host/controls/overlay_view.cpp
+index 87e1a95e..be8f5935 100644
+--- a/host/controls/overlay_view.cpp
++++ b/host/controls/overlay_view.cpp
+@@ -65,6 +65,7 @@ Rect drawn_rect(const DrawControl &d) {
+ void hash_control(Hash &h, const DrawControl &d) {
+     h.num(int(d.kind));
+     h.num(int(d.art));
++    h.real(d.scale);
+     h.rect(d.rect);
+     if (d.kind == Kind::Key) {
+         h.str(d.label);
+@@ -119,6 +120,8 @@ ControlsView make_view(const Layout &l, const Router &r, const Screen &s, double
+         if (g == excluded_group)
+             continue;
+         const Group &grp = l.groups[g];
++        if (grp.id == "retail-menu" && !grp.visible)
++            continue;
+         if (grp.visible && grp.has_grid && !toggles_only) {
+             v.backdrops.push_back(group_rect(l, g, s));
+             v.backdrop_layers.push_back(g + 1);
+@@ -133,6 +136,7 @@ ControlsView make_view(const Layout &l, const Router &r, const Screen &s, double
+             DrawControl d;
+             d.kind = ctl.kind;
+             d.art = ctl.art;
++            d.scale = s.scale;
+             d.rect = control_rect(l, g, c, s);
+             d.label = ctl.label;
+             d.pressed = st.pressed;
+@@ -244,6 +248,7 @@ ControlsView make_view(const Editor &e, const Screen &s) {
+             DrawControl d;
+             d.kind = ctl.kind;
+             d.art = ctl.art;
++            d.scale = cs.scale;
+             d.rect = control_rect(l, g, c, cs);
+             d.label = ctl.label;
+             d.button = ctl.button;
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+index da7942d3..bece6e0a 100644
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -282,8 +282,90 @@ void stick(Canvas &cv, const DrawControl &c, double x, double y, double w, doubl
+     }
+ }
+ 
++// The GalaxyPad overlay uses flat UIKit fills, a one-point white rim,
++// and 18pt bold labels. Vector strokes keep the face glyphs smooth.
++void galaxy_glyph(Canvas &cv, const std::string &label, double x, double y,
++                  double scale, Rgba color) {
++    const double unit = 7.0 * scale;
++    const double half = 1.15 * scale;
++    auto path = [&](std::initializer_list<std::pair<double,double>> points) {
++        if (points.size() < 2)
++            return;
++        auto first = points.begin();
++        for (auto next = first + 1; next != points.end(); ++next, ++first) {
++            const double ax = x + first->first * unit, ay = y + first->second * unit;
++            const double bx = x + next->first * unit, by = y + next->second * unit;
++            const double length = std::hypot(bx - ax, by - ay);
++            const double ox = (ay - by) * half / length, oy = (bx - ax) * half / length;
++            cv.polygon({{ax+ox,ay+oy},{bx+ox,by+oy},{bx-ox,by-oy},{ax-ox,ay-oy}}, flat(color));
++            cv.disc(ax, ay, half, flat(color));
++            cv.disc(bx, by, half, flat(color));
++        }
++    };
++    if (label == "A") {
++        path({{-.73,.85},{0,-.86},{.73,.85}});
++        path({{-.43,.23},{.43,.23}});
++    } else if (label == "B") {
++        path({{-.60,.85},{-.60,-.85},{.20,-.85},{.56,-.58},{.56,-.25},{.23,0},{-.60,0}});
++        path({{.23,0},{.66,.23},{.66,.58},{.27,.85},{-.60,.85}});
++    } else if (label == "X") {
++        path({{-.68,-.85},{.68,.85}});
++        path({{.68,-.85},{-.68,.85}});
++    } else if (label == "Y") {
++        path({{-.68,-.85},{0,.06},{.68,-.85}});
++        path({{0,.06},{0,.85}});
++    } else if (label == "Z") {
++        path({{-.68,-.85},{.68,-.85},{-.68,.85},{.68,.85}});
++    } else if (label == "+") {
++        path({{-.63,0},{.63,0}});
++        path({{0,-.63},{0,.63}});
++    } else if (label == "▲" || label == "▶" || label == "▼" || label == "◀") {
++        const double dx = label == "▶" ? 1 : label == "◀" ? -1 : 0;
++        const double dy = label == "▼" ? 1 : label == "▲" ? -1 : 0;
++        cv.polygon({{x+dx*unit*.7,y+dy*unit*.7},
++                    {x-dx*unit*.65-dy*unit*.7,y-dy*unit*.65+dx*unit*.7},
++                    {x-dx*unit*.65+dy*unit*.7,y-dy*unit*.65-dx*unit*.7}}, flat(color));
++    }
++}
++
++void galaxy_face(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
++    Rgba fill{56,56,56,224}, text{255,255,255,255};
++    switch (c.art) {
++    case ControlArt::GalaxyA: fill = {20,143,74,235}; break;
++    case ControlArt::GalaxyB: fill = {199,26,33,235}; break;
++    case ControlArt::GalaxySilver: fill = {184,184,184,235}; text = {31,31,31,255}; break;
++    case ControlArt::GalaxyZ: fill = {97,46,148,240}; break;
++    default: if (c.label == "+") fill = {71,71,71,235}; break;
++    }
++    if (c.pressed)
++        fill = shade(fill, 33);
++    const double rim = c.scale, r = std::min(w,h)*.5;
++    cv.round_rect(x, y, w, h, r, flat(fill));
++    // The outline follows the actual ellipse/pill, including the wide + key.
++    if (std::abs(w-h) < 1)
++        cv.ring(x+w/2, y+h/2, r, r-rim, flat({255,255,255,173}));
++    else {
++        cv.round_rect(x, y, w, h, r, flat({255,255,255,173}));
++        cv.round_rect(x+rim, y+rim, w-2*rim, h-2*rim, r-rim, flat(fill));
++    }
++    galaxy_glyph(cv, c.label, x+w/2, y+h/2, c.scale, text);
++}
++
++void galaxy_stick(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
++    const bool look = c.art == ControlArt::GalaxyLook;
++    const double r = std::min(w,h)*.5, cx = x+w*.5, cy = y+h*.5;
++    cv.disc(cx, cy, r, flat(look ? Rgba{232,168,20,230} : Rgba{33,33,33,219}));
++    cv.ring(cx, cy, r, r-c.scale, flat({255,255,255,173}));
++    if (!c.pressed)
++        paint_galaxy_knob(cv, cx, cy, .42*r, look);
++}
++
+ } // namespace
+ 
++void paint_galaxy_knob(Canvas &cv, double cx, double cy, double r, bool look) {
++    cv.disc(cx, cy, r, flat(look ? Rgba{255,214,64,250} : Rgba{148,148,148,240}));
++}
++
+ double knob_radius(int radius_px) {
+     return radius_px * 0.45;
+ }
+@@ -305,6 +387,14 @@ void paint_control(Canvas &cv, const DrawControl &c, int ox, int oy) {
+     const double x = c.rect.x - ox, y = c.rect.y - oy, w = c.rect.w, h = c.rect.h;
+     if (w <= 0 || h <= 0)
+         return;
++    if (c.art == ControlArt::GalaxyMove || c.art == ControlArt::GalaxyLook) {
++        galaxy_stick(cv, c, x, y, w, h);
++        return;
++    }
++    if (c.art >= ControlArt::GalaxyA) {
++        galaxy_face(cv, c, x, y, w, h);
++        return;
++    }
+     if (c.art != ControlArt::Default) {
+         const double cx = x + w / 2, cy = y + h / 2, radius = std::min(w, h) / 2;
+         if (c.art == ControlArt::Graphite)
+diff --git a/host/controls/pad_art.h b/host/controls/pad_art.h
+index 548728a7..31300e0e 100644
+--- a/host/controls/pad_art.h
++++ b/host/controls/pad_art.h
+@@ -21,6 +21,7 @@ void paint_control(Canvas &cv, const DrawControl &c, int ox, int oy);
+ // centred on (cx, cy): a dark disc with its highlight up and to the left,
+ // brighter while pressed. Overlay paints it once into its own small texture.
+ void paint_knob(Canvas &cv, double cx, double cy, double r, bool pressed);
++void paint_galaxy_knob(Canvas &cv, double cx, double cy, double r, bool look);
+ 
+ // The knob's radius for a stick whose travel is radius_px.
+ double knob_radius(int radius_px);
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index 5829c197..2864affc 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1895,12 +1895,11 @@ void after_events() {
+         controls::host_set_native_visibility(true, always, auto_hide);
+         if (g_window && screen.scale > 0 && screen.dw > 0 && screen.dh > 0) {
+             const bool portrait = screen.dw < screen.dh;
+-            const bool tablet = std::min(screen.dw, screen.dh) / screen.scale >= 650;
+-            // Replace the old HOST shortcut without laying UIKit chrome over the original HUD.
+-            const int x = int((screen.safe.x + screen.safe.w) / screen.scale) -
+-                          (portrait ? 59 : (tablet ? 67 : 57));
+-            const int y = portrait ? int((game.y + game.h) / screen.scale) + 58
+-                                   : int(screen.safe.y / screen.scale) + (tablet ? 276 : 158);
++            // GalaxyPad's 44-point button sits 20 points inside the safe area.
++            // Portrait reserves the game image above the touch controls.
++            const int x = int((screen.safe.x + screen.safe.w) / screen.scale) - 64;
++            const int y = portrait ? int((game.y + game.h) / screen.scale) + 12
++                                   : int(screen.safe.y / screen.scale) + 20;
+             montezuma_menu_game(g_window, std::max(0, x), y, always, auto_hide,
+                 mods_controls_value(CONTROLS_HAPTICS_ROW) != 0, controller,
+                 host_preferences::get(host_preferences::Setting::PresentationFilter) != 0);

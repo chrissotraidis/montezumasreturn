@@ -1,6 +1,5 @@
 #include "adapters.h"
 
-#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
 #include <stdatomic.h>
 
 void fn_004a5e88(X86 *c);
@@ -118,4 +117,3 @@ void montezuma_place_menu_cursor(int x, int y) {
     wr32(0x007d3e04, (uint32_t)y);
     atomic_store_explicit(&menu_cursor, CURSOR_PLACED, memory_order_relaxed);
 }
-#endif

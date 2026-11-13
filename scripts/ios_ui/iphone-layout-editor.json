@@ -3,14 +3,13 @@
   "orientation": "portrait",
   "relaunch": false,
   "actions": [
-    {"kind":"hold","name":"Move before editing","x":0.184,"y":0.816,"seconds":0.25},
+    {"kind":"hold","name":"Move before editing","x":0.215,"y":0.790,"seconds":0.25},
     {"kind":"tap","label":"montezuma.menu"},
     {"kind":"tap","label":"Controls"},
-    {"kind":"tap","label":"Touch Controls"},
     {"kind":"tap","label":"Edit Layout…"},
     {"kind":"wait","seconds":2},
     {"kind":"screenshot","name":"Touch layout editor holds the original Temple frame"},
-    {"kind":"drag","name":"Move the Jump button","x":0.132,"y":0.746,"to_x":0.267,"to_y":0.664,"seconds":0.22},
+    {"kind":"drag","name":"Move the Jump button","x":0.865,"y":0.720,"to_x":0.267,"to_y":0.664,"seconds":0.22},
     {"kind":"wait","seconds":5},
     {"kind":"screenshot","name":"Jump moved while Temple remains paused"},
     {"kind":"home","name":"Leave the app while editing"},
@@ -23,7 +22,7 @@
     {"kind":"wait","label":"montezuma.menu","seconds":8},
     {"kind":"hold","name":"Jump using the moved button","x":0.267,"y":0.664,"seconds":0.22},
     {"kind":"wait","seconds":1},
-    {"kind":"hold","name":"Move again after closing the editor","x":0.184,"y":0.816,"seconds":0.25},
+    {"kind":"hold","name":"Move again after closing the editor","x":0.215,"y":0.790,"seconds":0.25},
     {"kind":"wait","seconds":1},
     {"kind":"screenshot","name":"Live Temple with the saved Jump position"}
   ]

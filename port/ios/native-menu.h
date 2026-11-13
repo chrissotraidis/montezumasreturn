@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include "mobile-framing.h"
 
 enum class MonteMenuAction : int {
     None, StartGame, ImportDisc, ExportSaves, ImportSaves, ConfigureLauncher, QuitLauncher,
@@ -33,7 +34,9 @@ inline MonteMenuAction montezuma_menu_action(const SDL_Event &event) {
 // Layout is in UIKit points; the game can place it below the original HUD.
 void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation &presentation);
 void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
-                         bool auto_hide, bool touch_feedback, bool controller_connected, bool smooth);
+                         bool auto_hide, bool touch_feedback, bool controller_connected,
+                         bool smooth, bool can_start, bool modern_hud);
+montezuma_mobile::View montezuma_menu_view();
 void montezuma_menu_remove(SDL_Window *window);
 bool montezuma_menu_visible();
 void montezuma_menu_set_layout_editing(bool editing);

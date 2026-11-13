@@ -3,6 +3,22 @@
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
 Physical-device verification is blocked on hardware and signing.**
 
+The [mobile display refinement](evidence/M10/balanced-mobile-view/RESULT.md)
+makes Balanced the default in 320×200 gameplay, with less cropping on
+wide phones and a compact readout of the original game state. Full Width
+and Original Frame are available from the ellipsis. Start beneath it
+opens the original Pause menu.
+The [iPad touch layout](evidence/M10/ipad-thumb-layout/RESULT.md) puts Look
+under the right thumb and keeps the middle of the scene clear.
+
+The [GalaxyPad input update](evidence/M10/galaxypad-controls/RESULT.md)
+adds the GalaxyPad face cluster, D-pad, flat sticks, and three-dot menu
+to iPhone and iPad, with Xbox-style shoulder shortcuts and WASD and mouse
+controls across the Apple hosts. The yellow stick looks in Montezuma.
+The final checks covered both orientations on a compact iPhone Simulator
+and closing and reopening the name keypad on a fresh iPad Simulator.
+Existing evidence below records the earlier layouts and test builds.
+
 The U.S. V1.29W port runs the original engine with no runtime translator.
 It checks the supplied ISO, plays the two opening movies, renders the
 original menus and Temple gameplay, and supports original input and audio.

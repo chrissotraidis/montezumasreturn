@@ -21,7 +21,7 @@
     {"kind":"hold","name":"Choose the original Level Start","x":0.5,"y":0.256,"seconds":0.2},
     {"kind":"wait","seconds":25},
     {"kind":"wait","seconds":12},
-    {"kind":"hold","name":"Move in the original Temple using the restored controls","x":0.184,"y":0.816,"seconds":0.8},
+    {"kind":"hold","name":"Move in the original Temple using the restored controls","x":0.215,"y":0.790,"seconds":0.8},
     {"kind":"screenshot","name":"Live Temple after the Move touch"}
   ]
 }

@@ -8,7 +8,13 @@
 extern "C" {
 #endif
 void montezuma_trace_gameplay_tick(X86 *c);
-#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
+void montezuma_observe_level_step(X86 *c);
+int montezuma_playing(void);
+void montezuma_mouse_look(double dx, double dy);
+void montezuma_clear_mouse_look(void);
+void montezuma_turn_command(X86 *c);
+void montezuma_mouse_pitch_enabled(X86 *c);
+void montezuma_mouse_pitch(X86 *c);
 void montezuma_observe_name_prompt(X86 *c);
 int montezuma_name_prompt_active(void);
 void montezuma_observe_retail_menu(X86 *c);
@@ -26,9 +32,12 @@ int montezuma_waiting_for_menu_cursor(void);
 #define FN_0048bdc0 montezuma_observe_menu_dialog
 #define FN_0048cb14 montezuma_observe_menu_hit_test
 #define FN_004bb6c0 montezuma_observe_dialog_cursor
-#endif
 #ifdef __cplusplus
 }
 #endif
 #define FN_00443cbc montezuma_trace_gameplay_tick
+#define FN_004442a8 montezuma_observe_level_step
+#define FN_00456a00 montezuma_turn_command
+#define FN_004baad4 montezuma_mouse_pitch_enabled
+#define FN_004ba9d4 montezuma_mouse_pitch
 #endif

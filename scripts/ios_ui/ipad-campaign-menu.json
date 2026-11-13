@@ -20,7 +20,7 @@
     {"kind":"hold","name":"Choose Level Start from the original submenu","x":0.50,"y":0.538,"seconds":0.20},
     {"kind":"wait","seconds":25},
     {"kind":"wait","seconds":12},
-    {"kind":"hold","name":"Move once the gameplay controls return","x":0.084,"y":0.616,"seconds":0.8},
+    {"kind":"hold","name":"Move once the gameplay controls return","x":0.078,"y":0.808,"seconds":0.8},
     {"kind":"screenshot","name":"Original Temple after touching Move"}
   ]
 }

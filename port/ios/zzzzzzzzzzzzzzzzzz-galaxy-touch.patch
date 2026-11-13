@@ -1,0 +1,170 @@
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index 3359eb73..63ddd7d8 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -243,6 +243,7 @@ constexpr struct {
+     {"green", Kind::Key, ControlArt::Green},
+     {"blue", Kind::Key, ControlArt::Blue},
+     {"red", Kind::Key, ControlArt::Red},
++    {"silver", Kind::Key, ControlArt::Silver},
+     {"brass", Kind::Key, ControlArt::Brass},
+     {"brass", Kind::Toggle, ControlArt::Brass},
+ };
+@@ -331,20 +332,22 @@ bool parse_control(const Json &cj, const Group &grp, size_t group_index, size_t
+             const char *nm = scancode_name(code);
+             c.label = nm ? nm : "";
+         }
+-    } else if (kind == Kind::Dpad && cj.get("keys")) {
++    }
++    if ((kind == Kind::Dpad || kind == Kind::Stick) && cj.get("keys")) {
+         const Json &keys = *cj.get("keys");
+-        if (keys.type == Json::Array && keys.a.size() == c.dpad_keys.size()) {
+-            for (size_t i = 0; i < c.dpad_keys.size(); ++i)
++        if (keys.type == Json::Array && keys.a.size() == c.direction_keys.size()) {
++            for (size_t i = 0; i < c.direction_keys.size(); ++i)
+                 if (keys.a[i].type == Json::String)
+-                    c.dpad_keys[i] = scancode_from_name(keys.a[i].s);
++                    c.direction_keys[i] = scancode_from_name(keys.a[i].s);
+         }
+-        if (std::find(c.dpad_keys.begin(), c.dpad_keys.end(), 0) != c.dpad_keys.end()) {
++        if (std::find(c.direction_keys.begin(), c.direction_keys.end(), 0) != c.direction_keys.end()) {
+             if (error)
+                 *error = "group " + group_label(grp, group_index) + " control " +
+-                         std::to_string(control_index) + ": dpad keys need up, right, down and left scancodes";
++                         std::to_string(control_index) + ": direction keys need up, right, down and left scancodes";
+             return false;
+         }
+-    } else if (kind == Kind::Button) {
++    }
++    if (kind == Kind::Button) {
+         std::string bn = cj.str("button", "");
+         PadButton pb;
+         if (!pad_button_from_name(bn, &pb)) {
+@@ -513,9 +515,9 @@ Json write_control(const Control &c) {
+         if (c.momentary)
+             j.set("momentary", Json::boolean_value(true));
+     }
+-    if (c.kind == Kind::Dpad && c.dpad_keys[0]) {
++    if (c.direction_keys[0]) {
+         Json keys = Json::array();
+-        for (int code : c.dpad_keys)
++        for (int code : c.direction_keys)
+             keys.a.push_back(Json::string(scancode_name(code)));
+         j.set("keys", keys);
+     }
+@@ -738,7 +740,7 @@ LayoutContent layout_content(const Layout &l) {
+     bool keys = false, pad = false;
+     for (const Group &g : l.groups)
+         for (const Control &c : g.controls) {
+-            if (c.kind == Kind::Key || (c.kind == Kind::Dpad && c.dpad_keys[0]))
++            if (c.kind == Kind::Key || c.direction_keys[0])
+                 keys = true;
+             else if (c.kind == Kind::Button || c.kind == Kind::Dpad || c.kind == Kind::Stick)
+                 pad = true;
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index 989098b7..a0be44f2 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -30,7 +30,7 @@ enum class PadButton {
+     Count
+ };
+ enum class Form { Tablet, PhoneLandscape, PhonePortrait };
+-enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass };
++enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass, Silver };
+ 
+ const char *form_name(Form f);            // "tablet", "phone-landscape", "phone-portrait"
+ const char *pad_button_name(PadButton b); // "cross" ... "ps"
+@@ -52,7 +52,7 @@ struct Control {
+     int col = -1, row = -1, span = 1;    // inside a grid group only
+     int scancode = 0;                    // Key
+     bool momentary = false;              // Key: release modifiers on lift; no latch
+-    std::array<int, 4> dpad_keys{};       // Dpad: optional keyboard up, right, down, left
++    std::array<int, 4> direction_keys{};       // Dpad/Stick: optional keyboard up, right, down, left
+     std::string label;                   // drawn text; Key defaults to scancode_name
+     PadButton button = PadButton::Cross; // Button
+     int stick = 0;                       // Stick: 0 left, 1 right
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+index 2e3b1503..da7942d3 100644
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -237,7 +237,9 @@ void colored_key(Canvas &cv, const DrawControl &c, double cx, double cy, double
+     if (c.art == ControlArt::Blue)
+         base = Rgba{60, 147, 247, 255};
+     else if (c.art == ControlArt::Red)
+-        base = Rgba{241, 75, 79, 255};
++        base = Rgba{216, 48, 54, 255};
++    else if (c.art == ControlArt::Silver)
++        base = Rgba{184, 187, 193, 255};
+ 
+     const double r = radius * (c.pressed ? 0.91 : 0.96);
+     const double rim = std::max(1.0, radius * 0.052);
+@@ -265,6 +267,8 @@ void stick(Canvas &cv, const DrawControl &c, double x, double y, double w, doubl
+     cv.ring(cx, cy, r, r * 0.86,
+             linear(shade(Rgba{104, 110, 126, 255}, 0, alpha),
+                    shade(Rgba{46, 50, 60, 255}, 0, alpha), cx, cy - r, cx, cy + r));
++    if (!c.label.empty())
++        label(cv, cx, cy + r * 0.64, c.label, kLabel, r, r * 0.22);
+     if (!c.pressed) {
+         // The resting knob. The canvas is re-rastered when the stick is
+         // pressed (the revision includes it), so this never lingers under
+diff --git a/host/controls/router.cpp b/host/controls/router.cpp
+index c4f25ce0..11cca2f3 100644
+--- a/host/controls/router.cpp
++++ b/host/controls/router.cpp
+@@ -136,6 +136,7 @@ static void reset_stick(ControlState &cs, const Layout &l, int group, int contro
+                         const Screen &s) {
+     const Rect r = control_rect(l, group, control, s);
+     cs.knob_x = cs.knob_y = 0;
++    cs.hat = 0;
+     cs.base_x = r.x + r.w / 2.0;
+     cs.base_y = r.y + r.h / 2.0;
+ }
+@@ -263,6 +264,7 @@ bool Router::finger_motion(int64_t id, double px, double py, uint64_t, ControlsS
+             cs.knob_x = ox;
+             cs.knob_y = oy;
+             recompute_pad();
++            recompute_keyboard(sink);
+             ++generation_;
+         }
+     }
+@@ -399,11 +401,22 @@ void Router::recompute_keyboard(ControlsSink &sink) {
+         const Control &c = layout_->groups[o.group].controls[o.control];
+         if (c.kind == Kind::Key && c.momentary) {
+             keys.insert(c.scancode);
+-        } else if (c.kind == Kind::Dpad && c.dpad_keys[0] && o.primary) {
+-            const uint8_t hat = states_[o.group][o.control].hat;
+-            for (size_t i = 0; i < c.dpad_keys.size(); ++i)
++        } else if (c.direction_keys[0] && o.primary) {
++            ControlState &state = states_[o.group][o.control];
++            if (c.kind == Kind::Stick) {
++                // Each axis has its own threshold so a diagonal can keep both
++                // keys down. Hysteresis keeps small finger shifts from flickering.
++                const double axes[] = {-state.knob_y, state.knob_x, state.knob_y, -state.knob_x};
++                uint8_t hat = 0;
++                for (size_t i = 0; i < c.direction_keys.size(); ++i)
++                    if (axes[i] > (state.hat & (1u << i) ? .12 : .20))
++                        hat |= uint8_t(1u << i);
++                state.hat = hat;
++            }
++            const uint8_t hat = state.hat;
++            for (size_t i = 0; i < c.direction_keys.size(); ++i)
+                 if (hat & (1u << i))
+-                    keys.insert(c.dpad_keys[i]);
++                    keys.insert(c.direction_keys[i]);
+         }
+     }
+     for (int key : keyboard_keys_)
+@@ -434,10 +447,12 @@ void Router::recompute_pad() {
+                     q.r2 = 1.0f;
+                 break;
+             case Kind::Dpad:
+-                if (!c.dpad_keys[0])
++                if (!c.direction_keys[0])
+                     q.hat = cs.hat;
+                 break;
+             case Kind::Stick:
++                if (c.direction_keys[0])
++                    break;
+                 if (c.stick == 0) {
+                     q.lx = float(cs.knob_x);
+                     q.ly = float(cs.knob_y);
