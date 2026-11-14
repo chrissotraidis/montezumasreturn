@@ -1,77 +1,157 @@
-# Montezuma's Return! for Apple Silicon
+<p align="center">
+  <img src="port/apple/AppIcon/app-icon-1024.png" alt="Montezuma's Return! app icon: a glowing stone temple guardian" width="160">
+</p>
+
+<h1 align="center">Montezuma's Return!</h1>
 
 <p align="center">
-  <strong>The original 3D platformer, running natively on Apple Silicon.</strong><br>
-  Explore the original campaign on Mac, or try the iPhone and iPad Simulator preview.
+  <strong>The 1998 3D temple platformer, running natively on Apple Silicon Mac, iPhone, and iPad.</strong><br>
+  The original game code, recompiled ahead of time for ARM64, with touch, Xbox controller,
+  keyboard and mouse, and up to 800 × 600 detail from the game's own renderer.
 </p>
 
 <p align="center">
-  <img alt="Apple Silicon ARM64" src="https://img.shields.io/badge/Apple%20Silicon-ARM64-433458?logo=apple&amp;logoColor=white">
-  <img alt="macOS campaign verified" src="https://img.shields.io/badge/macOS-campaign%20verified-356553">
-  <img alt="iPhone and iPad Simulator preview" src="https://img.shields.io/badge/iPhone%20%2F%20iPad-Simulator%20preview-68507B">
-  <img alt="Ahead-of-time recompilation" src="https://img.shields.io/badge/x86-ahead--of--time%20recompilation-976025">
-  <img alt="Original disc required" src="https://img.shields.io/badge/game%20disc-required-79443C">
+  <img alt="Native ARM64 game code" src="https://img.shields.io/badge/game%20code-native%20ARM64-FF9F0A">
+  <img alt="macOS on Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-0A84FF?logo=apple">
+  <img alt="iOS and iPadOS 17 or newer" src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-17%2B-0A84FF?logo=apple">
+  <img alt="Ahead-of-time x86 recompilation" src="https://img.shields.io/badge/x86-ahead--of--time%20recompilation-5E5CE6">
+  <img alt="Experimental preview" src="https://img.shields.io/badge/preview-experimental-FFD60A">
+  <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
 </p>
 
 <p align="center">
   <img src="port/ios/art/temple-entrance.jpg" alt="Illustration of an ancient stepped temple with an amber doorway at dusk" width="800">
   <br>
-  <sub>Original artwork from the mobile launcher.</sub>
+  <sub>Original artwork from the iPhone and iPad launcher.</sub>
 </p>
 
 <p align="center">
-  <a href="#play-on-mac">Play on Mac</a> ·
-  <a href="#try-iphone-or-ipad-simulator">Try the Simulator</a> ·
-  <a href="docs/STATUS.md">Project Status</a> ·
-  <a href="docs/PORT_ARCHITECTURE.md">How It Works</a>
+  <a href="#get-montezumas-return">Get it</a> ·
+  <a href="#controls-and-the-three-dot-menu">Controls</a> ·
+  <a href="#detail-and-display">Detail</a> ·
+  <a href="docs/STATUS.md">Status</a> ·
+  <a href="docs/PORT_ARCHITECTURE.md">How it works</a>
 </p>
 
-> [!IMPORTANT]
-> **Build from source using your own U.S. English Windows retail V1.29W disc.**
-> This repository contains the port source and build tools. Game data, generated
-> game code, and app downloads are kept out of the repository.
+Montezuma's Return! for Apple Silicon is an unofficial native port of the U.S.
+English Windows retail release, version 1.29W. The game's x86 executable is
+translated into ARM64 code on your Mac with
+[Recomp Toolkit](https://github.com/wraitii/recomp-toolkit), so the original
+code still runs the campaign, physics, enemies and saves. It is not an emulator:
+a native host supplies the Windows, DirectDraw, input and audio services the game
+expects, and the same core runs on all three Apple platforms.
 
-## What works today
+This repository holds the port's source, patches, and build tools. It does
+**not** contain the game, a disc image, extracted game files, translated game
+code, saves, or app downloads. You build your own copy from your own disc.
 
-| Platform | Verified |
-| --- | --- |
-| **Apple Silicon Mac** | The [original campaign](docs/evidence/M7/campaign-chain/RESULT.md) finished all nine stages from a fresh profile and played the full finale. A [clean rebuild](docs/evidence/M6/current-clean-mac/RESULT.md) also verified Temple controls, restart, and saving and reloading. |
-| **iPhone and iPad Simulator** | The [iPhone](docs/evidence/M11/ios-simulator-campaign/RESULT.md) and [iPad](docs/evidence/M11/ipad-simulator-campaign/RESULT.md) campaign replays matched all 313,548 original gameplay ticks and all nine saves from the Mac run. Touch, disc import, and the three-dot menu were [tested separately](docs/STATUS.md). |
-| **Physical iPhone and iPad** | The unsigned ARM64 build passes with an iOS 17.0 deployment target. Signed installation, controls, and performance still need testing on hardware. |
+## Highlights
 
-## Play on Mac
+- The complete original campaign: all nine stages and the finale played through
+  natively on Mac, and replayed tick for tick on iPhone and iPad Simulator.
+- **Detail** from the original software renderer: 320 × 200 as shipped, 640 × 480
+  (the default), or 800 × 600. These are the game's own modes, drawn by its own
+  renderer, rather than a filter over a small image.
+- A native **three-dot menu** on every platform for display, controls, audio and
+  help. On Mac it opens from the corner of the game window and from the **Game**
+  menu in the menu bar.
+- Xbox-style controller support on Mac, iPhone, and iPad, with the same mapping
+  everywhere and hot-plugging.
+- Keyboard and mouse on Mac, and on iPad or iPhone with a hardware keyboard and
+  pointer: WASD movement and captured-mouse look.
+- GalaxyPad-style touch controls on iPhone and iPad: two sticks, a D-pad, a face
+  cluster, an editable layout, and the original menus answer direct taps.
+- Files import on iPhone and iPad that checks all 154 disc files, repairs a damaged
+  copy, and keeps your player profiles when the disc changes.
+- A **Balanced** game view on phones and tablets that enlarges the 3D scene and
+  replaces the original frame with a compact readout of health, air, treasure,
+  score, lives, and time.
 
-Use an Apple Silicon Mac with Xcode, Python 3.11+, CMake, Ninja, Rust, Bison 3,
-7-Zip, and Ghidra 11.1.2 with a compatible ARM64 JDK (17 recommended). Put the
-[matching ISO](docs/INPUTS.md) at `ref/Montezuma's Return! (USA).iso`. If
-Ghidra is outside `local/audit-tools/ghidra_11.1.2_PUBLIC`, set
-`GHIDRA_HOME` to its installation directory.
+## Install status
+
+| Target | Current status | Best path today |
+|---|---|---|
+| **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
+| **iPhone and iPad** | **Simulator campaign verified; device play not yet tested** | [Build and sign your own copy](#iphone-or-ipad). A signed build installs on an iPad Pro; playing on hardware is the next check. |
+| **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
+| **PadMint** | **Recipe ready, not listed yet** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. It joins the [PadMint](https://github.com/chrissotraidis/padmint) catalog once this repository is public. |
+| **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
+
+## Get Montezuma's Return!
+
+Every copy is a personal build. The build reads your disc to translate the game's
+code for ARM64, so no download can contain a playable app.
+
+You need:
+
+- a Mac with Apple Silicon (M1 or newer);
+- [Xcode](https://apps.apple.com/app/xcode/id497799835), opened once, with its
+  iOS platform added if you want the iPhone and iPad app;
+- Homebrew tools: `brew install cmake ninja bison sevenzip openjdk@17 python@3.13 rustup`,
+  then `rustup-init`;
+- your own U.S. retail V1.29W disc image (see below).
+
+The first build downloads the pinned Recomp Toolkit and the Ghidra 11.1.2
+analyzer it uses, then translates the game. Expect it to take a while and to
+use about 15 GB of disk.
+
+### Required disc
+
+Use the English U.S. Windows retail release (WizardWorks, 1998), version 1.29W,
+as a complete ISO:
+
+| File | SHA-256 |
+|---|---|
+| `Montezuma's Return! (USA).iso` (255,111,168 bytes) | `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af` |
+| `DATA/wmonte.exe` | `14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b` |
+
+Other regions, the European release, demos, and the 3Dfx executable are not
+supported yet. See [Inputs](docs/INPUTS.md) and the [region notes](docs/REGION_MATRIX.md).
+
+## Build from source
+
+Put the ISO at `ref/Montezuma's Return! (USA).iso`, then check the tools:
 
 ```sh
+git clone https://github.com/chrissotraidis/montezumasreturn.git
+cd montezumasreturn
 ./scripts/doctor.sh
-./scripts/build_native.sh
-./scripts/run_native.py
 ```
 
-The first build fetches the pinned toolkit and translates the game locally.
-The launcher runs `build/native/MontezumaReturn.app` with the disc mounted
-read-only. Saves go to `local/native-profile/`.
+### Apple Silicon Mac
 
-At the campaign map, select the gold **Temple** icon, then **Level Start**.
+```sh
+./scripts/build_native.sh
+open build/native/MontezumaReturn.app
+```
 
-| Action | Key |
-| --- | --- |
-| Move and turn | Arrow keys |
-| Strafe | Z / X |
-| Jump | Left Control |
-| Kick / punch | Space / Left Shift |
-| Pause | Escape |
+The first time it opens, the app asks for your ISO and checks it. After that it
+remembers the file and mounts it read-only as the game's CD each time you play.
+You can move `MontezumaReturn.app` to Applications. To choose a different
+image, use **••• → Help → Choose Another Disc…**. For development,
+`./scripts/run_native.py` launches the same app with the repository's ISO and
+keeps saves in `local/native-profile/`. At the campaign map, select the gold
+**Temple** icon, then **Level Start**.
 
-## Try iPhone or iPad Simulator
+### iPhone or iPad
 
-Install the Rust Simulator target, build the app, and boot the iPhone or
-iPad Simulator you want to use. Set `SIM_UDID` to its ID from
-`xcrun simctl list devices booted`.
+The same app supports iPhone and iPad. Connect the device, then build with your
+own Apple development team:
+
+```sh
+rustup target add aarch64-apple-ios
+RECOMP_IOS_TEAM=YOUR_TEAM_ID ./scripts/build_ios.sh --device
+xcrun devicectl device install app --device YOUR_DEVICE_ID   build/mobile/device/ios/Release/MontezumaReturn.app
+```
+
+For an unsigned package to sign with another tool, use
+`./scripts/build_ios.sh --unsigned-device --xcode`. The app does not contain the
+ISO, the Windows executable, or the level files; it asks for your disc on first
+launch. Its native executable does contain code translated from the game, so keep
+your build private. The [mobile guide](port/ios/README.md) covers disc repair,
+saves, and signing.
+
+### iPhone or iPad Simulator
 
 ```sh
 rustup target add aarch64-apple-ios-sim
@@ -79,46 +159,147 @@ rustup target add aarch64-apple-ios-sim
 xcrun simctl install "$SIM_UDID" build/mobile/simulator/ios/MontezumaReturn.app
 ```
 
-1. Open **Montezuma's Return!**. Tap **Choose ISO in Files** to find your
-   original disc image. If there’s already one ISO in the game’s Files
-   folder, its name appears with a **Verify & Import ISO** button.
-2. When the launcher says **Disc verified**, tap **Start Game**.
-3. Tap the original menus directly. The touch keypad opens at the player name
-   prompt if no hardware keyboard is connected. Tap **Start** below **•••**
-   to open the original Pause menu. **•••** holds the game while you change
-   display, touch, controller, or audio settings.
+Boot one Simulator and set `SIM_UDID` from `xcrun simctl list devices booted`.
 
-The mobile game defaults to **Balanced** in the original 320×200 mode. It
-enlarges the 3D view while keeping more of the scene visible on wide phones.
-A compact readout shows the game's health, air, treasure, score, lives,
-and timer when applicable. Under **••• → Display**, choose **Full Width**
-for a closer crop or **Original Frame** for the original borders and HUD.
+## First launch on iPhone and iPad
+
+1. Open **Montezuma's Return!** and tap **Choose ISO in Files**. If exactly one
+   ISO is already in the app's Files folder, its name appears with
+   **Verify & Import ISO**.
+2. When the launcher says **Disc verified**, tap **Start Game**.
+3. Tap the original menus directly. The touch keypad opens at the name prompt
+   when no hardware keyboard is connected.
+
+The import copies the disc into the app's private storage and checks every file.
+A failed or cancelled import keeps the previous disc. **Manage** on the launcher
+exports and restores saves through Files.
+
+## Controls and the three-dot menu
 
 | Input | Move and look | Actions |
-| --- | --- | --- |
-| Touch on iPhone and iPad | Left stick moves and strafes. The yellow stick looks. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** pauses. |
-| Xbox-style controller | Left stick moves and strafes. Right stick looks. D-pad navigates original menus. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, and **Menu / Start** pauses. **A / Y** confirms in menus. |
-| Keyboard and mouse | **WASD** moves and strafes. Click inside the game to capture the mouse, then move it to look. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** pauses and releases the pointer. |
+|---|---|---|
+| **Keyboard and mouse** | **WASD** moves and strafes. Click the game to capture the mouse, then move it to look. The original arrow keys still work. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** opens Pause and releases the pointer. |
+| **Xbox-style controller** | Left stick moves and strafes. Right stick looks. D-pad navigates the original menus. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, **Menu** pauses. **A / Y** confirm in menus. |
+| **Touch (iPhone and iPad)** | Left stick moves and strafes. The yellow stick looks. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** opens the original Pause menu. |
 
-The original keyboard controls still work. For controller and touch together,
-choose **••• → Controls → Always Show**. Use **Manage** on the launcher
-to back up or restore saves. Changing the disc keeps your player profiles.
-On iPad, Move and Look sit by opposite lower corners so you can use both
-thumbs without reaching across the game.
-The [mobile guide](port/ios/README.md) covers disc repair, saves, and signing
-for a physical device.
+Change keyboard bindings in the original **Controls** screen from Pause. With a
+controller connected, touch controls hide; choose **••• → Controls → Always Show**
+to keep them. On iPad, Move and Look sit near opposite lower corners.
+
+**On Mac**, the **•••** button sits in the bottom-right corner of the game window,
+clear of the original HUD, and the same menu appears as **Game** in the menu bar.
+Opening it during play pauses in the original Pause menu first. It holds:
+
+- **Display:** Detail, Smooth Scaling, and Full Screen.
+- **Controls:** controller status and button and keyboard guides.
+- **Help:** Choose Another Disc and About, then **Quit**.
+
+**On iPhone and iPad**, **•••** holds the game while it is open. It holds:
+
+- **Display:** Game View, Detail, and Smooth Scaling.
+- **Controls:** Edit Layout, Always Show, Auto-Hide, Touch Feedback, and the
+  controller guide.
+- **Audio:** master volume.
+- **Help** and **Stop Game**.
+
+**Start**, just below **•••**, opens the original Pause menu.
+
+## Detail and display
+
+The original Windows autorun let players choose a resolution before the game
+started, and the software renderer draws the whole game at that size. The port
+offers the same three modes under **••• → Display → Detail**, and on iPhone and
+iPad from the launcher's **•••** too:
+
+| Detail | Size | Notes |
+|---|---|---|
+| Original | 320 × 200 | As shipped. The campaign verification ran here. |
+| **High** | **640 × 480** | **Default.** Four times the pixels in the 3D view, menus, and HUD. |
+| Maximum | 800 × 600 | The largest mode the game's own configuration accepts. |
+
+The game reads the choice when it starts, so a change made during play applies the
+next time you open it. Saves are unaffected.
+
+On iPhone and iPad, **Balanced** enlarges the 3D view in every detail mode and
+shows a compact readout of the game's status. **Full Width** crops closer, and
+**Original Frame** shows the original border and HUD. **Smooth Scaling** switches
+between sharp pixels and filtered scaling on every platform.
+
+## What works
+
+| Area | Current result |
+|---|---|
+| Campaign | All nine original stages and the 1,530-frame finale, from a fresh profile on Mac |
+| iPhone and iPad | The Simulator replays matched all 313,548 gameplay ticks and all nine saves from the Mac run |
+| Rendering | Original software renderer at 320 × 200, 640 × 480, and 800 × 600; Smacker movies decoded natively |
+| Controls | Keyboard, mouse, Xbox-style controller, and touch, with original menus answering taps and the pointer |
+| Saves | Original V1.29 saves in a private profile, with staged writes and Files export and import |
+| Audio | Original music and effects through the native mixer |
+| Lifecycle | Background and resume, Control Center, memory warnings, rotation, and controller hot-plugging on iPhone and iPad |
+| Physical devices | A signed build installs on an iPad Pro; hardware play, long sessions, and physical controllers remain to be tested |
+
+The [status page](docs/STATUS.md) and [test matrix](docs/TEST_MATRIX.md) record the
+exact evidence for each result.
 
 ## How it works
 
-The build translates the original x86 executable into code compiled for
-ARM64. The original game code still drives the campaign, physics, and
-save format. The native host supplies Win32 services, DirectDraw
-presentation, input, and audio. The same core runs on all three Apple
-targets, with runtime translation disabled.
+Ghidra maps the original `wmonte.exe` once on your Mac. Recomp Toolkit then
+translates every function into C that compiles for ARM64, with runtime translation
+disabled. The host implements the Win32, DirectDraw, DirectInput, and audio calls
+the game makes, presents the game's 8-bit frames through Metal, and keeps the
+disc read-only while writes go to a private profile. Port-specific behavior, such
+as input mapping, the mobile view, and the menus, lives in patches over a pinned
+toolkit revision.
 
 - [Architecture](docs/PORT_ARCHITECTURE.md) · [Original game behavior](docs/GAME_BEHAVIOR.md)
-- [Test matrix](docs/TEST_MATRIX.md) · [Current status and evidence](docs/STATUS.md)
-- [Inputs and disc fingerprints](docs/INPUTS.md) · [Source and build boundaries](docs/LEGAL_AND_RELEASE.md)
+- [Decisions](docs/DECISIONS.md) · [Source and build boundaries](docs/LEGAL_AND_RELEASE.md)
+
+## Frequently asked questions
+
+<details>
+<summary><strong>Is this emulation?</strong></summary>
+
+No. The game's x86 code is translated ahead of time into native ARM64 code and
+compiled with the host. There is no x86 interpreter, JIT, Wine, or Rosetta at run
+time. The host supplies the Windows services the game calls.
+
+</details>
+
+<details>
+<summary><strong>Is the game included?</strong></summary>
+
+No. You need your own U.S. V1.29W disc image. The build translates the executable
+on your Mac, and the iPhone and iPad app imports the rest of the disc on first
+launch. Keep your built app private, because it contains translated game code.
+
+</details>
+
+<details>
+<summary><strong>Is 640 × 480 an upscaler?</strong></summary>
+
+No. It is one of the original game's own display modes. The software renderer
+draws every pixel at that size, so walls, textures, and text gain real detail.
+Smooth Scaling is a separate choice that only affects how the finished image is
+stretched to your screen.
+
+</details>
+
+<details>
+<summary><strong>Can I download a build?</strong></summary>
+
+No. Every copy is built from your own disc. The repository's PadMint recipe
+will let PadMint run the same build from its window once the game is listed.
+
+</details>
+
+<details>
+<summary><strong>Does the Simulator result prove it works on my device?</strong></summary>
+
+No. Simulator runs prove the game logic and the iOS host, not device performance
+or a particular controller. Physical-device results are listed separately in the
+[status page](docs/STATUS.md).
+
+</details>
 
 <details>
 <summary>Build and verification commands</summary>
@@ -129,15 +310,47 @@ targets, with runtime translation disabled.
 - For offscreen capture, run
   `./scripts/run_native.py --binary build/native/recomp/recomp_headless`.
   Set `RECOMP_FRAMES`, `RECOMP_MAX_FRAMES`, and `RECOMP_MAX_SECONDS` as needed.
-- For an unsigned device build, install `aarch64-apple-ios` with Rustup and run
-  `./scripts/build_ios.sh --unsigned-device --xcode`. Use
-  `./scripts/verify_ios_packages.py` with the Simulator and device app paths to
-  check the packages.
-- To force touch controls on for a Simulator test, launch with
+- Check unsigned and Simulator packages with `./scripts/verify_ios_packages.py`.
+- To force touch controls on in the Simulator, launch with
   `SIMCTL_CHILD_RECOMP_KEYPAD=1 xcrun simctl launch "$SIM_UDID" local.montezumas-return.native`.
-- To replay the campaign on Simulator, build with
-  `./scripts/build_ios.sh --campaign-test`. With the disc imported and the
-  private Mac input audit available, run
+- To replay the campaign in the Simulator, build with
+  `./scripts/build_ios.sh --campaign-test` and run
   `./scripts/verify_ios_campaign.py "$SIM_UDID" build/mobile/campaign-check`.
+- Regenerate the app icons from `port/apple/AppIcon/app-icon-1024.png` with
+  `python3 scripts/make_app_icons.py`.
 
 </details>
+
+## Project map
+
+| Path | Purpose |
+|---|---|
+| [`port/`](port/) | Game configuration, control layouts, native adapters, and patches over Recomp Toolkit |
+| [`port/apple/`](port/apple/) | App icon, the Detail setting, and the Mac three-dot menu |
+| [`port/ios/`](port/ios/) | iPhone and iPad launcher, disc import, menu, framing, and HUD |
+| [`scripts/`](scripts/) | Doctor, build, launch, audit, and verification commands |
+| [`docs/`](docs/) | Status, evidence, architecture, formats, and release boundaries |
+| [`third_party/deps.lock.json`](third_party/deps.lock.json) | Pinned toolkit and analyzer revisions |
+
+Game data, generated code, builds, and captures stay in the ignored `ref/`,
+`local/`, and `build/` folders.
+
+## Legal and acknowledgements
+
+This port builds on:
+
+- [Recomp Toolkit](https://github.com/wraitii/recomp-toolkit) by Lancelot de
+  Ferrière and contributors (MIT), the translator and Windows host;
+- [SDL 3](https://github.com/libsdl-org/SDL) (zlib) for windows, input, and
+  controllers;
+- [FFmpeg](https://ffmpeg.org) (LGPL 2.1 or later) for Smacker movies;
+- [Ghidra](https://github.com/NationalSecurityAgency/ghidra) (Apache 2.0) for
+  offline analysis, which never ships in the app.
+
+The [release boundaries](docs/LEGAL_AND_RELEASE.md) list every bundled component
+and its license.
+
+Montezuma's Return! for Apple Silicon is an unofficial project and is not
+affiliated with or endorsed by Utopia Technologies, WizardWorks, Take-Two
+Interactive, or any rights holder. Montezuma's Return! and related names and
+artwork belong to their respective owners.

@@ -25,15 +25,24 @@ The iPad layout keeps Move and the D-pad on the left, and Look and the face
 buttons on the right. The sticks stay the same distance from the bottom
 corners in either landscape orientation.
 
-**Balanced** is the default for live play in the original 320×200 mode.
+**Balanced** is the default for live play in each of the original
+software modes: 320×200, 640×480, and 800×600.
 On wide landscape screens, the scene takes up most of the display and
 the side space gives your thumbs room. In portrait the touch controls
 stay below the game. The compact HUD reads health, air, treasure, score,
 lives, and the active countdown from the game. Under **••• → Display**,
 choose **Full Width** to fill the screen horizontally with a closer crop,
 or **Original Frame** for the original borders and HUD. The app remembers
-the choice. Menus, movies, and other original resolutions keep their
-original framing. **Smooth Scaling** is a separate option.
+the choice. Menus and movies keep their original framing. **Smooth
+Scaling** is a separate option.
+
+**Detail** chooses the size the original renderer draws at: Original
+(320×200), High (640×480, the default), or Maximum (800×600). It is
+under **••• → Display** in the game and **••• → Detail** on the
+launcher. The game reads it when it starts, so a change made while
+playing applies the next time you start the game. The host writes the
+choice to the `R` line of `monte.cfg` in the private profile, which
+shadows the disc copy, the way the Windows autorun's Graphics button did.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the

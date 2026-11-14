@@ -1,0 +1,120 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -251,6 +251,16 @@
+     FRAMEWORKS ${FW_METAL})
+   recomp_link_sdl(recomp_app)
+   set_target_properties(recomp_app PROPERTIES OUTPUT_NAME ${RECOMP_APP_NAME})
++  if(APPLE)
++    # Montezuma's Apple pieces: the detail level, and on Mac the disc and ••• menu.
++    target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/apple)
++  endif()
++  if(APPLE AND NOT IOS)
++    target_sources(recomp_app PRIVATE ${RECOMP_GAME_DIR}/apple/mac-menu.mm
++                                      ${RECOMP_GAME_DIR}/apple/mac-disc.mm)
++    target_compile_definitions(recomp_app PRIVATE MONTEZUMA_MAC_APP=1)
++    target_link_libraries(recomp_app PRIVATE "-framework AppKit" "-framework UniformTypeIdentifiers")
++  endif()
+   if(APPLE AND NOT IOS)
+     add_executable(configure_launcher ${HOST}/configure_launcher.cpp ${HOST}/controls/json.cpp)
+     target_link_libraries(configure_launcher PRIVATE recomp_platform)
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -48,6 +48,13 @@
+ 
+ extern "C" int montezuma_playing(void);
+ extern "C" int montezuma_retail_menu_active(void);
++#ifdef __APPLE__
++#include "montezuma-detail.h"
++#endif
++#ifdef MONTEZUMA_MAC_APP
++#include "mac-disc.h"
++#include "mac-menu.h"
++#endif
+ extern "C" void montezuma_place_menu_cursor(int x, int y);
+ extern "C" void montezuma_mouse_look(double dx, double dy);
+ extern "C" void montezuma_clear_mouse_look(void);
+@@ -1296,6 +1303,49 @@
+     (void)mods_page_open(nullptr);
+ }
+ 
++#ifdef MONTEZUMA_MAC_APP
++uint64_t g_mac_escape_release = 0;
++
++// The Mac window's ••• menu: report the host state, then apply its choice.
++void service_mac_menu() {
++    const uint64_t now = SDL_GetTicksNS();
++    if (g_mac_escape_release && now >= g_mac_escape_release) {
++        push_touch_key(SDL_SCANCODE_ESCAPE, false);
++        g_mac_escape_release = 0;
++    }
++    MacMenuState state;
++    state.live = montezuma_playing() && !montezuma_retail_menu_active();
++    state.controller = controls::gamepad_connected();
++    state.smooth = host_preferences::get(host_preferences::Setting::PresentationFilter) != 0;
++    state.fullscreen = window_fullscreen();
++    state.captured = g_platform_capture_requested && pointer_capture_wanted();
++    montezuma_mac_menu_update(g_window, state);
++    switch (montezuma_mac_menu_take_action()) {
++    case MacMenuAction::Pause:
++        if (!g_mac_escape_release) {
++            push_touch_key(SDL_SCANCODE_ESCAPE, true);
++            g_mac_escape_release = now + 100 * SDL_NS_PER_MS;
++        }
++        break;
++    case MacMenuAction::Smooth: {
++        const auto setting = host_preferences::Setting::PresentationFilter;
++        const int value = !host_preferences::get(setting);
++        if (host_preferences::set(setting, value))
++            host_present_set_bilinear(value != 0);
++        break;
++    }
++    case MacMenuAction::FullScreen:
++        g_wanted_window_mode = window_fullscreen() ? 0 : 2;
++        break;
++    case MacMenuAction::Quit:
++        boot_request_close("Quit selected from the menu");
++        break;
++    default:
++        break;
++    }
++}
++#endif
++
+ // Focus loss or backgrounding: every finger is gone, every key and modifier up.
+ void touch_release_all() {
+     std::vector<TouchAction> actions;
+@@ -1775,6 +1825,9 @@
+     if (g_window && !window_focused() && boot_elapsed() < 3.0)
+         SDL_RaiseWindow(g_window);
+     note_focus(window_focused());
++#ifdef MONTEZUMA_MAC_APP
++    service_mac_menu();
++#endif
+ 
+     // Capture follows the window and the page. Released whenever the window
+     // is not focused, is minimised or is showing the settings page; taken back
+@@ -2427,6 +2480,9 @@
+             SDL_Log("[android] game data: %s", game.exe.c_str());
+     }
+ #else
++#ifdef MONTEZUMA_MAC_APP
++    montezuma_mac_disc_prepare();
++#endif
+     GamePath game = platform_ui_resolve_game(exe_flag, &game_error);
+ #endif
+     if (game.source == GamePathSource::Flag || game.source == GamePathSource::Environment)
+@@ -2704,6 +2760,12 @@
+     if (RECOMP_AUDIO_MIDI)
+         host_midi_startup(win32_midi_soundfont_path().c_str());
+ 
++#ifdef __APPLE__
++    // The original detail level, written where the game reads it at startup.
++    if (!montezuma_detail::prepare(loader_exe_path(), host_layout().profile_dir))
++        fprintf(stderr, "[montezuma] detail: monte.cfg was not updated\n");
++#endif
++
+     // RECOMP_HOST_AUDIO_CAPTURE=<path.wav> writes the mixer's own output for
+     // the whole run.
+     const char *capture = recomp_env("HOST_AUDIO_CAPTURE");

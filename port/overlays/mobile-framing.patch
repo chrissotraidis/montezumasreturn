@@ -29,18 +29,19 @@ diff --git a/host/compositor.cpp b/host/compositor.cpp
 index bd9344b5..01f424e0 100644
 --- a/host/compositor.cpp
 +++ b/host/compositor.cpp
-@@ -118,6 +118,18 @@ void draw(Pass &pass, const CompositorInput &in, gpu::Texture tex, CompositeRect
+@@ -118,6 +118,19 @@ void draw(Pass &pass, const CompositorInput &in, gpu::Texture tex, CompositeRect
      pass.device->set_sampler(pass.cb, gpu::Stage::Fragment, 0, sampler);
      pass.device->draw(pass.cb, gpu::Primitive::TriangleStrip, 0, 4);
  }
 +#ifdef RECOMP_IOS_NATIVE_MENU
 +void append_mobile_frame(std::vector<gpu::CompositionDraw> &commands, const CompositorInput &in) {
 +    using namespace montezuma_mobile;
-+    const auto scene = compose(in.drawable_w, in.drawable_h, in.mobile_portrait, in.mobile_view);
++    const auto scene = compose(in.drawable_w, in.drawable_h, in.mobile_portrait, in.mobile_view,
++                               in.guest_w, in.guest_h);
 +    const auto &d = scene.destination;
 +    const auto &s = scene.source;
 +    commands.push_back({in.legacy_frame.id, {d.x, d.y, d.w, d.h},
-+        {s.x / frame_width, s.y / frame_height, s.w / frame_width, s.h / frame_height},
++        {s.x / in.guest_w, s.y / in.guest_h, s.w / in.guest_w, s.h / in.guest_h},
 +        RC_OPAQUE, uint32_t(in.presentation_filter)});
 +}
 +#endif

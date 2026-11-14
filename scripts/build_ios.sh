@@ -53,6 +53,10 @@ xcrun --sdk "$sdk" --show-sdk-path >/dev/null
 rustup target list --installed | awk -v target="$rust_target" '$0 == target { found=1 } END { exit !found }' || {
     echo "Install the Rust target with: rustup target add $rust_target" >&2; exit 1;
 }
+# Homebrew's Rust has no iOS standard library. Use rustup's toolchain, which
+# has the target, for Cargo and rustc alike.
+rust_bin=$(dirname "$(rustup which cargo)")
+export PATH="$rust_bin:$PATH"
 
 "$root/scripts/build_native.sh" --mobile-prepare ${regenerate[@]+"${regenerate[@]}"}
 kit="$root/local/tools/recomp-toolkit"
@@ -79,6 +83,7 @@ cmake -S "$kit" -B "$output/host" -G "$generator" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DRECOMP_IOS_TEAM="$team" -DRECOMP_IOS_UNSIGNED="$unsigned" \
     -DRECOMP_IOS_BUNDLE_GAME=OFF -DRECOMP_GAME_DIR="$root/port" -DRECOMP_BUILD_ROOT="$output" \
+    -DRECOMP_GRAPHICS_CARGO="$rust_bin/cargo" \
     -DPython3_EXECUTABLE="$root/local/tools/recomp-venv/bin/python" \
     -DRECOMP_IOS_CAMPAIGN_TEST="$campaign_test" \
     -DRECOMP_TRANSLATE=ON -DRECOMP_PCODE_LIB= -DRECOMP_PCODE_BRIDGE= -DRECOMP_VIDEO="${MONTE_VIDEO:-ON}"

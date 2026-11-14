@@ -3,6 +3,7 @@
 #include "native-menu.h"
 #include "native-launcher.h"
 #include "mobile-hud.h"
+#include "montezuma-detail.h"
 #include "audio.h"
 #include "boot.h"
 #include <atomic>
@@ -132,48 +133,80 @@ UIMenu *audio_menu() {
             options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:levels]]);
 }
 
+void show_message(NSString *title, NSString *message,
+                  MonteMenuAction confirmation = MonteMenuAction::None) {
+    if (!current_window)
+        return;
+    SDL_Window *owner = current_window;
+    sheet_open = true;
+    reconcile();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC),
+        dispatch_get_main_queue(), ^{
+            if (owner != current_window)
+                return;
+            UIViewController *presenter = controller(owner);
+            if (!presenter || presenter.presentedViewController) {
+                sheet_open = false;
+                reconcile();
+                return;
+            }
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+                message:message preferredStyle:UIAlertControllerStyleAlert];
+            alert.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+            alert.view.tintColor = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
+            const bool confirm = confirmation != MonteMenuAction::None;
+            [alert addAction:[UIAlertAction actionWithTitle:confirm ? @"Cancel" : @"Done"
+                style:UIAlertActionStyleCancel handler:^(__kindof UIAlertAction *) {
+                    sheet_open = false;
+                    reconcile();
+                }]];
+            if (confirm)
+                [alert addAction:[UIAlertAction actionWithTitle:@"Stop Game"
+                    style:UIAlertActionStyleDestructive handler:^(__kindof UIAlertAction *) {
+                        sheet_open = false;
+                        reconcile();
+                        send_action(confirmation);
+                    }]];
+            [presenter presentViewController:alert animated:YES completion:nil];
+        });
+}
+
 UIAction *info(NSString *title, NSString *symbol, NSString *message,
                MonteMenuAction confirmation = MonteMenuAction::None) {
     UIAction *item = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol]
         identifier:nil handler:^(__kindof UIAction *) {
-            if (!current_window)
-                return;
-            SDL_Window *owner = current_window;
-            sheet_open = true;
-            reconcile();
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC),
-                dispatch_get_main_queue(), ^{
-                    if (owner != current_window)
-                        return;
-                    UIViewController *presenter = controller(owner);
-                    if (!presenter || presenter.presentedViewController) {
-                        sheet_open = false;
-                        reconcile();
-                        return;
-                    }
-                    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
-                        message:message preferredStyle:UIAlertControllerStyleAlert];
-                    alert.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-                    alert.view.tintColor = [UIColor colorWithRed:.98 green:.76 blue:.41 alpha:1];
-                    const bool confirm = confirmation != MonteMenuAction::None;
-                    [alert addAction:[UIAlertAction actionWithTitle:confirm ? @"Cancel" : @"Done"
-                        style:UIAlertActionStyleCancel handler:^(__kindof UIAlertAction *) {
-                            sheet_open = false;
-                            reconcile();
-                        }]];
-                    if (confirm)
-                        [alert addAction:[UIAlertAction actionWithTitle:@"Stop Game"
-                            style:UIAlertActionStyleDestructive handler:^(__kindof UIAlertAction *) {
-                                sheet_open = false;
-                                reconcile();
-                                send_action(confirmation);
-                            }]];
-                    [presenter presentViewController:alert animated:YES completion:nil];
-                });
+            show_message(title, message, confirmation);
         }];
     if (confirmation != MonteMenuAction::None)
         item.attributes = UIMenuElementAttributesDestructive;
     return item;
+}
+
+// The original renderer's own sizes. The game reads the choice when it starts.
+UIMenu *detail_menu(NSString *title) {
+    NSString *const names[] = {@"Original", @"High", @"Maximum"};
+    NSString *const notes[] = {@"As shipped", @"Recommended", @"Most detail"};
+    NSMutableArray<UIMenuElement *> *choices = [NSMutableArray new];
+    for (int i = 0; i < montezuma_detail::level_count; ++i) {
+        const auto level = montezuma_detail::levels[i];
+        NSString *name = names[i];
+        UIAction *item = [UIAction actionWithTitle:name image:nil identifier:nil
+            handler:^(__kindof UIAction *) {
+                if (montezuma_detail::level() == i)
+                    return;
+                montezuma_detail::set_level(i);
+                refresh_menu();
+                if (game)
+                    show_message([NSString stringWithFormat:@"%@ detail is set", name],
+                                 @"The game draws at the new size the next time you start it. "
+                                  "Your saves are kept.");
+            }];
+        item.subtitle = [NSString stringWithFormat:@"%d × %d · %@", level.width, level.height, notes[i]];
+        item.state = montezuma_detail::level() == i ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [choices addObject:item];
+    }
+    return [UIMenu menuWithTitle:title image:nil identifier:nil
+        options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:choices];
 }
 
 UIMenu *section(NSString *title, NSArray<UIMenuElement *> *children) {
@@ -222,6 +255,7 @@ UIMenu *make_menu() {
         return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
             primary,
             action(@"Configure…", @"gearshape", MonteMenuAction::ConfigureLauncher),
+            group(@"Detail", @"sparkles.tv", @[detail_menu(@"")]),
             data, group(@"Help & Feedback", @"questionmark.circle", @[guide, keyboard, about])]];
     }
     UIAction *always = action(@"Always Show", @"hand.tap", MonteMenuAction::AlwaysShow);
@@ -254,6 +288,7 @@ UIMenu *make_menu() {
                              @"Closer crop", View::Fill),
                 frame_choice(@"Original Frame", @"viewfinder",
                              @"Original HUD and border", View::Original)]],
+        detail_menu(@"Detail"),
         section(@"", @[smooth])]);
     UIMenu *help = group(@"Help", @"questionmark.circle", @[guide, keyboard,
         info(@"Saves & Disc", @"internaldrive",

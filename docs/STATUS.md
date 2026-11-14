@@ -1,7 +1,14 @@
 # Current status
 
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
-Physical-device verification is blocked on hardware and signing.**
+A signed build installs on an iPad Pro; play on hardware is the next check.**
+
+The [detail and menu update](evidence/M13/detail-and-menus/RESULT.md) offers
+the original renderer's 640×480 (now the default) and 800×600 modes beside
+320×200, extends Balanced framing to them, and adds the app icon, a native
+Mac three-dot menu and Game menu, and a Mac app that asks for the ISO and
+mounts it itself. `padmint.json` builds the iPhone and iPad IPA or the Mac
+app from the player's disc.
 
 The [mobile display refinement](evidence/M10/balanced-mobile-view/RESULT.md)
 makes Balanced the default in 320×200 gameplay, with less cropping on

@@ -223,7 +223,7 @@ def process_env(binary, output, data, disc, close, seconds, fmv):
         "MONTE_IOS_KEYS": output / "reference.keys.csv", "MONTE_IOS_KEYS_LOG": output / "keys.csv",
         "MONTE_IOS_CLOSE_FILE": close,
         "RECOMP_PIN_CLOCK": "100:8", "RECOMP_MAX_FRAMES": "0", "RECOMP_MAX_SECONDS": seconds + 20,
-        "RECOMP_FRAME_EVERY": "5000", "RECOMP_DDRAW_MODES": "320x200x8,320x240x8,640x400x8,640x480x8",
+        "RECOMP_FRAME_EVERY": "5000", "RECOMP_DDRAW_MODES": "320x200x8,320x240x8,640x400x8,640x480x8,800x600x8",
         "RECOMP_SHOW_WINDOW_ON_BOOT": "1", "RECOMP_SOFTWARE_FRAMEBUFFER": "1",
         "RECOMP_TRACE_IMPORTS": "ExitProcess,SmackDoFrame,SmackClose" if fmv else "ExitProcess",
     }
