@@ -201,3 +201,12 @@ scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-temple-lifec
 ```
 
 On Xcode 26.6 with the iOS 26.5 Simulator, the test runner on the development Mac sometimes stayed stopped when Xcode logged `DTServiceHubClient failed to bless service hub`. If that occurs, rerun with `--resume-stalled-runner`. It sends `SIGCONT` only when the Xcode log contains that error and the exact test-runner executable on the selected Simulator is stopped.
+
+## Physical devices
+
+Add `--device UDID --team TEAM` (or `RECOMP_IOS_TEAM`) instead of `--udid` to
+run a plan on a connected, unlocked iPhone or iPad. The driver signs its test
+runner for that device; the game must already be installed. Prefer coordinate
+taps where XCTest's interruption check against other apps can swallow an
+identifier tap. `xcrun devicectl device capture screenshot` records the screen
+between plans.

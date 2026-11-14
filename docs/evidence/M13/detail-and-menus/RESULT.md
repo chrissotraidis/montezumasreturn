@@ -73,4 +73,21 @@ portrait and landscape, and the in-game Display menu opened.
 
 A signed device build (team `VKDH2T9UTF`) carried all eight icon files and
 installed on an iPad Pro (12.9-inch, 6th generation). The iPad and an iPhone 14
-were locked, so the app was not launched on either device.
+were locked at first, so the app was not launched then.
+
+### iPad Pro hardware
+
+After the iPad was unlocked, `scripts/ios_ui/run.py --device` drove the signed
+app on the iPad Pro (12.9-inch, 6th generation) over USB, and
+`devicectl device capture screenshot` recorded each step. The launcher found the
+ISO in the app's Files folder, verified and imported it, and showed **Disc
+verified**. **Start Game** played the opening movies and the title at 640 × 480.
+The themed keypad created the original `MAX` player, the campaign map opened
+Temple, and **Level Start** entered live Temple in Balanced view with the
+compact HUD and touch controls. A reinstall kept the disc and the player.
+
+The keypad's **CLOSE** key sat under **•••** on iPad. The tablet and
+phone-landscape name-entry layouts now place it left of the menu button,
+which the next device build confirmed. XCTest's interruption check against
+another installed app swallowed the first identifier tap on the device;
+coordinate taps worked.

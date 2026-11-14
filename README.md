@@ -72,9 +72,9 @@ code, saves, or app downloads. You build your own copy from your own disc.
 | Target | Current status | Best path today |
 |---|---|---|
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
-| **iPhone and iPad** | **Simulator campaign verified; device play not yet tested** | [Build and sign your own copy](#iphone-or-ipad). A signed build installs on an iPad Pro; playing on hardware is the next check. |
+| **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and entered Temple at 640 × 480. iPhone hardware and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
-| **PadMint** | **Recipe ready, not listed yet** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. It joins the [PadMint](https://github.com/chrissotraidis/padmint) catalog once this repository is public. |
+| **PadMint** | **Recipe ready, not listed yet** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. [Publishing steps](docs/PADMINT.md) cover joining the [PadMint](https://github.com/chrissotraidis/padmint) catalog. |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
 
 ## Get Montezuma's Return!
@@ -236,7 +236,7 @@ between sharp pixels and filtered scaling on every platform.
 | Saves | Original V1.29 saves in a private profile, with staged writes and Files export and import |
 | Audio | Original music and effects through the native mixer |
 | Lifecycle | Background and resume, Control Center, memory warnings, rotation, and controller hot-plugging on iPhone and iPad |
-| Physical devices | A signed build installs on an iPad Pro; hardware play, long sessions, and physical controllers remain to be tested |
+| Physical devices | iPad Pro (12.9-inch, 6th generation): Files import, player creation, the campaign map, and live Temple with touch controls. iPhone hardware, long sessions, and physical controllers remain to be tested |
 
 The [status page](docs/STATUS.md) and [test matrix](docs/TEST_MATRIX.md) record the
 exact evidence for each result.

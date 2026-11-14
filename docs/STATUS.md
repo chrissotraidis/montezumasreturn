@@ -1,7 +1,7 @@
 # Current status
 
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
-A signed build installs on an iPad Pro; play on hardware is the next check.**
+The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 The [detail and menu update](evidence/M13/detail-and-menus/RESULT.md) offers
 the original renderer's 640×480 (now the default) and 800×600 modes beside
