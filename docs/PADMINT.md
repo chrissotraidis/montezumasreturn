@@ -20,6 +20,14 @@ game, so it needs Xcode, Homebrew's `cmake ninja bison sevenzip openjdk@17
 python@3.13 rustup`, and about 15 GB. Built copies contain translated game code
 and are never published.
 
+On 15 November 2026, PadMint's `scripts/player-check.sh` passed for both
+targets with this repository's checkout at `6dc6c99`, using Apple's Python
+3.9.6 and an empty PadMint folder. It ran from a private copy of PadMint that
+held the catalog entry below; the real catalog does not list the game. The iOS
+check made a personal IPA in 400 seconds and the Mac check a ZIP in 379
+seconds, on an Apple M3 Max with this Mac's existing Rust and Homebrew caches.
+PadMint's catalog audit found no difference between the entry and the recipe.
+
 ## Catalog entry to add when publishing
 
 ```json
