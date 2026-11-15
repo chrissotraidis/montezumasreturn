@@ -96,6 +96,7 @@ button.0.menu_guest_key=40
 button.1.guest_buttons=0
 button.1.guest_hat=0
 button.1.guest_key=44
+button.1.menu_guest_key=41
 button.2.guest_buttons=0
 button.2.guest_hat=0
 button.2.guest_key=225

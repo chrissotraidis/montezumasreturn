@@ -13,16 +13,23 @@ NSButton *button;
 NSMenu *popup;
 
 NSString *const controller_help =
-    @"Left stick moves and strafes. Right stick looks. The D-pad navigates menus.\n\n"
-     "A or Right Bumper jumps. B or Right Trigger kicks. X punches. Y levels the view, "
-     "Left Trigger glances down, and A or Y confirms in menus. Menu / Start opens Pause.";
+    @"Left stick moves and strafes. Right stick looks around, and the view stays where you "
+     "leave it. Tap Y to level it; hold Left Trigger to glance down.\n\n"
+     "A or Right Bumper jumps. B or Right Trigger kicks. X punches. Menu / Start opens Pause.\n\n"
+     "In menus, the left stick moves the cursor and the D-pad steps through items. "
+     "A chooses and B goes back.";
 NSString *const keyboard_help =
     @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work: "
      "arrows move and turn, Left Control jumps, Space kicks, and Left Shift punches.\n\n"
      "Click the game to capture the mouse, then move it to look. Left click punches, "
      "right click kicks, and middle click jumps. Esc opens Pause and releases the pointer.\n\n"
      "To change keys, open Pause and choose Controls.";
-NSString *const detail_names[] = {@"Original", @"High", @"Maximum"};
+NSString *const detail_names[] = {@"Original", @"Sharp", @"Sharpest"};
+NSString *const saving_help =
+    @"The game saves by itself when you create a player, finish a level, reach a Boss Start "
+     "checkpoint, or change its Options. A Saved notice appears each time.\n\n"
+     "Quitting in the middle of a level keeps your last save.";
+NSTextField *saved_note;
 
 NSWindow *native_window(SDL_Window *window) {
     return (__bridge NSWindow *)SDL_GetPointerProperty(
@@ -48,9 +55,9 @@ NSWindow *native_window(SDL_Window *window) {
         return;
     montezuma_detail::set_level(int(item.tag));
     NSAlert *alert = [NSAlert new];
-    alert.messageText = [NSString stringWithFormat:@"%@ detail is set", detail_names[item.tag]];
-    alert.informativeText = @"The game draws at the new size the next time you open "
-                             "Montezuma’s Return!. Your saves are kept.";
+    alert.messageText = [NSString stringWithFormat:@"%@ resolution next time", detail_names[item.tag]];
+    alert.informativeText = @"The game switches the next time you open Montezuma’s Return!. "
+                             "Your saves are kept.";
     [alert runModal];
 }
 - (void)quit:(NSMenuItem *)item {
@@ -98,7 +105,7 @@ NSWindow *native_window(SDL_Window *window) {
         [menu addItem:NSMenuItem.separatorItem];
     }
     NSMutableArray<NSMenuItem *> *display = [NSMutableArray new];
-    [display addObject:[NSMenuItem sectionHeaderWithTitle:@"Detail"]];
+    [display addObject:[NSMenuItem sectionHeaderWithTitle:@"Resolution · next start"]];
     for (int i = 0; i < montezuma_detail::level_count; ++i) {
         const auto level = montezuma_detail::levels[i];
         NSMenuItem *choice = [self item:[NSString stringWithFormat:@"%@ — %d × %d", detail_names[i],
@@ -125,6 +132,7 @@ NSWindow *native_window(SDL_Window *window) {
         [self info:@"Keyboard & Mouse…" symbol:@"keyboard" text:keyboard_help]]]];
     [menu addItem:[self group:@"Help" symbol:@"questionmark.circle" items:@[
         [self item:@"Choose Another Disc…" symbol:@"opticaldisc" action:@selector(changeDisc:) tag:0],
+        [self info:@"Saving" symbol:@"checkmark.circle" text:saving_help],
         [self info:@"About Montezuma’s Return!" symbol:@"info.circle"
               text:@"The original U.S. V1.29W game, running natively on Apple Silicon."]]]];
     [menu addItem:NSMenuItem.separatorItem];
@@ -208,4 +216,32 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
 
 MacMenuAction montezuma_mac_menu_take_action() {
     return pending.exchange(MacMenuAction::None);
+}
+
+void montezuma_note_save() {
+    NSView *content = owner ? native_window(owner).contentView : nil;
+    if (!content)
+        return;
+    if (!saved_note) {
+        saved_note = [NSTextField labelWithString:@"✓  Saved"];
+        saved_note.font = [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
+        saved_note.textColor = [NSColor colorWithRed:1 green:.85 blue:.59 alpha:1];
+        saved_note.alignment = NSTextAlignmentCenter;
+        saved_note.wantsLayer = YES;
+        saved_note.layer.backgroundColor = [NSColor colorWithWhite:.06 alpha:.86].CGColor;
+        saved_note.layer.cornerRadius = 15;
+        saved_note.layer.borderColor = [NSColor colorWithRed:1 green:.76 blue:.39 alpha:.55].CGColor;
+        saved_note.layer.borderWidth = 1;
+    }
+    if (saved_note.superview != content)
+        [content addSubview:saved_note positioned:NSWindowAbove relativeTo:nil];
+    const CGFloat w = 104, h = 30;
+    saved_note.frame = NSMakeRect((NSWidth(content.bounds) - w) / 2, 18, w, h);
+    saved_note.alphaValue = 1;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+            context.duration = .4;
+            saved_note.animator.alphaValue = 0;
+        }];
+    });
 }

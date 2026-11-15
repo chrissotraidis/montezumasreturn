@@ -7,7 +7,7 @@ index 437c3a28..5741b767 100644
    set(RECOMP_PLATFORM_UI ${HOST}/sdl/platform_ui_ios.mm
        ${RECOMP_GAME_DIR}/ios/disc.cpp ${RECOMP_GAME_DIR}/ios/profile.cpp
 -      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/native-launcher.mm
-+      ${RECOMP_GAME_DIR}/ios/native-menu.mm ${RECOMP_GAME_DIR}/ios/mobile-hud.mm
++      ${RECOMP_GAME_DIR}/ios/native-menu.mm
 +      ${RECOMP_GAME_DIR}/ios/native-launcher.mm
        ${RECOMP_GAME_DIR}/ios/native-probe.mm)
    list(APPEND FW_METAL "-framework UIKit" "-framework UniformTypeIdentifiers" "-framework CoreHaptics")
@@ -29,7 +29,7 @@ diff --git a/host/compositor.cpp b/host/compositor.cpp
 index bd9344b5..01f424e0 100644
 --- a/host/compositor.cpp
 +++ b/host/compositor.cpp
-@@ -118,6 +118,19 @@ void draw(Pass &pass, const CompositorInput &in, gpu::Texture tex, CompositeRect
+@@ -118,6 +118,28 @@ void draw(Pass &pass, const CompositorInput &in, gpu::Texture tex, CompositeRect
      pass.device->set_sampler(pass.cb, gpu::Stage::Fragment, 0, sampler);
      pass.device->draw(pass.cb, gpu::Primitive::TriangleStrip, 0, 4);
  }
@@ -43,6 +43,15 @@ index bd9344b5..01f424e0 100644
 +    commands.push_back({in.legacy_frame.id, {d.x, d.y, d.w, d.h},
 +        {s.x / in.guest_w, s.y / in.guest_h, s.w / in.guest_w, s.h / in.guest_h},
 +        RC_OPAQUE, uint32_t(in.presentation_filter)});
++    Scene pieces[hud_pieces];
++    hud(in.drawable_w, in.drawable_h, in.mobile_portrait, in.mobile_view, in.guest_w, in.guest_h,
++        pieces);
++    for (const auto &p : pieces)
++        commands.push_back({in.legacy_frame.id,
++            {p.destination.x, p.destination.y, p.destination.w, p.destination.h},
++            {p.source.x / in.guest_w, p.source.y / in.guest_h, p.source.w / in.guest_w,
++             p.source.h / in.guest_h},
++            RC_OPAQUE, uint32_t(in.presentation_filter)});
 +}
 +#endif
 +
@@ -233,7 +242,7 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
 index e8f14464..8589011c 100644
 --- a/host/sdl/main.cpp
 +++ b/host/sdl/main.cpp
-@@ -1900,9 +1900,12 @@ void after_events() {
+@@ -1900,9 +1900,11 @@ void after_events() {
              const int x = int((screen.safe.x + screen.safe.w) / screen.scale) - 64;
              const int y = portrait ? int((game.y + game.h) / screen.scale) + 12
                                     : int(screen.safe.y / screen.scale) + 20;
@@ -242,8 +251,7 @@ index e8f14464..8589011c 100644
                  mods_controls_value(CONTROLS_HAPTICS_ROW) != 0, controller,
 -                host_preferences::get(host_preferences::Setting::PresentationFilter) != 0);
 +                host_preferences::get(host_preferences::Setting::PresentationFilter) != 0,
-+                live || montezuma_retail_menu_active(),
-+                live && montezuma_mobile::supported(g_mode_w, g_mode_h));
++                live || montezuma_retail_menu_active());
          }
  #endif
          controls::host_pump(SDL_GetTicksNS());

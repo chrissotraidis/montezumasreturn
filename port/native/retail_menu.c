@@ -13,6 +13,10 @@ static unsigned menu_loop_depth; // Only read by the retail code under the guest
 static atomic_uint menu_active;
 enum { CURSOR_READY, CURSOR_QUEUED, CURSOR_PLACED };
 static atomic_uint menu_cursor;
+// Whether the last placed cursor landed on a menu item. The common menu
+// treats a click anywhere as choosing its current item, so a tap on the
+// background must not reach it as a click.
+static atomic_int cursor_on_item = 1;
 
 int montezuma_name_prompt_active(void) {
     return atomic_load_explicit(&prompt_depth, memory_order_relaxed) != 0;
@@ -81,9 +85,29 @@ static void menu_cursor_polled(void) {
 }
 
 void montezuma_observe_menu_hit_test(X86 *c) {
+    // After a placement, test the new position from scratch: forget the last
+    // tested cursor and mark the hover result unset. The hover test writes
+    // the item under the cursor to 0x004f1cb0 and leaves it alone elsewhere.
+    const int placed = menu_loop_depth &&
+        atomic_load_explicit(&menu_cursor, memory_order_relaxed) == CURSOR_PLACED;
+    const uint32_t selected = rd32(0x004f1cb0);
+    if (placed) {
+        wr32(0x00789990, 0x80000000u);
+        wr32(0x004f1cb0, 0xffffffffu);
+    }
     fn_0048cb14(c);
+    if (placed) {
+        const int hit = rd32(0x004f1cb0) != 0xffffffffu;
+        if (!hit)
+            wr32(0x004f1cb0, selected);
+        atomic_store_explicit(&cursor_on_item, hit, memory_order_relaxed);
+    }
     if (menu_loop_depth)
         menu_cursor_polled();
+}
+
+int montezuma_menu_cursor_on_item(void) {
+    return atomic_load_explicit(&cursor_on_item, memory_order_relaxed);
 }
 
 void montezuma_observe_dialog_cursor(X86 *c) {
@@ -115,5 +139,30 @@ void montezuma_place_menu_cursor(int x, int y) {
     wrf32(0x004f8b10, (float)y / (float)(height - 1));
     wr32(0x007d3e08, (uint32_t)x);
     wr32(0x007d3e04, (uint32_t)y);
+    atomic_store_explicit(&cursor_on_item, 1, memory_order_relaxed);
     atomic_store_explicit(&menu_cursor, CURSOR_PLACED, memory_order_relaxed);
+}
+
+void montezuma_nudge_menu_cursor(double fx, double fy) {
+    // A controller stick moves the original menu cursor like a pointer. The
+    // offsets are fractions of the screen; keep the sub-pixel remainder.
+    static double rest_x, rest_y;
+    if (!montezuma_retail_menu_active() || !rd32(0x007c8130) || !rd32(0x007d3e10)) {
+        rest_x = rest_y = 0;
+        return;
+    }
+    const int width = (int)rd32(0x007c8134), height = (int)rd32(0x007c8138);
+    rest_x += fx * width;
+    rest_y += fy * height;
+    const int dx = (int)rest_x, dy = (int)rest_y;
+    rest_x -= dx;
+    rest_y -= dy;
+    if (!dx && !dy)
+        return;
+    int x = (int)rd32(0x007d3e08) + dx, y = (int)rd32(0x007d3e04) + dy;
+    // The arrow hangs below and right of its tip; keep it on screen.
+    const int right = width - width / 20, bottom = height - height / 14;
+    x = x < 0 ? 0 : x > right ? right : x;
+    y = y < 0 ? 0 : y > bottom ? bottom : y;
+    montezuma_place_menu_cursor(x, y);
 }

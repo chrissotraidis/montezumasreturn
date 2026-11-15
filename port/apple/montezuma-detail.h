@@ -5,10 +5,12 @@
 // which shadows the disc, just before the game starts.
 #include <CoreFoundation/CoreFoundation.h>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <sys/sysctl.h>
 
 namespace montezuma_detail {
 
@@ -17,13 +19,21 @@ struct Level {
 };
 inline constexpr Level levels[] = {{320, 200}, {640, 480}, {800, 600}};
 inline constexpr int level_count = 3;
-inline constexpr int default_level = 1;
+
+// iPads and Macs draw the largest mode by default; iPhones the middle one.
+inline int default_level() {
+    char model[64] = {};
+    size_t size = sizeof model - 1;
+    if (sysctlbyname("hw.machine", model, &size, nullptr, 0) != 0)
+        return 1;
+    return std::strncmp(model, "iPhone", 6) == 0 ? 1 : 2;
+}
 
 inline int level() {
     Boolean valid = false;
     const CFIndex value = CFPreferencesGetAppIntegerValue(
         CFSTR("MontezumaDetail"), kCFPreferencesCurrentApplication, &valid);
-    return valid && value >= 0 && value < level_count ? int(value) : default_level;
+    return valid && value >= 0 && value < level_count ? int(value) : default_level();
 }
 
 inline void set_level(int value) {

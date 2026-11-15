@@ -1,0 +1,38 @@
+diff --git a/graphics/compositor/src/compositor.wgsl b/graphics/compositor/src/compositor.wgsl
+--- a/graphics/compositor/src/compositor.wgsl
++++ b/graphics/compositor/src/compositor.wgsl
+@@ -16,7 +16,14 @@
+     return o;
+ }
+ @fragment fn fs_main(i: V2F) -> @location(0) vec4f {
+-    var c = textureSample(tex, smp, i.uv);
++    // Sharp pixels: a blocky draw samples each texel's centre and blends
++    // only across the one screen pixel where two texels meet, so enlarged
++    // pixels stay crisp without uneven widths at non-integer scales.
++    let size = vec2f(textureDimensions(tex));
++    let px = i.uv * size;
++    let edge = clamp((fract(px) - 0.5) / max(fwidth(px), vec2f(1e-4)), vec2f(-0.5), vec2f(0.5));
++    let uv = select(i.uv, (floor(px) + 0.5 + edge) / size, fq.pad != 0u);
++    var c = textureSample(tex, smp, uv);
+     if (fq.opaque != 0u) { c.a = 1.0; }
+     return c;
+ }
+diff --git a/graphics/compositor/src/gpu.rs b/graphics/compositor/src/gpu.rs
+--- a/graphics/compositor/src/gpu.rs
++++ b/graphics/compositor/src/gpu.rs
+@@ -192,9 +192,12 @@
+             }
+             bytes[start + 40..start + 44]
+                 .copy_from_slice(&u32::from(matches!(draw.blend, Blend::Opaque)).to_ne_bytes());
+-            let sampler = usize::from(
+-                !matches!(draw.source, Source::Settings) && filter == wgpu::FilterMode::Linear,
+-            );
++            // Blocky draws use the shader's sharp-pixel path, which needs
++            // the linear sampler to blend the seam between two texels.
++            let sharp =
++                matches!(draw.source, Source::Settings) || filter != wgpu::FilterMode::Linear;
++            bytes[start + 44..start + 48].copy_from_slice(&u32::from(sharp).to_ne_bytes());
++            let sampler = 1usize;
+             sources.push((draw.blend as usize, view, sampler, start as u64));
+         }
+         let buffer = if bytes.is_empty() {

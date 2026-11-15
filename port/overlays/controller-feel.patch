@@ -1,0 +1,171 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -496,6 +496,21 @@
+     }
+ }
+ 
++// Montezuma's look and menu sticks. The right stick and the touch Look stick
++// drive the game's own mouse-look path, which keeps the view where it is
++// left; the left stick moves the original menu cursor. Main thread only.
++PadState g_controller_sticks;
++float g_touch_look_x = 0, g_touch_look_y = 0;
++
++void host_look_input(float *look_x, float *look_y, float *menu_x, float *menu_y) {
++    const bool touch = std::abs(g_touch_look_x) + std::abs(g_touch_look_y) >
++                       std::abs(g_controller_sticks.rx) + std::abs(g_controller_sticks.ry);
++    *look_x = touch ? g_touch_look_x : g_controller_sticks.rx;
++    *look_y = touch ? g_touch_look_y : g_controller_sticks.ry;
++    *menu_x = g_controller_sticks.lx;
++    *menu_y = g_controller_sticks.ly;
++}
++
+ void host_gamepad_state(const PadState &raw) {
+     PadState calibrated, mapped;
+     g_mapper.process(raw, &calibrated, &mapped);
+@@ -506,6 +521,7 @@
+     if (!g_game_focused || g_editor.is_open()) {
+         g_controller_needs_neutral = true;
+         release_mapper_keys();
++        g_controller_sticks = PadState{};
+         vpad().set_source(kPadSourceController, PadState{});
+         return;
+     }
+@@ -519,11 +535,19 @@
+             return;
+         g_controller_needs_neutral = false;
+     }
++    g_controller_sticks = calibrated;
++    const bool retail_menu = montezuma_retail_menu_active();
+     std::set<int> keys;
+     const PadMapperProfile profile = g_mapper.snapshot();
+     const std::array<float, kSdlAxisCount> axes = {
+         calibrated.lx, calibrated.ly, calibrated.rx, calibrated.ry, calibrated.l2, calibrated.r2};
+     for (size_t i = 0; i < axes.size(); ++i) {
++        // The sticks are analog here: no keys from the right stick, nor from
++        // the left stick while an original menu has its cursor.
++        if (i == 2 || i == 3 || (retail_menu && i < 2)) {
++            g_mapper_axis_keys[i] = 0;
++            continue;
++        }
+         const AxisBinding &binding = profile.axis_bindings[i];
+         const int old = g_mapper_axis_keys[i];
+         const float press = i < 4 ? .28f : .50f;
+@@ -779,7 +803,13 @@
+                     g_keyboard_absent ? "absent" : "present",
+                     g_controller_present ? "present" : "absent");
+     }
+-    vpad().set_source(kPadSourceTouch, g_game_focused ? g_router.pad() : PadState{});
++    PadState touch = g_game_focused ? g_router.pad() : PadState{};
++    // The touch Look stick turns the camera through mouse look. Keep it off
++    // the virtual joystick, whose pitch path would recentre the view.
++    g_touch_look_x = touch.rx;
++    g_touch_look_y = touch.ry;
++    touch.rx = touch.ry = 0;
++    vpad().set_source(kPadSourceTouch, touch);
+ 
+     {
+         // Serial first: the values read after it are at least as new.
+diff --git a/host/controls/controls_host.h b/host/controls/controls_host.h
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -42,6 +42,9 @@
+ void host_gamepad_state(const PadState &raw);
+ PadMapperProfile host_mapper_profile();
+ PadState host_mapper_raw_state();
++// Analog look (controller right stick or touch Look) and the controller's
++// left stick, -1..1, for the host's camera and original-menu cursor.
++void host_look_input(float *look_x, float *look_y, float *menu_x, float *menu_y);
+ std::string host_mapper_status();
+ void host_mapper_load();
+ bool host_mapper_apply(const PadMapperProfile &profile, bool persist);
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -48,6 +48,12 @@
+ 
+ extern "C" int montezuma_playing(void);
+ extern "C" int montezuma_retail_menu_active(void);
++extern "C" void montezuma_nudge_menu_cursor(double fx, double fy);
++#if defined(MONTEZUMA_MAC_APP) || defined(RECOMP_IOS_NATIVE_MENU)
++extern "C" unsigned montezuma_save_count(void);
++// A brief "Saved" notice from the platform menu code.
++void montezuma_note_save();
++#endif
+ #ifdef __APPLE__
+ #include "montezuma-detail.h"
+ #endif
+@@ -352,7 +358,8 @@
+         MODIFIERS,
+         FOCUS,
+         RELEASE_CAPTURE,
+-        PLACE
++        PLACE,
++        STICK
+     } kind;
+     int32_t x = 0, y = 0, dz = 0;
+     double dx = 0, dy = 0; // Drawable deltas preserve subpixel motion in the queue.
+@@ -1171,6 +1178,12 @@
+     case PendingInput::FOCUS:
+         apply_focus(e.down, e.flags);
+         break;
++    case PendingInput::STICK:
++        if (montezuma_playing())
++            montezuma_mouse_look(e.dx, e.dy);
++        else
++            montezuma_nudge_menu_cursor(e.dx, e.dy);
++        break;
+     case PendingInput::RELEASE_CAPTURE:
+         apply_pointer_capture(false);
+         break;
+@@ -1301,6 +1314,42 @@
+ }
+ void open_settings_page() {
+     (void)mods_page_open(nullptr);
++}
++
++// Once per host frame: analog sticks and the saved notice. In play, look in the game's mouse units
++// (14 per update is its full turn rate); in an original menu, move its
++// cursor by fractions of the screen per second.
++void service_each_frame() {
++    static uint64_t last = 0;
++    const uint64_t now = SDL_GetTicksNS();
++    const double dt = last ? std::min(0.05, (now - last) / 1e9) : 0;
++    last = now;
++    float look_x, look_y, menu_x, menu_y;
++    controls::host_look_input(&look_x, &look_y, &menu_x, &menu_y);
++    const auto curve = [](float v) {
++        const double t = (std::fabs(v) - .12) / .88;
++        return t <= 0 ? 0.0 : std::copysign(std::min(1.0, .35 * t + .65 * t * t), double(v));
++    };
++    PendingInput e;
++    e.kind = PendingInput::STICK;
++    if (montezuma_playing()) {
++        e.dx = curve(look_x) * 620 * dt;
++        e.dy = curve(look_y) * 300 * dt;
++    } else if (montezuma_retail_menu_active()) {
++        e.dx = curve(menu_x) * .85 * dt;
++        e.dy = curve(menu_y) * 1.15 * dt;
++    }
++    if (e.dx || e.dy)
++        queue_or_apply(e);
++#if defined(MONTEZUMA_MAC_APP) || defined(RECOMP_IOS_NATIVE_MENU)
++    // The original writer saves players, settings, finished levels and Boss
++    // Start checkpoints. Say so when it runs.
++    static unsigned saves = montezuma_save_count();
++    if (const unsigned count = montezuma_save_count(); count != saves) {
++        saves = count;
++        montezuma_note_save();
++    }
++#endif
+ }
+ 
+ #ifdef MONTEZUMA_MAC_APP
+@@ -1825,6 +1874,7 @@
+     if (g_window && !window_focused() && boot_elapsed() < 3.0)
+         SDL_RaiseWindow(g_window);
+     note_focus(window_focused());
++    service_each_frame();
+ #ifdef MONTEZUMA_MAC_APP
+     service_mac_menu();
+ #endif

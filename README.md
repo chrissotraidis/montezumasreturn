@@ -28,7 +28,7 @@
 <p align="center">
   <a href="#get-montezumas-return">Get it</a> ·
   <a href="#controls-and-the-three-dot-menu">Controls</a> ·
-  <a href="#detail-and-display">Detail</a> ·
+  <a href="#resolution-and-display">Display</a> ·
   <a href="docs/STATUS.md">Status</a> ·
   <a href="docs/PORT_ARCHITECTURE.md">How it works</a>
 </p>
@@ -49,14 +49,16 @@ code, saves, or app downloads. You build your own copy from your own disc.
 
 - The complete original campaign: all nine stages and the finale played through
   natively on Mac, and replayed tick for tick on iPhone and iPad Simulator.
-- **Detail** from the original software renderer: 320 × 200 as shipped, 640 × 480
-  (the default), or 800 × 600. These are the game's own modes, drawn by its own
-  renderer, rather than a filter over a small image.
+- **Resolution** from the original software renderer: 320 × 200 as shipped,
+  640 × 480, or 800 × 600 (the default on Mac and iPad). These are the game's own
+  modes, drawn by its own renderer, and a sharp-pixel filter keeps the enlarged
+  image crisp at any window size.
 - A native **three-dot menu** on every platform for display, controls, audio and
   help. On Mac it opens from the corner of the game window and from the **Game**
   menu in the menu bar.
 - Xbox-style controller support on Mac, iPhone, and iPad, with the same mapping
-  everywhere and hot-plugging.
+  everywhere and hot-plugging. The right stick holds the view where you leave it,
+  and the left stick drives the cursor in the original menus.
 - Keyboard and mouse on Mac, and on iPad or iPhone with a hardware keyboard and
   pointer: WASD movement and captured-mouse look.
 - GalaxyPad-style touch controls on iPhone and iPad: two sticks, a D-pad, a face
@@ -64,15 +66,15 @@ code, saves, or app downloads. You build your own copy from your own disc.
 - Files import on iPhone and iPad that checks all 154 disc files, repairs a damaged
   copy, and keeps your player profiles when the disc changes.
 - A **Balanced** game view on phones and tablets that enlarges the 3D scene and
-  replaces the original frame with a compact readout of health, air, treasure,
-  score, lives, and time.
+  keeps the original stone HUD panels for health, air, treasure, score, and lives.
+- A brief **✓ Saved** notice whenever the game writes your save.
 
 ## Install status
 
 | Target | Current status | Best path today |
 |---|---|---|
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
-| **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and entered Temple at 640 × 480. iPhone hardware and long sessions are still to be tested. |
+| **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and played Temple at 800 × 600 with the original HUD panels, a Look stick that holds the view, and the original Pause menu by touch. iPhone hardware, a physical controller on iPad, and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
 | **PadMint** | **Recipe ready, not listed yet** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. [Publishing steps](docs/PADMINT.md) cover joining the [PadMint](https://github.com/chrissotraidis/padmint) catalog. |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
@@ -179,24 +181,31 @@ exports and restores saves through Files.
 | Input | Move and look | Actions |
 |---|---|---|
 | **Keyboard and mouse** | **WASD** moves and strafes. Click the game to capture the mouse, then move it to look. The original arrow keys still work. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** opens Pause and releases the pointer. |
-| **Xbox-style controller** | Left stick moves and strafes. Right stick looks. D-pad navigates the original menus. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, **Menu** pauses. **A / Y** confirm in menus. |
-| **Touch (iPhone and iPad)** | Left stick moves and strafes. The yellow stick looks. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** opens the original Pause menu. |
+| **Xbox-style controller** | Left stick moves and strafes. Right stick looks, and the view stays where you leave it. In menus, the left stick moves the cursor and the D-pad steps through items. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, **Menu** pauses. In menus, **A** chooses and **B** goes back. |
+| **Touch (iPhone and iPad)** | Left stick moves and strafes. The yellow stick looks and holds the view. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** opens the original Pause menu. In menus, tap an item to choose it. |
 
 Change keyboard bindings in the original **Controls** screen from Pause. With a
-controller connected, touch controls hide; choose **••• → Controls → Always Show**
-to keep them. On iPad, Move and Look sit near opposite lower corners.
+controller or keyboard in use, the touch controls hide, including the menu **A**
+button; touch the screen to bring them back, or choose **••• → Controls → Always
+Show** to keep them. The **KEYS** button appears only when the game asks for a
+player name. On iPad, Move and Look sit near opposite lower corners.
+
+The game saves by itself when you create a player, finish a level, reach a Boss
+Start checkpoint, or change its Options, and **✓ Saved** appears each time.
+Stopping in the middle of a level keeps your last save; the original game has no
+manual save slot.
 
 **On Mac**, the **•••** button sits in the bottom-right corner of the game window,
 clear of the original HUD, and the same menu appears as **Game** in the menu bar.
 Opening it during play pauses in the original Pause menu first. It holds:
 
-- **Display:** Detail, Smooth Scaling, and Full Screen.
+- **Display:** Resolution, Smooth Scaling, and Full Screen.
 - **Controls:** controller status and button and keyboard guides.
 - **Help:** Choose Another Disc and About, then **Quit**.
 
 **On iPhone and iPad**, **•••** holds the game while it is open. It holds:
 
-- **Display:** Game View, Detail, and Smooth Scaling.
+- **Display:** Game View, Resolution, and Smooth Scaling.
 - **Controls:** Edit Layout, Always Show, Auto-Hide, Touch Feedback, and the
   controller guide.
 - **Audio:** master volume.
@@ -204,26 +213,29 @@ Opening it during play pauses in the original Pause menu first. It holds:
 
 **Start**, just below **•••**, opens the original Pause menu.
 
-## Detail and display
+## Resolution and display
 
 The original Windows autorun let players choose a resolution before the game
 started, and the software renderer draws the whole game at that size. The port
-offers the same three modes under **••• → Display → Detail**, and on iPhone and
-iPad from the launcher's **•••** too:
+offers the same three modes under **••• → Display → Resolution**, and on iPhone
+and iPad from the launcher's **•••** too:
 
-| Detail | Size | Notes |
+| Resolution | Size | Notes |
 |---|---|---|
 | Original | 320 × 200 | As shipped. The campaign verification ran here. |
-| **High** | **640 × 480** | **Default.** Four times the pixels in the 3D view, menus, and HUD. |
-| Maximum | 800 × 600 | The largest mode the game's own configuration accepts. |
+| Sharp | 640 × 480 | Four times the pixels in the 3D view, menus, and HUD. Default on iPhone. |
+| **Sharpest** | **800 × 600** | **Default on Mac and iPad.** The largest mode the game's own configuration accepts. |
 
-The game reads the choice when it starts, so a change made during play applies the
-next time you open it. Saves are unaffected.
+The game reads the choice when it starts. Changing it during play offers to stop
+the game so the new resolution applies on the next start. Saves are unaffected.
 
-On iPhone and iPad, **Balanced** enlarges the 3D view in every detail mode and
-shows a compact readout of the game's status. **Full Width** crops closer, and
-**Original Frame** shows the original border and HUD. **Smooth Scaling** switches
-between sharp pixels and filtered scaling on every platform.
+On iPhone and iPad, **Game View** changes immediately. **Balanced** enlarges the
+3D view and lays the original HUD panels over it, **Original Frame** shows the
+whole 1998 screen with its border, and on wide phones in landscape **Full Width**
+crops closer to fill the screen. With Smooth Scaling off, the image uses sharp
+pixels: each game pixel stays square, and only the seam between two pixels is
+blended, so nothing shimmers at odd scales. Smooth Scaling blends everything for a
+softer look.
 
 ## What works
 
@@ -326,7 +338,7 @@ or a particular controller. Physical-device results are listed separately in the
 | Path | Purpose |
 |---|---|
 | [`port/`](port/) | Game configuration, control layouts, native adapters, and patches over Recomp Toolkit |
-| [`port/apple/`](port/apple/) | App icon, the Detail setting, and the Mac three-dot menu |
+| [`port/apple/`](port/apple/) | App icon, the Resolution setting, and the Mac three-dot menu |
 | [`port/ios/`](port/ios/) | iPhone and iPad launcher, disc import, menu, framing, and HUD |
 | [`scripts/`](scripts/) | Doctor, build, launch, audit, and verification commands |
 | [`docs/`](docs/) | Status, evidence, architecture, formats, and release boundaries |

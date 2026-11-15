@@ -100,33 +100,6 @@ static void write_scans(FILE *out, unsigned mask) {
     }
 }
 
-#if defined(TARGET_OS_IOS) && TARGET_OS_IOS
-#include "../ios/mobile-hud.h"
-#include <pthread.h>
-
-static pthread_mutex_t hud_mutex = PTHREAD_MUTEX_INITIALIZER;
-static MonteMobileHud mobile_hud;
-
-static void sample_mobile_hud(void) {
-    const MonteMobileHud sample = {
-        .health = guest_float(0x00794a9cu), .air = guest_float(0x00794aa0u),
-        .time_left = guest_float(0x00794ba4u), .lives = rd32(0x00794aa4u),
-        .score = rd32(0x00794a90u), .treasure = rd32(0x00794ab4u),
-        .treasure_total = rd32(0x00794ba8u)
-    };
-    pthread_mutex_lock(&hud_mutex);
-    mobile_hud = sample;
-    pthread_mutex_unlock(&hud_mutex);
-}
-
-MonteMobileHud montezuma_mobile_hud_snapshot(void) {
-    pthread_mutex_lock(&hud_mutex);
-    const MonteMobileHud sample = mobile_hud;
-    pthread_mutex_unlock(&hud_mutex);
-    return sample;
-}
-#endif
-
 static void write_campaign(FILE *out, uint32_t player) {
     char level[9], room[9];
     guest_stem(0x00794b04u, level);
@@ -157,7 +130,6 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     static int tried;
     static FILE *motion, *campaign;
 #if defined(TARGET_OS_IOS) && TARGET_OS_IOS
-    sample_mobile_hud();
     static int probe_clock;
 #endif
     if (!tried) {

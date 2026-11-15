@@ -3,7 +3,7 @@
   "groups": [
     {"id": "gameplay", "controls": [
       {"kind": "stick", "stick": "left", "mode": "fixed", "radius": 61.0, "deadzone": 0.08, "label": "", "art": "galaxy-move", "center": [0.1234722222, 0.7803490991], "keys": ["Up", "X", "Down", "Z"]},
-      {"kind": "stick", "stick": "right", "mode": "fixed", "radius": 42.0, "deadzone": 0.08, "label": "", "art": "galaxy-look", "center": [0.9233055556, 0.8130067568], "keys": ["PageUp", "Right", "PageDown", "Left"]},
+      {"kind": "stick", "stick": "right", "mode": "fixed", "radius": 42.0, "deadzone": 0.08, "label": "", "art": "galaxy-look", "center": [0.9233055556, 0.8130067568]},
       {"kind": "key", "label": "A", "scancode": "LCtrl", "art": "galaxy-a", "momentary": true, "size": 76, "anchor": "bottom-right", "x": 17, "y": 117},
       {"kind": "key", "label": "B", "scancode": "Space", "art": "galaxy-b", "momentary": true, "size": 65, "center": [0.83, 0.6898648649]},
       {"kind": "key", "label": "X", "scancode": "LShift", "art": "galaxy-silver", "momentary": true, "size": 45, "center": [0.89, 0.4258445946]},
@@ -15,7 +15,9 @@
       {"kind": "key", "label": "◀", "scancode": "Left", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.0812777778, 0.43], "x": -44, "y": 0}
     ]},
     {"id": "retail-menu", "controls": [
-      {"kind": "key", "label": "A", "scancode": "Return", "art": "galaxy-a", "momentary": true, "size": 76, "anchor": "bottom-right", "x": 17, "y": 117},
+      {"kind": "key", "label": "A", "scancode": "Return", "art": "galaxy-a", "momentary": true, "size": 76, "anchor": "bottom-right", "x": 17, "y": 117}
+    ]},
+    {"id": "name-keys", "controls": [
       {"kind": "toggle", "anchor": "top-left", "x": 14, "y": 14, "w": 56, "h": 44, "target": "name-entry", "label": "KEYS"}
     ]}
   ]
