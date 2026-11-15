@@ -228,6 +228,36 @@ UIAction *frame_choice(NSString *title, NSString *symbol, NSString *subtitle, Vi
     return item;
 }
 
+// The saved Game View, read when the menu first appears and at each start.
+View saved_view() {
+    NSUserDefaults *settings = NSUserDefaults.standardUserDefaults;
+    const NSInteger saved = [settings objectForKey:view_key] ? [settings integerForKey:view_key]
+        : ([settings boolForKey:@"MontezumaOriginalFrame"] ? int(View::Original) : int(View::Balanced));
+    return saved == int(View::Original) ? View::Original :
+        saved == int(View::Fill) ? View::Fill : View::Balanced;
+}
+
+// Full Width only differs from Balanced on a wide landscape screen.
+bool wide_screen(UIView *view) {
+    const int w = int(CGRectGetWidth(view.bounds)), h = int(CGRectGetHeight(view.bounds));
+    const auto balanced = montezuma_mobile::compose(w, h, false, View::Balanced, 640, 480).destination;
+    const auto fill = montezuma_mobile::compose(w, h, false, View::Fill, 640, 480).destination;
+    return w > h && std::fabs(balanced.w - fill.w) + std::fabs(balanced.h - fill.h) > 8;
+}
+
+UIMenu *view_menu() {
+    NSMutableArray<UIMenuElement *> *views = [NSMutableArray arrayWithObject:
+        frame_choice(@"Balanced", @"rectangle.inset.filled",
+                     @"Bigger scene, original HUD panels", View::Balanced)];
+    if (state & kWide || game_view.load() == View::Fill)
+        [views addObject:frame_choice(@"Full Width", @"arrow.up.left.and.arrow.down.right",
+                                      @"Fill the screen, closer crop", View::Fill)];
+    [views addObject:frame_choice(@"Original Frame", @"viewfinder",
+                                  @"The whole 1998 screen with its border", View::Original)];
+    return [UIMenu menuWithTitle:@"Game View · during play" image:nil identifier:nil
+        options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:views];
+}
+
 UIMenu *make_menu() {
     UIAction *guide = info(@"Touch Control Guide…", @"questionmark.circle",
         @"Left stick: walk or strafe. Yellow stick: look around. The view stays where you "
@@ -261,8 +291,8 @@ UIMenu *make_menu() {
                 action(@"Import Saves…", @"square.and.arrow.down", MonteMenuAction::ImportSaves)])]);
         return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
             primary,
-            action(@"Configure…", @"gearshape", MonteMenuAction::ConfigureLauncher),
-            group(@"Resolution", @"sparkles.tv", @[detail_menu(@"")]),
+            group(@"Display", @"display", @[view_menu(), detail_menu(@"Resolution")]),
+            audio_menu(),
             data, group(@"Help & Feedback", @"questionmark.circle", @[guide, keyboard, saving, about])]];
     }
     UIAction *always = action(@"Always Show", @"hand.tap", MonteMenuAction::AlwaysShow);
@@ -289,24 +319,14 @@ UIMenu *make_menu() {
     UIAction *smooth = action(@"Smooth Scaling", @"viewfinder", MonteMenuAction::Display);
     smooth.subtitle = @"Blend the pixels; off keeps them sharp";
     smooth.state = state & kSmooth ? UIMenuElementStateOn : UIMenuElementStateOff;
-    // Full Width only differs from Balanced on a wide landscape screen.
-    NSMutableArray<UIMenuElement *> *views = [NSMutableArray arrayWithObject:
-        frame_choice(@"Balanced", @"rectangle.inset.filled",
-                     @"Bigger scene, original HUD panels", View::Balanced)];
-    if (state & kWide || game_view.load() == View::Fill)
-        [views addObject:frame_choice(@"Full Width", @"arrow.up.left.and.arrow.down.right",
-                                      @"Fill the screen, closer crop", View::Fill)];
-    [views addObject:frame_choice(@"Original Frame", @"viewfinder",
-                                  @"The whole 1998 screen with its border", View::Original)];
     UIMenu *display = group(@"Display", @"display", @[
-        [UIMenu menuWithTitle:@"Game View · during play" image:nil identifier:nil
-            options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:views],
+        view_menu(),
         detail_menu(@"Resolution · next start"),
         section(@"", @[smooth])]);
     UIMenu *help = group(@"Help", @"questionmark.circle", @[guide, keyboard, saving,
         info(@"Saves & Disc", @"internaldrive",
-             @"To share or import saves or change the game disc, stop the game and use Manage "
-              "from the launcher."), about]);
+             @"To share or import saves or change the game disc, stop the game and open "
+              "Game Data & Saves from the launcher’s ••• menu."), about]);
     return [UIMenu menuWithTitle:@"Game" children:@[
         section(@"", @[action(@"Resume", @"play.fill", MonteMenuAction::None)]),
         section(@"Settings", @[display, controls, audio_menu()]),
@@ -328,14 +348,10 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
     }
     const bool phase_changed = game != running;
     game = running;
-    if (phase_changed && game) {
+    if (phase_changed || !button)
+        game_view.store(saved_view());
+    if (phase_changed && game)
         host_audio_set_master_volume(master_volume());
-        NSUserDefaults *settings = NSUserDefaults.standardUserDefaults;
-        const NSInteger saved = [settings objectForKey:view_key] ? [settings integerForKey:view_key]
-            : ([settings boolForKey:@"MontezumaOriginalFrame"] ? int(View::Original) : int(View::Balanced));
-        game_view.store(saved == int(View::Original) ? View::Original :
-            saved == int(View::Fill) ? View::Fill : View::Balanced);
-    }
     current_window = window;
     if (!button) {
         button = [MonteMenuButton buttonWithType:UIButtonTypeCustom];
@@ -424,7 +440,8 @@ void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation
     if (!view)
         return;
     const UIEdgeInsets safe = view.safeAreaInsets;
-    update(window, false, presentation.stage == MonteLauncherStage::Ready ? kReady : 0,
+    update(window, false,
+        (presentation.stage == MonteLauncherStage::Ready ? kReady : 0) | (wide_screen(view) ? kWide : 0),
         CGRectMake(CGRectGetWidth(view.bounds) - safe.right - 56, safe.top + 12, 44, 44));
     if (!launcher_view) {
         launcher_view = [[MonteLauncherView alloc] initWithAction:^(MonteMenuAction selected) {
@@ -450,10 +467,7 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
         const int top = int(view.safeAreaInsets.top);
         y = std::max(y, top + montezuma_mobile::portrait_height(w, h - top) + 12);
     }
-    const auto balanced = montezuma_mobile::compose(w, h, false, View::Balanced, 640, 480).destination;
-    const auto fill = montezuma_mobile::compose(w, h, false, View::Fill, 640, 480).destination;
-    const bool wide = w > h && std::fabs(balanced.w - fill.w) + std::fabs(balanced.h - fill.h) > 8;
-    int settings = (always_show ? kAlways : 0) | (auto_hide ? kAutoHide : 0) | (wide ? kWide : 0)
+    int settings = (always_show ? kAlways : 0) | (auto_hide ? kAutoHide : 0) | (wide_screen(view) ? kWide : 0)
         | (touch_feedback ? kRumble : 0) | (controller_connected ? kController : 0)
         | (smooth ? kSmooth : 0);
     update(window, true, settings, CGRectMake(x, y, 44, 44));

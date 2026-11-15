@@ -47,11 +47,12 @@ change made while playing offers to stop the game. The host writes the
 choice to the `R` line of `monte.cfg` in the private profile, which
 shadows the disc copy, the way the Windows autorun's Graphics button did.
 
-With a controller or keyboard in use, the touch controls hide, including
-the **A** button over the original menus; touching the screen brings them
-back. **KEYS** appears only at the player-name prompt. In the original
-menus a tap on an item chooses it, and a tap between items only moves the
-cursor. The controller's left stick drives that cursor, the D-pad steps
+With a controller connected, the touch controls hide; touching the screen
+brings them back, and the next controller input hides them again. A
+hardware keyboard also hides them. **KEYS** appears only at the player-name
+prompt. In the original menus a tap on an item chooses it, and a tap between
+items only moves the cursor, so no on-screen button covers the menus. The
+controller's left stick drives that cursor, the D-pad steps
 through items, **A** chooses and **B** goes back. The right stick and the
 yellow Look stick steer the original mouse look, so the view stays where
 you leave it; **Y** levels it.

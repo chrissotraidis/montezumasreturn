@@ -185,10 +185,12 @@ exports and restores saves through Files.
 | **Touch (iPhone and iPad)** | Left stick moves and strafes. The yellow stick looks and holds the view. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** opens the original Pause menu. In menus, tap an item to choose it. |
 
 Change keyboard bindings in the original **Controls** screen from Pause. With a
-controller or keyboard in use, the touch controls hide, including the menu **A**
-button; touch the screen to bring them back, or choose **••• → Controls → Always
-Show** to keep them. The **KEYS** button appears only when the game asks for a
-player name. On iPad, Move and Look sit near opposite lower corners.
+controller connected, the touch controls hide; touch the screen to bring them
+back, and the next controller input hides them again. A hardware keyboard also
+hides them. Choose **••• → Controls → Always Show** to keep them. In the original
+menus you tap an item directly, so no on-screen button sits over them, and
+**KEYS** appears only when the game asks for a player name. On iPad, Move and
+Look sit near opposite lower corners.
 
 The game saves by itself when you create a player, finish a level, reach a Boss
 Start checkpoint, or change its Options, and **✓ Saved** appears each time.
@@ -212,6 +214,9 @@ Opening it during play pauses in the original Pause menu first. It holds:
 - **Help** and **Stop Game**.
 
 **Start**, just below **•••**, opens the original Pause menu.
+
+Before the game starts, the launcher's **•••** offers Start Game, Display (Game
+View and Resolution), Audio, Game Data & Saves, and Help, in the same native style.
 
 ## Resolution and display
 

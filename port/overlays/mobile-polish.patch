@@ -37,27 +37,22 @@ diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
      const bool retail_menu = montezuma_retail_menu_active();
      std::set<int> keys;
      const PadMapperProfile profile = g_mapper.snapshot();
-@@ -812,9 +833,17 @@
+@@ -812,9 +833,13 @@
              hidden_bits_for(g_layout, mods_controls_hidden_groups(settings_form(g_loaded_form)));
          if (bits != hidden_bits(g_layout))
              apply_hidden_bits(g_layout, bits);
 -        for (auto &group : g_layout.groups)
-+        // A connected controller or keyboard runs the original menus, so the
-+        // menu A follows the gameplay controls; KEYS only names a player.
-+        const bool hardware = !recomp_env("KEYPAD") && g_native_visibility.enabled &&
-+            !g_native_visibility.always_show &&
-+            (!(g_keyboard_absent || g_layout.show_with_keyboard) || controller_hides());
++        // KEYS appears only while the game asks for a player's name.
 +        for (auto &group : g_layout.groups) {
              if (group.id == "retail-menu")
--                group.visible = g_retail_menu || g_name_prompt;
-+                group.visible = (g_retail_menu || g_name_prompt) && !hardware;
+                 group.visible = g_retail_menu || g_name_prompt;
 +            else if (group.id == "name-keys")
 +                group.visible = g_name_prompt;
 +        }
      }
  
      const int mobile = mods_controls_value(CONTROLS_MOBILE_ROW);
-@@ -839,7 +868,7 @@
+@@ -839,7 +864,7 @@
          enabled && g_native_visibility.enabled && !show_name_prompt &&
          (g_retail_menu || g_name_prompt ||
           (!forced && !g_native_visibility.always_show &&
@@ -150,3 +145,22 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
          if (event.type == SDL_EVENT_FINGER_DOWN) {
              if (controls::host_finger_down(finger, px, py, now))
                  break;
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -1020,7 +1020,14 @@
+             canvas.resize(dw, dh, bgra);
+             canvas.set_viewport(geometry.safe);
+             const int scale = std::max(1, std::min(geometry.safe.w / 480, geometry.safe.h / 300));
+-            launcher.draw(canvas, scale);
++#if defined(__APPLE__) && TARGET_OS_IOS
++            // The native launcher covers this window. Draw only its ink
++            // background, so nothing flashes when it steps aside.
++            if (native_menu.presenting())
++                canvas.clear({18, 15, 23, 255});
++            else
++#endif
++                launcher.draw(canvas, scale);
+             canvas.finish_viewport();
+             presenter.show(canvas);
+             if (!options.dump_path.empty())

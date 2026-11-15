@@ -83,3 +83,33 @@ opened the original Pause menu with no KEYS button; a tap on empty space moved
 the cursor and kept the menu open, and a tap on **Resume Game** resumed.
 XCTest's device screenshots lagged one step behind here, so these results come
 from `devicectl device capture screenshot`.
+
+## Launcher, menu button, external displays, and lighting
+
+- **The lo-fi Configure page and the flashes.** The toolkit keeps drawing its
+  own text launcher (Play, Choose ISO, Manage, Configure, Quit) beneath the
+  native one. That frame showed whenever the native launcher stepped aside:
+  for a moment after **Start Game**, and before the toolkit's blue settings
+  page after **Configure…**. Under the native launcher the toolkit now draws
+  only the launcher's ink background. A 30 fps recording of **Start Game** on
+  the Simulator went from the launcher to plain ink, then black, then the
+  opening movie, with no frame of the text launcher. **Configure…** is gone;
+  the launcher's **•••** now holds native **Display** (Game View and
+  Resolution) and **Audio** menus, the same ones offered during play.
+- **The menu A button.** It sent Return over the original menus, where a tap
+  on an item already chooses it, and the name keypad has its own ENTER. The
+  button is removed from all three layouts, so nothing covers the menus.
+- **External displays.** The SDL 3.4.16 UIKit scene correction shared by the
+  other SDL3 Pad ports (from CTRPad `7c11363622`) now patches SDL when CMake
+  fetches it for iOS. SDL's scene delegate serves only the app's own scene, so
+  an external display keeps the system's mirroring or extended desktop, and
+  orientation and bounds come from the scene that owns the game window. The
+  Simulator app started, rotated, and kept its framing with the patch; a
+  physical external display has not been tested.
+- **Lighting.** The game computes its own lighting in its software renderer
+  (8 × 8 screen-aligned evaluation) and never uses a gamma ramp; the `L` line
+  in `monte.cfg` is the last player slot. Comparing the static border in a
+  raw 800 × 600 headless frame with the same pixels in an Original Frame
+  screenshot gave per-channel differences of about 2.7 levels, darks slightly
+  up and highlights slightly down, which is sampling blur at a 1.5× scale and
+  not a brightness or gamma change.
