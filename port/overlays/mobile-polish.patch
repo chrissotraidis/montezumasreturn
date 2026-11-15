@@ -1,0 +1,166 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -492,7 +492,24 @@
+     g_router.set_claim_area(g_screen.controls_area);
+ }
+ 
++// Auto-Hide hands the screen back and forth: a touch brings the controls
++// back, and the next controller input hides them again.
++bool g_touch_reveal = false;
++
++bool controller_hides() {
++    return g_native_visibility.auto_hide && g_controller_present && !g_touch_reveal;
++}
++
++bool host_note_touch() {
++    const bool hidden = g_native_visibility.enabled && !g_native_visibility.always_show &&
++        !g_retail_menu && !g_name_prompt && !recomp_env("KEYPAD") && controller_hides();
++    g_touch_reveal = true;
++    return hidden;
++}
++
+ void host_set_wanted(bool keyboard_absent, bool controller_present) {
++    if (controller_present && !g_controller_present)
++        g_touch_reveal = false;
+     g_keyboard_absent = keyboard_absent;
+     g_controller_present = controller_present;
+ }
+@@ -568,6 +585,10 @@
+         g_controller_needs_neutral = false;
+     }
+     g_controller_sticks = calibrated;
++    if (calibrated.buttons || calibrated.hat || std::abs(calibrated.lx) > .3f ||
++        std::abs(calibrated.ly) > .3f || std::abs(calibrated.rx) > .3f ||
++        std::abs(calibrated.ry) > .3f || calibrated.l2 > .5f || calibrated.r2 > .5f)
++        g_touch_reveal = false;
+     const bool retail_menu = montezuma_retail_menu_active();
+     std::set<int> keys;
+     const PadMapperProfile profile = g_mapper.snapshot();
+@@ -812,9 +833,13 @@
+             hidden_bits_for(g_layout, mods_controls_hidden_groups(settings_form(g_loaded_form)));
+         if (bits != hidden_bits(g_layout))
+             apply_hidden_bits(g_layout, bits);
+-        for (auto &group : g_layout.groups)
++        // KEYS appears only while the game asks for a player's name.
++        for (auto &group : g_layout.groups) {
+             if (group.id == "retail-menu")
+                 group.visible = g_retail_menu || g_name_prompt;
++            else if (group.id == "name-keys")
++                group.visible = g_name_prompt;
++        }
+     }
+ 
+     const int mobile = mods_controls_value(CONTROLS_MOBILE_ROW);
+@@ -839,7 +864,7 @@
+         enabled && g_native_visibility.enabled && !show_name_prompt &&
+         (g_retail_menu || g_name_prompt ||
+          (!forced && !g_native_visibility.always_show &&
+-          (keyboard_hides_layout || (g_native_visibility.auto_hide && g_controller_present))));
++          (keyboard_hides_layout || controller_hides())));
+     g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+     if (g_router.toggles_only() != toggles_only) {
+         g_router.set_toggles_only(toggles_only, g_sink);
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -729,7 +729,7 @@
+         if (int(g) == excluded_group)
+             continue;
+         const Group &grp = l.groups[g];
+-        if (grp.id == "retail-menu" && !grp.visible)
++        if ((grp.id == "retail-menu" || grp.id == "name-keys") && !grp.visible)
+             continue;
+         for (size_t c = 0; c < grp.controls.size(); ++c) {
+             if (grp.controls[c].kind != Kind::Toggle)
+diff --git a/host/controls/overlay_view.cpp b/host/controls/overlay_view.cpp
+--- a/host/controls/overlay_view.cpp
++++ b/host/controls/overlay_view.cpp
+@@ -120,7 +120,7 @@
+         if (g == excluded_group)
+             continue;
+         const Group &grp = l.groups[g];
+-        if (grp.id == "retail-menu" && !grp.visible)
++        if ((grp.id == "retail-menu" || grp.id == "name-keys") && !grp.visible)
+             continue;
+         if (grp.visible && grp.has_grid && !toggles_only) {
+             v.backdrops.push_back(group_rect(l, g, s));
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -75,6 +75,8 @@
+ extern "C" void montezuma_place_menu_cursor(int x, int y);
+ extern "C" void montezuma_queue_menu_cursor(void);
+ extern "C" int montezuma_waiting_for_menu_cursor(void);
++extern "C" int montezuma_menu_cursor_on_item(void);
++namespace controls { bool host_note_touch(); }
+ #endif
+ #include "version.h"
+ #include "../../dx/adapter_profiles.h"
+@@ -1298,7 +1300,19 @@
+             SDL_PushEvent(&place);
+             return;
+         }
+-        case TouchAction::Button:
++        case TouchAction::Button: {
++#ifdef RECOMP_IOS_NATIVE_MENU
++            // The original menus choose their current item on any click. A
++            // tap that lands between items only moves the cursor.
++            static bool skipped = false;
++            if (a.button == 0 && a.down)
++                skipped = montezuma_retail_menu_active() && !montezuma_menu_cursor_on_item();
++            if (a.button == 0 && skipped) {
++                if (!a.down)
++                    skipped = false;
++                return;
++            }
++#endif
+             e.type = a.down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+             e.button.windowID = ours;
+             e.button.which = SDL_TOUCH_MOUSEID;
+@@ -1310,6 +1324,7 @@
+             e.button.x = (float)a.x;
+             e.button.y = (float)a.y;
+             break;
++        }
+         case TouchAction::Key:
+             e.type = a.down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+             e.key.windowID = ours;
+@@ -1840,6 +1855,18 @@
+         // A finger the on-screen controls own never reaches the gesture mapper.
+         double px = 0, py = 0;
+         finger_to_drawable(event.tfinger, &px, &py);
++#ifdef RECOMP_IOS_NATIVE_MENU
++        // A touch while a controller has hidden the controls only brings
++        // them back; that finger is ignored until it lifts.
++        static int64_t revealing = -1;
++        if (event.type == SDL_EVENT_FINGER_DOWN && controls::host_note_touch())
++            revealing = finger;
++        if (finger == revealing) {
++            if (event.type == SDL_EVENT_FINGER_UP)
++                revealing = -1;
++            break;
++        }
++#endif
+         if (event.type == SDL_EVENT_FINGER_DOWN) {
+             if (controls::host_finger_down(finger, px, py, now))
+                 break;
+diff --git a/host/launcher/launcher_sdl.cpp b/host/launcher/launcher_sdl.cpp
+--- a/host/launcher/launcher_sdl.cpp
++++ b/host/launcher/launcher_sdl.cpp
+@@ -1020,7 +1020,14 @@
+             canvas.resize(dw, dh, bgra);
+             canvas.set_viewport(geometry.safe);
+             const int scale = std::max(1, std::min(geometry.safe.w / 480, geometry.safe.h / 300));
+-            launcher.draw(canvas, scale);
++#if defined(__APPLE__) && TARGET_OS_IOS
++            // The native launcher covers this window. Draw only its ink
++            // background, so nothing flashes when it steps aside.
++            if (native_menu.presenting())
++                canvas.clear({18, 15, 23, 255});
++            else
++#endif
++                launcher.draw(canvas, scale);
+             canvas.finish_viewport();
+             presenter.show(canvas);
+             if (!options.dump_path.empty())

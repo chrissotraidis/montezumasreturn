@@ -137,16 +137,21 @@ def run_controls(run):
         return abs(math.atan2(math.sin(change), math.cos(change)))
 
     run.control(first, "Axis", 2, 25500, "right-stick-right")
-    turned = run.wait(lambda rows: next((r for r in scans(rows, turned_from, "cd")
-                                         if angle(r) >= .15), None), "right stick")
-    held = run.rows()[-1]
-    if "cd" not in held["active_scans"].split(":"):
-        raise ValueError("turning released before unplugging the controller")
+    # The right stick steers the original mouse look, so it turns without
+    # pressing the arrow keys and stops as soon as the stick goes away.
+    turned = run.wait(lambda rows: next((r for r in rows if tick(r) > tick(turned_from)
+                                         and angle(r) >= .15), None), "right stick")
+    held = run.wait(lambda rows: rows[-1] if angle(rows[-1]) >= angle(turned) + .05 else None,
+                    "turning continues while the stick is held")
     disconnected = run.log_count("[controls] gamepad disconnected")
     run.debug("unplug-held-stick", f"SDL_DetachVirtualJoystick({first})")
     released = run.neutral(tick(held))
     if run.log_count("[controls] gamepad disconnected") != disconnected + 1:
         raise ValueError("controller removal did not reach the normal gamepad handler")
+    stopped = run.wait(lambda rows: rows[-1] if tick(rows[-1]) >= tick(released) + 20 else None,
+                       "turning stops after unplugging")
+    if abs(angle(stopped) - angle(released)) > .03:
+        raise ValueError("turning continued after unplugging the controller")
 
     second = run.attach("reattach")
     if second == first:
@@ -159,12 +164,18 @@ def run_controls(run):
     run.control(second, "Button", 0, "false", "south-button-release")
     centered = run.neutral(tick(jump))
 
+    level = float(centered["pitch"])
     run.control(second, "Axis", 3, 24500, "right-stick-down")
-    pitched = run.wait(lambda rows: next((r for r in scans(rows, centered, "d1")
-                           if float(r["pitch"]) < float(centered["pitch"]) - .05), None),
+    pitched = run.wait(lambda rows: next((r for r in rows if tick(r) > tick(centered)
+                           and float(r["pitch"]) < level - .05), None),
                        "right stick looks down")
     run.control(second, "Axis", 3, 0, "right-stick-pitch-center")
-    centered = run.neutral(tick(pitched))
+    # The original keyboard glance springs back; the stick keeps the view.
+    kept = run.wait(lambda rows: rows[-1] if tick(rows[-1]) >= tick(pitched) + 60 else None,
+                    "view after releasing the right stick")
+    if float(kept["pitch"]) > level - .04:
+        raise ValueError("the view sprang back after releasing the right stick")
+    centered = run.neutral(tick(kept))
 
     # Right Bumper mirrors A and Right Trigger mirrors B, keeping the thumb
     # free to aim. Press and release them independently on the same pad.
@@ -184,7 +195,8 @@ def run_controls(run):
             "turn_radians": angle(turned), "turn_tick": tick(turned), "held_before_unplug_tick": tick(held),
             "neutral_after_unplug_tick": tick(released),
             "jump_height": position(jump)[1] - position(floor)[1], "jump_tick": tick(jump),
-            "pitch_tick": tick(pitched), "bumper_trigger_chord_tick": tick(chord)}
+            "pitch_tick": tick(pitched), "pitch_kept": level - float(kept["pitch"]),
+            "pitch_kept_tick": tick(kept), "bumper_trigger_chord_tick": tick(chord)}
 
 
 def main():

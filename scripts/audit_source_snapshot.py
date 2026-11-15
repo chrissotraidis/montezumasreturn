@@ -21,6 +21,26 @@ PRIVATE_SUFFIXES = {
 AUTHORED_MEDIA = {
     "port/ios/art/temple-entrance.jpg":
         "566e8bcc8632aa3d54d40b4842b2414704b4272ceb31b2903547cb3de1bf1748",
+    "port/apple/AppIcon/Icon-29@2x.png":
+        "d929c2b706074e027a86fc0537a9b721e8d5df33f125f5e343773876a1941be1",
+    "port/apple/AppIcon/Icon-29@3x.png":
+        "eed696d6926031cf74dcb7343358aaf44e3965b94f1fc4169f2e450c344d81a7",
+    "port/apple/AppIcon/Icon-40@2x.png":
+        "05190744f795f553d2277d14dca89710ccd21c1de9ff578c640cf049aa142e88",
+    "port/apple/AppIcon/Icon-40@3x.png":
+        "041a025734ee2228da39f6d1f37b94a95b33709752e7922de4a9cabac3fd863f",
+    "port/apple/AppIcon/Icon-60@2x.png":
+        "041a025734ee2228da39f6d1f37b94a95b33709752e7922de4a9cabac3fd863f",
+    "port/apple/AppIcon/Icon-60@3x.png":
+        "100b21829c379b396d43fd6a22b2cab415ee799dc8aad8de0ec13b5190c54d72",
+    "port/apple/AppIcon/Icon-76@2x.png":
+        "d14ccd5bdb1619a21642c8394583e6d5816c4e3bf8e3258ba2f806a7b7712420",
+    "port/apple/AppIcon/Icon-83.5@2x.png":
+        "8418122770791405463f5d070a936a1d207821d9f84127af3dab01931f1699c0",
+    "port/apple/AppIcon/app-icon-1024.png":
+        "6758d398a028591be8b28c4bb9395739050ad9973cbd005124decb30d8c46434",
+    "port/apple/AppIcon/icon.icns":
+        "defd55e55c9f2a45629f965b3db5e972cc9e7782a0808cb2cca32decdd3e638d",
 }
 
 

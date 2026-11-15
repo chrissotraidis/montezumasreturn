@@ -35,7 +35,7 @@ inline MonteMenuAction montezuma_menu_action(const SDL_Event &event) {
 void montezuma_menu_launcher(SDL_Window *window, const MonteLauncherPresentation &presentation);
 void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
                          bool auto_hide, bool touch_feedback, bool controller_connected,
-                         bool smooth, bool can_start, bool modern_hud);
+                         bool smooth, bool can_start);
 montezuma_mobile::View montezuma_menu_view();
 void montezuma_menu_remove(SDL_Window *window);
 bool montezuma_menu_visible();

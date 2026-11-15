@@ -28,3 +28,14 @@
    disconnected strips around the picture. Default to Balanced with a
    bounded landscape crop, draw a compact HUD from original game state,
    and retain Full Width and Original Frame as separate choices.
+9. Offer the original renderer's larger software modes as Detail and
+   default to 640×480. The retail `monte.cfg` parser accepts 640×480 and
+   800×600 and rejects 1024×768; the Temple regression passed at both
+   sizes. The host rewrites only the profile copy's `R` line before boot,
+   the way the Windows autorun did, so the disc and the game code stay
+   unchanged. Balanced framing uses the measured 3D window for each mode.
+   Original (320×200) remains the verified campaign baseline.
+10. The Mac gets a native three-dot menu and a Game menu bar item instead of
+    the toolkit's developer settings page. Opening it during play sends the
+    original Pause first, so the game is held by its own menu. Key changes
+    stay in the original Controls screen.

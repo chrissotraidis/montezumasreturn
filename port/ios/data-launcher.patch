@@ -296,7 +296,7 @@ index 96690a32..ced27ecc 100644
 +    set_profile_path();
 +    default_switch("RECOMP_SOFTWARE_FRAMEBUFFER", "1");
 +    default_switch("RECOMP_SHOW_WINDOW_ON_BOOT", "1");
-+    default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8");
++    default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8,800x600x8");
  }
  
 -// Documents/game when it is ready. Anything else - no game yet, a bundled copy

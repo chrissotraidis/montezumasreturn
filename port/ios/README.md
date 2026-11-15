@@ -25,15 +25,37 @@ The iPad layout keeps Move and the D-pad on the left, and Look and the face
 buttons on the right. The sticks stay the same distance from the bottom
 corners in either landscape orientation.
 
-**Balanced** is the default for live play in the original 320×200 mode.
+**Balanced** is the default for live play in each of the original
+software modes: 320×200, 640×480, and 800×600.
 On wide landscape screens, the scene takes up most of the display and
 the side space gives your thumbs room. In portrait the touch controls
-stay below the game. The compact HUD reads health, air, treasure, score,
-lives, and the active countdown from the game. Under **••• → Display**,
-choose **Full Width** to fill the screen horizontally with a closer crop,
-or **Original Frame** for the original borders and HUD. The app remembers
-the choice. Menus, movies, and other original resolutions keep their
-original framing. **Smooth Scaling** is a separate option.
+stay below the game. The original stone HUD panels (health and air,
+treasure, score or bonus countdown, and spare hats) are cut from the
+game's own frame and laid over the corners of the enlarged scene, or in
+the band above it in portrait. Under **••• → Display**, **Original
+Frame** shows the original borders and HUD, and on wide landscape
+screens **Full Width** fills the screen with a closer crop. The view
+changes at once and the app remembers it. Menus and movies keep their
+original framing. With **Smooth Scaling** off, a sharp-pixel shader keeps
+every game pixel square and blends only the seam between two pixels.
+
+**Resolution** chooses the size the original renderer draws at: Original
+(320×200), Sharp (640×480, the iPhone default), or Sharpest (800×600, the
+iPad default). It is under **••• → Display** in the game and **•••
+→ Resolution** on the launcher. The game reads it when it starts, so a
+change made while playing offers to stop the game. The host writes the
+choice to the `R` line of `monte.cfg` in the private profile, which
+shadows the disc copy, the way the Windows autorun's Graphics button did.
+
+With a controller connected, the touch controls hide; touching the screen
+brings them back, and the next controller input hides them again. A
+hardware keyboard also hides them. **KEYS** appears only at the player-name
+prompt. In the original menus a tap on an item chooses it, and a tap between
+items only moves the cursor, so no on-screen button covers the menus. The
+controller's left stick drives that cursor, the D-pad steps
+through items, **A** chooses and **B** goes back. The right stick and the
+yellow Look stick steer the original mouse look, so the view stays where
+you leave it; **Y** levels it.
 
 Before starting the game, the launcher checks the contents of all 154
 files in the private disc copy. If a file is missing or damaged, the

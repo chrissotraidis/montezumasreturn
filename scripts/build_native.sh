@@ -51,6 +51,11 @@ patches+=("$root"/port/overlays/apple-input.patch
 if [[ -n "$mobile_prepare" ]]; then
     patches+=("$root"/port/overlays/galaxypad-layout.patch "$root"/port/overlays/mobile-framing.patch)
 fi
+patches+=("$root"/port/overlays/apple-menu-detail.patch "$root"/port/overlays/controller-feel.patch
+          "$root"/port/overlays/sharp-pixels.patch)
+if [[ -n "$mobile_prepare" ]]; then
+    patches+=("$root"/port/overlays/mobile-polish.patch)
+fi
 "$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 
 "$py" scripts/inventory_inputs.py --extract "$root/local/retail-us" > "$kit_output/disc-manifest.json"

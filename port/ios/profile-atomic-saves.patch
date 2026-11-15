@@ -189,4 +189,4 @@ diff --git a/host/sdl/platform_ui_ios.mm b/host/sdl/platform_ui_ios.mm
 +        monte_ios::discard_interrupted_saves(support + "/Profile");
      default_switch("RECOMP_SOFTWARE_FRAMEBUFFER", "1");
      default_switch("RECOMP_SHOW_WINDOW_ON_BOOT", "1");
-     default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8");
+     default_switch("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8,800x600x8");

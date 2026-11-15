@@ -1,7 +1,22 @@
 # Current status
 
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
-Physical-device verification is blocked on hardware and signing.**
+The game runs on a physical iPad Pro; iPhone hardware is the next check.**
+
+The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
+right stick and touch Look stick keep the view where you leave it, lets the
+controller's left stick drive the original menu cursor, stops taps between
+menu items from choosing one, shows KEYS only at the name prompt, hands the
+screen between touch and controller, replaces the compact readout with the
+original HUD panels, adds a ✓ Saved notice, and draws enlarged pixels with a
+sharp-pixel filter. 800 × 600 is now the default on Mac and iPad.
+
+The [detail and menu update](evidence/M13/detail-and-menus/RESULT.md) offers
+the original renderer's 640×480 (now the default) and 800×600 modes beside
+320×200, extends Balanced framing to them, and adds the app icon, a native
+Mac three-dot menu and Game menu, and a Mac app that asks for the ISO and
+mounts it itself. `padmint.json` builds the iPhone and iPad IPA or the Mac
+app from the player's disc.
 
 The [mobile display refinement](evidence/M10/balanced-mobile-view/RESULT.md)
 makes Balanced the default in 320×200 gameplay, with less cropping on

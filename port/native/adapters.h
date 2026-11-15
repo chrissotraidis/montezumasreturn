@@ -26,12 +26,17 @@ int montezuma_retail_menu_active(void);
 void montezuma_place_menu_cursor(int x, int y);
 void montezuma_queue_menu_cursor(void);
 int montezuma_waiting_for_menu_cursor(void);
+int montezuma_menu_cursor_on_item(void);
+void montezuma_nudge_menu_cursor(double fx, double fy);
+void montezuma_observe_save(X86 *c);
+unsigned montezuma_save_count(void);
 #define FN_004a5e88 montezuma_observe_name_prompt
 #define FN_0048a0e0 montezuma_observe_retail_menu
 #define FN_004a6f10 montezuma_observe_menu_dispatch
 #define FN_0048bdc0 montezuma_observe_menu_dialog
 #define FN_0048cb14 montezuma_observe_menu_hit_test
 #define FN_004bb6c0 montezuma_observe_dialog_cursor
+#define FN_004a5958 montezuma_observe_save
 #ifdef __cplusplus
 }
 #endif

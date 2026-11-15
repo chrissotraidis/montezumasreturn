@@ -52,7 +52,7 @@ def launch(args):
             mount, label = volume(attached[0])
             env = dict(os.environ, RECOMP_OPTICAL_MOUNT=mount, RECOMP_OPTICAL_LABEL=label)
             env.setdefault("RECOMP_EXE", str(ROOT / "local/play-us/wmonte.exe"))
-            env.setdefault("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8")
+            env.setdefault("RECOMP_DDRAW_MODES", "320x200x8,320x240x8,640x400x8,640x480x8,800x600x8")
             env.setdefault("RECOMP_PROFILE_DIR", str(ROOT / "local/native-profile"))
             env.setdefault("RECOMP_SHOW_WINDOW_ON_BOOT", "1")
             env.setdefault("RECOMP_SOFTWARE_FRAMEBUFFER", "1")

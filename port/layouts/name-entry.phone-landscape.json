@@ -34,7 +34,7 @@
       {"kind": "key", "col": 8, "row": 2, "scancode": "Return", "label": "ENTER", "span": 2, "art": "brass", "momentary": true}
     ]},
     {"id": "navigation", "controls": [
-      {"kind": "toggle", "anchor": "top-right", "x": 11, "y": 7, "w": 76, "h": 44, "target": "keys", "label": "CLOSE", "art": "brass"}
+      {"kind": "toggle", "anchor": "top-right", "x": 84, "y": 7, "w": 76, "h": 44, "target": "keys", "label": "CLOSE", "art": "brass"}
     ]}
   ]
 }

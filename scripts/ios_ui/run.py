@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send native XCTest touches to an existing app on an explicit Simulator."""
+"""Send native XCTest touches to an existing app on a Simulator or a device."""
 
 import argparse
 from datetime import datetime, timezone
@@ -89,15 +89,24 @@ def execute_test(argv, *, cwd, log, sim, runner_id, resume):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--udid", required=True, type=uuid.UUID, help="booted iOS Simulator UUID")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--udid", type=uuid.UUID, help="booted iOS Simulator UUID")
+    target.add_argument("--device", help="connected, unlocked iPhone or iPad UDID")
+    parser.add_argument("--team", default=os.environ.get("RECOMP_IOS_TEAM", ""),
+                        help="development team that signs the test runner on a device")
     parser.add_argument("--plan", required=True, type=Path, help="JSON bundle ID and touch actions")
     parser.add_argument("--launch-env", action="append", default=[], metavar="NAME=VALUE",
                         help="add an environment variable to the test app's fresh launch")
     parser.add_argument("--resume-stalled-runner", action="store_true",
                         help="work around Xcode's Simulator service-hub failure")
     args = parser.parse_args()
-    sim = str(args.udid).upper()
+    device = args.device
+    sim = device or str(args.udid).upper()
     try:
+        if device and not re.fullmatch(r"[A-Fa-f0-9-]{20,40}", device):
+            raise ValueError("--device requires a device UDID")
+        if device and not args.team:
+            raise ValueError("--device requires --team or RECOMP_IOS_TEAM to sign the test runner")
         plan = json.loads(args.plan.read_text())
         bundle = plan.get("bundle_id") if isinstance(plan, dict) else None
         if not isinstance(bundle, str) or not re.fullmatch(r"[A-Za-z0-9.-]+", bundle):
@@ -117,16 +126,17 @@ def main():
                    not isinstance(value, str) or "\0" in value for name, value in environment.items()):
                 raise ValueError("invalid test app launch environment")
             plan["launch_environment"] = environment
-        devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted", "-j"]))
-        ios_devices = [device for runtime, entries in devices["devices"].items()
-                       if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
-                       for device in entries]
-        if not any(device["udid"].upper() == sim and device["state"] == "Booted" for device in ios_devices):
-            raise ValueError("the selected UUID is not a booted iOS Simulator")
-        installed = subprocess.run(["xcrun", "simctl", "get_app_container", sim, bundle, "app"],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if installed.returncode:
-            raise ValueError(f"{bundle} is not installed on {sim}")
+        if not device:
+            devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "booted", "-j"]))
+            ios_devices = [entry for runtime, entries in devices["devices"].items()
+                           if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+                           for entry in entries]
+            if not any(entry["udid"].upper() == sim and entry["state"] == "Booted" for entry in ios_devices):
+                raise ValueError("the selected UUID is not a booted iOS Simulator")
+            installed = subprocess.run(["xcrun", "simctl", "get_app_container", sim, bundle, "app"],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if installed.returncode:
+                raise ValueError(f"{bundle} is not installed on {sim}")
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         output = ROOT / "build" / "mobile" / "ui-driver" / f"{timestamp}-{sim[:8]}"
         output.mkdir(parents=True)
@@ -135,17 +145,20 @@ def main():
             shutil.copyfile(HERE / member, output / member)
         (output / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
         derived = output / "DerivedData"
-        destination = f"platform=iOS Simulator,id={sim}"
+        destination = f"platform=iOS,id={device}" if device else f"platform=iOS Simulator,id={sim}"
+        # A device runs the test runner only when it is signed for that device.
+        signing = (["-allowProvisioningUpdates", f"DEVELOPMENT_TEAM={args.team}",
+                    "CODE_SIGN_STYLE=Automatic"] if device else [])
         run(["xcodegen", "generate"], cwd=output, log=output / "generate.log")
         run(["xcodebuild", "build-for-testing", "-project", "MontezumaTouch.xcodeproj",
              "-scheme", "TouchDriver", "-destination", destination,
-             "-derivedDataPath", str(derived)], cwd=output, log=output / "build.log")
+             "-derivedDataPath", str(derived), *signing], cwd=output, log=output / "build.log")
         manifest, runner_id = configured_test_run(derived / "Build" / "Products", plan)
         execute_test(["xcodebuild", "test-without-building", "-xctestrun", str(manifest),
                       "-destination", destination, "-parallel-testing-enabled", "NO",
-                      "-resultBundlePath", str(output / "touches.xcresult")],
+                      "-resultBundlePath", str(output / "touches.xcresult"), *signing[:1]],
                      cwd=output, log=output / "test.log", sim=sim,
-                     runner_id=runner_id, resume=args.resume_stalled_runner)
+                     runner_id=runner_id, resume=args.resume_stalled_runner and not device)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"iOS touch driver: {error}\n")
 

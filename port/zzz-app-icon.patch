@@ -1,0 +1,14 @@
+diff --git a/tools/recomp/finish_bundle.py b/tools/recomp/finish_bundle.py
+--- a/tools/recomp/finish_bundle.py
++++ b/tools/recomp/finish_bundle.py
+@@ -78,7 +78,9 @@
+     resources.mkdir(parents=True, exist_ok=True)
+     rename_identity(contents / "Info.plist", args.name, args.version)
+     cfg = game_config.load(args.game_dir, args.build_root)
+-    set_bundle_icon(args.bundle, game_icons(cfg["developer_exe_path"], args.build_root / "icons/game"))
++    port_icon = args.game_dir / "apple/AppIcon/icon.icns"
++    set_bundle_icon(args.bundle, port_icon if port_icon.is_file() else
++                    game_icons(cfg["developer_exe_path"], args.build_root / "icons/game"))
+     copy_soundfont(cfg, resources)
+     # The game's shipped on-screen control layouts, when it has any (spec section 5).
+     copy_layouts.copy_layouts(args.game_dir, resources / "controls")
