@@ -19,9 +19,9 @@ KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object"
 LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions")
 ACTION = {"message": 1, "enable": 2, "disable": 3}
 GAME = {"points": 1, "boss_save": 2}
-TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5}
+TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5, "controller": 6}
 CONTENTS = {"turn_on": 1, "turn_off": 2, "dir_forward": 3, "dir_backward": 4, "dir_reverse": 4,
-            "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9}
+            "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9, "wake_up": 10}
 NONE = 0xFFFF
 
 
@@ -39,12 +39,13 @@ def _value(node, key, default="0"):
 
 def compile_events(conv, rooms):
     objects, actions, targets, unknown = [], [], [], {}
-    actors, pickups = [], []
+    actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
 
     def add_object(tree, room, translation, parent, frame):
         index = len(objects)
-        kind = KINDS.get(_value(tree, "object_type", "").lower(), 0)
+        kind_word = _value(tree, "object_type", "").lower()
+        kind = KINDS.get(kind_word, 0)
         ident = _value(tree, "id", "")
         enabled = _value(tree, "enabled", "true").lower() != "false"
         box = script.zone_box(tree.find("zone").args) if tree.find("zone") else None
@@ -75,6 +76,13 @@ def compile_events(conv, rooms):
         controller = _value(tree, "controller_type", "").lower()
         if _value(tree, "is_enemy", "false").lower() == "true" and controller in ("bat2", "land"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
+        if kind_word == "rope" and tree.find("rope_end_a") and tree.find("rope_end_b"):
+            # Ends are room-local like OBJSTR positions.
+            base = objects[index]["pos"]
+            ends = [[float(v) + b for v, b in zip(tree.find(k).args[:3], base)] for k in ("rope_end_a", "rope_end_b")]
+            ropes.append(struct.pack(">hH8f", room, 0, *ends[0], *ends[1],
+                                     float(_value(tree, "rope_capture_radius", ".5")),
+                                     float(_value(tree, "rope_orbit_radius", ".3"))))
         if _value(tree, "can_pickup", "false").lower() == "true" and parent < 0:
             pickups.append(struct.pack(">hhHH6f", index, room,
                                        int(_value(tree, "is_treasure", "false").lower() == "true"), 0,
@@ -158,11 +166,11 @@ def compile_events(conv, rooms):
         out += struct.pack(">H", t)
     report = {"objects": len(objects), "actions": len(actions), "targets": len(targets),
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
-              "actors": [a[0] for a in actors], "pickups": len(pickups)}
-    actors_bin = bytearray(b"MR64AC01" + struct.pack(">HH", len(actors), len(pickups)))
+              "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
+    actors_bin = bytearray(b"MR64AC02" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:
         actors_bin += record
-    for record in pickups:
+    for record in pickups + ropes:
         actors_bin += record
     return bytes(out), report, bytes(actors_bin)
 
@@ -186,8 +194,9 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
                       reach=radius + .5 + num("init_punch_dist", .2),
                       damage=bite if bite else .1)
     name = ident.upper().encode()[:8].ljust(8, b"\0")
-    record = name + struct.pack(">hhBBH4f10f", event, room, values["kind"], values["flags"], 0,
+    record = name + struct.pack(">hhBBH4f12f", event, room, values["kind"], values["flags"], 0,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),
                                 values["force"], values["speed"], values["walk"], values["turn"],
-                                values["attack"], values["reach"], values["damage"])
+                                values["attack"], values["reach"], values["damage"],
+                                num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3))
     return ident.upper(), record

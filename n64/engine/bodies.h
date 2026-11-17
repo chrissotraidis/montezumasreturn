@@ -48,6 +48,7 @@ typedef struct body_s {
     const object_instance_t *inst;
     const struct body_s *parent;   // sub-objects: posed in the parent's frame
     bool moving;             // has a path or a moving parent
+    uint64_t also;           // ADDITIONAL_ACTIVE_ROOMS: rooms whose view also runs it
     const level_tri_t *tris;
     uint32_t tri_count;
     float radius;            // model-space bounding radius times the largest scale

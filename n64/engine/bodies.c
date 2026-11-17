@@ -95,11 +95,15 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
     bs->count = data[10] << 8 | data[11];
     bs->models = (const object_model_t *)(data + 16);
     const object_instance_t *inst = (const object_instance_t *)(data + 16 + 24 * bs->model_count);
+    // Header word 12: per-instance ADDITIONAL_ACTIVE_ROOMS masks (64-bit, big-endian).
+    const uint32_t masks = (uint32_t)data[12] << 24 | data[13] << 16 | data[14] << 8 | data[15];
     bs->list = calloc((size_t)(bs->count > 0 ? bs->count : 1), sizeof(body_t));
     for (int i = 0; i < bs->count; ++i) {
         body_t *b = &bs->list[i];
         const object_model_t *m = &bs->models[inst[i].model];
         b->inst = &inst[i];
+        if (masks && masks + 8u * (uint32_t)(i + 1) <= (uint32_t)size)
+            for (int k = 0; k < 8; ++k) b->also = b->also << 8 | data[masks + 8 * i + k];
         b->tris = (const level_tri_t *)(data + m->tris);
         b->tri_count = inst[i].flags & OBJECT_COLLIDE ? m->tri_count : 0;
         b->sphere = inst[i].flags & OBJECT_SPHERE ? (float)(inst[i].flags >> 8 & 0xff) / 100.0f : 0;
@@ -176,7 +180,8 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
         body_t *b = &bs->list[bs->moving[m]];
         b->before = b->now;   // still bodies have no surface velocity
         bool active = false;
-        for (int r = 0; r < room_count; ++r) active |= b->inst->room == rooms[r];
+        for (int r = 0; r < room_count; ++r)
+            active |= b->inst->room == rooms[r] || (rooms[r] < 64 && (b->also >> rooms[r] & 1));
         if (!active && !b->awake) continue;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];

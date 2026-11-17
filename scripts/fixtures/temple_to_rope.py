@@ -74,7 +74,8 @@ class TempleToRope(Temple):
             if jumping:keys.append("ctrl")
             yield keys
 
-    def waters_to_exit(self):
+    def ride_floats(self):
+        """Waterway: the plank and the two moving floats."""
         yield from self.go(-55.62,-42.5,2.5,.22)
         self.phase="Waterway plank"
         yield from self.wait_for(lambda: self.f("player_z") <= -47.16, 4,"up")
@@ -89,6 +90,18 @@ class TempleToRope(Temple):
         yield from self.steer_water(-55.55,-54.08,1.03,True)
         yield from self.steer_water(-55.55,-54.08,.25)
         self.checkpoint("second float landing")
+
+    def cross_high_bridge(self):
+        """BRIDGE: under the swinging hammer to the Exit rope room."""
+        self.checkpoint("reached central bridge",("BRIDGE",))
+        yield from self.steer_water(-55.79,-83.6,.95)
+        yield from self.steer_water(-55.78,-105.8,6.18)
+        self.checkpoint("on the high bridge")
+        yield from self.steer_water(-55.77,-112.15,2.2,True)
+        self.checkpoint("entered Exit rope room",("EXIT",))
+
+    def waters_to_exit(self):
+        yield from self.ride_floats()
         self.phase="ride moving float north"
         yield from self.wait_for(lambda: self.f("player_z") < -55.18, 7)
         yield from self.hold(.24,"up")
@@ -136,12 +149,7 @@ class TempleToRope(Temple):
         for tx,tz,tol in ((-45.73,-77.73,.50),(-48.52,-81.91,.56),
                            (-51.76,-82.29,.34),(-53.89,-82.29,.31)):
             yield from self.go(tx,tz,2.2,tol,settle=0)
-        self.checkpoint("reached central bridge",("BRIDGE",))
-        yield from self.steer_water(-55.79,-83.6,.95)
-        yield from self.steer_water(-55.78,-105.8,6.18)
-        self.checkpoint("on the high bridge")
-        yield from self.steer_water(-55.77,-112.15,2.2,True)
-        self.checkpoint("entered Exit rope room",("EXIT",))
+        yield from self.cross_high_bridge()
 
 
 control = TempleToRope().control

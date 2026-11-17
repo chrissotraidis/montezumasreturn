@@ -5,12 +5,12 @@
 _Static_assert(sizeof(event_object_t) == 72, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
-enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17 };
-enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3 };
+enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_CONTROLLER = 6 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
-       MSG_ADD = 7 };
+       MSG_ADD = 7, MSG_WAKE = 10 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV01", 8))
@@ -46,6 +46,7 @@ static void queue_list(events_t *e, int object, int list, int counter_value);
 static void run(events_t *e, const event_action_t *a) {
     ++e->fired;
     if (a->kind == ACT_POINTS) { e->points += (int)a->value; return; }
+    if (a->kind == ACT_BOSS_SAVE) { e->checkpoint = true; return; }
     for (int t = 0; t < a->target_count; ++t) {
         const int target = e->targets[a->first_target + t];
         if (a->kind == ACT_ENABLE) { set_enabled(e, target, true); continue; }
@@ -65,6 +66,8 @@ static void run(events_t *e, const event_action_t *a) {
                 b->awake = true;   // messaged paths keep running out of sight (traced BRIDGE segment)
             } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
                 set_enabled(e, target, what == MSG_ENABLE);
+            } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
+                if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)
             } else if (to == TO_COUNTER && what == MSG_ADD) {
                 queue_list(e, target, EV_ACTIONS, ++e->counter[target]);
             }
@@ -106,11 +109,17 @@ static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
         lo[k] = c[k] + (a < b ? a : b);
         hi[k] = c[k] + (a < b ? b : a);
     }
-    // Touch sensors are surfaces: Max touches them from up to his radius
-    // above (with a margin while the button sinks under him) and at the edges.
+    // Touch sensors are flat plates: Max touches them from up to his radius
+    // away (above a floor plate, either side of a wall plate such as Gog's
+    // button), with a margin at the edges.
     if (o->kind == EV_TOUCH) {
-        hi[1] += TOUCH_REACH;
-        for (int k = 0; k < 3; k += 2) lo[k] -= TOUCH_EDGE, hi[k] += TOUCH_EDGE;
+        int thin = 0;
+        for (int k = 1; k < 3; ++k) if (hi[k] - lo[k] < hi[thin] - lo[thin]) thin = k;
+        for (int k = 0; k < 3; ++k) {
+            if (k != thin) lo[k] -= TOUCH_EDGE, hi[k] += TOUCH_EDGE;
+            else if (k == 1) hi[k] += TOUCH_REACH;
+            else lo[k] -= TOUCH_REACH, hi[k] += TOUCH_REACH;
+        }
     }
 }
 

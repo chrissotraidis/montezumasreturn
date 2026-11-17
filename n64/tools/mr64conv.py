@@ -233,7 +233,9 @@ class Converter:
             n = [v / length for v in n]
             d = sum(a * b for a, b in zip(n, p[0]))
             tex = self.textures.get(face.surface.texture or "", NO_TEXTURE)
-            out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, 0)
+            # Surface flags: 1 = drum skin (DRUM's NEWDRUM textures bounce Max).
+            flags = int((face.surface.texture or "").upper().startswith("NEWDRUM"))
+            out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, flags)
         return bytes(out)
 
     PORTAL_SIDES = ("north", "south", "east", "west", "up", "down")   # link order
@@ -323,8 +325,16 @@ class Converter:
             if (props.get("body_sphere_collide") or ["false"])[0].lower() == "true":
                 radius = round(float((props.get("radius") or [".5"])[0]) * 100)
                 flags |= 2 | (min(radius, 255) << 8)
+            # ADDITIONAL_ACTIVE_ROOMS: rooms whose view also runs this object.
+            extra = 0
+            for item in (obj.find("additional_active_rooms").children or []) if obj.find("additional_active_rooms") else []:
+                key = (item.args[0] if item.args else item.key).upper()
+                if key in names:
+                    extra |= 1 << names[key]
+            if parent >= 0:
+                extra |= instances[parent][7]
             instances.append((models[body], names[room.name], where, rot, scale,
-                              self.path(props, room.name), flags))
+                              self.path(props, room.name), flags, extra))
             return len(instances) - 1
 
         for room in self.level.rooms:
@@ -368,14 +378,17 @@ class Converter:
             table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
                                  tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale, path, flags in instances:
+        for model, room, world, rot, scale, path, flags, _ in instances:
             inst += struct.pack(">hhI3f3f3fI", model, room, flags, *world, *rot, *scale, len(path))
             empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
             for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
                     list(path) + [empty] * (3 - len(path)):
                 inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
                                     lo, hi, *pos, vel, 0)
-        data = bytes(header + table + inst + body)
+        # Header word 12: offset of the per-instance active-room masks (64 bits).
+        masks = b"".join(struct.pack(">Q", extra) for *_, extra in instances)
+        struct.pack_into(">I", header, 12, len(header) + len(table) + len(inst) + len(body))
+        data = bytes(header + table + inst + body + masks)
         report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
                   "missing_models": skipped}
         return data, report

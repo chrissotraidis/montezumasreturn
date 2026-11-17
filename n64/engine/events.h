@@ -48,6 +48,9 @@ typedef struct {
     event_pending_t pending[EVENTS_PENDING];
     int pending_count;
     int points;
+    bool checkpoint;              // GAME BOSS_SAVE reached (the campaign boss checkpoint)
+    void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object
+    void *wake_ctx;
     uint32_t fired;               // actions run (diagnostic)
 } events_t;
 

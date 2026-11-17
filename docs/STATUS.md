@@ -35,20 +35,9 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   bodies, bounce timing, moving surfaces that carry Max, touch sensors, actors
   (flying and walking enemies, strikes, bites, death actions) and pickups. The
   whole-route native segment check passes 285 of 416.
-- **N4 next, in order:**
-  1. Route: the high bridge's swinging hammer (the N64 run reaches it at a
-     different phase), JEFFER's lift and walkway, the SouthBridge pillar,
-     the rope climb (ropes are not modelled yet), the drum, the raised
-     bridges, Gog (wake message) and the SEEYA finish.
-  2. Into the ROM: actors.bin, portals.bin and pickups in `n4_walk`, with
-     enemy and pickup models drawn (KIP animation: parser in
-     `src/formats/kip.py`).
-  3. Impact and surface damage (MONTE.SAT), death, hats and respawn; the HUD.
-  4. Sound effects (WAV → wav64) and music (XMIDI rendered at build time).
-  5. Controller Pak saves; the Temple completion run in ares checked
-     against the native events; the secondary emulators.
-- **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`. The
-  native reference needs `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
+- **Paused 2026-11-17.** The simulator now finishes Temple (10,200 points
+  against the original's 12,700) on branch `codex/n64-n4-route`. The
+  [resume plan](N64_RESUME.md) lists what is done and the next steps in order.
 
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the
