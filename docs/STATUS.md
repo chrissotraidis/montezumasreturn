@@ -32,6 +32,17 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   moving instances with per-frame matrices (two buffers). The rocking law
   is confirmed against the native entity trace (see N64_PHYSICS, "Scripted
   object paths"): the clock starts when Max first enters the slab's room.
+  Temple uses five path types, nested through `child` blocks (`offset`
+  children place a part): `rocking_rotation` (angle = centre +
+  amplitude·sin θ), `uniform_rotation` (angle = θ), `linear_sin` (slide =
+  amplitude·sin θ), `bounce` and `linear` (position moves at `velocity`
+  between `range_low` and `range_high`). θ starts at `angular_position` and
+  advances at `angular_velocity` while `on`; `end_stop` holds it at the
+  range ends. `path:on FALSE` paths wait for a trigger (doors, lifts). The
+  converter already writes collision triangles per model and rocking paths
+  per instance (`objects.bin` v2); the engine side (`bodies.c`, shared with
+  the host simulator) is next. Riding moving surfaces needs friction relative
+  to the surface velocity.
 - **N4 order** (each step proven in ares before the next):
   1. Object models: VRX `ObjectBegin` parts with `ClumpBegin`/`Transform`
      hierarchies (58 in t1.wpr; `##NOCOLLIDE` marks parts without
