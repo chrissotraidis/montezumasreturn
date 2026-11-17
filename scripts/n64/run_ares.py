@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Run an N64 test ROM in ares with an isolated configuration.
+
+The ROM reports over ISViewer (ares prints it in Homebrew mode):
+  MR64 BEGIN <name> ...     start
+  MR64FB BEGIN f w h bpp    framebuffer dump, one hex row per line
+  MR64 DONE <result> ...    end of run; ares is then stopped
+Every other line is kept in log.txt. Dumps become frame-<n>.png.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import pty
+import select
+import shutil
+import subprocess
+import sys
+import time
+
+from PIL import Image
+
+ARES = os.environ.get("MR64_ARES", "/Applications/ares.app/Contents/MacOS/ares")
+
+SETTINGS = """General
+  HomebrewMode: true
+  NoFilePrompt: true
+  AutoSaveMemory: false
+Audio
+  Driver: {audio}
+Input
+  Defocus: Allow
+Boot
+  Fast: true
+Paths
+  Saves: {saves}/
+  Screenshots: {saves}/
+Nintendo64
+  ExpansionPak: true
+"""
+
+
+def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
+    _, width, height, bpp = (int(v) for v in header)
+    image = Image.new("RGB", (width, height))
+    px = image.load()
+    for y in range(height):
+        data = bytes.fromhex(rows.get(y, "00" * width * bpp))
+        for x in range(width):
+            if bpp == 2:
+                v = data[2 * x] << 8 | data[2 * x + 1]
+                r, g, b = v >> 11 & 31, v >> 6 & 31, v >> 1 & 31
+                px[x, y] = (r * 255 // 31, g * 255 // 31, b * 255 // 31)
+            else:
+                px[x, y] = tuple(data[4 * x:4 * x + 3])
+    image.save(path)
+
+
+def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str]) -> dict:
+    out.mkdir(parents=True, exist_ok=False)
+    settings = out / "settings.bml"
+    settings.write_text(SETTINGS.format(audio=audio, saves=out))
+    cmd = [ARES, "--system", "Nintendo 64", "--settings-file", str(settings),
+           "--no-file-prompt", *extra, str(rom)]
+    start = time.monotonic()
+    # A pseudo-terminal keeps ares's stdout line-buffered; a pipe holds the
+    # last lines (including MR64 DONE) until ares exits.
+    master, slave = pty.openpty()
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave)
+    os.close(slave)
+    log = (out / "log.txt").open("w")
+    result = {"rom": str(rom), "command": cmd, "done": None, "frames": [], "begin": None}
+    header, rows = None, {}
+    pending = b""
+
+    def lines():
+        nonlocal pending
+        while time.monotonic() - start < timeout:
+            ready, _, _ = select.select([master], [], [], 0.5)
+            if not ready:
+                if proc.poll() is not None:
+                    return
+                continue
+            try:
+                chunk = os.read(master, 65536)
+            except OSError:
+                return
+            if not chunk:
+                return
+            pending += chunk
+            *complete, pending = pending.split(b"\n")
+            for raw in complete:
+                yield raw.decode("utf-8", "replace").rstrip("\r")
+
+    try:
+        for line in lines():
+            if line.startswith("MR64FB "):
+                parts = line.split(" ", 2)
+                if parts[1] == "BEGIN":
+                    header, rows = parts[2].split(), {}
+                elif parts[1] == "END":
+                    png = out / f"frame-{header[0]}.png"
+                    decode(header, rows, png)
+                    result["frames"].append(png.name)
+                    header = None
+                elif header is not None:
+                    rows[int(parts[1])] = parts[2]
+                continue
+            log.write(line + "\n")
+            if line.startswith("MR64 BEGIN"):
+                result["begin"] = line
+            if line.startswith("MR64 DONE"):
+                result["done"] = line
+                break
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        os.close(master)
+        log.close()
+    result["seconds"] = round(time.monotonic() - start, 2)
+    (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("rom", type=Path)
+    parser.add_argument("out", type=Path, help="new directory for the run")
+    parser.add_argument("--timeout", type=float, default=60)
+    parser.add_argument("--audio", default="None")
+    parser.add_argument("ares_args", nargs="*")
+    args = parser.parse_args()
+    if not shutil.which(ARES) and not Path(ARES).exists():
+        print(f"ares not found: {ARES}", file=sys.stderr)
+        return 1
+    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args)
+    print(json.dumps(result, indent=2))
+    return 0 if result["done"] and " ok" in result["done"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

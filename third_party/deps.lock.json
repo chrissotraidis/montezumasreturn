@@ -18,5 +18,24 @@
     "sha256": "0b13ab89a64c9918189b1dadd449ef6ed3cb3b7b19cabd96d8adbd95505bb908",
     "license": "MIT",
     "purpose": "Original Windows reference run only; no native dependency."
+  },
+  "libdragon": {
+    "repository": "https://github.com/DragonMinded/libdragon",
+    "branch": "preview",
+    "revision": "39d0d6096130836a65710da6730290701d060272",
+    "license": "Unlicense",
+    "purpose": "N64 runtime and tools; toolchain built by tools/build-toolchain.sh (GCC 16.2.0, binutils 2.45, newlib 4.4.0.20231231) into local/n64/sdk."
+  },
+  "tiny3d": {
+    "repository": "https://github.com/HailToDodongo/tiny3d",
+    "revision": "49c2537b879f01ddbf3e0f0e45086d4d69d61b4c",
+    "license": "MIT",
+    "purpose": "N64 3D library and RSP microcode linked into the N64 engine."
+  },
+  "ares": {
+    "release": "v148",
+    "source": "Homebrew cask ares-emulator",
+    "license": "ISC",
+    "purpose": "N64 test emulator; not distributed."
   }
 }
