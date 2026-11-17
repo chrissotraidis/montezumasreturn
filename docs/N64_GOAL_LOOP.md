@@ -2,7 +2,7 @@
 
 Owner: Chris Sotraidis
 Updated: 17 November 2026
-Status: **AGREED 17 November 2026. Paused during N4 on 17 November 2026; resume from [the resume plan](N64_RESUME.md).**
+Status: **AGREED 17 November 2026. Paused during N4 on 17 November 2026. To continue, on this or another Mac, start with [the resume plan](N64_RESUME.md).**
 Companions: [N64 plan](N64_PLAN.md), [Apple goal loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [status](STATUS.md)
 
 Chris accepted the run scope, Expansion Pak, emulator, movie and merge decisions on 17 November 2026.
@@ -108,7 +108,7 @@ column, with every cell marked NOT RUN until it has evidence.
 
 Every session:
 
-1. **Read** this file, the N64 section of `docs/STATUS.md`, the newest
+1. **Read** this file, [the resume plan](N64_RESUME.md), the N64 section of `docs/STATUS.md`, the newest
    evidence and `git status`. Rebuild and boot the latest working ROM before
    changing anything.
 2. **Choose** the earliest milestone that hasn't passed and one missing

@@ -1,6 +1,8 @@
 # Montezuma's Return! port
 
 Use [the goal loop](docs/MONTEZUMA_APPLE_GOAL_LOOP.md) and [current status](docs/STATUS.md).
+For the N64 ROM ("the N64 goal"), start with [the N64 resume plan](docs/N64_RESUME.md),
+which continues [the N64 goal loop](docs/N64_GOAL_LOOP.md) and covers setting up a fresh Mac.
 The verified native macOS retail playthrough is the baseline for the mobile
 phase. Reuse the same portable core on iPhone and iPad. Keep simulator checks
 and physical-device evidence separate.

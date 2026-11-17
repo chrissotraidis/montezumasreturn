@@ -36,8 +36,9 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   (flying and walking enemies, strikes, bites, death actions) and pickups. The
   whole-route native segment check passes 285 of 416.
 - **Paused 2026-11-17.** The simulator now finishes Temple (10,200 points
-  against the original's 12,700) on branch `codex/n64-n4-route`. The
-  [resume plan](N64_RESUME.md) lists what is done and the next steps in order.
+  against the original's 12,700; merged in PR #14). The
+  [resume plan](N64_RESUME.md) lists what is done, how to set up another Mac
+  and the next steps in order.
 
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the

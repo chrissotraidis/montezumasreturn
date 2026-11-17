@@ -1,21 +1,68 @@
 # N64 resume plan
 
-Paused on 2026-11-17 at Chris's request, partway through N4 of
-[the N64 goal loop](N64_GOAL_LOOP.md). N0–N3 pass and are merged. The goal
-(N0–N4, Temple playable start to finish in ares) is unchanged, and so are the
-accepted decisions: Expansion Pak required, ares primary, simple64 and
-RetroArch ParaLLEl checked at N2 and N4, movies deferred, milestone PRs merged
-to `main` when checks pass.
+**Start here.** When Chris says "pull the N64 goal" (or similar), the job is
+to continue [the N64 goal loop](N64_GOAL_LOOP.md) from this file: finish N4
+(Temple playable from start to finish in ares) under the loop's proof
+standards, with evidence, STATUS updates and milestone PRs merged to `main`
+when checks pass. Read the goal loop, this file and the N64 section of
+[STATUS](STATUS.md), then follow the steps below. The work may continue on a
+different Mac from the one that started it.
+
+Paused on 2026-11-17 at Chris's request, partway through N4. N0–N3 pass and
+are merged. The accepted decisions still hold: run scope N0–N4, Expansion Pak
+required, ares primary, simple64 and RetroArch ParaLLEl checked at N2 and N4,
+movies deferred, milestone PRs merged to `main` when checks pass. No
+publishing, no PadMint changes and no messages to anyone.
+
+## Setting up a fresh Mac
+
+Git holds all the code and documents. Game data, the toolchain and the
+native reference traces are ignored on purpose and have to be put back:
+
+1. **Clone** `https://github.com/chrissotraidis/montezumasreturn` into
+   `~/GitHub/montezumasreturn` and work from `main`.
+2. **Disc and traces.** Chris has a handoff folder, `Montezuma N64 handoff`
+   (made in `~/Documents` on the first Mac), holding the ISO,
+   `n64-native-refs.tar.gz` and `SHA256SUMS`. Copy the ISO to
+   `ref/Montezuma's Return! (USA).iso` and check it with `shasum -a 256`
+   against the README (`9f2cd7cc…62af`). Unpack the traces with
+   `mkdir -p build/n64/ref && tar -xzf n64-native-refs.tar.gz -C build/n64/ref`.
+   If the folder isn't there, ask Chris for it; the traces can also be
+   remade (see "Native references" below), but the ISO cannot.
+3. **Extraction:** `python3 scripts/inventory_inputs.py --extract local/retail-us`.
+4. **Native Mac build**, the reference the N64 engine is measured against
+   (about 15 GB and a long first build): install the README's
+   prerequisites, then run `./scripts/doctor.sh` and `./scripts/build_native.sh`.
+5. **N64 toolchain**, pinned in `third_party/deps.lock.json`: clone libdragon
+   (`preview` branch, pinned revision) to `ref/libdragon` and Tiny3D (pinned
+   revision) to `ref/tiny3d`. Build the toolchain with
+   `N64_INST=$PWD/local/n64/sdk BUILD_PATH=build/n64/toolchain-build ref/libdragon/tools/build-toolchain.sh`,
+   then `make -C ref/libdragon install tools-install` with the same
+   `N64_INST`. Install ares with `brew install --cask ares-emulator` and
+   Pillow with `python3 -m pip install Pillow`. `bash scripts/n64/doctor.sh`
+   lists anything still missing, with the command that fixes it. RetroArch
+   (`retroarch-metal` cask) with the ParaLLEl and Mupen64Plus-Next cores is
+   only needed for the secondary emulator checks.
+6. **Verify:** `bash scripts/n64/check.sh` (about 3.5 minutes) should print
+   only `ok` and `info` lines, including `n3_replay routes {"passed":5,"segments":5}`
+   and the host whole recording at 63 of 125 segments, as on the first Mac.
+
+The first Mac also holds decompiler output in `local/n64/decomp` and Ghidra
+projects in `local/`. They were study aids, are not needed to continue, and
+must never be copied into `n64/` or committed. `scripts/n64/decompile.sh`
+remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Branch `codex/n64-n4-route` (pushed, not yet merged) carries the rest of the
-Temple route in the host simulator. `fixtures.temple_n64` now finishes
+PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
+of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
 Temple and falls into SEEYA after 26,384 ticks with 10,200 points. The
 native reference run (`build/n64/ref/temple-full-2`) reaches SEEYA at tick
-26,097 with 12,700 points.
+26,097 with 12,700 points. The ROM in ares still only walks Temple's rooms
+with its static and moving objects; enemies, pickups and ropes run in the
+simulator so far.
 
-The branch adds:
+That PR added:
 
 - per-instance room masks from `objects.bin` (ADDITIONAL_ACTIVE_ROOMS), so
   bodies run whenever any room in their mask is seen;
@@ -33,9 +80,10 @@ The branch adds:
 
 ## Resume steps, in order
 
-1. Run `bash scripts/n64/doctor.sh` and `bash scripts/n64/check.sh`
-   (about 3.5 minutes). Then open the PR for `codex/n64-n4-route` and merge
-   it when checks pass. The pause log is `build/n64/check-pause.log`.
+Work on a new `codex/n64-*` branch for each slice, and open and merge a PR
+when `check.sh` passes.
+
+1. Set up and verify as above (on this Mac, just run `check.sh`).
 2. Close the score gap: compile pickups inside sub-objects (SNKPEARL and
    others; `mr64events.py` only compiles `parent < 0`), and handle the
    SEEYA game ender (a bare `TYPE GAME` action) as a level-complete event.
@@ -55,7 +103,8 @@ The branch adds:
    nothing, simple64 has no Mac build).
 6. Write `docs/evidence/N4`, update TEST_MATRIX and STATUS, document ropes,
    drums, room masks, wake and boss save in N64_PHYSICS and N64_ACTORS, then
-   run the completion audit.
+   run the completion audit in section 7 of the goal loop. N5 needs a new
+   go-ahead from Chris.
 
 ## Useful commands
 
@@ -72,13 +121,24 @@ Re-converting Temple: move the old output first, because the converter refuses
 a stale folder: `mv build/n64/assets/t1 build/n64/trash/t1-$(date +%s)`, then
 `bash scripts/n64/assets.sh t1`.
 
-Native reference runs need `--entity-ids` to include every ID the fixture
-fights or watches. `temple-full-2` used
-`MONTE_ENTITY_ANONYMOUS_ROOM=JEFFER,EXIT,PLACE,TOJAG`,
-`--entity-ids 'PLAYER,EAGLEX*,WATGEO,GOG,JEFFRAT,SOUTHBRIDGE,NORTHBRIDGE,DRUMRAT'`,
-`--clock-step 8`, `--seconds 400` and `scripts/fixtures/temple_complete.py`.
-
 Run the `scripts/n64` scripts with `bash`; `env.sh` is bash-only.
+
+## Native references
+
+These come from the native Mac build and live in `build/n64/ref/`. The
+handoff archive holds their traces and logs (without frame dumps). To remake
+them:
+
+- `t1-replay-1` (used by `check.sh`, `segments.py` and `assets.sh`):
+  `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
+- `temple-full-2`, the complete Temple run (SEEYA, 12,700 points, tick
+  26,097) and the event-order reference for the final proof:
+  `MONTE_ENTITY_ANONYMOUS_ROOM=JEFFER,EXIT,PLACE,TOJAG scripts/verify_native_feedback.py build/n64/ref/temple-full-2 --route scripts/fixtures/temple_complete.py --entity-ids 'PLAYER,EAGLEX*,WATGEO,GOG,JEFFRAT,SOUTHBRIDGE,NORTHBRIDGE,DRUMRAT' --clock-step 8 --seconds 400`.
+- `temple-complete-1`, `vis-tc`, `slab-tc` and `drum-*` were made the same way
+  with shorter routes; `drum-6` measured the 14.9 units/s drum bounce.
+
+`--entity-ids` must include every ID the route fights or watches, or the
+route fails.
 
 The rules hold: game data, ROMs, traces and decompiler output stay in
 `build/` and `local/`; engine code is written from observed behavior.
