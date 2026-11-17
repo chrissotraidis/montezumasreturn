@@ -134,6 +134,54 @@ int main(int argc, char **argv) {
         have_events = events_init(&events, ev, esize, world.bodies);
     }
     const level_room_t *room = &world.rooms[world_find_room(&world, "CANNY")];
+    // vis: reads "tick x y z yaw pitch" camera rows on stdin and prints the
+    // rooms seen from each (compare with when the original updates objects).
+    if (argc >= 4 && !strcmp(argv[3], "vis")) {
+        if (getenv("MR64_VIS_DEPTH")) world_vis_depth = atoi(getenv("MR64_VIS_DEPTH"));
+        if (getenv("MR64_VIS_FAR")) world_vis_far = strtof(getenv("MR64_VIS_FAR"), 0);
+        char line[256];
+        int eye_room = world_find_room(&world, "CANNY");
+        while (fgets(line, sizeof line, stdin)) {
+            unsigned t;
+            float e[3], yaw, pitch;
+            if (sscanf(line, "%u %f %f %f %f %f", &t, &e[0], &e[1], &e[2], &yaw, &pitch) != 6) continue;
+            eye_room = world_locate(&world, eye_room, e);
+            int seen[WORLD_MAX_VISIBLE];
+            const int n = world_visible_rooms(&world, eye_room, e, yaw, pitch, seen, WORLD_MAX_VISIBLE);
+            printf("VIS %u", t);
+            for (int k = 0; k < n; ++k) printf(" %.8s", world.rooms[seen[k]].name);
+            printf("\n");
+        }
+        return 0;
+    }
+    // poses ROOM ENTRY_TICK COUNT: the room's moving bodies tick by tick, with
+    // their clocks started at ENTRY_TICK (compare with MONTE_ENTITY_MATRIX traces).
+    if (argc >= 7 && !strcmp(argv[3], "poses") && world.bodies) {
+        const int r = world_find_room(&world, argv[4]);
+        const uint32_t entry = (uint32_t)atoi(argv[5]), count = (uint32_t)atoi(argv[6]);
+        for (int k = 0; k < world.room_count; ++k) {
+            const level_room_t *b = &world.rooms[k];
+            fprintf(stderr, "ROOM %.8s %.2f %.2f %.2f .. %.2f %.2f %.2f\n", b->name, b->min[0], b->min[1],
+                    b->min[2], b->max[0], b->max[1], b->max[2]);
+        }
+        const uint32_t n = (uint32_t)rec[8] << 24 | rec[9] << 16 | rec[10] << 8 | rec[11];
+        for (uint32_t t = entry; t < entry + count && t < n; ++t) {
+            const uint8_t *q = rec + 12 + 6 * t;
+            uint32_t bits = (uint32_t)q[0] << 24 | q[1] << 16 | q[2] << 8 | q[3];
+            float dt;
+            memcpy(&dt, &bits, 4);
+            for (int b = 0; b < bodies.count; ++b) {
+                const body_t *body = &bodies.list[b];
+                if (body->inst->room != r || !body->inst->path_count) continue;
+                const xform_t *x = &body->now;
+                printf("POSE %u %d %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f\n", t, b,
+                       x->t[0], x->t[1], x->t[2], x->r[0], x->r[1], x->r[2], x->r[3], x->r[4], x->r[5],
+                       x->r[6], x->r[7], x->r[8]);
+            }
+            bodies_step(&bodies, dt, &r, 1);
+        }
+        return 0;
+    }
     player_t pl;
     player_spawn(&pl, &world, room->camera, room->camera[3], room->camera[4]);
     const uint32_t ticks = (uint32_t)rec[8] << 24 | rec[9] << 16 | rec[10] << 8 | rec[11];
@@ -158,32 +206,37 @@ int main(int argc, char **argv) {
         pl.yaw_rate = strtof(argv[12], 0);
         last = first + (uint32_t)atoi(argv[13]);
         if (last > ticks) last = ticks;
-        // MR64_ROOM_SCHEDULE="tick:ROOM,..." gives the reference's room changes;
-        // bodies are stepped through every earlier tick so their clocks match.
-        const char *schedule = getenv("MR64_ROOM_SCHEDULE");
-        if (schedule && world.bodies) {
-            int room = world_find_room(&world, "CANNY");
-            const char *next = schedule;
-            for (uint32_t t = 0; t < first; ++t) {
-                while (next && *next && (uint32_t)atoi(next) <= t + 1) {
-                    const char *colon = strchr(next, ':');
-                    char name[9] = {0};
-                    const char *comma = strchr(next, ',');
-                    size_t len = (size_t)((comma ? comma : next + strlen(next)) - colon - 1);
-                    memcpy(name, colon + 1, len < 8 ? len : 8);
-                    const int r = world_find_room(&world, name);
-                    if (r >= 0) room = r;
-                    next = comma ? comma + 1 : NULL;
+        // MR64_CAMERA names a file of reference camera rows ("tick x y z yaw
+        // pitch"); bodies are stepped through every earlier tick in the rooms
+        // seen from the previous row, so their clocks match the reference.
+        const char *camera_path = getenv("MR64_CAMERA");
+        FILE *cams = camera_path ? fopen(camera_path, "r") : NULL;
+        if (cams) {
+            static float cam[200000][5];
+            static bool have[200000];
+            char line[256];
+            while (fgets(line, sizeof line, cams)) {
+                unsigned t;
+                float c[5];
+                if (sscanf(line, "%u %f %f %f %f %f", &t, &c[0], &c[1], &c[2], &c[3], &c[4]) == 6 && t < 200000)
+                    memcpy(cam[t], c, sizeof c), have[t] = true;
+            }
+            fclose(cams);
+            int eye_room = world_find_room(&world, "CANNY");
+            for (uint32_t t = 0; t < first && world.bodies; ++t) {
+                int seen[WORLD_MAX_VISIBLE], n = 0;
+                if (have[t]) {
+                    eye_room = world_locate(&world, eye_room, cam[t]);
+                    n = world_visible_rooms(&world, eye_room, cam[t], cam[t][3], cam[t][4], seen, WORLD_MAX_VISIBLE);
                 }
                 const uint8_t *p = rec + 12 + 6 * t;
                 uint32_t bits = (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
                 float dt;
                 memcpy(&dt, &bits, 4);
-                int rooms[7] = {room}, count = 1;
-                for (int l = 0; l < 6; ++l)
-                    if (world.rooms[room].links[l] >= 0) rooms[count++] = world.rooms[room].links[l];
-                bodies_step(world.bodies, dt, rooms, count);
+                bodies_step(world.bodies, dt, seen, n);
             }
+            if (first < 200000 && have[first]) pl.pitch = cam[first][4];
+            player_look(&pl, &world);
         }
     }
     // Feedback mode: a campaign row per tick on stdout, held keys (hex mask
@@ -199,8 +252,8 @@ int main(int argc, char **argv) {
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz\n");
         float stage = 0;
         for (uint32_t t = 1;; ++t) {
-            printf("%u,%.6f,%.6f,%.6f,%.6f,0,t1,%.8s,0,1,0,0,3,%d,0,1,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
-                   pl.p[1], pl.p[2], pl.yaw, world.rooms[pl.room].name, have_events ? events.points : 0,
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,0,3,%d,0,1,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
+                   pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events ? events.points : 0,
                    stage, pl.v[0], pl.v[1], pl.v[2]);
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;

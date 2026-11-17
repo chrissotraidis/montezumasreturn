@@ -47,7 +47,7 @@ typedef struct {
     uint32_t tri_count;
     float radius;            // model-space bounding radius times the largest scale
     float scale;             // largest instance scale
-    bool started;            // the path clock runs once Max has entered the room
+    bool awake;              // woken by a message: runs even when its room is not seen
     bool enabled;            // disabled bodies neither collide nor draw
     bool on[3];              // per path level, from PATH ON or messages
     int8_t dir[3];           // +1 forward, -1 backward
@@ -72,8 +72,8 @@ typedef struct bodies_s bodies_t;
 bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count);
 // Puts every body back at its start (clocks stopped, rest pose).
 void bodies_reset(bodies_t *bodies);
-// Advances the paths of started bodies in the active rooms (rooms[0] is the
-// player's room, which starts its bodies' clocks).
+// Advances the paths of bodies in the rooms Max saw last tick (the original
+// only updates objects it draws) and of awake bodies.
 void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);
 typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const float velocity[3]);
 // Reports every body triangle within reach of p, with the surface velocity there.

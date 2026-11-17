@@ -146,3 +146,105 @@ int world_locate(const world_t *w, int current, const float p[3]) {
             return i;
     return current;
 }
+
+// ---- Portal visibility ----------------------------------------------------
+int world_vis_depth = 1;
+float world_vis_far = 1e9f;
+
+typedef struct {
+    const world_t *w;
+    float eye[3], f[3], r[3], u[3];
+    int *rooms, count, max;
+    int path[8], depth;
+} vis_t;
+
+#define VIS_TAN_H 1.0f      // 90 degrees across
+#define VIS_TAN_V 0.75f     // 73.74 degrees down (4:3)
+#define VIS_NEAR 0.05f
+
+// The face two linked rooms share: the axis where their bounds meet and the
+// overlap on the other two. Returns false if they do not touch.
+static bool shared_face(const level_room_t *a, const level_room_t *b, float c[4][3]) {
+    for (int axis = 0; axis < 3; ++axis) {
+        float plane;
+        if (fabsf(a->max[axis] - b->min[axis]) < 0.01f) plane = a->max[axis];
+        else if (fabsf(a->min[axis] - b->max[axis]) < 0.01f) plane = a->min[axis];
+        else continue;
+        const int i = (axis + 1) % 3, j = (axis + 2) % 3;
+        const float lo_i = fmaxf(a->min[i], b->min[i]), hi_i = fminf(a->max[i], b->max[i]);
+        const float lo_j = fmaxf(a->min[j], b->min[j]), hi_j = fminf(a->max[j], b->max[j]);
+        if (lo_i >= hi_i || lo_j >= hi_j) continue;
+        const float corner[4][2] = {{lo_i, lo_j}, {hi_i, lo_j}, {hi_i, hi_j}, {lo_i, hi_j}};
+        for (int k = 0; k < 4; ++k) c[k][axis] = plane, c[k][i] = corner[k][0], c[k][j] = corner[k][1];
+        return true;
+    }
+    return false;
+}
+
+static void add_room(vis_t *v, int room) {
+    for (int k = 0; k < v->count; ++k)
+        if (v->rooms[k] == room) return;
+    if (v->count < v->max) v->rooms[v->count++] = room;
+}
+
+// Sees room through the screen window [x0, x1] x [y0, y1], then the rooms
+// linked to it through their portals.
+static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y1) {
+    add_room(v, room);
+    if (v->depth >= world_vis_depth) return;
+    v->path[v->depth++] = room;
+    const level_room_t *a = &v->w->rooms[room];
+    for (int l = 0; l < 6; ++l) {
+        const int next = a->links[l];
+        if (next < 0) continue;
+        bool on_path = false;
+        for (int k = 0; k < v->depth; ++k) on_path |= v->path[k] == next;
+        if (on_path) continue;
+        float c[4][3];
+        if (!shared_face(a, &v->w->rooms[next], c)) continue;
+        // Camera space, clipped to the near plane.
+        float cam[4][3], clip[8][3];
+        for (int k = 0; k < 4; ++k) {
+            float d[3];
+            for (int i = 0; i < 3; ++i) d[i] = c[k][i] - v->eye[i];
+            cam[k][0] = d[0] * v->r[0] + d[1] * v->r[1] + d[2] * v->r[2];
+            cam[k][1] = d[0] * v->u[0] + d[1] * v->u[1] + d[2] * v->u[2];
+            cam[k][2] = d[0] * v->f[0] + d[1] * v->f[1] + d[2] * v->f[2];
+        }
+        int n = 0;
+        for (int k = 0; k < 4; ++k) {
+            const float *p = cam[k], *q = cam[(k + 1) % 4];
+            const bool pin = p[2] >= VIS_NEAR, qin = q[2] >= VIS_NEAR;
+            if (pin) memcpy(clip[n++], p, 12);
+            if (pin != qin) {
+                const float t = (VIS_NEAR - p[2]) / (q[2] - p[2]);
+                for (int i = 0; i < 3; ++i) clip[n][i] = p[i] + (q[i] - p[i]) * t;
+                ++n;
+            }
+        }
+        if (n < 3) continue;
+        float nearest = 1e9f;
+        for (int k = 0; k < n; ++k) nearest = fminf(nearest, clip[k][2]);
+        if (nearest > world_vis_far) continue;
+        float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
+        for (int k = 0; k < n; ++k) {
+            const float sx = clip[k][0] / (clip[k][2] * VIS_TAN_H), sy = clip[k][1] / (clip[k][2] * VIS_TAN_V);
+            lx = fminf(lx, sx), hx = fmaxf(hx, sx), ly = fminf(ly, sy), hy = fmaxf(hy, sy);
+        }
+        lx = fmaxf(lx, x0), hx = fminf(hx, x1), ly = fmaxf(ly, y0), hy = fminf(hy, y1);
+        if (lx < hx && ly < hy) visit_room(v, next, lx, hx, ly, hy);
+    }
+    --v->depth;
+}
+
+int world_visible_rooms(const world_t *w, int eye_room, const float eye[3], float yaw, float pitch,
+                        int *rooms, int max) {
+    if (eye_room < 0 || max <= 0) return 0;
+    vis_t v = {.w = w, .rooms = rooms, .max = max};
+    memcpy(v.eye, eye, sizeof v.eye);
+    const float sy = sinf(yaw), cy = cosf(yaw), sp = sinf(pitch), cp = cosf(pitch);
+    const float f[3] = {sy * cp, sp, -cy * cp}, r[3] = {cy, 0, sy}, u[3] = {-sy * sp, cp, cy * sp};
+    memcpy(v.f, f, 12), memcpy(v.r, r, 12), memcpy(v.u, u, 12);
+    visit_room(&v, eye_room, -1, 1, -1, 1);
+    return v.count;
+}

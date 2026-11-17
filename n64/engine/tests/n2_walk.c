@@ -156,7 +156,9 @@ int main(void) {
             last_room = pl.room;
             ++rooms_visited;
         }
-        camera_t cam = {pl.p[0], pl.p[1] + PLAYER_EYE, pl.p[2], pl.yaw, 0};
+        float eye[3];
+        player_eye(&pl, eye);
+        camera_t cam = {eye[0], eye[1], eye[2], pl.yaw, pl.pitch};
         camera_apply(&viewport, &cam);
         if (have_objects) {
             objects_begin_frame(&objects);

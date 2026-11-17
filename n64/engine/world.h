@@ -74,6 +74,16 @@ static inline const level_zone_t *world_zones(const world_t *world, int room) {
 // linked room, else any ordinary room. Returns current if none contain p.
 int world_locate(const world_t *world, int current, const float p[3]);
 
+// Rooms seen from an eye at (yaw, pitch) through the portals between linked
+// rooms (the shared faces of their bounds), with the original 90 x 73.74
+// degree view. The eye's room comes first. The original only updates the
+// objects of rooms it sees (docs/N64_PHYSICS.md, "Room activity").
+#define WORLD_MAX_VISIBLE 16
+extern int world_vis_depth;   // portals followed from the eye room
+extern float world_vis_far;   // portals beyond this depth are not seen
+int world_visible_rooms(const world_t *world, int eye_room, const float eye[3], float yaw, float pitch,
+                        int *rooms, int max);
+
 // Builds an XZ grid of 2-unit cells per room listing the collision triangles
 // that overlap each cell, so queries only test nearby triangles.
 void world_build_grids(world_t *world);

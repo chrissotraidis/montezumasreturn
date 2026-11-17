@@ -7,6 +7,7 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17 };
 enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3 };
+#define TOUCH_REACH 0.55f   // Max's radius plus a margin
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
        MSG_ADD = 7 };
 
@@ -60,7 +61,7 @@ static void run(events_t *e, const event_action_t *a) {
                     if (what == MSG_FORWARD) b->dir[k] = 1;
                     if (what == MSG_BACKWARD) b->dir[k] = -1;
                 }
-                b->started = true;
+                b->awake = true;   // messaged paths keep running out of sight (traced BRIDGE segment)
             } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
                 set_enabled(e, target, what == MSG_ENABLE);
             } else if (to == TO_COUNTER && what == MSG_ADD) {
@@ -104,6 +105,8 @@ static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
         lo[k] = c[k] + (a < b ? a : b);
         hi[k] = c[k] + (a < b ? b : a);
     }
+    // Touch sensors are surfaces: Max touches them from up to his radius above.
+    if (o->kind == EV_TOUCH) hi[1] += TOUCH_REACH;
 }
 
 void events_tick(events_t *e, float dt, const float p[3]) {

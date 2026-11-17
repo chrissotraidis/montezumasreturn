@@ -14,6 +14,7 @@ class Node:
     key: str                      # lower case; "?" for list items
     args: list[str] = field(default_factory=list)
     children: list["Node"] | None = None   # None for plain lines
+    patch: bool = False           # made by an `a:b` override: merges into the inherited block
 
     def find(self, key: str) -> "Node | None":
         for child in self.children or ():
@@ -125,12 +126,19 @@ def _patch(tree: Node, path: list[str], node: Node) -> None:
     for key in path[:-1]:
         found = target.find(key)
         if found is None or found.children is None:
-            found = Node(key, [], [])
+            found = Node(key, [], [], patch=True)
             target.children.append(found)
         target = found
-    leaf = Node(path[-1], node.args, node.children)
+    leaf = Node(path[-1], node.args, node.children, node.patch)
     for i, child in enumerate(target.children):
         if child.key == leaf.key:
+            if leaf.patch and child.children is not None:
+                for sub in leaf.children:
+                    if sub.key == "?":
+                        child.children.append(sub)
+                    else:
+                        _patch(child, [sub.key], sub)
+                return
             target.children[i] = leaf
             return
     target.children.append(leaf)
