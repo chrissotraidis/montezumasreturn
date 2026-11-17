@@ -79,6 +79,35 @@ gravity factor. Per substep h:
   reference jump fits a 3.0 units/s take-off. The float (0.4 s at 0.7 ×
   gravity while held) matches. A jump needs a contact within 1.2 × radius
   whose normal has y > 0.2.
+- **Launch surfaces**: every surface within jump reach whose normal points
+  up also stops Max's motion into it at take-off. Walking into NGCAVE's
+  sloped ledge lip while jumping deflects him upward: the original leaves at
+  4.63 units/s there, and this rule gives 4.66. Standing jumps measure 3.0 at
+  4, 8, 12 and 25 ms clock steps, so the impulse does not depend on dt.
+- **A jump needs a fresh press**: the native trace never jumps again on
+  landing while the key stays held.
+- **View pitch**: while Max is in the air and falling faster than 5 units/s
+  the view tips down at π rad/s toward −π/2, and otherwise it levels out at π rad/s
+  (per substep: the first change is a fraction of a tick). The eye is 0.1
+  above the sphere centre plus a 0.15 arm tilted with the pitch (0.25 above
+  when level), as the traced camera positions show.
+
+## Room activity
+
+The original only updates the objects of rooms it draws. A
+`MONTE_ENTITY_ANONYMOUS_ROOM` trace of every Temple room (route
+temple_complete, 8 ms clock) shows NGCAVE's slab and spinner starting at
+tick 372, while Max is still on FUNNEL's slide, pausing for ticks 474–488 while
+the view tips down, then running on. The rooms that are active in tick k
+are the eye's room plus the rooms visible through one portal from the
+camera of tick k − 1. A portal is the shared face of two linked rooms'
+bounds, and the view is 90° × 73.74° (half-angle 0.6435 rad; the three
+transitions bound it to 0.634–0.655). With this rule NGCAVE matches on every
+tick, and most rooms match within a few ticks. Particles, creatures and one
+messaged BRIDGE segment keep running out of sight, so bodies woken by a path
+message stay awake. `n64/host/sim`'s `vis` mode prints the visible rooms
+for camera rows, and `MR64_CAMERA` gives segment runs the reference camera
+so body clocks match.
 - Max walks along **(sin yaw, 0, −cos yaw)**; turning right raises yaw; the
   world is drawn unmirrored (native frames).
 - With no movement input the friction factor is 2 (`0x00457320`); Max's
@@ -108,9 +137,8 @@ gravity factor. Per substep h:
   a `Child` path rotates inside its parent. The native entity trace
   (`MONTE_ENTITY_TRACE`, `MONTE_ENTITY_ANONYMOUS_ROOM=NGCAVE`,
   `MONTE_ENTITY_MATRIX=1`) fits ω = 0.75 and 0.65 exactly with amplitudes
-  0.20 and 0.25, and both phases give the same origin: **τ counts from when
-  Max first enters the object's room** (5.985 s, the start of tick 167, for
-  the slab). The traced matrix has m20 = 0; the X angle is asin(−m21) and the
+  0.20 and 0.25. τ only advances while the slab's room is active (see Room
+  activity); it does not start when Max enters the room. The traced matrix has m20 = 0; the X angle is asin(−m21) and the
   Z angle atan2(m01, m00) in the trace's layout.
 - Collision with objects follows `BODY_COLLIDE` from the object's script
   (BASE.OAT defaults it to false; STATIC.OAT turns it on): 60 of Temple's 134

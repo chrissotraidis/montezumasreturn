@@ -29,6 +29,22 @@ def wrap(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 
+def camera_file(reference: Path) -> Path:
+    """Write the reference's camera rows (tick x y z yaw pitch) for MR64_CAMERA.
+
+    The host simulator steps bodies before a segment in the rooms seen from
+    them, as the original only updates objects in rooms it draws."""
+    out = ROOT / "build/n64" / f"camera-{reference.parent.name}-{reference.stem}.txt"
+    seen = set()
+    with reference.open(newline="") as f, out.open("w") as o:
+        for row in csv.DictReader(f):
+            if row["tick"] in seen:
+                break
+            seen.add(row["tick"])
+            o.write(" ".join(row[k] for k in ("tick", "camera_x", "camera_y", "camera_z", "yaw", "pitch")) + "\n")
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reference", type=Path,
@@ -81,7 +97,7 @@ def main() -> int:
         if found != current and found is not None:
             schedule.append(f"{t}:{rooms[found][0]}")
             current = found
-    env = dict(os.environ, MR64_ROOM_SCHEDULE=",".join(schedule))
+    env = dict(os.environ, MR64_CAMERA=str(camera_file(args.reference)))
     starts = args.starts or range(3, len(ticks) - args.length, args.step)
     states = []
     for start in starts:

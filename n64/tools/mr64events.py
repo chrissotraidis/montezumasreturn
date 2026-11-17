@@ -46,6 +46,16 @@ def compile_events(conv, rooms):
         ident = _value(tree, "id", "")
         enabled = _value(tree, "enabled", "true").lower() != "false"
         box = script.zone_box(tree.find("zone").args) if tree.find("zone") else None
+        shapes = tree.find("shapes")
+        if box is None and kind == KINDS["touch_sensor"] and shapes:
+            # A touch sensor fires when Max touches its triangles; keep their
+            # bounds (the engine adds Max's reach above them).
+            corners = []
+            for shape in shapes.children or []:
+                values = [float(v) for v in shape.args[2:-1]] if shape.args and shape.args[0].lower() == "triangle" else []
+                corners += [values[i:i + 3] for i in range(0, len(values) - 2, 3)]
+            if corners:
+                box = tuple(min(c[k] for c in corners) for k in range(3)) + tuple(max(c[k] for c in corners) for k in range(3))
         pos, rot, _ = script.object_frame(tree)
         lists = []
         for name in LISTS:

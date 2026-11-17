@@ -29,17 +29,20 @@ def main() -> int:
             if t in ref:
                 break
             ref[t] = tuple(float(row[k]) for k in ("player_x", "player_y", "player_z", "yaw"))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from segments import camera_file
+    os.environ.setdefault("MR64_CAMERA", str(camera_file(reference)))
     a, b, c = ref[start - 1], ref[start], ref[start + 1]
     dt0, dt1 = ticks[start - 2][0], ticks[start - 1][0]
     wrap = lambda x: (x + math.pi) % (2 * math.pi) - math.pi
     w = dt0 / (dt0 + dt1)   # velocity at the tick boundary
     v = [(b[i] - a[i]) / dt0 * (1 - w) + (c[i] - b[i]) / dt1 * w for i in range(3)]
     yaw_rate = wrap(b[3] - a[3]) / dt0 * (1 - w) + wrap(c[3] - b[3]) / dt1 * w
-    cmd = [str(ROOT / "build/n64/sim"), str(ROOT / "build/n64/fs/t1/level.bin"),
+    cmd = [str(ROOT / os.environ.get("MR64_SIM", "build/n64/sim")), str(ROOT / "build/n64/fs/t1/level.bin"),
            str(replay), "from", str(start), *map(str, b[:3]),
            *map(str, v), str(b[3]), str(yaw_rate), str(length)]
     prev = b
-    for line in subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.splitlines():
+    for line in subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True).stdout.splitlines():
         if not line.startswith("MR64T "):
             continue
         p = line.split()

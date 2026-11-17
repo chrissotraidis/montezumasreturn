@@ -31,6 +31,8 @@
 #define KINETIC_FRICTION 0.5f
 #define IDLE_FRICTION_FACTOR 2.0f  // friction factor with no movement input
 #define REST_DEPTH 0.0127f         // the original rests this far into a surface
+#define PITCH_RATE ((float)M_PI)    // rad/s, traced
+#define PITCH_FALL_SPEED 5.0f      // look down when falling faster (traced)
 
 static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
@@ -44,6 +46,25 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     pl->yaw = yaw;
     pl->pitch = pitch;
     pl->room = world_locate(level, -1, pl->p);
+    player_look(pl, level);
+}
+
+void player_eye(const player_t *pl, float eye[3]) {
+    const float arm = -0.15f * sinf(pl->pitch);   // forward when looking down
+    eye[0] = pl->p[0] + sinf(pl->yaw) * arm;
+    eye[1] = pl->p[1] + 0.1f + 0.15f * cosf(pl->pitch);
+    eye[2] = pl->p[2] - cosf(pl->yaw) * arm;
+}
+
+void player_look(player_t *pl, const world_t *level) {
+    float eye[3];
+    player_eye(pl, eye);
+    const int room = world_locate(level, pl->room, eye);
+    pl->seen_count = world_visible_rooms(level, room, eye, pl->yaw, pl->pitch, pl->seen, WORLD_MAX_VISIBLE);
+    // The eye can sit just outside Max's room; his room is always active.
+    bool has_own = false;
+    for (int k = 0; k < pl->seen_count; ++k) has_own |= pl->seen[k] == pl->room;
+    if (!has_own && pl->seen_count < WORLD_MAX_VISIBLE) pl->seen[pl->seen_count++] = pl->room;
 }
 
 // Closest point on a triangle (Ericson, Real-Time Collision Detection 5.1.5).
@@ -207,9 +228,16 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
     }
 }
 
+// Surfaces Max can jump from: within jump reach and facing up.
+typedef struct {
+    int count;
+    float n[4][3];
+} launch_t;
+
 static void can_jump_touch(void *ctx, const float n[3], float dist) {
     (void)dist;
-    if (n[1] > JUMP_MIN_UP) *(bool *)ctx = true;
+    launch_t *l = ctx;
+    if (n[1] > JUMP_MIN_UP && l->count < 4) memcpy(l->n[l->count++], n, 12);
 }
 
 // Moves the sphere to target, pushing it out of every surface it overlaps
@@ -297,15 +325,24 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     pl->jump_timer -= h;
     if (pl->jump_timer >= 0) floating = jump;
     else pl->jump_timer = 0;
-    if (pl->jump_timer == 0 && jump) {
-        bool can_jump = false;
+    if (!jump) pl->jump_spent = false;
+    if (pl->jump_timer == 0 && jump && !pl->jump_spent) {
+        launch_t launch = {0};
         const uint32_t tj = CLOCK();
-        query(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH, can_jump_touch, &can_jump);
+        query(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH, can_jump_touch, &launch);
         player_time_jump += CLOCK() - tj;
-        if (can_jump) {
+        if (launch.count) {
             impulse_up = JUMP_IMPULSE;
             pl->jump_timer = JUMP_FLOAT_TIME;
+            pl->jump_spent = true;
             floating = true;
+            // Pushing off stops motion into every launch surface: walking
+            // into NGCAVE's sloped ledge lip while jumping deflects Max up.
+            for (int c = 0; c < launch.count; ++c) {
+                const float into = dot3(pl->v, launch.n[c]);
+                if (into < 0)
+                    for (int i = 0; i < 3; ++i) pl->v[i] -= into * launch.n[c][i];
+            }
         }
     }
     if (floating) force[1] += GRAVITY * MASS * JUMP_FLOAT_FRACTION;
@@ -404,6 +441,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         pl->v[i] = v[i];
     }
     pl->room = world_locate(level, pl->room, pl->p);
+    // The view tips down at pi rad/s while Max falls faster than 5 units/s
+    // in the air, and levels out at the same rate otherwise.
+    const float look = (!pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;
+    const float step = PITCH_RATE * h;
+    pl->pitch = look < pl->pitch ? fmaxf(look, pl->pitch - step) : fminf(look, pl->pitch + step);
 }
 
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
@@ -416,9 +458,11 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // Bodies are posed once per tick (cheaper on the N64); their contacts
     // report the tick's displacement as surface velocity.
     const uint32_t tb = CLOCK();
-    if (level->bodies) bodies_step(level->bodies, in->dt, tick_rooms, tick_room_count);
+    // The original updates objects in the rooms it drew last frame.
+    if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
     player_time_bodies += CLOCK() - tb;
     for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
         substep(pl, level, in, h);
     }
+    player_look(pl, level);
 }

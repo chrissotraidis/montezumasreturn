@@ -139,7 +139,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
 void bodies_reset(bodies_t *bs) {
     for (int i = 0; i < bs->count; ++i) {
         body_t *b = &bs->list[i];
-        b->started = false;
+        b->awake = false;
         b->enabled = true;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             b->theta[k] = b->inst->path[k].theta0;
@@ -153,15 +153,12 @@ void bodies_reset(bodies_t *bs) {
 }
 
 void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
-    const int player_room = room_count ? rooms[0] : -1;
     for (int m = 0; m < bs->moving_count; ++m) {
         body_t *b = &bs->list[bs->moving[m]];
+        b->before = b->now;   // still bodies have no surface velocity
         bool active = false;
         for (int r = 0; r < room_count; ++r) active |= b->inst->room == rooms[r];
-        if (!active) continue;
-        b->before = b->now;
-        if (!b->started && b->inst->room == player_room) b->started = true;
-        if (!b->started) continue;
+        if (!active && !b->awake) continue;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];
             if (!b->on[k]) continue;

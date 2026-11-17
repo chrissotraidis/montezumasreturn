@@ -16,19 +16,27 @@ typedef struct {
     float p[3], v[3];
     float yaw, yaw_rate, pitch;
     float jump_timer;
+    bool jump_spent;        // jump held since the last take-off (a new jump needs a fresh press)
     int room;
     bool grounded;               // touching anything in the last substep
     float ground_v[3];           // velocity of the surface Max pushes against
     int contact_count;
     contact_t contacts[PLAYER_MAX_CONTACTS];
+    // Rooms seen from Max's eye at the end of the last tick: the original
+    // updates their objects during the next tick (eye room first).
+    int seen[WORLD_MAX_VISIBLE], seen_count;
 } player_t;
 
 #define PLAYER_RADIUS 0.5f      // PLAYER.OAT RADIUS
-#define PLAYER_EYE 0.25f        // camera above the sphere centre (trace)
 #define PLAYER_SUBSTEPS 10
 
 void player_spawn(player_t *player, const world_t *level, const float p[3], float yaw, float pitch);
 void player_tick(player_t *player, const world_t *level, const input_t *in);
+// The camera: 0.1 above the sphere centre plus a 0.15 arm tilted with the
+// pitch (0.25 above when level), as traced.
+void player_eye(const player_t *player, float eye[3]);
+// Recomputes seen[] from the eye (player_tick does this after moving).
+void player_look(player_t *player, const world_t *level);
 
 // Optional timing hooks (microsecond clock and counters), for profiling.
 extern uint32_t (*player_clock)(void);
