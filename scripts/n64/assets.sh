@@ -14,6 +14,8 @@ find "$fs" -type f -delete
 cp "$conv/level.bin" "$fs/level.bin"
 cp "$conv/objects.bin" "$fs/objects.bin"
 cp "$conv/events.bin" "$fs/events.bin"
+cp "$conv/actors.bin" "$fs/actors.bin"
+cp "$conv/portals.bin" "$fs/portals.bin"
 recording="$mr64_repo/local/retail-us/DATA/$level.rec"
 [[ -f $recording ]] && python3 "$mr64_repo/n64/tools/mr64rec.py" "$recording" "$fs/${level}rec.bin" >/dev/null
 # Optional autopilot path from a native reference run (scripts/verify_native_replays.py).

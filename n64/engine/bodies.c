@@ -46,8 +46,10 @@ static void placement(xform_t *x, const object_instance_t *in) {
     memcpy(x->t, in->position, sizeof x->t);
 }
 
-// Appends one path level to x (x = x * level).
-static void apply_level(xform_t *x, const path_level_t *l, float theta, float linear) {
+// Appends one path level to x (x = x * level). Path offsets are in world
+// units: the original moves a 0.75-scale skull the full 5-unit bounce
+// (FALL), so they skip the body's scale (unscale = 1 / scale).
+static void apply_level(xform_t *x, const path_level_t *l, float theta, float linear, float unscale) {
     float r[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, t[3] = {0, 0, 0};
     switch (l->kind) {
     case PATH_ROCKING: axis_angle(r, l->axis, l->center + l->amplitude * sinf(theta)); break;
@@ -56,7 +58,8 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * sinf(theta);
         break;
     case PATH_BOUNCE:
-        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * fabsf(sinf(theta));
+        // One bounce per turn of theta: FALL's skulls bounce every 2 pi / omega.
+        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * fabsf(sinf(theta * 0.5f));
         break;
     case PATH_LINEAR:
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * linear;
@@ -64,14 +67,24 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
     case PATH_OFFSET: memcpy(t, l->position, sizeof t); break;
     }
     for (int i = 0; i < 3; ++i)
-        x->t[i] += x->r[3 * i] * t[0] + x->r[3 * i + 1] * t[1] + x->r[3 * i + 2] * t[2];
+        x->t[i] += (x->r[3 * i] * t[0] + x->r[3 * i + 1] * t[1] + x->r[3 * i + 2] * t[2]) * unscale;
     mat_mul(x->r, x->r, r);
 }
 
 static void pose(body_t *b) {
     b->now = b->place;
+    const float *s = b->inst->scale;
+    const float own = fmaxf(fabsf(s[0]), fmaxf(fabsf(s[1]), fabsf(s[2])));
+    const float unscale = own > 1e-6f ? 1.0f / own : 1.0f;
     for (uint32_t k = 0; k < b->inst->path_count; ++k)
-        apply_level(&b->now, &b->inst->path[k], b->theta[k], b->linear[k]);
+        apply_level(&b->now, &b->inst->path[k], b->theta[k], b->linear[k], unscale);
+    if (b->parent) {
+        // Sub-objects sit in their parent's current frame.
+        const xform_t *p = &b->parent->now, local = b->now;
+        mat_mul(b->now.r, p->r, local.r);
+        for (int i = 0; i < 3; ++i)
+            b->now.t[i] = p->r[3 * i] * local.t[0] + p->r[3 * i + 1] * local.t[1] + p->r[3 * i + 2] * local.t[2] + p->t[i];
+    }
 }
 
 bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
@@ -89,6 +102,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
         b->inst = &inst[i];
         b->tris = (const level_tri_t *)(data + m->tris);
         b->tri_count = inst[i].flags & OBJECT_COLLIDE ? m->tri_count : 0;
+        b->sphere = inst[i].flags & OBJECT_SPHERE ? (float)(inst[i].flags >> 8 & 0xff) / 100.0f : 0;
         float r2 = 0;
         for (uint32_t t = 0; t < b->tri_count; ++t)
             for (int v = 0; v < 3; ++v) {
@@ -97,6 +111,9 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
                 if (d > r2) r2 = d;
             }
         b->scale = fmaxf(fabsf(inst[i].scale[0]), fmaxf(fabsf(inst[i].scale[1]), fabsf(inst[i].scale[2])));
+        const int parent = (int)(inst[i].flags >> 16) - 1;
+        b->parent = parent >= 0 && parent < i ? &bs->list[parent] : NULL;
+        if (b->parent) b->scale *= b->parent->scale;
         b->radius = sqrtf(r2) * b->scale;
         b->enabled = true;
         for (uint32_t k = 0; k < inst[i].path_count; ++k) {
@@ -111,6 +128,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
                                                           l->position[1] * l->position[1] +
                                                           l->position[2] * l->position[2]);
         }
+        if (b->sphere > 0) b->radius = b->sphere;
         placement(&b->place, &inst[i]);
         pose(b);
         b->before = b->now;
@@ -120,17 +138,18 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
     bs->moving = calloc(n, sizeof(int));
     bs->moving_count = 0;
     for (int i = 0; i < bs->count; ++i)
-        if (inst[i].path_count) bs->moving[bs->moving_count++] = i;
+        if (inst[i].path_count || (bs->list[i].parent && bs->list[i].parent->moving))
+            bs->list[i].moving = true, bs->moving[bs->moving_count++] = i;
     bs->room_count = room_count;
     bs->room_first = calloc(rooms_n + 1, sizeof(int));
     bs->by_room = calloc(n, sizeof(int));
     for (int i = 0; i < bs->count; ++i)
-        if (bs->list[i].tri_count && inst[i].room >= 0 && inst[i].room < room_count)
+        if ((bs->list[i].tri_count || bs->list[i].sphere > 0) && inst[i].room >= 0 && inst[i].room < room_count)
             ++bs->room_first[inst[i].room + 1];
     for (int r = 0; r < room_count; ++r) bs->room_first[r + 1] += bs->room_first[r];
     int *fill = calloc(rooms_n, sizeof(int));
     for (int i = 0; i < bs->count; ++i)
-        if (bs->list[i].tri_count && inst[i].room >= 0 && inst[i].room < room_count)
+        if ((bs->list[i].tri_count || bs->list[i].sphere > 0) && inst[i].room >= 0 && inst[i].room < room_count)
             bs->by_room[bs->room_first[inst[i].room] + fill[inst[i].room]++] = i;
     free(fill);
     return true;
@@ -222,6 +241,15 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
         for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];
         const float dist2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], lim = b->radius + reach;
         if (dist2 > lim * lim) continue;
+        if (b->sphere > 0) {
+            // BODY_SPHERE_COLLIDE: a sphere of the script's RADIUS at the origin.
+            const float len = sqrtf(dist2);
+            if (len < 1e-6f) continue;
+            float n[3], step[3];
+            for (int i = 0; i < 3; ++i) n[i] = d[i] / len, step[i] = x->t[i] - b->before.t[i];
+            touch(ctx, n, len - b->sphere, step);
+            continue;
+        }
         // Into model space: r is rotation times scale, so divide by scale squared.
         const float s2 = b->scale * b->scale;
         float local[3];

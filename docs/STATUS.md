@@ -20,73 +20,33 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
 - **Next unproven:** N4, Temple complete: objects from the room scripts
   (KIP animation, RAT and OAT decoding), pickups, doors, switches, enemies,
   damage, death and restart, HUD, sound, music and Controller Pak saves.
-- **Working on:** N4. Static objects are drawn
-  ([interim evidence](evidence/N4/objects-static/RESULT.md)); next are KIP
-  playback (parser done in `src/formats/kip.py`) and object collision,
-  starting with NGCAVE's slab.
-  The slab (SLAB.OAT) is a scripted `Path`: `rocking_rotation` about X
-  (amplitude 0.2, angular velocity 0.75) with a child about Z (0.25, 0.65),
-  so its pose is a function of level time. Plan: export collision triangles
-  per part in model space plus each instance's path; collide Max in the
-  instance's local frame and use the surface velocity for friction; draw
-  moving instances with per-frame matrices (two buffers). The rocking law
-  is confirmed against the native entity trace (see N64_PHYSICS, "Scripted
-  object paths"): the clock starts when Max first enters the slab's room.
-  Temple uses five path types, nested through `child` blocks (`offset`
-  children place a part): `rocking_rotation` (angle = centre +
-  amplitude·sin θ), `uniform_rotation` (angle = θ), `linear_sin` (slide =
-  amplitude·sin θ), `bounce` and `linear` (position moves at `velocity`
-  between `range_low` and `range_high`). θ starts at `angular_position` and
-  advances at `angular_velocity` while `on`; `end_stop` holds it at the
-  range ends. `path:on FALSE` paths wait for a trigger (doors, lifts). The
-  converter writes collision triangles per model and every path per
-  instance (`objects.bin` v3). `n64/engine/bodies.c` (shared with the host
-  simulator) runs the paths, collides Max with colliding bodies and reports
-  surface velocity; `objects.c` draws moving instances each frame. Paths
-  with `on FALSE` wait for triggers (step 6). The autopilot still cannot
-  climb NGCAVE: it skips the slab waypoints and Max stops too quickly on the
-  tilted slab (see N64_PHYSICS, "Scripted object paths").
-- **Frame budget:** with objects and bodies, route A runs physics at 6.8 ms
-- **Triggers (step 6, first part):** `n64/tools/mr64events.py` compiles
-  every scripted object (438 in Temple, including `BODY_SUBOBJECTS` zones
-  that ride their body) and their ENTER/EXIT/TRIGGER/counter/DEATH actions
-  into `events.bin`; `n64/engine/events.c` (shared with the host
-  simulator) fires zone entries and exits, delays, enable/disable, path
-  on/off and direction, counter adds with count-matched actions, and points.
-  With them, route B crosses ENTER's gate into DROP, then falls into DROP's
-  open chute: falls and deaths are not handled yet (step 9). The N2 and N3
-  ROMs keep the static world they were proven on; `n4_walk` uses objects
-  and triggers. Not compiled yet: light intensity messages, actor
-  `wake_up`, and `queue_add` (actor routines).
-- **N4 final proof plan:** the native feedback driver already plays Temple
-  routes (`scripts/fixtures/temple_*.py`; the M7 campaign chain finished
-  Temple at SEEYA). Record a native completion run's positions and events
-  (room, score, gates, pickups, kills, exit), drive the N64 autopilot along
-  its path, and require the same events in the same order in ares. The
-  route needs: rocking slab, ENTER buttons and eye gate, the FLEX eagle
-  fight and bridge, the FALL skull hazard (avoid or die and respawn),
-  Waterway floats, George, plates and timed gate, the boss and SEEYA.
-  average and frames at 21.8 ms average, worst 33.39 ms (two NTSC fields).
-  The N64 CPU is slow on float-heavy code, so keep per-substep work small:
-  the collision sweep (3.6 ms per tick) and jump query (2 ms) are the next
-  costs to cut if more is needed (see `MR64 profile` in the walk logs).
-- **N4 order** (each step proven in ares before the next):
-  1. Object models: VRX `ObjectBegin` parts with `ClumpBegin`/`Transform`
-     hierarchies (58 in t1.wpr; `##NOCOLLIDE` marks parts without
-     collision) converted like rooms, one batch list per part.
-  2. KIP animation: text keys per part, each with a value and cubic
-     coefficients per axis to the next key; rotations are quaternions.
-     Sample at a fixed rate in the converter.
-  3. Static objects from the RAT files (trees, statues, ramps) drawn in
-     place, with collision for parts that collide.
-  4. Moving bodies Max can stand on: NGCAVE's slab, FLEX's flexing platform,
-     rockers and doors; then bumpers.
-  5. Pickups (bananas, pearls, gems) and the treasure count.
-  6. Triggers, switches, doors and level exit (`TYPE GAME` in SEEYA.RAT).
-  7. Enemies (George, eagles, rats, monkey) from their OAT controllers.
-  8. Sound effects (WAV → wav64) and music (XMIDI rendered at build time).
-  9. HUD panels from main.wpr; damage, death, hats and restart.
-  10. Controller Pak saves; the Temple completion run in ares.
+- **Working on:** N4. Proven so far: static and moving objects drawn and
+  collided in ares ([objects](evidence/N4/objects-static/RESULT.md)), and the
+  room-script triggers. The host simulator (`n64/host/sim`, same engine code)
+  now plays the native Temple route in closed loop
+  (`n64/tools/sim_feedback.py fixtures.temple_n64`): NGCAVE's slab and ledges,
+  ENTER's buttons and eye gate (200), FLEX's eagles (1200) and bridge, ENTERT,
+  HOLLY, FALL's bouncing skulls, the Waterway pearl (1700), floats and
+  George (3200), and the bridges to EXIT. The unchanged native fixture
+  (`temple_complete`) gets as far as the Waterway floats.
+  What made that possible (see [N64_PHYSICS](N64_PHYSICS.md) and [N64_ACTORS](N64_ACTORS.md)):
+  launch surfaces and fresh-press jumps, view pitch, room activity from the POR
+  portals (every room matches the original within 1–3 ticks), nested and sphere
+  bodies, bounce timing, moving surfaces that carry Max, touch sensors, actors
+  (flying and walking enemies, strikes, bites, death actions) and pickups. The
+  whole-route native segment check passes 285 of 416.
+- **N4 next, in order:**
+  1. Route: the high bridge's swinging hammer (the N64 run reaches it at a
+     different phase), JEFFER's lift and walkway, the SouthBridge pillar,
+     the rope climb (ropes are not modelled yet), the drum, the raised
+     bridges, Gog (wake message) and the SEEYA finish.
+  2. Into the ROM: actors.bin, portals.bin and pickups in `n4_walk`, with
+     enemy and pickup models drawn (KIP animation: parser in
+     `src/formats/kip.py`).
+  3. Impact and surface damage (MONTE.SAT), death, hats and respawn; the HUD.
+  4. Sound effects (WAV → wav64) and music (XMIDI rendered at build time).
+  5. Controller Pak saves; the Temple completion run in ares checked
+     against the native events; the secondary emulators.
 - **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`. The
   native reference needs `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
 

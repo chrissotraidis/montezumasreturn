@@ -29,24 +29,30 @@ typedef struct {
 
 typedef struct {
     int16_t model, room;
-    uint32_t flags;          // OBJECT_COLLIDE
+    uint32_t flags;          // OBJECT_COLLIDE; flags >> 16 = parent instance + 1 (sub-objects)
     float position[3], rotation[3], scale[3];
     uint32_t path_count;
     path_level_t path[3];    // parent first
 } object_instance_t;
 
-enum { OBJECT_COLLIDE = 1 };   // BODY_COLLIDE true in the object's script
+// BODY_COLLIDE true in the object's script; BODY_SPHERE_COLLIDE: a sphere
+// whose radius in hundredths is flags >> 8 & 0xff.
+enum { OBJECT_COLLIDE = 1, OBJECT_SPHERE = 2 };
+// flags >> 16: parent instance + 1 for sub-objects placed in a parent's frame.
 
 typedef struct {
     float r[9], t[3];        // world = r * model + t (r includes scale)
 } xform_t;
 
-typedef struct {
+typedef struct body_s {
     const object_instance_t *inst;
+    const struct body_s *parent;   // sub-objects: posed in the parent's frame
+    bool moving;             // has a path or a moving parent
     const level_tri_t *tris;
     uint32_t tri_count;
     float radius;            // model-space bounding radius times the largest scale
     float scale;             // largest instance scale
+    float sphere;            // collision sphere radius, or 0
     bool awake;              // woken by a message: runs even when its room is not seen
     bool enabled;            // disabled bodies neither collide nor draw
     bool on[3];              // per path level, from PATH ON or messages

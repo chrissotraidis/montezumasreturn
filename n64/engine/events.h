@@ -55,3 +55,6 @@ typedef struct {
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
 // Zone entries and exits for Max at p, then due actions.
 void events_tick(events_t *events, float dt, const float p[3]);
+// Runs or schedules one of an object's action lists (EV_DEATH when an actor
+// dies) and disables it if asked.
+void events_fire(events_t *events, int object, int list, bool disable);

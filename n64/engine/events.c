@@ -7,7 +7,8 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17 };
 enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3 };
-#define TOUCH_REACH 0.55f   // Max's radius plus a margin
+#define TOUCH_REACH 0.7f    // Max's radius plus a margin
+#define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
        MSG_ADD = 7 };
 
@@ -105,8 +106,12 @@ static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
         lo[k] = c[k] + (a < b ? a : b);
         hi[k] = c[k] + (a < b ? b : a);
     }
-    // Touch sensors are surfaces: Max touches them from up to his radius above.
-    if (o->kind == EV_TOUCH) hi[1] += TOUCH_REACH;
+    // Touch sensors are surfaces: Max touches them from up to his radius
+    // above (with a margin while the button sinks under him) and at the edges.
+    if (o->kind == EV_TOUCH) {
+        hi[1] += TOUCH_REACH;
+        for (int k = 0; k < 3; k += 2) lo[k] -= TOUCH_EDGE, hi[k] += TOUCH_EDGE;
+    }
 }
 
 void events_tick(events_t *e, float dt, const float p[3]) {
@@ -138,4 +143,10 @@ void events_tick(events_t *e, float dt, const float p[3]) {
             ++k;
         }
     }
+}
+
+void events_fire(events_t *e, int object, int list, bool disable) {
+    if (object < 0 || object >= e->object_count) return;
+    queue_list(e, object, list, -1);
+    if (disable) set_enabled(e, object, false);
 }

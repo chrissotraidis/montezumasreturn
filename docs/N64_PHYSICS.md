@@ -100,14 +100,31 @@ temple_complete, 8 ms clock) shows NGCAVE's slab and spinner starting at
 tick 372, while Max is still on FUNNEL's slide, pausing for ticks 474–488 while
 the view tips down, then running on. The rooms that are active in tick k
 are the eye's room plus the rooms visible through one portal from the
-camera of tick k − 1. A portal is the shared face of two linked rooms'
-bounds, and the view is 90° × 73.74° (half-angle 0.6435 rad; the three
-transitions bound it to 0.634–0.655). With this rule NGCAVE matches on every
-tick, and most rooms match within a few ticks. Particles, creatures and one
-messaged BRIDGE segment keep running out of sight, so bodies woken by a path
-message stay awake. `n64/host/sim`'s `vis` mode prints the visible rooms
+camera of tick k − 1. A portal is the room's POR quad for that side
+(portals.bin; the shared face of the two rooms' bounds when a side has no
+quad), and the view is 90° × 73.74° (half-angle 0.6435 rad; three NGCAVE
+transitions bound it to 0.634–0.655). HOLLY's floor opening shows why the quads
+matter: FALL stops updating once its far edge drops 39° below the level
+view. Over a whole Temple route (`build/n64/ref/vis-tc`) every room then
+matches the original within one to three ticks, except particles, creatures
+and one messaged BRIDGE segment that keep running out of sight (bodies woken
+by a path message stay awake). Following a second portal makes it worse. `n64/host/sim`'s `vis` mode prints the visible rooms
 for camera rows, and `MR64_CAMERA` gives segment runs the reference camera
 so body clocks match.
+
+## Bodies
+
+- **Path offsets are in world units**: FALL's 0.75-scale skulls bounce the
+  full 5 (amplitude 3 per |sin|), so translations skip the body's scale.
+- **Bounce** paths repeat every 2π/ω: amplitude × |sin(θ/2)| (all three FALL
+  skulls: 135, 162 and 193 ticks for ω 2.911, 2.423 and 2.035).
+- **Sub-objects with bodies** (SPINTOY's counter-rotating platter) sit in their
+  parent's current frame; objects.bin flags >> 16 holds the parent + 1.
+- **BODY_SPHERE_COLLIDE** bodies (the skulls) collide as a sphere of the
+  script's RADIUS (0.5, unscaled), radius in hundredths at flags >> 8.
+- **Moving surfaces carry Max**: collisions remove his velocity into a
+  surface relative to its own motion, so a rising skull launches him at its
+  speed (4.84 against the original's 4.80 units/s).
 - Max walks along **(sin yaw, 0, −cos yaw)**; turning right raises yaw; the
   world is drawn unmirrored (native frames).
 - With no movement input the friction factor is 2 (`0x00457320`); Max's

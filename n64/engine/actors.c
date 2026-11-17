@@ -1,0 +1,208 @@
+#include "actors.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+_Static_assert(sizeof(actor_def_t) == 72, "actor record layout");
+_Static_assert(sizeof(pickup_def_t) == 32, "pickup record layout");
+
+#define ACTOR_GRAVITY 10.0f
+#define FLYER_STEER 2.0f        // 1/s: velocity error to acceleration
+#define BITE_COOLDOWN 1.0f      // s between bites or punches
+#define HIT_STUN 0.45f          // s an actor reels after Max's strike
+#define HIT_IMPULSE 245.0f      // 7 units/s on a 35-mass eagle (native trace)
+#define HIT_DAMAGE 0.8f         // mean health lost per strike in the traces
+#define ORBIT 1.6f              // eagles circle Max this far out
+#define ORBIT_RATE 1.4f         // rad/s
+#define SWOOP_PERIOD 3.0f       // s between swoops
+#define SWOOP_TIME 0.8f
+#define STRIKE_NEAR 0.2f        // strike window in front of Max (traced hits)
+#define STRIKE_FAR 1.7f
+#define STRIKE_SIDE 0.95f
+#define STRIKE_LOW -0.8f
+#define STRIKE_HIGH 1.1f
+
+static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
+    memset(a, 0, sizeof *a);
+    if (!data || size < 12 || memcmp(data, "MR64AC01", 8)) return false;
+    a->count = data[8] << 8 | data[9];
+    a->pickup_count = data[10] << 8 | data[11];
+    if (12 + (int)sizeof(actor_def_t) * a->count + (int)sizeof(pickup_def_t) * a->pickup_count > size)
+        return false;
+    const actor_def_t *defs = (const actor_def_t *)(data + 12);
+    a->pickups = (const pickup_def_t *)(data + 12 + sizeof(actor_def_t) * a->count);
+    a->taken = calloc((size_t)(a->pickup_count ? a->pickup_count : 1), sizeof(bool));
+    for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += a->pickups[i].flags & PICKUP_TREASURE;
+    a->list = calloc((size_t)(a->count ? a->count : 1), sizeof(actor_t));
+    for (int i = 0; i < a->count; ++i) {
+        actor_t *x = &a->list[i];
+        x->def = &defs[i];
+        memcpy(x->p, defs[i].pos, sizeof x->p);
+        x->yaw = defs[i].yaw;
+        x->health = defs[i].health;
+        x->room = defs[i].room >= 0 ? defs[i].room : world_locate(level, -1, x->p);
+        x->alive = true;
+    }
+    return true;
+}
+
+void actors_wake(actors_t *a, int event_object) {
+    for (int i = 0; i < a->count; ++i)
+        if (a->list[i].def->event == event_object) a->list[i].awake = true;
+}
+
+typedef struct {
+    float push[3], n_sum[3];
+    float radius;
+    int contacts;
+    bool ground;
+} push_t;
+
+static void push_touch(void *ctx, const float n[3], float dist) {
+    push_t *p = ctx;
+    const float depth = p->radius - dist;
+    if (depth <= 0) return;
+    for (int i = 0; i < 3; ++i) p->push[i] += n[i] * depth, p->n_sum[i] += n[i];
+    p->contacts++;
+    if (n[1] > 0.5f) p->ground = true;
+}
+
+// Moves the actor's sphere by v * dt and pushes it out of the world,
+// removing velocity into what it touched.
+static void move(actor_t *x, const world_t *level, float dt) {
+    float next[3];
+    for (int i = 0; i < 3; ++i) next[i] = x->p[i] + x->v[i] * dt;
+    push_t p = {.radius = x->def->radius};
+    scene_query(level, x->room, next, x->def->radius, push_touch, &p);
+    if (p.contacts) {
+        const float scale = 1.0f / (float)p.contacts;
+        for (int i = 0; i < 3; ++i) next[i] += p.push[i] * scale;
+        const float len = sqrtf(dot3(p.n_sum, p.n_sum));
+        if (len > 1e-6f) {
+            float n[3];
+            for (int i = 0; i < 3; ++i) n[i] = p.n_sum[i] / len;
+            const float into = dot3(x->v, n);
+            if (into < 0) for (int i = 0; i < 3; ++i) x->v[i] -= into * n[i];
+        }
+    }
+    x->grounded = p.ground;
+    memcpy(x->p, next, sizeof next);
+    x->room = world_locate(level, x->room, x->p);
+}
+
+static float wrap(float a) {
+    while (a > (float)M_PI) a -= 2 * (float)M_PI;
+    while (a < -(float)M_PI) a += 2 * (float)M_PI;
+    return a;
+}
+
+// Max's strike in phase 1 hits an actor in the window in front of him once.
+static void strike(actor_t *x, player_t *pl) {
+    if (pl->attack_phase != 1 || x->hit_serial == pl->attack_serial) return;
+    const float fx = sinf(pl->yaw), fz = -cosf(pl->yaw);
+    const float dx = x->p[0] - pl->p[0], dy = x->p[1] - pl->p[1], dz = x->p[2] - pl->p[2];
+    const float ahead = dx * fx + dz * fz, across = fabsf(dx * cosf(pl->yaw) + dz * sinf(pl->yaw));
+    const float margin = x->def->radius * 0.5f;
+    if (ahead < STRIKE_NEAR || ahead > STRIKE_FAR + margin || across > STRIKE_SIDE + margin ||
+        dy < STRIKE_LOW || dy > STRIKE_HIGH + margin)
+        return;
+    x->hit_serial = pl->attack_serial;
+    const float dv = fminf(HIT_IMPULSE / x->def->mass, 9.0f);
+    x->v[0] += fx * dv, x->v[2] += fz * dv, x->v[1] += 0.5f;
+    x->health -= HIT_DAMAGE;
+    x->stun = HIT_STUN;
+    x->awake = true;
+}
+
+static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to[3], float clock) {
+    // Circle Max at about ORBIT units (the traced eagles hover 1 to 3 units
+    // away and pass in front of him), swooping in every few seconds.
+    const float phase = clock * ORBIT_RATE;
+    const float swoop = fmodf(clock + x->def->pos[0], SWOOP_PERIOD) < SWOOP_TIME ? 0.6f : ORBIT;
+    float goal[3] = {to[0] + cosf(phase + x->def->pos[2]) * swoop, to[1], to[2] + sinf(phase + x->def->pos[2]) * swoop};
+    const float gd = sqrtf(dot3(goal, goal));
+    float desired[3] = {0, 0, 0};
+    if (x->stun <= 0 && gd > 1e-4f)
+        for (int i = 0; i < 3; ++i) desired[i] = goal[i] / gd * fminf(x->def->speed, gd * 2.0f);
+    if (x->cooldown > BITE_COOLDOWN * 0.5f)   // pull away after a bite
+        for (int i = 0; i < 3; ++i) desired[i] = -to[i] / fmaxf(dist, 1e-3f) * x->def->speed;
+    float acc[3];
+    for (int i = 0; i < 3; ++i) acc[i] = (desired[i] - x->v[i]) * FLYER_STEER;
+    const float limit = x->def->force / x->def->mass, len = sqrtf(dot3(acc, acc));
+    if (len > limit) for (int i = 0; i < 3; ++i) acc[i] *= limit / len;
+    for (int i = 0; i < 3; ++i) x->v[i] += acc[i] * dt;
+    x->yaw = atan2f(x->v[0], -x->v[2]);
+    (void)pl;
+}
+
+static void walker(actor_t *x, player_t *pl, float dt, float dist, const float to[3]) {
+    x->v[1] -= ACTOR_GRAVITY * dt;
+    if (x->stun > 0) return;
+    const float want = atan2f(to[0], -to[2]);
+    const float turn = wrap(want - x->yaw), step = x->def->turn_rate * dt;
+    x->yaw = wrap(x->yaw + fmaxf(-step, fminf(step, turn)));
+    float speed = dist > 5.5f ? x->def->speed : x->def->walk_speed;
+    if (dist < x->def->reach || fabsf(turn) > 1.2f) speed = 0;
+    const float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
+    const float limit = x->def->force / x->def->mass * dt;
+    const float ex = tx - x->v[0], ez = tz - x->v[2], e = sqrtf(ex * ex + ez * ez);
+    const float k = e > limit ? limit / e : 1;
+    x->v[0] += ex * k, x->v[2] += ez * k;
+    (void)pl;
+}
+
+void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *events, float dt) {
+    for (int i = 0; i < a->pickup_count; ++i) {
+        const pickup_def_t *k = &a->pickups[i];
+        if (a->taken[i] || (events && k->event >= 0 && !events->enabled[k->event])) continue;
+        float d[3];
+        for (int j = 0; j < 3; ++j) d[j] = pl->p[j] - k->pos[j];
+        const float reach = k->radius + PLAYER_RADIUS;
+        if (dot3(d, d) > reach * reach) continue;
+        a->taken[i] = true;
+        a->treasure += k->flags & PICKUP_TREASURE;
+        pl->health = fminf(1.0f, pl->health + k->health);
+        if (events) {
+            events->points += (int)k->points;
+            events_fire(events, k->event, EV_TRIGGER, true);
+        }
+    }
+    for (int i = 0; i < a->count; ++i) {
+        actor_t *x = &a->list[i];
+        if (!x->alive) continue;
+        bool seen = false;
+        for (int k = 0; k < pl->seen_count; ++k) seen |= pl->seen[k] == x->room;
+        if (!seen && !(x->awake && !(x->def->flags & ACTOR_ASLEEP))) continue;
+        float to[3];
+        for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
+        if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;
+        const float dist = sqrtf(dot3(to, to));
+        const bool asleep = (x->def->flags & ACTOR_ASLEEP) && !x->awake;
+        if (!asleep && dist < x->def->attack_dist) x->awake = true;
+        x->cooldown = fmaxf(0, x->cooldown - dt);
+        x->stun = fmaxf(0, x->stun - dt);
+        if (x->awake && !asleep) {
+            x->clock += dt;
+            if (x->def->kind == ACTOR_FLYER) flyer(x, pl, dt, dist, to, x->clock);
+            else walker(x, pl, dt, dist, to);
+        } else if (x->def->kind == ACTOR_WALKER) {
+            x->v[0] = x->v[2] = 0;
+            x->v[1] -= ACTOR_GRAVITY * dt;
+        } else {
+            continue;
+        }
+        move(x, level, dt);
+        strike(x, pl);
+        // Bites and punches at Max.
+        if (!asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
+            pl->health -= x->def->damage;
+            x->cooldown = BITE_COOLDOWN;
+        }
+        if (x->health <= 0) {
+            x->alive = false;
+            if (events) events_fire(events, x->def->event, EV_DEATH, true);
+        }
+    }
+}
