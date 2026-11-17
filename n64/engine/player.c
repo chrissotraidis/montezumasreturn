@@ -247,8 +247,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         for (int i = 0; i < 3; ++i) v[i] *= SPEED_CAP / sqrtf(vv);
     for (int i = 0; i < 3; ++i) next[i] = pl->p[i] + v[i] * h;
     sweep(pl, level, next);
-    // Surfaces stop motion into them; pushing out does not add speed.
+    // Surfaces Max has sunk into past his resting depth stop motion into
+    // them; lighter touches do not, and pushing out does not add speed.
     for (int c = 0; c < pl->contact_count; ++c) {
+        if (pl->contacts[c].depth < REST_DEPTH) continue;
         const float into = dot3(v, pl->contacts[c].n);
         if (into < 0)
             for (int i = 0; i < 3; ++i) v[i] -= into * pl->contacts[c].n[i];

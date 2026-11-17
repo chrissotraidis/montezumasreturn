@@ -5,7 +5,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 ## N64 ROM
 
-Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0, N1 and N2 pass in ares.**
+Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
 
 - **Works:** the libdragon and Tiny3D toolchain, the ares harness
   ([N0](evidence/N0/toolchain-triangle/RESULT.md)), and Temple converted from
@@ -13,13 +13,16 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0, N1 and N2 pass in ares.**
   ([N1](evidence/N1/temple-convert/RESULT.md)). Max walks 11 connected
   Temple rooms with the decoded movement model, collision, force zones and
   the original camera, under 23 ms per frame
-  ([N2](evidence/N2/temple-walk/RESULT.md)).
-- **Next unproven:** N3, Max matching the original within tolerance on
-  segments that start from the reference state (`n64/tools/segments.py`).
-  Straight walking, stopping, turning and falling already match; jumps,
-  collisions against corners and the FUNNEL force zone entry do not yet.
-- **Working on:** the remaining movement differences, recorded in
-  [N64_PHYSICS](N64_PHYSICS.md).
+  ([N2](evidence/N2/temple-walk/RESULT.md)). Max keeps the original's
+  position, velocity and facing on the opening fall, a jump sequence and
+  walking routes; 58 of 125 segments of the whole recording pass
+  ([N3](evidence/N3/max-segments/RESULT.md)).
+- **Next unproven:** N4, Temple complete: objects from the room scripts
+  (KIP animation, RAT and OAT decoding), pickups, doors, switches, enemies,
+  damage, death and restart, HUD, sound, music and Controller Pak saves.
+- **Working on:** the object system: reading every Temple object from the
+  RAT files with `src/formats/script.py` and adding static and moving
+  collidable bodies (NGCAVE's slab first, since the route needs it).
 - **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`. The
   native reference needs `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
 
