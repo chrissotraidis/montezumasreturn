@@ -47,9 +47,25 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   climb NGCAVE: it skips the slab waypoints and Max stops too quickly on the
   tilted slab (see N64_PHYSICS, "Scripted object paths").
 - **Frame budget:** with objects and bodies, route A runs physics at 6.8 ms
-- **Route B now stops in ENTER:** its doors are solid bodies whose paths
-  start `on FALSE` and wait for triggers, as in the original. The N2
-  evidence used the static world; triggers (N4 step 6) reopen the route.
+- **Triggers (step 6, first part):** `n64/tools/mr64events.py` compiles
+  every scripted object (438 in Temple, including `BODY_SUBOBJECTS` zones
+  that ride their body) and their ENTER/EXIT/TRIGGER/counter/DEATH actions
+  into `events.bin`; `n64/engine/events.c` (shared with the host
+  simulator) fires zone entries and exits, delays, enable/disable, path
+  on/off and direction, counter adds with count-matched actions, and points.
+  With them, route B crosses ENTER's gate into DROP, then falls into DROP's
+  open chute: falls and deaths are not handled yet (step 9). The N2 and N3
+  ROMs keep the static world they were proven on; `n4_walk` uses objects
+  and triggers. Not compiled yet: light intensity messages, actor
+  `wake_up`, and `queue_add` (actor routines).
+- **N4 final proof plan:** the native feedback driver already plays Temple
+  routes (`scripts/fixtures/temple_*.py`; the M7 campaign chain finished
+  Temple at SEEYA). Record a native completion run's positions and events
+  (room, score, gates, pickups, kills, exit), drive the N64 autopilot along
+  its path, and require the same events in the same order in ares. The
+  route needs: rocking slab, ENTER buttons and eye gate, the FLEX eagle
+  fight and bridge, the FALL skull hazard (avoid or die and respawn),
+  Waterway floats, George, plates and timed gate, the boss and SEEYA.
   average and frames at 21.8 ms average, worst 33.39 ms (two NTSC fields).
   The N64 CPU is slow on float-heavy code, so keep per-substep work small:
   the collision sweep (3.6 ms per tick) and jump query (2 ms) are the next

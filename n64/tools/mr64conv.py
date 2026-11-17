@@ -129,6 +129,7 @@ class Converter:
                 rgba[4 * i + 3] = 0
             self.txl[name] = Texture(t.width, t.height, bytes(rgba))
         self.textures: dict[str, int] = {}
+        self.instance_of: dict[tuple[str, int], int] = {}
         self.images: list[tuple[str, Image.Image]] = []
         self.warnings: list[str] = []
         self.inputs = {name: hashlib.sha256(archive.read(name)).hexdigest()
@@ -275,7 +276,7 @@ class Converter:
             rat = room.name + ".RAT"
             if rat not in self.entries:
                 continue
-            for obj in script.objects(script.parse(self.archive.read(rat).decode("latin-1"))):
+            for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
                 props = self.library.resolve(obj)
                 body = (props.get("body") or [""])[0].upper()
                 if not body or body in ("NULL", "DUMMY") or \
@@ -295,6 +296,7 @@ class Converter:
                     scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
                 world = tuple(p + t for p, t in zip(pos, room.translation))
                 collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
+                self.instance_of[(room.name, ordinal)] = len(instances)
                 instances.append((models[body], names[room.name], world, rot, scale,
                                   self.path(props, room.name), collide))
         header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
@@ -441,6 +443,9 @@ class Converter:
         data += bytes(body_start - len(data)) + body
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)
+        from mr64events import compile_events
+        events, event_report = compile_events(self, self.level.rooms)
+        (dest / "events.bin").write_bytes(events)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -450,6 +455,7 @@ class Converter:
             "textures": [{"name": n, "size": list(i.size)} for n, i in self.images],
             "rooms": stats,
             "objects": object_report,
+            "events": event_report,
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

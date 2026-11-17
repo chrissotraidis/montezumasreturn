@@ -48,6 +48,9 @@ typedef struct {
     float radius;            // model-space bounding radius times the largest scale
     float scale;             // largest instance scale
     bool started;            // the path clock runs once Max has entered the room
+    bool enabled;            // disabled bodies neither collide nor draw
+    bool on[3];              // per path level, from PATH ON or messages
+    int8_t dir[3];           // +1 forward, -1 backward
     float theta[3], linear[3];
     xform_t place;           // placement without the path (fixed)
     xform_t now, before;

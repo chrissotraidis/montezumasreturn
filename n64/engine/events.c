@@ -1,0 +1,138 @@
+#include "events.h"
+#include <stdlib.h>
+#include <string.h>
+
+_Static_assert(sizeof(event_object_t) == 72, "event object layout");
+_Static_assert(sizeof(event_action_t) == 28, "event action layout");
+
+enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3 };
+enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
+       MSG_ADD = 7 };
+
+bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
+    if (!data || size < 16 || memcmp(data, "MR64EV01", 8))
+        return false;
+    memset(e, 0, sizeof *e);
+    e->object_count = data[8] << 8 | data[9];
+    const int actions = data[10] << 8 | data[11];
+    e->objects = (const event_object_t *)(data + 16);
+    e->actions = (const event_action_t *)(data + 16 + 72 * e->object_count);
+    e->targets = (const uint16_t *)(data + 16 + 72 * e->object_count + 28 * actions);
+    e->bodies = bodies;
+    const size_t n = (size_t)(e->object_count > 0 ? e->object_count : 1);
+    e->enabled = calloc(n, sizeof(bool));
+    e->inside = calloc(n, sizeof(bool));
+    e->counter = calloc(n, sizeof(int32_t));
+    for (int i = 0; i < e->object_count; ++i) {
+        e->enabled[i] = e->objects[i].flags & EV_ENABLED;
+        e->counter[i] = e->objects[i].counter;
+        if (bodies && e->objects[i].instance >= 0 && e->objects[i].instance < bodies->count)
+            bodies->list[e->objects[i].instance].enabled = e->enabled[i];
+    }
+    return true;
+}
+
+static void set_enabled(events_t *e, int target, bool on) {
+    e->enabled[target] = on;
+    const int inst = e->objects[target].instance;
+    if (e->bodies && inst >= 0 && inst < e->bodies->count) e->bodies->list[inst].enabled = on;
+}
+
+static void queue_list(events_t *e, int object, int list, int counter_value);
+
+static void run(events_t *e, const event_action_t *a) {
+    ++e->fired;
+    if (a->kind == ACT_POINTS) { e->points += (int)a->value; return; }
+    for (int t = 0; t < a->target_count; ++t) {
+        const int target = e->targets[a->first_target + t];
+        if (a->kind == ACT_ENABLE) { set_enabled(e, target, true); continue; }
+        if (a->kind == ACT_DISABLE) { set_enabled(e, target, false); continue; }
+        if (a->kind != ACT_MESSAGE) continue;
+        const int inst = e->objects[target].instance;
+        body_t *b = e->bodies && inst >= 0 && inst < e->bodies->count ? &e->bodies->list[inst] : NULL;
+        for (int m = 0; m < a->message_count; ++m) {
+            const int to = a->messages[m][0], what = a->messages[m][1];
+            if (to == TO_PATH && b) {
+                for (int k = 0; k < 3; ++k) {
+                    if (what == MSG_ON) b->on[k] = true;
+                    if (what == MSG_OFF) b->on[k] = false;
+                    if (what == MSG_FORWARD) b->dir[k] = 1;
+                    if (what == MSG_BACKWARD) b->dir[k] = -1;
+                }
+                b->started = true;
+            } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
+                set_enabled(e, target, what == MSG_ENABLE);
+            } else if (to == TO_COUNTER && what == MSG_ADD) {
+                queue_list(e, target, EV_ACTIONS, ++e->counter[target]);
+            }
+        }
+    }
+}
+
+// Runs or schedules an object's action list (counter lists filter by value).
+static void queue_list(events_t *e, int object, int list, int counter_value) {
+    const event_object_t *o = &e->objects[object];
+    for (int k = 0; k < o->lists[list][1]; ++k) {
+        const int index = o->lists[list][0] + k;
+        const event_action_t *a = &e->actions[index];
+        if (list == EV_ACTIONS && a->condition >= 0 && a->condition != counter_value) continue;
+        if (a->delay <= 0) { run(e, a); continue; }
+        if (e->pending_count < EVENTS_PENDING)
+            e->pending[e->pending_count++] = (event_pending_t){(uint16_t)index, a->delay};
+    }
+}
+
+// World-space zone box of an object (zones on bodies follow the body).
+static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
+    const event_object_t *o = &e->objects[i];
+    float c[3] = {o->pos[0], o->pos[1], o->pos[2]};
+    if (o->parent >= 0) {
+        const event_object_t *p = &e->objects[o->parent];
+        const int inst = p->instance;
+        if (e->bodies && inst >= 0 && inst < e->bodies->count) {
+            const xform_t *x = &e->bodies->list[inst].now;
+            const float l[3] = {c[0], c[1], c[2]};
+            for (int k = 0; k < 3; ++k)
+                c[k] = x->r[3 * k] * l[0] + x->r[3 * k + 1] * l[1] + x->r[3 * k + 2] * l[2] + x->t[k];
+        } else {
+            for (int k = 0; k < 3; ++k) c[k] += p->pos[k];
+        }
+    }
+    for (int k = 0; k < 3; ++k) {
+        const float a = o->box[k], b = o->box[k + 3];
+        lo[k] = c[k] + (a < b ? a : b);
+        hi[k] = c[k] + (a < b ? b : a);
+    }
+}
+
+void events_tick(events_t *e, float dt, const float p[3]) {
+    for (int i = 0; i < e->object_count; ++i) {
+        const event_object_t *o = &e->objects[i];
+        if (!(o->flags & EV_HAS_ZONE) || (o->kind != EV_ZONE && o->kind != EV_TOUCH)) continue;
+        bool now = false;
+        if (e->enabled[i] && (o->parent < 0 || e->enabled[o->parent])) {
+            float lo[3], hi[3];
+            zone_box(e, i, lo, hi);
+            now = p[0] >= lo[0] && p[0] <= hi[0] && p[1] >= lo[1] && p[1] <= hi[1] &&
+                  p[2] >= lo[2] && p[2] <= hi[2];
+        }
+        if (now && !e->inside[i]) {
+            queue_list(e, i, EV_ENTER, -1);
+            queue_list(e, i, EV_TRIGGER, -1);
+        } else if (!now && e->inside[i]) {
+            queue_list(e, i, EV_EXIT, -1);
+        }
+        e->inside[i] = now;
+    }
+    for (int k = 0; k < e->pending_count;) {
+        e->pending[k].wait -= dt;
+        if (e->pending[k].wait <= 0) {
+            const uint16_t action = e->pending[k].action;
+            e->pending[k] = e->pending[--e->pending_count];
+            run(e, &e->actions[action]);
+        } else {
+            ++k;
+        }
+    }
+}

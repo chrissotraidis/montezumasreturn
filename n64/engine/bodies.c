@@ -98,9 +98,12 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
             }
         b->scale = fmaxf(fabsf(inst[i].scale[0]), fmaxf(fabsf(inst[i].scale[1]), fabsf(inst[i].scale[2])));
         b->radius = sqrtf(r2) * b->scale;
+        b->enabled = true;
         for (uint32_t k = 0; k < inst[i].path_count; ++k) {
             b->theta[k] = inst[i].path[k].theta0;
             b->linear[k] = inst[i].path[k].position[0];
+            b->on[k] = inst[i].path[k].flags & PATH_ON;
+            b->dir[k] = 1;
             const path_level_t *l = &inst[i].path[k];
             if (l->kind == PATH_LINEAR_SIN || l->kind == PATH_BOUNCE) b->radius += fabsf(l->amplitude);
             if (l->kind == PATH_LINEAR) b->radius += fmaxf(fabsf(l->range_low), fabsf(l->range_high));
@@ -137,9 +140,12 @@ void bodies_reset(bodies_t *bs) {
     for (int i = 0; i < bs->count; ++i) {
         body_t *b = &bs->list[i];
         b->started = false;
+        b->enabled = true;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             b->theta[k] = b->inst->path[k].theta0;
             b->linear[k] = b->inst->path[k].position[0];
+            b->on[k] = b->inst->path[k].flags & PATH_ON;
+            b->dir[k] = 1;
         }
         pose(b);
         b->before = b->now;
@@ -158,14 +164,14 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
         if (!b->started) continue;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];
-            if (!(l->flags & PATH_ON)) continue;
+            if (!b->on[k]) continue;
             if (l->kind == PATH_LINEAR) {
-                b->linear[k] += l->velocity * dt;
+                b->linear[k] += b->dir[k] * l->velocity * dt;
                 if (l->range_high > l->range_low)
                     b->linear[k] = fminf(fmaxf(b->linear[k], l->range_low), l->range_high);
                 continue;
             }
-            b->theta[k] += l->omega * dt;
+            b->theta[k] += b->dir[k] * l->omega * dt;
             if ((l->flags & PATH_END_STOP) && l->range_high > l->range_low)
                 b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);
         }
@@ -213,6 +219,7 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
     for (int r = 0; r < room_count; ++r)
     for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
         const body_t *b = &bs->list[bs->by_room[k]];
+        if (!b->enabled) continue;
         const xform_t *x = &b->now;
         float d[3];
         for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];

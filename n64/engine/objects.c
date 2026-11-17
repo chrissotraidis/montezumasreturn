@@ -111,7 +111,7 @@ void objects_prepare(objects_t *o, level_t *level) {
 void objects_draw_room(objects_t *o, level_t *level, int room) {
     for (int i = 0; i < o->bodies->count; ++i) {
         const body_t *b = &o->bodies->list[i];
-        if (b->inst->room != room || !visible(o, b)) continue;
+        if (b->inst->room != room || !b->enabled || !visible(o, b)) continue;
         if (b->inst->path_count) {
             // Moving: pose into this frame's matrix set and draw directly.
             T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
