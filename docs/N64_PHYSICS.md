@@ -90,6 +90,12 @@ gravity factor. Per substep h:
   ((0, −1.5, −10) − v) balances drag, idle friction and slope at the
   observed 8.97 units/s); `acceleration` pushes with mass × direction.
   Boxes are object-local plus the room translation.
+  Velocity fields drive only the **component along their direction**
+  toward the direction's length (force drag × mass × (|d| − v·d̂) d̂); other
+  components stay free. On FUNNEL's 28° section the original slides at
+  (vy, vz) = (−5.05, −9.36) following the floor and keeps drifting sideways,
+  which a full (d − v) target would prevent; this model fits the slide and
+  the drift best.
 - **Recording timing**: the key state recorded in frame k + 1 drives tick k
   (one frame of lead), and the native trace row k + 1 is the state after
   tick k. With both, straight walking, stopping and falling match the

@@ -186,6 +186,37 @@ int main(int argc, char **argv) {
             }
         }
     }
+    // Feedback mode: a campaign row per tick on stdout, held keys (hex mask
+    // of up down left right ctrl shift space z x pageup pagedown) and the
+    // tick's dt on stdin, as n64/tools/sim_feedback.py drives the native
+    // route fixtures.
+    if (argc >= 4 && !strcmp(argv[3], "feedback")) {
+        static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
+                                                 ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
+                                                 ACT_GLANCE_UP, ACT_GLANCE_DOWN};
+        setvbuf(stdout, NULL, _IOLBF, 0);
+        printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
+               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz\n");
+        float stage = 0;
+        for (uint32_t t = 1;; ++t) {
+            printf("%u,%.6f,%.6f,%.6f,%.6f,0,t1,%.8s,0,1,0,0,3,%d,0,1,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
+                   pl.p[1], pl.p[2], pl.yaw, world.rooms[pl.room].name, have_events ? events.points : 0,
+                   stage, pl.v[0], pl.v[1], pl.v[2]);
+            char line[64];
+            if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
+            unsigned mask = 0;
+            float dt = 0.016f;
+            sscanf(line, "%x %f", &mask, &dt);
+            input_t in = {.dt = dt};
+            for (int k = 0; k < 11; ++k) if (mask >> k & 1) in.held |= key_actions[k];
+            in.move = (in.held & ACT_FORWARD ? 1.f : 0.f) - (in.held & ACT_BACK ? 1.f : 0.f);
+            in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
+            player_tick(&pl, &world, &in);
+            if (have_events) events_tick(&events, in.dt, pl.p);
+            stage += dt;
+        }
+        return 0;
+    }
     int last_room = -1;
     for (uint32_t t = first; t < last; ++t) {
         const uint8_t *p = rec + 12 + 6 * t;
