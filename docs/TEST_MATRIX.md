@@ -58,5 +58,5 @@ no real hardware.
 | Toolchain, boot and harness (N0) | PASS — [Tiny3D test ROM](evidence/N0/toolchain-triangle/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image ([N2](evidence/N2/temple-walk/RESULT.md#secondary-emulators)) |
 | Temple converted and drawn (N1) | PASS — [34 rooms from the disc](evidence/N1/temple-convert/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image |
 | Walk connected rooms at 30 fps (N2) | PASS — [11 rooms, worst frame 22.3 ms](evidence/N2/temple-walk/RESULT.md) | NO MAC BUILD | NOT RUN |
-| Max matches the original (N3) | NOT RUN | NOT RUN | NOT RUN |
+| Max matches the original (N3) | PASS — [5 routes; 58 of 125 segments overall](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Temple complete (N4) | NOT RUN | NOT RUN | NOT RUN |

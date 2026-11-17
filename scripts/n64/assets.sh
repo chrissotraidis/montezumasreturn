@@ -22,6 +22,9 @@ if [[ -f $reference ]]; then
     python3 "$mr64_repo/n64/tools/mr64route.py" --from-tick 930 "$reference" "$fs/${level}routeB.bin" >/dev/null
     # And in CURVE, after the flexing platform in FLEX.
     python3 "$mr64_repo/n64/tools/mr64route.py" --from-tick 2669 "$reference" "$fs/${level}routeC.bin" >/dev/null
+    # N3 routes: the opening fall, a jump sequence and walking with turns, plus two more.
+    python3 "$mr64_repo/n64/tools/segments.py" --reference "$reference" --replay "$fs/${level}rec.bin" \
+        --length 80 --starts 3 443 253 2443 1893 --write-bin "$fs/${level}segs.bin" >/dev/null
 fi
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null

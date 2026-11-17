@@ -46,3 +46,8 @@
     checked at N2 and N4, and skips movies until N5. Milestone PRs merge
     when their checks pass. Reverse if the 8 MB budget or Tiny3D's
     emulator requirements block Temple.
+12. N3's tolerances (set during N3; Chris may change them): from the
+    reference state, position within 0.25 units, facing within 0.1 rad and
+    per-tick velocity within 1.0 unit/s over 80-tick routes. Velocity uses
+    1.0 because single-tick spikes at wall and edge contacts are larger than
+    any useful tighter limit while position stays within 0.25.

@@ -39,9 +39,16 @@ def main() -> int:
     parser.add_argument("--step", type=int, default=40, help="ticks between segment starts")
     parser.add_argument("--tolerance", type=float, default=0.25)
     parser.add_argument("--yaw-tolerance", type=float, default=0.1)
+    parser.add_argument("--velocity-tolerance", type=float, default=1.0)
     parser.add_argument("--detail", type=Path, help="write per-segment results here")
+    parser.add_argument("--starts", type=int, nargs="*", help="score only these start ticks")
+    parser.add_argument("--write-bin", type=Path,
+                        help="write the segment start states for the n3_replay ROM and exit")
+    parser.add_argument("--n64-log", type=Path,
+                        help="score MR64S lines from an ares run instead of the host simulator")
     args = parser.parse_args()
     ticks = replay(args.replay)
+    n64_lines = args.n64_log.read_text(errors="replace").splitlines() if args.n64_log else []
     ref = {}
     with args.reference.open(newline="") as f:
         for row in csv.DictReader(f):
@@ -52,7 +59,9 @@ def main() -> int:
                       float(row["yaw"]))
     sim = ROOT / "build/n64/sim"
     results = []
-    for start in range(3, len(ticks) - args.length, args.step):
+    starts = args.starts or range(3, len(ticks) - args.length, args.step)
+    states = []
+    for start in starts:
         if start + args.length + 1 not in ref:
             break
         a, b, c = ref[start - 1], ref[start], ref[start + 1]
@@ -62,11 +71,20 @@ def main() -> int:
         w = dt0 / (dt0 + dt1)
         v = [(b[i] - a[i]) / dt0 * (1 - w) + (c[i] - b[i]) / dt1 * w for i in range(3)]
         yaw_rate = wrap(b[3] - a[3]) / dt0 * (1 - w) + wrap(c[3] - b[3]) / dt1 * w
-        cmd = [str(sim), str(args.level), str(args.replay), "from", str(start), *map(str, b[:3]),
-               *map(str, v), str(b[3]), str(yaw_rate), str(args.length)]
-        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-        worst = worst_yaw = 0.0
+        states.append((start, *b[:3], *v, b[3], yaw_rate))
+        if args.write_bin:
+            continue
+        if args.n64_log:
+            out = "\n".join("MR64T " + " ".join(line.split()[2:]) for line in n64_lines
+                             if line.startswith("MR64S ") and int(line.split()[1]) == start)
+        else:
+            cmd = [str(sim), str(args.level), str(args.replay), "from", str(start), *map(str, b[:3]),
+                   *map(str, v), str(b[3]), str(yaw_rate), str(args.length)]
+            out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        worst = worst_yaw = worst_v = 0.0
         held = 0
+        compared = 0
+        prev = b
         for line in out.splitlines():
             if not line.startswith("MR64T "):
                 continue
@@ -76,10 +94,26 @@ def main() -> int:
             r = ref[t + 1]
             worst = max(worst, math.dist(n[:3], r[:3]))
             worst_yaw = max(worst_yaw, abs(wrap(n[3] - r[3])))
+            compared += 1
+            # Average velocity over the tick, N64 against reference.
+            dt_t = ticks[t - 1][0]
+            nv = [(n[i] - prev[i]) / dt_t for i in range(3)]
+            rv = [(r[i] - ref[t][i]) / dt_t for i in range(3)]
+            worst_v = max(worst_v, math.dist(nv, rv))
+            prev = n
             held |= int(parts[8], 16)
         results.append({"start": start, "position_error": round(worst, 4),
-                        "yaw_error": round(worst_yaw, 4), "held": f"{held:04x}",
-                        "pass": worst <= args.tolerance and worst_yaw <= args.yaw_tolerance})
+                        "yaw_error": round(worst_yaw, 4), "velocity_error": round(worst_v, 3),
+                        "held": f"{held:04x}", "ticks": compared,
+                        "pass": compared == args.length and worst <= args.tolerance and worst_yaw <= args.yaw_tolerance
+                        and worst_v <= args.velocity_tolerance})
+    if args.write_bin:
+        data = bytearray(b"MR64SG01" + struct.pack(">II", len(states), args.length))
+        for st in states:
+            data += struct.pack(">I8f", *st)
+        args.write_bin.write_bytes(data)
+        print(f"{len(states)} segments of {args.length} ticks -> {args.write_bin}")
+        return 0
     passed = sum(r["pass"] for r in results)
     errors = sorted(r["position_error"] for r in results)
     summary = {"segments": len(results), "passed": passed, "length_ticks": args.length,

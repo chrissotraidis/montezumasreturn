@@ -31,7 +31,16 @@ for rom in "$mr64_rom_dir"/*.z64; do
         fi
     fi
 done
+# N3: the five routes in ares must stay within tolerance (docs/evidence/N3).
+routes="$(python3 "$mr64_repo/n64/tools/segments.py" --length 80 --starts 3 443 253 2443 1893 \
+    --n64-log "$runs/n3_replay/log.txt" | jq -c '{passed,segments}')"
+if [[ $routes == '{"passed":5,"segments":5}' ]]; then
+    printf 'ok      n3_replay routes %s\n' "$routes"
+else
+    printf 'FAIL    n3_replay routes %s\n' "$routes"
+    status=1
+fi
 "$mr64_repo/scripts/n64/sim.sh" "$runs/sim.log" >/dev/null
-printf 'info    N3 segments %s\n' "$(python3 "$mr64_repo/n64/tools/segments.py" --detail "$runs/segments.json" | jq -c '{passed,segments,median_error,p90_error}')"
+printf 'info    N3 whole recording (host) %s\n' "$(python3 "$mr64_repo/n64/tools/segments.py" --detail "$runs/segments.json" | jq -c '{passed,segments,median_error,p90_error}')"
 echo "runs: $runs"
 exit $status

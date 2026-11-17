@@ -52,6 +52,31 @@ int main(void) {
         harness_done("fail load");
     player_t pl;
 #ifdef MR64_REPLAY
+    // N3 segments: each starts from a reference state and replays the
+    // recorded actions (rom:/t1segs.bin from n64/tools/segments.py).
+    if (dfs_open("/t1segs.bin") >= 0) {
+        int size = 0;
+        const uint8_t *segs = asset_load("rom:/t1segs.bin", &size);
+        const uint32_t count = *(const uint32_t *)(segs + 8), length = *(const uint32_t *)(segs + 12);
+        debugf("MR64 segments=%lu length=%lu\n", (unsigned long)count, (unsigned long)length);
+        for (uint32_t s = 0; s < count; ++s) {
+            const uint8_t *rec = segs + 16 + 36 * s;
+            const uint32_t start = *(const uint32_t *)rec;
+            const float *f = (const float *)(rec + 4);   // x y z vx vy vz yaw yaw_rate
+            player_spawn(&pl, &level.world, f, f[6], 0);
+            pl.v[0] = f[3], pl.v[1] = f[4], pl.v[2] = f[5];
+            pl.yaw_rate = f[7];
+            replay.next = start - 1;
+            input_t in;
+            for (uint32_t k = 0; k < length && replay_next(&replay, &in); ++k) {
+                player_tick(&pl, &level.world, &in);
+                debugf("MR64S %lu %lu %.4f %.4f %.4f %.4f %d %d %04x\n", (unsigned long)start,
+                       (unsigned long)replay.next, pl.p[0], pl.p[1], pl.p[2], pl.yaw, pl.grounded,
+                       pl.contact_count, in.held);
+            }
+        }
+        harness_done("ok");
+    }
     // The original starts Max at CANNY's camera point, looking down (trace tick 1).
     const level_room_t *canny = &level.world.rooms[world_find_room(&level.world, "CANNY")];
     player_spawn(&pl, &level.world, canny->camera, canny->camera[3], canny->camera[4]);
