@@ -14,6 +14,7 @@
 #include "../input.h"
 #include "../level.h"
 #include "../objects.h"
+#include "../events.h"
 #include "../player.h"
 
 #ifdef MR64_ROUTE
@@ -53,8 +54,17 @@ int main(void) {
     route_t route = {0};
     if (!level_load(&level, "rom:/level.bin") || !replay_open(&replay, "rom:/t1rec.bin"))
         harness_done("fail load");
+    // Objects, bodies and triggers (N4); the N2 and N3 ROMs use the static world.
     static objects_t objects;
+    static events_t events;
+#ifdef MR64_OBJECTS
     const bool have_objects = objects_load(&objects, &level.world, "rom:/objects.bin");
+    int events_size = 0;
+    const uint8_t *events_data = have_objects ? asset_load("rom:/events.bin", &events_size) : NULL;
+    const bool have_events = events_init(&events, events_data, events_size, objects.bodies);
+#else
+    const bool have_objects = false, have_events = false;
+#endif
     player_t pl;
 #ifdef MR64_REPLAY
     // N3 segments: each starts from a reference state and replays the
@@ -137,6 +147,7 @@ int main(void) {
 #endif
         const uint32_t t0 = (uint32_t)get_ticks_us();
         player_tick(&pl, &level.world, &in);
+        if (have_events) events_tick(&events, in.dt, pl.p);
         const uint32_t t1 = (uint32_t)get_ticks_us();
         if (t1 - t0 > physics_worst) physics_worst = t1 - t0;
         if (pl.room != last_room) {
@@ -193,6 +204,7 @@ int main(void) {
             rdpq_detach_show();
         }
     }
+    if (have_events) debugf("MR64 events fired=%lu points=%d\n", (unsigned long)events.fired, events.points);
     debugf("MR64 profile bodies_us=%lu sweep_us=%lu jump_us=%lu (totals)\n",
            (unsigned long)player_time_bodies, (unsigned long)player_time_sweep,
            (unsigned long)player_time_jump);

@@ -30,6 +30,11 @@ for rom in "$mr64_rom_dir"/*.z64; do
             status=1
         fi
     fi
+    if [[ $name == n4_walk ]]; then
+        # Objects and triggers (N4 in progress): reported, not yet a gate.
+        printf 'info    %s %s %s\n' "$name" "$(python3 "$mr64_repo/n64/tools/check_walk.py" "$runs/$name/log.txt")" \
+            "$(rg -o 'MR64 events fired=[0-9]+' "$runs/$name/log.txt" || true)"
+    fi
 done
 # N3: the five routes in ares must stay within tolerance (docs/evidence/N3).
 routes="$(python3 "$mr64_repo/n64/tools/segments.py" --length 80 --starts 3 443 253 2443 1893 \

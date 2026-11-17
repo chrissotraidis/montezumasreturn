@@ -8,6 +8,7 @@
 #include "world.h"
 #include "autopilot.h"
 #include "bodies.h"
+#include "events.h"
 #include <math.h>
 
 static uint8_t *read_file(const char *path, int *size) {
@@ -73,6 +74,27 @@ static void swap_objects(uint8_t *data) {
     }
 }
 
+// Converts events.bin to host order in place.
+static void swap_events(uint8_t *data) {
+    const int objects = data[8] << 8 | data[9], actions = data[10] << 8 | data[11];
+    const int targets = data[12] << 8 | data[13];
+    event_object_t *o = (event_object_t *)(data + 16);
+    for (int i = 0; i < objects; ++i, ++o) {
+        swap4(&o->id), swap2(&o->room), swap2(&o->parent), swap2(&o->instance);
+        for (int k = 0; k < 3; ++k) swap4(&o->pos[k]);
+        for (int k = 0; k < 6; ++k) swap4(&o->box[k]);
+        swap4(&o->counter);
+        for (int k = 0; k < EV_LISTS; ++k) swap2(&o->lists[k][0]), swap2(&o->lists[k][1]);
+    }
+    event_action_t *a = (event_action_t *)o;
+    for (int i = 0; i < actions; ++i, ++a) {
+        swap4(&a->delay), swap4(&a->condition), swap4(&a->value);
+        swap2(&a->first_target), swap2(&a->target_count);
+    }
+    uint16_t *t = (uint16_t *)a;
+    for (int i = 0; i < targets; ++i) swap2(&t[i]);
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr, "usage: %s level.bin replay.bin [from TICK x y z vx vy vz yaw yaw_rate COUNT | route FILE]\n", argv[0]);
@@ -97,6 +119,19 @@ int main(int argc, char **argv) {
         uint8_t *objects = read_file(objects_path, &osize);
         swap_objects(objects);
         if (bodies_init(&bodies, objects, osize, world.room_count)) world.bodies = &bodies;
+    }
+    static events_t events;
+    bool have_events = false;
+    char events_path[1024];
+    snprintf(events_path, sizeof events_path, "%.*sevents.bin",
+             (int)(strrchr(argv[1], '/') ? strrchr(argv[1], '/') - argv[1] + 1 : 0), argv[1]);
+    probe = world.bodies ? fopen(events_path, "rb") : NULL;
+    if (probe) {
+        fclose(probe);
+        int esize;
+        uint8_t *ev = read_file(events_path, &esize);
+        swap_events(ev);
+        have_events = events_init(&events, ev, esize, world.bodies);
     }
     const level_room_t *room = &world.rooms[world_find_room(&world, "CANNY")];
     player_t pl;
@@ -162,6 +197,7 @@ int main(int argc, char **argv) {
         in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
         if (driving) autopilot(&route, &pl, &in);
         player_tick(&pl, &world, &in);
+        if (have_events) events_tick(&events, in.dt, pl.p);
         if (pl.room != last_room) {
             printf("MR64 room tick=%u %.8s\n", t + 1, world.rooms[pl.room].name);
             last_room = pl.room;
@@ -170,5 +206,6 @@ int main(int argc, char **argv) {
                pl.grounded, pl.contact_count, in.held);
     }
     if (driving) printf("MR64 waypoint=%u/%u\n", route.next, route.count);
+    if (have_events) printf("MR64 events fired=%u points=%d\n", events.fired, events.points);
     return 0;
 }

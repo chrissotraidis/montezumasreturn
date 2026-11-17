@@ -1,0 +1,57 @@
+// Scripted triggers shared by the N64 engine and the host simulator: zones,
+// counters and their delayed actions (events.bin from n64/tools/mr64events.py).
+// Plain C.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "bodies.h"
+
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4 };
+enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_LISTS };
+enum { EV_ENABLED = 1, EV_HAS_ZONE = 2 };
+
+typedef struct {
+    uint32_t id;
+    int16_t room;
+    uint8_t kind, flags;
+    int16_t parent, instance;     // parent event object, body instance (or -1)
+    float pos[3];                 // world, or parent-local for subobjects
+    float box[6];                 // zone corners relative to pos
+    int32_t counter;
+    uint16_t lists[EV_LISTS][2];  // first action, count
+} event_object_t;
+
+typedef struct {
+    float delay;
+    int32_t condition;            // counter value that fires it, or -1
+    uint8_t kind, message_count, pad[2];
+    float value;
+    uint16_t first_target, target_count;
+    uint8_t messages[4][2];       // target kind, contents
+} event_action_t;
+
+typedef struct {
+    uint16_t action;
+    float wait;
+} event_pending_t;
+
+#define EVENTS_PENDING 64
+
+typedef struct {
+    const event_object_t *objects;
+    const event_action_t *actions;
+    const uint16_t *targets;
+    int object_count;
+    bodies_t *bodies;
+    bool *enabled, *inside;
+    int32_t *counter;
+    event_pending_t pending[EVENTS_PENDING];
+    int pending_count;
+    int points;
+    uint32_t fired;               // actions run (diagnostic)
+} events_t;
+
+// data: events.bin in host byte order.
+bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
+// Zone entries and exits for Max at p, then due actions.
+void events_tick(events_t *events, float dt, const float p[3]);

@@ -12,10 +12,10 @@ N64_CFLAGS += -std=gnu2x -O2 -Wall -Werror
 N64_ROM_EXPANSIONPAK = required
 
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
-         $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o \
+         $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o
 TESTS = n0_triangle
-LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay
+LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
 all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
@@ -41,6 +41,10 @@ $(BUILD_DIR)/n2b_walk.elf: $(BUILD_DIR)/tests/n2b_walk.o $(ENGINE)
 n2c_walk.z64: N64_ROM_TITLE = "MR64 N2 walk C"
 n2c_walk.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n2c_walk.elf: $(BUILD_DIR)/tests/n2c_walk.o $(ENGINE)
+
+n4_walk.z64: N64_ROM_TITLE = "MR64 N4 walk"
+n4_walk.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_walk.elf: $(BUILD_DIR)/tests/n4_walk.o $(ENGINE)
 
 n3_replay.z64: N64_ROM_TITLE = "MR64 N3 replay"
 n3_replay.z64: $(BUILD_DIR)/t1.dfs

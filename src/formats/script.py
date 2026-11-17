@@ -88,6 +88,22 @@ class Library:
             break
         return self.cache[name]
 
+    def oat_tree(self, name: str) -> Node:
+        """An OAT file as a merged tree (its own BASEFILE chain applied)."""
+        name = name.upper()
+        cache = self.__dict__.setdefault("trees", {})
+        if name in cache:
+            return cache[name]
+        cache[name] = Node("root", [], [])
+        for archive in self.archives:
+            try:
+                text = archive.read(name + ".OAT").decode("latin-1")
+            except KeyError:
+                continue
+            cache[name] = merge_tree(self, parse(text))
+            break
+        return cache[name]
+
     def resolve(self, node: Node) -> dict[str, list[str]]:
         merged: dict[str, list[str]] = {}
         for child in node.children or ():
@@ -101,6 +117,43 @@ class Library:
 def objects(rat: Node) -> list[Node]:
     block = rat.find("objects")
     return [item for item in (block.children if block else []) if item.key == "?" and item.children]
+
+
+def _patch(tree: Node, path: list[str], node: Node) -> None:
+    """Apply an `a:b:c` override inside tree."""
+    target = tree
+    for key in path[:-1]:
+        found = target.find(key)
+        if found is None or found.children is None:
+            found = Node(key, [], [])
+            target.children.append(found)
+        target = found
+    leaf = Node(path[-1], node.args, node.children)
+    for i, child in enumerate(target.children):
+        if child.key == leaf.key:
+            target.children[i] = leaf
+            return
+    target.children.append(leaf)
+
+
+def merge_tree(library: "Library", node: Node) -> Node:
+    """The object's tree with BASEFILE parents applied first. The object's
+    own lines and blocks replace inherited ones with the same key; `a:b`
+    keys patch inside blocks."""
+    merged = Node(node.key, node.args, [])
+    for child in node.children or ():
+        if child.key == "basefile" and child.args:
+            base = library.oat_tree(child.args[0])
+            for inherited in base.children or ():
+                _patch(merged, [inherited.key], inherited)
+    for child in node.children or ():
+        if child.key == "basefile":
+            continue
+        if child.key == "?":
+            merged.children.append(child)
+        else:
+            _patch(merged, child.key.split(":"), child)
+    return merged
 
 
 def object_frame(obj: Node) -> tuple[tuple[float, ...], tuple[float, ...], tuple[float, ...]]:
