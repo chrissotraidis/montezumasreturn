@@ -37,11 +37,16 @@ void level_set_mirror(level_t *level) {
 
 static void record_room(level_t *level, int index) {
     const level_room_t *room = &level->world.rooms[index];
-    const uint8_t *p = level->world.data + room->offset;
-    int texture = -2;
     rspq_block_begin();
     t3d_matrix_push(&level->matrices[index]);
-    for (int b = 0; b < room->batch_count; ++b) {
+    level_draw_batches(level, level->world.data + room->offset, room->batch_count);
+    t3d_matrix_pop(1);
+    level->blocks[index] = rspq_block_end();
+}
+
+void level_draw_batches(level_t *level, const uint8_t *p, int count) {
+    int texture = -2;
+    for (int b = 0; b < count; ++b) {
         const level_batch_t *batch = (const level_batch_t *)p;
         const T3DVertPacked *verts = (const T3DVertPacked *)(p + 8);
         const uint8_t *tris = p + 8 + 32 * ((batch->vertex_count + 1) / 2);
@@ -52,6 +57,7 @@ static void record_room(level_t *level, int index) {
                 t3d_state_set_drawflags(T3D_FLAG_SHADED | T3D_FLAG_DEPTH);
             } else {
                 rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+                rdpq_mode_alphacompare(128);   // cutout texels (palette index 255)
                 t3d_state_set_drawflags(T3D_FLAG_TEXTURED | T3D_FLAG_SHADED | T3D_FLAG_DEPTH);
                 rdpq_sprite_upload(TILE0, level->sprites[texture], &(rdpq_texparms_t){
                     .s.repeats = REPEAT_INFINITE, .t.repeats = REPEAT_INFINITE});
@@ -64,8 +70,6 @@ static void record_room(level_t *level, int index) {
         int size = 8 + 32 * ((batch->vertex_count + 1) / 2) + 3 * batch->triangle_count;
         p += (size + 7) & ~7;
     }
-    t3d_matrix_pop(1);
-    level->blocks[index] = rspq_block_end();
 }
 
 void level_draw_room(level_t *level, int room) {
