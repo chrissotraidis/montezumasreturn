@@ -1,0 +1,12 @@
+// Test harness shared by every N64 test ROM: log lines, frame dumps and
+// the end-of-run marker read by scripts/n64/run_ares.py.
+#pragma once
+#include <libdragon.h>
+
+void harness_init(const char *name);
+// Writes the surface as MR64FB lines when the frame number was requested
+// with harness_dump_at. Call after rdpq_detach_wait and before showing.
+void harness_frame(const surface_t *surface);
+void harness_dump_at(uint32_t frame);
+uint32_t harness_frame_number(void);
+void harness_done(const char *result);

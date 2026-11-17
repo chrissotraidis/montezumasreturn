@@ -47,3 +47,16 @@ identical gameplay state and saves to macOS. A
 [clean mobile rebuild](evidence/M11/ios-clean-install/RESULT.md) reproduced
 both packages and ran the first-launch flow on a fresh iPhone Simulator.
 The app has yet to run on physical hardware.
+
+## N64 ROM
+
+Evidence for [the N64 goal loop](N64_GOAL_LOOP.md). Emulator results only;
+no real hardware.
+
+| Capability | ares | simple64 | RetroArch ParaLLEl |
+| --- | --- | --- | --- |
+| Toolchain, boot and harness (N0) | PASS — [Tiny3D test ROM](evidence/N0/toolchain-triangle/RESULT.md) | NOT RUN | NOT RUN |
+| Temple converted and drawn (N1) | PASS — [34 rooms from the disc](evidence/N1/temple-convert/RESULT.md) | NOT RUN | NOT RUN |
+| Walk connected rooms at 30 fps (N2) | NOT RUN | NOT RUN | NOT RUN |
+| Max matches the original (N3) | NOT RUN | NOT RUN | NOT RUN |
+| Temple complete (N4) | NOT RUN | NOT RUN | NOT RUN |

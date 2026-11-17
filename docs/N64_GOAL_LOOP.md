@@ -81,7 +81,12 @@ did:
 
 1. **Builds:** the ROM compiles from a clean converter run, and the size
    report is saved.
-2. **Boots:** ares runs the ROM headlessly without a crash, and the log is saved.
+2. **Boots:** ares runs the ROM unattended without a crash, and the log is saved.
+   ares has no headless mode or input scripting: `scripts/n64/run_ares.py`
+   opens it with an isolated settings file, reads ISViewer output through a
+   pseudo-terminal, and stops it at `MR64 DONE`. Frames come from the ROM's
+   own framebuffer dumps, and scripted input is replayed inside the ROM
+   through the same input path as the controller.
 3. **Renders:** screenshots or a capture from ares, compared with the same
    room in the Mac port.
 4. **Plays:** scripted controller input in ares produces the expected
@@ -126,8 +131,8 @@ blocks it, what was tried and the exact command to resume.
 
 Build: `scripts/n64/doctor.sh` checks the toolchain, ares and the disc.
 `n64/engine` holds a minimal libdragon and Tiny3D ROM, and
-`scripts/n64/run_ares.sh` boots a ROM headlessly with scripted input, a
-timeout, screenshot capture and the debug log.
+`scripts/n64/run_ares.py` boots a ROM unattended with a timeout, frame
+capture and the debug log.
 
 Pass: a test ROM built from a clean checkout draws a Tiny3D triangle in ares,
 and the harness captures it and its log automatically. Delta's or another

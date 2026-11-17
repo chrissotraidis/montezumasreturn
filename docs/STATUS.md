@@ -3,6 +3,20 @@
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.
 The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
+## N64 ROM
+
+Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0 and N1 pass in ares.**
+
+- **Works:** the libdragon and Tiny3D toolchain, the ares harness
+  ([N0](evidence/N0/toolchain-triangle/RESULT.md)), and Temple converted from
+  the disc and drawn from an editor camera
+  ([N1](evidence/N1/temple-convert/RESULT.md)).
+- **Next unproven:** N2, walking connected Temple rooms with the original
+  camera and collision at 30 fps.
+- **Working on:** room and portal visibility, collision data in the
+  converter, and the player's start position from the level script.
+- **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`.
+
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the
 controller's left stick drive the original menu cursor, stops taps between
