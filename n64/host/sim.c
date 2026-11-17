@@ -47,7 +47,7 @@ static void swap_level(uint8_t *data) {
         for (uint32_t k = 0; k < r->collision_count; ++k, ++t) {
             float *f = &t->v[0][0];
             for (int j = 0; j < 13; ++j) swap4(&f[j]);
-            swap2(&t->texture);
+            swap2(&t->texture), swap2(&t->flags);
         }
         float *z = (float *)(data + r->zones);
         for (uint32_t k = 0; k < r->zone_count * 11; ++k) swap4(&z[k]);
@@ -65,7 +65,7 @@ static void swap_objects(uint8_t *data) {
         for (uint32_t k = 0; k < m->tri_count; ++k, ++t) {
             float *f = &t->v[0][0];
             for (int j = 0; j < 13; ++j) swap4(&f[j]);
-            swap2(&t->texture);
+            swap2(&t->texture), swap2(&t->flags);
         }
     }
     object_instance_t *in = (object_instance_t *)(data + 16 + 24 * models);
@@ -160,19 +160,29 @@ int main(int argc, char **argv) {
         fclose(probe);
         int asize;
         uint8_t *ad = read_file(actors_path, &asize);
-        const int count = asize >= 12 ? ad[8] << 8 | ad[9] : 0;
-        for (int i = 0; i < count && 12 + 72 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 12 + 72 * i;
+        const int count = asize >= 16 ? ad[8] << 8 | ad[9] : 0;
+        for (int i = 0; i < count && 16 + 80 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 80 * i;
             swap2(r + 8), swap2(r + 10);
-            for (int k = 16; k < 72; k += 4) swap4(r + k);
+            for (int k = 16; k < 80; k += 4) swap4(r + k);
         }
-        const int pickups = asize >= 12 ? ad[10] << 8 | ad[11] : 0;
-        for (int i = 0; i < pickups && 12 + 72 * count + 32 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 12 + 72 * count + 32 * i;
+        const int pickups = asize >= 16 ? ad[10] << 8 | ad[11] : 0;
+        for (int i = 0; i < pickups && 16 + 80 * count + 32 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 80 * count + 32 * i;
             swap2(r), swap2(r + 2), swap2(r + 4);
             for (int k = 8; k < 32; k += 4) swap4(r + k);
         }
+        const int ropes = asize >= 16 ? ad[12] << 8 | ad[13] : 0;
+        for (int i = 0; i < ropes && 16 + 80 * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 80 * count + 32 * pickups + 36 * i;
+            swap2(r);
+            for (int k = 4; k < 36; k += 4) swap4(r + k);
+        }
         have_actors = actors_init(&actors, ad, asize, &world);
+        if (have_actors) {
+            world.ropes = actors.ropes, world.rope_count = actors.rope_count;
+            events.wake = actors_wake, events.wake_ctx = &actors;
+        }
     }
     // Names for bodies whose event object has an ID in MR64_ENTITY_NAMES.
     static const char *body_names[4096];
@@ -306,7 +316,7 @@ int main(int argc, char **argv) {
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
         setvbuf(stdout, NULL, _IOLBF, 0);
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
-               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz\n");
+               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion\n");
         float stage = 0;
         for (uint32_t t = 1;; ++t) {
             // Enemies first, as ENT rows (id x y z vx vy vz health active).
@@ -322,9 +332,11 @@ int main(int argc, char **argv) {
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,0,3,%d,%d,%.4f,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
-                   pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events ? events.points : 0,
-                   have_actors ? actors.treasure : 0, pl.health, stage, pl.v[0], pl.v[1], pl.v[2]);
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,3,%d,%d,%.4f,%.6f,3,0,%.6f,%.6f,%.6f,%d\n", t, pl.p[0],
+                   pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events && events.checkpoint,
+                   have_events ? events.points : 0,
+                   have_actors ? actors.treasure : 0, pl.health, stage, pl.v[0], pl.v[1], pl.v[2],
+                   PLAYER_LOCOMOTION(&pl));
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
             unsigned mask = 0;

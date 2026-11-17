@@ -3,8 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(sizeof(actor_def_t) == 72, "actor record layout");
+_Static_assert(sizeof(actor_def_t) == 80, "actor record layout");
 _Static_assert(sizeof(pickup_def_t) == 32, "pickup record layout");
+_Static_assert(sizeof(level_rope_t) == 36, "rope record layout");
 
 #define ACTOR_GRAVITY 10.0f
 #define FLYER_STEER 2.0f        // 1/s: velocity error to acceleration
@@ -26,13 +27,16 @@ static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1
 
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 12 || memcmp(data, "MR64AC01", 8)) return false;
+    if (!data || size < 16 || memcmp(data, "MR64AC02", 8)) return false;
     a->count = data[8] << 8 | data[9];
     a->pickup_count = data[10] << 8 | data[11];
-    if (12 + (int)sizeof(actor_def_t) * a->count + (int)sizeof(pickup_def_t) * a->pickup_count > size)
-        return false;
-    const actor_def_t *defs = (const actor_def_t *)(data + 12);
-    a->pickups = (const pickup_def_t *)(data + 12 + sizeof(actor_def_t) * a->count);
+    a->rope_count = data[12] << 8 | data[13];
+    const size_t pickups_at = 16 + sizeof(actor_def_t) * (size_t)a->count;
+    const size_t ropes_at = pickups_at + sizeof(pickup_def_t) * (size_t)a->pickup_count;
+    if (ropes_at + sizeof(level_rope_t) * (size_t)a->rope_count > (size_t)size) return false;
+    const actor_def_t *defs = (const actor_def_t *)(data + 16);
+    a->pickups = (const pickup_def_t *)(data + pickups_at);
+    a->ropes = (const level_rope_t *)(data + ropes_at);
     a->taken = calloc((size_t)(a->pickup_count ? a->pickup_count : 1), sizeof(bool));
     for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += a->pickups[i].flags & PICKUP_TREASURE;
     a->list = calloc((size_t)(a->count ? a->count : 1), sizeof(actor_t));
@@ -48,7 +52,8 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     return true;
 }
 
-void actors_wake(actors_t *a, int event_object) {
+void actors_wake(void *ctx, int event_object) {
+    actors_t *a = ctx;
     for (int i = 0; i < a->count; ++i)
         if (a->list[i].def->event == event_object) a->list[i].awake = true;
 }
@@ -143,7 +148,8 @@ static void walker(actor_t *x, player_t *pl, float dt, float dist, const float t
     const float want = atan2f(to[0], -to[2]);
     const float turn = wrap(want - x->yaw), step = x->def->turn_rate * dt;
     x->yaw = wrap(x->yaw + fmaxf(-step, fminf(step, turn)));
-    float speed = dist > 5.5f ? x->def->speed : x->def->walk_speed;
+    // Close in at the slower of the two limits (the rat lists walk 4.5, run 2.8).
+    float speed = dist > 5.5f ? x->def->speed : fminf(x->def->walk_speed, x->def->speed);
     if (dist < x->def->reach || fabsf(turn) > 1.2f) speed = 0;
     const float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
     const float limit = x->def->force / x->def->mass * dt;
@@ -174,7 +180,9 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         if (!x->alive) continue;
         bool seen = false;
         for (int k = 0; k < pl->seen_count; ++k) seen |= pl->seen[k] == x->room;
-        if (!seen && !(x->awake && !(x->def->flags & ACTOR_ASLEEP))) continue;
+        // Like objects, actors only run while their room is seen (the JEFFER
+        // rat stays home).
+        if (!seen) continue;
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;
@@ -199,6 +207,13 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         if (!asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
             pl->health -= x->def->damage;
             x->cooldown = BITE_COOLDOWN;
+            // After NUM_BITES_HI bites a walker lurks (backs off) for a while.
+            if (x->def->bites > 0 && ++x->bitten >= (int)x->def->bites) {
+                x->bitten = 0;
+                x->cooldown = x->def->lurk;
+                x->stun = x->def->lurk;
+                for (int k = 0; k < 3; k += 2) x->v[k] = -to[k] / fmaxf(dist, 1e-3f) * x->def->walk_speed;
+            }
         }
         if (x->health <= 0) {
             x->alive = false;

@@ -31,7 +31,8 @@ def main() -> int:
             ref[t] = tuple(float(row[k]) for k in ("player_x", "player_y", "player_z", "yaw"))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from segments import camera_file
-    os.environ.setdefault("MR64_CAMERA", str(camera_file(reference)))
+    if "MR64_CAMERA" not in os.environ:
+        os.environ["MR64_CAMERA"] = str(camera_file(reference))
     a, b, c = ref[start - 1], ref[start], ref[start + 1]
     dt0, dt1 = ticks[start - 2][0], ticks[start - 1][0]
     wrap = lambda x: (x + math.pi) % (2 * math.pi) - math.pi

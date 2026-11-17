@@ -4,34 +4,73 @@ with waits where the original's timing relied on object phases.
 The N64 engine runs a room's object clocks only while the room is seen (as
 the original does), so after small timing differences a platform can be at
 another point of its cycle when Max arrives. Each wait below holds the
-route until the platform reaches the phase the native run met it in.
-Drive it with n64/tools/sim_feedback.py.
+route until the platform reaches the phase the native run met it in
+(measured in build/n64/ref/vis-tc). Drive it with n64/tools/sim_feedback.py.
 """
+import math
+
+from fixtures.temple_boss import TempleBoss
 from fixtures.temple_complete import CompleteTemple, verify  # noqa: F401
+
+# FALL's bouncing skulls (x, z of their origins).
+SKULL_NEAR = (-51.256, -6.825)
+SKULL_MIDDLE = (-48.158, -13.701)
 
 
 class N64Temple(CompleteTemple):
+    def nudge(self, tx, tz, seconds=2.5, tol=.07):
+        """Creep onto (tx, tz) with key taps (go overshoots at tight tolerances)."""
+        end, tick = self.t + seconds, 0
+        while self.t < end:
+            x, _, z, h = self.xyzh()
+            dx, dz = tx - x, tz - z
+            if math.hypot(dx, dz) < tol:
+                break
+            f = dx * math.sin(h) - dz * math.cos(h)
+            r = dx * math.cos(h) + dz * math.sin(h)
+            keys = []
+            if tick % 3 == 0:
+                if abs(f) > tol * .5:
+                    keys.append("up" if f > 0 else "down")
+                if abs(r) > tol * .5:
+                    keys.append("x" if r > 0 else "z")
+            tick += 1
+            yield keys
+        yield from self.hold(.25)
+
+    def skull_y(self, where):
+        x, z = where
+        for row in self.frame.entities.get("", ()):
+            if row.get("home_room") == "FALL" and abs(float(row["x"]) - x) < .3 \
+                    and abs(float(row["z"]) - z) < .3:
+                return float(row["y"])
+        raise ValueError("expected FALL's bouncing skull")
+
+    def wait_skull(self, where, level, rising, seconds=4):
+        """Hold until the skull passes level going up (rising) or down."""
+        self.phase = f"waiting for the FALL skull at {where} to pass {level}"
+        end = self.t + seconds
+        prior = self.skull_y(where)
+        while True:
+            y = self.skull_y(where)
+            if (y > prior if rising else y < prior) and abs(y - level) < .12:
+                return
+            if self.t > end:
+                raise ValueError(self.phase + ": timed out")
+            prior = y
+            yield ()
+
     def lower_cavern(self):
-        # The native route's timed walks and jumps, each followed by a short
-        # walk to where the native run landed, so small differences do not add up.
+        # The native route's timed walks and jumps, each started at the skull
+        # phase the native run started it at, from where the native run stood.
+        # A miss drops Max back to the cavern floor, so try again from the start.
         self.checkpoint("reached lower cavern")
-        yield from self.go(-58.35, -6.75, 2.7, .28)
-        yield from self.go(-58.48, -6.64, 1.0, .12)
-        yield from self.aim(1.57)
-        yield from self.seq((.51, "up"), (.98, "ctrl", "up"), (.20,))
-        yield from self.go(-52.51, -6.69, 1.5, .15)
-        yield from self.aim(1.04)
-        yield from self.seq((.20, "up"), (.72, "ctrl", "up"), (.18,))
-        yield from self.go(-48.87, -10.31, 1.5, .15)
-        yield from self.aim(.53)
-        # Native walks to the ledge's edge and the skull rises under Max there.
-        yield from self.go(-47.14, -13.18, 2.0, .12)
-        self.checkpoint("second gap in lower cavern")
-        yield from self.ride_skull_up()
-        yield from self.aim(-.08)
-        yield from self.seq((.12, "up"), (.58, "ctrl", "up"), (.18,))
-        yield from self.aim(-.42)
-        yield from self.go(-50.92, -19.67, 2.4, .35)
+        for attempt in range(6):
+            if (yield from self.cavern_attempt()):
+                break
+            self.checkpoint(f"missed the FALL skull (attempt {attempt + 1}), back to the start")
+        else:
+            raise ValueError("could not ride FALL's skull up")
         self.checkpoint("far end of the cavern ramp")
         yield from self.aim(-1.36)
         yield from self.seq((.12, "up"), (.67, "ctrl", "up"), (.55, "up"), (.25,))
@@ -39,34 +78,147 @@ class N64Temple(CompleteTemple):
         yield from self.go(-55.4, -32.7, 5.2, .35)
         self.checkpoint("entered Waterway", ("WATERWAY",))
 
-    def skull(self):
-        """Height of FALL's middle bouncing skull, the one Max rides."""
-        for row in self.frame.entities.get("", ()):
-            if row.get("home_room") == "FALL" and abs(float(row["x"]) + 48.158) < .3 \
-                    and abs(float(row["z"]) + 13.70) < .3:
-                return float(row["y"])
-        raise ValueError("expected FALL's bouncing skull")
-
-    def skull_descending(self):
-        # Native walks off the ledge as the skull falls past y -47.2, so it is
-        # low when Max arrives and lifts him on its next bounce.
-        self.phase = "waiting for the FALL skull to fall"
-        prior = self.skull()
+    def cavern_attempt(self):
+        on_floor = lambda: self.f("player_y") < -51.0
+        yield from self.aim(self.heading_to(-58.35, -6.75))
+        yield from self.go(-58.35, -6.75, 6, .28)
+        yield from self.nudge(-58.48, -6.64)
+        yield from self.aim(1.57)
+        yield from self.wait_skull(SKULL_NEAR, -49.04, True)
+        yield from self.seq((.51, "up"), (.98, "ctrl", "up"), (.20,))
+        self.checkpoint("FALL first gap")
+        if on_floor():
+            return False
+        yield from self.nudge(-52.51, -6.69)
+        yield from self.aim(1.04)
+        yield from self.wait_skull(SKULL_NEAR, -49.97, False)
+        yield from self.seq((.20, "up"), (.72, "ctrl", "up"), (.18,))
+        self.checkpoint("FALL second jump")
+        if on_floor():
+            return False
+        yield from self.nudge(-48.87, -10.31)
+        yield from self.aim(.53)
+        yield from self.wait_skull(SKULL_MIDDLE, -47.2, False)
+        yield from self.seq((.89, "up"), (.22,))
+        self.checkpoint("second gap in lower cavern")
+        # Native slides off the edge toward the rising skull and is launched up
+        # (Max at y -46.5), then jumps off near the top of the bounce.
         end = self.t + 3
+        while self.f("player_y") <= -46.75:
+            if self.t > end or on_floor():
+                return False
+            keys = []
+            if -49.7 < self.skull_y(SKULL_MIDDLE) < -48.6:
+                x, _, z, h = self.xyzh()
+                dx, dz = -47.55 - x, -13.74 - z
+                if dx * math.sin(h) - dz * math.cos(h) > .05:
+                    keys.append("up")
+                side = dx * math.cos(h) + dz * math.sin(h)
+                if abs(side) > .05:
+                    keys.append("x" if side > 0 else "z")
+            yield keys
+        # Native jumps for the ramp as Max lands back on the skull's top.
+        yield from self.aim(-.08)
+        end = self.t + 2
+        while not (abs(self.vy()) < .3 and self.f("player_y") > -47.1):
+            if self.t > end or on_floor():
+                return False
+            yield ()
+        yield from self.seq((.12, "up"), (.58, "ctrl", "up"), (.18,))
+        yield from self.aim(-.42)
+        yield from self.go(-50.92, -19.67, 2.4, .35)
+        return self.f("player_y") > -47.0
+
+    def vy(self):
+        return float(self.frame.entities["PLAYER"][0]["vy"])
+
+    def heading_to(self, tx, tz):
+        x, _, z, _ = self.xyzh()
+        return math.atan2(tx - x, z - tz)
+
+    def float_z(self, low, high):
+        """z of the Waterway float whose origin moves between low and high."""
+        for row in self.frame.entities.get("", ()):
+            if row.get("home_room") == "WATERWAY" and abs(float(row["x"]) + 55.573) < .1 \
+                    and low - .05 <= float(row["z"]) <= high + .05:
+                return float(row["z"])
+        raise ValueError("expected a Waterway float")
+
+    def wait_float(self, low, high, level, rising, seconds=8):
+        self.phase = f"waiting for the Waterway float to pass z {level}"
+        end, prior = self.t + seconds, self.float_z(low, high)
         while True:
-            y = self.skull()
-            if y < prior and -47.35 < y < -47.05:
+            z = self.float_z(low, high)
+            if (z > prior if rising else z < prior) and abs(z - level) < .06:
                 return
             if self.t > end:
-                raise ValueError("FALL skull did not come down")
-            prior = y
+                raise ValueError(self.phase + ": timed out")
+            prior = z
             yield ()
 
-    def ride_skull_up(self):
-        # Native jumps off FALL's bouncing skull near the top of its bounce
-        # (Max at y -46.5); ride it there first.
-        self.phase = "riding the FALL skull up"
-        yield from self.wait_for(lambda: self.f("player_y") > -46.75, 3)
+    def ride_floats(self):
+        # Native boards the first float as it moves south past z -50.08 and
+        # leaves it as the second turns at its north end (z -56.35).
+        yield from self.go(-55.62, -42.5, 2.5, .22)
+        self.phase = "Waterway plank"
+        yield from self.wait_for(lambda: self.f("player_z") <= -47.16, 4, "up")
+        self.checkpoint("reached Waterway plank")
+        yield from self.wait_float(-50.3, -48.8, -50.08, True)
+        self.phase = "first moving float"
+        yield from self.steer_water(-55.54, -49.46, .96, True)
+        yield from self.steer_water(-55.54, -49.46, .25)
+        self.checkpoint("first moving float")
+        yield from self.wait_float(-56.4, -52.8, -56.32, True)
+        yield from self.hold(.21, "up")
+        self.checkpoint("second float takeoff")
+        yield from self.steer_water(-55.55, -54.08, 1.03, True)
+        yield from self.steer_water(-55.55, -54.08, .25)
+        self.checkpoint("second float landing")
+
+    def hammer_x(self):
+        for row in self.frame.entities.get("", ()):
+            if row.get("home_room") == "BRIDGE" and abs(float(row["z"]) + 108.659) < .05:
+                return float(row["x"])
+        raise ValueError("expected BRIDGE's swinging hammer")
+
+    def cross_high_bridge(self):
+        # Native jumps from z -105.4 as the hammer swings past x -55.71 going -x.
+        self.checkpoint("reached central bridge", ("BRIDGE",))
+        yield from self.steer_water(-55.79, -83.6, .95)
+        yield from self.go(-55.78, -104.6, 8, .3)
+        yield from self.nudge(-55.75, -105.0)
+        self.checkpoint("on the high bridge")
+        self.phase = "waiting for the hammer"
+        end, prior = self.t + 5, self.hammer_x()
+        while True:
+            x = self.hammer_x()
+            if x < prior and abs(x + 55.71) < .03:
+                break
+            if self.t > end:
+                raise ValueError("hammer did not swing")
+            prior = x
+            yield ()
+        yield from self.steer_water(-55.77, -112.15, 2.2, True)
+        self.checkpoint("entered Exit rope room", ("EXIT",))
+
+    def finish_temple(self):
+        # As the native fixture, but leave Gog's arena from where the native
+        # run stood after the fight (z -160.9): straight west from the
+        # button's z the wall button blocks the way.
+        score = self.f("score")
+        yield from TempleBoss.fight(self, "GOG", 126)
+        self.phase = "waiting for Gog's original death action"
+        yield from self.wait_for(lambda: self.f("score") >= score + 5000, 8)
+        self.checkpoint("Gog defeat awarded 5,000 points")
+        yield from self.aim(self.heading_to(-79.85, -160.9))
+        yield from self.go(-79.85, -160.9, 4, .4)
+        yield from self.aim(-1.57)
+        yield from self.go(-92.6, -165.35, 4, .31)
+        yield from self.go(-105, -165.80, 4.5, .32)
+        yield from self.go(-121.60, -165.94, 6, .25)
+        self.phase = "dropping into the Temple finish zone"
+        yield from self.wait_for(lambda: self.room == "SEEYA" and self.f("player_y") < -54, 9)
+        self.checkpoint("falling toward original normal Temple finish trigger")
 
 
 control = N64Temple().control

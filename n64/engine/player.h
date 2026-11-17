@@ -10,6 +10,7 @@ typedef struct {
     float n[3];      // unit normal, pointing from the surface to Max
     float depth;     // how far Max had sunk into the surface
     float v[3];      // surface velocity at the contact
+    uint16_t flags;  // the triangle's TRI_* flags
 } contact_t;
 
 typedef struct {
@@ -32,7 +33,12 @@ typedef struct {
     bool attack_spent;
     float attack_timer;
     uint32_t attack_serial;
+    int rope;                    // the rope Max hangs on (world->ropes), or -1
+    float rope_cooldown;         // seconds before a rope can catch him again
 } player_t;
+
+// The original's locomotion modes (campaign trace): on foot or in the air, and on a rope.
+#define PLAYER_LOCOMOTION(pl) ((pl)->rope >= 0 ? 4 : 1)
 
 enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace

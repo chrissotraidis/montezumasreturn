@@ -29,8 +29,10 @@ typedef struct {
 typedef struct {
     float v[3][3];           // world-space corners
     float n[3], d;           // plane: dot(n, p) = d
-    uint16_t texture, pad;
+    uint16_t texture, flags;   // flags: TRI_DRUM
 } level_tri_t;
+
+enum { TRI_DRUM = 1 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
 
 // A directional force field (FORCE.OAT). Inside the box a body is pushed
 // with drag * mass * (direction - velocity) for a velocity field, or
@@ -42,6 +44,14 @@ typedef struct {
     float drag;
     uint32_t effect;
 } level_zone_t;
+
+// A rope Max can climb (actors.bin), world-space ends a (bottom) and b.
+typedef struct {
+    int16_t room;
+    uint16_t pad;
+    float a[3], b[3];
+    float capture, orbit;   // ROPE_CAPTURE_RADIUS, ROPE_ORBIT_RADIUS
+} level_rope_t;
 
 typedef struct level_s level_t;
 struct bodies_s;
@@ -56,6 +66,8 @@ typedef struct {
     uint32_t *stamps;          // per room-triangle query stamp
     uint32_t stamp;
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
+    const level_rope_t *ropes; // from actors.bin
+    int rope_count;
 } world_t;
 
 _Static_assert(sizeof(level_room_t) == 108, "room record layout");

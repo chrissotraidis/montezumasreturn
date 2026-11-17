@@ -33,6 +33,9 @@
 #define REST_DEPTH 0.0127f         // the original rests this far into a surface
 #define PITCH_RATE ((float)M_PI)    // rad/s, traced
 #define PITCH_FALL_SPEED 5.0f      // look down when falling faster (traced)
+#define ROPE_CLIMB 3.33f           // units/s up or down a rope (EXIT's rope, native trace)
+#define ROPE_PUSH 3.8f             // units/s along the facing when Max lets go
+#define DRUM_BOUNCE 15.0f          // units/s off a drum skin (native drum-6: 14.9 every bounce)
 
 static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
@@ -46,6 +49,7 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     pl->yaw = yaw;
     pl->pitch = pitch;
     pl->health = 1;
+    pl->rope = -1;
     pl->room = world_locate(level, -1, pl->p);
     player_look(pl, level);
 }
@@ -104,6 +108,8 @@ static void closest_on_tri(const float p[3], const float a[3], const float b[3],
 }
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
+// Flags of the room triangle being reported (TRI_DRUM), for resolve_touch.
+static uint16_t touch_flags;
 
 // Calls touch for every triangle within reach of p (shared with bodies.c).
 void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
@@ -119,7 +125,9 @@ void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], 
         float n[3];
         if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
         else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tris[t].n[i] : -tris[t].n[i];
+        touch_flags = tris[t].flags;
         touch(ctx, n, dist);
+        touch_flags = 0;
     }
 }
 
@@ -230,6 +238,7 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
         contact_t *c = &pl->contacts[pl->contact_count++];
         memcpy(c->n, n, 12);
         c->depth = depth;
+        c->flags = touch_flags;
         memcpy(c->v, surface_step, 12);   // displacement; substep() divides by h
     }
 }
@@ -406,8 +415,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         float rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = v[i] - pl->contacts[c].v[i] / tick_dt;
         const float into = dot3(rel, pl->contacts[c].n);
-        if (into < 0)
+        if (into < 0) {
             for (int i = 0; i < 3; ++i) v[i] -= into * pl->contacts[c].n[i];
+            // Drum skins throw Max back up at DRUM_BOUNCE whatever his landing speed.
+            if ((pl->contacts[c].flags & TRI_DRUM) && pl->contacts[c].n[1] > 0.7f && into < -1.0f)
+                for (int i = 0; i < 3; ++i) v[i] += pl->contacts[c].n[i] * fmaxf(-into, DRUM_BOUNCE);
+        }
     }
     float push[3];
     for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
@@ -456,6 +469,49 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     pl->pitch = look < pl->pitch ? fmaxf(look, pl->pitch - step) : fminf(look, pl->pitch + step);
 }
 
+
+// On a rope: gravity is off, up and down climb, the turn keys orbit Max
+// around the rope the opposite way to free movement, and a fresh jump press
+// lets go. He hangs orbit units from the axis, facing it (native EXIT rope).
+static void rope_tick(player_t *pl, const world_t *level, const input_t *in) {
+    const level_rope_t *r = &level->ropes[pl->rope];
+    const float h = in->dt / PLAYER_SUBSTEPS;
+    for (int s = 0; s < PLAYER_SUBSTEPS; ++s) turn_step(pl, -in->turn, h);
+    const float lo = fminf(r->a[1], r->b[1]) + PLAYER_RADIUS, hi = fmaxf(r->a[1], r->b[1]) - PLAYER_RADIUS;
+    const float y = fminf(hi, fmaxf(lo, pl->p[1] + in->move * ROPE_CLIMB * in->dt));
+    const float fx = sinf(pl->yaw), fz = -cosf(pl->yaw);
+    const float p[3] = {r->a[0] - fx * r->orbit, y, r->a[2] - fz * r->orbit};
+    for (int i = 0; i < 3; ++i) pl->v[i] = in->dt > 0 ? (p[i] - pl->p[i]) / in->dt : 0;
+    memcpy(pl->p, p, sizeof p);
+    const bool jump = (in->held & ACT_JUMP) != 0;
+    if (!jump) pl->jump_spent = false;
+    if (jump && !pl->jump_spent) {
+        pl->jump_spent = true;
+        pl->rope = -1;
+        pl->rope_cooldown = 0.5f;
+        pl->v[0] = fx * ROPE_PUSH, pl->v[1] = 0, pl->v[2] = fz * ROPE_PUSH;
+    }
+    pl->grounded = false;
+    pl->room = world_locate(level, pl->room, pl->p);
+}
+
+// A rope catches Max when he moves toward its axis within the capture radius.
+static void rope_catch(player_t *pl, const world_t *level, float dt) {
+    pl->rope_cooldown = fmaxf(0, pl->rope_cooldown - dt);
+    if (pl->rope_cooldown > 0) return;
+    for (int i = 0; i < level->rope_count; ++i) {
+        const level_rope_t *r = &level->ropes[i];
+        const float dx = r->a[0] - pl->p[0], dz = r->a[2] - pl->p[2];
+        const float lo = fminf(r->a[1], r->b[1]), hi = fmaxf(r->a[1], r->b[1]);
+        if (pl->p[1] < lo || pl->p[1] > hi || dx * dx + dz * dz > r->capture * r->capture) continue;
+        if (pl->v[0] * dx + pl->v[2] * dz <= 0) continue;   // moving away
+        pl->rope = i;
+        pl->yaw = atan2f(dx, -dz);   // face the rope
+        pl->yaw_rate = 0;
+        return;
+    }
+}
+
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
     // Strikes: a fresh press of punch or kick starts one unless one is active.
@@ -486,8 +542,13 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // The original updates objects in the rooms it drew last frame.
     if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
     player_time_bodies += CLOCK() - tb;
-    for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
-        substep(pl, level, in, h);
+    if (pl->rope >= 0) {
+        rope_tick(pl, level, in);
+    } else {
+        for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
+            substep(pl, level, in, h);
+        }
+        if (level->rope_count) rope_catch(pl, level, in->dt);
     }
     player_look(pl, level);
 }

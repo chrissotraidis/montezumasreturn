@@ -25,6 +25,7 @@ typedef struct {
     float attack_dist;         // starts chasing Max inside this distance
     float reach;               // bites or punches Max inside this distance
     float damage;              // health taken per bite or punch
+    float bites, lurk;         // bites in a row (NUM_BITES_HI), then lurk this long
 } actor_def_t;
 
 // Pickups (CAN_PICKUP objects: pearls, gems, bananas), after the actors.
@@ -42,6 +43,7 @@ typedef struct {
     int room;
     bool alive, awake, grounded;
     float cooldown, stun, clock;   // clock: seconds awake
+    int bitten;                // bites since the last lurk
     uint32_t hit_serial;       // Max's strike that last hit it
 } actor_t;
 
@@ -51,6 +53,8 @@ typedef struct {
     const pickup_def_t *pickups;
     bool *taken;
     int pickup_count, treasure, treasure_total;
+    const level_rope_t *ropes;
+    int rope_count;
 } actors_t;
 
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
@@ -58,5 +62,5 @@ bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t 
 // lands Max's strikes and the actors' bites, fires death actions, and gives
 // Max the pickups he touches (points go to events->points).
 void actors_tick(actors_t *actors, const world_t *level, player_t *pl, events_t *events, float dt);
-// WAKE_UP messages (Gog): by event object.
-void actors_wake(actors_t *actors, int event_object);
+// WAKE_UP messages (Gog): by event object. Matches events_t's wake hook.
+void actors_wake(void *actors, int event_object);
