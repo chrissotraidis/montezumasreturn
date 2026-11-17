@@ -39,3 +39,10 @@
     the toolkit's developer settings page. Opening it during play sends the
     original Pause first, so the game is held by its own menu. Key changes
     stay in the original Controls screen.
+11. The N64 port is a new libdragon and Tiny3D engine that loads the
+    player's converted disc data, following [the N64 goal loop](N64_GOAL_LOOP.md).
+    The first run covers N0–N4 (Temple playable in ares), requires the
+    Expansion Pak, targets ares first with simple64 and RetroArch ParaLLEl
+    checked at N2 and N4, and skips movies until N5. Milestone PRs merge
+    when their checks pass. Reverse if the 8 MB budget or Tiny3D's
+    emulator requirements block Temple.
