@@ -10,6 +10,7 @@ bool level_load(level_t *level, const char *path) {
         return false;
     }
     data_cache_hit_writeback(data, size);
+    world_build_grids(&level->world);
     const world_t *w = &level->world;
     level->sprites = calloc(w->texture_count, sizeof(sprite_t *));
     for (int i = 0; i < w->texture_count; ++i) {
@@ -70,6 +71,20 @@ void level_draw_batches(level_t *level, const uint8_t *p, int count) {
         int size = 8 + 32 * ((batch->vertex_count + 1) / 2) + 3 * batch->triangle_count;
         p += (size + 7) & ~7;
     }
+}
+
+void level_prepare(level_t *level) {
+    for (int r = 0; r < level->world.room_count; ++r)
+        if (!level->blocks[r]) record_room(level, r);
+}
+
+bool level_room_in_front(const level_t *level, int room, const float eye[3], const float forward[3]) {
+    const level_room_t *r = &level->world.rooms[room];
+    // The bounds corner furthest along the view direction.
+    float along = 0;
+    for (int i = 0; i < 3; ++i)
+        along += ((forward[i] >= 0 ? r->max[i] : r->min[i]) - eye[i]) * forward[i];
+    return along > -0.5f;
 }
 
 void level_draw_room(level_t *level, int room) {

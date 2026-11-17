@@ -39,10 +39,21 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   between `range_low` and `range_high`). θ starts at `angular_position` and
   advances at `angular_velocity` while `on`; `end_stop` holds it at the
   range ends. `path:on FALSE` paths wait for a trigger (doors, lifts). The
-  converter already writes collision triangles per model and rocking paths
-  per instance (`objects.bin` v2); the engine side (`bodies.c`, shared with
-  the host simulator) is next. Riding moving surfaces needs friction relative
-  to the surface velocity.
+  converter writes collision triangles per model and every path per
+  instance (`objects.bin` v3). `n64/engine/bodies.c` (shared with the host
+  simulator) runs the paths, collides Max with colliding bodies and reports
+  surface velocity; `objects.c` draws moving instances each frame. Paths
+  with `on FALSE` wait for triggers (step 6). The autopilot still cannot
+  climb NGCAVE: it skips the slab waypoints and Max stops too quickly on the
+  tilted slab (see N64_PHYSICS, "Scripted object paths").
+- **Frame budget:** with objects and bodies, route A runs physics at 6.8 ms
+- **Route B now stops in ENTER:** its doors are solid bodies whose paths
+  start `on FALSE` and wait for triggers, as in the original. The N2
+  evidence used the static world; triggers (N4 step 6) reopen the route.
+  average and frames at 21.8 ms average, worst 33.39 ms (two NTSC fields).
+  The N64 CPU is slow on float-heavy code, so keep per-substep work small:
+  the collision sweep (3.6 ms per tick) and jump query (2 ms) are the next
+  costs to cut if more is needed (see `MR64 profile` in the walk logs).
 - **N4 order** (each step proven in ares before the next):
   1. Object models: VRX `ObjectBegin` parts with `ClumpBegin`/`Transform`
      hierarchies (58 in t1.wpr; `##NOCOLLIDE` marks parts without

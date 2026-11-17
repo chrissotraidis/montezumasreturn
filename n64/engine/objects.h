@@ -1,6 +1,9 @@
-// Placed objects from the room scripts (objects.bin from n64/tools/mr64conv.py):
+// Placed objects from the room scripts (objects.bin v3 from n64/tools/mr64conv.py):
 // models made of parts in a hierarchy, drawn with the level's textures.
+// Still objects use recorded draw lists; objects on paths are posed from
+// their body (bodies.c) every frame.
 #pragma once
+#include "bodies.h"
 #include "level.h"
 
 typedef struct {
@@ -14,27 +17,21 @@ typedef struct {
 } object_node_t;
 
 typedef struct {
-    char name[8];
-    uint16_t node_count, pad;
-    uint32_t nodes;
-} object_model_t;
-
-typedef struct {
-    int16_t model, room;
-    uint32_t flags;
-    float position[3], rotation[3], scale[3];
-    uint32_t pad;
-} object_instance_t;
-
-typedef struct {
     uint8_t *data;
-    int model_count, instance_count;
-    const object_model_t *models;
-    const object_instance_t *instances;
-    T3DMat4FP **matrices;    // per instance: one matrix per model node
-    rspq_block_t **blocks;   // per instance draw list
+    bodies_t *bodies;        // poses (shared with collision)
+    T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
+    rspq_block_t **blocks;   // per still instance draw list
+    int frame;
+    float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
 
-bool objects_load(objects_t *objects, const char *path);
+// Loads objects.bin and sets up bodies for collision (world->bodies).
+bool objects_load(objects_t *objects, world_t *world, const char *path);
+// Records the draw lists of still objects now (after level textures load).
+void objects_prepare(objects_t *objects, level_t *level);
+// Call once per displayed frame before drawing.
+void objects_begin_frame(objects_t *objects);
+// Objects behind the camera or far away are skipped.
+void objects_set_view(objects_t *objects, const float eye[3], const float forward[3]);
 // Draws the instances placed in a room, using the level's textures.
 void objects_draw_room(objects_t *objects, level_t *level, int room);

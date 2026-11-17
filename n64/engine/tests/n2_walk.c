@@ -13,6 +13,7 @@
 #include "../harness.h"
 #include "../input.h"
 #include "../level.h"
+#include "../objects.h"
 #include "../player.h"
 
 #ifdef MR64_ROUTE
@@ -21,6 +22,8 @@
 #define ROUTE_FILE "rom:/t1route.bin"
 #endif
 #define DRAW_MAX 16
+
+static uint32_t clock_us(void) { return (uint32_t)get_ticks_us(); }
 
 // The current room and rooms up to two links away.
 static int visible_rooms(const level_t *level, int start, int out[DRAW_MAX]) {
@@ -50,6 +53,8 @@ int main(void) {
     route_t route = {0};
     if (!level_load(&level, "rom:/level.bin") || !replay_open(&replay, "rom:/t1rec.bin"))
         harness_done("fail load");
+    static objects_t objects;
+    const bool have_objects = objects_load(&objects, &level.world, "rom:/objects.bin");
     player_t pl;
 #ifdef MR64_REPLAY
     // N3 segments: each starts from a reference state and replays the
@@ -63,6 +68,26 @@ int main(void) {
             const uint8_t *rec = segs + 16 + 36 * s;
             const uint32_t start = *(const uint32_t *)rec;
             const float *f = (const float *)(rec + 4);   // x y z vx vy vz yaw yaw_rate
+            // Step bodies through the level time before the segment, in the
+            // rooms the reference was in, so their clocks match.
+            if (have_objects) {
+                bodies_reset(objects.bodies);
+                const uint8_t *sched = segs + 16 + 36 * count;
+                const uint32_t changes = *(const uint32_t *)sched;
+                int room = world_find_room(&level.world, "CANNY");
+                uint32_t c = 0;
+                replay.next = 0;
+                input_t skip;
+                for (uint32_t t = 0; t + 1 < start && replay_next(&replay, &skip); ++t) {
+                    while (c < changes && *(const uint32_t *)(sched + 4 + 8 * c) <= t + 1)
+                        room = (int)*(const uint32_t *)(sched + 8 + 8 * c++);
+                    int active[7] = {room}, n_active = 1;
+                    for (int l = 0; l < 6; ++l)
+                        if (level.world.rooms[room].links[l] >= 0)
+                            active[n_active++] = level.world.rooms[room].links[l];
+                    bodies_step(objects.bodies, skip.dt, active, n_active);
+                }
+            }
             player_spawn(&pl, &level.world, f, f[6], 0);
             pl.v[0] = f[3], pl.v[1] = f[4], pl.v[2] = f[5];
             pl.yaw_rate = f[7];
@@ -98,9 +123,12 @@ int main(void) {
 
     const int dumps[] = {40, 400, 1200, 1600, 2800, 3600, 4400};
     for (unsigned i = 0; i < sizeof dumps / sizeof *dumps; ++i) harness_dump_at(dumps[i]);
+    player_clock = clock_us;
+    level_prepare(&level);
+    if (have_objects) objects_prepare(&objects, &level);
     T3DViewport viewport = t3d_viewport_create();
     const uint8_t ambient[4] = {255, 255, 255, 255};
-    uint32_t worst_us = 0, total_us = 0, physics_worst = 0;
+    uint32_t worst_us = 0, total_us = 0, physics_worst = 0, physics_total = 0;
     int last_room = -1, rooms_visited = 0;
     input_t in;
     while (replay_next(&replay, &in)) {
@@ -117,10 +145,14 @@ int main(void) {
             last_room = pl.room;
             ++rooms_visited;
         }
-        debugf("MR64T %lu %.4f %.4f %.4f %.4f %d %d %04x\n", (unsigned long)replay.next, pl.p[0],
-               pl.p[1], pl.p[2], pl.yaw, pl.grounded, pl.contact_count, in.held);
         camera_t cam = {pl.p[0], pl.p[1] + PLAYER_EYE, pl.p[2], pl.yaw, 0};
         camera_apply(&viewport, &cam);
+        if (have_objects) {
+            objects_begin_frame(&objects);
+            const float eye[3] = {cam.x, cam.y, cam.z};
+            const float fwd[3] = {sinf(cam.yaw), 0, -cosf(cam.yaw)};
+            objects_set_view(&objects, eye, fwd);
+        }
         surface_t *fb = display_get();
         rdpq_attach(fb, display_get_zbuf());
         t3d_frame_start();
@@ -132,19 +164,44 @@ int main(void) {
         rdpq_mode_filter(FILTER_BILINEAR);
         int rooms[DRAW_MAX];
         const int n = visible_rooms(&level, pl.room, rooms);
-        for (int r = 0; r < n; ++r) level_draw_room(&level, rooms[r]);
-        rdpq_detach_wait();
+        for (int r = 0; r < n; ++r) {
+            const float eye[3] = {cam.x, cam.y, cam.z};
+            const float fwd[3] = {sinf(cam.yaw), 0, -cosf(cam.yaw)};
+            if (r > 0 && !level_room_in_front(&level, rooms[r], eye, fwd)) continue;
+            level_draw_room(&level, rooms[r]);
+            if (have_objects) objects_draw_room(&objects, &level, rooms[r]);
+        }
+        // Only wait for the RDP on frames the harness dumps; otherwise the
+        // next tick's physics runs while this frame is drawn.
+        const bool dumping = harness_wants_dump();
+        if (dumping) rdpq_detach_wait();
         const uint32_t frame_us = (uint32_t)get_ticks_us() - t0;
         if (replay.next > 10 && frame_us > worst_us) worst_us = frame_us;
         total_us += frame_us;
-        harness_frame(fb);
-        display_show(fb);
+        physics_total += t1 - t0;
+        if (frame_us > 33333 && replay.next > 10)
+            debugf("MR64 slow tick=%lu us=%lu physics=%lu room=%.8s\n", (unsigned long)replay.next,
+                   (unsigned long)frame_us, (unsigned long)(t1 - t0), level.world.rooms[pl.room].name);
+        // Test output, outside the timed part of the frame.
+        debugf("MR64T %lu %.4f %.4f %.4f %.4f %d %d %04x\n", (unsigned long)replay.next, pl.p[0],
+               pl.p[1], pl.p[2], pl.yaw, pl.grounded, pl.contact_count, in.held);
+        if (dumping) {
+            harness_frame(fb);
+            display_show(fb);
+        } else {
+            harness_frame(NULL);
+            rdpq_detach_show();
+        }
     }
+    debugf("MR64 profile bodies_us=%lu sweep_us=%lu jump_us=%lu (totals)\n",
+           (unsigned long)player_time_bodies, (unsigned long)player_time_sweep,
+           (unsigned long)player_time_jump);
     heap_stats_t heap;
     sys_get_heap_stats(&heap);
     debugf("MR64 frames avg_us=%lu worst_us=%lu physics_worst_us=%lu rooms_entered=%d heap=%d "
-           "waypoint=%lu/%lu\n",
+           "waypoint=%lu/%lu physics_avg_us=%lu\n",
            (unsigned long)(total_us / replay.ticks), (unsigned long)worst_us,
-           (unsigned long)physics_worst, rooms_visited, heap.used, route.next, route.count);
+           (unsigned long)physics_worst, rooms_visited, heap.used, route.next, route.count,
+           (unsigned long)(physics_total / replay.ticks));
     harness_done("ok");
 }

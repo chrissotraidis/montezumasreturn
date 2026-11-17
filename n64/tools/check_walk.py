@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Check an N2 run log: rooms entered, falls through the floor, frame cost.
 
+30 fps means every frame is shown within two NTSC fields (59.826 Hz, so
+33.43 ms). Frame times include the wait for a free display buffer, so a
+frame that lands on the second vertical blank measures just over 33.33 ms.
+
 A fall-through is a tick where Max's sphere centre is below every floor of
 the level near him: lower than the lowest room bound minus his radius.
 """
@@ -28,7 +32,7 @@ def main() -> int:
               "physics_worst_ms": int(frames[3]) / 1000, "heap_bytes": int(frames[4]),
               "done": "MR64 DONE ok" in log}
     print(json.dumps(result))
-    return 0 if result["done"] and not falls and result["frame_worst_ms"] <= 33.3 else 1
+    return 0 if result["done"] and not falls and result["frame_worst_ms"] <= 2000 / 59.826 else 1
 
 
 if __name__ == "__main__":

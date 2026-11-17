@@ -9,6 +9,7 @@
 typedef struct {
     float n[3];      // unit normal, pointing from the surface to Max
     float depth;     // how far Max had sunk into the surface
+    float v[3];      // surface velocity at the contact
 } contact_t;
 
 typedef struct {
@@ -17,6 +18,7 @@ typedef struct {
     float jump_timer;
     int room;
     bool grounded;               // touching anything in the last substep
+    float ground_v[3];           // velocity of the surface Max pushes against
     int contact_count;
     contact_t contacts[PLAYER_MAX_CONTACTS];
 } player_t;
@@ -27,3 +29,7 @@ typedef struct {
 
 void player_spawn(player_t *player, const world_t *level, const float p[3], float yaw, float pitch);
 void player_tick(player_t *player, const world_t *level, const input_t *in);
+
+// Optional timing hooks (microsecond clock and counters), for profiling.
+extern uint32_t (*player_clock)(void);
+extern uint32_t player_time_bodies, player_time_sweep, player_time_jump, player_time_rest;

@@ -14,6 +14,7 @@ static bool have_objects;
 static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, bool dump) {
     const uint8_t ambient[4] = {255, 255, 255, 255};
     camera_apply(viewport, camera);
+    if (have_objects) objects_begin_frame(&objects);
     surface_t *fb = display_get();
     rdpq_attach(fb, display_get_zbuf());
     t3d_frame_start();
@@ -45,9 +46,9 @@ int main(void) {
         harness_done("fail level");
     debugf("MR64 level rooms=%d textures=%d load_ms=%lu\n", level.world.room_count,
            level.world.texture_count, (unsigned long)((uint32_t)get_ticks_ms() - t0));
-    have_objects = objects_load(&objects, "rom:/objects.bin");
-    debugf("MR64 objects models=%d instances=%d\n", have_objects ? objects.model_count : 0,
-           have_objects ? objects.instance_count : 0);
+    have_objects = objects_load(&objects, &level.world, "rom:/objects.bin");
+    debugf("MR64 objects models=%d instances=%d\n", have_objects ? objects.bodies->model_count : 0,
+           have_objects ? objects.bodies->count : 0);
     T3DViewport viewport = t3d_viewport_create();
     int pose_size = 0;
     const float *poses = dfs_open("/poses.bin") >= 0 ? asset_load("rom:/poses.bin", &pose_size) : NULL;

@@ -3,8 +3,6 @@
 #include <string.h>
 
 _Static_assert(sizeof(object_node_t) == 64, "object node layout");
-_Static_assert(sizeof(object_model_t) == 16, "object model layout");
-_Static_assert(sizeof(object_instance_t) == 48, "object instance layout");
 
 typedef struct { float m[4][4]; } mat4_t;   // row-major, column vectors
 
@@ -22,24 +20,6 @@ static mat4_t from_rt(const float r[9], const float t[3]) {
                      {r[6], r[7], r[8], t[2]}, {0, 0, 0, 1}}};
 }
 
-// Instance placement: translate, then rotate about Y, X and Z, then scale.
-static mat4_t placement(const object_instance_t *in) {
-    const float cx = cosf(in->rotation[0]), sx = sinf(in->rotation[0]);
-    const float cy = cosf(in->rotation[1]), sy = sinf(in->rotation[1]);
-    const float cz = cosf(in->rotation[2]), sz = sinf(in->rotation[2]);
-    const mat4_t ry = {{{cy, 0, sy, 0}, {0, 1, 0, 0}, {-sy, 0, cy, 0}, {0, 0, 0, 1}}};
-    const mat4_t rx = {{{1, 0, 0, 0}, {0, cx, -sx, 0}, {0, sx, cx, 0}, {0, 0, 0, 1}}};
-    const mat4_t rz = {{{cz, -sz, 0, 0}, {sz, cz, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
-    const mat4_t t = {{{1, 0, 0, in->position[0]}, {0, 1, 0, in->position[1]},
-                       {0, 0, 1, in->position[2]}, {0, 0, 0, 1}}};
-    const mat4_t s = {{{in->scale[0], 0, 0, 0}, {0, in->scale[1], 0, 0},
-                       {0, 0, in->scale[2], 0}, {0, 0, 0, 1}}};
-    mat4_t m = mul(&t, &ry);
-    m = mul(&m, &rx);
-    m = mul(&m, &rz);
-    return mul(&m, &s);
-}
-
 static void to_fixed(T3DMat4FP *out, const mat4_t *a) {
     T3DMat4 t;
     for (int i = 0; i < 4; ++i)
@@ -48,56 +28,102 @@ static void to_fixed(T3DMat4FP *out, const mat4_t *a) {
     t3d_mat4_to_fixed(out, &t);
 }
 
-bool objects_load(objects_t *o, const char *path) {
+static const object_model_t *model_of(const objects_t *o, int index) {
+    return &o->bodies->models[o->bodies->list[index].inst->model];
+}
+
+// Node matrices for an instance at its body's current pose.
+static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
+    const body_t *b = &o->bodies->list[index];
+    const object_model_t *model = model_of(o, index);
+    const object_node_t *nodes = (const object_node_t *)(o->data + model->nodes);
+    mat4_t world[model->node_count];
+    const mat4_t root = from_rt(b->now.r, b->now.t);
+    for (int n = 0; n < model->node_count; ++n) {
+        const mat4_t local = from_rt(nodes[n].rotation, nodes[n].translation);
+        world[n] = mul(nodes[n].parent >= 0 ? &world[nodes[n].parent] : &root, &local);
+        const float s = 1.0f / nodes[n].scale;
+        const mat4_t unscale = {{{s, 0, 0, 0}, {0, s, 0, 0}, {0, 0, s, 0}, {0, 0, 0, 1}}};
+        const mat4_t final = mul(&world[n], &unscale);
+        to_fixed(&out[n], &final);
+    }
+}
+
+bool objects_load(objects_t *o, world_t *world, const char *path) {
     int size = 0;
     uint8_t *data = asset_load(path, &size);
-    if (!data || size < 16 || memcmp(data, "MR64OB01", 8))
+    o->bodies = calloc(1, sizeof(bodies_t));
+    if (!bodies_init(o->bodies, data, size, world->room_count))
         return false;
     data_cache_hit_writeback(data, size);
     o->data = data;
-    o->model_count = data[8] << 8 | data[9];
-    o->instance_count = data[10] << 8 | data[11];
-    o->models = (const object_model_t *)(data + 16);
-    o->instances = (const object_instance_t *)(data + 16 + 16 * o->model_count);
-    o->matrices = calloc(o->instance_count, sizeof(T3DMat4FP *));
-    o->blocks = calloc(o->instance_count, sizeof(rspq_block_t *));
-    for (int i = 0; i < o->instance_count; ++i) {
-        const object_instance_t *in = &o->instances[i];
-        const object_model_t *model = &o->models[in->model];
-        const object_node_t *nodes = (const object_node_t *)(data + model->nodes);
-        o->matrices[i] = malloc_uncached(model->node_count * sizeof(T3DMat4FP));
-        mat4_t world[model->node_count];
-        const mat4_t root = placement(in);
-        for (int n = 0; n < model->node_count; ++n) {
-            const mat4_t local = from_rt(nodes[n].rotation, nodes[n].translation);
-            world[n] = mul(nodes[n].parent >= 0 ? &world[nodes[n].parent] : &root, &local);
-            const float s = 1.0f / nodes[n].scale;
-            const mat4_t unscale = {{{s, 0, 0, 0}, {0, s, 0, 0}, {0, 0, s, 0}, {0, 0, 0, 1}}};
-            const mat4_t final = mul(&world[n], &unscale);
-            to_fixed(&o->matrices[i][n], &final);
-        }
+    world->bodies = o->bodies;
+    const int count = o->bodies->count;
+    o->matrices = calloc(count, sizeof(T3DMat4FP *));
+    o->blocks = calloc(count, sizeof(rspq_block_t *));
+    for (int i = 0; i < count; ++i) {
+        const int nodes = model_of(o, i)->node_count;
+        const int sets = o->bodies->list[i].inst->path_count ? 2 : 1;
+        o->matrices[i] = malloc_uncached(sets * nodes * sizeof(T3DMat4FP));
+        pose_nodes(o, i, o->matrices[i]);
     }
     return true;
 }
 
-static void record(objects_t *o, level_t *level, int index) {
-    const object_instance_t *in = &o->instances[index];
-    const object_model_t *model = &o->models[in->model];
+void objects_begin_frame(objects_t *o) { o->frame ^= 1; }
+
+void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {
+    memcpy(o->eye, eye, sizeof o->eye);
+    memcpy(o->forward, forward, sizeof o->forward);
+}
+
+#define DRAW_DISTANCE 80.0f
+
+static bool visible(const objects_t *o, const body_t *b) {
+    float d[3];
+    for (int i = 0; i < 3; ++i) d[i] = b->now.t[i] - o->eye[i];
+    const float r = b->radius + 2.0f;
+    const float along = d[0] * o->forward[0] + d[1] * o->forward[1] + d[2] * o->forward[2];
+    if (along < -r) return false;
+    return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < (DRAW_DISTANCE + r) * (DRAW_DISTANCE + r);
+}
+
+static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP *matrices) {
+    const object_model_t *model = model_of(o, index);
     const object_node_t *nodes = (const object_node_t *)(o->data + model->nodes);
-    rspq_block_begin();
     for (int n = 0; n < model->node_count; ++n) {
         if (!nodes[n].batch_count) continue;
-        t3d_matrix_push(&o->matrices[index][n]);
+        t3d_matrix_push(&matrices[n]);
         level_draw_batches(level, o->data + nodes[n].batches, nodes[n].batch_count);
         t3d_matrix_pop(1);
     }
-    o->blocks[index] = rspq_block_end();
+}
+
+void objects_prepare(objects_t *o, level_t *level) {
+    for (int i = 0; i < o->bodies->count; ++i) {
+        if (o->bodies->list[i].inst->path_count || o->blocks[i]) continue;
+        rspq_block_begin();
+        draw_nodes(o, level, i, o->matrices[i]);
+        o->blocks[i] = rspq_block_end();
+    }
 }
 
 void objects_draw_room(objects_t *o, level_t *level, int room) {
-    for (int i = 0; i < o->instance_count; ++i) {
-        if (o->instances[i].room != room) continue;
-        if (!o->blocks[i]) record(o, level, i);
+    for (int i = 0; i < o->bodies->count; ++i) {
+        const body_t *b = &o->bodies->list[i];
+        if (b->inst->room != room || !visible(o, b)) continue;
+        if (b->inst->path_count) {
+            // Moving: pose into this frame's matrix set and draw directly.
+            T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
+            pose_nodes(o, i, set);
+            draw_nodes(o, level, i, set);
+            continue;
+        }
+        if (!o->blocks[i]) {
+            rspq_block_begin();
+            draw_nodes(o, level, i, o->matrices[i]);
+            o->blocks[i] = rspq_block_end();
+        }
         rspq_block_run(o->blocks[i]);
     }
 }

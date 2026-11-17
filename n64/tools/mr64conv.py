@@ -294,11 +294,12 @@ class Converter:
                 if props.get("body_scale"):
                     scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
                 world = tuple(p + t for p, t in zip(pos, room.translation))
+                collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
                 instances.append((models[body], names[room.name], world, rot, scale,
-                                  self.path(props, room.name)))
-        header = bytearray(b"MR64OB02" + struct.pack(">HHI", len(model_data), len(instances), 0))
+                                  self.path(props, room.name), collide))
+        header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
-        inst_size = 96 * len(instances)
+        inst_size = 240 * len(instances)
         body = bytearray()
         base = len(header) + table_size + inst_size
         table = bytearray()
@@ -320,28 +321,39 @@ class Converter:
             table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
                                  tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale, path in instances:
-            inst += struct.pack(">hhI3f3f3fI", model, room, 0, *world, *rot, *scale, len(path))
-            levels = list(path) + [(0., 0., 0., (0., 0., 0.))] * (2 - len(path))
-            for amplitude, omega, phase, axis in levels:
-                inst += struct.pack(">3f3f", amplitude, omega, phase, *axis)
+        for model, room, world, rot, scale, path, collide in instances:
+            inst += struct.pack(">hhI3f3f3fI", model, room, int(collide), *world, *rot, *scale, len(path))
+            empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
+            for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
+                    list(path) + [empty] * (3 - len(path)):
+                inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
+                                    lo, hi, *pos, vel, 0)
         data = bytes(header + table + inst + body)
         report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
                   "missing_models": skipped}
         return data, report
 
+    PATH_KINDS = {"rocking_rotation": 1, "uniform_rotation": 2, "linear_sin": 3, "bounce": 4,
+                  "linear": 5, "offset": 6}
+
     def path(self, props, room_name):
-        """Rocking path levels (amplitude, angular velocity, start angle, axis)."""
+        """Up to three nested path levels (see n64/engine/bodies.h), parent first."""
         levels, prefix = [], "path:"
-        while (props.get(prefix + "type") or [""])[0].lower() == "rocking_rotation" and len(levels) < 2:
-            axis = tuple(float(v) for v in props.get(prefix + "axis", ["1", "0", "0"])[:3])
-            levels.append((float(props.get(prefix + "amplitude", ["0"])[0]),
-                           float(props.get(prefix + "angular_velocity", ["0"])[0]),
-                           float(props.get(prefix + "angular_position", ["0"])[0]), axis))
+        while (props.get(prefix + "type") or [""])[0] and len(levels) < 3:
+            get = lambda key, default="0": float((props.get(prefix + key) or [default])[0])
+            kind = props[prefix + "type"][0].lower()
+            if kind not in self.PATH_KINDS:
+                self.warnings.append(f"{room_name}: path type {kind} not supported")
+                break
+            axis = tuple(float(v) for v in (props.get(prefix + "axis") or ["1", "0", "0"])[:3])
+            position = [float(v) for v in (props.get(prefix + "position") or ["0"])[:3]]
+            position += [0.] * (3 - len(position))
+            flag = lambda key, default: (props.get(prefix + key) or [default])[0].lower() == "true"
+            flags = (flag("on", "true") << 0) | (flag("end_stop", "false") << 1) | (flag("loop", "false") << 2)
+            levels.append((self.PATH_KINDS[kind], flags, get("amplitude"), get("angular_velocity"),
+                           get("angular_position"), get("center_angular_position"), axis,
+                           get("range_low"), get("range_high"), tuple(position), get("velocity")))
             prefix += "child:"
-        if props.get("path:type") and not levels:
-            kind = props["path:type"][0]
-            self.warnings.append(f"{room_name}: path type {kind} not supported yet")
         return levels
 
     def model_collision(self, model) -> bytes:
