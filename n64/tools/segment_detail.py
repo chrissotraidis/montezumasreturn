@@ -16,11 +16,14 @@ ROOT = Path(__file__).resolve().parents[2]
 def main() -> int:
     start = int(sys.argv[1])
     length = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-    rec = (ROOT / "build/n64/fs/t1/t1rec.bin").read_bytes()
+    import os
+    replay = Path(os.environ.get("MR64_REPLAY", ROOT / "build/n64/fs/t1/t1rec.bin"))
+    reference = Path(os.environ.get("MR64_REFERENCE", ROOT / "build/n64/ref/t1-replay-1/t1/trace.csv"))
+    rec = replay.read_bytes()
     count, = struct.unpack_from(">I", rec, 8)
     ticks = [struct.unpack_from(">fH", rec, 12 + 6 * i) for i in range(count)]
     ref = {}
-    with (ROOT / "build/n64/ref/t1-replay-1/t1/trace.csv").open(newline="") as f:
+    with reference.open(newline="") as f:
         for row in csv.DictReader(f):
             t = int(row["tick"])
             if t in ref:
@@ -33,7 +36,7 @@ def main() -> int:
     v = [(b[i] - a[i]) / dt0 * (1 - w) + (c[i] - b[i]) / dt1 * w for i in range(3)]
     yaw_rate = wrap(b[3] - a[3]) / dt0 * (1 - w) + wrap(c[3] - b[3]) / dt1 * w
     cmd = [str(ROOT / "build/n64/sim"), str(ROOT / "build/n64/fs/t1/level.bin"),
-           str(ROOT / "build/n64/fs/t1/t1rec.bin"), "from", str(start), *map(str, b[:3]),
+           str(replay), "from", str(start), *map(str, b[:3]),
            *map(str, v), str(b[3]), str(yaw_rate), str(length)]
     prev = b
     for line in subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.splitlines():

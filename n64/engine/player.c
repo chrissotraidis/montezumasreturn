@@ -7,6 +7,7 @@
 #define cosf fm_cosf
 #endif
 #include <string.h>
+#include <stdlib.h>
 
 // Values from PLAYER.OAT, JUMP.OAT, MOVABLE.OAT and the executable's
 // defaults; see docs/N64_PHYSICS.md for where each one lives.
@@ -267,6 +268,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     const float fwd[3] = {sinf(pl->yaw), 0, -cosf(pl->yaw)};
     const float right[3] = {cosf(pl->yaw), 0, sinf(pl->yaw)};
     float force[3] = {0, -GRAVITY * MASS, 0};
+    // Gravity and drag only: the original's friction normal force (walking
+    // into a wall does not make it grip).
+    float passive[3] = {0, -GRAVITY * MASS, 0};
     float friction_factor = 1.0f;
 
     // Walking: aim along the input direction at the largest input's strength.
@@ -312,10 +316,19 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         bool in = true;
         for (int i = 0; i < 3; ++i) in &= pl->p[i] >= zones[z].min[i] && pl->p[i] <= zones[z].max[i];
         if (!in) continue;
-        for (int i = 0; i < 3; ++i)
-            force[i] += zones[z].effect == ZONE_VELOCITY
-                            ? zones[z].drag * MASS * (zones[z].direction[i] - pl->v[i])
-                            : MASS * zones[z].direction[i];
+        const float *d = zones[z].direction;
+        if (zones[z].effect != ZONE_VELOCITY) {
+            for (int i = 0; i < 3; ++i) force[i] += MASS * d[i];
+            continue;
+        }
+        // Velocity fields drive the speed along their direction toward the
+        // direction's length; other components stay free (gravity keeps Max
+        // on FUNNEL's floor and his sideways drift continues, as traced).
+        const float len = sqrtf(dot3(d, d));
+        if (len > 1e-6f) {
+            const float along = dot3(pl->v, d) / len;
+            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * MASS * (len - along) * d[i] / len;
+        }
     }
 
     // Air drag: quadratic up to 6.25 units/s, constant above.
@@ -324,7 +337,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         const float speed = sqrtf(speed2);
         const float s = speed < 6.25f ? speed2 : 39.0625f;
         const float drag = AIR_FRICTION * 1100.0f * s / 156.25f;
-        for (int i = 0; i < 3; ++i) force[i] -= pl->v[i] / speed * drag;
+        for (int i = 0; i < 3; ++i) force[i] -= pl->v[i] / speed * drag, passive[i] -= pl->v[i] / speed * drag;
     }
 
     // Integrate, then let the world decide where Max can be.
@@ -333,6 +346,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     memcpy(v_before, pl->v, sizeof v_before);
     for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / MASS * h;
     v[1] += impulse_up / MASS;
+    if (impulse_up > 0)
+        // Jumping off a moving body keeps its motion (NGCAVE's rocking slab).
+        for (int i = 0; i < 3; ++i) v[i] += fmaxf(0.0f, pl->ground_v[i] - pl->v[i]) * (i == 1);
     const float vv = dot3(v, v);
     if (vv > SPEED_CAP * SPEED_CAP)
         for (int i = 0; i < 3; ++i) v[i] *= SPEED_CAP / sqrtf(vv);
@@ -354,11 +370,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     for (int c = 0; c < pl->contact_count; ++c)
         for (int i = 0; i < 3; ++i) pl->contacts[c].v[i] /= tick_dt;
 
-    // Friction from the contact that pushes back hardest against the force.
+    // Friction from the contact that pushes back hardest against gravity and drag.
     int best = -1;
     float best_dot = 0;
     for (int c = 0; c < pl->contact_count; ++c) {
-        const float d = dot3(pl->contacts[c].n, force);
+        const float d = dot3(pl->contacts[c].n, passive);
         if (d < best_dot) best_dot = d, best = c;
     }
     if (best >= 0) {
