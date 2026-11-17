@@ -24,6 +24,14 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   ([interim evidence](evidence/N4/objects-static/RESULT.md)); next are KIP
   playback (parser done in `src/formats/kip.py`) and object collision,
   starting with NGCAVE's slab.
+  The slab (SLAB.OAT) is a scripted `Path`: `rocking_rotation` about X
+  (amplitude 0.2, angular velocity 0.75) with a child about Z (0.25, 0.65),
+  so its pose is a function of level time. Plan: export collision triangles
+  per part in model space plus each instance's path; collide Max in the
+  instance's local frame and use the surface velocity for friction; draw
+  moving instances with per-frame matrices (two buffers). The rocking law
+  is confirmed against the native entity trace (see N64_PHYSICS, "Scripted
+  object paths"): the clock starts when Max first enters the slab's room.
 - **N4 order** (each step proven in ares before the next):
   1. Object models: VRX `ObjectBegin` parts with `ClumpBegin`/`Transform`
      hierarchies (58 in t1.wpr; `##NOCOLLIDE` marks parts without
