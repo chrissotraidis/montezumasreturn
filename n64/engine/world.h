@@ -44,12 +44,17 @@ typedef struct {
 } level_zone_t;
 
 typedef struct level_s level_t;
+struct bodies_s;
 
 typedef struct {
     uint8_t *data;
     int room_count, texture_count;
     const level_texture_t *textures;
     const level_room_t *rooms;
+    struct bodies_s *bodies;   // placed objects, or NULL
+    struct world_grid_s *grids;   // per room collision grid (world_build_grids)
+    uint32_t *stamps;          // per room-triangle query stamp
+    uint32_t stamp;
 } world_t;
 
 _Static_assert(sizeof(level_room_t) == 108, "room record layout");
@@ -68,3 +73,12 @@ static inline const level_zone_t *world_zones(const world_t *world, int room) {
 // The room holding p: the current room if p is inside its bounds, else a
 // linked room, else any ordinary room. Returns current if none contain p.
 int world_locate(const world_t *world, int current, const float p[3]);
+
+// Builds an XZ grid of 2-unit cells per room listing the collision triangles
+// that overlap each cell, so queries only test nearby triangles.
+void world_build_grids(world_t *world);
+// Calls visit for each triangle of the room whose cells overlap the box
+// [p - reach, p + reach] in X and Z, each triangle once per query.
+typedef void (*world_tri_visit)(void *ctx, const level_tri_t *tri);
+void world_room_tris_near(world_t *world, int room, const float p[3], float reach,
+                          world_tri_visit visit, void *ctx);

@@ -59,6 +59,29 @@ def main() -> int:
                       float(row["yaw"]))
     sim = ROOT / "build/n64/sim"
     results = []
+    # Room changes of the reference, for body clocks (the host simulator
+    # steps bodies through the level time before each segment).
+    import os
+    level_data = args.level.read_bytes()
+    nrooms, ntex = struct.unpack_from(">HH", level_data, 8)
+    rooms = []
+    for i in range(nrooms):
+        rec = struct.unpack_from(">8s3f6h3f3f", level_data, 12 + 12 * ntex + 108 * i)
+        rooms.append((rec[0].rstrip(b"\0").decode(), rec[10:13], rec[13:16], rec[4:10]))
+    def inside(r, p):
+        return all(r[1][k] <= p[k] <= r[2][k] for k in range(3))
+    schedule, current = [], None
+    for t in sorted(ref):
+        p = ref[t][:3]
+        if current is not None and inside(rooms[current], p):
+            continue
+        found = next((l for l in (rooms[current][3] if current is not None else []) if l >= 0 and inside(rooms[l], p)), None)
+        if found is None:
+            found = next((i for i, r in enumerate(rooms) if inside(r, p) and r[2][0] - r[1][0] < 1000), current)
+        if found != current and found is not None:
+            schedule.append(f"{t}:{rooms[found][0]}")
+            current = found
+    env = dict(os.environ, MR64_ROOM_SCHEDULE=",".join(schedule))
     starts = args.starts or range(3, len(ticks) - args.length, args.step)
     states = []
     for start in starts:
@@ -80,7 +103,7 @@ def main() -> int:
         else:
             cmd = [str(sim), str(args.level), str(args.replay), "from", str(start), *map(str, b[:3]),
                    *map(str, v), str(b[3]), str(yaw_rate), str(args.length)]
-            out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+            out = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env).stdout
         worst = worst_yaw = worst_v = 0.0
         held = 0
         compared = 0
@@ -111,6 +134,12 @@ def main() -> int:
         data = bytearray(b"MR64SG01" + struct.pack(">II", len(states), args.length))
         for st in states:
             data += struct.pack(">I8f", *st)
+        # Room changes of the reference, for body clocks before each segment.
+        names = [r[0] for r in rooms]
+        data += struct.pack(">I", len(schedule))
+        for item in schedule:
+            tick, name = item.split(":")
+            data += struct.pack(">II", int(tick), names.index(name))
         args.write_bin.write_bytes(data)
         print(f"{len(states)} segments of {args.length} ticks -> {args.write_bin}")
         return 0

@@ -1,5 +1,11 @@
 #include "player.h"
+#include "bodies.h"
 #include <math.h>
+#ifdef N64
+#include <fmath.h>   // newlib's sinf/cosf are very slow on the N64
+#define sinf fm_sinf
+#define cosf fm_cosf
+#endif
 #include <string.h>
 
 // Values from PLAYER.OAT, JUMP.OAT, MOVABLE.OAT and the executable's
@@ -26,6 +32,10 @@
 #define REST_DEPTH 0.0127f         // the original rests this far into a surface
 
 static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+uint32_t (*player_clock)(void);
+uint32_t player_time_bodies, player_time_sweep, player_time_jump, player_time_rest;
+#define CLOCK() (player_clock ? player_clock() : 0u)
 
 void player_spawn(player_t *pl, const world_t *level, const float p[3], float yaw, float pitch) {
     memset(pl, 0, sizeof *pl);
@@ -72,9 +82,91 @@ static void closest_on_tri(const float p[3], const float a[3], const float b[3],
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
 
-// Calls touch for every triangle of the current and linked rooms within reach.
+// Calls touch for every triangle within reach of p (shared with bodies.c).
+void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
+                     touch_fn touch, void *ctx) {
+    for (uint32_t t = 0; t < count; ++t) {
+        const float plane = dot3(tris[t].n, p) - tris[t].d;
+        if (plane > reach || plane < -reach) continue;
+        float q[3], delta[3];
+        closest_on_tri(p, tris[t].v[0], tris[t].v[1], tris[t].v[2], q);
+        for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
+        const float dist = sqrtf(dot3(delta, delta));
+        if (dist >= reach) continue;
+        float n[3];
+        if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
+        else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tris[t].n[i] : -tris[t].n[i];
+        touch(ctx, n, dist);
+    }
+}
+
+typedef struct {
+    touch_fn touch;
+    void *ctx;
+} body_adapter_t;
+
+// Displacement of the surface being reported, per step; zero for rooms.
+static float surface_step[3];
+
+static void body_touch(void *ctx, const float n[3], float distance, const float velocity[3]) {
+    const body_adapter_t *a = ctx;
+    memcpy(surface_step, velocity, sizeof surface_step);
+    a->touch(a->ctx, n, distance);
+    memset(surface_step, 0, sizeof surface_step);
+}
+
+typedef struct {
+    const float *p;
+    float reach;
+    touch_fn touch;
+    void *ctx;
+} near_ctx_t;
+
+static void near_visit(void *ctx, const level_tri_t *tri) {
+    const near_ctx_t *n = ctx;
+    world_tri_query(tri, 1, n->p, n->reach, n->touch, n->ctx);
+}
+
+// Room triangles near Max for the current tick (gather_tick), copied into one
+// small array so the many queries of a tick stay in the data cache.
+#define TICK_TRIS 384
+static level_tri_t tick_tris[TICK_TRIS];
+static int tick_count = -1;      // -1: no gather (fall back to the grid)
+static int tick_rooms[7], tick_room_count;
+static float tick_dt = 1.0f;
+
+static void gather_visit(void *ctx, const level_tri_t *tri) {
+    (void)ctx;
+    if (tick_count >= 0 && tick_count < TICK_TRIS) tick_tris[tick_count++] = *tri;
+    else tick_count = -1;        // too many: queries use the grid this tick
+}
+
+static void gather_tick(const world_t *level, int room, const float p[3], float reach) {
+    tick_room_count = 1;
+    tick_rooms[0] = room;
+    for (int l = 0; l < 6; ++l)
+        if (level->rooms[room].links[l] >= 0) tick_rooms[tick_room_count++] = level->rooms[room].links[l];
+    tick_count = 0;
+    if (!level->grids) { tick_count = -1; return; }
+    for (int k = 0; k < tick_room_count && tick_count >= 0; ++k) {
+        const level_room_t *r = &level->rooms[tick_rooms[k]];
+        bool outside = false;
+        for (int i = 0; i < 3; ++i)
+            outside |= p[i] < r->min[i] - reach || p[i] > r->max[i] + reach;
+        if (!outside) world_room_tris_near((world_t *)level, tick_rooms[k], p, reach, gather_visit, NULL);
+    }
+}
+
+// Calls touch for every triangle of the current and linked rooms within reach,
+// and for bodies (without their velocity; see resolve below).
 static void query(const world_t *level, int room, const float p[3], float reach, touch_fn touch,
                   void *ctx) {
+    if (tick_count >= 0 && room == tick_rooms[0]) {
+        world_tri_query(tick_tris, (uint32_t)tick_count, p, reach, touch, ctx);
+        body_adapter_t a = {touch, ctx};
+        bodies_query(level->bodies, tick_rooms, tick_room_count, p, reach, body_touch, &a);
+        return;
+    }
     int rooms[7] = {room}, count = 1;
     for (int l = 0; l < 6; ++l)
         if (level->rooms[room].links[l] >= 0) rooms[count++] = level->rooms[room].links[l];
@@ -84,21 +176,15 @@ static void query(const world_t *level, int room, const float p[3], float reach,
         for (int i = 0; i < 3; ++i)
             outside |= p[i] < r->min[i] - reach || p[i] > r->max[i] + reach;
         if (outside) continue;
-        const level_tri_t *tris = world_tris(level, rooms[k]);
-        for (uint32_t t = 0; t < r->collision_count; ++t) {
-            const float plane = dot3(tris[t].n, p) - tris[t].d;
-            if (plane > reach || plane < -reach) continue;
-            float q[3], delta[3];
-            closest_on_tri(p, tris[t].v[0], tris[t].v[1], tris[t].v[2], q);
-            for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
-            const float dist = sqrtf(dot3(delta, delta));
-            if (dist >= reach) continue;
-            float n[3];
-            if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
-            else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tris[t].n[i] : -tris[t].n[i];
-            touch(ctx, n, dist);
+        if (level->grids) {
+            near_ctx_t n = {p, reach, touch, ctx};
+            world_room_tris_near((world_t *)level, rooms[k], p, reach, near_visit, &n);
+        } else {
+            world_tri_query(world_tris(level, rooms[k]), r->collision_count, p, reach, touch, ctx);
         }
     }
+    body_adapter_t a = {touch, ctx};
+    bodies_query(level->bodies, rooms, count, p, reach, body_touch, &a);
 }
 
 typedef struct {
@@ -116,6 +202,7 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
         contact_t *c = &pl->contacts[pl->contact_count++];
         memcpy(c->n, n, 12);
         c->depth = depth;
+        memcpy(c->v, surface_step, 12);   // displacement; substep() divides by h
     }
 }
 
@@ -189,8 +276,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (length > 1e-4f) {
         const float strength = fmaxf(fabsf(move), fabsf(side)) / length;
         for (int i = 0; i < 3; ++i) target[i] *= strength;
-        float f = axis_force(dot3(target, fwd), dot3(pl->v, fwd));
-        float s = axis_force(dot3(target, right), dot3(pl->v, right));
+        float rel[3];
+        for (int i = 0; i < 3; ++i) rel[i] = pl->v[i] - pl->ground_v[i];
+        float f = axis_force(dot3(target, fwd), dot3(rel, fwd));
+        float s = axis_force(dot3(target, right), dot3(rel, right));
         const float both = sqrtf(f * f + s * s);
         if (both > WALK_MAX) f *= WALK_MAX / both, s *= WALK_MAX / both;
         for (int i = 0; i < 3; ++i) force[i] += fwd[i] * f + right[i] * s;
@@ -206,7 +295,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     else pl->jump_timer = 0;
     if (pl->jump_timer == 0 && jump) {
         bool can_jump = false;
+        const uint32_t tj = CLOCK();
         query(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH, can_jump_touch, &can_jump);
+        player_time_jump += CLOCK() - tj;
         if (can_jump) {
             impulse_up = JUMP_IMPULSE;
             pl->jump_timer = JUMP_FLOAT_TIME;
@@ -246,7 +337,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (vv > SPEED_CAP * SPEED_CAP)
         for (int i = 0; i < 3; ++i) v[i] *= SPEED_CAP / sqrtf(vv);
     for (int i = 0; i < 3; ++i) next[i] = pl->p[i] + v[i] * h;
+    const uint32_t ts = CLOCK();
     sweep(pl, level, next);
+    player_time_sweep += CLOCK() - ts;
     // Surfaces Max has sunk into past his resting depth stop motion into
     // them; lighter touches do not, and pushing out does not add speed.
     for (int c = 0; c < pl->contact_count; ++c) {
@@ -258,6 +351,8 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     float push[3];
     for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
     pl->grounded = pl->contact_count > 0;
+    for (int c = 0; c < pl->contact_count; ++c)
+        for (int i = 0; i < 3; ++i) pl->contacts[c].v[i] /= tick_dt;
 
     // Friction from the contact that pushes back hardest against the force.
     int best = -1;
@@ -268,10 +363,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     }
     if (best >= 0) {
         const float *n = pl->contacts[best].n;
+        const float *sv = pl->contacts[best].v;
         const float normal_force = -best_dot;
-        float tangent[3], change[3];
-        const float vn = dot3(v, n);
-        for (int i = 0; i < 3; ++i) tangent[i] = v[i] - vn * n[i];
+        float tangent[3], change[3], rel[3];
+        for (int i = 0; i < 3; ++i) rel[i] = v[i] - sv[i];
+        const float vn = dot3(rel, n);
+        for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
         const float vt = sqrtf(dot3(tangent, tangent));
         // Static: nearly still, and the force needed to move is within reach.
         for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * MASS / h;
@@ -283,6 +380,8 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
         }
     }
+    memset(pl->ground_v, 0, sizeof pl->ground_v);
+    if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
     for (int i = 0; i < 3; ++i) {
         const float out = push[i];
         pl->p[i] += v[i] * h + out;
@@ -293,6 +392,17 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
-    for (int s = 0; s < PLAYER_SUBSTEPS; ++s)
+    // Everything Max can touch this tick: his radius (and jump reach), how far
+    // he can move at the speed cap, and a margin.
+    const float speed = sqrtf(dot3(pl->v, pl->v)) + 10.0f * in->dt;   // plus what one tick can add
+    tick_dt = in->dt > 0 ? in->dt : 1.0f;
+    gather_tick(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH + speed * in->dt + 0.25f);
+    // Bodies are posed once per tick (cheaper on the N64); their contacts
+    // report the tick's displacement as surface velocity.
+    const uint32_t tb = CLOCK();
+    if (level->bodies) bodies_step(level->bodies, in->dt, tick_rooms, tick_room_count);
+    player_time_bodies += CLOCK() - tb;
+    for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
         substep(pl, level, in, h);
+    }
 }

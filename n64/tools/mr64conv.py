@@ -288,19 +288,22 @@ class Converter:
                         skipped[body] = skipped.get(body, 0) + 1
                         continue
                     models[body] = len(model_data)
-                    model_data.append((body, self.model_nodes(parse_model(source.read(body + ".VRX")))))
+                    model = parse_model(source.read(body + ".VRX"))
+                    model_data.append((body, self.model_nodes(model), self.model_collision(model)))
                 pos, rot, scale = script.object_frame(obj)
                 if props.get("body_scale"):
                     scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
                 world = tuple(p + t for p, t in zip(pos, room.translation))
-                instances.append((models[body], names[room.name], world, rot, scale))
-        header = bytearray(b"MR64OB01" + struct.pack(">HHI", len(model_data), len(instances), 0))
-        table_size = 16 * len(model_data)
-        inst_size = 48 * len(instances)
+                collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
+                instances.append((models[body], names[room.name], world, rot, scale,
+                                  self.path(props, room.name), collide))
+        header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
+        table_size = 24 * len(model_data)
+        inst_size = 240 * len(instances)
         body = bytearray()
         base = len(header) + table_size + inst_size
         table = bytearray()
-        for name, nodes in model_data:
+        for name, nodes, tris in model_data:
             node_offset = base + len(body)
             node_blob = bytearray()
             batch_blob = bytearray()
@@ -312,14 +315,77 @@ class Converter:
                                          *rotation, *translation, float(scale), offset)
             body += node_blob + batch_blob
             body += bytes(-len(body) % 8)
-            table += struct.pack(">8sHHI", name.encode(), len(nodes), 0, node_offset)
+            tri_offset = base + len(body)
+            body += tris
+            body += bytes(-len(body) % 8)
+            table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
+                                 tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale in instances:
-            inst += struct.pack(">hhI3f3f3fI", model, room, 0, *world, *rot, *scale, 0)
+        for model, room, world, rot, scale, path, collide in instances:
+            inst += struct.pack(">hhI3f3f3fI", model, room, int(collide), *world, *rot, *scale, len(path))
+            empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
+            for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
+                    list(path) + [empty] * (3 - len(path)):
+                inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
+                                    lo, hi, *pos, vel, 0)
         data = bytes(header + table + inst + body)
         report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
                   "missing_models": skipped}
         return data, report
+
+    PATH_KINDS = {"rocking_rotation": 1, "uniform_rotation": 2, "linear_sin": 3, "bounce": 4,
+                  "linear": 5, "offset": 6}
+
+    def path(self, props, room_name):
+        """Up to three nested path levels (see n64/engine/bodies.h), parent first."""
+        levels, prefix = [], "path:"
+        while (props.get(prefix + "type") or [""])[0] and len(levels) < 3:
+            get = lambda key, default="0": float((props.get(prefix + key) or [default])[0])
+            kind = props[prefix + "type"][0].lower()
+            if kind not in self.PATH_KINDS:
+                self.warnings.append(f"{room_name}: path type {kind} not supported")
+                break
+            axis = tuple(float(v) for v in (props.get(prefix + "axis") or ["1", "0", "0"])[:3])
+            position = [float(v) for v in (props.get(prefix + "position") or ["0"])[:3]]
+            position += [0.] * (3 - len(position))
+            flag = lambda key, default: (props.get(prefix + key) or [default])[0].lower() == "true"
+            flags = (flag("on", "true") << 0) | (flag("end_stop", "false") << 1) | (flag("loop", "false") << 2)
+            levels.append((self.PATH_KINDS[kind], flags, get("amplitude"), get("angular_velocity"),
+                           get("angular_position"), get("center_angular_position"), axis,
+                           get("range_low"), get("range_high"), tuple(position), get("velocity")))
+            prefix += "child:"
+        return levels
+
+    def model_collision(self, model) -> bytes:
+        """Triangles of colliding parts in model space (rest pose), 56 bytes each."""
+        def compose(a, b):
+            (ra, ta), (rb, tb) = a, b
+            r = tuple(sum(ra[3 * i + k] * rb[3 * k + j] for k in range(3)) for i in range(3) for j in range(3))
+            t = tuple(sum(ra[3 * i + k] * tb[k] for k in range(3)) + ta[i] for i in range(3))
+            return r, t
+        frames, out = [], bytearray()
+        for node in model.nodes:
+            local = (node.rotation, node.translation)
+            frames.append(compose(frames[node.parent], local) if node.parent >= 0 else local)
+            part = model.parts.get(node.part) if node.part else None
+            if part is None or not part.collide:
+                continue
+            r, t = frames[-1]
+            pts = [tuple(sum(r[3 * i + k] * v.xyz[k] for k in range(3)) + t[i] for i in range(3))
+                   for v in part.vertices]
+            for face in part.faces:
+                p = [pts[i] for i in face.indices]
+                e1 = [b - a for a, b in zip(p[0], p[1])]
+                e2 = [c - a for a, c in zip(p[0], p[2])]
+                n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2],
+                     e1[0] * e2[1] - e1[1] * e2[0]]
+                length = math.sqrt(sum(v * v for v in n))
+                if length < 1e-9:
+                    continue
+                n = [v / length for v in n]
+                out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n,
+                                   sum(a * b for a, b in zip(n, p[0])), NO_TEXTURE, 0)
+        return bytes(out)
 
     def model_nodes(self, model):
         nodes = []

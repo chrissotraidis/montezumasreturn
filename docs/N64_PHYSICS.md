@@ -94,3 +94,26 @@ gravity factor. Per substep h:
   (one frame of lead), and the native trace row k + 1 is the state after
   tick k. With both, straight walking, stopping and falling match the
   reference to hundredths of a unit per tick.
+
+## Scripted object paths
+
+- `Path { TYPE rocking_rotation ... }` (NGCAVE's slab, SLAB.OAT): each
+  level's angle is `AMPLITUDE × sin(ANGULAR_VELOCITY × τ)` about its `AXIS`;
+  a `Child` path rotates inside its parent. The native entity trace
+  (`MONTE_ENTITY_TRACE`, `MONTE_ENTITY_ANONYMOUS_ROOM=NGCAVE`,
+  `MONTE_ENTITY_MATRIX=1`) fits ω = 0.75 and 0.65 exactly with amplitudes
+  0.20 and 0.25, and both phases give the same origin: **τ counts from when
+  Max first enters the object's room** (5.985 s, the start of tick 167, for
+  the slab). The traced matrix has m20 = 0; the X angle is asin(−m21) and the
+  Z angle atan2(m01, m00) in the trace's layout.
+- Collision with objects follows `BODY_COLLIDE` from the object's script
+  (BASE.OAT defaults it to false; STATIC.OAT turns it on): 60 of Temple's 134
+  placed objects collide. Colliding parts are those not under `##NOCOLLIDE`.
+- Riding: friction and the walking force use Max's velocity relative to
+  the surface he touches (the original's walking force subtracts the
+  contact's velocity). Max rises with the rocking slab exactly as the
+  reference does (NGCAVE ticks 525–531).
+- Open: after landing on the tilted slab with no movement input, the
+  original slides at about 3.5 units/s for ~10 ticks (net deceleration about
+  1.4 units/s²); the N64 model stops within a few ticks (idle friction factor
+  2). Something lowers friction on moving or tilted bodies.

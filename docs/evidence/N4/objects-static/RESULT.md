@@ -20,4 +20,26 @@ in place. Cutout textures are transparent.
 `scripts/n64/check.sh n4a-check` passed with objects in the level data (N0–N3
 unchanged; heap 1.35–1.42 MB).
 
-Not yet: animation playback, object collision, behaviors.
+## Moving bodies and collision (second step)
+
+- `objects.bin` v3 carries collision triangles per model (colliding parts
+  only) and up to three nested path levels per instance; 60 of 134 placed
+  objects collide (`BODY_COLLIDE`). `n64/engine/bodies.c`, shared with the
+  host simulator, runs `rocking_rotation`, `uniform_rotation`,
+  `linear_sin`, `bounce`, `linear` and `offset` paths. The slab's rocking
+  law and its clock (from Max's first entry into the room) match the native
+  entity trace.
+- Max collides with bodies in their own frame and friction uses the surface
+  velocity; he rises with the rocking slab as the reference does.
+- Whole-recording N3 score with bodies: 59 of 125 segments (58 without);
+  the five N3 routes still pass.
+- Speed work so physics and objects fit 30 fps on the N64: bodies grouped
+  by room and posed once per tick, an XZ collision grid per room, one
+  triangle gather per tick, fast trig, objects culled by distance and
+  facing, rooms behind the camera skipped, draw lists recorded at load, and
+  no per-frame wait for the RDP. Route A: physics 6.8 ms average, frames
+  21.8 ms average, worst 33.39 ms (two frames landing on the second NTSC
+  field, so still 30 fps).
+
+Not yet: KIP animation playback, triggers that turn paths on, pickups,
+enemies, sound, HUD and saves.

@@ -7,6 +7,7 @@
 #include "player.h"
 #include "world.h"
 #include "autopilot.h"
+#include "bodies.h"
 #include <math.h>
 
 static uint8_t *read_file(const char *path, int *size) {
@@ -50,6 +51,28 @@ static void swap_level(uint8_t *data) {
     }
 }
 
+// Converts objects.bin to host order in place (the parts bodies.c reads).
+static void swap_objects(uint8_t *data) {
+    const int models = data[8] << 8 | data[9], instances = data[10] << 8 | data[11];
+    object_model_t *m = (object_model_t *)(data + 16);
+    for (int i = 0; i < models; ++i, ++m) {
+        swap2(&m->node_count);
+        swap4(&m->nodes), swap4(&m->tris), swap4(&m->tri_count);
+        level_tri_t *t = (level_tri_t *)(data + m->tris);
+        for (uint32_t k = 0; k < m->tri_count; ++k, ++t) {
+            float *f = &t->v[0][0];
+            for (int j = 0; j < 13; ++j) swap4(&f[j]);
+            swap2(&t->texture);
+        }
+    }
+    object_instance_t *in = (object_instance_t *)(data + 16 + 24 * models);
+    for (int i = 0; i < instances; ++i, ++in) {
+        swap2(&in->model), swap2(&in->room);
+        uint8_t *p = (uint8_t *)in + 4;
+        for (int j = 0; j < (240 - 4) / 4; ++j) swap4(p + 4 * j);
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) {
         fprintf(stderr, "usage: %s level.bin replay.bin [from TICK x y z vx vy vz yaw yaw_rate COUNT | route FILE]\n", argv[0]);
@@ -61,6 +84,20 @@ int main(int argc, char **argv) {
     swap_level(data);
     world_t world;
     if (!world_init(&world, data, size) || memcmp(rec, "MR64RP01", 8)) { fprintf(stderr, "bad input\n"); return 1; }
+    if (!getenv("MR64_NO_GRID")) world_build_grids(&world);
+    // Bodies from objects.bin beside the level, unless MR64_NO_BODIES is set.
+    static bodies_t bodies;
+    char objects_path[1024];
+    snprintf(objects_path, sizeof objects_path, "%.*sobjects.bin",
+             (int)(strrchr(argv[1], '/') ? strrchr(argv[1], '/') - argv[1] + 1 : 0), argv[1]);
+    FILE *probe = getenv("MR64_NO_BODIES") ? NULL : fopen(objects_path, "rb");
+    if (probe) {
+        fclose(probe);
+        int osize;
+        uint8_t *objects = read_file(objects_path, &osize);
+        swap_objects(objects);
+        if (bodies_init(&bodies, objects, osize, world.room_count)) world.bodies = &bodies;
+    }
     const level_room_t *room = &world.rooms[world_find_room(&world, "CANNY")];
     player_t pl;
     player_spawn(&pl, &world, room->camera, room->camera[3], room->camera[4]);
@@ -86,6 +123,33 @@ int main(int argc, char **argv) {
         pl.yaw_rate = strtof(argv[12], 0);
         last = first + (uint32_t)atoi(argv[13]);
         if (last > ticks) last = ticks;
+        // MR64_ROOM_SCHEDULE="tick:ROOM,..." gives the reference's room changes;
+        // bodies are stepped through every earlier tick so their clocks match.
+        const char *schedule = getenv("MR64_ROOM_SCHEDULE");
+        if (schedule && world.bodies) {
+            int room = world_find_room(&world, "CANNY");
+            const char *next = schedule;
+            for (uint32_t t = 0; t < first; ++t) {
+                while (next && *next && (uint32_t)atoi(next) <= t + 1) {
+                    const char *colon = strchr(next, ':');
+                    char name[9] = {0};
+                    const char *comma = strchr(next, ',');
+                    size_t len = (size_t)((comma ? comma : next + strlen(next)) - colon - 1);
+                    memcpy(name, colon + 1, len < 8 ? len : 8);
+                    const int r = world_find_room(&world, name);
+                    if (r >= 0) room = r;
+                    next = comma ? comma + 1 : NULL;
+                }
+                const uint8_t *p = rec + 12 + 6 * t;
+                uint32_t bits = (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3];
+                float dt;
+                memcpy(&dt, &bits, 4);
+                int rooms[7] = {room}, count = 1;
+                for (int l = 0; l < 6; ++l)
+                    if (world.rooms[room].links[l] >= 0) rooms[count++] = world.rooms[room].links[l];
+                bodies_step(world.bodies, dt, rooms, count);
+            }
+        }
     }
     int last_room = -1;
     for (uint32_t t = first; t < last; ++t) {

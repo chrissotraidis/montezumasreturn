@@ -1,0 +1,228 @@
+#include "bodies.h"
+#include <math.h>
+#ifdef N64
+#include <fmath.h>   // newlib's sinf/cosf are very slow on the N64
+#define sinf fm_sinf
+#define cosf fm_cosf
+#endif
+#include <stdlib.h>
+#include <string.h>
+
+_Static_assert(sizeof(path_level_t) == 64, "path level layout");
+_Static_assert(sizeof(object_model_t) == 24, "object model layout");
+_Static_assert(sizeof(object_instance_t) == 240, "object instance layout");
+
+static void mat_mul(float out[9], const float a[9], const float b[9]) {
+    float r[9];
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            r[3 * i + j] = a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j];
+    memcpy(out, r, sizeof r);
+}
+
+static void axis_angle(float out[9], const float axis[3], float angle) {
+    float x = axis[0], y = axis[1], z = axis[2];
+    const float len = sqrtf(x * x + y * y + z * z);
+    if (len < 1e-6f) { const float id[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}; memcpy(out, id, sizeof id); return; }
+    x /= len, y /= len, z /= len;
+    const float c = cosf(angle), s = sinf(angle), k = 1 - c;
+    const float r[9] = {c + x * x * k, x * y * k - z * s, x * z * k + y * s,
+                        y * x * k + z * s, c + y * y * k, y * z * k - x * s,
+                        z * x * k - y * s, z * y * k + x * s, c + z * z * k};
+    memcpy(out, r, sizeof r);
+}
+
+// Placement: translate, rotate about Y, X then Z, scale (as objects.c draws).
+static void placement(xform_t *x, const object_instance_t *in) {
+    const float ax[3] = {1, 0, 0}, ay[3] = {0, 1, 0}, az[3] = {0, 0, 1};
+    float ry[9], rx[9], rz[9];
+    axis_angle(ry, ay, in->rotation[1]);
+    axis_angle(rx, ax, in->rotation[0]);
+    axis_angle(rz, az, in->rotation[2]);
+    mat_mul(x->r, ry, rx);
+    mat_mul(x->r, x->r, rz);
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) x->r[3 * i + j] *= in->scale[j];
+    memcpy(x->t, in->position, sizeof x->t);
+}
+
+// Appends one path level to x (x = x * level).
+static void apply_level(xform_t *x, const path_level_t *l, float theta, float linear) {
+    float r[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, t[3] = {0, 0, 0};
+    switch (l->kind) {
+    case PATH_ROCKING: axis_angle(r, l->axis, l->center + l->amplitude * sinf(theta)); break;
+    case PATH_UNIFORM: axis_angle(r, l->axis, theta); break;
+    case PATH_LINEAR_SIN:
+        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * sinf(theta);
+        break;
+    case PATH_BOUNCE:
+        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * fabsf(sinf(theta));
+        break;
+    case PATH_LINEAR:
+        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * linear;
+        break;
+    case PATH_OFFSET: memcpy(t, l->position, sizeof t); break;
+    }
+    for (int i = 0; i < 3; ++i)
+        x->t[i] += x->r[3 * i] * t[0] + x->r[3 * i + 1] * t[1] + x->r[3 * i + 2] * t[2];
+    mat_mul(x->r, x->r, r);
+}
+
+static void pose(body_t *b) {
+    b->now = b->place;
+    for (uint32_t k = 0; k < b->inst->path_count; ++k)
+        apply_level(&b->now, &b->inst->path[k], b->theta[k], b->linear[k]);
+}
+
+bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
+    if (!data || size < 16 || memcmp(data, "MR64OB03", 8))
+        return false;
+    bs->data = data;
+    bs->model_count = data[8] << 8 | data[9];
+    bs->count = data[10] << 8 | data[11];
+    bs->models = (const object_model_t *)(data + 16);
+    const object_instance_t *inst = (const object_instance_t *)(data + 16 + 24 * bs->model_count);
+    bs->list = calloc((size_t)(bs->count > 0 ? bs->count : 1), sizeof(body_t));
+    for (int i = 0; i < bs->count; ++i) {
+        body_t *b = &bs->list[i];
+        const object_model_t *m = &bs->models[inst[i].model];
+        b->inst = &inst[i];
+        b->tris = (const level_tri_t *)(data + m->tris);
+        b->tri_count = inst[i].flags & OBJECT_COLLIDE ? m->tri_count : 0;
+        float r2 = 0;
+        for (uint32_t t = 0; t < b->tri_count; ++t)
+            for (int v = 0; v < 3; ++v) {
+                const float *p = b->tris[t].v[v];
+                const float d = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
+                if (d > r2) r2 = d;
+            }
+        b->scale = fmaxf(fabsf(inst[i].scale[0]), fmaxf(fabsf(inst[i].scale[1]), fabsf(inst[i].scale[2])));
+        b->radius = sqrtf(r2) * b->scale;
+        for (uint32_t k = 0; k < inst[i].path_count; ++k) {
+            b->theta[k] = inst[i].path[k].theta0;
+            b->linear[k] = inst[i].path[k].position[0];
+            const path_level_t *l = &inst[i].path[k];
+            if (l->kind == PATH_LINEAR_SIN || l->kind == PATH_BOUNCE) b->radius += fabsf(l->amplitude);
+            if (l->kind == PATH_LINEAR) b->radius += fmaxf(fabsf(l->range_low), fabsf(l->range_high));
+            if (l->kind == PATH_OFFSET) b->radius += sqrtf(l->position[0] * l->position[0] +
+                                                          l->position[1] * l->position[1] +
+                                                          l->position[2] * l->position[2]);
+        }
+        placement(&b->place, &inst[i]);
+        pose(b);
+        b->before = b->now;
+    }
+    const size_t n = (size_t)(bs->count > 0 ? bs->count : 1);
+    const size_t rooms_n = (size_t)(room_count > 0 ? room_count : 1);
+    bs->moving = calloc(n, sizeof(int));
+    bs->moving_count = 0;
+    for (int i = 0; i < bs->count; ++i)
+        if (inst[i].path_count) bs->moving[bs->moving_count++] = i;
+    bs->room_count = room_count;
+    bs->room_first = calloc(rooms_n + 1, sizeof(int));
+    bs->by_room = calloc(n, sizeof(int));
+    for (int i = 0; i < bs->count; ++i)
+        if (bs->list[i].tri_count && inst[i].room >= 0 && inst[i].room < room_count)
+            ++bs->room_first[inst[i].room + 1];
+    for (int r = 0; r < room_count; ++r) bs->room_first[r + 1] += bs->room_first[r];
+    int *fill = calloc(rooms_n, sizeof(int));
+    for (int i = 0; i < bs->count; ++i)
+        if (bs->list[i].tri_count && inst[i].room >= 0 && inst[i].room < room_count)
+            bs->by_room[bs->room_first[inst[i].room] + fill[inst[i].room]++] = i;
+    free(fill);
+    return true;
+}
+
+void bodies_reset(bodies_t *bs) {
+    for (int i = 0; i < bs->count; ++i) {
+        body_t *b = &bs->list[i];
+        b->started = false;
+        for (uint32_t k = 0; k < b->inst->path_count; ++k) {
+            b->theta[k] = b->inst->path[k].theta0;
+            b->linear[k] = b->inst->path[k].position[0];
+        }
+        pose(b);
+        b->before = b->now;
+    }
+}
+
+void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
+    const int player_room = room_count ? rooms[0] : -1;
+    for (int m = 0; m < bs->moving_count; ++m) {
+        body_t *b = &bs->list[bs->moving[m]];
+        bool active = false;
+        for (int r = 0; r < room_count; ++r) active |= b->inst->room == rooms[r];
+        if (!active) continue;
+        b->before = b->now;
+        if (!b->started && b->inst->room == player_room) b->started = true;
+        if (!b->started) continue;
+        for (uint32_t k = 0; k < b->inst->path_count; ++k) {
+            const path_level_t *l = &b->inst->path[k];
+            if (!(l->flags & PATH_ON)) continue;
+            if (l->kind == PATH_LINEAR) {
+                b->linear[k] += l->velocity * dt;
+                if (l->range_high > l->range_low)
+                    b->linear[k] = fminf(fmaxf(b->linear[k], l->range_low), l->range_high);
+                continue;
+            }
+            b->theta[k] += l->omega * dt;
+            if ((l->flags & PATH_END_STOP) && l->range_high > l->range_low)
+                b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);
+        }
+        pose(b);
+    }
+}
+
+typedef void (*tri_touch)(void *ctx, const float n[3], float distance);
+void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
+                     tri_touch touch, void *ctx);
+
+typedef struct {
+    const body_t *body;
+    float scale;
+    const float *p;          // world position queried
+    body_touch_fn touch;
+    void *ctx;
+} local_query_t;
+
+// Converts a model-space contact to world space and reports it.
+static void local_touch(void *ctx, const float n[3], float distance) {
+    const local_query_t *q = ctx;
+    const xform_t *x = &q->body->now, *b = &q->body->before;
+    float wn[3];
+    for (int i = 0; i < 3; ++i)
+        wn[i] = (x->r[3 * i] * n[0] + x->r[3 * i + 1] * n[1] + x->r[3 * i + 2] * n[2]) / q->scale;
+    const float len = sqrtf(wn[0] * wn[0] + wn[1] * wn[1] + wn[2] * wn[2]);
+    for (int i = 0; i < 3; ++i) wn[i] /= len;
+    // Surface velocity at the contact: where the point under Max was a step ago.
+    float local[3], d[3];
+    for (int i = 0; i < 3; ++i) d[i] = q->p[i] - x->t[i];
+    for (int j = 0; j < 3; ++j)
+        local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / (q->scale * q->scale);
+    float velocity[3];
+    for (int i = 0; i < 3; ++i) {
+        const float was = b->r[3 * i] * local[0] + b->r[3 * i + 1] * local[1] + b->r[3 * i + 2] * local[2] + b->t[i];
+        velocity[i] = q->p[i] - was;   // displacement this step; the caller divides by dt
+    }
+    q->touch(q->ctx, wn, distance * q->scale, velocity);
+}
+
+void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const float p[3],
+                  float reach, body_touch_fn touch, void *ctx) {
+    if (!bs) return;
+    for (int r = 0; r < room_count; ++r)
+    for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
+        const body_t *b = &bs->list[bs->by_room[k]];
+        const xform_t *x = &b->now;
+        float d[3];
+        for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];
+        const float dist2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], lim = b->radius + reach;
+        if (dist2 > lim * lim) continue;
+        // Into model space: r is rotation times scale, so divide by scale squared.
+        const float s2 = b->scale * b->scale;
+        float local[3];
+        for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
+        local_query_t q = {b, b->scale, p, touch, ctx};
+        world_tri_query(b->tris, b->tri_count, local, reach / b->scale, local_touch, &q);
+    }
+}

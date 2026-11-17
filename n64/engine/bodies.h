@@ -1,0 +1,79 @@
+// Object bodies shared by the N64 engine and the host simulator: placed
+// instances (objects.bin v3), their scripted paths, and collision against
+// their models. Plain C, no libdragon.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "world.h"
+
+enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET };
+enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4 };
+
+typedef struct {
+    uint32_t kind, flags;
+    float amplitude, omega, theta0, center;
+    float axis[3];
+    float range_low, range_high;
+    float position[3];
+    float velocity;
+    uint32_t pad;
+} path_level_t;
+
+typedef struct {
+    char name[8];
+    uint16_t node_count, pad;
+    uint32_t nodes;          // first object_node_t
+    uint32_t tris;           // first level_tri_t, model space
+    uint32_t tri_count;
+} object_model_t;
+
+typedef struct {
+    int16_t model, room;
+    uint32_t flags;          // OBJECT_COLLIDE
+    float position[3], rotation[3], scale[3];
+    uint32_t path_count;
+    path_level_t path[3];    // parent first
+} object_instance_t;
+
+enum { OBJECT_COLLIDE = 1 };   // BODY_COLLIDE true in the object's script
+
+typedef struct {
+    float r[9], t[3];        // world = r * model + t (r includes scale)
+} xform_t;
+
+typedef struct {
+    const object_instance_t *inst;
+    const level_tri_t *tris;
+    uint32_t tri_count;
+    float radius;            // model-space bounding radius times the largest scale
+    float scale;             // largest instance scale
+    bool started;            // the path clock runs once Max has entered the room
+    float theta[3], linear[3];
+    xform_t place;           // placement without the path (fixed)
+    xform_t now, before;
+} body_t;
+
+struct bodies_s {
+    body_t *list;
+    int count;
+    const uint8_t *data;
+    int model_count;
+    const object_model_t *models;
+    int *moving, moving_count;        // bodies with paths
+    int *by_room, *room_first;        // colliding bodies grouped by room
+    int room_count;
+};
+typedef struct bodies_s bodies_t;
+
+// data: an objects.bin in host byte order.
+bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count);
+// Puts every body back at its start (clocks stopped, rest pose).
+void bodies_reset(bodies_t *bodies);
+// Advances the paths of started bodies in the active rooms (rooms[0] is the
+// player's room, which starts its bodies' clocks).
+void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);
+typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const float velocity[3]);
+// Reports every body triangle within reach of p, with the surface velocity there.
+// Only bodies placed in the given rooms are tested.
+void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, const float p[3],
+                  float reach, body_touch_fn touch, void *ctx);
