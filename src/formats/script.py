@@ -6,6 +6,7 @@ case-insensitive; `a:b` keys override field `b` inside block `a`.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 
 
@@ -153,7 +154,8 @@ def merge_tree(library: "Library", node: Node) -> Node:
         if child.key == "basefile" and child.args:
             base = library.oat_tree(child.args[0])
             for inherited in base.children or ():
-                _patch(merged, [inherited.key], inherited)
+                # Copies: patches below must not change the cached base tree.
+                _patch(merged, [inherited.key], copy.deepcopy(inherited))
     for child in node.children or ():
         if child.key == "basefile":
             continue

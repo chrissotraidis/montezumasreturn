@@ -55,6 +55,7 @@ typedef struct {
     struct world_grid_s *grids;   // per room collision grid (world_build_grids)
     uint32_t *stamps;          // per room-triangle query stamp
     uint32_t stamp;
+    const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
 } world_t;
 
 _Static_assert(sizeof(level_room_t) == 108, "room record layout");
@@ -81,8 +82,12 @@ int world_locate(const world_t *world, int current, const float p[3]);
 #define WORLD_MAX_VISIBLE 16
 extern int world_vis_depth;   // portals followed from the eye room
 extern float world_vis_far;   // portals beyond this depth are not seen
+extern float world_vis_near;  // portals are clipped this far in front of the eye
 int world_visible_rooms(const world_t *world, int eye_room, const float eye[3], float yaw, float pitch,
                         int *rooms, int max);
+// Attaches a loaded portals.bin (MR64PO01, host byte order): per room and
+// link side, the POR quad the original looks through.
+bool world_set_portals(world_t *world, const uint8_t *data, int size);
 
 // Builds an XZ grid of 2-unit cells per room listing the collision triangles
 // that overlap each cell, so queries only test nearby triangles.

@@ -9,7 +9,9 @@
 #include "autopilot.h"
 #include "bodies.h"
 #include "events.h"
+#include "actors.h"
 #include <math.h>
+#include <ctype.h>
 
 static uint8_t *read_file(const char *path, int *size) {
     FILE *f = fopen(path, "rb");
@@ -107,6 +109,20 @@ int main(int argc, char **argv) {
     world_t world;
     if (!world_init(&world, data, size) || memcmp(rec, "MR64RP01", 8)) { fprintf(stderr, "bad input\n"); return 1; }
     if (!getenv("MR64_NO_GRID")) world_build_grids(&world);
+    // Portals from portals.bin beside the level (POR quads), unless MR64_NO_PORTALS.
+    {
+        char path[1024];
+        snprintf(path, sizeof path, "%.*sportals.bin",
+                 (int)(strrchr(argv[1], '/') ? strrchr(argv[1], '/') - argv[1] + 1 : 0), argv[1]);
+        FILE *f = getenv("MR64_NO_PORTALS") ? NULL : fopen(path, "rb");
+        if (f) {
+            fclose(f);
+            int psize;
+            uint8_t *pd = read_file(path, &psize);
+            for (int i = 12; i + 4 <= psize; i += 4) swap4(pd + i);
+            world_set_portals(&world, pd, psize);
+        }
+    }
     // Bodies from objects.bin beside the level, unless MR64_NO_BODIES is set.
     static bodies_t bodies;
     char objects_path[1024];
@@ -133,12 +149,53 @@ int main(int argc, char **argv) {
         swap_events(ev);
         have_events = events_init(&events, ev, esize, world.bodies);
     }
+    // Enemies from actors.bin beside the level (with events).
+    static actors_t actors;
+    bool have_actors = false;
+    char actors_path[1024];
+    snprintf(actors_path, sizeof actors_path, "%.*sactors.bin",
+             (int)(strrchr(argv[1], '/') ? strrchr(argv[1], '/') - argv[1] + 1 : 0), argv[1]);
+    probe = have_events && !getenv("MR64_NO_ACTORS") ? fopen(actors_path, "rb") : NULL;
+    if (probe) {
+        fclose(probe);
+        int asize;
+        uint8_t *ad = read_file(actors_path, &asize);
+        const int count = asize >= 12 ? ad[8] << 8 | ad[9] : 0;
+        for (int i = 0; i < count && 12 + 72 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 12 + 72 * i;
+            swap2(r + 8), swap2(r + 10);
+            for (int k = 16; k < 72; k += 4) swap4(r + k);
+        }
+        const int pickups = asize >= 12 ? ad[10] << 8 | ad[11] : 0;
+        for (int i = 0; i < pickups && 12 + 72 * count + 32 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 12 + 72 * count + 32 * i;
+            swap2(r), swap2(r + 2), swap2(r + 4);
+            for (int k = 8; k < 32; k += 4) swap4(r + k);
+        }
+        have_actors = actors_init(&actors, ad, asize, &world);
+    }
+    // Names for bodies whose event object has an ID in MR64_ENTITY_NAMES.
+    static const char *body_names[4096];
+    const char *names = getenv("MR64_ENTITY_NAMES");
+    for (const char *s = names; have_events && s && *s;) {
+        const char *end = strchr(s, ',');
+        const size_t len = end ? (size_t)(end - s) : strlen(s);
+        char *name = calloc(len + 1, 1);
+        memcpy(name, s, len);
+        uint32_t h = 0x811C9DC5u;
+        for (size_t i = 0; i < len; ++i) h = (h ^ (uint8_t)toupper((unsigned char)name[i])) * 0x01000193u;
+        for (int i = 0; i < events.object_count; ++i)
+            if (events.objects[i].id == h && events.objects[i].instance >= 0 && events.objects[i].instance < 4096)
+                body_names[events.objects[i].instance] = name;
+        s = end ? end + 1 : NULL;
+    }
     const level_room_t *room = &world.rooms[world_find_room(&world, "CANNY")];
     // vis: reads "tick x y z yaw pitch" camera rows on stdin and prints the
     // rooms seen from each (compare with when the original updates objects).
     if (argc >= 4 && !strcmp(argv[3], "vis")) {
         if (getenv("MR64_VIS_DEPTH")) world_vis_depth = atoi(getenv("MR64_VIS_DEPTH"));
         if (getenv("MR64_VIS_FAR")) world_vis_far = strtof(getenv("MR64_VIS_FAR"), 0);
+        if (getenv("MR64_VIS_NEAR")) world_vis_near = strtof(getenv("MR64_VIS_NEAR"), 0);
         char line[256];
         int eye_room = world_find_room(&world, "CANNY");
         while (fgets(line, sizeof line, stdin)) {
@@ -252,9 +309,22 @@ int main(int argc, char **argv) {
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz\n");
         float stage = 0;
         for (uint32_t t = 1;; ++t) {
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,0,3,%d,0,1,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
+            // Enemies first, as ENT rows (id x y z vx vy vz health active).
+            for (int k = 0; have_actors && k < actors.count; ++k) {
+                const actor_t *x = &actors.list[k];
+                printf("ENT,%.8s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s\n", x->def->name, x->p[0], x->p[1], x->p[2],
+                       x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name);
+            }
+            // Moving bodies (path objects), named when MR64_ENTITY_NAMES lists their ID.
+            for (int m = 0; world.bodies && m < world.bodies->moving_count; ++m) {
+                const int b = world.bodies->moving[m];
+                const body_t *body = &world.bodies->list[b];
+                printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
+                       body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
+            }
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,0,3,%d,%d,%.4f,%.6f,3,0,%.6f,%.6f,%.6f\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events ? events.points : 0,
-                   stage, pl.v[0], pl.v[1], pl.v[2]);
+                   have_actors ? actors.treasure : 0, pl.health, stage, pl.v[0], pl.v[1], pl.v[2]);
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
             unsigned mask = 0;
@@ -266,6 +336,7 @@ int main(int argc, char **argv) {
             in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);
+            if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);
             stage += dt;
         }
         return 0;
@@ -288,6 +359,11 @@ int main(int argc, char **argv) {
         }
         printf("MR64T %u %.4f %.4f %.4f %.4f %d %d %04x\n", t + 1, pl.p[0], pl.p[1], pl.p[2], pl.yaw,
                pl.grounded, pl.contact_count, in.held);
+        // MR64_TRACE_BODY=index: that body's origin after each tick.
+        if (getenv("MR64_TRACE_BODY") && world.bodies) {
+            const body_t *b = &world.bodies->list[atoi(getenv("MR64_TRACE_BODY"))];
+            printf("MR64B %u %.4f %.4f %.4f\n", t + 1, b->now.t[0], b->now.t[1], b->now.t[2]);
+        }
     }
     if (driving) printf("MR64 waypoint=%u/%u\n", route.next, route.count);
     if (have_events) printf("MR64 events fired=%u points=%d\n", events.fired, events.points);

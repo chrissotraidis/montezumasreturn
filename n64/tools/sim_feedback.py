@@ -30,6 +30,7 @@ def main() -> int:
     parser.add_argument("--dt", type=float, default=0.016)
     parser.add_argument("--max-ticks", type=int, default=40000)
     parser.add_argument("--trace", type=Path, help="also save the simulator's rows")
+    parser.add_argument("--entities", type=Path, help="also save the enemy rows (tick,id,x,y,z,health,active)")
     parser.add_argument("--dt-from", type=Path,
                         help="native campaign.csv whose sim_dt column gives each tick's dt")
     args = parser.parse_args()
@@ -43,21 +44,36 @@ def main() -> int:
                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
     header = sim.stdout.readline().strip().split(",")
     trace = args.trace.open("w") if args.trace else None
+    ents = args.entities.open("w") if args.entities else None
+    if ents:
+        ents.write("tick,id,x,y,z,health,active\n")
     if trace:
         trace.write(",".join(header) + "\n")
     applied, result = [], "max ticks"
     try:
         for sequence in range(args.max_ticks):
             line = sim.stdout.readline()
+            entities = {}
+            while line.startswith("ENT,"):
+                _, ident, x, y, z, vx, vy, vz, health, active, home = line.strip().split(",")
+                entities.setdefault(ident, []).append(
+                    {"id": ident, "x": x, "y": y, "z": z, "vx": vx, "vy": vy, "vz": vz,
+                     "health": health, "active": active, "home_room": home})
+                line = sim.stdout.readline()
             if not line:
                 result = "simulator ended"
                 break
             if trace:
                 trace.write(line)
             row = next(csv.DictReader(io.StringIO(line), fieldnames=header))
+            if ents:
+                for ident, rows in entities.items():
+                    for e in rows:
+                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']}\n")
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
-            frame = Frame(sequence, int(row["tick"]), row, {"PLAYER": [entity]})
+            entities["PLAYER"] = [entity]
+            frame = Frame(sequence, int(row["tick"]), row, entities)
             try:
                 keys = module.control(frame)
             except ValueError as exc:

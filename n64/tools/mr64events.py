@@ -8,6 +8,7 @@ Big-endian; game-derived, so it stays in build/.
 """
 from __future__ import annotations
 
+import math
 import struct
 
 from src.formats import script
@@ -38,6 +39,7 @@ def _value(node, key, default="0"):
 
 def compile_events(conv, rooms):
     objects, actions, targets, unknown = [], [], [], {}
+    actors, pickups = [], []
     pending = []   # (action index, [target ids])
 
     def add_object(tree, room, translation, parent, frame):
@@ -70,6 +72,14 @@ def compile_events(conv, rooms):
                             parent=parent, instance=frame, box=box,
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
                             counter=int(float(_value(tree, "counter", "0"))), lists=lists))
+        controller = _value(tree, "controller_type", "").lower()
+        if _value(tree, "is_enemy", "false").lower() == "true" and controller in ("bat2", "land"):
+            actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
+        if _value(tree, "can_pickup", "false").lower() == "true" and parent < 0:
+            pickups.append(struct.pack(">hhHH6f", index, room,
+                                       int(_value(tree, "is_treasure", "false").lower() == "true"), 0,
+                                       *objects[index]["pos"], float(_value(tree, "radius", ".5")),
+                                       float(_value(tree, "points", "0")), float(_value(tree, "health", "0"))))
         subs = tree.find("body_subobjects")
         for sub in (subs.children or []) if subs else []:
             if sub.children is not None:
@@ -147,5 +157,37 @@ def compile_events(conv, rooms):
     for t in targets:
         out += struct.pack(">H", t)
     report = {"objects": len(objects), "actions": len(actions), "targets": len(targets),
-              "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing)}
-    return bytes(out), report
+              "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
+              "actors": [a[0] for a in actors], "pickups": len(pickups)}
+    actors_bin = bytearray(b"MR64AC01" + struct.pack(">HH", len(actors), len(pickups)))
+    for _, record in actors:
+        actors_bin += record
+    for record in pickups:
+        actors_bin += record
+    return bytes(out), report, bytes(actors_bin)
+
+
+def actor_record(tree, event, room, pos, yaw, ident, controller):
+    """actors.bin entry (n64/engine/actors.h) from an enemy's merged script."""
+    num = lambda key, default: float(_value(tree, key, str(default)))
+    flyer = controller == "bat2"
+    radius = num("radius", .5)
+    if flyer:
+        values = dict(kind=1, flags=0, force=num("max_attack_accel", 120), speed=6.0, walk=6.0,
+                      turn=math.pi, attack=num("end_attack_dist", 30), reach=.8,
+                      damage=num("health_penalty", .03))
+    else:
+        bite = num("bite_damage_hi", 0)
+        values = dict(kind=2, flags=int(_value(tree, "start_asleep", "false").lower() == "true"),
+                      force=num("max_force", 12000), speed=num("run_max_velocity", 4),
+                      walk=num("walk_max_velocity", 1.6),
+                      turn=math.radians(num("attack_yaw_velocity", 180)),
+                      attack=num("max_attack_dist", 12),
+                      reach=radius + .5 + num("init_punch_dist", .2),
+                      damage=bite if bite else .1)
+    name = ident.upper().encode()[:8].ljust(8, b"\0")
+    record = name + struct.pack(">hhBBH4f10f", event, room, values["kind"], values["flags"], 0,
+                                *pos, yaw, num("init_health", 1), radius, num("mass", 100),
+                                values["force"], values["speed"], values["walk"], values["turn"],
+                                values["attack"], values["reach"], values["damage"])
+    return ident.upper(), record

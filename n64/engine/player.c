@@ -45,6 +45,7 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     memcpy(pl->p, p, sizeof pl->p);
     pl->yaw = yaw;
     pl->pitch = pitch;
+    pl->health = 1;
     pl->room = world_locate(level, -1, pl->p);
     player_look(pl, level);
 }
@@ -189,6 +190,11 @@ static void query(const world_t *level, int room, const float p[3], float reach,
         bodies_query(level->bodies, tick_rooms, tick_room_count, p, reach, body_touch, &a);
         return;
     }
+    scene_query(level, room, p, reach, touch, ctx);
+}
+
+void scene_query(const world_t *level, int room, const float p[3], float reach,
+                 void (*touch)(void *ctx, const float n[3], float distance), void *ctx) {
     int rooms[7] = {room}, count = 1;
     for (int l = 0; l < 6; ++l)
         if (level->rooms[room].links[l] >= 0) rooms[count++] = level->rooms[room].links[l];
@@ -231,13 +237,12 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
 // Surfaces Max can jump from: within jump reach and facing up.
 typedef struct {
     int count;
-    float n[4][3];
+    float n[4][3], d[4];
 } launch_t;
 
 static void can_jump_touch(void *ctx, const float n[3], float dist) {
-    (void)dist;
     launch_t *l = ctx;
-    if (n[1] > JUMP_MIN_UP && l->count < 4) memcpy(l->n[l->count++], n, 12);
+    if (n[1] > JUMP_MIN_UP && l->count < 4) l->d[l->count] = dist, memcpy(l->n[l->count++], n, 12);
 }
 
 // Moves the sphere to target, pushing it out of every surface it overlaps
@@ -394,10 +399,13 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     sweep(pl, level, next);
     player_time_sweep += CLOCK() - ts;
     // Surfaces Max has sunk into past his resting depth stop motion into
-    // them; lighter touches do not, and pushing out does not add speed.
+    // them, relative to their own motion: a rising body carries Max with it
+    // (FALL's skulls launch him at their speed). Lighter touches do not.
     for (int c = 0; c < pl->contact_count; ++c) {
         if (pl->contacts[c].depth < REST_DEPTH) continue;
-        const float into = dot3(v, pl->contacts[c].n);
+        float rel[3];
+        for (int i = 0; i < 3; ++i) rel[i] = v[i] - pl->contacts[c].v[i] / tick_dt;
+        const float into = dot3(rel, pl->contacts[c].n);
         if (into < 0)
             for (int i = 0; i < 3; ++i) v[i] -= into * pl->contacts[c].n[i];
     }
@@ -450,6 +458,23 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
+    // Strikes: a fresh press of punch or kick starts one unless one is active.
+    const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
+    if (pl->attack_phase) {
+        pl->attack_timer -= in->dt;
+        if (pl->attack_timer <= 0) {
+            pl->attack_phase = pl->attack_phase == 1 ? 2 : 0;
+            pl->attack_timer = pl->attack_phase ? ATTACK_RECOVER : 0;
+        }
+    }
+    if (!strike) pl->attack_spent = false;
+    if (strike && !pl->attack_spent && pl->attack_phase != 1) {
+        pl->attack_phase = 1;
+        pl->attack_timer = ATTACK_ACTIVE;
+        pl->attack_kind = (in->held & ACT_KICK) ? ATTACK_KICK : ATTACK_PUNCH;
+        pl->attack_spent = true;
+        ++pl->attack_serial;
+    }
     // Everything Max can touch this tick: his radius (and jump reach), how far
     // he can move at the speed cap, and a margin.
     const float speed = sqrtf(dot3(pl->v, pl->v)) + 10.0f * in->dt;   // plus what one tick can add

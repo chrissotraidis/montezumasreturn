@@ -160,7 +160,7 @@ typedef struct {
 
 #define VIS_TAN_H 1.0f      // 90 degrees across
 #define VIS_TAN_V 0.75f     // 73.74 degrees down (4:3)
-#define VIS_NEAR 0.05f
+float world_vis_near = 0.05f;
 
 // The face two linked rooms share: the axis where their bounds meet and the
 // overlap on the other two. Returns false if they do not touch.
@@ -201,7 +201,12 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
         for (int k = 0; k < v->depth; ++k) on_path |= v->path[k] == next;
         if (on_path) continue;
         float c[4][3];
-        if (!shared_face(a, &v->w->rooms[next], c)) continue;
+        const uint8_t *por = v->w->portals ? v->w->portals + 12 + (size_t)(room * 6 + l) * 52 : NULL;
+        if (por && *(const uint32_t *)por) {
+            memcpy(c, por + 4, sizeof c);       // the room's POR quad for this side
+        } else if (!shared_face(a, &v->w->rooms[next], c)) {
+            continue;
+        }
         // Camera space, clipped to the near plane.
         float cam[4][3], clip[8][3];
         for (int k = 0; k < 4; ++k) {
@@ -214,10 +219,10 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
         int n = 0;
         for (int k = 0; k < 4; ++k) {
             const float *p = cam[k], *q = cam[(k + 1) % 4];
-            const bool pin = p[2] >= VIS_NEAR, qin = q[2] >= VIS_NEAR;
+            const bool pin = p[2] >= world_vis_near, qin = q[2] >= world_vis_near;
             if (pin) memcpy(clip[n++], p, 12);
             if (pin != qin) {
-                const float t = (VIS_NEAR - p[2]) / (q[2] - p[2]);
+                const float t = (world_vis_near - p[2]) / (q[2] - p[2]);
                 for (int i = 0; i < 3; ++i) clip[n][i] = p[i] + (q[i] - p[i]) * t;
                 ++n;
             }
@@ -247,4 +252,12 @@ int world_visible_rooms(const world_t *w, int eye_room, const float eye[3], floa
     memcpy(v.f, f, 12), memcpy(v.r, r, 12), memcpy(v.u, u, 12);
     visit_room(&v, eye_room, -1, 1, -1, 1);
     return v.count;
+}
+
+bool world_set_portals(world_t *w, const uint8_t *data, int size) {
+    if (!data || size < 12 || memcmp(data, "MR64PO01", 8) || (data[8] << 8 | data[9]) != w->room_count ||
+        size < 12 + w->room_count * 6 * 52)
+        return false;
+    w->portals = data;
+    return true;
 }

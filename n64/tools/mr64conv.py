@@ -236,6 +236,31 @@ class Converter:
             out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, 0)
         return bytes(out)
 
+    PORTAL_SIDES = ("north", "south", "east", "west", "up", "down")   # link order
+
+    def portals(self) -> bytes:
+        """POR quads per room and link side (portals.bin, MR64PO01): the
+        openings the original looks through, smaller than the shared faces."""
+        out = bytearray(b"MR64PO01" + struct.pack(">HH", len(self.level.rooms), 0))
+        for room in self.level.rooms:
+            quads = {}
+            name = room.name + ".POR"
+            if name in self.entries:
+                tree = script.parse(self.archive.read(name).decode("latin-1"))
+                world = (tree.find("world_coords") or script.Node("", ["true"])).args[0].lower() == "true"
+                for side in self.PORTAL_SIDES:
+                    block = tree.find(side)
+                    corners = [[float(v) for v in c.args[:3]] for c in (block.children or [])] if block else []
+                    if len(corners) == 4:
+                        if not world:
+                            corners = [[v + t for v, t in zip(c, room.translation)] for c in corners]
+                        quads[side] = corners
+            for side in self.PORTAL_SIDES:
+                corners = quads.get(side)
+                out += struct.pack(">I", int(corners is not None))
+                out += struct.pack(">12f", *(v for c in (corners or [[0, 0, 0]] * 4) for v in c))
+        return bytes(out)
+
     def force_zones(self, room) -> bytes:
         """Directional velocity fields: world box, direction and drag factor."""
         name = room.name + ".RAT"
@@ -272,33 +297,53 @@ class Converter:
         model_data: list[tuple[str, list]] = []
         instances = []
         skipped = {}
+        def add(props, obj, room, parent):
+            """Appends a body instance; parent -1 for room objects, -2 when the
+            parent has no body (the sub-object is skipped)."""
+            body = (props.get("body") or [""])[0].upper()
+            if parent == -2 or not body or body in ("NULL", "DUMMY") or \
+                    (props.get("body_visible") or ["true"])[0].lower() == "false":
+                return None
+            if body not in models:
+                source = next((a for a in self.library.archives if body + ".VRX" in
+                               {e.name for e in a.entries}), None)
+                if source is None:
+                    skipped[body] = skipped.get(body, 0) + 1
+                    return None
+                models[body] = len(model_data)
+                model = parse_model(source.read(body + ".VRX"))
+                model_data.append((body, self.model_nodes(model), self.model_collision(model)))
+            pos, rot, scale = script.object_frame(obj)
+            if props.get("body_scale"):
+                scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
+            # Room objects are placed in the world, sub-objects in their parent's frame.
+            where = pos if parent >= 0 else tuple(p + t for p, t in zip(pos, room.translation))
+            collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
+            flags = int(collide) | ((parent + 1) << 16 if parent >= 0 else 0)
+            if (props.get("body_sphere_collide") or ["false"])[0].lower() == "true":
+                radius = round(float((props.get("radius") or [".5"])[0]) * 100)
+                flags |= 2 | (min(radius, 255) << 8)
+            instances.append((models[body], names[room.name], where, rot, scale,
+                              self.path(props, room.name), flags))
+            return len(instances) - 1
+
         for room in self.level.rooms:
             rat = room.name + ".RAT"
             if rat not in self.entries:
                 continue
             for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
-                props = self.library.resolve(obj)
-                body = (props.get("body") or [""])[0].upper()
-                if not body or body in ("NULL", "DUMMY") or \
-                        (props.get("body_visible") or ["true"])[0].lower() == "false":
-                    continue
-                if body not in models:
-                    source = next((a for a in self.library.archives if body + ".VRX" in
-                                   {e.name for e in a.entries}), None)
-                    if source is None:
-                        skipped[body] = skipped.get(body, 0) + 1
-                        continue
-                    models[body] = len(model_data)
-                    model = parse_model(source.read(body + ".VRX"))
-                    model_data.append((body, self.model_nodes(model), self.model_collision(model)))
-                pos, rot, scale = script.object_frame(obj)
-                if props.get("body_scale"):
-                    scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
-                world = tuple(p + t for p, t in zip(pos, room.translation))
-                collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
-                self.instance_of[(room.name, ordinal)] = len(instances)
-                instances.append((models[body], names[room.name], world, rot, scale,
-                                  self.path(props, room.name), collide))
+                index = add(self.library.resolve(obj), obj, room, -1)
+                if index is not None:
+                    self.instance_of[(room.name, ordinal)] = index
+                # Sub-objects with their own bodies (SPINTOY's counter-rotating
+                # platter) follow their parent's pose.
+                tree = script.merge_tree(self.library, obj)
+                subs = tree.find("body_subobjects")
+                for k, sub in enumerate([s for s in (subs.children or []) if s.children is not None] if subs else []):
+                    sub_tree = script.merge_tree(self.library, sub)
+                    sub_index = add(script.flatten(sub_tree), sub_tree, room, index if index is not None else -2)
+                    if sub_index is not None:
+                        self.instance_of[(room.name, ordinal, k)] = sub_index
         header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 240 * len(instances)
@@ -323,8 +368,8 @@ class Converter:
             table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
                                  tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale, path, collide in instances:
-            inst += struct.pack(">hhI3f3f3fI", model, room, int(collide), *world, *rot, *scale, len(path))
+        for model, room, world, rot, scale, path, flags in instances:
+            inst += struct.pack(">hhI3f3f3fI", model, room, flags, *world, *rot, *scale, len(path))
             empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
             for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
                     list(path) + [empty] * (3 - len(path)):
@@ -443,9 +488,11 @@ class Converter:
         data += bytes(body_start - len(data)) + body
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)
+        (dest / "portals.bin").write_bytes(self.portals())
         from mr64events import compile_events
-        events, event_report = compile_events(self, self.level.rooms)
+        events, event_report, actors = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        (dest / "actors.bin").write_bytes(actors)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {

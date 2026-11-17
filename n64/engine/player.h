@@ -25,7 +25,18 @@ typedef struct {
     // Rooms seen from Max's eye at the end of the last tick: the original
     // updates their objects during the next tick (eye room first).
     int seen[WORLD_MAX_VISIBLE], seen_count;
+    float health;                // 1 is full
+    // Punch or kick: phase 1 strikes for ATTACK_ACTIVE seconds, phase 2
+    // recovers (combat_phase in the native trace). serial counts strikes.
+    uint8_t attack_phase, attack_kind;
+    bool attack_spent;
+    float attack_timer;
+    uint32_t attack_serial;
 } player_t;
+
+enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
+#define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
+#define ATTACK_RECOVER 0.256f    // 16 ticks
 
 #define PLAYER_RADIUS 0.5f      // PLAYER.OAT RADIUS
 #define PLAYER_SUBSTEPS 10
@@ -37,6 +48,10 @@ void player_tick(player_t *player, const world_t *level, const input_t *in);
 void player_eye(const player_t *player, float eye[3]);
 // Recomputes seen[] from the eye (player_tick does this after moving).
 void player_look(player_t *player, const world_t *level);
+// Every room and body triangle within reach of p, in room and its linked
+// rooms (for actors; Max's own queries use a per-tick cache).
+void scene_query(const world_t *level, int room, const float p[3], float reach,
+                 void (*touch)(void *ctx, const float n[3], float distance), void *ctx);
 
 // Optional timing hooks (microsecond clock and counters), for profiling.
 extern uint32_t (*player_clock)(void);
