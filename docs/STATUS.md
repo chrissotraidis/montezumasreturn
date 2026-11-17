@@ -20,9 +20,27 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
 - **Next unproven:** N4, Temple complete: objects from the room scripts
   (KIP animation, RAT and OAT decoding), pickups, doors, switches, enemies,
   damage, death and restart, HUD, sound, music and Controller Pak saves.
-- **Working on:** the object system: reading every Temple object from the
-  RAT files with `src/formats/script.py` and adding static and moving
-  collidable bodies (NGCAVE's slab first, since the route needs it).
+- **Working on:** N4. Static objects are drawn
+  ([interim evidence](evidence/N4/objects-static/RESULT.md)); next are KIP
+  playback (parser done in `src/formats/kip.py`) and object collision,
+  starting with NGCAVE's slab.
+- **N4 order** (each step proven in ares before the next):
+  1. Object models: VRX `ObjectBegin` parts with `ClumpBegin`/`Transform`
+     hierarchies (58 in t1.wpr; `##NOCOLLIDE` marks parts without
+     collision) converted like rooms, one batch list per part.
+  2. KIP animation: text keys per part, each with a value and cubic
+     coefficients per axis to the next key; rotations are quaternions.
+     Sample at a fixed rate in the converter.
+  3. Static objects from the RAT files (trees, statues, ramps) drawn in
+     place, with collision for parts that collide.
+  4. Moving bodies Max can stand on: NGCAVE's slab, FLEX's flexing platform,
+     rockers and doors; then bumpers.
+  5. Pickups (bananas, pearls, gems) and the treasure count.
+  6. Triggers, switches, doors and level exit (`TYPE GAME` in SEEYA.RAT).
+  7. Enemies (George, eagles, rats, monkey) from their OAT controllers.
+  8. Sound effects (WAV → wav64) and music (XMIDI rendered at build time).
+  9. HUD panels from main.wpr; damage, death, hats and restart.
+  10. Controller Pak saves; the Temple completion run in ares.
 - **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`. The
   native reference needs `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
 

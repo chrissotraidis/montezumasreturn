@@ -22,3 +22,5 @@ bool level_load(level_t *level, const char *path);
 void level_set_mirror(level_t *level);
 // Draws one room inside a Tiny3D frame (pushes its own matrix).
 void level_draw_room(level_t *level, int room);
+// Records drawing of a batch list (used for rooms and objects).
+void level_draw_batches(level_t *level, const uint8_t *batches, int count);

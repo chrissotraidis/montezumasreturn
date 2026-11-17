@@ -52,6 +52,9 @@ def shrink(texture: Texture) -> Image.Image:
     scale = max(1, max(texture.width, texture.height) // TEX_MAX)
     if scale > 1:
         image = image.resize((texture.width // scale, texture.height // scale), Image.BOX)
+        # Keep cutouts crisp: a texel is either opaque or fully clear.
+        alpha = image.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+        image.putalpha(alpha)
     return image
 
 
@@ -64,6 +67,31 @@ def pack_vertices(verts) -> bytes:
         out += struct.pack(">3hH3hHII2h2h", *a[0], 0, *b[0], 0, a[1], b[1], *a[2], *b[2])
     return bytes(out)
 
+
+def txl_transparency(data: bytes) -> dict[str, list[int]]:
+    """Base-image texel indices that use palette index 255, per TXL texture."""
+    out, pos = {}, 0
+    while pos + 12 <= len(data):
+        name = data[pos:pos + 8].split(b"\0")[0].decode("latin-1").upper()
+        lod, = struct.unpack_from("<I", data, pos + 8)
+        size = 1 << lod
+        start = pos + 12
+        pos = start + ((1 << (2 * (lod + 1))) - 1) // 3
+        mask = [i for i, v in enumerate(data[start:start + size * size]) if v == 255]
+        if mask:
+            out[name] = mask
+    return out
+
+
+def pack_batches(chunks) -> bytes:
+    """Batch records as read by n64/engine/level.c, each 8-byte aligned."""
+    out = bytearray()
+    for tex, verts, tris in chunks:
+        out += struct.pack(">HHHH", tex, len(verts), len(tris), 0)
+        out += pack_vertices(verts)
+        out += bytes(i for tri in tris for i in tri)
+        out += bytes(-len(out) % 8)
+    return bytes(out)
 
 def split_for_uv(tri, limit):
     """Split a (positions, uvs) triangle until its UV span fits the N64 range."""
@@ -92,6 +120,14 @@ class Converter:
         self.level = parse_level(archive.read(level_name))
         self.palette = parse_palette(archive.read("MAPPAL.PAL"))
         self.txl = parse_txl(archive.read("LEVEL001.TXL"), self.palette)
+        # Palette index 255 marks transparent texels; only cutout textures
+        # (leaves, feathers, pearls, fire) use it.
+        for name, mask in txl_transparency(archive.read("LEVEL001.TXL")).items():
+            t = self.txl[name]
+            rgba = bytearray(t.rgba)
+            for i in mask:
+                rgba[4 * i + 3] = 0
+            self.txl[name] = Texture(t.width, t.height, bytes(rgba))
         self.textures: dict[str, int] = {}
         self.images: list[tuple[str, Image.Image]] = []
         self.warnings: list[str] = []
@@ -115,6 +151,46 @@ class Converter:
         self.images.append((name, shrink(source)))
         return self.textures[name]
 
+    def batches(self, vertices, faces, scale, offset=(0., 0., 0.)):
+        """Draw batches for one mesh: per texture, at most 70 vertices each."""
+        world = [tuple(v + o for v, o in zip(vx.xyz, offset)) for vx in vertices]
+        by_texture: dict[int, list] = {}
+        for face in faces:
+            by_texture.setdefault(self.texture(face.surface.texture), []).append(face)
+        chunks = []
+        triangles = 0
+        for tex, tex_faces in by_texture.items():
+            w, h = self.images[tex][1].size if tex != NO_TEXTURE else (1, 1)
+            limit = 1000 / max(w, h) - 1  # the integer shift adds up to one repeat
+            verts, tris, keys = [], [], {}
+            for face in tex_faces:
+                color = (1., 1., 1.) if tex != NO_TEXTURE else face.surface.color
+                shade = work_shade([world[i] for i in face.indices], face.surface)
+                rgba = 0
+                for channel in color:
+                    rgba = rgba << 8 | max(0, min(255, round(channel * shade * 255)))
+                rgba = rgba << 8 | 255
+                source = ([vertices[i].xyz for i in face.indices],
+                          [vertices[i].uv for i in face.indices])
+                for pos3, uv3 in split_for_uv(source, limit):
+                    shift = (math.floor(min(u for u, _ in uv3)), math.floor(min(v for _, v in uv3)))
+                    packed = []
+                    for p, (u, v) in zip(pos3, uv3):
+                        st = (round((u - shift[0]) * w * 32), round((v - shift[1]) * h * 32))
+                        packed.append((tuple(round(c * scale) for c in p), rgba, st))
+                    if len(verts) + len({k for k in packed if k not in keys}) > CACHE:
+                        chunks.append((tex, verts, tris))
+                        verts, tris, keys = [], [], {}
+                    for key in packed:
+                        if key not in keys:
+                            keys[key] = len(verts)
+                            verts.append(key)
+                    tris.append([keys[key] for key in packed])
+                    triangles += 1
+            if tris:
+                chunks.append((tex, verts, tris))
+        return chunks, triangles
+
     def room(self, room):
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
         world = [tuple(v + t for v, t in zip(vx.xyz, room.translation)) for vx in mesh.vertices]
@@ -136,42 +212,7 @@ class Converter:
             camera = (*(v + t for v, t in zip(hint[:3], room.translation)), yaw, pitch, 1.)
         lo = [min(p[i] for p in world) for i in range(3)]
         hi = [max(p[i] for p in world) for i in range(3)]
-        by_texture: dict[int, list] = {}
-        for face in mesh.faces:
-            tex = self.texture(face.surface.texture)
-            by_texture.setdefault(tex, []).append(face)
-        chunks = []
-        triangles = 0
-        for tex, faces in by_texture.items():
-            w, h = self.images[tex][1].size if tex != NO_TEXTURE else (1, 1)
-            limit = 1000 / max(w, h) - 1  # the integer shift adds up to one repeat
-            verts, tris, keys = [], [], {}
-            for face in faces:
-                color = (1., 1., 1.) if tex != NO_TEXTURE else face.surface.color
-                shade = work_shade([world[i] for i in face.indices], face.surface)
-                rgba = 0
-                for channel in color:
-                    rgba = rgba << 8 | max(0, min(255, round(channel * shade * 255)))
-                rgba = rgba << 8 | 255
-                source = ([mesh.vertices[i].xyz for i in face.indices],
-                          [mesh.vertices[i].uv for i in face.indices])
-                for pos3, uv3 in split_for_uv(source, limit):
-                    shift = (math.floor(min(u for u, _ in uv3)), math.floor(min(v for _, v in uv3)))
-                    packed = []
-                    for p, (u, v) in zip(pos3, uv3):
-                        st = (round((u - shift[0]) * w * 32), round((v - shift[1]) * h * 32))
-                        packed.append((tuple(round(c * scale) for c in p), rgba, st))
-                    if len(verts) + len({k for k in packed if k not in keys}) > CACHE:
-                        chunks.append((tex, verts, tris))
-                        verts, tris, keys = [], [], {}
-                    for key in packed:
-                        if key not in keys:
-                            keys[key] = len(verts)
-                            verts.append(key)
-                    tris.append([keys[key] for key in packed])
-                    triangles += 1
-            if tris:
-                chunks.append((tex, verts, tris))
+        chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation)
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
     def collision(self, room) -> bytes:
@@ -222,11 +263,86 @@ class Converter:
                                0 if effect == "velocity" else 1)
         return bytes(out)
 
+    def objects(self) -> tuple[bytes, dict]:
+        """Models used by room objects and their placed instances (objects.bin)."""
+        from src.formats.model import parse_model
+        names = {room.name: i for i, room in enumerate(self.level.rooms)}
+        models: dict[str, int] = {}
+        model_data: list[tuple[str, list]] = []
+        instances = []
+        skipped = {}
+        for room in self.level.rooms:
+            rat = room.name + ".RAT"
+            if rat not in self.entries:
+                continue
+            for obj in script.objects(script.parse(self.archive.read(rat).decode("latin-1"))):
+                props = self.library.resolve(obj)
+                body = (props.get("body") or [""])[0].upper()
+                if not body or body in ("NULL", "DUMMY") or \
+                        (props.get("body_visible") or ["true"])[0].lower() == "false":
+                    continue
+                if body not in models:
+                    source = next((a for a in self.library.archives if body + ".VRX" in
+                                   {e.name for e in a.entries}), None)
+                    if source is None:
+                        skipped[body] = skipped.get(body, 0) + 1
+                        continue
+                    models[body] = len(model_data)
+                    model_data.append((body, self.model_nodes(parse_model(source.read(body + ".VRX")))))
+                pos, rot, scale = script.object_frame(obj)
+                if props.get("body_scale"):
+                    scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
+                world = tuple(p + t for p, t in zip(pos, room.translation))
+                instances.append((models[body], names[room.name], world, rot, scale))
+        header = bytearray(b"MR64OB01" + struct.pack(">HHI", len(model_data), len(instances), 0))
+        table_size = 16 * len(model_data)
+        inst_size = 48 * len(instances)
+        body = bytearray()
+        base = len(header) + table_size + inst_size
+        table = bytearray()
+        for name, nodes in model_data:
+            node_offset = base + len(body)
+            node_blob = bytearray()
+            batch_blob = bytearray()
+            batch_base = node_offset + 64 * len(nodes)
+            for parent, rotation, translation, scale, collide, chunks in nodes:
+                offset = batch_base + len(batch_blob)
+                batch_blob += pack_batches(chunks)
+                node_blob += struct.pack(">hHBxxx9f3ffI", parent, len(chunks), int(collide),
+                                         *rotation, *translation, float(scale), offset)
+            body += node_blob + batch_blob
+            body += bytes(-len(body) % 8)
+            table += struct.pack(">8sHHI", name.encode(), len(nodes), 0, node_offset)
+        inst = bytearray()
+        for model, room, world, rot, scale in instances:
+            inst += struct.pack(">hhI3f3f3fI", model, room, 0, *world, *rot, *scale, 0)
+        data = bytes(header + table + inst + body)
+        report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
+                  "missing_models": skipped}
+        return data, report
+
+    def model_nodes(self, model):
+        nodes = []
+        for node in model.nodes:
+            part = model.parts.get(node.part) if node.part else None
+            chunks, scale = [], 1
+            if part is not None and part.faces:
+                extent = max(abs(c) for vx in part.vertices for c in vx.xyz) or 1.
+                scale = MAX_SCALE
+                while extent * scale > 32000:
+                    scale //= 2
+                chunks, _ = self.batches(part.vertices, part.faces, scale)
+            nodes.append((node.parent, node.rotation, node.translation, scale,
+                          bool(part and part.collide), chunks))
+        return nodes
+
     def write(self, dest: Path) -> dict:
         dest.mkdir(parents=True)
         (dest / "tex").mkdir()
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         rooms = [self.room(room) for room in self.level.rooms]
+        # Objects add their textures to the shared table, so export them first.
+        objects, object_report = self.objects()
         header = bytearray(MAGIC + struct.pack(">HH", len(rooms), len(self.images)))
         for name, image in self.images:
             header += struct.pack(">8sHH", name.encode(), *image.size)
@@ -258,6 +374,7 @@ class Converter:
         data = bytes(header + table)
         data += bytes(body_start - len(data)) + body
         (dest / "level.bin").write_bytes(data)
+        (dest / "objects.bin").write_bytes(objects)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -266,6 +383,7 @@ class Converter:
             "level_bin": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
             "textures": [{"name": n, "size": list(i.size)} for n, i in self.images],
             "rooms": stats,
+            "objects": object_report,
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

@@ -6,6 +6,10 @@
 #include "../camera.h"
 #include "../harness.h"
 #include "../level.h"
+#include "../objects.h"
+
+static objects_t objects;
+static bool have_objects;
 
 static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, bool dump) {
     const uint8_t ambient[4] = {255, 255, 255, 255};
@@ -19,8 +23,10 @@ static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, 
     t3d_light_set_ambient(ambient);
     t3d_light_set_count(0);
     rdpq_mode_filter(FILTER_BILINEAR);
-    for (int r = 0; r < level->world.room_count; ++r)
+    for (int r = 0; r < level->world.room_count; ++r) {
         level_draw_room(level, r);
+        if (have_objects) objects_draw_room(&objects, level, r);
+    }
     rdpq_detach_wait();
     if (dump) harness_dump_at(harness_frame_number());
     harness_frame(fb);
@@ -39,6 +45,9 @@ int main(void) {
         harness_done("fail level");
     debugf("MR64 level rooms=%d textures=%d load_ms=%lu\n", level.world.room_count,
            level.world.texture_count, (unsigned long)((uint32_t)get_ticks_ms() - t0));
+    have_objects = objects_load(&objects, "rom:/objects.bin");
+    debugf("MR64 objects models=%d instances=%d\n", have_objects ? objects.model_count : 0,
+           have_objects ? objects.instance_count : 0);
     T3DViewport viewport = t3d_viewport_create();
     int pose_size = 0;
     const float *poses = dfs_open("/poses.bin") >= 0 ? asset_load("rom:/poses.bin", &pose_size) : NULL;
