@@ -1,5 +1,7 @@
 # N64 port plan (draft)
 
+Execution loop: [N64_GOAL_LOOP.md](N64_GOAL_LOOP.md).
+
 Goal: a `.z64` ROM (and a byte-swapped `.v64`) of Montezuma's Return! that
 PadMint builds from the player's own disc, fits in a 64 MB cartridge, and
 plays in N64 emulators. Utopia announced an N64 version in 1998 and cancelled
