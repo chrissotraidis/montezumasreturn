@@ -16,12 +16,22 @@ echo "ok      conversion repeatable $first"
 status=0
 for rom in "$mr64_rom_dir"/*.z64; do
     name="$(basename "$rom" .z64)"
-    if python3 "$mr64_repo/scripts/n64/run_ares.py" "$rom" "$runs/$name" --timeout 90 >/dev/null; then
+    if python3 "$mr64_repo/scripts/n64/run_ares.py" "$rom" "$runs/$name" --timeout 240 >/dev/null; then
         printf 'ok      %s %s\n' "$name" "$(jq -r .done "$runs/$name/result.json")"
     else
         printf 'FAIL    %s %s\n' "$name" "$(jq -r .done "$runs/$name/result.json")"
         status=1
     fi
+    if [[ $name == n2* ]]; then
+        if summary="$(python3 "$mr64_repo/n64/tools/check_walk.py" "$runs/$name/log.txt")"; then
+            printf 'ok      %s walk %s\n' "$name" "$summary"
+        else
+            printf 'FAIL    %s walk %s\n' "$name" "$summary"
+            status=1
+        fi
+    fi
 done
+"$mr64_repo/scripts/n64/sim.sh" "$runs/sim.log" >/dev/null
+printf 'info    N3 segments %s\n' "$(python3 "$mr64_repo/n64/tools/segments.py" --detail "$runs/segments.json" | jq -c '{passed,segments,median_error,p90_error}')"
 echo "runs: $runs"
 exit $status

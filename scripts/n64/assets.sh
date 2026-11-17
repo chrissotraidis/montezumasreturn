@@ -12,6 +12,17 @@ python3 "$mr64_repo/n64/tools/mr64conv.py" --replace "$archive" "$conv"
 mkdir -p "$fs/tex"
 find "$fs" -type f -delete
 cp "$conv/level.bin" "$fs/level.bin"
+recording="$mr64_repo/local/retail-us/DATA/$level.rec"
+[[ -f $recording ]] && python3 "$mr64_repo/n64/tools/mr64rec.py" "$recording" "$fs/${level}rec.bin" >/dev/null
+# Optional autopilot path from a native reference run (scripts/verify_native_replays.py).
+reference="$mr64_repo/build/n64/ref/$level-replay-1/$level/trace.csv"
+if [[ -f $reference ]]; then
+    python3 "$mr64_repo/n64/tools/mr64route.py" "$reference" "$fs/${level}route.bin" >/dev/null
+    # The later route starts in ENTER, after the rocking slab in NGCAVE.
+    python3 "$mr64_repo/n64/tools/mr64route.py" --from-tick 930 "$reference" "$fs/${level}routeB.bin" >/dev/null
+    # And in CURVE, after the flexing platform in FLEX.
+    python3 "$mr64_repo/n64/tools/mr64route.py" --from-tick 2669 "$reference" "$fs/${level}routeC.bin" >/dev/null
+fi
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null
 done

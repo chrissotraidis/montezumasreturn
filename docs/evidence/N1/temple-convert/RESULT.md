@@ -1,5 +1,10 @@
 # N1: Temple converted from the disc and drawn in ares
 
+> **Correction (N2):** ScenePreview draws the world mirrored relative to the
+> game. The engine now draws it unmirrored, checked against native frames;
+> see [N2](../../N2/temple-walk/RESULT.md#camera-orientation). The geometry,
+> texture and size results below are unaffected.
+
 **PASS.** `n64/tools/mr64conv.py` converts all of Temple (`T1.LEV`) from the
 player's `t1.wpr`, and the viewer ROM draws it in ares from CANNY's editor
 camera. The picture matches ScenePreview from the same camera.

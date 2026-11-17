@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Score the N64 physics on short segments that each start from the
+reference state, using the host simulator (scripts/n64/sim.sh builds it).
+
+Each segment starts before tick s with the reference position, velocity,
+yaw and yaw rate, replays the recorded input for N ticks, and reports the
+largest position and yaw error. Prints a JSON summary.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+import struct
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def replay(path: Path) -> list[tuple[float, int]]:
+    data = path.read_bytes()
+    count, = struct.unpack_from(">I", data, 8)
+    return [struct.unpack_from(">fH", data, 12 + 6 * i) for i in range(count)]
+
+
+def wrap(a: float) -> float:
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--reference", type=Path,
+                        default=ROOT / "build/n64/ref/t1-replay-1/t1/trace.csv")
+    parser.add_argument("--level", type=Path, default=ROOT / "build/n64/fs/t1/level.bin")
+    parser.add_argument("--replay", type=Path, default=ROOT / "build/n64/fs/t1/t1rec.bin")
+    parser.add_argument("--length", type=int, default=40, help="ticks per segment")
+    parser.add_argument("--step", type=int, default=40, help="ticks between segment starts")
+    parser.add_argument("--tolerance", type=float, default=0.25)
+    parser.add_argument("--yaw-tolerance", type=float, default=0.1)
+    parser.add_argument("--detail", type=Path, help="write per-segment results here")
+    args = parser.parse_args()
+    ticks = replay(args.replay)
+    ref = {}
+    with args.reference.open(newline="") as f:
+        for row in csv.DictReader(f):
+            t = int(row["tick"])
+            if t in ref:
+                break
+            ref[t] = (float(row["player_x"]), float(row["player_y"]), float(row["player_z"]),
+                      float(row["yaw"]))
+    sim = ROOT / "build/n64/sim"
+    results = []
+    for start in range(3, len(ticks) - args.length, args.step):
+        if start + args.length + 1 not in ref:
+            break
+        a, b, c = ref[start - 1], ref[start], ref[start + 1]
+        dt0, dt1 = ticks[start - 2][0], ticks[start - 1][0]
+        # Velocity at the tick boundary: interpolate the average velocities
+        # of the ticks before and after it.
+        w = dt0 / (dt0 + dt1)
+        v = [(b[i] - a[i]) / dt0 * (1 - w) + (c[i] - b[i]) / dt1 * w for i in range(3)]
+        yaw_rate = wrap(b[3] - a[3]) / dt0 * (1 - w) + wrap(c[3] - b[3]) / dt1 * w
+        cmd = [str(sim), str(args.level), str(args.replay), "from", str(start), *map(str, b[:3]),
+               *map(str, v), str(b[3]), str(yaw_rate), str(args.length)]
+        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        worst = worst_yaw = 0.0
+        held = 0
+        for line in out.splitlines():
+            if not line.startswith("MR64T "):
+                continue
+            parts = line.split()
+            t = int(parts[1])
+            n = [float(x) for x in parts[2:6]]
+            r = ref[t + 1]
+            worst = max(worst, math.dist(n[:3], r[:3]))
+            worst_yaw = max(worst_yaw, abs(wrap(n[3] - r[3])))
+            held |= int(parts[8], 16)
+        results.append({"start": start, "position_error": round(worst, 4),
+                        "yaw_error": round(worst_yaw, 4), "held": f"{held:04x}",
+                        "pass": worst <= args.tolerance and worst_yaw <= args.yaw_tolerance})
+    passed = sum(r["pass"] for r in results)
+    errors = sorted(r["position_error"] for r in results)
+    summary = {"segments": len(results), "passed": passed, "length_ticks": args.length,
+               "median_error": errors[len(errors) // 2] if errors else None,
+               "p90_error": errors[int(len(errors) * .9)] if errors else None,
+               "worst": sorted(results, key=lambda r: -r["position_error"])[:8]}
+    if args.detail:
+        args.detail.write_text(json.dumps(results, indent=1) + "\n")
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
