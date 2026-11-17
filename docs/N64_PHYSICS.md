@@ -1,0 +1,96 @@
+# Original movement model (N3 notes)
+
+Behavior notes for the N64 engine, written from study of the retail V1.29W
+executable and the native reference traces. No original code is copied; the
+addresses are where each behavior lives, for re-checking. Decompiler output
+stays in `local/n64/decomp/` (`scripts/n64/decompile.sh`).
+
+## Frame and substeps
+
+- Gameplay tick `0x00443cbc` → physics step `0x0045ae3c(dt)`. Each frame runs
+  **10 substeps of dt × 0.1** (`0x4e422a`). Every substep updates every
+  object (`0x0045ab50`, each object's code table entry 0) and then the view
+  (`0x0045afe4`).
+- Recorded playback uses each tick's dt from the recording's EF records;
+  live play floors dt at 1/120 s.
+
+## Max
+
+- `PLAYER.OAT` (main.wpr): sphere `RADIUS .5`, `MASS 100`, `SKINNY_OBJECT`,
+  bases `movable` and `jump`. `JUMP.OAT`: `JUMP1_IMPULSE 400`,
+  `JUMP2_IMPULSE 800`, `JUMP1/2_FLOAT_LEN .4`, `JUMP1/2_FLOAT_FRACT .7`.
+  `MOVABLE.OAT`: air resistance, surface friction and gravity factors 1,
+  bounce 0.
+- The reference trace confirms radius 0.5 (contact distances cluster at
+  0.49–0.50) and an eye 0.25 above the sphere centre when standing.
+- Max starts at the first room's editor camera point (CANNY in Temple).
+- Object layout: code table `0x454840` (entry 0 = update `0x00455c58`).
+  Physics body at +0x2ed (position +0x2f1, velocity +0x2fd). Actor state
+  machine at +0x160 (set up by `0x00456bc8`; mode byte at +0x168). The body's
+  force source is `0x00457004`: it asks the controller for a command, then
+  the actor's current mode turns the command into a force.
+- Controller `0x004567c8` writes a command: forward/back at +4 (keys give
+  ±1), speed factor at +8 (1; 3 for strong analog input), turn at +0xc,
+  sidestep at +0x10, jump at +0x14. Each axis is clamped to ±1.
+
+## Body integration (`0x0044e6ac`, once per substep)
+
+State: position p, velocity v, mass m, bounce, friction factor, speed cap,
+gravity factor. Per substep h:
+
+1. Clamp v to the speed cap. Add pending impulses (divided by m), clamp again.
+2. Force F = controller/actor force + gravity + air drag + contact forces
+   from the last substep (+ room forces such as currents).
+3. Gravity (`0x0044e540` → `0x0045d4a4`): room gravity vector × m × gravity
+   factor. Default room environment (`0x0044e498`): direction (0, −1, 0),
+   magnitude **10**, air friction **1**. Rooms may override with
+   `PHYSICS GRAVITY NORMAL …` (magnitude × 0.5) or `PHYSICS AIRFRICTION f`.
+4. Air drag (`0x0044f0e8`): opposite to v with magnitude
+   `air × room_air × 1100 × s / 156.25`, where s = |v|² below 6.25 units/s
+   and 39.0625 above. With m = 100 that is 0.0704·|v|² up to 2.75
+   units/s², then a constant 2.75. Free fall therefore nets about
+   7.25 units/s² once fast, matching the measured opening fall.
+5. Tentative velocity v' = v + F/m·h, clamped; tentative position p + v'·h.
+6. Collision sweep (`0x0044f3b4`) returns the reachable position and the
+   contacts (up to N planes, 0x58 bytes each). Velocity becomes
+   (reached − p)/h. If the move was blocked by more than 0.1 units, a
+   bounce impulse along the blocked direction (coefficient −bounce·m) is
+   queued.
+7. Friction with the contact whose normal most opposes F: surface static
+   and kinetic coefficients (default 0.7 static, 0.5 kinetic when the
+   surface has none), times the body's friction factor. Static friction
+   (`0x0044f1d0`) holds Max in place when the tangential push is within
+   μs × normal force and he is within 0.05 of the contact point; otherwise
+   kinetic friction (`0x0044f244`) opposes sliding with μk × normal force.
+8. p ← p + v·h; the room is re-located by comparing p with the room's
+   bounds and following its links (`0x00451e50`).
+
+## Measured from the Temple reference (until each rule is decoded)
+
+- Walking speed plateau 3.963 units/s: walking force 14000·input −
+  3378·speed per axis (`0x00457228`, ±3500 limit), kinetic friction
+  0.5 × 1000 and drag 0.0704·v² balance there exactly.
+- Turning (`0x0045776c`, `0x0045db14`): yaw rate driven toward
+  input × π at 8π rad/s², dampened at 8π on release (YAW_DAMPENING default
+  pushed as 0x41c90fdb), rate clamped to ±π and zeroed when it would change
+  sign.
+- **Speed cap 25 units/s**: the reference fall levels off at exactly 25.
+- **Jump impulse 300**, not JUMP.OAT's 400: the first-tick climb of every
+  reference jump fits a 3.0 units/s take-off. The float (0.4 s at 0.7 ×
+  gravity while held) matches. A jump needs a contact within 1.2 × radius
+  whose normal has y > 0.2.
+- Max walks along **(sin yaw, 0, −cos yaw)**; turning right raises yaw; the
+  world is drawn unmirrored (native frames).
+- With no movement input the friction factor is 2 (`0x00457320`); Max's
+  update resets it to 1 every substep (`0x00455c58` writes +0x315).
+- Max rests **0.0127** into a surface (reference floor heights); collisions
+  clip velocity into a surface and only push out beyond that depth.
+- **FORCE.OAT zones**: `effect_type velocity` pushes with
+  drag × mass × (direction − velocity) (FUNNEL's slide: 10 × 100 ×
+  ((0, −1.5, −10) − v) balances drag, idle friction and slope at the
+  observed 8.97 units/s); `acceleration` pushes with mass × direction.
+  Boxes are object-local plus the room translation.
+- **Recording timing**: the key state recorded in frame k + 1 drives tick k
+  (one frame of lead), and the native trace row k + 1 is the state after
+  tick k. With both, straight walking, stopping and falling match the
+  reference to hundredths of a unit per tick.

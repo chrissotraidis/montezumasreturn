@@ -25,9 +25,10 @@ sys.path.insert(0, str(ROOT))
 from src.formats.temple import (  # noqa: E402
     ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl,
 )
+from src.formats import script  # noqa: E402
 from src.formats.wpr import WprArchive, WprError  # noqa: E402
 
-MAGIC = b"MR64LV02"
+MAGIC = b"MR64LV04"
 MAX_SCALE = 512        # room-local units -> int16 vertex units, power of two
 CACHE = 70             # Tiny3D vertex cache
 TEX_MAX = 64           # longest texture side kept for CI4 in TMEM
@@ -84,8 +85,9 @@ def split_for_uv(tri, limit):
 
 
 class Converter:
-    def __init__(self, archive: WprArchive, level_name: str):
+    def __init__(self, archive: WprArchive, level_name: str, main: WprArchive | None = None):
         self.archive = archive
+        self.library = script.Library(archive, *(m for m in (main,) if m))
         self.entries = {e.name for e in archive.entries}
         self.level = parse_level(archive.read(level_name))
         self.palette = parse_palette(archive.read("MAPPAL.PAL"))
@@ -172,6 +174,54 @@ class Converter:
                 chunks.append((tex, verts, tris))
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
+    def collision(self, room) -> bytes:
+        """World-space triangles with planes for sphere collision (original faces)."""
+        mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
+        out = bytearray()
+        for face in mesh.faces:
+            p = [tuple(v + t for v, t in zip(mesh.vertices[i].xyz, room.translation))
+                 for i in face.indices]
+            e1 = [b - a for a, b in zip(p[0], p[1])]
+            e2 = [c - a for a, c in zip(p[0], p[2])]
+            n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2],
+                 e1[0] * e2[1] - e1[1] * e2[0]]
+            length = math.sqrt(sum(v * v for v in n))
+            if length < 1e-9:
+                continue
+            n = [v / length for v in n]
+            d = sum(a * b for a, b in zip(n, p[0]))
+            tex = self.textures.get(face.surface.texture or "", NO_TEXTURE)
+            out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, 0)
+        return bytes(out)
+
+    def force_zones(self, room) -> bytes:
+        """Directional velocity fields: world box, direction and drag factor."""
+        name = room.name + ".RAT"
+        if name not in self.entries:
+            return b""
+        out = bytearray()
+        for obj in script.objects(script.parse(self.archive.read(name).decode("latin-1"))):
+            props = self.library.resolve(obj)
+            if props.get("object_type", [""])[0].lower() != "force_zone":
+                continue
+            box = script.zone_box(props.get("zone", []))
+            kind = props.get("force_field:field_type", [""])[0].lower()
+            effect = props.get("force_field:effect_type", [""])[0].lower()
+            if box is None or kind != "directional" or effect not in ("velocity", "acceleration"):
+                self.warnings.append(f"{room.name}: unsupported force zone {kind}/{effect}")
+                continue
+            pos, rot, _ = script.object_frame(obj)
+            if any(rot):
+                self.warnings.append(f"{room.name}: rotated force zone treated as unrotated")
+            base = [p + t for p, t in zip(pos, room.translation)]
+            lo = [base[i] + min(box[i], box[i + 3]) for i in range(3)]
+            hi = [base[i] + max(box[i], box[i + 3]) for i in range(3)]
+            direction = [float(v) for v in props["force_field:direction"][:3]]
+            drag = float(props.get("force_field:drag_factor", ["1"])[0])
+            out += struct.pack(">3f3f3ffI", *lo, *hi, *direction, drag,
+                               0 if effect == "velocity" else 1)
+        return bytes(out)
+
     def write(self, dest: Path) -> dict:
         dest.mkdir(parents=True)
         (dest / "tex").mkdir()
@@ -180,7 +230,7 @@ class Converter:
         header = bytearray(MAGIC + struct.pack(">HH", len(rooms), len(self.images)))
         for name, image in self.images:
             header += struct.pack(">8sHH", name.encode(), *image.size)
-        room_size = 8 + 12 + 2 * DIRECTIONS + 24 + 24 + 4 + 4 + 4
+        room_size = 8 + 12 + 2 * DIRECTIONS + 24 + 24 + 4 + 4 + 4 + 8 + 8
         body_start = len(header) + room_size * len(rooms)
         body_start += -body_start % 8
         table, body = bytearray(), bytearray()
@@ -192,9 +242,17 @@ class Converter:
                 body += pack_vertices(verts)
                 body += bytes(i for tri in tris for i in tri)
                 body += bytes(-len(body) % 8)
+            coll_offset = body_start + len(body)
+            coll = self.collision(room)
+            body += coll
+            zones_offset = body_start + len(body)
+            zones = self.force_zones(room)
+            body += zones
+            body += bytes(-len(body) % 8)   # the next room's vertices need 8-byte alignment
             links = [names[n] if n else -1 for n in room.neighbors]
-            table += struct.pack(">8s3f6h3f3f6ffHHI", room.name.encode(), *room.translation,
-                                 *links, *lo, *hi, *camera, float(scale), len(chunks), 0, offset)
+            table += struct.pack(">8s3f6h3f3f6ffHHIIIII", room.name.encode(), *room.translation,
+                                 *links, *lo, *hi, *camera, float(scale), len(chunks), 0, offset,
+                                 coll_offset, len(coll) // 56, zones_offset, len(zones) // 44)
             stats.append({"room": room.name, "triangles": faces, "drawn": drawn,
                           "batches": len(chunks), "vertices": sum(len(v) for _, v, _ in chunks)})
         data = bytes(header + table)
@@ -227,7 +285,9 @@ def main() -> int:
             parser.exit(1, f"{parser.prog}: {args.destination} is not converter output\n")
         shutil.rmtree(args.destination)
     try:
-        manifest = Converter(WprArchive.open(args.archive), args.level).write(args.destination)
+        main_wpr = args.archive.with_name("main.wpr")
+        main = WprArchive.open(main_wpr) if main_wpr.exists() else None
+        manifest = Converter(WprArchive.open(args.archive), args.level, main).write(args.destination)
     except (KeyError, ResourceError, WprError, OSError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     rooms = manifest["rooms"]

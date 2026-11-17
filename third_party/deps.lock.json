@@ -37,5 +37,11 @@
     "source": "Homebrew cask ares-emulator",
     "license": "ISC",
     "purpose": "N64 test emulator; not distributed."
+  },
+  "retroarch": {
+    "release": "1.22.2",
+    "source": "Homebrew cask retroarch-metal (universal)",
+    "license": "GPL-3.0",
+    "purpose": "Secondary N64 emulator checks; cores parallel_n64 and mupen64plus_next from the libretro nightly buildbot. Not distributed."
   }
 }

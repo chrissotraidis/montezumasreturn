@@ -5,17 +5,23 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 ## N64 ROM
 
-Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0 and N1 pass in ares.**
+Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0, N1 and N2 pass in ares.**
 
 - **Works:** the libdragon and Tiny3D toolchain, the ares harness
   ([N0](evidence/N0/toolchain-triangle/RESULT.md)), and Temple converted from
   the disc and drawn from an editor camera
-  ([N1](evidence/N1/temple-convert/RESULT.md)).
-- **Next unproven:** N2, walking connected Temple rooms with the original
-  camera and collision at 30 fps.
-- **Working on:** room and portal visibility, collision data in the
-  converter, and the player's start position from the level script.
-- **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`.
+  ([N1](evidence/N1/temple-convert/RESULT.md)). Max walks 11 connected
+  Temple rooms with the decoded movement model, collision, force zones and
+  the original camera, under 23 ms per frame
+  ([N2](evidence/N2/temple-walk/RESULT.md)).
+- **Next unproven:** N3, Max matching the original within tolerance on
+  segments that start from the reference state (`n64/tools/segments.py`).
+  Straight walking, stopping, turning and falling already match; jumps,
+  collisions against corners and the FUNNEL force zone entry do not yet.
+- **Working on:** the remaining movement differences, recorded in
+  [N64_PHYSICS](N64_PHYSICS.md).
+- **Resume:** `scripts/n64/doctor.sh`, then `scripts/n64/check.sh`. The
+  native reference needs `scripts/verify_native_replays.py build/n64/ref/t1-replay-1 --case t1`.
 
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the

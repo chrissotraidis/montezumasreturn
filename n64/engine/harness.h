@@ -9,4 +9,4 @@ void harness_init(const char *name);
 void harness_frame(const surface_t *surface);
 void harness_dump_at(uint32_t frame);
 uint32_t harness_frame_number(void);
-void harness_done(const char *result);
+__attribute__((noreturn)) void harness_done(const char *result);

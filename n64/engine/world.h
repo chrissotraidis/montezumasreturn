@@ -1,0 +1,70 @@
+// Level data shared by the N64 engine and the host simulator: room records,
+// collision triangles and room location. Plain C, no libdragon.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+#define LEVEL_NO_TEXTURE 0xFFFF
+
+typedef struct {
+    char name[8];
+    uint16_t width, height;
+} level_texture_t;
+
+typedef struct {
+    char name[8];
+    float translation[3];
+    int16_t links[6];        // north, south, east, west, up, down; -1 for none
+    float min[3], max[3];    // world bounds
+    float camera[6];         // editor camera x y z yaw pitch, valid flag
+    float scale;             // vertex units per room-local unit
+    uint16_t batch_count, pad;
+    uint32_t offset;         // first draw batch, from the start of the file
+    uint32_t collision;      // first level_tri_t, from the start of the file
+    uint32_t collision_count;
+    uint32_t zones;          // first level_zone_t, from the start of the file
+    uint32_t zone_count;
+} level_room_t;
+
+typedef struct {
+    float v[3][3];           // world-space corners
+    float n[3], d;           // plane: dot(n, p) = d
+    uint16_t texture, pad;
+} level_tri_t;
+
+// A directional force field (FORCE.OAT). Inside the box a body is pushed
+// with drag * mass * (direction - velocity) for a velocity field, or
+// mass * direction for an acceleration field.
+enum { ZONE_VELOCITY = 0, ZONE_ACCELERATION = 1 };
+typedef struct {
+    float min[3], max[3];
+    float direction[3];
+    float drag;
+    uint32_t effect;
+} level_zone_t;
+
+typedef struct level_s level_t;
+
+typedef struct {
+    uint8_t *data;
+    int room_count, texture_count;
+    const level_texture_t *textures;
+    const level_room_t *rooms;
+} world_t;
+
+_Static_assert(sizeof(level_room_t) == 108, "room record layout");
+_Static_assert(sizeof(level_tri_t) == 56, "collision triangle layout");
+_Static_assert(sizeof(level_zone_t) == 44, "force zone layout");
+
+// Points the world at a loaded MR64LV04 file (already in host byte order).
+bool world_init(world_t *world, uint8_t *data, int size);
+int world_find_room(const world_t *world, const char *name);
+static inline const level_tri_t *world_tris(const world_t *world, int room) {
+    return (const level_tri_t *)(world->data + world->rooms[room].collision);
+}
+static inline const level_zone_t *world_zones(const world_t *world, int room) {
+    return (const level_zone_t *)(world->data + world->rooms[room].zones);
+}
+// The room holding p: the current room if p is inside its bounds, else a
+// linked room, else any ordinary room. Returns current if none contain p.
+int world_locate(const world_t *world, int current, const float p[3]);

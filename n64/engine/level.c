@@ -1,51 +1,43 @@
 #include "level.h"
+#include "camera.h"
 #include <string.h>
-
-_Static_assert(sizeof(level_room_t) == 92, "room record layout");
-_Static_assert(sizeof(level_texture_t) == 12, "texture record layout");
 
 bool level_load(level_t *level, const char *path) {
     int size = 0;
     uint8_t *data = asset_load(path, &size);
-    if (!data || size < 12 || memcmp(data, "MR64LV02", 8)) {
+    if (!world_init(&level->world, data, size)) {
         debugf("level: bad file %s\n", path);
         return false;
     }
-    level->data = data;
-    level->room_count = data[8] << 8 | data[9];
-    level->texture_count = data[10] << 8 | data[11];
-    level->textures = (const level_texture_t *)(data + 12);
-    level->rooms = (const level_room_t *)(data + 12 + 12 * level->texture_count);
     data_cache_hit_writeback(data, size);
-    level->sprites = calloc(level->texture_count, sizeof(sprite_t *));
-    for (int i = 0; i < level->texture_count; ++i) {
+    const world_t *w = &level->world;
+    level->sprites = calloc(w->texture_count, sizeof(sprite_t *));
+    for (int i = 0; i < w->texture_count; ++i) {
         char name[40];
-        snprintf(name, sizeof name, "rom:/tex/%.8s.sprite", level->textures[i].name);
+        snprintf(name, sizeof name, "rom:/tex/%.8s.sprite", w->textures[i].name);
         level->sprites[i] = sprite_load(name);
     }
-    level->blocks = calloc(level->room_count, sizeof(rspq_block_t *));
-    level->matrices = malloc_uncached(level->room_count * sizeof(T3DMat4FP));
-    for (int i = 0; i < level->room_count; ++i) {
-        const level_room_t *r = &level->rooms[i];
-        const float s = 1.0f / r->scale;
-        // The original world is left-handed; mirror X (see camera.h).
-        t3d_mat4fp_from_srt_euler(&level->matrices[i], (float[3]){-s, s, s}, (float[3]){0, 0, 0},
-                                  (float[3]){-r->translation[0], r->translation[1],
-                                             r->translation[2]});
-    }
+    level->blocks = calloc(w->room_count, sizeof(rspq_block_t *));
+    level->matrices = malloc_uncached(w->room_count * sizeof(T3DMat4FP));
+    level_set_mirror(level);
     return true;
 }
 
-int level_find_room(const level_t *level, const char *name) {
-    for (int i = 0; i < level->room_count; ++i)
-        if (!strncmp(level->rooms[i].name, name, 8))
-            return i;
-    return -1;
+void level_set_mirror(level_t *level) {
+    const float m = camera_mirror ? -1.0f : 1.0f;
+    for (int i = 0; i < level->world.room_count; ++i) {
+        const level_room_t *r = &level->world.rooms[i];
+        const float s = 1.0f / r->scale;
+        // Recorded draw lists point at these matrices, so updating them in place is enough.
+        t3d_mat4fp_from_srt_euler(&level->matrices[i], (float[3]){m * s, s, s}, (float[3]){0, 0, 0},
+                                  (float[3]){m * r->translation[0], r->translation[1],
+                                             r->translation[2]});
+    }
 }
 
 static void record_room(level_t *level, int index) {
-    const level_room_t *room = &level->rooms[index];
-    const uint8_t *p = level->data + room->offset;
+    const level_room_t *room = &level->world.rooms[index];
+    const uint8_t *p = level->world.data + room->offset;
     int texture = -2;
     rspq_block_begin();
     t3d_matrix_push(&level->matrices[index]);
