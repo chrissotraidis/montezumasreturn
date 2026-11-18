@@ -216,9 +216,6 @@ void level_report(const level_t *level) {
     if (level->objects) {
         report_cache("models",&level->objects->model_stream.cache);
         report_cache("curves",&level->objects->animation_stream.cache);
-        uint32_t queries,hits;animations_cache_stats(&level->objects->animations,&queries,&hits);
-        debugf("MR64 residency joint_queries=%lu joint_hits=%lu node_capacity=%d\n",
-               (unsigned long)queries,(unsigned long)hits,level->objects->animations.node_capacity);
     }
     debugf("MR64 residency textures=%lu texture_peak=%lu texture_limit=262144 retained_peak=%lu boundaries=%lu changes=%lu\n",
            (unsigned long)level->sprite_bytes,(unsigned long)level->sprite_peak,(unsigned long)level->payload_peak,

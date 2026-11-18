@@ -22,8 +22,6 @@ typedef struct {
     const uint8_t *data;
     int size, clip_count, binding_count, instance_count;
     int16_t *binding_of;
-    struct animation_pose_cache_s *pose_cache;
-    int node_capacity;
     animation_state_t *states;
     const uint8_t *program;
     void *payload_ctx;
@@ -53,5 +51,3 @@ bool animations_crossed(const animation_state_t *state, const animation_cursor_t
 
 // Whether the next visible update reaches a mode cue or finishes a finite clip.
 bool animations_reaches(const animations_t *a,int instance,float dt,float cue_frame);
-
-void animations_cache_stats(const animations_t *a,uint32_t *queries,uint32_t *hits);

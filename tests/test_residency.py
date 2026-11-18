@@ -24,7 +24,7 @@ class ResidencyTests(unittest.TestCase):
                             '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/animation_cache_probe.c'),
                             str(ROOT/'n64/engine/animation.c'),str(ROOT/'n64/engine/residency.c'),
                             '-o',str(probe)],check=True)
-            raw=bytearray(b'MR64AN01'+struct.pack('>HHI',5,1,0)+bytes(100)+struct.pack('>8H',0,0,0,0,0,0,0,0))
+            raw=bytearray(b'MR64AN01'+struct.pack('>HHI',5,0,0)+bytes(100))
             for clip in range(5):
                 offset=len(raw);tracks=0 if clip==2 else 1
                 struct.pack_into('>8sHHfI',raw,16+20*clip,b'SYNTH',3,tracks,30.,offset)
@@ -35,9 +35,8 @@ class ResidencyTests(unittest.TestCase):
             path=work/'synthetic.bin';path.write_bytes(raw)
             result=subprocess.run([str(probe),str(path)],text=True,capture_output=True,check=True)
             self.assertIn('clips=5 samples=12 blends=12',result.stdout)
-            self.assertIn('joint cache queries=24 hits=12',result.stdout)
             # A key may not reach into the following clip's payload.
-            struct.pack_into('>I',raw,132+8,252)
+            struct.pack_into('>I',raw,116+8,236)
             path.write_bytes(raw)
             self.assertEqual(subprocess.run([str(probe),str(path)],capture_output=True).returncode,2)
 
