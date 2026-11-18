@@ -28,6 +28,9 @@ python3 scripts/n64/run_ares.py build/n64/rom/n4_temple.z64 "$out/ares" --timeou
     > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
+python3 n64/tools/check_regeneration.py "$reference/campaign.csv" "$out/rom.csv" \
+    --reference-entities "$reference/entities.csv" --actual-entities "$out/rom-entities.csv" \
+    > "$out/regeneration.json"
 python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/rom.csv" \
     --reference-entities "$reference/entities.csv" --actual-entities "$out/rom-entities.csv" \
     > "$out/rom-order.json"

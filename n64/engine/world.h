@@ -68,7 +68,12 @@ typedef struct {
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
+    float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
 } world_t;
+
+// Transient metadata while the single-threaded collision query calls touch.
+extern uint16_t world_contact_texture;
+extern float world_contact_damage;
 
 _Static_assert(sizeof(level_room_t) == 108, "room record layout");
 _Static_assert(sizeof(level_tri_t) == 56, "collision triangle layout");

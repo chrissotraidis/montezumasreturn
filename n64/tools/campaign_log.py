@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 
 FIELDS = ("tick", "player_x", "player_y", "player_z", "yaw", "pitch", "room",
-          "score", "state", "checkpoint", "health", "treasure", "stage_seconds")
+          "score", "state", "checkpoint", "health", "treasure", "stage_seconds", "lives", "deaths")
 
 
 def extract(log, campaign, entities):
@@ -17,6 +17,8 @@ def extract(log, campaign, entities):
         for line in source:
             if line.startswith("MR64C "):
                 values = line.split()[1:]
+                if len(values) == len(FIELDS) - 2:
+                    values += ["", ""]  # old logs did not prove life/death state
                 if len(values) != len(FIELDS):
                     raise ValueError(f"invalid campaign row: {line.strip()}")
                 rows.writerow(values)

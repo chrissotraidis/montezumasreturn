@@ -16,6 +16,7 @@ cp "$conv/objects.bin" "$fs/objects.bin"
 cp "$conv/events.bin" "$fs/events.bin"
 cp "$conv/actors.bin" "$fs/actors.bin"
 cp "$conv/animations.bin" "$fs/animations.bin"
+cp "$conv/gameplay.bin" "$fs/gameplay.bin"
 cp "$conv/portals.bin" "$fs/portals.bin"
 recording="$mr64_repo/local/retail-us/DATA/$level.rec"
 [[ -f $recording ]] && python3 "$mr64_repo/n64/tools/mr64rec.py" "$recording" "$fs/${level}rec.bin" >/dev/null

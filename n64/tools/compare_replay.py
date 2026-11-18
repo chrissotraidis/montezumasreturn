@@ -20,7 +20,7 @@ def compare(reference, actual, tolerance):
     result = dict(passed=bool(expected) and len(expected) == len(observed),
                   reference_ticks=len(expected), actual_ticks=len(observed), max_position_error=0.,
                   tolerance=tolerance)
-    exact = ("tick", "room", "score", "state", "checkpoint", "treasure")
+    exact = ("tick", "room", "score", "state", "checkpoint", "treasure", "lives", "deaths")
     numeric = ("player_x", "player_y", "player_z", "yaw", "pitch", "health", "stage_seconds")
     for e, a in zip(expected, observed):
         distance = math.dist([float(e[k]) for k in numeric[:3]], [float(a[k]) for k in numeric[:3]])

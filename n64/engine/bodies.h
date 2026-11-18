@@ -54,6 +54,7 @@ typedef struct body_s {
     float radius;            // model-space bounding radius times the largest scale
     float scale;             // largest instance scale
     float sphere;            // collision sphere radius, or 0
+    float damage;            // BODY_SPHERE_COLLIDE_SURFACE's SAT penalty per second
     bool awake;              // woken by a message: runs even when its room is not seen
     bool enabled;            // disabled bodies neither collide nor draw
     bool on[3];              // per path level, from PATH ON or messages

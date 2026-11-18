@@ -1,0 +1,63 @@
+// Synthetic fixture: contact damage is not multiplied by duplicate triangles;
+// regeneration loses one hat, refills health, preserves time and ends at zero.
+#include "campaign.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+static void put16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
+static void put_float(uint8_t *p, float f) {
+    uint32_t v; memcpy(&v, &f, 4);
+    for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(v >> (24 - 8 * i));
+}
+
+int main(void) {
+    level_room_t room = {0};
+    for (int i = 0; i < 3; ++i) room.min[i] = -100, room.max[i] = 100;
+    for (int i = 0; i < 6; ++i) room.links[i] = -1;
+    level_tri_t triangles[2] = {
+        {.v={{-10,0,-10},{10,0,10},{10,0,-10}}, .n={0,1,0}, .texture=1},
+        {.v={{-10,0,-10},{-10,0,10},{10,0,10}}, .n={0,1,0}, .texture=1},
+    };
+    room.collision_count = 2;
+    float rates[2] = {0, .25f};
+    world_t world = {.data=(uint8_t *)triangles, .room_count=1, .texture_count=2,
+                     .rooms=&room, .surface_damage=rates};
+    player_t player;
+    player_spawn(&player, &world, (float[3]){0,.4873f,0}, 0, 0);
+    const input_t input = {.dt=.016f};
+    player_tick(&player, &world, &input);
+    assert(fabsf(player.health - .996f) < .000002f);
+
+    body_t body = {0};
+    bodies_t bodies = {.list=&body, .count=1};
+    world.bodies = &bodies;
+    uint8_t data[16 + 12 + 44] = {0};
+    memcpy(data, "MR64GP01", 8);
+    put16(data+8, 2); put16(data+10, 1); put16(data+12, 1);
+    put_float(data+20, .25f); put_float(data+24, .5f);
+    uint8_t *r = data + 28;
+    for (int k = 0; k < 3; ++k) { put_float(r+4+4*k, -1); put_float(r+16+4*k, 1); }
+    for (int k = 0; k < 3; ++k) put_float(r+28+4*k, (float)(5+k));
+    put_float(r+40, .5f);
+    campaign_t campaign;
+    assert(campaign_init(&campaign, &world, &player, 3, data, sizeof data));
+    assert(world.surface_damage[1] == .25f && body.damage == .5f);
+    player.health = 0;
+    campaign_tick(&campaign, &player, &world, .25f);
+    assert(campaign.lives == 2 && campaign.deaths == 1 && !campaign.game_over);
+    assert(player.health == 1 && player.yaw == .5f);
+    assert(player.p[0] == 5 && player.p[1] == 6 && player.p[2] == 7);
+    assert(campaign.seconds == .25f);
+    player.health = 0;
+    campaign_tick(&campaign, &player, &world, .25f);
+    assert(campaign.lives == 1 && campaign.deaths == 2 && player.health == 1);
+    player.health = 0;
+    campaign_tick(&campaign, &player, &world, .25f);
+    assert(campaign.lives == 0 && campaign.deaths == 3 && campaign.game_over);
+    campaign_tick(&campaign, &player, &world, .25f);
+    assert(campaign.lives == 0 && campaign.deaths == 3 && campaign.seconds == .75f);
+    puts("ok synthetic contact damage, regeneration, hat loss and game over");
+    return 0;
+}

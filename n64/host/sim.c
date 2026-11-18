@@ -10,6 +10,7 @@
 #include "bodies.h"
 #include "events.h"
 #include "actors.h"
+#include "campaign.h"
 #include <math.h>
 #include <ctype.h>
 
@@ -311,12 +312,21 @@ int main(int argc, char **argv) {
     // tick's dt on stdin, as n64/tools/sim_feedback.py drives the native
     // route fixtures.
     if (argc >= 4 && !strcmp(argv[3], "feedback")) {
+        campaign_t campaign;
+        char gameplay_path[1024];
+        snprintf(gameplay_path, sizeof gameplay_path, "%.*sgameplay.bin",
+                 (int)(strrchr(argv[1], '/') ? strrchr(argv[1], '/') - argv[1] + 1 : 0), argv[1]);
+        int gameplay_size;
+        uint8_t *gameplay = read_file(gameplay_path, &gameplay_size);
+        if (!campaign_init(&campaign, &world, &pl, 3, gameplay, gameplay_size)) {
+            fprintf(stderr, "bad gameplay metadata\n"); return 1;
+        }
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
         setvbuf(stdout, NULL, _IOLBF, 0);
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
-               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion\n");
+               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths\n");
         float stage = 0;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
@@ -343,12 +353,13 @@ int main(int argc, char **argv) {
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,3,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d\n", t, pl.p[0],
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events && events.checkpoint,
+                   campaign.lives,
                    have_events ? events.points : 0,
                    have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : 3,
                    pl.v[0], pl.v[1], pl.v[2],
-                   PLAYER_LOCOMOTION(&pl));
+                   PLAYER_LOCOMOTION(&pl), campaign.deaths);
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
             unsigned mask = 0;
@@ -361,6 +372,7 @@ int main(int argc, char **argv) {
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);
             if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);
+            campaign_tick(&campaign, &pl, &world, in.dt);
             stage += dt;
         }
         return 0;
