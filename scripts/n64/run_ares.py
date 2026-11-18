@@ -120,12 +120,15 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                     rows[int(parts[1])] = parts[2]
                 continue
             log.write(line + "\n")
-            if line.startswith(("MR64 live fps=", "MR64 music room=")):
+            if line.startswith(("MR64 live fps=", "MR64 music room=", "MR64 profile progress=")):
                 result["events"].append(dict(seconds=round(time.monotonic() - start, 6), line=line))
             if line.startswith("MR64 ") or "ASSERTION FAILED" in line:
                 log.flush()
             if line.startswith("MR64 BEGIN"):
                 result["begin"] = line
+            if "ASSERTION FAILED" in line:
+                result["fatal"] = line
+                break
             if line.startswith("MR64 DONE"):
                 result["done"] = line
                 if not save_memory:

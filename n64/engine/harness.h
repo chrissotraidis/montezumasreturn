@@ -11,4 +11,6 @@ void harness_dump_at(uint32_t frame);
 uint32_t harness_frame_number(void);
 // True if the current frame is one to dump (then pass its surface to harness_frame).
 bool harness_wants_dump(void);
+// Deferred capture: retain the completed framebuffer during play and dump later.
+void harness_dump_saved(const surface_t *surface, uint32_t frame);
 __attribute__((noreturn)) void harness_done(const char *result);
