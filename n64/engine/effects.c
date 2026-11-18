@@ -1,0 +1,300 @@
+// Stream effects from original script descriptors. No game assets embedded.
+#include "effects.h"
+#include "music.h"
+#include <libdragon.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { FX_NON_SOURCED=1, FX_OVERRIDE=2, FX_LOOP=4, FX_TRIGGER=8, FX_AUTODISABLE=16 };
+enum { FX_PICKUP=1, FX_POINT=2, FX_TOUCH=3, VOICES=14, FIRST_CHANNEL=2 };
+enum { JUMP, LAND_SOFT, LAND_MEDIUM, LAND_HARD, PUNCH, KICK, PUNCH_HIT, KICK_HIT,
+       BITE, HURT, STEP_LEFT, STEP_RIGHT, DEATH_WARP, DEATH_PIC, ROPE1, ROPE2,
+       SWIM, DIZZY, GASP, EXTRA_LIFE, ALL_TREASURE, PLAYER_CUES };
+typedef struct {
+    wav64_t wave;
+    bool open, loop, event;
+    int cue, owner, priority, period;
+    uint64_t end;
+    float frequency, left, right;
+} voice_t;
+static uint8_t *data;
+static const uint8_t *names, *cues, *players, *objects, *animations, *factories;
+static int sample_count, cue_count, player_count, object_count, animation_count, factory_count;
+static int animation_bindings;
+static voice_t voices[VOICES];
+static bool *object_active, *taken;
+static float *actor_health, *factory_timer;
+static animation_cursor_t *previous_animation;
+static player_t previous;
+static uint32_t tick, played, stolen, rejected, random_state=1;
+static int deaths, previous_lives, previous_treasure;
+static float step_phase, rope_phase;
+static bool foot_right;
+
+static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0]<<8 | p[1]); }
+static float f32(const uint8_t *p) {
+    const uint32_t bits = (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+    float f; memcpy(&f, &bits, 4); return f;
+}
+static float unit(void) {
+    random_state = random_state * 1664525u + 1013904223u;
+    return (float)(random_state >> 8) / 16777216.f;
+}
+static const uint8_t *cue_at(int id) { return cues + 28 * id; }
+static bool midi_cue(const uint8_t *c) {
+    const char *name=(const char *)(names+16*u16(c));
+    const size_t length=strnlen(name,16);
+    return length>=4 && !memcmp(name+length-4,".XMI",4);
+}
+
+bool effects_init(const char *path, const objects_t *o, const events_t *e) {
+    int size; data = asset_load(path, &size);
+    if (!data || size < 24 || memcmp(data, "MR64FX01", 8)) return false;
+    sample_count=u16(data+8); cue_count=u16(data+10); player_count=u16(data+12);
+    object_count=u16(data+14); animation_count=u16(data+16); factory_count=u16(data+18);
+    if (size != 24 + sample_count*16 + cue_count*28 + player_count*4 +
+                object_count*8 + animation_count*8 + factory_count*20) return false;
+    names=data+24; cues=names+sample_count*16; players=cues+cue_count*28;
+    objects=players+player_count*4; animations=objects+object_count*8;
+    factories=animations+animation_count*8;
+    for (int i=0;i<cue_count;++i) {
+        const uint8_t *c=cue_at(i);
+        if (u16(c)>=sample_count || u16(c+2)>31) return false;
+        for (int k=0;k<6;++k) if (!isfinite(f32(c+4+4*k)) || f32(c+4+4*k)<0) return false;
+        if (f32(c+8)<=0 || f32(c+8)>2) return false;
+    }
+    for (int i=0;i<player_count;++i)
+        if (u16(players+4*i)>=PLAYER_CUES || u16(players+4*i+2)>=cue_count) return false;
+    for (int i=0;i<object_count;++i)
+        if (u16(objects+8*i)>=e->object_count || u16(objects+8*i+2)>=cue_count ||
+            u16(objects+8*i+4)<FX_PICKUP || u16(objects+8*i+4)>FX_TOUCH) return false;
+    for (int i=0;i<animation_count;++i)
+        if (u16(animations+8*i)>=o->animations.program_definitions ||
+            u16(animations+8*i+2)>=cue_count || !isfinite(f32(animations+8*i+4)) || f32(animations+8*i+4)<0) return false;
+    for (int i=0;i<factory_count;++i) {
+        const uint8_t *f=factories+20*i;
+        if (u16(f)>=e->object_count || u16(f+2)>=cue_count) return false;
+        for (int k=0;k<4;++k) if (!isfinite(f32(f+4+4*k)) || f32(f+4+4*k)<0) return false;
+        if (f32(f+4)<=0) return false;
+    }
+    object_active=calloc((size_t)object_count+1, sizeof(bool));
+    taken=calloc((size_t)o->actors->pickup_count+1, sizeof(bool));
+    actor_health=calloc((size_t)o->actors->count+1, sizeof(float));
+    factory_timer=calloc((size_t)factory_count+1, sizeof(float));
+    previous_animation=calloc((size_t)o->animations.binding_count+1,sizeof(animation_cursor_t));
+    animation_bindings=o->animations.binding_count;
+    if (!object_active || !taken || !actor_health || !factory_timer || !previous_animation) return false;
+    for (int i=0;i<VOICES;++i) mixer_ch_set_limits(FIRST_CHANNEL+i,16,48000,0);
+    debugf("MR64 effects samples=%d cues=%d objects=%d animation_cues=%d factories=%d\n",
+           sample_count,cue_count,object_count,animation_count,factory_count);
+    return true;
+}
+
+static int loop_voice(void *ctx) {
+    voice_t *v=ctx;
+    if (!v->open || !v->loop) { v->event=false; return 0; }
+    const int channel=FIRST_CHANNEL+(int)(v-voices);
+    wav64_play(&v->wave,channel);
+    mixer_ch_set_freq(channel,v->frequency);
+    mixer_ch_set_vol(channel,v->left,v->right);
+    return v->period;
+}
+static void close_voice(int i) {
+    voice_t *v=&voices[i];
+    if (!v->open) return;
+    if (v->event) mixer_remove_event(loop_voice,v);
+    mixer_ch_stop(FIRST_CHANNEL+i); wav64_close(&v->wave);
+    memset(v,0,sizeof *v);
+}
+static void stop_owner(int owner) {
+    for (int i=0;i<VOICES;++i) {
+        voice_t *v=&voices[i];
+        if (!v->open || v->owner!=owner || v->end) continue;
+        v->loop=false;
+        if (v->event) { mixer_remove_event(loop_voice,v); v->event=false; }
+        const float fade=f32(cue_at(v->cue)+24);
+        if (fade>0) {
+            const int frames=(int)(fade*audio_get_frequency());
+            v->end=music_frames()+(uint32_t)frames;
+            mixer_ch_set_vol_ramp(FIRST_CHANNEL+i,0,0,frames);
+        } else close_voice(i);
+    }
+}
+
+static void gains(const uint8_t *c, const float position[3], const player_t *p, float *left, float *right) {
+    float volume=fminf(1,f32(c+4)), pan=0;
+    if (!(u16(c+2)&FX_NON_SOURCED) && position) {
+        const float dx=position[0]-p->p[0], dy=position[1]-p->p[1], dz=position[2]-p->p[2];
+        const float distance=sqrtf(dx*dx+dy*dy+dz*dz), falloff=f32(c+16);
+        if (falloff>0) volume*=fmaxf(f32(c+12),1-distance/falloff);
+        if (distance>.001f) pan=fmaxf(-1,fminf(1,(dx*cosf(p->yaw)+dz*sinf(p->yaw))/distance));
+    }
+    // Fixed headroom for N64's 16-bit mix. Original descriptor volume/pitch
+    // relationships remain, while the final stereo mix is platform-specific.
+    const float headroom=midi_cue(c) ? 1 : .125f; // MIDI was already rendered at -18 dB.
+    *left=headroom*volume*(pan>0 ? 1-pan : 1);
+    *right=headroom*volume*(pan<0 ? 1+pan : 1);
+}
+
+static bool play(int cue, int owner, int priority, const float position[3], const player_t *p, const char *reason) {
+    if (cue<0 || cue>=cue_count) return false;
+    const uint8_t *c=cue_at(cue);
+    const bool midi=midi_cue(c);
+    float left,right; gains(c,position,p,&left,&right);
+    if (fmaxf(left,right)<.0001f) return false;
+    int slot=-1, victim=-1;
+    float quietest=2;
+    for (int i=0;i<VOICES;++i) {
+        // Keep block-codec and VADPCM rings on distinct channels. The pinned
+        // mixer retains append margins when reconfiguring a channel's unit
+        // width; a ULC -> VADPCM switch can assert before the new margin is set.
+        if ((i<2)!=midi) continue;
+        voice_t *v=&voices[i];
+        if ((u16(c+2)&FX_OVERRIDE) && v->open && v->owner==owner) close_voice(i);
+        if (!v->open && slot<0) slot=i;
+        if (v->open && v->priority<=priority && fmaxf(v->left,v->right)<quietest) {
+            victim=i; quietest=fmaxf(v->left,v->right);
+        }
+    }
+    if (slot<0) { slot=victim; if (slot>=0) { ++stolen; close_voice(slot); } }
+    if (slot<0) { ++rejected; return false; }
+    voice_t *v=&voices[slot];
+    char path[48]; snprintf(path,sizeof path,"rom:/effects/s%03d.wav64",u16(c));
+    wav64_open(&v->wave,path); v->open=true; v->cue=cue; v->owner=owner; v->priority=priority;
+    v->left=left; v->right=right; v->frequency=v->wave.wave.frequency*f32(c+8);
+    wav64_set_loop(&v->wave,false);
+    const int step=(int)(v->frequency/audio_get_frequency()*4096);
+    v->period=(int)(((int64_t)v->wave.wave.len*4096+step-1)/step);
+    const int channel=FIRST_CHANNEL+slot;
+    wav64_play(&v->wave,channel); mixer_ch_set_freq(channel,v->frequency);
+    const int fade=(int)(f32(c+20)*audio_get_frequency());
+    mixer_ch_set_vol(channel,fade ? 0 : left,fade ? 0 : right);
+    if (fade) mixer_ch_set_vol_ramp(channel,left,right,fade);
+    v->loop=u16(c+2)&FX_LOOP;
+    if (v->loop) { mixer_add_event(v->period,loop_voice,v); v->event=true; }
+    ++played;
+    debugf("MR64 sfx tick=%lu reason=%s owner=%d cue=%d sample=%.16s gain=%.5f,%.5f pitch=%.4f\n",
+           (unsigned long)tick,reason,owner,cue,names+16*u16(c),left,right,f32(c+8));
+    return true;
+}
+static bool player_cue(int role,const player_t *p,const char *reason) {
+    for (int i=0;i<player_count;++i)
+        if (u16(players+4*i)==role) return play(u16(players+4*i+2),-1-role,3,NULL,p,reason);
+    return false;
+}
+bool effects_probe(int player_role) { return data && player_cue(player_role,&previous,"synthetic"); }
+
+void effects_reset(const player_t *p,const actors_t *a) {
+    if (!data) return;
+    for (int i=0;i<VOICES;++i) close_voice(i);
+    memset(object_active,0,(size_t)object_count*sizeof(bool));
+    memset(previous_animation,0,(size_t)animation_bindings*sizeof(animation_cursor_t));
+    previous=*p; step_phase=0; rope_phase=0; foot_right=false; random_state=1; deaths=0;
+    previous_treasure=a->treasure; previous_lives=-1;
+    tick=0;
+    for (int i=0;i<a->pickup_count;++i) taken[i]=a->taken[i];
+    for (int i=0;i<a->count;++i) actor_health[i]=a->list[i].health;
+    for (int i=0;i<factory_count;++i) factory_timer[i]=f32(factories+20*i+12);
+    debugf("MR64 effects reset\n");
+}
+static bool seen(const player_t *p,int room) {
+    for (int i=0;i<p->seen_count;++i) if (p->seen[i]==room) return true;
+    return false;
+}
+
+void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
+                  const actors_t *a,const campaign_t *campaign,float dt) {
+    if (!data) return;
+    ++tick;
+    for (int i=0;i<VOICES;++i) if (voices[i].open &&
+        ((!voices[i].loop && !mixer_ch_playing(FIRST_CHANNEL+i)) ||
+         (voices[i].end && music_frames()>=voices[i].end))) close_voice(i);
+    if (campaign->deaths!=deaths) {
+        player_cue(campaign->game_over ? DEATH_PIC : DEATH_WARP,p,
+                   campaign->game_over ? "game_over" : "regeneration");
+        deaths=campaign->deaths;
+    }
+    else {
+        if (p->jump_timer>previous.jump_timer && !previous.jump_spent) player_cue(JUMP,p,"jump");
+        if (p->grounded && !previous.grounded && previous.v[1]<-1)
+            player_cue(previous.v[1]<-10 ? LAND_HARD : previous.v[1]<-5 ? LAND_MEDIUM : LAND_SOFT,p,"land");
+        if (p->health<previous.health && previous.health-p->health>.005f) player_cue(HURT,p,"hurt");
+        if (p->attack_serial!=previous.attack_serial) player_cue(p->attack_kind==ATTACK_KICK ? KICK : PUNCH,p,"strike");
+        const float dx=p->p[0]-previous.p[0]-p->ground_v[0]*dt;
+        const float dz=p->p[2]-previous.p[2]-p->ground_v[2]*dt;
+        if (p->grounded && p->rope<0 && dt>0) {
+            // Native first-person cadence: two contacts per forty frames,
+            // 50 fps at 3.5 units/s, proportional below that speed.
+            step_phase+=fminf(sqrtf(dx*dx+dz*dz),3.5f*dt)/1.4f;
+            if (step_phase>=1) { player_cue(foot_right ? STEP_RIGHT : STEP_LEFT,p,"step"); foot_right=!foot_right; step_phase-=1; }
+        } else step_phase=0;
+        if (p->rope>=0 && previous.rope==p->rope) {
+            rope_phase+=fabsf(p->p[1]-previous.p[1]);
+            if (rope_phase>=1) { player_cue(foot_right ? ROPE2 : ROPE1,p,"rope"); foot_right=!foot_right; rope_phase-=1; }
+        } else rope_phase=0;
+    }
+    for (int i=0;i<a->count;++i) {
+        if (a->list[i].health<actor_health[i] && a->list[i].hit_serial==p->attack_serial && p->attack_serial)
+            player_cue(p->attack_kind==ATTACK_KICK ? KICK_HIT : PUNCH_HIT,p,"impact");
+        actor_health[i]=a->list[i].health;
+    }
+    for (int i=0;i<object_count;++i) {
+        const uint8_t *b=objects+8*i;
+        const int event=u16(b), cue=u16(b+2), kind=u16(b+4);
+        bool active=e->enabled[event] && seen(p,e->objects[event].room);
+        if (kind==FX_PICKUP) {
+            for (int j=0;j<a->pickup_count;++j) if (a->pickups[j].event==event && a->taken[j] && !taken[j]) {
+                float position[3]; events_position(e,event,position);
+                play(cue,event,3,position,p,"pickup");
+            }
+        } else {
+            if (kind==FX_TOUCH) active=active && e->inside[event];
+            float position[3]; events_position(e,event,position);
+            if (active && !object_active[i]) play(cue,event,kind==FX_POINT ? 1 : 2,position,p,"object");
+            if (!active && object_active[i]) stop_owner(event);
+            for (int j=0;j<VOICES;++j) if (voices[j].open && voices[j].owner==event && !voices[j].end) {
+                gains(cue_at(cue),position,p,&voices[j].left,&voices[j].right);
+                if (!f32(cue_at(cue)+20)) mixer_ch_set_vol(FIRST_CHANNEL+j,voices[j].left,voices[j].right);
+            }
+        }
+        object_active[i]=active;
+    }
+    memcpy(taken,a->taken,(size_t)a->pickup_count*sizeof(bool));
+    if (a->treasure_total>0 && a->treasure==a->treasure_total && previous_treasure<a->treasure)
+        player_cue(ALL_TREASURE,p,"all_treasure");
+    if (previous_lives>=0 && campaign->lives>previous_lives) player_cue(EXTRA_LIFE,p,"extra_life");
+    previous_lives=campaign->lives; previous_treasure=a->treasure;
+    for (int i=0;i<factory_count;++i) {
+        const uint8_t *f=factories+20*i;
+        const int event=u16(f);
+        if (!e->enabled[event] || !seen(p,e->objects[event].room)) continue;
+        factory_timer[i]-=dt;
+        if (factory_timer[i]<=0) {
+            float position[3]; events_position(e,event,position);
+            play(u16(f+2),event,0,position,p,"factory");
+            factory_timer[i]+=f32(f+4)+unit()*f32(f+8);
+        }
+    }
+    for (int i=0;i<o->animations.binding_count;++i) {
+        const animation_state_t *s=&o->animations.states[i];
+        animation_cursor_t *old=&previous_animation[i];
+        const int instance=u16(o->animations.data+16+20*o->animations.clip_count+16*i);
+        const int actor=o->actor_of ? o->actor_of[instance] : -1;
+        const int room=actor>=0 ? a->list[actor].room : o->bodies->list[instance].inst->room;
+        if (seen(p,room) && s->definition!=0xffff) {
+            for (int j=0;j<animation_count;++j) {
+                const uint8_t *b=animations+8*j;
+                const float frame=f32(b+4);
+                if (u16(b)!=s->definition || !animations_crossed(s,old,frame)) continue;
+                const float *position=actor>=0 ? a->list[actor].p : o->bodies->list[instance].now.t;
+                play(u16(b+2),10000+instance,2,position,p,"animation");
+            }
+        }
+        *old=(animation_cursor_t){s->revision,s->loops,s->frame};
+    }
+    previous=*p;
+}
+void effects_report(void) {
+    debugf("MR64 effects played=%lu stolen=%lu rejected=%lu\n",(unsigned long)played,(unsigned long)stolen,(unsigned long)rejected);
+}

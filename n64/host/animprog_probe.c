@@ -14,19 +14,23 @@ static uint8_t *read_file(const char *path, int *size) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     int size; uint8_t *data = read_file(argv[1], &size);
     animations_t a;
     if (!animations_init(&a, data, size, 1)) return 2;
     data = read_file(argv[2], &size);
     if (!animations_program(&a, data, size)) return 2;
     int role; float dt, speed; unsigned pulse;
+    animation_cursor_t previous = {};
     while (scanf("%d %f %f %u", &role, &dt, &speed, &pulse) == 4) {
         if (role < 0) animations_reset(&a);
         else animations_control(&a, 0, role, dt, speed, pulse);
         const animation_state_t *s = a.states;
-        printf("%u %u %.9g %.9g %u %u %u %u\n", s->clip, s->definition,
+        printf("%u %u %.9g %.9g %u %u %u %u", s->clip, s->definition,
                s->frame, s->fps, s->revision, s->loops, s->finished, animations_visible(&a, 0));
+        if (argc == 4) printf(" %u", animations_crossed(s,&previous,strtof(argv[3],NULL)));
+        putchar('\n');
+        previous=(animation_cursor_t){s->revision,s->loops,s->frame};
     }
     return 0;
 }

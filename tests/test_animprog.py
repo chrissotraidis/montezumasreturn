@@ -29,7 +29,7 @@ class AnimationProgramTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def run_program(self, commands):
+    def run_program(self, commands, cue=None):
         # idle sequence A/B; movement responds to speed; hit FPS range;
         # finite death; sleeping remains exactly at frame zero.
         defs = [(0, 1, 10, 10, 0, 1, 0), (1, 1, 20, 20, 0, 1, 0),
@@ -42,7 +42,10 @@ class AnimationProgramTests(unittest.TestCase):
         ap += struct.pack(">6f", 2, 24, 9, 4, 30, 12)
         ap += b"".join(struct.pack(">2H5f", *d) for d in defs)
         (self.work / "program").write_bytes(ap)
-        result = subprocess.run([str(self.probe), str(self.work / "raw"), str(self.work / "program")],
+        command = [str(self.probe), str(self.work / "raw"), str(self.work / "program")]
+        if cue is not None:
+            command.append(str(cue))
+        result = subprocess.run(command,
                                 input=commands, capture_output=True, text=True, check=True)
         return [list(map(float, line.split())) for line in result.stdout.splitlines()]
 
@@ -67,6 +70,16 @@ class AnimationProgramTests(unittest.TestCase):
         self.assertEqual(rows[7][6:], [1, 0])
         fresh = self.run_program("4 .016 0 1\n")[0]
         self.assertEqual(fresh[3], rows[9][3])
+
+    def test_sound_cues_at_selection_wrap_and_finite_end(self):
+        commands = "1 .016 0 0\n1 1 0 0\n1 1 4 0\n1 1 4 0\n"
+        self.assertEqual([r[-1] for r in self.run_program(commands, 10)], [1, 0, 0, 1])
+        # Beginning at frame 10 must not retroactively play cues before it.
+        self.assertEqual(self.run_program(commands, 5)[0][-1], 0)
+        # A frozen frame never repeats its cue, and final clamping does not
+        # masquerade as another wrap through every sound frame.
+        rows = self.run_program("6 .016 0 0\n6 10 0 0\n5 .016 0 0\n5 5.9 0 0\n5 .2 0 0\n5 5.8 0 0\n5 .2 0 0\n", 1)
+        self.assertEqual([r[-1] for r in rows], [0, 0, 0, 1, 1, 0, 0])
 
 
 if __name__ == "__main__":

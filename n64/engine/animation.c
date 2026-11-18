@@ -191,6 +191,14 @@ static const uint8_t *segment(const uint8_t *keys, int count, float frame, float
     return key;
 }
 
+bool animations_crossed(const animation_state_t *s, const animation_cursor_t *previous, float frame) {
+    if (s->definition == 0xffff) return false;
+    if (s->revision != previous->revision) return fabsf(frame - s->frame) < .0001f;
+    if (s->loops > previous->loops && !s->finished)
+        return frame > previous->frame || frame <= s->frame;
+    return frame > previous->frame && frame <= s->frame;
+}
+
 static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++k) q[k] = f32(p + 4 * k); }
 
 static void slerp(const float p[4], const float q[4], float t, float out[4]) {

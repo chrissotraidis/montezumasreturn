@@ -14,13 +14,17 @@ N64_ROM_EXPANSIONPAK = required
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o \
-         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o
+         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
 all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
-campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64
+campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64 n4_effects.z64
+
+n4_effects.z64: N64_ROM_TITLE = "MR64 N4 effects"
+n4_effects.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_effects.elf: $(BUILD_DIR)/tests/n4_effects.o $(ENGINE)
 
 n4_music.z64: N64_ROM_TITLE = "MR64 N4 music"
 n4_music.z64: $(BUILD_DIR)/t1.dfs
@@ -46,7 +50,7 @@ n0_triangle.z64: N64_ROM_TITLE = "MR64 N0 triangle"
 $(BUILD_DIR)/n0_triangle.elf: $(BUILD_DIR)/tests/n0_triangle.o $(BUILD_DIR)/harness.o
 
 $(BUILD_DIR)/t1.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/t1
-$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/music/*)
+$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/music/*) $(wildcard $(FS_ROOT)/t1/effects/*)
 
 n1_room.z64: N64_ROM_TITLE = "MR64 N1 room"
 n1_room.z64: $(BUILD_DIR)/t1.dfs

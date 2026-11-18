@@ -121,6 +121,8 @@ void music_capture(int16_t *samples, uint32_t frames) {
     music_capture_at(samples, frames, rendered);
 }
 
+uint64_t music_frames(void) { return rendered; }
+
 void music_capture_at(int16_t *samples, uint32_t frames, uint64_t start_frame) {
     capture = samples; capture_limit = frames; capture_frames = 0;
     capture_start = start_frame;
