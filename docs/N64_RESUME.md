@@ -75,18 +75,28 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-**Current unmerged work:** `codex/n64-factory-lifecycle`, based on `ae050ed`.
-Read [factory lifecycle evidence](evidence/N4/factory-lifecycle/RESULT.md) first.
-Three gameplay factories, authored death timers, recursive removal and
-`MR64SV02` snapshots now have host proofs; the 25,885-row host run finishes
-with native event order. Thirty tests, twelve deterministic bundles, initial
-census and native rest frames pass; ROMs compile. Two ares launches had no boot output because the new factory probe called
-its completion check before harness initialization. The known fire ROM passes;
-that bug is corrected and the probe is being rerun. Run the guard/gem/Temple
-commands in that evidence and `check.sh` before merging. Keep the private PR #31 opening recording named there. Remaining
-feathers, death rendering, residency, secondary and final integrated gates
-are still open. The sections below describe the last merged baseline.
+Latest completed slice: [gameplay factory lifecycles](evidence/N4/factory-lifecycle/RESULT.md),
+engine source `bb97b05`. Guard and gem probes pass in ares with 1,862/15,524
+exact rows and 132/522 lifecycle records. The full 25,885-row route preserves
+native event order and reaches SEEYA at 12,700. Thirty tests, twelve
+repeatable bundles and the seven-ROM baseline pass (N3 5/5, host 63/125).
+Fire and attachment regressions pass. `MR64SV02` includes generation and death
+clocks; host checkpoints preserve all derived frames, but actual version-2
+Pak/reboot proof remains open. Start the next slice with feathers/PREDEATH
+and factory sound semantics. The native key-only census in
+`build/n64/ref/temple-feather-audit-1/particle-observation.json` observes 37
+new movable objects around the eagle deaths (3737/3752), born 3738–3764 and
+visible for about 1.95 seconds; no portable particles run yet. The private
+probe is `local/n64/feather-audit.py`. Native body-depth rendering, residency,
+phase review, secondary emulators and the final integrated gates remain.
 
+The complete route uses a verified key/dt opening through tick 10,000,
+then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
+private cache automatically. `factory_opening.sh` can regenerate it from
+isolated source at `b64749e` and the disc/native traces; regeneration matches
+SHA-256 `463c6ff88f22acfe65ac4cb47e385c6e75d21f8de40302ad6302e021c8907947`.
+No historical private replay is required on a fresh Mac. Native AI navigation
+and the body-depth rendering effect remain different; see the evidence.
 
 Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
@@ -100,13 +110,14 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [named room objects and the native census](evidence/N4/named-objects/RESULT.md), then
 [initial torchbearer controllers](evidence/N4/torch-controllers/RESULT.md), then
 [shared object/joint poses and body frames](evidence/N4/attachment-poses/RESULT.md), then
-[moving flame damage and defense](evidence/N4/fire-damage/RESULT.md).
+[moving flame damage and defense](evidence/N4/fire-damage/RESULT.md), then
+[gameplay factory lifecycles](evidence/N4/factory-lifecycle/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
-state rows matched in the first integration proof; the latest 25,785 rows
-include native 3 → 2 hat loss and regeneration. Room, score, life and kill
+state rows matched in the first integration proof; the latest 25,885 rows
+include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with factory-produced gameplay objects.
+resume step 5 below, beginning with feather bursts and factory sound semantics.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -125,8 +136,8 @@ derived body transform. Moving fire now applies its authored oriented-box
 rate at ten physics substeps; the 954-row contact proof agrees on 60 samples
 and 0.0144 health lost. Native fire quanta agree within one substep and show
 a separate 0.1 defensive attack, correcting the earlier blanket attack
-restriction. Twenty-eight tests pass. Recursive child removal and factory
-replacements remain unimplemented. Before these corrections, the synchronized
+restriction. Twenty-eight tests pass. Recursive child removal and gameplay factory
+replacements now pass; feathers and body-depth death rendering remain open. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -219,24 +230,20 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: implement factory-produced gameplay objects before
-   declaring all Temple interactions covered. `events.bin` compiles factory
-   PRODUCE messages, but the runtime currently ignores that target class;
-   products such as the SECGEO gem and NGCAVE guards are not materialized.
-   Native key-only production/counting is now observed: torch guard replacement
-   occurs 1.679972 seconds after health reaches zero; SECGEO awards 1,500 at
-   death and produces a new gem, whose pickup adds 1,000 and one treasure
-   while the total stays 84. Private evidence is in
-   `build/n64/ref/torch-replacement-tracked/factory-observation.json` and
-   `build/n64/ref/secret-gem-tracked/factory-observation.json`; tracked key-only
-   fixtures are `scripts/fixtures/torch_replacement.py` and
-   `scripts/fixtures/temple_secret_gem.py`, with commands and automatic native
-   assertions described in their docstrings. The first gem probe produced the reward but
-   walked to the guard's start instead of the new gem; the second follows
-   the actual spawned object and collects it. Extend converter/runtime/save state
-   and prove those cases plus the full route. The initial 429-object,
-   84-treasure, seven-enemy census now matches after accepting named object
-   blocks; it does not establish production of new objects. Finish KIP AI
+5. The rest of N4: implement the two F2 feather products and PREDEATH
+   bursts, then correct point-sound factory chance semantics and reset sound/
+   cue caches when a guard lineage is reused. Current sound scheduling treats
+   randomness as time jitter; native factories attempt each period and use
+   a 1-in-N chance. The new native feather census and original data establish
+   the burst/lifetime; keep products and renderer scratch bounded in 8 MiB.
+   The three death-produced gameplay products already pass: use
+   `bash scripts/n64/factory.sh guard <fresh-label>` and
+   `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
+   generations, recursive child removal and new physical pickup collection.
+   The initial census is still 429 objects, seven enemies and 84 treasures;
+   the dormant gem is excluded from it and the HUD total. Render the native
+   BODY TARGET_SCALE_DEPTH death effect; its tween is audited, but shared
+   model/joint frames must remain unscaled. Finish KIP AI
    selection/phase validation and the current-room/neighbour residency policy.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both

@@ -15,10 +15,13 @@ bash scripts/n64/doctor.sh
 bash scripts/n64/assets.sh t1 > "$out/assets.log"
 python3 n64/tools/check_animation.py build/n64/assets/t1 > "$out/animation.json"
 bash scripts/n64/sim.sh "$out/sim.log"
+opening="$(mr64_campaign_opening)"
+shasum -a 256 "$opening" > "$out/opening-hash.txt"
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
     python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/temple.bin" \
     --trace "$out/host.csv" --entities "$out/host-entities.csv" \
-    --dt-from build/n64/ref/temple-complete-1/campaign.csv > "$out/host.log" 2>&1
+    --dt-from build/n64/ref/temple-complete-1/campaign.csv \
+    --inputs-from "$opening" --inputs-through 10000 > "$out/host.log" 2>&1
 reference=build/n64/ref/temple-full-2
 python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/host.csv" \
     --reference-entities "$reference/entities.csv" --actual-entities "$out/host-entities.csv" \

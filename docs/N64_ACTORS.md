@@ -181,9 +181,9 @@ checks establish key interpolation, and the full controller replay establishes
 gameplay parity. Neither claims exact native AI animation phase parity.
 See [animation program evidence](evidence/N4/animation-programs/RESULT.md).
 
-## Gameplay factories (unmerged lifecycle continuation)
+## Gameplay factories (gameplay slice)
 
-`codex/n64-factory-lifecycle` adds three death-only gameplay factories and
+The factory lifecycle slice adds three death-only gameplay factories and
 `MR64AC04` 124-byte actors. The added fields describe physical collision/
 gravity, bounce/air drag, authored lifetime and body-depth parameters.
 `MR64FC01` records identify the factory event, a validated lineage slot,
@@ -205,5 +205,5 @@ transitions match within 0.000000365; adding gravity misses by 0.238129.
 This short free-flight audit does not prove every collision or exact live
 AI paths. Native body-depth tween telemetry is available, but reproducing
 that render effect remains open. Two feather products and PREDEATH bursts
-also remain open. See the [pending evidence](evidence/N4/factory-lifecycle/RESULT.md)
-for the host proofs and outstanding emulator gate.
+also remain open. See the [evidence](evidence/N4/factory-lifecycle/RESULT.md)
+for native observations, host/ROM proofs and remaining differences.

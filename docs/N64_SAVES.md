@@ -118,7 +118,7 @@ fixture refuses to write unless its private test Pak is empty. Synthetic
 protocol/media tests do not count as native gameplay evidence. Current
 results belong in [N4 evidence](evidence/N4/controller-pak/RESULT.md).
 
-## Lifecycle version (unmerged continuation)
+## Lifecycle version (factory lifecycle slice)
 
 Factory state advances the snapshot codec to `MR64SV02`. Actor identity
 generation, remaining death time and elapsed death time are persistent;

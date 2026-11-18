@@ -13,12 +13,16 @@ git diff --stat > "$out/worktree.txt"
 bash scripts/n64/doctor.sh > "$out/doctor.log"
 bash scripts/n64/assets.sh t1 > "$out/assets.log"
 bash scripts/n64/sim.sh "$out/sim.log" > "$out/sim-build.log" 2>&1
+opening="$(mr64_campaign_opening)"
+shasum -a 256 "$opening" > "$out/opening-hash.txt"
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE python3 n64/tools/sim_feedback.py fixtures.temple_n64 \
     "$out/temple.bin" --trace "$out/host.csv" --entities "$out/host-entities.csv" \
-    --dt-from build/n64/ref/temple-complete-1/campaign.csv > "$out/host.log" 2>&1
+    --dt-from build/n64/ref/temple-complete-1/campaign.csv \
+    --inputs-from "$opening" --inputs-through 10000 > "$out/host.log" 2>&1
 MR64_SNAPSHOT_TICKS=2500,6000,10000,18000,22000,24001,24550 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE \
     python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/snapshot-host.bin" \
     --trace "$out/snapshot-host.csv" --dt-from build/n64/ref/temple-complete-1/campaign.csv \
+    --inputs-from "$opening" --inputs-through 10000 \
     > "$out/snapshot-host.log" 2>&1
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/snapshot-host.csv" > "$out/snapshot-host-parity.json"
 cmp "$out/temple.bin" "$out/snapshot-host.bin"

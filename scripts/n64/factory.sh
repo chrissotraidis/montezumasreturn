@@ -18,6 +18,7 @@ case "$kind" in
     *) echo "Unknown factory proof: $kind" >&2; exit 1 ;;
 esac
 if [[ $kind != guard ]]; then
+    if [[ -z $opening ]]; then opening="$(mr64_campaign_opening)"; fi
     [[ -f $opening ]] || { echo "Supply the verified private opening recording" >&2; exit 1; }
     options+=(--inputs-from "$opening" --inputs-through 10000
               --dt-from build/n64/ref/temple-complete-1/campaign.csv)
@@ -50,6 +51,16 @@ python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-e
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
 if [[ $kind != temple ]]; then
     python3 n64/tools/check_factory_lifecycle.py "$out/host.log" "$out/ares/log.txt" > "$out/lifecycle.json"
+fi
+if [[ $kind == temple ]]; then
+    python3 n64/tools/check_campaign.py build/n64/ref/temple-full-2/campaign.csv "$out/rom.csv" \
+        --reference-entities build/n64/ref/temple-full-2/entities.csv \
+        --actual-entities "$out/rom-entities.csv" > "$out/rom-order.json"
+    python3 n64/tools/check_regeneration.py build/n64/ref/temple-full-2/campaign.csv "$out/rom.csv" \
+        --reference-entities build/n64/ref/temple-full-2/entities.csv \
+        --actual-entities "$out/rom-entities.csv" > "$out/regeneration.json"
+    python3 n64/tools/check_music_order.py build/n64/assets/t1 "$out/rom.csv" "$out/ares/log.txt" > "$out/music-order.json"
+    python3 n64/tools/check_effect_order.py build/n64/assets/t1 "$out/host.log" "$out/ares/log.txt" > "$out/effect-order.json"
 fi
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio-counters.json"
 echo "ok      $kind gameplay factory proof: $out"

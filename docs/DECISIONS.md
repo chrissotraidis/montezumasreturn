@@ -160,5 +160,8 @@ it. Use its first 10,000 key/dt samples as an opening while advancing the
 feedback fixture, then continue with feedback controls. The host now reaches
 SEEYA with native room/score/kill/life order and 12,700 points. No state is
 injected. The private input hash, regeneration revision, failures and commands
-are in `docs/evidence/N4/factory-lifecycle/RESULT.md`; ares proof is pending.
+are in `docs/evidence/N4/factory-lifecycle/RESULT.md`; ares now agrees on
+all 25,885 rows and native event order. The opening regenerates with the same
+hash from an isolated archive of `b64749e`, so a fresh machine needs no new
+private handoff recording.
 The TOJAG timed walk now continues to the actual room transition when needed.

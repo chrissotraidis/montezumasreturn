@@ -7,18 +7,8 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
 
-Unmerged continuation on `codex/n64-factory-lifecycle`: guards and a physical
-secret gem now spawn in host proofs; authored death timers and recursive child
-removal run, and version-2 snapshots preserve the new state. The host finishes
-Temple with native event order and 12,700 points; 30 tests and twelve-bundle
-determinism pass. **Ares proof is pending:** two launches exposed a probe initialization bug;
-the known fire ROM passes and the corrected factory probe is running. No new milestone has passed or merged. See the
-[pending factory evidence](evidence/N4/factory-lifecycle/RESULT.md) and resume
-commands before continuing. N5 remains outside the authorized scope.
-
-
 - **Works in ares 148:** the full Temple controller replay reaches SEEYA
-  state 4 with 12,700 points and two hats after one death. All 25,785 state rows match the host at the
+  state 4 with 12,700 points and two hats after one death. All 25,885 state rows match the host at the
   recorded precision, and all 28 room transitions, 14 score changes and
   four kills match native order. Actors, pickups, portals, ropes, switches,
   moving bodies, checkpoints and completion events run in the ROM.
@@ -90,7 +80,7 @@ commands before continuing. N5 remains outside the authorized scope.
   all 25,785 prior/host rows and native event order. Twenty-six tests and the
   fresh seven-ROM baseline pass, with N3 5/5 and host 63/125.
   The later slices below implement the attachment and health damage;
-  replacement factories remain unimplemented.
+  the later factory slice below implements replacements.
 - **Shared object/joint poses:** [native body-frame audit and complete replay](evidence/N4/attachment-poses/RESULT.md)
   pass. Actor roots, model geometry and joint-attached children share portable
   transforms; authored BODY_ROTATION/OFFSET now place geometry and triangle
@@ -101,7 +91,7 @@ commands before continuing. N5 remains outside the authorized scope.
   Visibility-aware updates freeze unseen controllers' pose work. Twenty-seven
   tests and the fresh seven-ROM baseline pass (N3 5/5, host 63/125).
   The following slice implements health damage; recursive removal and factory
-  production remain separate work. Repeat final AV/Pak evidence with integrated assets.
+  production are covered by the later slice below. Repeat final AV/Pak evidence with integrated assets.
 - **Moving fire and close-range defense:** [native rate audit and actual contact](evidence/N4/fire-damage/RESULT.md)
   pass. The authored oriented box applies 0.15 health/second through the ten
   player substeps; the native trace's 44 fire-loss ticks agree within one
@@ -110,16 +100,28 @@ commands before continuing. N5 remains outside the authorized scope.
   rows and 60 damaging substeps (0.0144 health); the full 25,785-row route and
   native order remain unchanged. Twenty-eight tests and the seven-ROM baseline
   pass (N3 5/5, host 63/125); the short N4 walk's 45.122 ms outlier remains.
-- **Next unproven:** factory-produced gameplay objects (the gem reward and
-  cavern guards), exact KIP AI selection/phase, room-residency policy,
-  secondary-emulator checks and the final audit. The initial census does
-  not prove later factory production. The complete replay proves the event
-  route, not the rest of N4. Native factory production is now observed in
-  private key-only runs: guards replace after
-  their death animation; SECGEO awards 1,500, produces a 1,000-point gem,
-  and collecting it adds one treasure while total stays 84. Next, compile
-  those products and execute their native death/removal/replacement lifecycle
-  in the portable engine, then prove the cases and complete route in ares.
+- **Death lifetimes and gameplay factories:** [guard replacement, physical gem and complete replay](evidence/N4/factory-lifecycle/RESULT.md)
+  pass. Authored die times precede recursive child removal and queued spawning.
+  Both guard trees are validated for slot reuse; the secret guard creates a
+  physical gem at its final location. The key-only ares probes match all
+  1,862/15,524 rows and 132/522 lifecycle records; collection adds 1,000 points
+  and one treasure after the 1,500-point guard reward. The complete 25,885-row
+  replay matches the host and native event order, reaching SEEYA at 12,700.
+  Version-2 host snapshots preserve generation/death clocks and derived frames
+  in 12,420–12,432 bytes. Thirty tests, twelve deterministic bundles and all
+  seven baseline ROMs pass (N3 5/5, host 63/125), as do fire and attachment
+  regressions. Actual birth/finish PNGs were inspected; audio has no clipping
+  or starvation. The opening recording regenerates byte-identically from the
+  prior source revision. Real version-2 Pak/reboot and final AV/profile remain
+  unproven; diagnostic full-run hitches remain explicit.
+- **Next unproven:** F2 feathers/PREDEATH bursts, native body-depth death
+  rendering, ambient factory chance semantics and sound/cue cache reset on
+  slot reuse, KIP AI selection/phase, room-residency policy, secondary-emulator
+  checks and final integrated AV/performance/Pak/restart audit. A new native
+  key-only feather census observes 37 movable particles in the eagle bursts;
+  its private evidence is `build/n64/ref/temple-feather-audit-1`.
+  The complete replay proves the event route, not the rest of N4. N5 still
+  requires Chris's go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.
