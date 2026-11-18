@@ -58,3 +58,13 @@
     entity capture to distinguish animated model centres from interaction
     centres; retain the original event order as the pass condition. See
     `docs/evidence/N4/nested-pickups/RESULT.md` for the failed experiments.
+14. Prove the N4 route with open-loop controller replay and shared math.
+    Target-specific host/libdragon math drifted by tick 1,481. Options were
+    shared math, an in-ROM closed-loop controller, or segmented proofs.
+    Shared Unlicense libdragon approximations with fused operations off
+    gave identical host/ROM state rows for the entire run. The resulting
+    earlier eye-gate approach needed a controller adjustment: a fixed
+    wait, centring alone and short repeated jumps failed; centring and
+    held jumps passed the moving panel. Keep the shared-math replay while
+    state parity holds; use closed-loop or segments if a future behavior
+    defeats it. Evidence: `docs/evidence/N4/rom-actors/RESULT.md`.

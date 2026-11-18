@@ -39,9 +39,36 @@ the normal collision and controller code.
   includes framebuffer transmission; the measurement was corrected for
   the reproducible proof below.
 
-The host segment check remains 63/125 under shared math. Full baseline
-regressions and the reproducible `scripts/n64/temple.sh` proof are in
-progress. Screenshots, ROMs, input replays and logs stay ignored.
+The host segment check remains 63/125 under shared math. The full baseline
+`bash scripts/n64/check.sh rom-actors` passed every baseline ROM, five N3
+routes and 63/125 host segments. The reproducible driver passed
+`bash scripts/n64/temple.sh rom-actors-proof`, including complete parity and
+native event ordering. Its corrected draw timing was 7,538 µs average and
+23,186 µs worst. A second capture run on committed implementation
+`102b61c` passed as `rom-actors-captures`, recording living actors at their
+first hit rather than relying on post-kill score captures. It again
+matched all 25,458 rows and native event ordering: 2,793,888 bytes heap,
+6,211 µs average / 18,396 µs worst logic, and 7,593 µs average / 23,585 µs
+worst draw. The ROM is 1,327,104 bytes. `hashes.txt` records the exact
+converted inputs and ROM. Bird, George and Gog hit captures are frames
+1,900, 5,390 and 11,844; completion is frame 12,737.
+
+These are live positions with unanimated rest meshes. Gog is in a rest
+pose and George's mesh is visibly unposed/inverted. Rendering fidelity is
+not accepted until KIP playback corrects the poses. Frame timings here
+also do not yet separate RSP/RDP time or establish interactive pacing.
+
+Reproduce in the environment documented in N64_RESUME:
+
+```sh
+bash scripts/n64/check.sh <fresh-baseline-label>
+bash scripts/n64/temple.sh <fresh-campaign-label>
+```
+
+The campaign directory records the commit/worktree state, hashes of the
+converted inputs, controller replay and ROM, build log, ares result and
+screenshots, host/ROM CSVs, exact-state parity, and native event results.
+Screenshots, ROMs, input replays and logs stay ignored.
 
 Input ISO SHA-256:
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.

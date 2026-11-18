@@ -65,6 +65,21 @@ host reports it as campaign state 4. `n64/tools/check_campaign.py` compares
 room transitions, score changes, kill order and the finish with native
 traces; it does not prove timing, damage or rendering fidelity.
 
+## ROM integration
+
+`n4_temple` loads the same actors, pickups and ropes as the host simulator,
+along with the POR portals. `objects_bind_actors` connects each actor to its
+body instance. Rendering uses its live position, room and yaw; dead actors
+and disabled pickup instances disappear. Moving children use updated
+matrices even when only their parent has a path. This is still the rest
+mesh: KIP node playback is the next step.
+
+`bash scripts/n64/temple.sh <fresh-label>` generates controller actions on
+the host and replays them in ares. Both targets use `math_compat.h` and
+disable fused operations so collisions see identical inputs. The ROM
+trace extractor and parity checker are separate from the native event
+comparison. All must pass; a matching final score alone is insufficient.
+
 ## Not modelled yet
 
 Impact damage from moving bodies (HOLLY's and FALL's skulls cost the original

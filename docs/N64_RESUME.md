@@ -75,11 +75,12 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [nested pickups and level completion](evidence/N4/nested-pickups/RESULT.md).
-The host now reaches SEEYA state 4 at tick 26,169 with the native 12,700
-points and matches room, score and kill ordering. The ROM regression still
-passes; actors, pickups and ropes have not yet moved into ROM gameplay.
-Continue at resume step 3 below.
+Latest slice: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md).
+The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
+state rows match the host at recorded precision, and room, score and kill
+ordering matches the native run. Shared math and a centred, held-jump
+eye-gate approach make open-loop controller replay work. Continue at
+resume step 5 below, beginning with KIP playback.
 
 PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
 of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
@@ -116,13 +117,16 @@ when `check.sh` passes.
    matches all 28 room transitions, 14 score changes and four kills in
    order. See [the evidence](evidence/N4/nested-pickups/RESULT.md) and
    `n64/tools/check_campaign.py`. `check.sh nested-pickups` passed.
-3. Move actors, portals, pickups, ropes and checkpoints into the ROM's
-   `n4_walk` path: load `actors.bin` and `portals.bin`, draw enemies and
-   pickups.
-4. Decide how to prove the run in ares. First try replaying the simulator's
-   inputs (`fb-temple_n64.bin`, MR64RP01) open loop, which needs identical
-   math on host and ROM (`fm_sinf` equivalents, `-ffp-contract=off`). If
-   the runs drift, use in-ROM closed-loop control or segment checks.
+3. **Passed in the integration ROM `n4_temple`:** actors, portals,
+   pickups, ropes and checkpoints are loaded and simulated, and live actor
+   poses are drawn. `n4_walk` remains the shorter baseline regression.
+4. **Passed:** open-loop replay works with shared math and
+   `-ffp-contract=off`. Run `bash scripts/n64/temple.sh <fresh-label>`;
+   it converts, generates and verifies the host controller replay, builds
+   `n4_temple`, runs ares, extracts CSVs and verifies exact host/ROM state
+   parity plus native event ordering. Outputs go in
+   `build/n64/campaign/<fresh-label>/`. The first target-specific-math
+   replay failed at tick 1,481; see the evidence rather than retrying it.
 5. The rest of N4: KIP animation; impact and surface damage (MONTE.SAT),
    death, hats and respawn; the HUD; sound (wav64) and music (XMIDI);
    Controller Pak saves; the ares completion capture; the secondary
