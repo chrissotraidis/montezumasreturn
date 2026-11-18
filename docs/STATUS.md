@@ -35,10 +35,19 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
   bodies, bounce timing, moving surfaces that carry Max, touch sensors, actors
   (flying and walking enemies, strikes, bites, death actions) and pickups. The
   whole-route native segment check passes 285 of 416.
-- **Paused 2026-11-17.** The simulator now finishes Temple (10,200 points
+- **Resumed 2026-11-17.** The simulator now finishes Temple (10,200 points
   against the original's 12,700; merged in PR #14). The
   [resume plan](N64_RESUME.md) lists what is done, how to set up another Mac
   and the next steps in order.
+- **Set up on MacBook Air M2 (Mac14,2), 2026-11-17.** Both private handoff
+  checksums passed; extraction, native doctor/build and native Temple
+  controls/restart/timing/shutdown passed. The pinned N64 toolchain and ares
+  148 passed `check.sh mac-m2-setup`: every ROM completed, N3 routes 5/5,
+  host whole recording 63/125, matching the first Mac. Private logs and
+  captures: `build/n64/setup-*.log`, `build/n64/runs/mac-m2-setup/`.
+  The full host route reproduced SEEYA at tick 26,384 with 10,200 points.
+  Next: compile nested pickups (the native run gains the missing 2,500
+  points from five DRUM pearls) and implement SEEYA's GAME ender.
 
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the
