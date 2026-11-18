@@ -409,6 +409,10 @@ int main(int argc, char **argv) {
             for (int m = 0; world.bodies && m < world.bodies->moving_count; ++m) {
                 const int b = world.bodies->moving[m];
                 const body_t *body = &world.bodies->list[b];
+                // Actor roots are already emitted under their IDs. A duplicate
+                // anonymous rat can be mistaken for a nearby moving platform
+                // by feedback fixtures that identify geometry by its bounds.
+                if (!body->path_moving) continue;
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
