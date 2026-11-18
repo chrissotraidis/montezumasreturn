@@ -58,6 +58,7 @@ if [[ $kind != temple ]]; then
     python3 n64/tools/check_sound_lineage.py build/n64/assets/t1 "$out/ares/log.txt" > "$out/sound-lineage.json"
     if [[ $rom == n4_depth ]]; then
         python3 n64/tools/check_body_depth_replay.py "$out/host.log" "$out/ares/log.txt" > "$out/body-depth.json"
+        python3 n64/tools/check_strike_replay.py "$out/host.log" "$out/ares/log.txt" "$out/temple.bin" > "$out/strikes.json"
     fi
 fi
 if [[ $kind == temple ]]; then

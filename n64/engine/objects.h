@@ -31,7 +31,7 @@ typedef struct {
 // Loads objects.bin and sets up bodies for collision (world->bodies).
 bool objects_load(objects_t *objects, world_t *world, const char *path);
 // Bind live actor poses before preparing draw lists.
-void objects_bind_actors(objects_t *objects, const actors_t *actors, const events_t *events);
+void objects_bind_actors(objects_t *objects, actors_t *actors, const events_t *events);
 bool objects_load_animations(objects_t *objects, const char *path);
 void objects_step_animations(objects_t *objects, float dt, const int *seen, int seen_count);
 // Records the draw lists of still objects now (after level textures load).

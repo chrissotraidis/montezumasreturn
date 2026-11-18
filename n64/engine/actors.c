@@ -13,7 +13,6 @@ _Static_assert(sizeof(level_rope_t) == 36, "rope record layout");
 #define BITE_COOLDOWN 1.0f      // s between bites or punches
 #define HIT_STUN 0.45f          // s an actor reels after Max's strike
 #define HIT_IMPULSE 245.0f      // 7 units/s on a 35-mass eagle (native trace)
-#define HIT_DAMAGE 0.8f         // mean health lost per strike in the traces
 #define ORBIT 1.6f              // eagles circle Max this far out
 #define ORBIT_RATE 1.4f         // rad/s
 #define SWOOP_PERIOD 3.0f       // s between swoops
@@ -233,7 +232,7 @@ static float wrap(float a) {
 }
 
 // Max's strike in phase 1 hits an actor in the window in front of him once.
-static bool strike_motion(actor_t *x,const player_t *pl) {
+static bool strike_motion(actor_t *x,const player_t *pl,float impulse[3]) {
     if (pl->attack_phase != 1 || x->hit_serial == pl->attack_serial) return false;
     const float fx = sinf(pl->yaw), fz = -cosf(pl->yaw);
     const float dx = x->p[0] - pl->p[0], dy = x->p[1] - pl->p[1], dz = x->p[2] - pl->p[2];
@@ -245,16 +244,53 @@ static bool strike_motion(actor_t *x,const player_t *pl) {
     x->hit_serial = pl->attack_serial;
     const float dv = fminf(HIT_IMPULSE / x->def->mass, 9.0f);
     x->v[0] += fx * dv, x->v[2] += fz * dv, x->v[1] += 0.5f;
+    if (impulse) { impulse[0]=fx*dv*x->def->mass;impulse[1]=.5f*x->def->mass;impulse[2]=fz*dv*x->def->mass; }
     return true;
 }
 void actors_strike_movable(actor_t *x,const player_t *pl) {
-    if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl);
+    if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl,NULL);
 }
-static void strike(actor_t *x,player_t *pl) {
-    if (!strike_motion(x,pl)) return;
-    x->health -= HIT_DAMAGE;
-    x->stun = HIT_STUN;
-    x->awake = true;
+static void strike(actors_t *actors,int slot,player_t *pl) {
+    actor_t *x=&actors->list[slot];float impulse[3];
+    if (!strike_motion(x,pl,impulse)) return;
+    const combat_def_t fallback={.flags=COMBAT_HURT_BY_MONTE,.back=1,.mode1_frame=-1};
+    const combat_def_t *d=actors->combat ? &actors->combat[slot] : &fallback;
+    if (!(d->flags&COMBAT_HURT_BY_MONTE)) return;
+    // Land recovery absorbs additional blows without restarting its clip.
+    if (x->hit_active && !(d->flags&COMBAT_DELAYED)) {
+        if (actors->audit_write) actors->audit_write("MR64HI %lu %d %lu %lu %.9g\n",(unsigned long)actors->audit_tick,slot,(unsigned long)x->hit_serial,(unsigned long)x->hit_pulse,x->health);
+        return;
+    }
+    // The existing box/contact-point and impulse proxies remain approximate.
+    // Apply the observed damage operator to the impulse this proxy delivers.
+    float direction[3]={x->p[0]-pl->p[0],x->p[1]-pl->p[1]-.5f,x->p[2]-pl->p[2]};
+    const float distance=sqrtf(dot3(direction,direction));
+    if (distance>1e-6f) for (int k=0;k<3;++k) direction[k]/=distance;
+    const float forward[3]={sinf(x->yaw),0,-cosf(x->yaw)};
+    const float amount=x->def->kind==ACTOR_FLYER ? combat_air_damage(direction,forward,impulse) :
+        combat_land_damage(direction,forward,impulse,d->side,d->back);
+    if ((d->flags&COMBAT_DELAYED) && actors->hit_complete) x->pending_damage=amount;
+    else x->health-=amount;
+    x->hit_active=actors->hit_complete && (d->flags&(COMBAT_DELAYED|COMBAT_RECOVERY));
+    ++x->hit_pulse;
+    if (!actors->combat && !x->hit_active) x->stun=HIT_STUN; // isolated unbound controller fixtures
+    x->awake=true;
+    if (actors->audit_write) {
+        actors->audit_write("MR64HR %lu %d %lu %lu %u %u %.9g %.9g %.9g",(unsigned long)actors->audit_tick,slot,
+            (unsigned long)x->hit_serial,(unsigned long)x->hit_pulse,x->def->kind,x->hit_active,x->health,amount,x->pending_damage);
+        for (int k=0;k<3;++k) actors->audit_write(" %.9g",direction[k]);
+        for (int k=0;k<3;++k) actors->audit_write(" %.9g",forward[k]);
+        for (int k=0;k<3;++k) actors->audit_write(" %.9g",impulse[k]);
+        actors->audit_write(" %.9g %.9g\n",d->side,d->back);
+    }
+}
+
+static void begin_death(actor_t *x,events_t *events,float dt) {
+    x->alive=false;x->hit_active=false;x->pending_damage=0;
+    if (events) events_fire(events,x->def->event,EV_PREDEATH,false);
+    x->death_elapsed=dt;
+    x->death_remaining=fmaxf(0,x->def->death_lifetime-dt);
+    if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);
 }
 
 static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to[3], float clock) {
@@ -265,7 +301,7 @@ static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to
     float goal[3] = {to[0] + cosf(phase + x->def->pos[2]) * swoop, to[1], to[2] + sinf(phase + x->def->pos[2]) * swoop};
     const float gd = sqrtf(dot3(goal, goal));
     float desired[3] = {0, 0, 0};
-    if (x->stun <= 0 && gd > 1e-4f)
+    if (x->stun <= 0 && !x->hit_active && gd > 1e-4f)
         for (int i = 0; i < 3; ++i) desired[i] = goal[i] / gd * fminf(x->def->speed, gd * 2.0f);
     if (x->cooldown > BITE_COOLDOWN * 0.5f)   // pull away after a bite
         for (int i = 0; i < 3; ++i) desired[i] = -to[i] / fmaxf(dist, 1e-3f) * x->def->speed;
@@ -280,7 +316,7 @@ static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to
 
 static void walker(actor_t *x, player_t *pl, float dt, float dist, const float to[3]) {
     x->v[1] -= ACTOR_GRAVITY * dt;
-    if (x->stun > 0) return;
+    if (x->stun > 0 || x->hit_active) return;
     const bool scared=x->def->flags & ACTOR_SCARED;
     const float direction=scared ? -1 : 1;
     const float want = atan2f(direction*to[0], -direction*to[2]);
@@ -328,6 +364,12 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         // Like objects, actors only run while their room is seen (the JEFFER
         // rat stays home).
         if (!seen) continue;
+        if (x->alive && x->hit_active && a->hit_complete && a->hit_complete(a->hit_ctx,i,dt)) {
+            const float amount=x->pending_damage;
+            x->health-=amount;x->pending_damage=0;x->hit_active=false;
+            if (a->audit_write) a->audit_write("MR64HD %lu %d %lu %.9g %.9g\n",(unsigned long)a->audit_tick,i,(unsigned long)x->hit_pulse,x->health,amount);
+            if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,dt);continue; }
+        }
         if (!x->alive) {
             free_motion(x,level,dt);
             x->death_elapsed+=dt;
@@ -355,9 +397,9 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             continue;
         }
         move(x, level, dt);
-        strike(x, pl);
+        strike(a,i,pl);
         // Bites and punches at Max.
-        if (!asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
+        if (!asleep && !x->hit_active && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
             pl->health -= x->def->damage;
             x->cooldown = BITE_COOLDOWN;
             // After NUM_BITES_HI bites a walker lurks (backs off) for a while.
@@ -368,13 +410,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
                 for (int k = 0; k < 3; k += 2) x->v[k] = -to[k] / fmaxf(dist, 1e-3f) * x->def->walk_speed;
             }
         }
-        if (x->health <= 0) {
-            x->alive = false;
-            if (events) events_fire(events,x->def->event,EV_PREDEATH,false);
-            x->death_elapsed=dt;
-            x->death_remaining=fmaxf(0,x->def->death_lifetime-dt);
-            if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);
-        }
+        if (x->health <= 0) begin_death(x,events,dt);
     }
 }
 
@@ -387,3 +423,5 @@ int actors_children_enabled(const events_t *events,int root) {
     }
     return enabled;
 }
+
+void actors_audit_hits(actors_t *a,uint32_t tick,void (*write)(const char *,...)) { a->audit_tick=tick;a->audit_write=write; }

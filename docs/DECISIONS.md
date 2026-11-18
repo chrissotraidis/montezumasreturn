@@ -165,3 +165,20 @@ all 25,885 rows and native event order. The opening regenerates with the same
 hash from an isolated archive of `b64749e`, so a fresh machine needs no new
 private handoff recording.
 The TOJAG timed walk now continues to the actual room transition when needed.
+
+## 22. Keep the strike regression outside Waterway's defense radius
+
+The variable-damage/recovery integration changed Waterway fight timing.
+Three host routes failed after entering JEFFER with only 0.16 health: the
+unchanged lift policy lost a hat while kiting, jumping through the first wait
+still died during boarding, and a west approach plus circling during the idle
+wait missed the lift after another early death. Their private logs are
+`build/n64/strike-route-{first,jump,circle}.log`. None is a passing gameplay proof.
+
+Options are to keep tuning the lift evasions, add a health-pickup detour, or
+fight Waterway from beyond his authored 1.12-unit defense reach. Test the
+last option: use ordinary turn/move/punch inputs at 1.4–1.65 units, inside
+Max's existing strike box, and retain the established JEFFER route. No health,
+actor state or platform phase is injected. Adoption requires the complete
+host/native event audit and exact ares replay; the strike slice records that
+outcome before merge.

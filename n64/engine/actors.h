@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include "events.h"
 #include "player.h"
+#include "combat.h"
 
 enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
@@ -55,11 +56,19 @@ typedef struct {
     uint32_t hit_serial;       // Max's strike that last hit it
     uint32_t generation;       // fresh factory identity when a fixed lineage slot is reused
     float death_remaining, death_elapsed;
+    bool hit_active;
+    float pending_damage;
+    uint32_t hit_pulse;
 } actor_t;
 
 typedef struct {
     actor_t *list;
     int count;
+    combat_def_t *combat;
+    void *hit_ctx;
+    bool (*hit_complete)(void *ctx,int actor,float dt);
+    uint32_t audit_tick;
+    void (*audit_write)(const char *,...);
     const pickup_def_t *pickups;
     bool *taken;
     int pickup_count, treasure, treasure_total;
@@ -83,3 +92,5 @@ void actors_wake(void *actors, int event_object);
 
 // Compact, read-only lifecycle diagnostics for independent host/ROM proofs.
 int actors_children_enabled(const events_t *events,int root);
+
+void actors_audit_hits(actors_t *actors,uint32_t tick,void (*write)(const char *,...));

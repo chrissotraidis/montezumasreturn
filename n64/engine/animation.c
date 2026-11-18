@@ -306,3 +306,17 @@ void animations_reset_instance(animations_t *a,int instance) {
     a->states[i].previous_clip=0xffff;
     a->states[i].random=1u+(uint32_t)i;
 }
+
+bool animations_reaches(const animations_t *a,int instance,float dt,float cue_frame) {
+    if (!animations_bound(a,instance)) return false;
+    const animation_state_t *s=&a->states[a->binding_of[instance]];
+    if (s->role!=ANIM_HIT || s->definition==0xffff || s->clip==0xffff) return false;
+    const float next=s->frame+s->fps*dt;
+    if (cue_frame>=0) return next>=cue_frame;
+    if (s->finished) return true;
+    const uint8_t *d=program_definition(a,s->definition);
+    if (u16(d+2)&1) return false;
+    const float last=(float)u16(clip_at(a,s->clip)+8)-1;
+    if (last<=0) return true;
+    return s->loops+(uint32_t)(next/last)>=(uint32_t)fmaxf(1,f32(d+20));
+}

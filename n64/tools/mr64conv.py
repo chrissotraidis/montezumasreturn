@@ -577,6 +577,9 @@ class Converter:
         from mr64animprog import compile_programs
         programs, program_report = compile_programs(self)
         (dest / "animprog.bin").write_bytes(programs)
+        from mr64combat import compile_combat
+        combat,combat_report=compile_combat(self)
+        (dest / "combat.bin").write_bytes(combat)
         from mr64gameplay import compile_gameplay
         gameplay, gameplay_report = compile_gameplay(self)
         (dest / "gameplay.bin").write_bytes(gameplay)
@@ -585,7 +588,7 @@ class Converter:
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
         signature=0
-        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals", "factories", "particles"):
+        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals", "factories", "particles", "combat"):
             signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         for name, image in self.images:
@@ -602,6 +605,7 @@ class Converter:
             "particles": particle_report,
             "animations": animation_report,
             "animation_programs": program_report,
+            "combat": combat_report,
             "gameplay": gameplay_report,
             "music": music_report,
             "effects": effects_report,

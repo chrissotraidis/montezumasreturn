@@ -61,6 +61,34 @@ class N64Temple(CompleteTemple):
             yield from self.aim(-1.57)
         yield from super().seq(*steps)
 
+    def fight(self,enemy,seconds=38):
+        if enemy!="WATGEO":
+            yield from super().fight(enemy,seconds)
+            return
+        end=self.t+seconds;release=next_attack=0;saw=False
+        while self.t<end:
+            rows=self.frame.entities.get(enemy,[])
+            if not rows:
+                if saw:return
+                yield ();continue
+            target=rows[0];saw|=target["active"]=="1"
+            if float(target.get("health") or 0)<=0:
+                yield from self.hold(1);return
+            x,_,z,yaw=self.xyzh();dx,dz=float(target["x"])-x,float(target["z"])-z
+            distance=math.hypot(dx,dz);angle=math.remainder(math.atan2(dx,-dz)-yaw,math.tau)
+            keys=[]
+            if abs(angle)>.12:keys.append("right" if angle>0 else "left")
+            if abs(angle)<.5:
+                if distance>1.65:keys.append("up")
+                elif distance<1.4:keys.append("down")
+            # The existing strike box reaches beyond this guard's authored
+            # 1.12-unit defense radius. Avoid standing inside it during recovery.
+            if abs(angle)<.3 and distance<1.9 and self.t>=next_attack:
+                release,next_attack=self.t+.105,self.t+.38
+            if self.t<release:keys.append("shift")
+            yield keys
+        raise ValueError("WATGEO standoff fight timed out")
+
     def steer_water(self, *args, **kwargs):
         if self.phase == "jump toward the far edge of the first drum":
             # Match the pearl phase at the native takeoff. The preceding
@@ -296,8 +324,8 @@ class N64Temple(CompleteTemple):
         yield from self.go(-79.85, -160.9, 4, .4)
         yield from self.aim(-1.57)
         yield from self.go(-92.6, -165.35, 4, .31)
-        yield from self.go(-105, -165.80, 4.5, .32)
-        yield from self.go(-121.60, -165.94, 6, .25)
+        yield from self.go(-105, -165.25, 4.5, .32)
+        yield from self.go(-121.60, -165.25, 6, .25)
         self.phase = "dropping into the Temple finish zone"
         yield from self.wait_for(lambda: self.room == "SEEYA" and self.f("player_y") < -54, 9)
         self.checkpoint("falling toward original normal Temple finish trigger")

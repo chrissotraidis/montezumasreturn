@@ -196,6 +196,10 @@ int main(int argc, char **argv) {
         }
         have_actors = actors_init(&actors, ad, asize, &world);
         if (have_actors) {
+            char path[1024];int bytes;
+            snprintf(path,sizeof path,"%.*scombat.bin",(int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
+            uint8_t *raw=read_file(path,&bytes);actors.combat=combat_load(raw,bytes,actors.count);free(raw);
+            if (!actors.combat) { fputs("invalid combat recipes\n",stderr);return 2; }
             world.ropes = actors.ropes, world.rope_count = actors.rope_count;
             events.wake = actors_wake, events.wake_ctx = &actors;
         }
@@ -541,7 +545,10 @@ int main(int argc, char **argv) {
             if (!particles_tick(&particles,&pl,in.dt)) { fprintf(stderr,"FAIL particles\n"); return 2; }
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);
-            if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);
+            if (have_actors) {
+                if (getenv("MR64_HIT_TRACE") || getenv("MR64_DEPTH_TRACE")) actors_audit_hits(&actors,t+1,diagnostic);
+                actors_tick(&actors, &world, &pl, &events, in.dt);
+            }
             campaign_tick(&campaign, &pl, &world, in.dt);
             poses_step(&poses,in.dt,pl.seen,pl.seen_count);
             if (!factories_tick(&factories)) { fprintf(stderr,"FAIL factory slot occupied\n"); return 2; }

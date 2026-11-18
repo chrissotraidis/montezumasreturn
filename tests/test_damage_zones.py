@@ -13,7 +13,7 @@ class DamageZoneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "damage_zone_probe"
             sources = ["host/damage_zone_probe.c", "engine/events.c", "engine/bodies.c",
-                       "engine/player.c", "engine/world.c", "engine/actors.c"]
+                       "engine/player.c", "engine/world.c", "engine/actors.c","engine/combat.c"]
             subprocess.run(["clang", "-std=c2x", "-O2", "-Wall", "-Werror",
                             "-ffp-contract=off", "-I" + str(ROOT / "n64/engine"),
                             *[str(ROOT / "n64" / source) for source in sources],
