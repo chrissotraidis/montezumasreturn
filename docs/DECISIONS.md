@@ -121,3 +121,17 @@
     The fresh split-channel route finishes all 25,785 rows without the
     assertion, saturation or starvation; all fifteen pickup sound bindings
     match the host. Its timing spikes remain a separate profiling gate.
+19. Stop and restart the N64 AI push ring around blocking Controller Pak
+    filesystem work, retaining mixer state and its cached output rate and
+    buffer size. Two push-to-silence-callback variants restored progress
+    correctly but starved audio after loading. The pinned driver advances
+    different write/play cursors in those modes; returning to push buffers
+    left a hole/stall in the ring. Options are chunking filesystem work
+    around audio pumping, switching all mixing to interrupt callbacks, or
+    explicitly restarting AI during paused I/O. Use the driver restart:
+    the fresh checkpoint run finishes with no saturation/starvation and the
+    menu proof also passes. The first probe/reboot with snapshots already
+    proved exact gameplay state; that did not establish sound continuity.
+    Source inspection also corrected the old six-buffer description:
+    `audio_init(..., 6)` means 240 ms of headroom, not six buffers. Keep that
+    allocation explicit for now; latency/performance tuning remains in N4.

@@ -65,4 +65,5 @@ no real hardware.
 | Room music, codec loops and synchronized pacing (N4 subset) | PASS — [AI-buffer captures, full route and native RAT cue order](evidence/N4/room-music/RESULT.md) | NOT RUN | NOT RUN |
 | Nested animation programs (N4 subset) | PASS — [data-driven selected roles/rates, synthetic timelines and full gameplay parity](evidence/N4/animation-programs/RESULT.md); exact native AI phase unproven | NOT RUN | NOT RUN |
 | Script-bound sound effects (N4 subset) | PASS — [isolated AI captures, fifteen portable pickup bindings and exact full-route state parity](evidence/N4/sound-effects/RESULT.md); timing spikes remain | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, saves, profiling and final proof remain | NOT RUN | NOT RUN |
+| Controller Pak progress (N4 subset) | PASS — [checkpoint save/reset/load, process reboot, exact continuation, failure cases and preservation of other notes](evidence/N4/controller-pak/RESULT.md) | NOT RUN | NOT RUN |
+| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, profiling, synchronized audiovisual capture and final audit remain | NOT RUN | NOT RUN |
