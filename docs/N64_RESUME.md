@@ -75,27 +75,34 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [feather factories and constructor correction](evidence/N4/feather-factories/RESULT.md),
-engine source `108c3d6` (implementation `e391333`). Both PREDEATH bursts run in ares: 5,001 exact gameplay
-rows and 19,878 particle records, 39 births/expirations, peak 22 and no
-rejections. Initial native emitter positions match exactly. Constructor
-telemetry corrects the previous slice: OBJSTR vector two is linear velocity,
-vector four is spin; the gem starts at zero velocity and rises from floor
-penetration response. Default animated-actor children use their first model
-part, including body offset. Later contact differences remain explicit.
-The complete 25,885-row route still reaches SEEYA at 12,700 with native order.
-`MR64SV03` stores orientation/contact caches and emitter clocks/RNG; eight host
-reset/load checkpoints preserve the route and every derived frame. Active
-two-second feathers clear on load. Real version-3 Pak/reboot remains open.
-Thirty-one tests, thirteen repeatable bundles and the seven-ROM baseline pass
-(N3 5/5, host 63/125). Native rebuild and opening smoke pass.
+Latest slice: [factory sounds and lineage caches](evidence/N4/factory-sounds/RESULT.md),
+source `c467ca1` (implementation `8e26db4`). All 22 native period/integer-chance
+recipes match; 31,286 observed countdown changes and 34 wraps show fixed-period
+attempts. The complete ares route preserves 25,885 exact rows and native event
+order at SEEYA/12,700. All 32 portable attempts and three audible products
+match the independent schedule audit. Original global RNG and PCM identity
+are not claimed. Guard replacement closes two old voices, resets two object
+caches and one animation cursor; the new gem resets pickup history. Distant
+loops can start when Max approaches. Thirty-two tests, native rebuild/audit
+and isolated jump waveform regression pass. Diagnostic logic averages
+10.397 ms; local 83.829-ms spikes and final AV/performance remain open.
+Thirteen repeatable bundles and all seven baseline ROMs pass (N3 5/5, host
+63/125); the short N4 walk has a 41.282-ms outlier.
 
-Continue with point-sound factory chance semantics and cache reset on actor
-lineage reuse. Native body-depth rendering, AI phase review, residency,
-secondary emulators and final integrated AV/profile/Pak/restart gates remain.
-The empty-pool correction reduces full-run diagnostic logic average to
-10.376 ms; 87.869-ms local spikes remain. Guard/gem, fire and attachment
-regressions pass; all seven rebuilt baseline ROM hashes are unchanged.
+The preceding [feather slice](evidence/N4/feather-factories/RESULT.md) passes:
+39 births/expirations, peak 22 and exact portable state/particle replay. It
+corrects OBJSTR vector two to launch and vector four to spin; the gem starts
+at zero velocity and rises through contact response. Default actor children
+use the first model part, including body offset. Later contact/AI differences
+remain explicit. `MR64SV03` persists orientation/contact caches and particle
+emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
+Active two-second particles and all sound clocks/voices are transient on load.
+Actual version-3 Pak/reboot and final integrated AV/profile/restart remain open.
+
+Start next with native BODY TARGET_SCALE_DEPTH rendering. Study indicates a
+per-part draw effect after hierarchical posing; confirm through native callback
+telemetry before implementing it, keeping shared joint/physical frames intact.
+Then finish AI phase review, residency, secondary emulators and final gates.
 
 The complete route uses a verified key/dt opening through tick 10,000,
 then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
@@ -124,7 +131,7 @@ state rows matched in the first integration proof; the latest 25,885 rows
 include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with factory sound semantics.
+resume step 5 below, beginning with native body-depth rendering.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -237,20 +244,20 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: correct point-sound factory chance semantics and reset
-   sound/cue caches when a guard lineage is reused. Native factories attempt
-   each period and use a 1-in-N chance; effects still use time jitter. The
-   bounded F2/PREDEATH pool now passes:
-   `bash scripts/n64/particles.sh <fresh-label>` replays the opening controls,
-   both deaths, physical fragments and expiry through host and ares.
+5. The rest of N4: render the native BODY TARGET_SCALE_DEPTH death effect,
+   keeping shared model/joint and physical frames unchanged. Its tween is
+   audited; validate the per-part draw matrices against native before adding
+   renderer behavior. Factory sounds/chance/cache reset now pass; use
+   `bash scripts/n64/temple.sh <fresh-label> n4_factory_sounds` for their full
+   audit. Bounded F2/PREDEATH bursts pass through
+   `bash scripts/n64/particles.sh <fresh-label>`.
    The three death-produced gameplay products already pass: use
    `bash scripts/n64/factory.sh guard <fresh-label>` and
    `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
    generations, recursive child removal and new physical pickup collection.
    The initial census is still 429 objects, seven enemies and 84 treasures;
    the dormant gem is excluded from it and the HUD total. Render the native
-   BODY TARGET_SCALE_DEPTH death effect; its tween is audited, but shared
-   model/joint frames must remain unscaled. Finish KIP AI
+   BODY TARGET_SCALE_DEPTH death effect as above. Finish KIP AI
    selection/phase validation and the current-room/neighbour residency policy.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both

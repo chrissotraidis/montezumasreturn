@@ -97,12 +97,12 @@ record host arrival times for music and live heartbeat messages.
 
 ## Sound effects
 
-`mr64effects.py` compiles `effects.bin` (`MR64FX01`): sample names,
+`mr64effects.py` compiles `effects.bin` (`MR64FX02`): sample names,
 descriptors, player-action bindings, event/pickup bindings, animation frame
 cues and ambient sound factories. Source references are resolved from the
 original RAT/OAT scripts, including inherited ANIM_SOUNDS. Temple has 73
-streams, 97 descriptors, 21 player bindings, 125 object bindings, 71 animation
-cues and 22 factories. Metadata takes 6,000 bytes and the streams 1,294,496.
+streams, 98 descriptors, 21 player bindings, 127 object bindings, 71 animation
+cues and 22 factories. Metadata takes 6,044 bytes and the streams 1,294,496.
 
 PCM effects use 22.05 kHz mono, four-bit VADPCM with the pinned converter's
 default Huffman packing. Conversion validates WAV bounds and rewrites a
@@ -125,8 +125,12 @@ claiming a built full-game cartridge.
 
 The runtime detects jump, landing, attacks, impacts, injury, steps, rope
 climbing, pickups, regeneration and enabled sound objects from actual game
-state. Ambient factories use their scripted periods/randomness and active
-rooms. Animation sounds fire when their selected frame is crossed, including
+state. Ambient factories attempt each scripted period with an integer
+1-in-N chance, honoring ON/OFF, enabled ancestors and seen rooms. This
+corrects the former period-plus-random jitter. Each product voice expires
+through its authored game-time lifetime and descriptor fade; the portable
+per-factory RNG differs from the original global sequence. Animation sounds
+fire when their selected frame is crossed, including
 wraps; frozen frames do not retrigger and selection at a later begin frame
 does not retroactively play earlier cues. Synthetic C tests cover these
 boundaries. Script volume, pitch, falloff, fades, sourcing and loop fields
@@ -164,3 +168,17 @@ from 2.372 to 0.672 ms/tick without changing cue order or the DSP path.
 Local hitches and the sampling/pipeline measurement limits are recorded
 in that evidence; this is a full-run average rather than an every-room
 sustained-rate claim.
+
+## Factory scheduling and respawn caches
+
+Actor lineage generations reset old owned voices, point/touch activation
+caches, pickup history, descendant factory clocks and animation cue cursors.
+Distant point loops retry as they become audible; a stolen loop can resume.
+One-shot activation remains unchanged. Load/restart resets these transient
+audio clocks and voices. The effects metadata contributes to the save asset
+signature; progress format remains `MR64SV03`.
+
+The [factory sound evidence](evidence/N4/factory-sounds/RESULT.md) records the
+read-only native countdown audit, independent portable schedule check,
+guard replacement and complete-run/codec proofs, with exact limits on RNG
+and native PCM comparisons.

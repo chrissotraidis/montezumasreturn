@@ -196,7 +196,8 @@ PadMint's `scripts/player-check.sh` before any announcement.
 
 ## 6. Known risks
 
-- KIP, RAT and OAT are not decoded yet, and N4 depends on them.
+- KIP and core RAT/OAT behavior run; native AI phases and per-part death
+  rendering remain under audit.
 - A software renderer's look (palette, lighting, sorting) may not map well
   onto the RDP. Differences are recorded rather than hidden.
 - The texture cache may force lower texture detail than the Mac port has.
