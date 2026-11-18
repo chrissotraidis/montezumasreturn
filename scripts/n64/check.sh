@@ -14,8 +14,10 @@ second="$(shasum -a 256 "$runs/convert-again/level.bin" | cut -d' ' -f1)"
 echo "ok      conversion repeatable $first"
 "$mr64_repo/scripts/n64/build.sh" all levels >/dev/null
 status=0
-for rom in "$mr64_rom_dir"/*.z64; do
-    name="$(basename "$rom" .z64)"
+# These are the targets rebuilt above. Full campaign probes are built and
+# checked separately by temple.sh; do not run stale optional ROMs by glob.
+for name in n0_triangle n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk; do
+    rom="$mr64_rom_dir/$name.z64"
     if python3 "$mr64_repo/scripts/n64/run_ares.py" "$rom" "$runs/$name" --timeout 240 >/dev/null; then
         printf 'ok      %s %s\n' "$name" "$(jq -r .done "$runs/$name/result.json")"
     else

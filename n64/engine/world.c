@@ -1,5 +1,6 @@
 #include "world.h"
 #include <math.h>
+#include "math_compat.h"
 #include <stdlib.h>
 #include <string.h>
 

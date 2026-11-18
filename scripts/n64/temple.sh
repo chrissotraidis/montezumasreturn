@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Build a host-controlled Temple replay, then prove the same inputs in ares.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
+cd "$mr64_repo"
+label="${1:-temple-$(date +%Y%m%d-%H%M%S)}"
+out="$mr64_repo/build/n64/campaign/$label"
+[[ ! -e $out ]] || { echo "Choose a fresh run label: $out" >&2; exit 1; }
+mkdir -p "$out"
+git rev-parse HEAD > "$out/commit.txt"
+git diff --stat > "$out/worktree.txt"
+bash scripts/n64/doctor.sh
+bash scripts/n64/assets.sh t1 > "$out/assets.log"
+bash scripts/n64/sim.sh "$out/sim.log"
+MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
+    python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/temple.bin" \
+    --trace "$out/host.csv" --entities "$out/host-entities.csv" \
+    --dt-from build/n64/ref/temple-complete-1/campaign.csv > "$out/host.log" 2>&1
+reference=build/n64/ref/temple-full-2
+python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/host.csv" \
+    --reference-entities "$reference/entities.csv" --actual-entities "$out/host-entities.csv" \
+    > "$out/host-order.json"
+cp "$out/temple.bin" build/n64/fs/t1/temple.bin
+bash scripts/n64/build.sh campaign > "$out/build.log" 2>&1
+shasum -a 256 "$out/temple.bin" build/n64/fs/t1/*.bin build/n64/rom/n4_temple.z64 > "$out/hashes.txt"
+python3 scripts/n64/run_ares.py build/n64/rom/n4_temple.z64 "$out/ares" --timeout 900 \
+    > "$out/ares.json"
+python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv"
+python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
+python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/rom.csv" \
+    --reference-entities "$reference/entities.csv" --actual-entities "$out/rom-entities.csv" \
+    > "$out/rom-order.json"
+echo "ok      Temple controller replay, host/ROM parity and native event order: $out"
