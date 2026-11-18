@@ -8,7 +8,10 @@ when checks pass. Read the goal loop, this file and the N64 section of
 [STATUS](STATUS.md), then follow the steps below. The work may continue on a
 different Mac from the one that started it.
 
-Paused on 2026-11-17 at Chris's request, partway through N4. N0–N3 pass and
+Resumed on 2026-11-17 on the M2 MacBook Air after the private handoff setup.
+`check.sh mac-m2-setup` passed all ROMs, N3 routes 5/5 and host segments
+63/125, matching the first Mac. Native Temple controls, restart, timing and
+shutdown passed too. N0–N3 pass and
 are merged. The accepted decisions still hold: run scope N0–N4, Expansion Pak
 required, ares primary, simple64 and RetroArch ParaLLEl checked at N2 and N4,
 movies deferred, milestone PRs merged to `main` when checks pass. No
@@ -45,6 +48,25 @@ native reference traces are ignored on purpose and have to be put back:
 6. **Verify:** `bash scripts/n64/check.sh` (about 3.5 minutes) should print
    only `ok` and `info` lines, including `n3_replay routes {"passed":5,"segments":5}`
    and the host whole recording at 63 of 125 segments, as on the first Mac.
+
+On the M2 MacBook Air setup, the shell's `python3` was Apple's 3.8 even
+though Homebrew Python 3.13 was installed. Use a private environment for
+the N64 scripts (and Pillow), and explicitly select Xcode's macOS SDK:
+
+```sh
+python3.13 -m venv local/n64/venv
+local/n64/venv/bin/python -m pip install Pillow
+export PATH="$PWD/local/n64/venv/bin:$PATH"
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+```
+
+Without `SDKROOT`, the host simulator's linker selected the newer Command
+Line Tools SDK and rejected its `arm64e.x1` entries. Setting `SDKROOT`
+made the simulator build and reproduce the 26,384-tick, 10,200-point route.
+Use that SDK setting for the toolchain build too. If a toolchain download
+stalls connecting over IPv6, a private `local/n64/wgetrc` containing
+`inet4_only = on` and `timeout = 30`, passed as
+`WGETRC="$PWD/local/n64/wgetrc"`, uses the working IPv4 connection.
 
 The first Mac also holds decompiler output in `local/n64/decomp` and Ghidra
 projects in `local/`. They were study aids, are not needed to continue, and
