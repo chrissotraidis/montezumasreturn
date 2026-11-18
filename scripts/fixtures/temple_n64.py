@@ -19,6 +19,20 @@ SKULL_MIDDLE = (-48.158, -13.701)
 
 class N64Temple(CompleteTemple):
     def seq(self, *steps):
+        if len(steps) == 8 and steps[0] == (.97, "up") and self.phase == "both entrance buttons":
+            # Centre the approach: the original aim tolerance can leave Max
+            # on the left edge of the eye gate after small math differences.
+            yield from self.nudge(-17.55, 103.35, seconds=1.5)
+            # The falling panel moves continuously after both buttons. Keep
+            # taking fresh jumps until its actual phase permits passage.
+            end, jump_at = self.t + 18, self.t
+            while self.room != "FLEX":
+                if self.t > end:
+                    raise ValueError("could not pass the moving eye gate")
+                if self.t >= jump_at + .6:
+                    jump_at = self.t
+                yield ("up", "ctrl") if self.t < jump_at + .4 else ("up",)
+            return
         if self.room == "FLEX" and self.f("score") == 200 and any("shift" in s for s in steps):
             # The native run defeats EAGLEX2 before EAGLEX1. Aim at that
             # bird and wait for a clear strike, using controller inputs.

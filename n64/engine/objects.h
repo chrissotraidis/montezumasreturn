@@ -5,6 +5,7 @@
 #pragma once
 #include "bodies.h"
 #include "level.h"
+#include "actors.h"
 
 typedef struct {
     int16_t parent;          // node index, -1 for the root
@@ -21,12 +22,16 @@ typedef struct {
     bodies_t *bodies;        // poses (shared with collision)
     T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
     rspq_block_t **blocks;   // per still instance draw list
+    const actors_t *actors;
+    int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     int frame;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
 
 // Loads objects.bin and sets up bodies for collision (world->bodies).
 bool objects_load(objects_t *objects, world_t *world, const char *path);
+// Bind live actor poses before preparing draw lists.
+void objects_bind_actors(objects_t *objects, const actors_t *actors, const events_t *events);
 // Records the draw lists of still objects now (after level textures load).
 void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.

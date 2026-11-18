@@ -8,17 +8,22 @@ FS_ROOT ?= ../../build/n64/fs
 include $(N64_INST)/include/n64.mk
 include $(T3D_INST)/t3d.mk
 
-N64_CFLAGS += -std=gnu2x -O2 -Wall -Werror
+N64_CFLAGS += -std=gnu2x -O2 -Wall -Werror -fno-fast-math -ffp-contract=off
 N64_ROM_EXPANSIONPAK = required
 
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
-         $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o
+         $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
 all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
+campaign: n4_temple.z64
+
+n4_temple.z64: N64_ROM_TITLE = "MR64 N4 Temple"
+n4_temple.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_temple.elf: $(BUILD_DIR)/tests/n4_temple.o $(ENGINE)
 
 n0_triangle.z64: N64_ROM_TITLE = "MR64 N0 triangle"
 $(BUILD_DIR)/n0_triangle.elf: $(BUILD_DIR)/tests/n0_triangle.o $(BUILD_DIR)/harness.o
@@ -55,4 +60,4 @@ clean:
 
 -include $(wildcard $(BUILD_DIR)/*.d $(BUILD_DIR)/*/*.d)
 
-.PHONY: all levels clean
+.PHONY: all levels campaign clean

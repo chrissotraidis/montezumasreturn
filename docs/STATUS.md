@@ -5,56 +5,30 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 ## N64 ROM
 
-Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass in ares.**
+Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
 
-- **Works:** the libdragon and Tiny3D toolchain, the ares harness
-  ([N0](evidence/N0/toolchain-triangle/RESULT.md)), and Temple converted from
-  the disc and drawn from an editor camera
-  ([N1](evidence/N1/temple-convert/RESULT.md)). Max walks 11 connected
-  Temple rooms with the decoded movement model, collision, force zones and
-  the original camera, under 23 ms per frame
-  ([N2](evidence/N2/temple-walk/RESULT.md)). Max keeps the original's
-  position, velocity and facing on the opening fall, a jump sequence and
-  walking routes; 58 of 125 segments of the whole recording pass
-  ([N3](evidence/N3/max-segments/RESULT.md)).
-- **Next unproven:** N4, Temple complete: objects from the room scripts
-  (KIP animation, RAT and OAT decoding), pickups, doors, switches, enemies,
-  damage, death and restart, HUD, sound, music and Controller Pak saves.
-- **Working on:** N4. Proven so far: static and moving objects drawn and
-  collided in ares ([objects](evidence/N4/objects-static/RESULT.md)), and the
-  room-script triggers. The host simulator (`n64/host/sim`, same engine code)
-  now plays the native Temple route in closed loop
-  (`n64/tools/sim_feedback.py fixtures.temple_n64`): NGCAVE's slab and ledges,
-  ENTER's buttons and eye gate (200), FLEX's eagles (1200) and bridge, ENTERT,
-  HOLLY, FALL's bouncing skulls, the Waterway pearl (1700), floats and
-  George (3200), and the bridges to EXIT. The unchanged native fixture
-  (`temple_complete`) gets as far as the Waterway floats.
-  What made that possible (see [N64_PHYSICS](N64_PHYSICS.md) and [N64_ACTORS](N64_ACTORS.md)):
-  launch surfaces and fresh-press jumps, view pitch, room activity from the POR
-  portals (every room matches the original within 1–3 ticks), nested and sphere
-  bodies, bounce timing, moving surfaces that carry Max, touch sensors, actors
-  (flying and walking enemies, strikes, bites, death actions) and pickups. The
-  whole-route native segment check passes 285 of 416.
-- **Resumed 2026-11-17.** PR #14 established the full simulator route at
-  10,200 points; the nested pickup slice below closes that gap. The
-  [resume plan](N64_RESUME.md) lists what is done, how to set up another Mac
-  and the next steps in order.
-- **Set up on MacBook Air M2 (Mac14,2), 2026-11-17.** Both private handoff
-  checksums passed; extraction, native doctor/build and native Temple
-  controls/restart/timing/shutdown passed. The pinned N64 toolchain and ares
-  148 passed `check.sh mac-m2-setup`: every ROM completed, N3 routes 5/5,
-  host whole recording 63/125, matching the first Mac. Private logs and
-  captures: `build/n64/setup-*.log`, `build/n64/runs/mac-m2-setup/`.
-  The full host route reproduced SEEYA at tick 26,384 with 10,200 points.
-  The [nested pickup slice](evidence/N4/nested-pickups/RESULT.md) now reaches
-  SEEYA state 4 at host tick 26,169 with 12,700 points, matching all 28 room
-  transitions, 14 score changes and four kills in native order. The same
-  five DRUM pearls are collected in the same order. `check.sh nested-pickups`
-  passed all ROMs, five N3 routes and 63/125 host segments.
-  **Next command/work:** load actors and portals into the ROM's `n4_walk`,
-  attach ropes and checkpoints, draw moving enemies and collected pickups,
-  and test the host route's controller replay in ares. Full ROM gameplay,
-  animation, damage/death, HUD, audio, saves and secondary checks remain.
+- **Works in ares 148:** the full Temple controller replay reaches SEEYA
+  state 4 with 12,700 points. All 25,458 state rows match the host at the
+  recorded precision, and all 28 room transitions, 14 score changes and
+  four kills match native order. Actors, pickups, portals, ropes, switches,
+  moving bodies, checkpoints and completion events run in the ROM.
+  See [ROM integration evidence](evidence/N4/rom-actors/RESULT.md).
+- **Proof commands:** after activating the private Python environment and
+  Xcode SDK in [the resume plan](N64_RESUME.md), run
+  `bash scripts/n64/check.sh <fresh-label>` for the baseline and
+  `bash scripts/n64/temple.sh <fresh-label>` for the complete controller run.
+  Baseline N3 routes remain 5/5 and host segments 63/125. Inputs, ROMs,
+  captures and logs stay ignored under `build/n64/`.
+- **Next unproven:** KIP playback; impact/surface damage, death and restart;
+  HUD, sound/music, Controller Pak saves and secondary-emulator checks.
+  The complete replay proves the event route, not the rest of N4.
+  Next implementation: animation clips in the converter and object renderer.
+- **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
+  extraction, native doctor/build and Temple controls/restart/timing/shutdown
+  passed. The pinned N64 toolchain and ares baseline matched the first Mac.
+  [PR #17](https://github.com/chrissotraidis/montezumasreturn/pull/17) records
+  setup; [PR #18](https://github.com/chrissotraidis/montezumasreturn/pull/18)
+  closes the nested-pickup score gap. Continue from [N64_RESUME](N64_RESUME.md).
 
 The [iPad feedback update](evidence/M13/ipad-feedback/RESULT.md) makes the
 right stick and touch Look stick keep the view where you leave it, lets the

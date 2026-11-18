@@ -1,11 +1,7 @@
 #include "player.h"
 #include "bodies.h"
 #include <math.h>
-#ifdef N64
-#include <fmath.h>   // newlib's sinf/cosf are very slow on the N64
-#define sinf fm_sinf
-#define cosf fm_cosf
-#endif
+#include "math_compat.h"
 #include <string.h>
 #include <stdlib.h>
 
