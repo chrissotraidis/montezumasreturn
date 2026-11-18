@@ -7,6 +7,22 @@ and completion. Both use the production pinned SDK and normal music/effect
 codecs. They run with video synchronization and CoreAudio. Outputs remain
 in ignored `build/n64/campaign/<fresh-label>/`.
 
+The production-pipeline proof is
+`bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline`. It preserves the
+interactive ROM's CPU/RSP/RDP overlap. The original `n4_profile` and `n4_av`
+remain serialized diagnostics: they wait for every frame before continuing
+logic. Their results remain recorded and are not relabelled as production
+measurements.
+
+The pipeline proof uses the same detach/completion callback as production
+presentation. It counts completed frames, timestamps each completion, and
+drains the final submissions before reporting. The checker requires identical
+submitted/completed/fence counts and four retained-image waits; the 30 fps and
+8 MiB gates are unchanged. Only the four requested framebuffer copies wait on
+the CPU. Both production and proof wait for each of the two matrix buffers'
+RSP syncpoints before reusing it; a third display buffer cannot cause a matrix
+set to be overwritten while queued geometry still reads it.
+
 Every campaign state row is retained in RAM and transmitted after timing
 and playback stop. Full row parity, native event ordering, regeneration,
 music requests and effect bindings are still checked. Ordinary integration
@@ -54,7 +70,10 @@ counters as null timing, never a fabricated zero or a wrapped huge value.
 See the official [DPC register implementation](https://github.com/ares-emulator/ares/blob/v148/ares/n64/rdp/io.cpp)
 and [Vulkan submission/completion implementation](https://github.com/ares-emulator/ares/blob/v148/ares/n64/vulkan/vulkan.cpp).
 Actual GPU busy nanoseconds and physical N64 timing are not established by
-these emulator measurements.
+these emulator measurements. In the pipeline proof, completion callbacks
+measure that latency without blocking the next logic tick. Callback latency
+and CPU draw submission overlap and must not be added as serial costs. The
+reported whole-run elapsed time includes completion of the final frame.
 
 The SDK's built-in RSP queue profiler could not coexist with the pinned
 mixer/ULC microcode within the 4 KiB instruction/data memories. Three

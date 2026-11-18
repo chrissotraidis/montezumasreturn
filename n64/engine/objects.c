@@ -1,6 +1,7 @@
 #include "objects.h"
 #include <math.h>
 #include <string.h>
+#include <malloc.h>
 
 _Static_assert(sizeof(object_node_t) == 64, "object node layout");
 
@@ -39,20 +40,51 @@ static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     }
 }
 
+static uint32_t word(const uint8_t *p) {
+    return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+}
+static const level_tri_t *model_triangles(void *ctx,int model) {
+    objects_t *o=ctx;const object_model_t *m=&o->bodies->models[model];
+    return (const level_tri_t *)(stream_get(&o->model_stream,model,false)+(m->tris-m->nodes));
+}
+static void model_evicted(void *ctx,int model) {
+    stream_t *s=ctx;objects_t *o=s->owner;bodies_drop_model_boxes(o->bodies,model);
+}
 bool objects_load(objects_t *o, world_t *world, const char *path) {
+    memset(o,0,sizeof *o);
     o->particles=NULL; o->particle_matrices=NULL; o->particle_nodes=0;
     o->actors = NULL;
     o->actor_of = NULL;
     o->frame = 0; o->depth_actor=-1; o->depth_tick=0;
     memset(&o->poses,0,sizeof o->poses);
     memset(&o->animations, 0, sizeof o->animations);
-    int size = 0;
-    uint8_t *data = asset_load(path, &size);
+    stream_t *s=&o->model_stream;
+    if (!stream_open(s,path)) return false;
+    uint8_t *data=stream_header(s,16);if (!data) return false;
+    const int models=data[8]<<8|data[9],instances=data[10]<<8|data[11];
+    const uint32_t masks_offset=word(data+12);free(data);
+    const int header=16+24*models+288*instances;
+    data=stream_header(s,header);
+    if (!data || !stream_cache(s,models,320*1024,true)) return false;
+    const object_model_t *table=(const object_model_t *)(data+16);
+    const object_node_t **nodes=calloc(models,sizeof *nodes);
+    uint8_t *masks=memalign(16,(8*instances+15)&~15);
+    if (!nodes || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    for (int m=0;m<models;++m) {
+        const uint32_t start=table[m].nodes,end=m+1<models ? table[m+1].nodes : masks_offset;
+        if (end<start || end>s->size) return false;
+        s->cache.entries[m].offset=start;s->cache.entries[m].size=end-start;
+        const size_t bytes=64u*table[m].node_count;
+        nodes[m]=memalign(16,(bytes+15)&~(size_t)15);
+        if (!nodes[m] || !stream_read(s,start,(void *)nodes[m],bytes)) return false;
+    }
     o->bodies = calloc(1, sizeof(bodies_t));
-    if (!bodies_init(o->bodies, data, size, world->room_count))
-        return false;
-    data_cache_hit_writeback(data, size);
+    s->owner=o;s->cache.evicted=model_evicted;
+    if (!bodies_init_stream(o->bodies,data,header,world->room_count,masks,nodes,o,model_triangles)) return false;
+    free(masks);
+    if (!residency_trim(&s->cache)) return false;
     o->data = data;
+    if (world->resident_room) ((level_t *)world->room_ctx)->objects=o;
     world->bodies = o->bodies;
     const int count = o->bodies->count;
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
@@ -67,14 +99,32 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
 
 void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events) {
     o->actors = actors;
+    o->resident_ready=false;
+    o->resident_actor_rooms=malloc((size_t)(actors->count+1)*sizeof(int16_t));
+    for (int i=0;i<actors->count;++i) o->resident_actor_rooms[i]=-1;
     poses_bind(&o->poses,o->bodies,actors,events,&o->animations);
     o->actor_of=o->poses.actor_of;
 }
 
+static const uint8_t *animation_payload(void *ctx,int clip) { return stream_get(ctx,clip,false); }
 bool objects_load_animations(objects_t *o, const char *path) {
     int size;
-    uint8_t *data = asset_load(path, &size);
-    if (!animations_init(&o->animations, data, size, o->bodies->count)) return false;
+    stream_t *s=&o->animation_stream;
+    if (!stream_open(s,path)) return false;
+    uint8_t *data=stream_header(s,16);if (!data) return false;
+    const int clips=data[8]<<8|data[9],bindings=data[10]<<8|data[11];
+    free(data);
+    const int header=16+20*clips+16*bindings;
+    data=stream_header(s,header);
+    if (!data || !stream_cache(s,clips,256*1024,false)) return false;
+    for (int c=0;c<clips;++c) {
+        const uint32_t start=word(data+16+20*c+16);
+        const uint32_t end=c+1<clips ? word(data+16+20*(c+1)+16) : s->size;
+        if (end<start || end>s->size) return false;
+        s->cache.entries[c].offset=start;s->cache.entries[c].size=end-start;
+    }
+    if (!animations_init_stream(&o->animations,data,header,s->size,o->bodies->count,s,animation_payload)) return false;
+    if (!residency_trim(&s->cache)) return false;
     data = asset_load("rom:/animprog.bin", &size);
     if (!animations_program(&o->animations,data,size)) return false;
     // Some animated bodies have no actor. Their descendants must also update.
@@ -86,6 +136,7 @@ bool objects_load_animations(objects_t *o, const char *path) {
         if (b->moving) o->bodies->moving[o->bodies->moving_count++]=i;
     }
     bodies_refresh(o->bodies);
+    o->resident_ready=false;
     return true;
 }
 
@@ -95,7 +146,15 @@ void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_c
 
 void objects_audit_depth(objects_t *o,int actor,uint32_t tick) { o->depth_actor=actor; o->depth_tick=tick; }
 
-void objects_begin_frame(objects_t *o) { o->frame ^= 1; }
+void objects_begin_frame(objects_t *o) {
+    o->frame^=1;
+    if (o->matrix_fence_valid[o->frame]) rspq_syncpoint_wait(o->matrix_fence[o->frame]);
+    o->matrix_fence_valid[o->frame]=false;o->frame_open=true;
+}
+void objects_end_frame(objects_t *o) {
+    if (!o->frame_open) return;
+    o->matrix_fence[o->frame]=rspq_syncpoint_new();o->matrix_fence_valid[o->frame]=true;o->frame_open=false;
+}
 
 void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {
     memcpy(o->eye, eye, sizeof o->eye);
@@ -113,26 +172,27 @@ static bool visible(const objects_t *o, const body_t *b) {
     return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < (DRAW_DISTANCE + r) * (DRAW_DISTANCE + r);
 }
 
+static void prefetch_nodes(objects_t *o,level_t *level,int index) {
+    const int id=o->bodies->list[index].inst->model;
+    const object_model_t *m=&o->bodies->models[id];
+    const object_node_t *nodes=bodies_nodes(o->bodies,id);
+    const uint8_t *chunk=stream_get(&o->model_stream,id,true);
+    for (int n=0;n<m->node_count;++n) if (nodes[n].batch_count)
+        level_prefetch_batches(level,chunk+(nodes[n].batches-m->nodes),nodes[n].batch_count);
+}
 static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP *matrices) {
     const object_model_t *model = model_of(o, index);
-    const object_node_t *nodes = (const object_node_t *)(o->data + model->nodes);
+    const object_node_t *nodes=bodies_nodes(o->bodies,o->bodies->list[index].inst->model);
+    const uint8_t *chunk=stream_get(&o->model_stream,o->bodies->list[index].inst->model,true);
     for (int n = 0; n < model->node_count; ++n) {
         if (!nodes[n].batch_count) continue;
         t3d_matrix_push(&matrices[n]);
-        level_draw_batches(level, o->data + nodes[n].batches, nodes[n].batch_count);
+        level_draw_batches(level, chunk+(nodes[n].batches-model->nodes), nodes[n].batch_count);
         t3d_matrix_pop(1);
     }
 }
 
-void objects_prepare(objects_t *o, level_t *level) {
-    for (int i = 0; i < o->bodies->count; ++i) {
-        if (o->bodies->list[i].moving || (o->actor_of && o->actor_of[i] >= 0) ||
-            animations_bound(&o->animations, i) || o->blocks[i]) continue;
-        rspq_block_begin();
-        draw_nodes(o, level, i, o->matrices[i]);
-        o->blocks[i] = rspq_block_end();
-    }
-}
+void objects_prepare(objects_t *o,level_t *level) { (void)o;(void)level; }
 
 bool objects_bind_particles(objects_t *o,particles_t *p) {
     o->particles=p;
@@ -157,7 +217,7 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
         const xform_t root=bodies_model_frame(b,&frame);
         const object_model_t *model=model_of(o,index);
-        const object_node_t *nodes=(const object_node_t *)(o->data+model->nodes);
+        const object_node_t *nodes=bodies_nodes(o->bodies,b->inst->model);
         xform_t world[model->node_count]; poses_static_nodes(o->bodies,index,&root,world);
         T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
         for (int n=0;n<model->node_count;++n) {
@@ -186,11 +246,82 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
             draw_nodes(o, level, i, set);
             continue;
         }
+        const int model=b->inst->model;
+        if (!o->model_stream.cache.entries[model].keep) {
+            draw_nodes(o,level,i,o->matrices[i]);continue;
+        }
         if (!o->blocks[i]) {
+            prefetch_nodes(o,level,i);
             rspq_block_begin();
             draw_nodes(o, level, i, o->matrices[i]);
             o->blocks[i] = rspq_block_end();
         }
+        (void)stream_get(&o->model_stream,model,true);
         rspq_block_run(o->blocks[i]);
+    }
+}
+
+void objects_invalidate(objects_t *o) {
+    for (int i=0;i<o->bodies->count;++i) if (o->blocks[i]) {
+        rspq_block_free(o->blocks[i]);o->blocks[i]=NULL;
+    }
+}
+bool objects_resident(objects_t *o,uint64_t rooms) {
+    bool ownership_changed=false;
+    if (o->actors) for (int i=0;i<o->actors->count;++i) {
+        const int room=o->actors->list[i].room;
+        ownership_changed|=o->resident_actor_rooms[i]!=room;
+        o->resident_actor_rooms[i]=(int16_t)room;
+    }
+    const bool particles=o->particles && o->particles->active;
+    if (o->resident_ready && rooms==o->resident_rooms && !ownership_changed &&
+        !particles && !o->resident_particles) return false;
+    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
+    residency_cache_t *models=&o->model_stream.cache,*clips=&o->animation_stream.cache;
+    bool old[models->count];
+    for (int m=0;m<models->count;++m) { old[m]=models->entries[m].keep;models->entries[m].keep=false; }
+    for (int c=0;c<clips->count;++c) clips->entries[c].keep=false;
+    for (int i=0;i<o->bodies->count;++i) {
+        const body_t *b=&o->bodies->list[i];
+        int room=b->inst->room;
+        if (o->actor_of && o->actor_of[i]>=0) room=o->actors->list[o->actor_of[i]].room;
+        const uint64_t mask=b->also | (room>=0 && room<64 ? UINT64_C(1)<<room : 0);
+        if (!(rooms&mask)) continue;
+        models->entries[b->inst->model].keep=true;
+        const animations_t *a=&o->animations;
+        if (!animations_bound(a,i)) continue;
+        const uint8_t *binding=a->data+16+20*a->clip_count+16*a->binding_of[i];
+        for (int role=0;role<ANIM_LEGACY_ROLES;++role) {
+            const int c=binding[2+2*role]<<8|binding[3+2*role];
+            if (c<a->clip_count) clips->entries[c].keep=true;
+        }
+        if (a->program && a->program_of[i]>=0) {
+            const uint8_t *pb=a->program+16+56*a->program_of[i];
+            for (int role=0;role<ANIM_ROLES;++role) {
+                const int first=pb[4+4*role]<<8|pb[5+4*role],count=pb[6+4*role]<<8|pb[7+4*role];
+                for (int j=0;j<count;++j) {
+                    const uint8_t *d=a->program+16+56*a->program_bindings+24*(first+j);
+                    clips->entries[d[0]<<8|d[1]].keep=true;
+                }
+            }
+        }
+    }
+    if (particles) for (int i=0;i<o->particles->capacity;++i) {
+        const particle_t *p=&o->particles->list[i];
+        if (p->remaining>0 && p->body.room>=0 && (rooms&(UINT64_C(1)<<p->body.room))) {
+            const int proto=o->particles->defs[p->emitter].prototype;
+            models->entries[o->bodies->list[proto].inst->model].keep=true;
+        }
+    }
+    bool changed=false;
+    for (int m=0;m<models->count;++m) changed|=old[m]!=models->entries[m].keep;
+    return changed;
+}
+void objects_mark_textures(objects_t *o,level_t *level) {
+    for (int m=0;m<o->model_stream.cache.count;++m) if (o->model_stream.cache.entries[m].keep) {
+        const uint8_t *chunk=stream_get(&o->model_stream,m,false);
+        const object_model_t *model=&o->bodies->models[m];const object_node_t *nodes=bodies_nodes(o->bodies,m);
+        for (int n=0;n<model->node_count;++n) if (nodes[n].batch_count)
+            level_mark_textures(level,chunk+(nodes[n].batches-model->nodes),nodes[n].batch_count);
     }
 }

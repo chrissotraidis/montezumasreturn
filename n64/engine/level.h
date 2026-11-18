@@ -4,6 +4,7 @@
 #include <libdragon.h>
 #include <t3d/t3d.h>
 #include "world.h"
+#include "stream.h"
 
 typedef struct {
     uint16_t texture, vertex_count, triangle_count, pad;
@@ -12,6 +13,14 @@ typedef struct {
 
 struct level_s {
     world_t world;
+    stream_t room_stream;
+    uint64_t resident;
+    struct objects_s *objects;
+    uint32_t *sprite_sizes,*sprite_used;
+    bool *sprite_keep;
+    size_t sprite_bytes,sprite_peak;
+    uint32_t sprite_clock,resident_changes,resident_frames;
+    size_t payload_peak;
     sprite_t **sprites;
     T3DMat4FP *matrices;     // per room: mirror, translate, unscale
     rspq_block_t **blocks;   // one recorded draw list per room
@@ -28,3 +37,11 @@ void level_prepare(level_t *level);
 bool level_room_in_front(const level_t *level, int room, const float eye[3], const float forward[3]);
 // Records drawing of a batch list (used for rooms and objects).
 void level_draw_batches(level_t *level, const uint8_t *batches, int count);
+
+// Residency is independent of logical portal visibility.
+void level_resident(void *level,int room);
+void level_end_frame(level_t *level);
+void level_mark_textures(level_t *level,const uint8_t *batches,int count);
+void level_prefetch_batches(level_t *level,const uint8_t *batches,int count);
+
+void level_report(const level_t *level);

@@ -16,22 +16,27 @@ static const uint8_t *binding_at(const animations_t *a, int binding) {
     return a->data + 16 + 20 * a->clip_count + 16 * binding;
 }
 
-bool animations_init(animations_t *a, const uint8_t *data, int size, int instances) {
+bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,int size,int instances,
+                            void *ctx,const uint8_t *(*payload)(void *,int)) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 16 || memcmp(data, "MR64AN01", 8) || instances < 0) return false;
-    a->data = data; a->size = size;
+    if (!data || header_size < 16 || header_size>size || size < 16 || memcmp(data, "MR64AN01", 8) || instances < 0) return false;
+    a->data = data; a->size = size; a->payload_ctx=ctx; a->payload=payload;
     a->clip_count = u16(data + 8); a->binding_count = u16(data + 10); a->instance_count = instances;
-    if (!span(size, 16, (uint32_t)a->clip_count, 20) ||
-        !span(size, 16 + 20u * (uint32_t)a->clip_count, (uint32_t)a->binding_count, 16)) return false;
+    if (!span(header_size, 16, (uint32_t)a->clip_count, 20) ||
+        !span(header_size, 16 + 20u * (uint32_t)a->clip_count, (uint32_t)a->binding_count, 16)) return false;
     for (int c = 0; c < a->clip_count; ++c) {
         const uint8_t *clip = clip_at(a, c);
         const uint32_t off = u32(clip + 16), tracks = u16(clip + 10);
         if (u16(clip + 8) < 1 || !(f32(clip + 12) > 0) || !span(size, off, tracks, 16)) return false;
+        const uint32_t end=c+1<a->clip_count ? u32(clip_at(a,c+1)+16) : (uint32_t)size;
+        if (end<off || end>(uint32_t)size || !span((int)(end-off),0,tracks,16)) return false;
+        const uint8_t *chunk=tracks ? (payload ? payload(ctx,c) : data+off) : NULL;
+        if (tracks && !chunk) return false;
         for (uint32_t t = 0; t < tracks; ++t) {
-            const uint8_t *track = data + off + 16 * t;
+            const uint8_t *track = chunk + 16 * t;
             if (!u16(track + 2) || !u16(track + 4) ||
-                !span(size, u32(track + 8), u16(track + 2), 52) ||
-                !span(size, u32(track + 12), u16(track + 4), 52)) return false;
+                !span((int)(end-off), u32(track + 8)-off, u16(track + 2), 52) ||
+                !span((int)(end-off), u32(track + 12)-off, u16(track + 4), 52)) return false;
         }
     }
     a->binding_of = malloc((size_t)(instances + 1) * sizeof(int16_t));
@@ -53,6 +58,10 @@ bool animations_init(animations_t *a, const uint8_t *data, int size, int instanc
         a->states[i].random = 1u + (uint32_t)i;
     }
     return true;
+}
+
+bool animations_init(animations_t *a,const uint8_t *data,int size,int instances) {
+    return animations_init_stream(a,data,size,size,instances,NULL,NULL);
 }
 
 static const uint8_t *program_binding(const animations_t *a, int index) {
@@ -227,7 +236,12 @@ static void slerp(const float p[4], const float q[4], float t, float out[4]) {
 
 static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
     if (!a->data || clip < 0 || clip >= a->clip_count) return false;
-    const uint8_t *c = clip_at(a, clip), *track = a->data + u32(c + 16);
+    const uint8_t *c = clip_at(a, clip);
+    if (!u16(c+10)) return false;
+    const uint32_t base=u32(c+16);
+    const uint8_t *chunk=a->payload ? a->payload(a->payload_ctx,clip) : a->data+base;
+    if (!chunk) return false;
+    const uint8_t *track=chunk;
     int found = -1;
     for (int i = 0; i < u16(c + 10); ++i)
         if (u16(track + 16 * i) == node) { found = i; break; }
@@ -235,12 +249,12 @@ static bool sample_curve(const animations_t *a, int clip, int node, float frame,
     track += 16 * found;
     float t;
     const uint8_t *next;
-    const uint8_t *p = segment(a->data + u32(track + 8), u16(track + 2), frame, &t, &next);
+    const uint8_t *p = segment(chunk + (u32(track + 8)-base), u16(track + 2), frame, &t, &next);
     for (int k = 0; k < 3; ++k) {
         const uint8_t *v = p + 4 + 16 * k;
         pos[k] = f32(v) + f32(v + 4) * t + f32(v + 8) * t * t + f32(v + 12) * t * t * t;
     }
-    p = segment(a->data + u32(track + 12), u16(track + 4), frame, &t, &next);
+    p = segment(chunk + (u32(track + 12)-base), u16(track + 4), frame, &t, &next);
     quaternion(p + 4, q);
     if (next) {
         float end[4], ca[4], cb[4], linear[4], curve[4];

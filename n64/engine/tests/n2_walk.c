@@ -137,7 +137,7 @@ int main(void) {
     player_clock = clock_us;
     level_prepare(&level);
     if (have_objects) objects_prepare(&objects, &level);
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     const uint8_t ambient[4] = {255, 255, 255, 255};
     uint32_t worst_us = 0, total_us = 0, physics_worst = 0, physics_total = 0;
     int last_room = -1, rooms_visited = 0;
@@ -189,6 +189,7 @@ int main(void) {
         // next tick's physics runs while this frame is drawn.
         const bool dumping = harness_wants_dump();
         if (dumping) rdpq_detach_wait();
+        level_end_frame(&level);
         const uint32_t frame_us = (uint32_t)get_ticks_us() - t0;
         if (replay.next > 10 && frame_us > worst_us) worst_us = frame_us;
         total_us += frame_us;
@@ -211,6 +212,7 @@ int main(void) {
     debugf("MR64 profile bodies_us=%lu sweep_us=%lu jump_us=%lu (totals)\n",
            (unsigned long)player_time_bodies, (unsigned long)player_time_sweep,
            (unsigned long)player_time_jump);
+    level_report(&level);
     heap_stats_t heap;
     sys_get_heap_stats(&heap);
     debugf("MR64 frames avg_us=%lu worst_us=%lu physics_worst_us=%lu rooms_entered=%d heap=%d "

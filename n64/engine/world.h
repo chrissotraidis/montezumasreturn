@@ -59,6 +59,9 @@ struct particles_s;
 
 typedef struct {
     uint8_t *data;
+    void *room_ctx;
+    void (*resident_room)(void *ctx,int room);
+    const uint8_t *(*room_payload)(void *ctx,int room);
     int room_count, texture_count;
     const level_texture_t *textures;
     const level_room_t *rooms;
@@ -87,10 +90,14 @@ _Static_assert(sizeof(level_zone_t) == 44, "force zone layout");
 bool world_init(world_t *world, uint8_t *data, int size);
 int world_find_room(const world_t *world, const char *name);
 static inline const level_tri_t *world_tris(const world_t *world, int room) {
-    return (const level_tri_t *)(world->data + world->rooms[room].collision);
+    const level_room_t *r=&world->rooms[room];
+    return (const level_tri_t *)(world->room_payload ?
+        world->room_payload(world->room_ctx,room)+(r->collision-r->offset) : world->data+r->collision);
 }
 static inline const level_zone_t *world_zones(const world_t *world, int room) {
-    return (const level_zone_t *)(world->data + world->rooms[room].zones);
+    const level_room_t *r=&world->rooms[room];
+    return (const level_zone_t *)(world->room_payload ?
+        world->room_payload(world->room_ctx,room)+(r->zones-r->offset) : world->data+r->zones);
 }
 // The room holding p: the current room if p is inside its bounds, else a
 // linked room, else any ordinary room. Returns current if none contain p.
@@ -113,6 +120,8 @@ bool world_set_portals(world_t *world, const uint8_t *data, int size);
 // Builds an XZ grid of 2-unit cells per room listing the collision triangles
 // that overlap each cell, so queries only test nearby triangles.
 void world_build_grids(world_t *world);
+void world_build_room_grid(world_t *world,int room);
+void world_drop_room_grid(world_t *world,int room);
 // Calls visit for each triangle of the room whose cells overlap the box
 // [p - reach, p + reach] in X and Z, each triangle once per query.
 typedef void (*world_tri_visit)(void *ctx, const level_tri_t *tri);

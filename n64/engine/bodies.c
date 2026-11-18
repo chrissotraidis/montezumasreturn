@@ -101,14 +101,18 @@ static void pose(bodies_t *bs, body_t *b) {
     }
 }
 
-bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
+bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count,
+                        const uint8_t *mask_data,const object_node_t **nodes,void *ctx,
+                        const level_tri_t *(*triangles)(void *,int)) {
     if (!data || size < 16 || memcmp(data, "MR64OB06", 8))
         return false;
     bs->pose_ctx=NULL; bs->root_pose=NULL; bs->node_pose=NULL; bs->pose_epoch=0;
-    bs->data = data;
+    bs->data = data;bs->nodes=nodes;bs->payload_ctx=ctx;bs->triangles=triangles;
     bs->model_count = data[8] << 8 | data[9];
     bs->count = data[10] << 8 | data[11];
     bs->models = (const object_model_t *)(data + 16);
+    bs->model_boxes=calloc((size_t)(bs->model_count ? bs->model_count : 1),sizeof(float *));
+    if (!bs->model_boxes) return false;
     const object_instance_t *inst = (const object_instance_t *)(data + 16 + 24 * bs->model_count);
     // Header word 12: per-instance ADDITIONAL_ACTIVE_ROOMS masks (64-bit, big-endian).
     const uint32_t masks = (uint32_t)data[12] << 24 | data[13] << 16 | data[14] << 8 | data[15];
@@ -117,15 +121,17 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
         body_t *b = &bs->list[i];
         const object_model_t *m = &bs->models[inst[i].model];
         b->inst = &inst[i];
-        if (masks && masks + 8u * (uint32_t)(i + 1) <= (uint32_t)size)
-            for (int k = 0; k < 8; ++k) b->also = b->also << 8 | data[masks + 8 * i + k];
-        b->tris = (const level_tri_t *)(data + m->tris);
+        const uint8_t *mask=mask_data ? mask_data+8*i :
+            masks && masks+8u*(uint32_t)(i+1)<=(uint32_t)size ? data+masks+8*i : NULL;
+        if (mask) for (int k=0;k<8;++k) b->also=b->also<<8|mask[k];
+        b->tris = triangles ? NULL : (const level_tri_t *)(data + m->tris);
         b->tri_count = inst[i].flags & OBJECT_COLLIDE ? m->tri_count : 0;
         b->sphere = inst[i].flags & OBJECT_SPHERE ? (float)(inst[i].flags >> 8 & 0xff) / 100.0f : 0;
+        const level_tri_t *tris=b->tri_count && triangles ? triangles(ctx,inst[i].model) : b->tris;
         float r2 = 0;
         for (uint32_t t = 0; t < b->tri_count; ++t)
             for (int v = 0; v < 3; ++v) {
-                const float *p = b->tris[t].v[v];
+                const float *p = tris[t].v[v];
                 const float d = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
                 if (d > r2) r2 = d;
             }
@@ -175,6 +181,10 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
             bs->by_room[bs->room_first[inst[i].room] + fill[inst[i].room]++] = i;
     free(fill);
     return true;
+}
+
+bool bodies_init(bodies_t *bs,const uint8_t *data,int size,int room_count) {
+    return bodies_init_stream(bs,data,size,room_count,NULL,NULL,NULL,NULL);
 }
 
 void bodies_reset(bodies_t *bs) {
@@ -242,6 +252,8 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
 typedef void (*tri_touch)(void *ctx, const float n[3], float distance);
 void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
                      tri_touch touch, void *ctx);
+void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uint32_t count,
+                             const float p[3],float reach,tri_touch touch,void *ctx);
 
 typedef struct {
     const body_t *body;
@@ -276,12 +288,61 @@ static void local_touch(void *ctx, const float n[3], float distance) {
     world_contact_damage = 0;
 }
 
+static const float *model_boxes(const bodies_t *bs,int model,const level_tri_t *tris,uint32_t count) {
+    if (!bs->model_boxes || count<16) return NULL;
+    float *box=bs->model_boxes[model];
+    if (box) return box;
+    box=malloc((size_t)(count+1)*6*sizeof(float));if (!box) return NULL;
+    for (int k=0;k<3;++k) box[k]=box[3+k]=tris[0].v[0][k];
+    for (uint32_t t=0;t<count;++t) for (int k=0;k<3;++k) {
+        const float lo=fminf(tris[t].v[0][k],fminf(tris[t].v[1][k],tris[t].v[2][k]));
+        const float hi=fmaxf(tris[t].v[0][k],fmaxf(tris[t].v[1][k],tris[t].v[2][k]));
+        box[6+6*t+k]=lo;box[6+6*t+3+k]=hi;
+        if (lo<box[k]) box[k]=lo;
+        if (hi>box[3+k]) box[3+k]=hi;
+    }
+    bs->model_boxes[model]=box;return box;
+}
+static bool outside_box(const float p[3],const float box[6],float reach) {
+    for (int k=0;k<3;++k) if (p[k]<box[k]-reach || p[k]>box[3+k]+reach) return true;
+    return false;
+}
+static uint32_t model_query(body_t *b,const level_tri_t *tris,uint32_t count,const float *box,
+                            const float p[3],float reach,local_query_t *q) {
+    if (!box) { world_tri_query(tris,count,p,reach,local_touch,q);return count; }
+    if (outside_box(p,box,reach+.001f)) return 0;
+    if (!b->query_indices) b->query_indices=malloc((size_t)count*sizeof(uint32_t));
+    if (!b->query_indices) { world_tri_query(tris,count,p,reach,local_touch,q);return count; }
+    bool fits=b->query_list_valid;
+    for (int k=0;k<3;++k) fits&=fabsf(p[k]-b->query_center[k])+reach<=b->query_reach;
+    if (!fits) {
+        memcpy(b->query_center,p,sizeof b->query_center);
+        b->query_reach=reach+.25f/b->scale;
+        b->query_count=0;++b->query_rebuilds;
+        for (uint32_t t=0;t<count;++t)
+            if (!outside_box(p,box+6+6*t,b->query_reach+.001f)) b->query_indices[b->query_count++]=t;
+        b->query_list_valid=true;
+    }
+    // Candidate indices retain original order. Each nearby query must fit
+    // completely inside the selection box; otherwise rebuild before testing.
+    world_tri_query_indexed(tris,b->query_indices,b->query_count,p,reach,local_touch,q);
+    return b->query_count;
+}
+
+void bodies_drop_model_boxes(bodies_t *bs,int model) {
+    if (!bs || !bs->model_boxes || model<0 || model>=bs->model_count) return;
+    free(bs->model_boxes[model]);bs->model_boxes[model]=NULL;
+    for (int i=0;i<bs->count;++i) if (bs->list[i].inst->model==model) {
+        free(bs->list[i].query_indices);bs->list[i].query_indices=NULL;bs->list[i].query_list_valid=false;
+    }
+}
+
 void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx) {
     if (!bs) return;
     for (int r = 0; r < room_count; ++r)
     for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
-        const body_t *b = &bs->list[bs->by_room[k]];
+        body_t *b = &bs->list[bs->by_room[k]];
         if (!b->enabled) continue;
         const xform_t *x = &b->now;
         float d[3];
@@ -300,15 +361,29 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
             world_contact_damage = 0;
             continue;
         }
-        const xform_t model=bodies_model_frame(b,&b->now);
-        x=&model;
+        ++b->query_requests;
+        if (!b->query_cached || b->query_epoch!=bs->pose_epoch) {
+            b->query_now=bodies_model_frame(b,&b->now);
+            b->query_before=bodies_model_frame(b,&b->before);
+            b->query_epoch=bs->pose_epoch;b->query_cached=true;++b->query_builds;
+        }
+        x=&b->query_now;
         for (int k=0;k<3;++k) d[k]=p[k]-x->t[k];
         // Into model space: r is rotation times scale, so divide by scale squared.
         const float s2 = b->scale * b->scale;
         float local[3];
         for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
-        local_query_t q = {.body=b,.now=model,.before=bodies_model_frame(b,&b->before),
+        local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
                            .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
-        world_tri_query(b->tris, b->tri_count, local, reach / b->scale, local_touch, &q);
+        const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
+        const float *box=model_boxes(bs,b->inst->model,tris,b->tri_count);
+        b->query_candidates+=model_query(b,tris,b->tri_count,box,local,reach/b->scale,&q);
+    }
+}
+
+void bodies_query_stats(const bodies_t *bs,uint32_t *requests,uint32_t *builds) {
+    *requests=*builds=0;
+    if (bs) for (int i=0;i<bs->count;++i) {
+        *requests+=bs->list[i].query_requests;*builds+=bs->list[i].query_builds;
     }
 }

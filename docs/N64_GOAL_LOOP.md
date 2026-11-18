@@ -104,6 +104,14 @@ commit, command, emulator and version, outputs and remaining differences.
 Failures are recorded as plainly as passes. `docs/TEST_MATRIX.md` gets an N64
 column, with every cell marked NOT RUN until it has evidence.
 
+The production timing proof is now `n4_av_pipeline`: it counts actual RDP
+completions, waits only for four retained framebuffers, and drains every
+submission before reporting. The checker requires matching submitted/completed
+counts and the same 30 fps/8 MiB bounds. `n4_av` remains a serialized diagnostic;
+failed serialized or production runs are not relabelled as passes. See
+[N64_PROFILING](N64_PROFILING.md) and the
+[residency evidence](evidence/N4/room-residency/RESULT.md) for local timing limits.
+
 ## 4. The session loop
 
 Every session:

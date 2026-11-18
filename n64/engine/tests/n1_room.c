@@ -29,6 +29,7 @@ static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, 
         if (have_objects) objects_draw_room(&objects, level, r);
     }
     rdpq_detach_wait();
+    level_end_frame(level);
     if (dump) harness_dump_at(harness_frame_number());
     harness_frame(fb);
     display_show(fb);
@@ -49,7 +50,7 @@ int main(void) {
     have_objects = objects_load(&objects, &level.world, "rom:/objects.bin");
     debugf("MR64 objects models=%d instances=%d\n", have_objects ? objects.bodies->model_count : 0,
            have_objects ? objects.bodies->count : 0);
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     int pose_size = 0;
     const float *poses = dfs_open("/poses.bin") >= 0 ? asset_load("rom:/poses.bin", &pose_size) : NULL;
     if (poses) {

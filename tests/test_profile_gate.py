@@ -11,13 +11,16 @@ SPEC.loader.exec_module(GATE)
 
 
 class ProfileGateTests(unittest.TestCase):
-    def report(self,footprint=6000000,elapsed=420000000):
+    def report(self,footprint=6000000,elapsed=420000000,presentation=None):
         names=("player","events","actors","campaign","animation","effects","music","draw",
                "display","scene","hud","draw_audio","completion_fence","idle_audio")
         log="\n".join(f"MR64 profile section={name} count=1 total_us=100 worst_us=100 worst_tick=1" for name in names)
         log+=f"\nMR64 profile elapsed_us={elapsed} frames=12901 samples=420000 rsp_active=100000 rdp_active=110000 max_gap_us=1500 dp_clock=26250000000 dp_busy=10000 dp_pipe=10000"
         log+="\nMR64 profile dp_busy_counter_valid=0 raw_max=1 nonwrap_drops=10000"
         log+=f"\nMR64 memory static_end=500000 arena_peak=5000000 used_observed_peak=4800000 footprint_peak={footprint} stack_reserved=65536 ram=8388608 allocation_calls=100"
+        if presentation is not None:
+            log=log.replace('section=completion_fence count=1 ', 'section=completion_fence count=12901 ')
+            log+=f"\nMR64 profile pipeline=1 presented={presentation} submitted=12901 capture_waits=4"
         log+="\nMR64 DONE ok Temple complete frames=12901\n"
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/"synthetic.log"
@@ -39,6 +42,16 @@ class ProfileGateTests(unittest.TestCase):
         report=self.report(elapsed=450000000)
         self.assertFalse(report["passed"])
         self.assertFalse(report["checks"]["frame_rate"])
+
+    def test_pipelined_timing_requires_every_completed_frame(self):
+        report=self.report(presentation=12901)
+        self.assertTrue(report['passed'])
+        self.assertTrue(report['checks']['completed_frames'])
+
+    def test_submitted_frames_cannot_replace_gpu_completion(self):
+        report=self.report(presentation=12899)
+        self.assertFalse(report['passed'])
+        self.assertFalse(report['checks']['completed_frames'])
 
 
 if __name__=="__main__":

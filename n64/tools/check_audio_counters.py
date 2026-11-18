@@ -14,7 +14,12 @@ def check(log):
     values = matches[0]
     report = dict(frames=int(values[0]), peak=int(values[1]), clipped=int(values[2]),
                   rms=float(values[3]), pump_worst_us=int(values[4]), underruns=int(values[5]))
+    cache=re.search(r"MR64 audio cached_buffers=(\d+) audited_samples=(\d+) mismatches=(\d+)",log.read_text())
+    if cache:
+        report['cache']=dict(zip(('buffers','audited_samples','mismatches'),map(int,cache.groups())))
     report["passed"] = report["frames"] > 0 and report["peak"] > 0 and report["clipped"] == 0 and report["underruns"] == 0
+    if cache:
+        report["passed"] &= report["cache"]["buffers"]>0 and report["cache"]["audited_samples"]>0 and report["cache"]["mismatches"]==0
     return report
 
 

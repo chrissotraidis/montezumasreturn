@@ -1,27 +1,38 @@
 #include "level.h"
 #include "camera.h"
+#include "objects.h"
 #include <string.h>
 
-bool level_load(level_t *level, const char *path) {
-    int size = 0;
-    uint8_t *data = asset_load(path, &size);
-    if (!world_init(&level->world, data, size)) {
-        debugf("level: bad file %s\n", path);
-        return false;
+static const uint8_t *room_payload(void *ctx,int room) {
+    level_t *level=ctx;return stream_get(&level->room_stream,room,false);
+}
+static void evicted_room(void *ctx,int room) {
+    stream_t *s=ctx;level_t *level=s->owner;world_drop_room_grid(&level->world,room);
+}
+bool level_load(level_t *level,const char *path) {
+    memset(level,0,sizeof *level);
+    stream_t *s=&level->room_stream;
+    if (!stream_open(s,path)) return false;
+    uint8_t *data=stream_header(s,16);if (!data) return false;
+    const int rooms=data[8]<<8|data[9],textures=data[10]<<8|data[11];free(data);
+    const int header=12+12*textures+108*rooms;
+    data=stream_header(s,header);
+    if (!world_init(&level->world,data,header) || !stream_cache(s,rooms,192*1024,true)) return false;
+    s->owner=level;s->cache.evicted=evicted_room;
+    world_t *w=&level->world;
+    w->room_ctx=level;w->room_payload=room_payload;w->resident_room=level_resident;
+    for (int r=0;r<rooms;++r) {
+        const uint32_t start=w->rooms[r].offset,end=r+1<rooms ? w->rooms[r+1].offset : s->size;
+        if (end<start || end>s->size) return false;
+        s->cache.entries[r].offset=start;s->cache.entries[r].size=end-start;
     }
-    data_cache_hit_writeback(data, size);
-    world_build_grids(&level->world);
-    const world_t *w = &level->world;
-    level->sprites = calloc(w->texture_count, sizeof(sprite_t *));
-    for (int i = 0; i < w->texture_count; ++i) {
-        char name[40];
-        snprintf(name, sizeof name, "rom:/tex/%.8s.sprite", w->textures[i].name);
-        level->sprites[i] = sprite_load(name);
-    }
-    level->blocks = calloc(w->room_count, sizeof(rspq_block_t *));
-    level->matrices = malloc_uncached(w->room_count * sizeof(T3DMat4FP));
-    level_set_mirror(level);
-    return true;
+    level->sprites=calloc(textures,sizeof(sprite_t *));
+    level->sprite_sizes=calloc(textures,sizeof(uint32_t));
+    level->sprite_used=calloc(textures,sizeof(uint32_t));
+    level->sprite_keep=calloc(textures,sizeof(bool));
+    level->blocks=calloc(rooms,sizeof(rspq_block_t *));
+    level->matrices=malloc_uncached(rooms*sizeof(T3DMat4FP));
+    level_set_mirror(level);return true;
 }
 
 void level_set_mirror(level_t *level) {
@@ -38,13 +49,60 @@ void level_set_mirror(level_t *level) {
 
 static void record_room(level_t *level, int index) {
     const level_room_t *room = &level->world.rooms[index];
+    const uint8_t *chunk=stream_get(&level->room_stream,index,true);
+    level_prefetch_batches(level,chunk,room->batch_count);
     rspq_block_begin();
     t3d_matrix_push(&level->matrices[index]);
-    level_draw_batches(level, level->world.data + room->offset, room->batch_count);
+    level_draw_batches(level,chunk,room->batch_count);
     t3d_matrix_pop(1);
     level->blocks[index] = rspq_block_end();
 }
 
+static const uint8_t *next_batch(const uint8_t *p) {
+    const level_batch_t *b=(const level_batch_t *)p;
+    const int size=8+32*((b->vertex_count+1)/2)+3*b->triangle_count;
+    return p+((size+7)&~7);
+}
+static void free_sprite(level_t *level,int texture) {
+    if (!level->sprites[texture]) return;
+    // All queued users, including static display lists, must have completed.
+    rspq_wait();
+    sprite_free(level->sprites[texture]);
+    level->sprites[texture]=NULL;level->sprite_bytes-=level->sprite_sizes[texture];
+}
+static sprite_t *get_sprite(level_t *level,int texture) {
+    level->sprite_used[texture]=++level->sprite_clock;
+    if (level->sprites[texture]) return level->sprites[texture];
+    char name[40];snprintf(name,sizeof name,"rom:/tex/%.8s.sprite",level->world.textures[texture].name);
+    int size;void *buf=asset_load(name,&size);
+    assertf(buf && size>0,"stream: missing texture %s",name);
+    while (level->sprite_bytes+(size_t)size>256*1024) {
+        int oldest=-1;
+        for (int t=0;t<level->world.texture_count;++t)
+            if (level->sprites[t] && !level->sprite_keep[t] &&
+                (oldest<0 || level->sprite_used[t]<level->sprite_used[oldest])) oldest=t;
+        assertf(oldest>=0,"stream: resident textures exceed 256 KiB");
+        free_sprite(level,oldest);
+    }
+    sprite_t *sprite=sprite_load_buf(buf,size);
+    assertf(sprite==buf,"stream: expected in-place CI4 sprite %s",name);
+    sprite->flags|=SPRITE_FLAGS_OWNEDBUFFER;
+    level->sprites[texture]=sprite;level->sprite_sizes[texture]=size;level->sprite_bytes+=size;
+    if (level->sprite_bytes>level->sprite_peak) level->sprite_peak=level->sprite_bytes;
+    return sprite;
+}
+void level_mark_textures(level_t *level,const uint8_t *p,int count) {
+    for (int b=0;b<count;++b,p=next_batch(p)) {
+        const level_batch_t *batch=(const level_batch_t *)p;
+        if (batch->texture!=LEVEL_NO_TEXTURE) level->sprite_keep[batch->texture]=true;
+    }
+}
+void level_prefetch_batches(level_t *level,const uint8_t *p,int count) {
+    for (int b=0;b<count;++b,p=next_batch(p)) {
+        const level_batch_t *batch=(const level_batch_t *)p;
+        if (batch->texture!=LEVEL_NO_TEXTURE) (void)get_sprite(level,batch->texture);
+    }
+}
 void level_draw_batches(level_t *level, const uint8_t *p, int count) {
     int texture = -2;
     for (int b = 0; b < count; ++b) {
@@ -60,7 +118,7 @@ void level_draw_batches(level_t *level, const uint8_t *p, int count) {
                 rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
                 rdpq_mode_alphacompare(128);   // cutout texels (palette index 255)
                 t3d_state_set_drawflags(T3D_FLAG_TEXTURED | T3D_FLAG_SHADED | T3D_FLAG_DEPTH);
-                rdpq_sprite_upload(TILE0, level->sprites[texture], &(rdpq_texparms_t){
+                rdpq_sprite_upload(TILE0, get_sprite(level,texture), &(rdpq_texparms_t){
                     .s.repeats = REPEAT_INFINITE, .t.repeats = REPEAT_INFINITE});
             }
         }
@@ -74,8 +132,7 @@ void level_draw_batches(level_t *level, const uint8_t *p, int count) {
 }
 
 void level_prepare(level_t *level) {
-    for (int r = 0; r < level->world.room_count; ++r)
-        if (!level->blocks[r]) record_room(level, r);
+    (void)level; // Recorded lazily, only for the persistent room set.
 }
 
 bool level_room_in_front(const level_t *level, int room, const float eye[3], const float forward[3]) {
@@ -88,7 +145,88 @@ bool level_room_in_front(const level_t *level, int room, const float eye[3], con
 }
 
 void level_draw_room(level_t *level, int room) {
-    if (!level->blocks[room])
-        record_room(level, room);
+    const uint8_t *chunk=stream_get(&level->room_stream,room,true);
+    if (!level->room_stream.cache.entries[room].keep) {
+        t3d_matrix_push(&level->matrices[room]);
+        level_draw_batches(level,chunk,level->world.rooms[room].batch_count);
+        t3d_matrix_pop(1);return;
+    }
+    if (!level->blocks[room]) record_room(level,room);
     rspq_block_run(level->blocks[room]);
+}
+
+void level_resident(void *ctx,int room) {
+    level_t *level=ctx;world_t *w=&level->world;
+    if (room<0 || room>=w->room_count) return;
+    assertf(w->room_count<=64,"room residency mask overflow");
+    uint64_t wanted=UINT64_C(1)<<room;
+    for (int i=0;i<6;++i) if (w->rooms[room].links[i]>=0) wanted|=UINT64_C(1)<<w->rooms[room].links[i];
+    const bool changed=level->objects && objects_resident(level->objects,wanted);
+    if (wanted==level->resident && !changed) return;
+    rspq_wait();
+    for (int r=0;r<w->room_count;++r) {
+        if (level->blocks[r]) { rspq_block_free(level->blocks[r]);level->blocks[r]=NULL; }
+        level->room_stream.cache.entries[r].keep=(wanted&(UINT64_C(1)<<r))!=0;
+    }
+    if (level->objects) objects_invalidate(level->objects);
+    level->resident=wanted;++level->resident_changes;
+    debugf("MR64 residency set room=%.8s mask=%08lx%08lx change=%lu\n",w->rooms[room].name,
+           (unsigned long)(wanted>>32),(unsigned long)(wanted&0xffffffff),
+           (unsigned long)level->resident_changes);
+    level_end_frame(level);
+    memset(level->sprite_keep,0,w->texture_count*sizeof(bool));
+    for (int r=0;r<w->room_count;++r) if (level->room_stream.cache.entries[r].keep) {
+        const uint8_t *chunk=stream_get(&level->room_stream,r,false);
+        level_mark_textures(level,chunk,w->rooms[r].batch_count);
+        world_build_room_grid(w,r);
+    }
+    if (level->objects) objects_mark_textures(level->objects,level);
+    for (int t=0;t<w->texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
+}
+static void audit_cache(const residency_cache_t *cache) {
+    assertf(cache->bytes<=cache->limit,"stream: payload budget overflow");
+    for (int i=0;i<cache->count;++i)
+        assertf(!cache->entries[i].data || cache->entries[i].keep,"stream: transient survives frame");
+}
+void level_end_frame(level_t *level) {
+    residency_cache_t *rooms=&level->room_stream.cache;
+    assertf(residency_trim(rooms),"stream: room trim failed");
+    if (level->objects) {
+        assertf(residency_trim(&level->objects->model_stream.cache),"stream: model trim failed");
+        assertf(residency_trim(&level->objects->animation_stream.cache),"stream: clip trim failed");
+    }
+    for (int t=0;t<level->world.texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
+    audit_cache(rooms);
+    size_t bytes=rooms->bytes+level->sprite_bytes;
+    if (level->objects) {
+        audit_cache(&level->objects->model_stream.cache);audit_cache(&level->objects->animation_stream.cache);
+        bytes+=level->objects->model_stream.cache.bytes+level->objects->animation_stream.cache.bytes;
+    }
+    if (bytes>level->payload_peak) level->payload_peak=bytes;
+    ++level->resident_frames;
+    if (level->objects) objects_end_frame(level->objects);
+}
+
+static void report_cache(const char *name,const residency_cache_t *c) {
+    debugf("MR64 residency cache=%s bytes=%lu peak=%lu limit=%lu loads=%lu evictions=%lu read_bytes=%lu\n",
+           name,(unsigned long)c->bytes,(unsigned long)c->peak,(unsigned long)c->limit,
+           (unsigned long)c->loads,(unsigned long)c->evictions,(unsigned long)c->read_bytes);
+}
+void level_report(const level_t *level) {
+    report_cache("rooms",&level->room_stream.cache);
+    if (level->objects) {
+        report_cache("models",&level->objects->model_stream.cache);
+        uint64_t potential=0;uint32_t candidates=0,rebuilds=0;
+        for (int i=0;i<level->objects->bodies->count;++i) {
+            const body_t *b=&level->objects->bodies->list[i];
+            potential+=(uint64_t)b->query_requests*b->tri_count;candidates+=b->query_candidates;rebuilds+=b->query_rebuilds;
+        }
+        debugf("MR64 residency collision_triangles=%llu candidates=%lu lists=%lu\n",(unsigned long long)potential,(unsigned long)candidates,(unsigned long)rebuilds);
+        uint32_t requests,builds;bodies_query_stats(level->objects->bodies,&requests,&builds);
+        debugf("MR64 residency collision_queries=%lu collision_frames=%lu\n",(unsigned long)requests,(unsigned long)builds);
+        report_cache("curves",&level->objects->animation_stream.cache);
+    }
+    debugf("MR64 residency textures=%lu texture_peak=%lu texture_limit=262144 retained_peak=%lu boundaries=%lu changes=%lu\n",
+           (unsigned long)level->sprite_bytes,(unsigned long)level->sprite_peak,(unsigned long)level->payload_peak,
+           (unsigned long)level->resident_frames,(unsigned long)level->resident_changes);
 }

@@ -9,8 +9,9 @@
 #include "animation.h"
 #include "poses.h"
 #include "particles.h"
+#include "stream.h"
 
-typedef struct {
+typedef struct objects_s {
     uint8_t *data;
     bodies_t *bodies;        // poses (shared with collision)
     T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
@@ -18,11 +19,17 @@ typedef struct {
     const actors_t *actors;
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     animations_t animations;
+    stream_t animation_stream,model_stream;
+    uint64_t resident_rooms;
+    int16_t *resident_actor_rooms;
+    bool resident_ready,resident_particles;
     poses_t poses;
     particles_t *particles;
     T3DMat4FP *particle_matrices;
     int particle_nodes;
     int frame;
+    rspq_syncpoint_t matrix_fence[2];
+    bool matrix_fence_valid[2],frame_open;
     int depth_actor;
     uint32_t depth_tick;
     float eye[3], forward[3];   // for culling (objects_set_view)
@@ -40,7 +47,12 @@ void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.
 void objects_audit_depth(objects_t *objects,int actor,uint32_t tick);
 void objects_begin_frame(objects_t *objects);
+void objects_end_frame(objects_t *objects);
 // Objects behind the camera or far away are skipped.
 void objects_set_view(objects_t *objects, const float eye[3], const float forward[3]);
 // Draws the instances placed in a room, using the level's textures.
 void objects_draw_room(objects_t *objects, level_t *level, int room);
+
+bool objects_resident(objects_t *objects,uint64_t rooms);
+void objects_invalidate(objects_t *objects);
+void objects_mark_textures(objects_t *objects,level_t *level);

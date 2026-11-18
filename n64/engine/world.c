@@ -29,58 +29,69 @@ static void tri_cells(const world_grid_t *g, const level_tri_t *t, int *ix0, int
     if (*iz1 >= g->nz) *iz1 = g->nz - 1;
 }
 
-void world_build_grids(world_t *w) {
-    w->grids = calloc((size_t)(w->room_count > 0 ? w->room_count : 1), sizeof(world_grid_t));
-    uint32_t total = 0;
-    for (int r = 0; r < w->room_count; ++r) {
-        const level_room_t *room = &w->rooms[r];
-        world_grid_t *g = &w->grids[r];
-        g->stamp_base = total;
-        total += room->collision_count;
-        g->x0 = room->min[0] - GRID_CELL, g->z0 = room->min[2] - GRID_CELL;
-        g->nx = (int)((room->max[0] - room->min[0]) / GRID_CELL) + 3;
-        g->nz = (int)((room->max[2] - room->min[2]) / GRID_CELL) + 3;
-        if (g->nx * g->nz > 4096 || room->collision_count > 65535) {   // sky boxes: one cell
-            g->x0 = -1e9f, g->z0 = -1e9f, g->nx = g->nz = 1;
-        }
-        const size_t cells = (size_t)g->nx * (size_t)g->nz;
-        g->first = calloc(cells + 1, sizeof(uint32_t));
-        const level_tri_t *tris = world_tris(w, r);
-        g->box = calloc((size_t)(room->collision_count ? room->collision_count : 1) * 6, sizeof(float));
-        for (uint32_t t = 0; t < room->collision_count; ++t)
-            for (int k = 0; k < 3; ++k) {
-                g->box[6 * t + k] = fminf(tris[t].v[0][k], fminf(tris[t].v[1][k], tris[t].v[2][k]));
-                g->box[6 * t + 3 + k] = fmaxf(tris[t].v[0][k], fmaxf(tris[t].v[1][k], tris[t].v[2][k]));
-            }
-        int x0, x1, z0, z1;
-        for (uint32_t t = 0; t < room->collision_count; ++t) {
-            if (g->nx == 1) { ++g->first[1]; continue; }
-            tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
-            for (int z = z0; z <= z1; ++z)
-                for (int x = x0; x <= x1; ++x) ++g->first[z * g->nx + x + 1];
-        }
-        for (size_t c = 0; c < cells; ++c) g->first[c + 1] += g->first[c];
-        g->index = calloc(g->first[cells] ? g->first[cells] : 1, sizeof(uint16_t));
-        uint32_t *fill = calloc(cells, sizeof(uint32_t));
-        for (uint32_t t = 0; t < room->collision_count; ++t) {
-            if (g->nx == 1) { g->index[fill[0]++] = (uint16_t)t; continue; }
-            tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
-            for (int z = z0; z <= z1; ++z)
-                for (int x = x0; x <= x1; ++x) {
-                    const int c = z * g->nx + x;
-                    g->index[g->first[c] + fill[c]++] = (uint16_t)t;
-                }
-        }
-        free(fill);
+static void grid_indices(world_t *w) {
+    if (w->grids) return;
+    w->grids=calloc((size_t)(w->room_count ? w->room_count : 1),sizeof(world_grid_t));
+    uint32_t total=0;
+    for (int r=0;r<w->room_count;++r) {
+        w->grids[r].stamp_base=total;total+=w->rooms[r].collision_count;
     }
-    w->stamps = calloc(total ? total : 1, sizeof(uint32_t));
-    w->stamp = 0;
+    w->stamps=calloc(total ? total : 1,sizeof(uint32_t));w->stamp=0;
+}
+void world_drop_room_grid(world_t *w,int room) {
+    if (!w->grids) return;
+    world_grid_t *g=&w->grids[room];
+    free(g->first);free(g->index);free(g->box);g->first=NULL;g->index=NULL;g->box=NULL;
+}
+void world_build_room_grid(world_t *w,int r) {
+    grid_indices(w);
+    const level_room_t *room=&w->rooms[r];world_grid_t *g=&w->grids[r];
+    if (g->first) return;
+    g->x0 = room->min[0] - GRID_CELL, g->z0 = room->min[2] - GRID_CELL;
+    g->nx = (int)((room->max[0] - room->min[0]) / GRID_CELL) + 3;
+    g->nz = (int)((room->max[2] - room->min[2]) / GRID_CELL) + 3;
+    if (g->nx * g->nz > 4096 || room->collision_count > 65535) {   // sky boxes: one cell
+        g->x0 = -1e9f, g->z0 = -1e9f, g->nx = g->nz = 1;
+    }
+    const size_t cells = (size_t)g->nx * (size_t)g->nz;
+    g->first = calloc(cells + 1, sizeof(uint32_t));
+    const level_tri_t *tris = world_tris(w, r);
+    g->box = calloc((size_t)(room->collision_count ? room->collision_count : 1) * 6, sizeof(float));
+    for (uint32_t t = 0; t < room->collision_count; ++t)
+        for (int k = 0; k < 3; ++k) {
+            g->box[6 * t + k] = fminf(tris[t].v[0][k], fminf(tris[t].v[1][k], tris[t].v[2][k]));
+            g->box[6 * t + 3 + k] = fmaxf(tris[t].v[0][k], fmaxf(tris[t].v[1][k], tris[t].v[2][k]));
+        }
+    int x0, x1, z0, z1;
+    for (uint32_t t = 0; t < room->collision_count; ++t) {
+        if (g->nx == 1) { ++g->first[1]; continue; }
+        tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
+        for (int z = z0; z <= z1; ++z)
+            for (int x = x0; x <= x1; ++x) ++g->first[z * g->nx + x + 1];
+    }
+    for (size_t c = 0; c < cells; ++c) g->first[c + 1] += g->first[c];
+    g->index = calloc(g->first[cells] ? g->first[cells] : 1, sizeof(uint16_t));
+    uint32_t *fill = calloc(cells, sizeof(uint32_t));
+    for (uint32_t t = 0; t < room->collision_count; ++t) {
+        if (g->nx == 1) { g->index[fill[0]++] = (uint16_t)t; continue; }
+        tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
+        for (int z = z0; z <= z1; ++z)
+            for (int x = x0; x <= x1; ++x) {
+                const int c = z * g->nx + x;
+                g->index[g->first[c] + fill[c]++] = (uint16_t)t;
+            }
+    }
+    free(fill);
+}
+void world_build_grids(world_t *w) {
+    for (int r=0;r<w->room_count;++r) world_build_room_grid(w,r);
 }
 
 void world_room_tris_near(world_t *w, int room, const float p[3], float reach,
                           world_tri_visit visit, void *ctx) {
-    const world_grid_t *g = &w->grids[room];
     const level_tri_t *tris = world_tris(w, room);
+    world_build_room_grid(w,room);
+    const world_grid_t *g = &w->grids[room];
     const uint32_t stamp = ++w->stamp;
     int x0 = 0, x1 = 0, z0 = 0, z1 = 0;
     if (g->nx > 1) {

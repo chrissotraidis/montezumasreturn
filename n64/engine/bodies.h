@@ -72,6 +72,12 @@ typedef struct body_s {
     float theta[3], linear[3];
     xform_t place;           // placement without the path (fixed)
     xform_t now, before;
+    // Derived collision frames are constant within the shared pose epoch.
+    xform_t query_now,query_before;
+    uint32_t query_epoch,query_requests,query_builds,query_candidates;
+    bool query_cached,query_list_valid;
+    uint32_t *query_indices,query_count,query_rebuilds;
+    float query_center[3],query_reach;
 } body_t;
 
 struct bodies_s {
@@ -80,6 +86,10 @@ struct bodies_s {
     const uint8_t *data;
     int model_count;
     const object_model_t *models;
+    float **model_boxes; // lazy local triangle bounds, released with a model payload
+    const object_node_t **nodes;
+    void *payload_ctx;
+    const level_tri_t *(*triangles)(void *ctx,int model);
     int *moving, moving_count;        // bodies with paths
     int *by_room, *room_first;        // colliding bodies grouped by room
     int room_count;
@@ -92,6 +102,12 @@ typedef struct bodies_s bodies_t;
 
 // data: an objects.bin in host byte order.
 bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count);
+bool bodies_init_stream(bodies_t *bodies,const uint8_t *header,int size,int room_count,
+                        const uint8_t *masks,const object_node_t **nodes,void *ctx,
+                        const level_tri_t *(*triangles)(void *,int));
+static inline const object_node_t *bodies_nodes(const bodies_t *b,int model) {
+    return b->nodes ? b->nodes[model] : (const object_node_t *)(b->data+b->models[model].nodes);
+}
 // Puts every body back at its start (clocks stopped, rest pose).
 void bodies_reset(bodies_t *bodies);
 // Rebuild derived transforms after validated progress has been restored.
@@ -109,3 +125,7 @@ typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const
 // Only bodies placed in the given rooms are tested.
 void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx);
+
+void bodies_query_stats(const bodies_t *bodies,uint32_t *requests,uint32_t *builds);
+
+void bodies_drop_model_boxes(bodies_t *bodies,int model);

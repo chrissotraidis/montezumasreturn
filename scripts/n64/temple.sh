@@ -5,7 +5,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 label="${1:-temple-$(date +%Y%m%d-%H%M%S)}"
 rom="${2:-n4_temple}"
-[[ $rom == n4_temple || $rom == n4_restart || $rom == n4_profile || $rom == n4_av || $rom == n4_factory_sounds || $rom == n4_depth_temple ]] || { echo "Unknown Temple probe: $rom" >&2; exit 1; }
+[[ $rom == n4_temple || $rom == n4_restart || $rom == n4_profile || $rom == n4_av || $rom == n4_av_pipeline || $rom == n4_factory_sounds || $rom == n4_depth_temple ]] || { echo "Unknown Temple probe: $rom" >&2; exit 1; }
 if [[ $rom == n4_depth_temple ]]; then export MR64_DEPTH_TRACE=1; fi
 out="$mr64_repo/build/n64/campaign/$label"
 [[ ! -e $out ]] || { echo "Choose a fresh run label: $out" >&2; exit 1; }
@@ -32,8 +32,9 @@ build_targets=(campaign)
 ares_options=(--timeout 900)
 if [[ $rom == n4_factory_sounds ]]; then build_targets+=(factorysounds); fi
 if [[ $rom == n4_depth_temple ]]; then build_targets+=(depthcampaign); fi
-if [[ $rom == n4_profile || $rom == n4_av ]]; then
-    if [[ $rom == n4_av ]]; then build_targets+=(av); else build_targets+=(profile); fi
+if [[ $rom == n4_profile || $rom == n4_av || $rom == n4_av_pipeline ]]; then
+    if [[ $rom == n4_av_pipeline ]]; then build_targets+=(avpipeline);
+    elif [[ $rom == n4_av ]]; then build_targets+=(av); else build_targets+=(profile); fi
     ares_options+=(--video-sync --audio "${MR64_AUDIO_DRIVER:-CoreAudio}")
 fi
 bash scripts/n64/build.sh "${build_targets[@]}" > "$out/build.log" 2>&1
@@ -51,6 +52,7 @@ python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/rom.csv" \
     > "$out/rom-order.json"
 python3 n64/tools/check_music_order.py build/n64/assets/t1 "$out/rom.csv" "$out/ares/log.txt" \
     > "$out/music-order.json"
+python3 n64/tools/check_residency.py build/n64/assets/t1 "$out/ares/log.txt" > "$out/residency.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio-counters.json"
 python3 n64/tools/check_effect_order.py build/n64/assets/t1 "$out/host.log" "$out/ares/log.txt" \
     > "$out/effect-order.json"
@@ -61,10 +63,10 @@ fi
 if [[ $rom == n4_factory_sounds ]]; then
     python3 n64/tools/check_sound_factories.py build/n64/assets/t1 "$out/temple.bin" "$out/ares/log.txt" > "$out/sound-factories.json"
 fi
-if [[ $rom == n4_profile || $rom == n4_av ]]; then
+if [[ $rom == n4_profile || $rom == n4_av || $rom == n4_av_pipeline ]]; then
     python3 n64/tools/check_profile.py "$out/ares/log.txt" > "$out/profile.json"
 fi
-if [[ $rom == n4_av ]]; then
+if [[ $rom == n4_av || $rom == n4_av_pipeline ]]; then
     python3 n64/tools/av_log.py "$out/ares/log.txt" "$out/captures" > "$out/captures.json"
 fi
 echo "ok      Temple controller replay, host/ROM parity and native event order: $out"

@@ -20,6 +20,7 @@ static int room_count, track_count, last_room = -1, current = -1;
 static slot_t slots[2];
 static uint64_t rendered, energy;
 static uint32_t peak, clipped, pump_worst, underruns;
+static uint32_t cached_buffers,audited_samples,cache_mismatches,cache_audit_left;
 static int16_t *capture;
 static uint32_t capture_limit, capture_frames;
 static uint64_t capture_start;
@@ -46,6 +47,7 @@ bool music_init(const char *path, int rooms) {
         if (id < -2 || id >= track_count || !isfinite(volume) || volume < 0 || volume > 1) return false;
     }
     audio_init(32000, AUDIO_INIT_LATENCY_MS(240));
+    cache_audit_left=2u*(uint32_t)audio_get_num_buffers();
     output_rate=audio_get_frequency();
     priming=true;
     mixer_init(16);
@@ -139,6 +141,7 @@ void music_io_hold(bool hold) {
     else {
         audio_init(32000,AUDIO_INIT_LATENCY_MS(240));
         audio_set_buffer_granularity(output_buffer);
+        cache_audit_left=2u*(uint32_t)audio_get_num_buffers();
         assertf(audio_get_frequency()==output_rate,"audio rate changed after Pak I/O");
         priming=true;
         music_pump();
@@ -166,25 +169,45 @@ void music_pump(void) {
         int16_t *pcm = audio_write_begin();
         const int frames = audio_get_buffer_length();
         mixer_poll(pcm, frames);
-        for (int i = 0; i < 2 * frames; ++i) {
-            const int32_t value = pcm[i];
-            const uint32_t magnitude = (uint32_t)abs(value);
-            if (magnitude > peak) peak = magnitude;
-            if (magnitude >= 32767 && clipped < 4)
-                debugf("MR64 audio clip frame=%llu channel=%d value=%ld track=%d\n",
-                       (unsigned long long)(rendered + i / 2), i & 1, (long)value,
-                       current >= 0 ? slots[current].track : -1);
-            clipped += magnitude >= 32767;
-            energy += (uint64_t)(value * value);
+        // The mixer has completed its RSP writes. Read diagnostics and retained
+        // captures through a freshly invalidated cached alias; AI still receives
+        // the original, unchanged uncached buffer.
+        const int16_t *samples=CachedAddr(pcm);
+        const uintptr_t first=(uintptr_t)samples&~(uintptr_t)15;
+        const size_t bytes=(((uintptr_t)samples+4u*(unsigned)frames-first)+15)&~(size_t)15;
+        data_cache_hit_invalidate((void *)first,bytes);
+        ++cached_buffers;
+        uint64_t block_energy=0;
+        uint32_t block_peak=peak,block_clipped=0;
+        const uint32_t previous_clipped=clipped;
+        for (int i=0;i<2*frames;++i) {
+            const int32_t value=samples[i];
+            const uint32_t magnitude=(uint32_t)abs(value);
+            if (magnitude>block_peak) block_peak=magnitude;
+            if (magnitude>=32767) {
+                if (previous_clipped+block_clipped<4)
+                    debugf("MR64 audio clip frame=%llu channel=%d value=%ld track=%d\n",
+                           (unsigned long long)(rendered+i/2),i&1,(long)value,
+                           current>=0 ? slots[current].track : -1);
+                ++block_clipped;
+            }
+            block_energy+=(uint64_t)(value*value);
+        }
+        peak=block_peak;clipped+=block_clipped;energy+=block_energy;
+        // Compare the bounded startup window, including AI-buffer reuse.
+        if (cache_audit_left) {
+            for (int i=0;i<2*frames;++i) cache_mismatches+=samples[i]!=pcm[i];
+            audited_samples+=2u*(uint32_t)frames;--cache_audit_left;
+            assertf(!cache_mismatches,"audio: cached PCM disagrees with AI buffer");
         }
         if (capture && capture_frames < capture_limit && rendered + frames > capture_start) {
             const uint32_t skip = rendered < capture_start ? (uint32_t)(capture_start - rendered) : 0;
             uint32_t n = capture_limit - capture_frames;
             if (n > (uint32_t)frames - skip) n = (uint32_t)frames - skip;
-            memcpy(capture + 2 * capture_frames, pcm + 2 * skip, 4 * n);
+            memcpy(capture + 2 * capture_frames, samples + 2 * skip, 4 * n);
             capture_frames += n;
         }
-        if (pcm_sink) pcm_sink(pcm,(uint32_t)frames,rendered,output_rate);
+        if (pcm_sink) pcm_sink(samples,(uint32_t)frames,rendered,output_rate);
         rendered += (uint32_t)frames;
         audio_write_end();
         priming=false;
@@ -194,6 +217,8 @@ void music_pump(void) {
 }
 
 void music_report(void) {
+    debugf("MR64 audio cached_buffers=%lu audited_samples=%lu mismatches=%lu\n",(unsigned long)cached_buffers,
+           (unsigned long)audited_samples,(unsigned long)cache_mismatches);
     debugf("MR64 audio frames=%llu peak=%lu clipped=%lu rms=%.4f pump_worst_us=%lu underruns=%lu\n",
            (unsigned long long)rendered, (unsigned long)peak, (unsigned long)clipped,
            rendered ? sqrt((double)energy / (2 * rendered)) : 0, (unsigned long)pump_worst,

@@ -16,7 +16,7 @@ ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUIL
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/poses.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o $(BUILD_DIR)/combat.o \
          $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
-         $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/pak.o $(BUILD_DIR)/factories.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/factory_clock.o
+         $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/pak.o $(BUILD_DIR)/factories.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/factory_clock.o $(BUILD_DIR)/residency.o $(BUILD_DIR)/stream.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
@@ -158,3 +158,10 @@ depthcampaign: n4_depth_temple.z64
 n4_depth_temple.z64: N64_ROM_TITLE = "MR64 Temple depth"
 n4_depth_temple.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_depth_temple.elf: $(BUILD_DIR)/tests/n4_depth_temple.o $(ENGINE)
+
+.PHONY: avpipeline
+avpipeline: n4_av_pipeline.z64
+n4_av_pipeline.z64: N64_ROM_TITLE = "MR64 Pipelined AV proof"
+n4_av_pipeline.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_av_pipeline.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_av_pipeline.elf: $(BUILD_DIR)/tests/n4_av_pipeline.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)

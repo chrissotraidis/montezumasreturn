@@ -36,6 +36,7 @@ void av_request(int id,uint32_t tick,float stage) {
     recordings[id].tick=tick; recordings[id].stage=stage;
     active=pending=id;
 }
+bool av_frame_pending(void) { return pending>=0; }
 void av_frame(const surface_t *fb) {
     if (pending<0) return;
     recording_t *r=&recordings[pending];

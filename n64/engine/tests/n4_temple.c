@@ -75,6 +75,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
                      bool paused, bool live) {
     const uint32_t start = (uint32_t)get_ticks_us();
     music_pump();
+    level_resident(level,p->room);
     float eye[3];
     player_eye(p, eye);
     camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
@@ -117,9 +118,20 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #ifdef MR64_PROFILE
     profile_step(PROF_AUDIO_DRAW,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();
-    // Completion latency includes queued RSP geometry and RDP work. This
-    // is an upper bound on RDP latency, not a claim about GPU busy cycles.
+#ifdef MR64_PIPELINED_PROFILE
+    // Match production overlap. Only the four retained framebuffers need
+    // a CPU wait; every other completion is timed by the RDP callback.
+    level_end_frame(level);
+    const bool capture=av_frame_pending();
+    profile_present(fb,capture);
+    const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
+    if (capture) av_frame(fb);
+    harness_frame(NULL);
+    return elapsed;
+#else
+    // Serialized diagnostic bounds the queued RSP/RDP completion latency.
     rdpq_detach_wait();
+    level_end_frame(level);
     profile_step(PROF_FENCE,(uint32_t)get_ticks_us()-section_start,0);
     const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
 #ifdef MR64_AV
@@ -128,9 +140,11 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     harness_frame(NULL);
     display_show(fb);
     return elapsed;
+#endif
 #else
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
+    level_end_frame(level);
     // Exclude ISViewer framebuffer transmission from the frame measurement.
     const uint32_t elapsed = (uint32_t)get_ticks_us() - start;
     if (dumping) {
@@ -279,6 +293,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #ifdef MR64_MUSIC_PROBE
         if (ticks == probe_ticks) {
+            level_report(level);
             music_report();
             effects_report();
             music_dump_capture();
@@ -329,6 +344,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 }
 #endif
 
+#ifdef MR64_PROFILE
+static uint32_t physics_clock(void) { return (uint32_t)get_ticks_us(); }
+#endif
 int main(void) {
 #ifdef MR64_MUSIC_PROBE
     harness_init("n4_music");
@@ -361,6 +379,9 @@ int main(void) {
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
     rdpq_init();
     t3d_init((T3DInitParams){});
+#ifdef MR64_PROFILE
+    player_clock=physics_clock;
+#endif
     static level_t level;
     static objects_t objects;
     static events_t events;
@@ -410,7 +431,7 @@ int main(void) {
     campaign_t campaign;
     data = asset_load("rom:/gameplay.bin", &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     hud_init();
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
@@ -452,6 +473,9 @@ int main(void) {
 #endif
 #ifdef MR64_PROFILE
     profile_start();
+#ifdef MR64_PIPELINED_PROFILE
+    profile_pipeline();
+#endif
 #endif
     int last_score = -1;
     int last_deaths = 0;
@@ -713,6 +737,8 @@ int main(void) {
     heap_stats_t heap;
 #ifdef MR64_PROFILE
     profile_report();
+    debugf("MR64 physics bodies_us=%lu sweep_us=%lu jump_us=%lu\n",(unsigned long)player_time_bodies,
+           (unsigned long)player_time_sweep,(unsigned long)player_time_jump);
 #endif
 #ifdef MR64_AV
     // Retain the real exit state while its final audio window reaches AI.
@@ -723,6 +749,7 @@ int main(void) {
     }
     if (!av_complete()) harness_done("fail AV window collection");
 #endif
+    level_report(&level);
     music_report();
     effects_report();
     debugf("MR64 factories produced=%lu rejected=%lu\n",(unsigned long)factories.produced,(unsigned long)factories.rejected);
