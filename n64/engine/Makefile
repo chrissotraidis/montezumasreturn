@@ -24,6 +24,11 @@ all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
 campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64 n4_effects.z64 n4_pak.z64 n4_pak_controls.z64
 
+torch: n4_torch.z64
+n4_torch.z64: N64_ROM_TITLE = "MR64 Torch actors"
+n4_torch.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_torch.elf: $(BUILD_DIR)/tests/n4_torch.o $(ENGINE)
+
 profile: n4_profile.z64
 n4_profile.z64: N64_ROM_TITLE = "MR64 Temple profile"
 n4_profile.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
@@ -118,4 +123,4 @@ clean:
 
 -include $(wildcard $(BUILD_DIR)/*.d $(BUILD_DIR)/*/*.d)
 
-.PHONY: all levels campaign clean profile av pakfs pakmissing pakprobe
+.PHONY: all levels campaign clean profile av torch pakfs pakmissing pakprobe

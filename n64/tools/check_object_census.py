@@ -24,23 +24,28 @@ def check(native,assets):
     actual_objects=Counter(row["home_room"] for row in rows)
     actual_treasure=Counter(row["home_room"] for row in rows if row["is_treasure"]=="1")
     actual_enemies=Counter(row["home_room"] for row in rows if row["is_enemy"]=="1")
+    actual_controllers=Counter(row["home_room"] for row in rows if row["ai"] in ("land","air"))
     manifest=json.loads((assets/"manifest.json").read_text())
     rooms=[row["room"] for row in manifest["rooms"]]
     events=(assets/"events.bin").read_bytes()
     actors=(assets/"actors.bin").read_bytes()
-    if events[:8]!=b"MR64EV01" or actors[:8]!=b"MR64AC02":
+    if events[:8]!=b"MR64EV01" or actors[:8] not in (b"MR64AC02",b"MR64AC03"):
         raise ValueError("unsupported object census input format")
+    stride,name_bytes=(80,8) if actors[:8]==b"MR64AC02" else (92,16)
     count=struct.unpack_from(">H",events,8)[0]
     actor_count,pickup_count=struct.unpack_from(">HH",actors,8)
     expected_objects=Counter(rooms[struct.unpack_from(">h",events,16+72*i+4)[0]] for i in range(count))
-    expected_enemies=Counter(rooms[struct.unpack_from(">h",actors,16+80*i+10)[0]] for i in range(actor_count))
+    expected_controllers=Counter(rooms[struct.unpack_from(">h",actors,16+stride*i+name_bytes+2)[0]] for i in range(actor_count))
+    expected_enemies=Counter(rooms[struct.unpack_from(">h",actors,16+stride*i+name_bytes+2)[0]]
+                             for i in range(actor_count) if not actors[16+stride*i+name_bytes+5]&2)
     expected_treasure=Counter()
     for i in range(pickup_count):
-        _,room,flags=struct.unpack_from(">hhH",actors,16+80*actor_count+32*i)
+        _,room,flags=struct.unpack_from(">hhH",actors,16+stride*actor_count+32*i)
         if flags&1: expected_treasure[rooms[room]]+=1
     checks=dict(objects=actual_objects==expected_objects,
                 treasures=actual_treasure==expected_treasure,
-                enemies=actual_enemies==expected_enemies)
+                enemies=actual_enemies==expected_enemies,
+                controllers=actual_controllers==expected_controllers)
     return dict(passed=all(checks.values()),checks=checks,native_tick=int(first),
                 native_read_only=True,player_excluded=True,initial_census_only=True,
                 rooms={room:dict(native_objects=actual_objects[room],converted_objects=expected_objects[room],
@@ -49,7 +54,8 @@ def check(native,assets):
                        for room in sorted(set(actual_objects)|set(expected_objects))},
                 total_objects=dict(native=len(rows),converted=count),
                 total_treasures=dict(native=sum(actual_treasure.values()),converted=sum(expected_treasure.values())),
-                total_enemies=dict(native=sum(actual_enemies.values()),converted=actor_count))
+                total_enemies=dict(native=sum(actual_enemies.values()),converted=sum(expected_enemies.values())),
+                total_controllers=dict(native=sum(actual_controllers.values()),converted=actor_count))
 
 
 if __name__=="__main__":

@@ -77,7 +77,7 @@ def compile_events(conv, rooms):
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
                             counter=int(float(_value(tree, "counter", "0"))), lists=lists))
         controller = _value(tree, "controller_type", "").lower()
-        if _value(tree, "is_enemy", "false").lower() == "true" and controller in ("bat2", "land"):
+        if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
         if kind_word == "rope" and tree.find("rope_end_a") and tree.find("rope_end_b"):
             # Ends are room-local like OBJSTR positions.
@@ -174,7 +174,7 @@ def compile_events(conv, rooms):
     report = {"objects": len(objects), "actions": len(actions), "targets": len(targets),
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
-    actors_bin = bytearray(b"MR64AC02" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
+    actors_bin = bytearray(b"MR64AC03" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:
         actors_bin += record
     for record in pickups + ropes:
@@ -183,7 +183,7 @@ def compile_events(conv, rooms):
 
 
 def actor_record(tree, event, room, pos, yaw, ident, controller):
-    """actors.bin entry (n64/engine/actors.h) from an enemy's merged script."""
+    """actors.bin entry from a controller, independently of IS_ENEMY statistics."""
     num = lambda key, default: float(_value(tree, key, str(default)))
     flyer = controller == "bat2"
     radius = num("radius", .5)
@@ -200,10 +200,15 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
                       attack=num("max_attack_dist", 12),
                       reach=radius + .5 + num("init_punch_dist", .2),
                       damage=bite if bite else .1)
-    name = ident.upper().encode()[:8].ljust(8, b"\0")
-    record = name + struct.pack(">hhBBH4f12f", event, room, values["kind"], values["flags"], 0,
+    if _value(tree,"is_enemy","false").lower()!="true": values["flags"]|=2
+    if _value(tree,"behavior","").upper()=="SCARED":
+        values["flags"]|=4
+        values["turn"]=math.radians(num("yaw_velocity",135))
+    name = ident.upper().encode()[:16].ljust(16, b"\0")
+    record = name + struct.pack(">hhBBH4f13f", event, room, values["kind"], values["flags"], 0,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),
                                 values["force"], values["speed"], values["walk"], values["turn"],
                                 values["attack"], values["reach"], values["damage"],
-                                num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3))
+                                num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3),
+                                num("scared_retreat_dist",0))
     return ident.upper(), record

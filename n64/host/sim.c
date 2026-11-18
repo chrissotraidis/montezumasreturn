@@ -163,20 +163,20 @@ int main(int argc, char **argv) {
         int asize;
         uint8_t *ad = read_file(actors_path, &asize);
         const int count = asize >= 16 ? ad[8] << 8 | ad[9] : 0;
-        for (int i = 0; i < count && 16 + 80 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 80 * i;
-            swap2(r + 8), swap2(r + 10);
-            for (int k = 16; k < 80; k += 4) swap4(r + k);
+        for (int i = 0; i < count && 16 + 92 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 92 * i;
+            swap2(r + 16), swap2(r + 18);
+            for (int k = 24; k < 92; k += 4) swap4(r + k);
         }
         const int pickups = asize >= 16 ? ad[10] << 8 | ad[11] : 0;
-        for (int i = 0; i < pickups && 16 + 80 * count + 32 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 80 * count + 32 * i;
+        for (int i = 0; i < pickups && 16 + 92 * count + 32 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 92 * count + 32 * i;
             swap2(r), swap2(r + 2), swap2(r + 4);
             for (int k = 8; k < 32; k += 4) swap4(r + k);
         }
         const int ropes = asize >= 16 ? ad[12] << 8 | ad[13] : 0;
-        for (int i = 0; i < ropes && 16 + 80 * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 80 * count + 32 * pickups + 36 * i;
+        for (int i = 0; i < ropes && 16 + 92 * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + 92 * count + 32 * pickups + 36 * i;
             swap2(r);
             for (int k = 4; k < 36; k += 4) swap4(r + k);
         }
@@ -384,7 +384,7 @@ int main(int argc, char **argv) {
             // Enemies first, as ENT rows (id x y z vx vy vz health active).
             for (int k = 0; have_actors && k < actors.count; ++k) {
                 const actor_t *x = &actors.list[k];
-                printf("ENT,%.8s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s\n", x->def->name, x->p[0], x->p[1], x->p[2],
+                printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s\n", x->def->name, x->p[0], x->p[1], x->p[2],
                        x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name);
             }
             // Moving bodies (path objects), named when MR64_ENTITY_NAMES lists their ID.

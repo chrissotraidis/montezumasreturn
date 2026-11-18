@@ -16,6 +16,29 @@ from src.formats.kip import parse_kip
 NONE = 0xFFFF
 
 
+def bind_nodes(animation,nodes):
+    """Names first; one renamed part may use an otherwise matching index map.
+
+    Skin variants can replace a part's name without changing the authored
+    skeleton. Require all other tracks to agree with their explicit indices;
+    this is not an arbitrary nearest-name or nearest-pose match.
+    """
+    bound=[]
+    for track in animation.tracks:
+        found=[i for i,n in enumerate(nodes) if n.part==track.name]
+        if not found:
+            found=[i for i,n in enumerate(nodes) if n.part and n.part[2:]==track.name[2:]]
+        bound.append(found[0] if len(found)==1 else NONE)
+    parts=[i for i,n in enumerate(nodes) if n.part]
+    indices=[t.index for t in animation.tracks]
+    if (bound.count(NONE)==1 and len(parts)==len(indices) and
+            sorted(indices)==list(range(len(parts))) and
+            all(node==NONE or node==parts[track.index] for node,track in zip(bound,animation.tracks))):
+        missing=bound.index(NONE)
+        bound[missing]=parts[indices[missing]]
+    return bound
+
+
 def compile_animations(conv):
     clips, bindings, cache, estimates, unmatched, renamed = [], [], {}, set(), [], []
     clip_bodies = []
@@ -44,20 +67,15 @@ def compile_animations(conv):
         animation = parse_kip(raw)
         nodes = conv.object_skeletons[body].nodes
         tracks = []
-        for track in animation.tracks:
-            found = [i for i, n in enumerate(nodes) if n.part == track.name]
-            if not found:
-                # GOG's UL skin uses the GL animation skeleton's names.
-                found = [i for i, n in enumerate(nodes)
-                         if n.part and n.part[2:] == track.name[2:]]
-                if len(found) == 1:
-                    renamed.append([body, name, track.name, nodes[found[0]].part])
-            if len(found) != 1:
+        for track,node in zip(animation.tracks,bind_nodes(animation,nodes)):
+            if node==NONE:
                 unmatched.append([body, name, track.name])
                 continue
+            if nodes[node].part!=track.name:
+                renamed.append([body,name,track.name,nodes[node].part])
             if not track.pos or not track.rot:
                 raise ValueError(f"empty KIP track {name}/{track.name}")
-            tracks.append((found[0], track))
+            tracks.append((node, track))
         index = len(clips)
         cache[key] = index
         clips.append((name, animation.frames, fps, tracks))
