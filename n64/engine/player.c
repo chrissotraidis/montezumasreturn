@@ -58,6 +58,7 @@ void player_eye(const player_t *pl, float eye[3]) {
 }
 
 void player_look(player_t *pl, const world_t *level) {
+    if (level->resident_room) level->resident_room(level->room_ctx,pl->room);
     float eye[3];
     player_eye(pl, eye);
     const int room = world_locate(level, pl->room, eye);

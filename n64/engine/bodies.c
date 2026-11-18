@@ -101,11 +101,13 @@ static void pose(bodies_t *bs, body_t *b) {
     }
 }
 
-bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
+bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count,
+                        const uint8_t *mask_data,const object_node_t **nodes,void *ctx,
+                        const level_tri_t *(*triangles)(void *,int)) {
     if (!data || size < 16 || memcmp(data, "MR64OB06", 8))
         return false;
     bs->pose_ctx=NULL; bs->root_pose=NULL; bs->node_pose=NULL; bs->pose_epoch=0;
-    bs->data = data;
+    bs->data = data;bs->nodes=nodes;bs->payload_ctx=ctx;bs->triangles=triangles;
     bs->model_count = data[8] << 8 | data[9];
     bs->count = data[10] << 8 | data[11];
     bs->models = (const object_model_t *)(data + 16);
@@ -117,15 +119,17 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
         body_t *b = &bs->list[i];
         const object_model_t *m = &bs->models[inst[i].model];
         b->inst = &inst[i];
-        if (masks && masks + 8u * (uint32_t)(i + 1) <= (uint32_t)size)
-            for (int k = 0; k < 8; ++k) b->also = b->also << 8 | data[masks + 8 * i + k];
-        b->tris = (const level_tri_t *)(data + m->tris);
+        const uint8_t *mask=mask_data ? mask_data+8*i :
+            masks && masks+8u*(uint32_t)(i+1)<=(uint32_t)size ? data+masks+8*i : NULL;
+        if (mask) for (int k=0;k<8;++k) b->also=b->also<<8|mask[k];
+        b->tris = triangles ? NULL : (const level_tri_t *)(data + m->tris);
         b->tri_count = inst[i].flags & OBJECT_COLLIDE ? m->tri_count : 0;
         b->sphere = inst[i].flags & OBJECT_SPHERE ? (float)(inst[i].flags >> 8 & 0xff) / 100.0f : 0;
+        const level_tri_t *tris=b->tri_count && triangles ? triangles(ctx,inst[i].model) : b->tris;
         float r2 = 0;
         for (uint32_t t = 0; t < b->tri_count; ++t)
             for (int v = 0; v < 3; ++v) {
-                const float *p = b->tris[t].v[v];
+                const float *p = tris[t].v[v];
                 const float d = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
                 if (d > r2) r2 = d;
             }
@@ -175,6 +179,10 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
             bs->by_room[bs->room_first[inst[i].room] + fill[inst[i].room]++] = i;
     free(fill);
     return true;
+}
+
+bool bodies_init(bodies_t *bs,const uint8_t *data,int size,int room_count) {
+    return bodies_init_stream(bs,data,size,room_count,NULL,NULL,NULL,NULL);
 }
 
 void bodies_reset(bodies_t *bs) {
@@ -309,6 +317,7 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
         for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
         local_query_t q = {.body=b,.now=model,.before=bodies_model_frame(b,&b->before),
                            .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
-        world_tri_query(b->tris, b->tri_count, local, reach / b->scale, local_touch, &q);
+        const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
+        world_tri_query(tris, b->tri_count, local, reach / b->scale, local_touch, &q);
     }
 }

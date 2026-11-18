@@ -75,6 +75,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
                      bool paused, bool live) {
     const uint32_t start = (uint32_t)get_ticks_us();
     music_pump();
+    level_resident(level,p->room);
     float eye[3];
     player_eye(p, eye);
     camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
@@ -120,6 +121,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     // Completion latency includes queued RSP geometry and RDP work. This
     // is an upper bound on RDP latency, not a claim about GPU busy cycles.
     rdpq_detach_wait();
+    level_end_frame(level);
     profile_step(PROF_FENCE,(uint32_t)get_ticks_us()-section_start,0);
     const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
 #ifdef MR64_AV
@@ -131,6 +133,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #else
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
+    level_end_frame(level);
     // Exclude ISViewer framebuffer transmission from the frame measurement.
     const uint32_t elapsed = (uint32_t)get_ticks_us() - start;
     if (dumping) {
@@ -279,7 +282,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #ifdef MR64_MUSIC_PROBE
         if (ticks == probe_ticks) {
-            music_report();
+            level_report(&level);
+    music_report();
             effects_report();
             music_dump_capture();
             harness_dump_at(harness_frame_number());

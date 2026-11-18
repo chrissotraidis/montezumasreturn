@@ -51,6 +51,7 @@ python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/rom.csv" \
     > "$out/rom-order.json"
 python3 n64/tools/check_music_order.py build/n64/assets/t1 "$out/rom.csv" "$out/ares/log.txt" \
     > "$out/music-order.json"
+python3 n64/tools/check_residency.py build/n64/assets/t1 "$out/ares/log.txt" > "$out/residency.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio-counters.json"
 python3 n64/tools/check_effect_order.py build/n64/assets/t1 "$out/host.log" "$out/ares/log.txt" \
     > "$out/effect-order.json"

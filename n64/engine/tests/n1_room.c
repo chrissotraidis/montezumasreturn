@@ -29,6 +29,7 @@ static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, 
         if (have_objects) objects_draw_room(&objects, level, r);
     }
     rdpq_detach_wait();
+    level_end_frame(level);
     if (dump) harness_dump_at(harness_frame_number());
     harness_frame(fb);
     display_show(fb);

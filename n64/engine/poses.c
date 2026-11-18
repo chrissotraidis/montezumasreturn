@@ -31,7 +31,7 @@ static void root_pose(void *ctx,int instance,xform_t *pose) {
 void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,xform_t *world) {
     const body_t *b=&bodies->list[instance];
     const object_model_t *m=&bodies->models[b->inst->model];
-    const object_node_t *nodes=(const object_node_t *)(bodies->data+m->nodes);
+    const object_node_t *nodes=bodies_nodes(bodies,b->inst->model);
     for (int n=0;n<m->node_count;++n) {
         xform_t local; memcpy(local.r,nodes[n].rotation,sizeof local.r); memcpy(local.t,nodes[n].translation,sizeof local.t);
         world[n]=compose(nodes[n].parent>=0 ? &world[nodes[n].parent] : root,&local);
@@ -41,7 +41,7 @@ void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,
 void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *m=&p->bodies->models[b->inst->model];
-    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     const xform_t root=bodies_model_frame(b,&b->now);
     for (int n=0;n<m->node_count;++n) {
         xform_t local;
@@ -66,7 +66,7 @@ static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
     }
     // Attachments need only their ancestor chain, not every limb. Consecutive
     // children on the same part reuse this result within the current pose pass.
-    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+model->nodes);
+    const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     int chain[count],used=0;
     for (int n=node;n>=0;n=nodes[n].parent) {
         if (n>=count || used>=count) return false;
@@ -173,7 +173,7 @@ void poses_draw_nodes(const poses_t *p,int instance,xform_t *draw) {
     poses_nodes(p,instance,draw);
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *m=&p->bodies->models[b->inst->model];
-    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     const int actor=p->actor_of ? p->actor_of[instance] : -1;
     const actor_t *a=actor>=0 ? &p->actors->list[actor] : NULL;
     const bool dying=a && !a->alive;
@@ -187,7 +187,7 @@ void poses_draw_nodes(const poses_t *p,int instance,xform_t *draw) {
 void poses_trace_draw(const poses_t *p,int instance,uint32_t tick,const xform_t *draw,void (*write)(const char *,...)) {
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *m=&p->bodies->models[b->inst->model];
-    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     const int actor=p->actor_of ? p->actor_of[instance] : -1;
     for (int n=0;n<m->node_count;++n) {
         const float scale=poses_render_scale(actor>=0 ? &p->actors->list[actor] : NULL,&nodes[n]);

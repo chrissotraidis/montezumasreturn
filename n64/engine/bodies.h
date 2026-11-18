@@ -80,6 +80,9 @@ struct bodies_s {
     const uint8_t *data;
     int model_count;
     const object_model_t *models;
+    const object_node_t **nodes;
+    void *payload_ctx;
+    const level_tri_t *(*triangles)(void *ctx,int model);
     int *moving, moving_count;        // bodies with paths
     int *by_room, *room_first;        // colliding bodies grouped by room
     int room_count;
@@ -92,6 +95,12 @@ typedef struct bodies_s bodies_t;
 
 // data: an objects.bin in host byte order.
 bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count);
+bool bodies_init_stream(bodies_t *bodies,const uint8_t *header,int size,int room_count,
+                        const uint8_t *masks,const object_node_t **nodes,void *ctx,
+                        const level_tri_t *(*triangles)(void *,int));
+static inline const object_node_t *bodies_nodes(const bodies_t *b,int model) {
+    return b->nodes ? b->nodes[model] : (const object_node_t *)(b->data+b->models[model].nodes);
+}
 // Puts every body back at its start (clocks stopped, rest pose).
 void bodies_reset(bodies_t *bodies);
 // Rebuild derived transforms after validated progress has been restored.

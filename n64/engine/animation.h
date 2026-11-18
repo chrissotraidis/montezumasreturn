@@ -24,11 +24,16 @@ typedef struct {
     int16_t *binding_of;
     animation_state_t *states;
     const uint8_t *program;
+    void *payload_ctx;
+    const uint8_t *(*payload)(void *ctx,int clip);
     int program_bindings, program_definitions;
     int16_t *program_of;
 } animations_t;
 
 bool animations_init(animations_t *a, const uint8_t *data, int size, int instances);
+// Header/table bytes remain resident; callback returns one contiguous clip payload.
+bool animations_init_stream(animations_t *a,const uint8_t *header,int header_size,int file_size,
+                            int instances,void *ctx,const uint8_t *(*payload)(void *,int));
 bool animations_program(animations_t *a, const uint8_t *data, int size);
 void animations_reset(animations_t *a);
 void animations_reset_instance(animations_t *a,int instance);
