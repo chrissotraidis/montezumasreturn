@@ -203,10 +203,16 @@ static void query(const world_t *level, int room, const float p[3], float reach,
 
 void scene_query(const world_t *level, int room, const float p[3], float reach,
                  void (*touch)(void *ctx, const float n[3], float distance), void *ctx) {
+    scene_query_parts(level,room,p,reach,true,true,touch,ctx);
+}
+
+void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
+                       bool environment,bool objects,
+                       void (*touch)(void *ctx,const float n[3],float distance),void *ctx) {
     int rooms[7] = {room}, count = 1;
     for (int l = 0; l < 6; ++l)
         if (level->rooms[room].links[l] >= 0) rooms[count++] = level->rooms[room].links[l];
-    for (int k = 0; k < count; ++k) {
+    for (int k = 0; environment && k < count; ++k) {
         const level_room_t *r = &level->rooms[rooms[k]];
         bool outside = false;
         for (int i = 0; i < 3; ++i)
@@ -220,7 +226,7 @@ void scene_query(const world_t *level, int room, const float p[3], float reach,
         }
     }
     body_adapter_t a = {touch, ctx};
-    bodies_query(level->bodies, rooms, count, p, reach, body_touch, &a);
+    if (objects) bodies_query(level->bodies, rooms, count, p, reach, body_touch, &a);
 }
 
 typedef struct {

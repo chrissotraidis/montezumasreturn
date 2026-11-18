@@ -22,9 +22,20 @@ static void root_pose(void *ctx,int instance,xform_t *pose) {
     if (actor<0) return;
     const actor_t *a=&p->actors->list[actor];
     const float angle=a->yaw-a->def->yaw,c=cosf(angle),s=sinf(angle);
-    const xform_t turn={{c,0,s,0,1,0,-s,0,c},{0,0,0}};
+    const float cp=cosf(a->pitch),sp=sinf(a->pitch);
+    const xform_t turn={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{0,0,0}};
     *pose=compose(&turn,pose);
     memcpy(pose->t,a->p,sizeof pose->t);
+}
+
+void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,xform_t *world) {
+    const body_t *b=&bodies->list[instance];
+    const object_model_t *m=&bodies->models[b->inst->model];
+    const object_node_t *nodes=(const object_node_t *)(bodies->data+m->nodes);
+    for (int n=0;n<m->node_count;++n) {
+        xform_t local; memcpy(local.r,nodes[n].rotation,sizeof local.r); memcpy(local.t,nodes[n].translation,sizeof local.t);
+        world[n]=compose(nodes[n].parent>=0 ? &world[nodes[n].parent] : root,&local);
+    }
 }
 
 void poses_nodes(const poses_t *p,int instance,xform_t *world) {

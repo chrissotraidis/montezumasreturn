@@ -55,12 +55,14 @@ typedef struct {
 
 typedef struct level_s level_t;
 struct bodies_s;
+struct particles_s;
 
 typedef struct {
     uint8_t *data;
     int room_count, texture_count;
     const level_texture_t *textures;
     const level_room_t *rooms;
+    struct particles_s *particles;
     struct bodies_s *bodies;   // placed objects, or NULL
     struct world_grid_s *grids;   // per room collision grid (world_build_grids)
     uint32_t *stamps;          // per room-triangle query stamp

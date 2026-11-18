@@ -21,12 +21,12 @@ int main(void) {
     level_room_t room={0};
     for (int k=0;k<3;++k) { room.min[k]=-100; room.max[k]=100; }
     world_t world={.rooms=&room,.room_count=1,.bodies=&bodies};
-    _Alignas(8) uint8_t event_data[16+4*76+28+2]={0};
-    memcpy(event_data,"MR64EV02",8); event_data[9]=4; event_data[11]=1; event_data[13]=1;
+    _Alignas(8) uint8_t event_data[16+4*sizeof(event_object_t)+28+2]={0};
+    memcpy(event_data,"MR64EV03",8); event_data[9]=4; event_data[11]=1; event_data[13]=1;
     event_object_t *objects=(void *)(event_data+16);
     for (int i=0;i<4;++i) objects[i]=(event_object_t){.parent=i==1 || i==2 ? 0 : -1,.instance=i,.flags=EV_ENABLED};
     objects[3].kind=8; objects[3].counter=1; objects[0].lists[EV_DEATH][1]=1;
-    event_action_t *action=(void *)(event_data+16+4*76);
+    event_action_t *action=(void *)(event_data+16+4*sizeof(event_object_t));
     *action=(event_action_t){.kind=1,.message_count=1,.target_count=1,.messages={{4,8}}};
     uint16_t *target=(void *)(action+1); *target=3;
     events_t events;
@@ -36,7 +36,7 @@ int main(void) {
     actor_t actor={.def=&definition};
     actors_t actors={.list=&actor,.count=1}; actors_reset(&actors,&world);
     animations_t animations={0};
-    uint8_t data[48]={0}; memcpy(data,"MR64FC01",8); data[9]=1; data[17]=3;
+    uint8_t data[68]={0}; memcpy(data,"MR64FC02",8); data[9]=1; data[17]=3;
     real_be(data+16+20,5); // local upward launch velocity
     factories_t factories;
     CHECK(factories_init(&factories,data,sizeof data,&world,&events,&actors,&animations));

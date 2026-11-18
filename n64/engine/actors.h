@@ -11,9 +11,9 @@
 enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
 enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8 };
-enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2 };
+enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2, ACTOR_BODY_COLLIDE = 4, ACTOR_PUNCHABLE = 8 };
 
-// actors.bin record (MR64AC04, big-endian on disc).
+// actors.bin record (MR64AC05, big-endian on disc).
 typedef struct {
     char name[16];             // ID, for traces and route fixtures
     int16_t event, room;       // event object (death actions), room
@@ -31,7 +31,7 @@ typedef struct {
     float scared_retreat;      // SCARED_RETREAT_DIST; independent of enemy statistics
     float bounce, death_lifetime;
     float depth_start, depth_target, depth_period;
-    float air_factor, fade_span, fade_min;
+    float air_factor, surface_friction, gravity_factor;
 } actor_def_t;
 
 // Pickups (CAN_PICKUP objects: pearls, gems, bananas), after the actors.
@@ -46,6 +46,8 @@ enum { PICKUP_TREASURE = 1, PICKUP_TEMPLATE = 2 };
 typedef struct {
     const actor_def_t *def;
     float p[3], v[3], yaw, health;
+    float pitch, pitch_rate, yaw_rate;
+    float repulsion[3], friction_normal[3], bounce_impulse[3];
     int room;
     bool alive, awake, grounded;
     float cooldown, stun, clock;   // clock: seconds awake
@@ -68,7 +70,10 @@ typedef struct {
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
 void actors_reset(actors_t *actors, const world_t *level);
 void actors_spawn(actors_t *actors, int slot, const world_t *world,
-                  const float position[3], const float velocity[3], float yaw);
+                  const float position[3], const float velocity[3],
+                  const float rotation[3], const float angular[3]);
+void actors_strike_movable(actor_t *actor,const player_t *player);
+void actors_passive_step(actor_t *actor,const world_t *world,float dt);
 // Moves every actor in a room Max saw last tick (or already chasing him),
 // lands Max's strikes and the actors' bites, fires death actions, and gives
 // Max the pickups he touches (points go to events->points).

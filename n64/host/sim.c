@@ -14,8 +14,11 @@
 #include "campaign.h"
 #include "snapshot.h"
 #include "factories.h"
+#include "particles.h"
 #include <math.h>
 #include <ctype.h>
+#include <stdarg.h>
+static void diagnostic(const char *format,...) { va_list args; va_start(args,format); vfprintf(stderr,format,args); va_end(args); }
 
 static uint8_t *read_file(const char *path, int *size) {
     FILE *f = fopen(path, "rb");
@@ -111,7 +114,7 @@ static void swap_events(uint8_t *data) {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: %s level.bin replay.bin [from TICK x y z vx vy vz yaw yaw_rate COUNT | route FILE]\n", argv[0]);
+        fprintf(stderr, "usage: %s level.bin replay.bin [from TICK x y z vx vy vz yaw yaw_rate COUNT | route FILE | passive FIXTURE]\n", argv[0]);
         return 2;
     }
     int size, rsize;
@@ -196,6 +199,33 @@ int main(int argc, char **argv) {
             world.ropes = actors.ropes, world.rope_count = actors.rope_count;
             events.wake = actors_wake, events.wake_ctx = &actors;
         }
+    }
+    // Explicit response fixture: native constructor state plus substep sizes.
+    // This bypasses gameplay and is never counted as controller evidence.
+    if (argc==5 && !strcmp(argv[3],"passive")) {
+        FILE *f=fopen(argv[4],"r"); int slot;
+        if (!f || fscanf(f,"%d",&slot)!=1 || slot>=actors.count) return 2;
+        const actor_def_t *def=slot>=0 ? actors.list[slot].def : NULL;
+        particles_t particles;
+        if (slot<0) {
+            char path[1024]; int bytes;
+            const char *slash=strrchr(argv[1],'/');
+            snprintf(path,sizeof path,"%.*sparticles.bin",slash ? (int)(slash-argv[1]+1) : 0,argv[1]);
+            uint8_t *raw=read_file(path,&bytes);
+            if (!particles_init(&particles,raw,bytes,&world,&events) || -slot>particles.count) return 2;
+            free(raw); def=&particles.defs[-slot-1].physical;
+        }
+        actor_t x={.def=def};
+        if (slot<0) { x.pitch_rate=particles.defs[-slot-1].angular[0]; x.yaw_rate=particles.defs[-slot-1].angular[1]; }
+        if (fscanf(f,"%f %f %f %f %f %f",&x.p[0],&x.p[1],&x.p[2],&x.v[0],&x.v[1],&x.v[2])!=6) return 2;
+        x.room=world_locate(&world,x.def->room,x.p);
+        printf("step,x,y,z,vx,vy,vz,yaw,pitch\n");
+        float h; int tick=0;
+        while (fscanf(f,"%f",&h)==1) {
+            actors_passive_step(&x,&world,h);
+            printf("%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",++tick,x.p[0],x.p[1],x.p[2],x.v[0],x.v[1],x.v[2],x.yaw,x.pitch);
+        }
+        fclose(f); return 0;
     }
     // Names for bodies whose event object has an ID in MR64_ENTITY_NAMES.
     static const char *body_names[4096];
@@ -367,6 +397,16 @@ int main(int argc, char **argv) {
             if (!factories_init(&factories,raw,bytes,&world,&events,&actors,&animations)) return 2;
             free(raw);
         }
+        particles_t particles;
+        {
+            char path[1024]; int bytes;
+            const char *slash=strrchr(argv[1],'/');
+            const int prefix=slash ? (int)(slash-argv[1]+1) : 0;
+            snprintf(path,sizeof path,"%.*sparticles.bin",prefix,argv[1]);
+            uint8_t *raw=read_file(path,&bytes);
+            if (!particles_init(&particles,raw,bytes,&world,&events)) return 2;
+            free(raw);
+        }
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
@@ -378,6 +418,15 @@ int main(int argc, char **argv) {
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
+            if (getenv("MR64_PARTICLE_TRACE")) particles_trace(&particles,t,diagnostic);
+            if (getenv("MR64_FACTORY_FRAME_TRACE") && t==1)
+                for (int i=0;i<events.object_count;++i) if (events.objects[i].kind==8 && events.objects[i].instance>=0) {
+                    const body_t *b=&bodies.list[events.objects[i].instance];
+                    fprintf(stderr,"MR64FRAME %08x",events.objects[i].id);
+                    for (int k=0;k<9;++k) fprintf(stderr," %.9g",b->now.r[k]/b->scale);
+                    for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->now.t[k]);
+                    fputc('\n',stderr);
+                }
             if (getenv("MR64_POSE_TRACE") && (t==601 || t==1201 || t==1251))
                 for (int i=0;i<bodies.count;++i) if (bodies.list[i].inst->flags & 0xfcu) {
                     const xform_t *x=&bodies.list[i].now;
@@ -418,10 +467,10 @@ int main(int argc, char **argv) {
                 const actor_t *x = &actors.list[k];
                 if (!x->generation) continue;
                 if (getenv("MR64_FACTORY_TRACE") && (x->death_remaining>0 || x->generation>1 || x->def->kind==ACTOR_MOVABLE))
-                    fprintf(stderr,"MR64L %u %d %u %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                    fprintf(stderr,"MR64L %u %d %u %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                             t,k,x->generation,x->alive,events.enabled[x->def->event],
                             actors_children_enabled(&events,x->def->event),x->death_remaining,x->death_elapsed,
-                            x->p[0],x->p[1],x->p[2],x->v[0],x->v[1],x->v[2],x->yaw,x->health);
+                            x->p[0],x->p[1],x->p[2],x->v[0],x->v[1],x->v[2],x->yaw,x->health,x->pitch,x->pitch_rate,x->yaw_rate);
                 printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s,%d:%u,%.6f,%d\n", x->def->name, x->p[0], x->p[1], x->p[2],
                        x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name,k,x->generation,x->def->health,x->def->kind);
             }
@@ -460,6 +509,7 @@ int main(int argc, char **argv) {
             for (int k = 0; k < 11; ++k) if (mask >> k & 1) in.held |= key_actions[k];
             in.move = (in.held & ACT_FORWARD ? 1.f : 0.f) - (in.held & ACT_BACK ? 1.f : 0.f);
             in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
+            if (!particles_tick(&particles,&pl,in.dt)) { fprintf(stderr,"FAIL particles\n"); return 2; }
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);
             if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);

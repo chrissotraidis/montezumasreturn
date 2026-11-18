@@ -59,7 +59,7 @@ def main() -> int:
         trace.write(",".join(header) + "\n")
     applied, result = [], "max ticks"
     try:
-        for sequence in range(args.max_ticks):
+        for sequence in range(args.max_ticks+1):
             line = sim.stdout.readline()
             entities = {}
             while line.startswith("ENT,"):
@@ -86,6 +86,8 @@ def main() -> int:
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]
             frame = Frame(sequence, int(row["tick"]), row, entities)
+            if sequence==args.max_ticks:
+                break
             try:
                 feedback_keys=module.control(frame) if args.inputs_through is not None else None
                 if args.inputs_from and (args.inputs_through is None or sequence<args.inputs_through):

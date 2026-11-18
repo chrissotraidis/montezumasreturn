@@ -17,13 +17,14 @@ def check(native, assets):
     events = (assets/"events.bin").read_bytes()
     bodies = (assets/"objects.bin").read_bytes()
     actors = (assets/"actors.bin").read_bytes()
-    if events[:8] != b"MR64EV02" or bodies[:8] != b"MR64OB05" or actors[:8] not in (b"MR64AC03",b"MR64AC04"):
+    if events[:8] not in (b"MR64EV02",b"MR64EV03") or bodies[:8] != b"MR64OB05" or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05"):
         raise ValueError("unsupported fire reference format")
     rooms = [r["room"] for r in json.loads((assets/"manifest.json").read_text())["rooms"]]
     models = struct.unpack_from(">H", bodies, 8)[0]
+    event_stride=80 if events[:8]==b"MR64EV03" else 76
     definitions = []
     for i in range(struct.unpack_from(">H", events, 8)[0]):
-        at = 16+76*i
+        at = 16+event_stride*i
         if events[at+6] != 6 or not events[at+7] & 4:
             continue
         room, = struct.unpack_from(">h", events, at+4)
@@ -38,12 +39,12 @@ def check(native, assets):
         if own != (1., 1., 1.):
             raise ValueError("native torch audit expects a unit-scale zone")
         box = struct.unpack_from(">6f", events, at+24)
-        rate = struct.unpack_from(">f", events, at+72)[0]
+        rate = struct.unpack_from(">f", events, at+event_stride-4)[0]
         definitions.append((rooms[room], box, rate, scale))
     if not definitions or any(d != definitions[0] for d in definitions):
         raise ValueError("expected one homogeneous torch-volume family")
     room, box, rate, visual_scale = definitions[0]
-    actor_stride=124 if actors[:8]==b"MR64AC04" else 92
+    actor_stride=124 if actors[:8] in (b"MR64AC04",b"MR64AC05") else 92
     bites = [struct.unpack_from(">f", actors, 16+actor_stride*i+76)[0]
              for i in range(struct.unpack_from(">H", actors, 8)[0]) if actors[16+actor_stride*i+21] & 4]
     flames = {}

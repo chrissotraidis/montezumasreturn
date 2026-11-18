@@ -5,6 +5,8 @@
 #include "../actors.h"
 #include "../factories.h"
 static factories_t factories;
+#include "../particles.h"
+static particles_t particles;
 #include "../camera.h"
 #include "../campaign.h"
 #include "../harness.h"
@@ -263,6 +265,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #endif
         if (!paused && !events->complete && !campaign->game_over && !restarted_now) {
+            if (!particles_tick(&particles,player,input.dt)) harness_done("fail particles");
             player_tick(player, &level->world, &input);
             events_tick(events, input.dt, player->p);
             actors_tick(actors, &level->world, player, events, input.dt);
@@ -339,6 +342,8 @@ int main(void) {
     harness_init("n4_pak");
 #elif defined(MR64_TORCH_PROBE)
     harness_init("n4_torch");
+#elif defined(MR64_PARTICLE_PROBE)
+    harness_init("n4_particles");
 #elif defined(MR64_FACTORY_PROBE)
     harness_init("n4_factory");
 #elif defined(MR64_FIRE_PROBE)
@@ -384,6 +389,10 @@ int main(void) {
     data=asset_load("rom:/factories.bin",&size);
     if (!factories_init(&factories,data,size,&level.world,&events,&actors,&objects.animations)) harness_done("fail factories");
     free(data);
+    data=asset_load("rom:/particles.bin",&size);
+    if (!particles_init(&particles,data,size,&level.world,&events)) harness_done("fail particles init");
+    free(data);
+    if (!objects_bind_particles(&objects,&particles)) harness_done("fail particles render memory");
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
@@ -467,8 +476,12 @@ int main(void) {
         for (int i = 0; i < actors.count; ++i) if (actors.list[i].def->name[0])
             debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next+1),actors.list[i].def->name, actors.list[i].health);
     }
+#ifdef MR64_PARTICLE_PROBE
+    particles_trace(&particles,replay.next+1,debugf);
+#endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
+        if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles");
         TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
         TIMED(PROF_EVENTS,events_tick(&events, in.dt, player.p));
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
@@ -489,11 +502,14 @@ int main(void) {
         for (int i=0;i<actors.count;++i) {
             const actor_t *a=&actors.list[i];
             if (!a->generation || (a->death_remaining<=0 && a->generation<=1 && a->def->kind!=ACTOR_MOVABLE)) continue;
-            debugf("MR64L %lu %d %lu %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+            debugf("MR64L %lu %d %lu %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                    (unsigned long)(replay.next+1),i,(unsigned long)a->generation,a->alive,events.enabled[a->def->event],
                    actors_children_enabled(&events,a->def->event),a->death_remaining,a->death_elapsed,
-                   a->p[0],a->p[1],a->p[2],a->v[0],a->v[1],a->v[2],a->yaw,a->health);
+                   a->p[0],a->p[1],a->p[2],a->v[0],a->v[1],a->v[2],a->yaw,a->health,a->pitch,a->pitch_rate,a->yaw_rate);
         }
+#endif
+#ifdef MR64_PARTICLE_PROBE
+        particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
         TIMED(PROF_MUSIC,music_room(player.room); music_pump());
@@ -613,6 +629,21 @@ int main(void) {
             }
         }
 #endif
+#ifdef MR64_PARTICLE_PROBE
+        static int particle_captures;
+        if (particles.active>=8 && particle_captures<3 && particles.births>=(uint32_t)(8+particle_captures*10)) {
+            for (int i=0;i<particles.capacity;++i) if (particles.list[i].remaining>0) {
+                const actor_t *a=&particles.list[i].body;
+                player_t camera=player;
+                memcpy(camera.p,a->p,sizeof camera.p); camera.p[2]+=2; camera.p[1]+=.2f;
+                camera.yaw=0; camera.pitch=0; camera.room=a->room; camera.seen_count=1; camera.seen[0]=a->room;
+                debugf("MR64 particle inspection tick=%lu frame=%lu camera_only=1 active=%d\n",(unsigned long)(replay.next+1),(unsigned long)harness_frame_number(),particles.active);
+                harness_dump_at(harness_frame_number());
+                draw(&level,&objects,&camera,&viewport,&events,&actors,&campaign,false,false);
+                ++particle_captures; break;
+            }
+        }
+#endif
         // Logic runs near 60 Hz; draw every other tick for the 30 fps target.
         if (!(replay.next & 1) || capture) {
 #ifndef MR64_PROFILE
@@ -677,6 +708,8 @@ int main(void) {
     }
     harness_done(found && campaign.lives==3 && events.points==0 && player.health==1 ?
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
+#elif defined(MR64_PARTICLE_PROBE)
+    harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
 #elif defined(MR64_FACTORY_PROBE)
     harness_done(factories.produced>0 && !factories.rejected ? "ok authored factory production" : "fail factory production");
 #elif defined(MR64_FIRE_PROBE)

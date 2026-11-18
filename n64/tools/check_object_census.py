@@ -29,10 +29,10 @@ def check(native,assets):
     rooms=[row["room"] for row in manifest["rooms"]]
     events=(assets/"events.bin").read_bytes()
     actors=(assets/"actors.bin").read_bytes()
-    if events[:8] not in (b"MR64EV01",b"MR64EV02") or actors[:8] not in (b"MR64AC02",b"MR64AC03",b"MR64AC04"):
+    if events[:8] not in (b"MR64EV01",b"MR64EV02",b"MR64EV03") or actors[:8] not in (b"MR64AC02",b"MR64AC03",b"MR64AC04",b"MR64AC05"):
         raise ValueError("unsupported object census input format")
-    stride,name_bytes=(80,8) if actors[:8]==b"MR64AC02" else ((124,16) if actors[:8]==b"MR64AC04" else (92,16))
-    event_stride=72 if events[:8]==b"MR64EV01" else 76
+    stride,name_bytes=(80,8) if actors[:8]==b"MR64AC02" else ((124,16) if actors[:8] in (b"MR64AC04",b"MR64AC05") else (92,16))
+    event_stride={b"MR64EV01":72,b"MR64EV02":76,b"MR64EV03":80}[events[:8]]
     count=struct.unpack_from(">H",events,8)[0]
     actor_count,pickup_count=struct.unpack_from(">HH",actors,8)
     expected_objects=Counter(rooms[struct.unpack_from(">h",events,16+event_stride*i+4)[0]] for i in range(count) if not events[16+event_stride*i+7]&8)

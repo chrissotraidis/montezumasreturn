@@ -1,4 +1,5 @@
 #include "snapshot.h"
+#include "particles.h"
 #include <math.h>
 #include <string.h>
 
@@ -140,6 +141,8 @@ static void actor_fields(io_t *io,snapshot_state_t *state) {
         a.alive=boolean(io,a.alive); a.awake=boolean(io,a.awake); a.grounded=boolean(io,a.grounded);
         a.cooldown=real(io,a.cooldown); a.stun=real(io,a.stun); a.clock=real(io,a.clock);
         a.bitten=(int32_t)number(io,(uint32_t)a.bitten,4); a.hit_serial=number(io,a.hit_serial,4);
+        reals(io,a.repulsion,3); reals(io,a.friction_normal,3); reals(io,a.bounce_impulse,3);
+        a.pitch=real(io,a.pitch); a.pitch_rate=real(io,a.pitch_rate); a.yaw_rate=real(io,a.yaw_rate);
         a.generation=number(io,a.generation,4);
         a.death_remaining=real(io,a.death_remaining); a.death_elapsed=real(io,a.death_elapsed);
         if (a.death_remaining<0 || a.death_elapsed<0) io->good=false;
@@ -163,9 +166,18 @@ static void animation_fields(io_t *io,snapshot_state_t *state) {
         if (io->mode==1) a->states[i]=s;
     }
 }
+static void particle_fields(io_t *io,snapshot_state_t *state) {
+    particles_t *p=state->world->particles;
+    for (int i=0;p && i<p->count;++i) {
+        particle_emitter_t e=p->emitters[i];
+        e.timer=real(io,e.timer); e.random=number(io,e.random,4); e.produced=number(io,e.produced,4);
+        if (e.timer<0 || e.timer>fmaxf(p->defs[i].delay,p->defs[i].period) || !e.random || e.produced>p->defs[i].maximum) io->good=false;
+        if (io->mode==1) p->emitters[i]=e;
+    }
+}
 static bool fields(io_t *io,snapshot_state_t *state) {
     player_fields(io,state); campaign_fields(io,state); body_fields(io,state);
-    event_fields(io,state); actor_fields(io,state); animation_fields(io,state);
+    event_fields(io,state); actor_fields(io,state); animation_fields(io,state); particle_fields(io,state);
     return io->good;
 }
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
@@ -175,9 +187,10 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     if (number(io,s->asset_id,4)!=s->asset_id) io->good=false;
     *generation=number(io,*generation,4);
     const int counts[]={s->world->bodies->count,s->events->object_count,s->actors->count,
-                        s->actors->pickup_count,s->animations->binding_count,s->world->room_count};
-    for (int i=0;i<6;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
-    if (number(io,0,4)!=0) io->good=false;
+                        s->actors->pickup_count,s->animations->binding_count,s->world->room_count,
+                        s->world->particles ? s->world->particles->count : 0};
+    for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
+    if (number(io,0,2)!=0) io->good=false;
     return io->good;
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {
@@ -205,6 +218,8 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
     if (!snapshot_validate(s,data,size,generation)) return false;
     io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true};
     if (!fields(&io,s)) return false;
+    particles_t *p=s->world->particles;
+    if (p) { memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; }
     bodies_refresh(s->world->bodies);
     return true;
 }

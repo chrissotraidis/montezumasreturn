@@ -1,5 +1,6 @@
 // Synthetic snapshot protocol tests; no disc data or gameplay evidence.
 #include "snapshot.h"
+#include "particles.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -15,7 +16,11 @@ int main(void) {
     body_t body={.awake=true,.enabled=true,.on={true,false,true},.dir={1,-1,0},
                  .theta={1,2,3},.linear={4,5,6}};
     bodies_t bodies={.list=&body,.count=1};
-    world_t world={.bodies=&bodies,.room_count=2};
+    particle_emitter_def_t emitter_def={.period=.01f,.delay=.01f,.maximum=20};
+    particle_emitter_t emitter={.timer=.007f,.random=0xdeadbeef,.produced=7};
+    particle_t transient={.remaining=1};
+    particles_t particles={.defs=&emitter_def,.emitters=&emitter,.list=&transient,.count=1,.capacity=1,.active=1};
+    world_t world={.bodies=&bodies,.room_count=2,.particles=&particles};
     bool enabled[1]={true},inside[1]={true},taken[2]={true,false};
     int32_t counter[1]={-17};
     events_t events={.object_count=1,.action_count=3,.enabled=enabled,.inside=inside,
@@ -23,7 +28,7 @@ int main(void) {
                      .points=1234,.checkpoint=true,.fired=987};
     actor_t actor={.p={3,4,5},.v={6,7,8},.yaw=.5f,.health=2.5f,.room=1,
                    .alive=true,.awake=true,.grounded=true,.cooldown=.7f,.stun=.1f,
-                   .clock=23,.bitten=2,.hit_serial=0xfedcba98,.generation=7,.death_remaining=.375f,.death_elapsed=1.325f};
+                   .repulsion={1,2,3},.friction_normal={0,1,0},.bounce_impulse={4,5,6},.pitch=.2f,.pitch_rate=5,.yaw_rate=6,.clock=23,.bitten=2,.hit_serial=0xfedcba98,.generation=7,.death_remaining=.375f,.death_elapsed=1.325f};
     actors_t actors={.list=&actor,.count=1,.taken=taken,.pickup_count=2,.treasure=1,.treasure_total=2,.rope_count=1};
     animation_state_t animation={.clip=1,.role=ANIM_HIT,.seconds=.375f,.definition=1,
                                  .choice=2,.frame=13,.fps=27,.duration=4,.random=0xf1234567,
@@ -49,9 +54,12 @@ int main(void) {
     player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;
     campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;
     events.points=0; events.pending_count=0; counter[0]=99; enabled[0]=false;
-    actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999; actor.generation=0; actor.death_remaining=0; actor.death_elapsed=0;
+    actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999; actor.pitch=0; actor.pitch_rate=0; actor.yaw_rate=0; actor.generation=0; actor.death_remaining=0; actor.death_elapsed=0;
+    memset(actor.repulsion,0,sizeof actor.repulsion); memset(actor.friction_normal,0,sizeof actor.friction_normal); memset(actor.bounce_impulse,0,sizeof actor.bounce_impulse);
+    emitter=(particle_emitter_t){0};
     animation.frame=90; animation.random=0;
     failed+=check(snapshot_read(&state,data,length,&generation),"read");
+    failed+=check(particles.active==0 && transient.remaining==0,"transient particles cleared");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"all fields round-trip");
     failed+=check(campaign.initial_lives==3 && campaign.regen_count==4,"static metadata retained");
     // Every single-byte fault must fail validation and leave the entire

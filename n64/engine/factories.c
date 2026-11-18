@@ -24,15 +24,15 @@ static void message(void *ctx,int object,int command) {
 }
 bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
                     events_t *events,actors_t *actors,animations_t *animations) {
-    if (!data || size<16 || memcmp(data,"MR64FC01",8)) return false;
+    if (!data || size<16 || memcmp(data,"MR64FC02",8)) return false;
     memset(f,0,sizeof *f);
     f->count=(int)u16(data+8);
-    if (size!=16+32*f->count) return false;
+    if (size!=16+52*f->count) return false;
     f->list=calloc((size_t)(f->count ? f->count : 1),sizeof *f->list);
     if (!f->list) return false;
     f->world=world; f->events=events; f->actors=actors; f->animations=animations;
     for (int i=0;i<f->count;++i) {
-        const uint8_t *r=data+16+32*i;
+        const uint8_t *r=data+16+52*i;
         factory_t *x=&f->list[i];
         x->event=(uint16_t)u16(r); x->actor=(uint16_t)u16(r+2);
         if (x->event>=events->object_count || x->actor>=actors->count ||
@@ -40,8 +40,8 @@ bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
             events->objects[x->event].instance>=world->bodies->count ||
             actors->list[x->actor].def->event<0 || actors->list[x->actor].def->event>=events->object_count) return false;
         for (int k=0;k<3;++k) { x->position[k]=f32(r+4+4*k); x->velocity[k]=f32(r+16+4*k); }
-        x->yaw=f32(r+28);
-        if (!isfinite(x->yaw)) return false;
+        for (int k=0;k<3;++k) { x->rotation[k]=f32(r+28+4*k); x->angular[k]=f32(r+40+4*k); }
+        for (int k=0;k<3;++k) if (!isfinite(x->rotation[k]) || !isfinite(x->angular[k])) return false;
         for (int k=0;k<3;++k) if (!isfinite(x->position[k]) || !isfinite(x->velocity[k])) return false;
     }
     events->factory_message=message; events->factory_ctx=f;
@@ -68,9 +68,8 @@ bool factories_tick(factories_t *f) {
                 v[k]+=frame->r[3*k+j]/scale*factory->velocity[j];
             }
         }
-        const float yaw=factory->yaw+atan2f(frame->r[2],frame->r[8]);
         events_tree(f->events,root,true);
-        actors_spawn(f->actors,factory->actor,f->world,p,v,yaw);
+        actors_spawn(f->actors,factory->actor,f->world,p,v,factory->rotation,factory->angular);
         for (int event=root;event<f->events->object_count;++event) {
             int parent=event;
             while (parent>=0 && parent!=root) parent=f->events->objects[parent].parent;
