@@ -16,7 +16,7 @@ bash scripts/n64/sim.sh "$out/sim.log" > "$out/sim-build.log" 2>&1
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE python3 n64/tools/sim_feedback.py fixtures.temple_n64 \
     "$out/temple.bin" --trace "$out/host.csv" --entities "$out/host-entities.csv" \
     --dt-from build/n64/ref/temple-complete-1/campaign.csv > "$out/host.log" 2>&1
-MR64_SNAPSHOT_TICKS=2500,6000,10000,18000,22000,24001,24550 \
+MR64_SNAPSHOT_TICKS=2500,6000,10000,18000,22000,24001,24550 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE \
     python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/snapshot-host.bin" \
     --trace "$out/snapshot-host.csv" --dt-from build/n64/ref/temple-complete-1/campaign.csv \
     > "$out/snapshot-host.log" 2>&1
