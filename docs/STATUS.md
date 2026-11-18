@@ -114,14 +114,27 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   or starvation. The opening recording regenerates byte-identically from the
   prior source revision. Real version-2 Pak/reboot and final AV/profile remain
   unproven; diagnostic full-run hitches remain explicit.
-- **Next unproven:** F2 feathers/PREDEATH bursts, native body-depth death
-  rendering, ambient factory chance semantics and sound/cue cache reset on
-  slot reuse, KIP AI selection/phase, room-residency policy, secondary-emulator
-  checks and final integrated AV/performance/Pak/restart audit. A new native
-  key-only feather census observes 37 movable particles in the eagle bursts;
-  its private evidence is `build/n64/ref/temple-feather-audit-1`.
-  The complete replay proves the event route, not the rest of N4. N5 still
-  requires Chris's go-ahead.
+- **Feathers and constructor correction:** [finite F2 bursts](evidence/N4/feather-factories/RESULT.md)
+  now run through PREDEATH in ares. The committed proof matches 5,001 gameplay
+  rows and 19,878 particle records exactly: 39 births, 39 expirations, peak 22,
+  zero rejections. Native constructors correct the earlier vector inference:
+  the gem starts with zero velocity, and OBJSTR's fourth vector is spin.
+  Cached penetration forces reproduce its initial rise. First-body-part child
+  frames match both native eagle emitter positions exactly. The full route
+  still matches all 25,885 rows and native event order at 12,700 points.
+  Version-3 host snapshots preserve orientation/contact caches and emitter
+  clocks/RNG at eight checkpoints, including both bursts; active feathers are
+  transient on load. Thirty-one tests and thirteen deterministic bundles pass.
+  Native initial flight/contact checks pass with later contact differences
+  explicit. Skipping empty-pool scans reduces full-run diagnostic logic from
+  17.898 to 10.376 ms; local spikes remain. Guard/gem, fire and attachment
+  regressions pass, and all seven baseline ROM hashes are unchanged. Actual
+  version-3 Pak/reboot and integrated AV remain pending.
+- **Next unproven:** native body-depth death rendering, ambient factory chance
+  semantics and sound/cue cache reset on slot reuse, KIP AI selection/damage
+  phase, room-residency policy, secondary-emulator checks and final integrated
+  AV/performance/Pak/restart audit. The complete replay proves the event route,
+  not the rest of N4. N5 still requires Chris's go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

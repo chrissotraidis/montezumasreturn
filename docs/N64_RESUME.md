@@ -75,20 +75,27 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest completed slice: [gameplay factory lifecycles](evidence/N4/factory-lifecycle/RESULT.md),
-engine source `bb97b05`. Guard and gem probes pass in ares with 1,862/15,524
-exact rows and 132/522 lifecycle records. The full 25,885-row route preserves
-native event order and reaches SEEYA at 12,700. Thirty tests, twelve
-repeatable bundles and the seven-ROM baseline pass (N3 5/5, host 63/125).
-Fire and attachment regressions pass. `MR64SV02` includes generation and death
-clocks; host checkpoints preserve all derived frames, but actual version-2
-Pak/reboot proof remains open. Start the next slice with feathers/PREDEATH
-and factory sound semantics. The native key-only census in
-`build/n64/ref/temple-feather-audit-1/particle-observation.json` observes 37
-new movable objects around the eagle deaths (3737/3752), born 3738–3764 and
-visible for about 1.95 seconds; no portable particles run yet. The private
-probe is `local/n64/feather-audit.py`. Native body-depth rendering, residency,
-phase review, secondary emulators and the final integrated gates remain.
+Latest slice: [feather factories and constructor correction](evidence/N4/feather-factories/RESULT.md),
+engine source `108c3d6` (implementation `e391333`). Both PREDEATH bursts run in ares: 5,001 exact gameplay
+rows and 19,878 particle records, 39 births/expirations, peak 22 and no
+rejections. Initial native emitter positions match exactly. Constructor
+telemetry corrects the previous slice: OBJSTR vector two is linear velocity,
+vector four is spin; the gem starts at zero velocity and rises from floor
+penetration response. Default animated-actor children use their first model
+part, including body offset. Later contact differences remain explicit.
+The complete 25,885-row route still reaches SEEYA at 12,700 with native order.
+`MR64SV03` stores orientation/contact caches and emitter clocks/RNG; eight host
+reset/load checkpoints preserve the route and every derived frame. Active
+two-second feathers clear on load. Real version-3 Pak/reboot remains open.
+Thirty-one tests, thirteen repeatable bundles and the seven-ROM baseline pass
+(N3 5/5, host 63/125). Native rebuild and opening smoke pass.
+
+Continue with point-sound factory chance semantics and cache reset on actor
+lineage reuse. Native body-depth rendering, AI phase review, residency,
+secondary emulators and final integrated AV/profile/Pak/restart gates remain.
+The empty-pool correction reduces full-run diagnostic logic average to
+10.376 ms; 87.869-ms local spikes remain. Guard/gem, fire and attachment
+regressions pass; all seven rebuilt baseline ROM hashes are unchanged.
 
 The complete route uses a verified key/dt opening through tick 10,000,
 then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
@@ -117,7 +124,7 @@ state rows matched in the first integration proof; the latest 25,885 rows
 include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with feather bursts and factory sound semantics.
+resume step 5 below, beginning with factory sound semantics.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -137,7 +144,7 @@ rate at ten physics substeps; the 954-row contact proof agrees on 60 samples
 and 0.0144 health lost. Native fire quanta agree within one substep and show
 a separate 0.1 defensive attack, correcting the earlier blanket attack
 restriction. Twenty-eight tests pass. Recursive child removal and gameplay factory
-replacements now pass; feathers and body-depth death rendering remain open. Before these corrections, the synchronized
+replacements and feathers now pass; body-depth death rendering remains open. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -230,12 +237,12 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: implement the two F2 feather products and PREDEATH
-   bursts, then correct point-sound factory chance semantics and reset sound/
-   cue caches when a guard lineage is reused. Current sound scheduling treats
-   randomness as time jitter; native factories attempt each period and use
-   a 1-in-N chance. The new native feather census and original data establish
-   the burst/lifetime; keep products and renderer scratch bounded in 8 MiB.
+5. The rest of N4: correct point-sound factory chance semantics and reset
+   sound/cue caches when a guard lineage is reused. Native factories attempt
+   each period and use a 1-in-N chance; effects still use time jitter. The
+   bounded F2/PREDEATH pool now passes:
+   `bash scripts/n64/particles.sh <fresh-label>` replays the opening controls,
+   both deaths, physical fragments and expiry through host and ares.
    The three death-produced gameplay products already pass: use
    `bash scripts/n64/factory.sh guard <fresh-label>` and
    `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
@@ -247,14 +254,14 @@ when `check.sh` passes.
    selection/phase validation and the current-room/neighbour residency policy.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both
-   native initial flames; the physical root remains the ordinary factory
-   anchor. Damage zones now apply their authored rates at each player
-   substep through MR64EV02; fire inheritance strips the parent's visual
+   native initial flames; default animated-actor factory children follow the
+   first model part, including BODY_OFFSET. Damage zones apply their rates at
+   each player
+   substep through MR64EV03; fire inheritance strips the parent's visual
    scale. `bash scripts/n64/fire.sh <fresh-label>` reproduces actual contact.
-   The native gem starts at
-   the dead guard's final position, with upward velocity about 5; do not
-   mistake the last OBJSTR vector for angular velocity without checking
-   the native constructor. The two initial non-enemy torch controllers and
+   The native gem constructor starts at zero velocity. Floor penetration
+   response supplies its rise; OBJSTR's fourth vector is angular velocity. The
+   two initial non-enemy torch controllers and
    all weapon tracks now load; their nav paths remain approximate.
    `poses_step` freezes unseen driven frames, matching the existing actor/
    animation visibility rules, but finishes a changed root that crosses the

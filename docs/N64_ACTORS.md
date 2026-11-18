@@ -7,11 +7,11 @@ estimate, this file says so.
 
 ## Records
 
-`n64/tools/mr64events.py` writes `actors.bin` (MR64AC03): every intelligent
+`n64/tools/mr64events.py` writes `actors.bin` (MR64AC05): every intelligent
 actor with a `bat2` (flying) or `land` (walking) controller, then every
 `CAN_PICKUP` object. Actors keep their event object, so a death runs the
 script's `DEATH_ACTIONS` (the eagles' bird counter and points).
-The 92-byte actor record retains a sixteen-byte ID, separate non-enemy and
+The 124-byte actor record retains a sixteen-byte ID, separate non-enemy and
 SCARED flags, and SCARED_RETREAT_DIST. The previous eight-byte ID truncated
 the second torchbearer's name. IS_ENEMY controls statistics, not controller
 presence: native Temple has seven initial enemies but nine controllers.
@@ -20,8 +20,8 @@ The room decoder accepts named blocks as well as anonymous `?` entries.
 The [native initial census](evidence/N4/named-objects/RESULT.md) matches all
 34 room counts: 429 non-player objects, seven enemies and 84 treasures.
 DRUM's named golden pearl was the missing 84th treasure; the pickup array
-now has 99 entries. Factory-produced objects are not covered by this
-initial census and remain a separate implementation task.
+now has 100 entries including one dormant factory gem. Factory templates
+are excluded from this initial census and the fixed treasure total.
 
 ## Max's strikes
 
@@ -61,8 +61,8 @@ The portable controller approximates navigation with direct retreat, while
 native uses additional navigation states. The native and portable paths
 differ; the key-only retreat fixture establishes movement without attacks,
 not trajectory parity. The passive retreat test loses no health. Fire now
-follows its joint and applies its rate; replacement factories remain to
-implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md)
+follows its joint and applies its rate; replacement factories now run after
+the authored death delay. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md)
 and [fire/defense correction](evidence/N4/fire-damage/RESULT.md).
 
 ## Pickups
@@ -181,29 +181,47 @@ checks establish key interpolation, and the full controller replay establishes
 gameplay parity. Neither claims exact native AI animation phase parity.
 See [animation program evidence](evidence/N4/animation-programs/RESULT.md).
 
-## Gameplay factories (gameplay slice)
+## Gameplay and feather factories
 
-The factory lifecycle slice adds three death-only gameplay factories and
-`MR64AC04` 124-byte actors. The added fields describe physical collision/
-gravity, bounce/air drag, authored lifetime and body-depth parameters.
-`MR64FC01` records identify the factory event, a validated lineage slot,
-local product position/linear velocity and yaw. Two guard products reuse
-canonically equal initial trees after removal; a physical gem uses a dormant
-new template. Initial census/HUD totals exclude templates. Physics and
-rendering share the new root through the existing pose graph.
+Three death-only gameplay factories validate their product trees at conversion.
+Two guards reuse their removed lineage slots; the gem has a dormant physical
+actor/pickup/body/event template. Initial census/HUD totals exclude templates.
+`MR64FC02` has 52-byte records containing event/slot, local position and linear
+velocity, Euler rotation and angular rates. OBJSTR vectors are position,
+velocity, rotation, angular velocity, scale. The native gem constructor has
+zero velocity; its later rise is a contact response, correcting the earlier
+fourth-vector interpretation. Rotation/spin remain in world axes. Default
+animated-actor children use the first model part, including BODY_OFFSET;
+explicit BODY_SUBOBJECT_BODY_PART bindings still take precedence.
 
-DEATH actions run after the authored die time. All old child events/bodies
-are recursively disabled before queued production drains. The spawn resets
-controller and animation state, path clocks and child enabled flags, restores
-health and advances an identity generation. A live/occupied target is an
-error. The gem is movable rather than attackable AI, uses its bounce/drag and
-gravity data, and collecting it disables its actor and event tree.
+PREDEATH runs on health reaching zero; DEATH waits for the authored die time.
+Recursive removal precedes queued gameplay production. A new generation
+resets health, controller/animation clocks, child enabled state and paths.
+Occupied slots fail closed. `MR64AC05` keeps 124-byte actor definitions and
+adds explicit friction/gravity factors and physical punchability to the
+previous lifetime, bounce, air and body-depth fields.
 
-Passive motion uses ten substeps, quadratic drag and grounded friction.
-Native air-controller death velocities retain drag-only motion: ten native
-transitions match within 0.000000365; adding gravity misses by 0.238129.
-This short free-flight audit does not prove every collision or exact live
-AI paths. Native body-depth tween telemetry is available, but reproducing
-that render effect remains open. Two feather products and PREDEATH bursts
-also remain open. See the [evidence](evidence/N4/factory-lifecycle/RESULT.md)
-for native observations, host/ROM proofs and remaining differences.
+`MR64PT01` contains two 220-byte F2 emitter recipes and a pool bound. Their
+PREDEATH actions enable production for 0.3 seconds: one attempt per 0.001
+seconds, a 1-in-16 chance, and two-second product lifetimes. The converter
+rejects unbounded, respawning or manually produced particle trees. Assuming
+at most 0.1 seconds per tick, both worst-case bursts fit 1,024 slots; runtime
+rejects oversized ticks and exhausted bounds instead of overwriting products.
+Births consume a correlated scale random value after the probability draw.
+The engine's deterministic RNG differs from the original global RNG.
+
+Particles run before the player using the emitter's preceding body frame.
+Each uses the shared ten-substep passive integrator and an immutable dormant
+F2 model. Euler pitch/yaw spin clamps to the native limits; the gravity-up
+orientation ignores roll. Native orientation yaw is the negative of the
+portable visual yaw. Per-slot double-buffered node matrices keep asynchronous
+RSP data stable. Punchable feathers use the existing strike impulse without
+health or rewards; the gem's authored non-punchable flag is retained.
+
+Passive motion projects velocity against local contact planes, queues bounce,
+and caches penetration forces and surface support for the next substep.
+It caps speed by radius, applies quadratic drag, gravity and friction. This
+reproduces the gem's initial floor pop without an invented launch. Initial
+native response checks pass; later contacts diverge and are reported in the
+[feather evidence](evidence/N4/feather-factories/RESULT.md). Live AI trajectories,
+strike damage/phase and native body-depth rendering remain incomplete.

@@ -120,15 +120,18 @@ results belong in [N4 evidence](evidence/N4/controller-pak/RESULT.md).
 
 ## Lifecycle version (factory lifecycle slice)
 
-Factory state advances the snapshot codec to `MR64SV02`. Actor identity
-generation, remaining death time and elapsed death time are persistent;
+Factory and movable state advances the snapshot codec to `MR64SV03`. Actor identity
+generation, remaining/elapsed death time, orientation/spin and cached
+contact forces are persistent;
 factory ON state uses its event counter. Queued production drains before a
 save point and is never left pending across a completed tick. Pak ownership
-and the codec use one shared version constant; the factory bundle joins the
+and the codec use one shared version constant; the factory and particle bundles join the
 asset signature. Older/incompatible media remains untouched.
 
-Host checkpoints including mid-death, birth, collection and full Temple
-reset/load preserve 12,420–12,432 bytes and derived transforms. The displayed
+Version-three host checkpoints including both feather bursts and the full
+Temple reset/load preserve 13,192–13,204 bytes and derived transforms.
+Emitter countdowns, RNG and production counts persist; the bounded two-second
+particle pool is transient and clears on load. The displayed
 treasure total stays fixed while validation permits the additional factory
-pickup. These are host proofs; real version-2 Pak/reboot evidence still needs
+pickup. These are host proofs; real version-3 Pak/reboot evidence still needs
 to replace the older figures above after final integration.
