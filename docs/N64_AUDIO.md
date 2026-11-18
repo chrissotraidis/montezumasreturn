@@ -57,10 +57,15 @@ Music keeps playing while the gameplay pause freezes the stage clock.
 `music_pump` runs during logic, rendering and deadline waits. It reports
 queued-buffer starvation, peak, saturation, RMS and worst mixing time.
 The interactive ROM avoids ISViewer framebuffer transmission during play.
+The pinned ULC automatic-loop path saturated isolated samples at loop
+boundaries. The engine instead plays finite waveforms and restarts them on
+mixer events, using the mixer's exact fixed-point step to schedule the end.
+This preserves score timing without re-timing or padding the music. Opus
+was tested but missed the 30 fps target; see [decision 16](DECISIONS.md).
 
 ## Capture and checks
 
-`n4_music` runs the live engine for 500 ticks with no scripted movement,
+`n4_music` normally runs the live engine for 500 ticks with no scripted movement,
 captures four seconds of the actual stereo PCM submitted to N64 AI, stops
 audio, then transmits PCM and a HUD frame through ISViewer. This capture
 comes from the ROM running in ares, not a host-side music substitute.
@@ -69,10 +74,19 @@ It does not claim to be a recording of the Mac speakers or loopback device.
 `audio_log.py` checks capture completeness and converts it to a private WAV.
 `check_music_capture.py` compares it with the pre-rendered track, allowing
 the output rate, 2.5-second fade and a small codec/resampler delay. Its
-correlation/SNR thresholds describe a lossy audio comparison, not sample
+correlation/SNR thresholds account for the mixer's twelve-bit playback-step
+quantization and describe a lossy audio comparison, not sample
 identity. `check_music_order.py` checks the full route's music requests
 against its room sequence and the converted RAT commands. `temple.sh`
 retains the separate exact gameplay-state and native event-order checks.
 
 Full synchronized gameplay capture, effects, saving, profiling and the N4
 completion audit remain. See STATUS and N64_RESUME for the current evidence.
+
+Run `bash scripts/n64/music.sh <fresh-label>` for the original opening.
+`bash scripts/n64/music.sh <fresh-label> DANGER1.XMI 25.6 16` is a separate,
+explicitly synthetic cue/timing fixture: it selects that track at CANNY,
+runs 25.6 seconds and captures output seconds 16–20 across its first loop.
+It is codec evidence, not a native gameplay music-order proof. Set
+`MR64_VIDEO_SYNC=1` for synchronized video presentation; ares results also
+record host arrival times for music and live heartbeat messages.

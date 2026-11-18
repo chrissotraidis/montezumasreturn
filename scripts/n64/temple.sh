@@ -38,4 +38,5 @@ python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/rom.csv" \
     > "$out/rom-order.json"
 python3 n64/tools/check_music_order.py build/n64/assets/t1 "$out/rom.csv" "$out/ares/log.txt" \
     > "$out/music-order.json"
+python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio-counters.json"
 echo "ok      Temple controller replay, host/ROM parity and native event order: $out"

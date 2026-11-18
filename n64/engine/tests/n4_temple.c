@@ -83,7 +83,19 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_MUSIC_PROBE
     static int16_t recording[4 * 32000 * 2];
-    music_capture(recording, 4 * 32000);
+    uint32_t probe_ticks = 500, capture_ms = 0;
+    const int config = dfs_open("music-probe.bin");
+    if (config >= 0) {
+        struct { char magic[8]; uint32_t ticks, start_ms; } settings;
+        if (dfs_read(&settings, sizeof settings, 1, config) != sizeof settings ||
+            memcmp(settings.magic, "MR64MP01", 8) || !settings.ticks || settings.ticks > 30000)
+            harness_done("fail music probe settings");
+        dfs_close(config);
+        probe_ticks = settings.ticks; capture_ms = settings.start_ms;
+        debugf("MR64 music probe synthetic_settings=1 ticks=%lu capture_ms=%lu\n",
+               (unsigned long)probe_ticks, (unsigned long)capture_ms);
+    }
+    music_capture_at(recording, 4 * 32000, (uint64_t)capture_ms * audio_get_frequency() / 1000);
 #elif defined(MR64_CONTROL_PROBE)
     harness_dump_at(0);
 #endif
@@ -129,7 +141,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             music_room(player->room);
         }
 #ifdef MR64_MUSIC_PROBE
-        if (ticks == 500) {
+        if (ticks == probe_ticks) {
             music_report();
             music_dump_capture();
             harness_dump_at(harness_frame_number());

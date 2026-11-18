@@ -81,3 +81,18 @@
     The subsequent complete music size audit produced 19,352,920 bytes with
     no pre-render clipping, confirming the allocation.
     Movies remain N5 work; this is a budget allocation, not movie support.
+16. The ULC music prototype passed the opening capture but failed at a
+    DANGER1 loop seam in ares: the 24/32 kbps full runs saturated samples,
+    although the host decoder did not clip. Long capture comparison also
+    needed the mixer's twelve-bit frequency-step quantization accounted
+    for; that model error was corrected. Aligning the synthesized score
+    to whole ULC blocks did not fix it and was reverted. Options are a
+    different streamed codec, a maintained libdragon decoder patch, or
+    scheduled finite playback with engine-controlled loops. Test pinned
+    libdragon Opus next, retaining exact XMIDI timing and the 20 MB music
+    cap. Do not treat the initial eight-second music capture as a loop pass.
+    Opus avoided saturation but ran around 25–26 fps, below the target.
+    Scheduled finite ULC playback on mixer events then passed the same
+    16–20 second loop-seam capture: no saturation or starvation, 31 fps,
+    correlation 0.991 and SNR 17.34 dB. Use that engine-controlled loop path;
+    it retains the original score timing, pitches and existing allocation.

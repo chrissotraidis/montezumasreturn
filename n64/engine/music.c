@@ -10,6 +10,9 @@ typedef struct {
     bool open;
     int track;
     uint32_t close_at;
+    int period;
+    bool loop, event;
+    uint64_t next_event, fade_end;
 } slot_t;
 
 static uint8_t *data;
@@ -19,6 +22,7 @@ static uint64_t rendered, energy;
 static uint32_t peak, clipped, pump_worst, underruns;
 static int16_t *capture;
 static uint32_t capture_limit, capture_frames;
+static uint64_t capture_start;
 static bool running;
 
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
@@ -40,6 +44,7 @@ bool music_init(const char *path, int rooms) {
     }
     audio_init(32000, 6);
     mixer_init(16);
+    for (int ch = 0; ch < 2; ++ch) mixer_ch_set_limits(ch, 16, 48000, 0);
     wav64_init_compression(2);
     running = true;
     debugf("MR64 music tracks=%d rate=%d buffer=%d\n", track_count,
@@ -47,8 +52,23 @@ bool music_init(const char *path, int rooms) {
     return true;
 }
 
+static int loop_track(void *ctx) {
+    slot_t *slot = ctx;
+    if (!slot->open || !slot->loop) { slot->event = false; return 0; }
+    if (slot->fade_end && slot->next_event >= slot->fade_end) { slot->event = false; return 0; }
+    const int ch = (int)(slot - slots);
+    // Restart a finite waveform on an exact mixer event. This avoids the
+    // pinned ULC decoder's saturated samples during automatic loop overread.
+    wav64_play(&slot->wave, ch);
+    if (slot->fade_end)
+        mixer_ch_set_vol_ramp(ch, 0, 0, (int)(slot->fade_end - slot->next_event));
+    slot->next_event += (uint32_t)slot->period;
+    return slot->period;
+}
+
 static void close_slot(int ch) {
     if (!slots[ch].open) return;
+    if (slots[ch].event) mixer_remove_event(loop_track, &slots[ch]);
     mixer_ch_stop(ch);
     wav64_close(&slots[ch].wave);
     memset(&slots[ch], 0, sizeof slots[ch]);
@@ -69,8 +89,9 @@ void music_room(int room) {
     if (current >= 0) {
         // Native SOUND ! keeps looping during the old song's fade; a bare
         // SOUND disables the old loop before requesting the same fade-out.
-        if (!(u16(cue + 2) & 1)) wav64_set_loop(&slots[current].wave, false);
+        if (!(u16(cue + 2) & 1)) slots[current].loop = false;
         mixer_ch_set_vol_ramp(current, 0, 0, audio_get_frequency() / 2);
+        slots[current].fade_end = rendered + audio_get_frequency() / 2;
         slots[current].close_at = (uint32_t)get_ticks_us() + 600000;
     }
     current = -1;
@@ -80,7 +101,14 @@ void music_room(int room) {
     snprintf(path, sizeof path, "rom:/music/m%02d.wav64", track);
     wav64_open(&slots[next].wave, path);
     slots[next].open = true; slots[next].track = track;
+    wav64_set_loop(&slots[next].wave, false);
+    slots[next].loop = true;
+    const int step = (int)(slots[next].wave.wave.frequency / audio_get_frequency() * 4096);
+    slots[next].period = (int)(((int64_t)slots[next].wave.wave.len * 4096 + step - 1) / step);
     wav64_play(&slots[next].wave, next);
+    mixer_add_event(slots[next].period, loop_track, &slots[next]);
+    slots[next].next_event = rendered + (uint32_t)slots[next].period;
+    slots[next].event = true;
     mixer_ch_set_vol(next, 0, 0);
     const float volume = f32(cue + 4);
     mixer_ch_set_vol_ramp(next, volume, volume, audio_get_frequency() * 5 / 2);
@@ -90,7 +118,12 @@ void music_room(int room) {
 }
 
 void music_capture(int16_t *samples, uint32_t frames) {
+    music_capture_at(samples, frames, rendered);
+}
+
+void music_capture_at(int16_t *samples, uint32_t frames, uint64_t start_frame) {
     capture = samples; capture_limit = frames; capture_frames = 0;
+    capture_start = start_frame;
 }
 
 void music_pump(void) {
@@ -116,10 +149,11 @@ void music_pump(void) {
             clipped += magnitude >= 32767;
             energy += (uint64_t)(value * value);
         }
-        if (capture && capture_frames < capture_limit) {
+        if (capture && capture_frames < capture_limit && rendered + frames > capture_start) {
+            const uint32_t skip = rendered < capture_start ? (uint32_t)(capture_start - rendered) : 0;
             uint32_t n = capture_limit - capture_frames;
-            if (n > (uint32_t)frames) n = (uint32_t)frames;
-            memcpy(capture + 2 * capture_frames, pcm, 4 * n);
+            if (n > (uint32_t)frames - skip) n = (uint32_t)frames - skip;
+            memcpy(capture + 2 * capture_frames, pcm + 2 * skip, 4 * n);
             capture_frames += n;
         }
         rendered += (uint32_t)frames;

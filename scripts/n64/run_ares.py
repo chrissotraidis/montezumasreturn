@@ -58,10 +58,10 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
     image.save(path)
 
 
-def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str]) -> dict:
+def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     settings = out / "settings.bml"
-    settings.write_text(SETTINGS.format(audio=audio, saves=out))
+    settings.write_text(SETTINGS.format(audio=audio, saves=out) + ("Video\n  Blocking: true\n" if video_sync else ""))
     cmd = [ARES, "--system", "Nintendo 64", "--settings-file", str(settings),
            "--no-file-prompt", *extra, str(rom)]
     start = time.monotonic()
@@ -71,7 +71,8 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str]) -> d
     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave)
     os.close(slave)
     log = (out / "log.txt").open("w")
-    result = {"rom": str(rom), "command": cmd, "done": None, "frames": [], "begin": None}
+    result = {"rom": str(rom), "command": cmd, "done": None, "frames": [], "begin": None,
+              "video_sync": video_sync, "events": []}
     header, rows = None, {}
     pending = b""
 
@@ -109,6 +110,10 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str]) -> d
                     rows[int(parts[1])] = parts[2]
                 continue
             log.write(line + "\n")
+            if line.startswith(("MR64 live fps=", "MR64 music room=")):
+                result["events"].append(dict(seconds=round(time.monotonic() - start, 6), line=line))
+            if line.startswith("MR64 ") or "ASSERTION FAILED" in line:
+                log.flush()
             if line.startswith("MR64 BEGIN"):
                 result["begin"] = line
             if line.startswith("MR64 DONE"):
@@ -133,12 +138,13 @@ def main() -> int:
     parser.add_argument("out", type=Path, help="new directory for the run")
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--audio", default="None")
+    parser.add_argument("--video-sync", action="store_true", help="pace emulation through video presentation")
     parser.add_argument("ares_args", nargs="*")
     args = parser.parse_args()
     if not shutil.which(ARES) and not Path(ARES).exists():
         print(f"ares not found: {ARES}", file=sys.stderr)
         return 1
-    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args)
+    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync)
     print(json.dumps(result, indent=2))
     return 0 if result["done"] and " ok" in result["done"] else 1
 

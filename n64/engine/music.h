@@ -10,4 +10,5 @@ void music_pump(void);
 void music_report(void);
 // Optional private capture of the actual stereo samples submitted to N64 AI.
 void music_capture(int16_t *samples, uint32_t frames);
+void music_capture_at(int16_t *samples, uint32_t frames, uint64_t start_frame);
 void music_dump_capture(void);
