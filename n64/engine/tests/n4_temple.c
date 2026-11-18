@@ -13,6 +13,7 @@
 #include "../hud.h"
 #include "../session.h"
 #include "../music.h"
+#include "../effects.h"
 
 #ifndef MR64_LIVE
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
@@ -96,6 +97,18 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                (unsigned long)probe_ticks, (unsigned long)capture_ms);
     }
     music_capture_at(recording, 4 * 32000, (uint64_t)capture_ms * audio_get_frequency() / 1000);
+#ifdef MR64_EFFECTS_PROBE
+    music_reset();
+    uint32_t role = 0;
+    const int effect_config = dfs_open("effects-probe.bin");
+    if (effect_config >= 0) {
+        if (dfs_read(&role, sizeof role, 1, effect_config) != sizeof role)
+            harness_done("fail effects probe settings");
+        dfs_close(effect_config);
+    }
+    if (!effects_probe((int)role)) harness_done("fail synthetic effect cue");
+    debugf("MR64 effects probe synthetic=1 role=%lu\n",(unsigned long)role);
+#endif
 #elif defined(MR64_CONTROL_PROBE)
     harness_dump_at(0);
 #endif
@@ -128,6 +141,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if ((paused && pressed.b) || ((events->complete || campaign->game_over) && pressed.a)) {
             session_restart(&level->world, events, actors, &objects->animations, campaign, player);
             music_reset();
+            effects_reset(player,actors);
             paused = false; changed = true; restarted_now = true;
             debugf("MR64 live restart score=%d hats=%d stage=%.6f pos=%.6f,%.6f,%.6f\n",
                    events->points, campaign->lives, campaign->seconds, player->p[0], player->p[1], player->p[2]);
@@ -138,11 +152,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             actors_tick(actors, &level->world, player, events, input.dt);
             campaign_tick(campaign, player, &level->world, input.dt);
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+#ifndef MR64_EFFECTS_PROBE
+            effects_tick(objects,player,events,actors,campaign,input.dt);
             music_room(player->room);
+#endif
         }
 #ifdef MR64_MUSIC_PROBE
         if (ticks == probe_ticks) {
             music_report();
+            effects_report();
             music_dump_capture();
             harness_dump_at(harness_frame_number());
             draw(level, objects, player, viewport, events, actors, campaign, paused, true);
@@ -242,6 +260,8 @@ int main(void) {
     T3DViewport viewport = t3d_viewport_create();
     hud_init();
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
+    if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
+    effects_reset(&player,&actors);
     music_room(player.room);
 #ifdef MR64_LIVE
     live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport);
@@ -272,6 +292,7 @@ int main(void) {
         actors_tick(&actors, &level.world, &player, &events, in.dt);
         campaign_tick(&campaign, &player, &level.world, in.dt);
         objects_step_animations(&objects, in.dt, player.seen, player.seen_count);
+        effects_tick(&objects,&player,&events,&actors,&campaign,in.dt);
         music_room(player.room);
         music_pump();
         stage += in.dt;
@@ -287,6 +308,7 @@ int main(void) {
                 const bool checkpoint = events.checkpoint;
                 session_restart(&level.world, &events, &actors, &objects.animations, &campaign, &player);
                 music_reset();
+                effects_reset(&player,&actors);
                 music_room(player.room);
                 bool fresh = earned > 0 && treasure > 0 && checkpoint && events.points == 0 && campaign.lives == 3 &&
                              actors.treasure == 0 && !events.checkpoint && !events.complete && campaign.seconds == 0;
@@ -343,6 +365,7 @@ int main(void) {
     }
     heap_stats_t heap;
     music_report();
+    effects_report();
     sys_get_heap_stats(&heap);
     debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
            "logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",

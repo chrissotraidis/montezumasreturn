@@ -80,13 +80,14 @@ and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
 [contact damage, hats and regeneration](evidence/N4/damage-respawn/RESULT.md)
 and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md),
 then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
-[nested animation programs](evidence/N4/animation-programs/RESULT.md).
+[nested animation programs](evidence/N4/animation-programs/RESULT.md), then
+[script-bound effects](evidence/N4/sound-effects/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with sound effects. Room music passes: ten
+resume step 5 below, beginning with Controller Pak saves. Room music passes: ten
 Temple tracks stream from WAV64 and all thirteen route requests match.
 Automatic ULC loops saturated isolated samples; scheduled finite playback
 on mixer events fixes that while keeping ~31 fps. Opus was slower than the
@@ -107,6 +108,13 @@ KIP poses now use nested controller definitions, zero-rate sleep/stand poses,
 movement-based rates, timed defaults and finite repeats. The role adapter
 still approximates original AI transitions and random choices; exact native
 animation phase validation remains part of the final review.
+Effects pass isolated PCM/pitched/MIDI captures, the full route's fifteen
+pickup cue bindings, and exact gameplay/native event checks. Keep ULC and
+VADPCM effects on separate channel classes: reuse asserted after Gog in the
+first run. The fresh split and committed final runs pass. The full-disc PCM
+audit is 12.85 MB of the revised 14 MB allocation. Final effects timing
+spikes (80 ms logic, 42 ms draw) need profiling; average work still fits the
+target frame budget. See N64_AUDIO.
 
 PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
 of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
@@ -154,8 +162,7 @@ when `check.sh` passes.
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
 5. The rest of N4: finish KIP AI clip/rate validation (key playback and
-   pose conversion pass); sound effects (wav64);
-   Controller Pak saves; the ares completion capture; the secondary
+   pose conversion pass); Controller Pak saves; the ares completion capture; the secondary
    emulators (ParaLLEl-N64 showed banded images, Mupen64Plus-Next showed
    nothing, simple64 has no Mac build). HUD and emulated-clock controller
    pacing/pause/restart pass, including synchronized music and wall-clock

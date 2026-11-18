@@ -39,11 +39,14 @@ def _value(node, key, default="0"):
 
 def compile_events(conv, rooms):
     objects, actions, targets, unknown = [], [], [], {}
+    conv.event_trees, conv.event_rooms = [], []
     actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
 
     def add_object(tree, room, translation, parent, key):
         index = len(objects)
+        conv.event_trees.append(tree)
+        conv.event_rooms.append(room)
         kind_word = _value(tree, "object_type", "").lower()
         kind = KINDS.get(kind_word, 0)
         ident = _value(tree, "id", "")
