@@ -318,7 +318,18 @@ int main(int argc, char **argv) {
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion\n");
         float stage = 0;
+        const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
+        bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
+            for (int k = 0; trace_events && have_actors && k < actors.pickup_count; ++k) {
+                if (!actors.taken[k] || reported[k]) continue;
+                reported[k] = true;
+                const pickup_def_t *p = &actors.pickups[k];
+                float pos[3];
+                events_position(&events, p->event, pos);
+                fprintf(stderr, "MR64 pickup tick=%u event=%d room=%.8s points=%.0f pos=%.3f,%.3f,%.3f\n",
+                        t, p->event, world.rooms[p->room].name, p->points, pos[0], pos[1], pos[2]);
+            }
             // Enemies first, as ENT rows (id x y z vx vy vz health active).
             for (int k = 0; have_actors && k < actors.count; ++k) {
                 const actor_t *x = &actors.list[k];
@@ -332,10 +343,11 @@ int main(int argc, char **argv) {
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,3,%d,%d,%.4f,%.6f,3,0,%.6f,%.6f,%.6f,%d\n", t, pl.p[0],
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,3,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events && events.checkpoint,
                    have_events ? events.points : 0,
-                   have_actors ? actors.treasure : 0, pl.health, stage, pl.v[0], pl.v[1], pl.v[2],
+                   have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : 3,
+                   pl.v[0], pl.v[1], pl.v[2],
                    PLAYER_LOCOMOTION(&pl));
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;

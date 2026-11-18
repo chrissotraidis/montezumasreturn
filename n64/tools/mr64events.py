@@ -18,7 +18,7 @@ KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object"
          "flag_zone": 5, "damage_zone": 6, "flic_zone": 7, "factory": 8}
 LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions")
 ACTION = {"message": 1, "enable": 2, "disable": 3}
-GAME = {"points": 1, "boss_save": 2}
+GAME = {"": 0, "points": 1, "boss_save": 2}
 TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5, "controller": 6}
 CONTENTS = {"turn_on": 1, "turn_off": 2, "dir_forward": 3, "dir_backward": 4, "dir_reverse": 4,
             "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9, "wake_up": 10}
@@ -42,7 +42,7 @@ def compile_events(conv, rooms):
     actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
 
-    def add_object(tree, room, translation, parent, frame):
+    def add_object(tree, room, translation, parent, key):
         index = len(objects)
         kind_word = _value(tree, "object_type", "").lower()
         kind = KINDS.get(kind_word, 0)
@@ -70,7 +70,7 @@ def compile_events(conv, rooms):
                 compile_action(item, name)
             lists.append((first, len(actions) - first))
         objects.append(dict(id=fnv(ident) if ident else 0, room=room, kind=kind, enabled=enabled,
-                            parent=parent, instance=frame, box=box,
+                            parent=parent, instance=conv.instance_of.get(key, -1), box=box,
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
                             counter=int(float(_value(tree, "counter", "0"))), lists=lists))
         controller = _value(tree, "controller_type", "").lower()
@@ -83,15 +83,15 @@ def compile_events(conv, rooms):
             ropes.append(struct.pack(">hH8f", room, 0, *ends[0], *ends[1],
                                      float(_value(tree, "rope_capture_radius", ".5")),
                                      float(_value(tree, "rope_orbit_radius", ".3"))))
-        if _value(tree, "can_pickup", "false").lower() == "true" and parent < 0:
+        if _value(tree, "can_pickup", "false").lower() == "true":
             pickups.append(struct.pack(">hhHH6f", index, room,
                                        int(_value(tree, "is_treasure", "false").lower() == "true"), 0,
                                        *objects[index]["pos"], float(_value(tree, "radius", ".5")),
                                        float(_value(tree, "points", "0")), float(_value(tree, "health", "0"))))
         subs = tree.find("body_subobjects")
-        for sub in (subs.children or []) if subs else []:
-            if sub.children is not None:
-                add_object(script.merge_tree(conv.library, sub), room, translation, index, -1)
+        children = [s for s in (subs.children or []) if s.children is not None] if subs else []
+        for k, sub in enumerate(children):
+            add_object(script.merge_tree(conv.library, sub), room, translation, index, (*key, k))
         return index
 
     def compile_action(item, list_name):
@@ -100,7 +100,11 @@ def compile_events(conv, rooms):
         condition = int(float(_value(item, "counter", "-1")))
         record = dict(delay=delay, condition=condition, kind=0, value=0.0, messages=[], target=(0, 0))
         if kind_word == "game":
-            record["kind"] = 16 + GAME.get(_value(item, "contents", "").lower(), 0)
+            contents = _value(item, "contents", "").lower()
+            if contents in GAME:
+                record["kind"] = 16 + GAME[contents]
+            else:
+                unknown[f"game {contents}"] = unknown.get(f"game {contents}", 0) + 1
             record["value"] = float(_value(item, "value", "0"))
         else:
             action = item.find("action")
@@ -130,7 +134,7 @@ def compile_events(conv, rooms):
             continue
         for ordinal, obj in enumerate(script.objects(script.parse(conv.archive.read(rat).decode("latin-1")))):
             add_object(script.merge_tree(conv.library, obj), room_index, room.translation, -1,
-                       conv.instance_of.get((room.name, ordinal), -1))
+                       (room.name, ordinal))
 
     by_id = {}
     for i, o in enumerate(objects):

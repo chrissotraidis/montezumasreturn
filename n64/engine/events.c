@@ -5,7 +5,8 @@
 _Static_assert(sizeof(event_object_t) == 72, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
-enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
+enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
+       ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
 enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_CONTROLLER = 6 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
@@ -45,6 +46,7 @@ static void queue_list(events_t *e, int object, int list, int counter_value);
 
 static void run(events_t *e, const event_action_t *a) {
     ++e->fired;
+    if (a->kind == ACT_COMPLETE) { e->complete = true; return; }
     if (a->kind == ACT_POINTS) { e->points += (int)a->value; return; }
     if (a->kind == ACT_BOSS_SAVE) { e->checkpoint = true; return; }
     for (int t = 0; t < a->target_count; ++t) {
@@ -89,21 +91,33 @@ static void queue_list(events_t *e, int object, int list, int counter_value) {
 }
 
 // World-space zone box of an object (zones on bodies follow the body).
-static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
+void events_position(const events_t *e, int i, float out[3]) {
     const event_object_t *o = &e->objects[i];
-    float c[3] = {o->pos[0], o->pos[1], o->pos[2]};
+    if (e->bodies && o->instance >= 0 && o->instance < e->bodies->count) {
+        memcpy(out, e->bodies->list[o->instance].now.t, 3 * sizeof(float));
+        return;
+    }
+    memcpy(out, o->pos, 3 * sizeof(float));
     if (o->parent >= 0) {
         const event_object_t *p = &e->objects[o->parent];
         const int inst = p->instance;
         if (e->bodies && inst >= 0 && inst < e->bodies->count) {
             const xform_t *x = &e->bodies->list[inst].now;
-            const float l[3] = {c[0], c[1], c[2]};
+            const float l[3] = {out[0], out[1], out[2]};
             for (int k = 0; k < 3; ++k)
-                c[k] = x->r[3 * k] * l[0] + x->r[3 * k + 1] * l[1] + x->r[3 * k + 2] * l[2] + x->t[k];
+                out[k] = x->r[3 * k] * l[0] + x->r[3 * k + 1] * l[1] + x->r[3 * k + 2] * l[2] + x->t[k];
         } else {
-            for (int k = 0; k < 3; ++k) c[k] += p->pos[k];
+            float parent[3];
+            events_position(e, o->parent, parent);
+            for (int k = 0; k < 3; ++k) out[k] += parent[k];
         }
     }
+}
+
+static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
+    const event_object_t *o = &e->objects[i];
+    float c[3];
+    events_position(e, i, c);
     for (int k = 0; k < 3; ++k) {
         const float a = o->box[k], b = o->box[k + 3];
         lo[k] = c[k] + (a < b ? a : b);

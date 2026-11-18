@@ -163,8 +163,10 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
     for (int i = 0; i < a->pickup_count; ++i) {
         const pickup_def_t *k = &a->pickups[i];
         if (a->taken[i] || (events && k->event >= 0 && !events->enabled[k->event])) continue;
-        float d[3];
-        for (int j = 0; j < 3; ++j) d[j] = pl->p[j] - k->pos[j];
+        float d[3], pos[3];
+        if (events && k->event >= 0) events_position(events, k->event, pos);
+        else memcpy(pos, k->pos, sizeof pos);
+        for (int j = 0; j < 3; ++j) d[j] = pl->p[j] - pos[j];
         const float reach = k->radius + PLAYER_RADIUS;
         if (dot3(d, d) > reach * reach) continue;
         a->taken[i] = true;
