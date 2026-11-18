@@ -1,5 +1,22 @@
 # Original movement model (N3 notes)
 
+## Contact health (N4)
+
+`gameplay.bin` attaches MONTE.SAT/TSM texture penalties and each sphere
+body's `BODY_SPHERE_COLLIDE_SURFACE` rate to the collision queries. The
+maximum touching rate is applied once per physics substep. In the native
+HOLLY/FALL trace, health losses are integer multiples of SKULLSIZ's
+0.5 × tick duration / 10. Duplicate triangles and repeated resolution
+passes must not multiply that rate; the synthetic C lifecycle test checks
+this, separately from actual gameplay evidence.
+
+Regeneration positions and facing come from RAT flag zones. The native
+boss death refills Max and preserves Gog's damage, inventory, score and
+elapsed time. The [ares death run](evidence/N4/damage-respawn/RESULT.md)
+matches that point within 5.9e-7 units and passes the state checks. Native
+telemetry exposes the old facing on the warp row and the regeneration
+direction on its next update, so the facing check uses that settled row.
+
 Nested body origins follow the parent's rotation and translation, without
 the parent's scale. The native TREASURE pearl rows retain 0.5-unit spacing
 under scale-2 DUMMY parents. `bodies.c` removes the parent scale when placing
