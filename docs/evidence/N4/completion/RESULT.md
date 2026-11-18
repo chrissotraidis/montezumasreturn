@@ -2,7 +2,9 @@
 
 Status: **PASSED — N4 complete in ares, 18 November 2026.** This audits sections 3 and 7 of
 [N64_GOAL_LOOP](../../../N64_GOAL_LOOP.md), ending the authorized N0–N4 run.
-N5 requires Chris's new go-ahead. Engine `3e40560`, final runner `f93c081`;
+Final milestone [PR #40](https://github.com/chrissotraidis/montezumasreturn/pull/40)
+records the merge. N5 requires Chris's new go-ahead.
+Engine `3e40560`, final runner `f93c081`;
 MacBook Air M2/macOS 27.2.1, ares 148, pinned libdragon/Tiny3D/toolchain.
 Disc SHA-256 remains
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
