@@ -51,3 +51,10 @@
     per-tick velocity within 1.0 unit/s over 80-tick routes. Velocity uses
     1.0 because single-tick spikes at wall and edge contacts are larger than
     any useful tighter limit while position stays within 0.25.
+13. During N4's nested-pickup work, three centre/frame implementations
+    reached the finish but failed the native pickup ordering. Options:
+    tune the route, fit a pickup radius to the score, or measure the native
+    pickup and body positions directly. Choose a fresh native DRUM/TREASURE
+    entity capture to distinguish animated model centres from interaction
+    centres; retain the original event order as the pass condition. See
+    `docs/evidence/N4/nested-pickups/RESULT.md` for the failed experiments.

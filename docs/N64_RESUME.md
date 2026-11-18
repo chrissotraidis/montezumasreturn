@@ -75,6 +75,12 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
+Latest slice: [nested pickups and level completion](evidence/N4/nested-pickups/RESULT.md).
+The host now reaches SEEYA state 4 at tick 26,169 with the native 12,700
+points and matches room, score and kill ordering. The ROM regression still
+passes; actors, pickups and ropes have not yet moved into ROM gameplay.
+Continue at resume step 3 below.
+
 PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
 of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
 Temple and falls into SEEYA after 26,384 ticks with 10,200 points. The
@@ -105,11 +111,11 @@ Work on a new `codex/n64-*` branch for each slice, and open and merge a PR
 when `check.sh` passes.
 
 1. Set up and verify as above (on this Mac, just run `check.sh`).
-2. Close the score gap: compile pickups inside sub-objects (SNKPEARL and
-   others; `mr64events.py` only compiles `parent < 0`), and handle the
-   SEEYA game ender (a bare `TYPE GAME` action) as a level-complete event.
-   Compare the event order (rooms, score changes, kills, exit) with
-   `temple-full-2` until the score is 12,700.
+2. **Passed:** nested pickups, invisible parent frames and the SEEYA GAME
+   ender. The host reaches state 4 at tick 26,169 with 12,700 points and
+   matches all 28 room transitions, 14 score changes and four kills in
+   order. See [the evidence](evidence/N4/nested-pickups/RESULT.md) and
+   `n64/tools/check_campaign.py`. `check.sh nested-pickups` passed.
 3. Move actors, portals, pickups, ropes and checkpoints into the ROM's
    `n4_walk` path: load `actors.bin` and `portals.bin`, draw enemies and
    pickups.

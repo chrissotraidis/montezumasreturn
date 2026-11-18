@@ -7,7 +7,7 @@ estimate, this file says so.
 
 ## Records
 
-`n64/tools/mr64events.py` writes `actors.bin` (MR64AC01): every `IS_ENEMY`
+`n64/tools/mr64events.py` writes `actors.bin` (MR64AC02): every `IS_ENEMY`
 object with a `bat2` (flying) or `land` (walking) controller, then every
 `CAN_PICKUP` object. Actors keep their event object, so a death runs the
 script's `DEATH_ACTIONS` (the eagles' bird counter and points).
@@ -47,7 +47,23 @@ wait for a wake message.
 
 Max collects a pickup when his centre comes within RADIUS + 0.5 of it. It adds
 POINTS, HEALTH (capped at 1) and one treasure if IS_TREASURE, and its
-body disappears.
+body disappears. Nested pickups retain their event and body instance; their
+centre follows the body's path in the parent's frame. Invisible DUMMY
+parents still get an empty model so their rotations and paths are retained.
+Child origins use the parent's unscaled frame: the native TREASURE pearls
+are 0.5 units apart even under a scale-2 DUMMY parent. Native measurements
+are in `build/n64/ref/nested-pickup-native/entities.csv`.
+
+The N64 route waits for the native DRUM pearl phase before its first drum
+takeoff. It collects the same five pearls in the same order (second,
+first, fourth, fifth, sixth); the third is too high during the crossing.
+It also aims at EAGLEX2 first to retain the native kill order. These are
+controller inputs, like the route's existing moving-platform phase waits.
+
+The bare `TYPE GAME` action in SEEYA sets the level-complete flag. The
+host reports it as campaign state 4. `n64/tools/check_campaign.py` compares
+room transitions, score changes, kill order and the finish with native
+traces; it does not prove timing, damage or rendering fidelity.
 
 ## Not modelled yet
 
