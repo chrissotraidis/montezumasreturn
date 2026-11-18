@@ -71,8 +71,16 @@ traces; it does not prove timing, damage or rendering fidelity.
 along with the POR portals. `objects_bind_actors` connects each actor to its
 body instance. Rendering uses its live position, room and yaw; dead actors
 and disabled pickup instances disappear. Moving children use updated
-matrices even when only their parent has a path. This is still the rest
-mesh: KIP node playback is the next step.
+matrices even when only their parent has a path.
+
+`animations.bin` (MR64AN01) now carries the original KIP cubic position
+keys and quaternion/squad controls. Playback updates the hierarchy's local
+node matrices, with row-vector VRX/KIP bases converted for column-vector
+rendering. The existing collision approximation remains separately traced.
+The [KIP evidence](evidence/N4/kip-playback/RESULT.md) records sampler parity,
+upright George and posed Gog captures, plus the explicit estimates still
+used for AI clip selection and 49 clip rates. Missing TGEORGE CLUB tracks
+are reported in the asset manifest.
 
 `bash scripts/n64/temple.sh <fresh-label>` generates controller actions on
 the host and replays them in ares. Both targets use `math_compat.h` and

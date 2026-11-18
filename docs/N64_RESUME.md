@@ -75,12 +75,15 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md).
+Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
+and [KIP playback](evidence/N4/kip-playback/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows match the host at recorded precision, and room, score and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with KIP playback.
+resume step 5 below, beginning with impact/surface damage and death/respawn.
+KIP poses now play in the renderer; exact AI clip/rate validation remains
+part of the final review.
 
 PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
 of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
@@ -127,7 +130,8 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: KIP animation; impact and surface damage (MONTE.SAT),
+5. The rest of N4: finish KIP AI clip/rate validation (key playback and
+   pose conversion pass); impact and surface damage (MONTE.SAT),
    death, hats and respawn; the HUD; sound (wav64) and music (XMIDI);
    Controller Pak saves; the ares completion capture; the secondary
    emulators (ParaLLEl-N64 showed banded images, Mupen64Plus-Next showed

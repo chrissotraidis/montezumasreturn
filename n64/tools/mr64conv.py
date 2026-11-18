@@ -297,6 +297,8 @@ class Converter:
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         models: dict[str, int] = {}
         model_data: list[tuple[str, list]] = []
+        self.object_models = models
+        self.object_skeletons = {}
         instances = []
         skipped = {}
         def add(props, obj, room, parent, keep_frame=False):
@@ -323,6 +325,7 @@ class Converter:
                     return None
                 models[body] = len(model_data)
                 model = parse_model(source.read(body + ".VRX"))
+                self.object_skeletons[body] = model
                 model_data.append((body, self.model_nodes(model), self.model_collision(model)))
             pos, rot, scale = script.object_frame(obj)
             if props.get("body_scale"):
@@ -467,7 +470,11 @@ class Converter:
                 while extent * scale > 32000:
                     scale //= 2
                 chunks, _ = self.batches(part.vertices, part.faces, scale)
-            nodes.append((node.parent, node.rotation, node.translation, scale,
+            # RenderWare's VRX bases use row vectors; Tiny3D uses columns.
+            # Keep this rendering conversion separate from the existing
+            # trace-fitted rest-mesh collision approximation above.
+            rotation = tuple(node.rotation[3 * j + i] for i in range(3) for j in range(3))
+            nodes.append((node.parent, rotation, node.translation, scale,
                           bool(part and part.collide), chunks))
         return nodes
 
@@ -515,6 +522,9 @@ class Converter:
         events, event_report, actors = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
         (dest / "actors.bin").write_bytes(actors)
+        from mr64anim import compile_animations
+        animations, animation_report = compile_animations(self)
+        (dest / "animations.bin").write_bytes(animations)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -525,6 +535,7 @@ class Converter:
             "rooms": stats,
             "objects": object_report,
             "events": event_report,
+            "animations": animation_report,
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

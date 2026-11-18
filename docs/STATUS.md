@@ -19,10 +19,15 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   `bash scripts/n64/temple.sh <fresh-label>` for the complete controller run.
   Baseline N3 routes remain 5/5 and host segments 63/125. Inputs, ROMs,
   captures and logs stay ignored under `build/n64/`.
-- **Next unproven:** KIP playback; impact/surface damage, death and restart;
+- **Animation:** [original KIP key playback](evidence/N4/kip-playback/RESULT.md)
+  works for 68 clips and 18 instances. The sampler passed 5,289 pose checks;
+  George is upright and Gog is posed. The full route still matches all
+  host state rows and native event ordering, using about 3.12 MB heap.
+- **Next unproven:** exact KIP AI clip/rate selection; impact/surface damage, death and restart;
   HUD, sound/music, Controller Pak saves and secondary-emulator checks.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: animation clips in the converter and object renderer.
+  Next implementation: surface damage and data-driven regeneration points,
+  followed by death, hats and respawn.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.
