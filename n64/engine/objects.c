@@ -159,17 +159,17 @@ static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP 
 }
 
 static void prepare_instance(objects_t *o,level_t *level,int i) {
-        if (o->blocks[2*i]) return;
-        const bool dynamic=o->bodies->list[i].moving || (o->actor_of && o->actor_of[i]>=0) ||
-                           animations_bound(&o->animations,i);
-        // Geometry and texture commands never change with the pose. Record
-        // both existing matrix buffers once; only their contents change.
-        const int nodes=model_of(o,i)->node_count;
-        for (int set=0;set<(dynamic ? 2 : 1);++set) {
-            rspq_block_begin();
-            draw_nodes(o,level,i,o->matrices[i]+set*nodes);
-            o->blocks[2*i+set]=rspq_block_end();
-        }
+    if (o->blocks[2*i]) return;
+    const bool dynamic=o->bodies->list[i].moving || (o->actor_of && o->actor_of[i]>=0) ||
+                       animations_bound(&o->animations,i);
+    // Geometry and texture commands never change with the pose. Record
+    // both existing matrix buffers once; only their contents change.
+    const int nodes=model_of(o,i)->node_count;
+    for (int set=0;set<(dynamic ? 2 : 1);++set) {
+        rspq_block_begin();
+        draw_nodes(o,level,i,o->matrices[i]+set*nodes);
+        o->blocks[2*i+set]=rspq_block_end();
+    }
 }
 
 void objects_prepare(objects_t *o, level_t *level) {

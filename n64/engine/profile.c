@@ -15,6 +15,7 @@ static volatile uint32_t previous_clock, previous_busy, previous_pipe;
 static volatile uint64_t dp_clock_ticks, dp_busy_ticks, dp_pipe_ticks;
 static volatile uint32_t busy_drops, busy_max;
 static uint32_t started;
+static uint32_t current_tick;
 static double due_us;
 
 static void memory_observe(void) {
@@ -86,6 +87,8 @@ void profile_start(void) {
 }
 
 void profile_step(int section,uint32_t elapsed,uint32_t tick) {
+    if (tick) current_tick=tick;
+    else tick=current_tick;
     totals[section]+=elapsed; ++counts[section];
     if (elapsed>worst[section]) { worst[section]=elapsed; worst_tick[section]=tick; }
 }
