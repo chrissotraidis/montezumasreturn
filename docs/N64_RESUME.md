@@ -75,19 +75,21 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [factory sounds and lineage caches](evidence/N4/factory-sounds/RESULT.md),
-source `c467ca1` (implementation `8e26db4`). All 22 native period/integer-chance
-recipes match; 31,286 observed countdown changes and 34 wraps show fixed-period
-attempts. The complete ares route preserves 25,885 exact rows and native event
-order at SEEYA/12,700. All 32 portable attempts and three audible products
-match the independent schedule audit. Original global RNG and PCM identity
-are not claimed. Guard replacement closes two old voices, resets two object
-caches and one animation cursor; the new gem resets pickup history. Distant
-loops can start when Max approaches. Thirty-two tests, native rebuild/audit
-and isolated jump waveform regression pass. Diagnostic logic averages
-10.397 ms; local 83.829-ms spikes and final AV/performance remain open.
-Thirteen repeatable bundles and all seven baseline ROMs pass (N3 5/5, host
-63/125); the short N4 walk has a 41.282-ms outlier.
+Latest slice: [per-part death depth](evidence/N4/body-depth/RESULT.md), source
+`c3d4d53` and `01d5642`. All nine native initial thresholds match; 234,104
+native callbacks bound scale error to 0.00000012. Shared draw math scales
+geometry about each joint while physical/attachment frames stay unchanged.
+The complete ares run preserves 25,885 rows and native event order at
+SEEYA/12,700. All 162 sampled draw matrices match exactly; six death images
+and completion are present. Thirteen host checkpoints restore all joint/draw
+frames exactly. Thirty-two tests, feather/fire/attachment and seven baseline
+ROMs pass (N3 5/5, host 63/125). Diagnostic logic averages 10.877 ms with
+78.976-ms spikes. Final integrated performance/AV/Pak remain open.
+
+The previous [factory sounds and lineage caches](evidence/N4/factory-sounds/RESULT.md)
+match all 22 native recipes, 32 portable attempts and three audible products.
+Original global RNG/PCM identity is not claimed. Guard replacement closes old
+voices, clears object/animation caches, and distant loops retry on approach.
 
 The preceding [feather slice](evidence/N4/feather-factories/RESULT.md) passes:
 39 births/expirations, peak 22 and exact portable state/particle replay. It
@@ -99,18 +101,16 @@ emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
 Actual version-3 Pak/reboot and final integrated AV/profile/restart remain open.
 
-Start next with native BODY TARGET_SCALE_DEPTH rendering. Study indicates a
-per-part draw effect after hierarchical posing; confirm through native callback
-telemetry before implementing it, keeping shared joint/physical frames intact.
-Then finish AI phase review, residency, secondary emulators and final gates.
+Start next with KIP AI selection/damage-phase review, then current-room/neighbour
+residency, secondary emulators and final integrated gates. Body-depth rendering
+now passes; use `n4_depth_temple` for the full draw-matrix/image audit.
 
 The complete route uses a verified key/dt opening through tick 10,000,
 then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
 private cache automatically. `factory_opening.sh` can regenerate it from
 isolated source at `b64749e` and the disc/native traces; regeneration matches
 SHA-256 `463c6ff88f22acfe65ac4cb47e385c6e75d21f8de40302ad6302e021c8907947`.
-No historical private replay is required on a fresh Mac. Native AI navigation
-and the body-depth rendering effect remain different; see the evidence.
+No historical private replay is required on a fresh Mac. Native AI navigation and strike damage/phase remain approximate; see the evidence.
 
 Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
@@ -131,7 +131,7 @@ state rows matched in the first integration proof; the latest 25,885 rows
 include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with native body-depth rendering.
+resume step 5 below, beginning with AI selection/damage-phase review.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -151,7 +151,7 @@ rate at ten physics substeps; the 954-row contact proof agrees on 60 samples
 and 0.0144 health lost. Native fire quanta agree within one substep and show
 a separate 0.1 defensive attack, correcting the earlier blanket attack
 restriction. Twenty-eight tests pass. Recursive child removal and gameplay factory
-replacements and feathers now pass; body-depth death rendering remains open. Before these corrections, the synchronized
+replacements, feathers and body-depth death rendering now pass. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -244,21 +244,18 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: render the native BODY TARGET_SCALE_DEPTH death effect,
-   keeping shared model/joint and physical frames unchanged. Its tween is
-   audited; validate the per-part draw matrices against native before adding
-   renderer behavior. Factory sounds/chance/cache reset now pass; use
-   `bash scripts/n64/temple.sh <fresh-label> n4_factory_sounds` for their full
-   audit. Bounded F2/PREDEATH bursts pass through
-   `bash scripts/n64/particles.sh <fresh-label>`.
+5. The rest of N4: finish KIP AI selection/damage-phase review and the
+   current-room/neighbour residency policy. Per-part death rendering now
+   passes native callbacks and actual draw matrices; reproduce with
+   `bash scripts/n64/temple.sh <fresh-label> n4_depth_temple`.
+   Factory sounds/chance/cache reset pass through `n4_factory_sounds`;
+   bounded feathers pass through `scripts/n64/particles.sh`.
    The three death-produced gameplay products already pass: use
    `bash scripts/n64/factory.sh guard <fresh-label>` and
    `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
    generations, recursive child removal and new physical pickup collection.
    The initial census is still 429 objects, seven enemies and 84 treasures;
-   the dormant gem is excluded from it and the HUD total. Render the native
-   BODY TARGET_SCALE_DEPTH death effect as above. Finish KIP AI
-   selection/phase validation and the current-room/neighbour residency policy.
+   the dormant gem is excluded from it and the HUD total. Continue the AI review and residency work above.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both
    native initial flames; default animated-actor factory children follow the

@@ -224,10 +224,26 @@ It caps speed by radius, applies quadratic drag, gravity and friction. This
 reproduces the gem's initial floor pop without an invented launch. Initial
 native response checks pass; later contacts diverge and are reported in the
 [feather evidence](evidence/N4/feather-factories/RESULT.md). Live AI trajectories,
-strike damage/phase and native body-depth rendering remain incomplete.
+strike damage/phase remain approximate.
 
 
 The [factory sound slice](evidence/N4/factory-sounds/RESULT.md) also tracks
 lineage generation in the audio backend. Reusing a tree closes its old
 voices and resets activation/pickup/cue caches, so enabled state inherited
 within one tick cannot retain the previous identity's sound state.
+
+## Per-part death draw depth
+
+The [body-depth audit](evidence/N4/body-depth/RESULT.md) confirms that death
+scales geometry about each joint, after unscaled hierarchical posing. Shared
+physical frames, attachments and factory anchors retain their original size.
+MR64OB06 stores authored part depth in a reserved node byte; helpers do not
+increment depth and synthetic wrappers use 255. Initial threshold is model
+maximum depth plus one, matching all nine native Temple controllers.
+
+For x = part depth minus animated threshold, scale is 1 for x <= 0,
+1 + 0.8x up to x = 1, 1.8 - 1.65(x - 1) up to x = 2, then 0.15.
+All nine controllers use this pulse; eagles have no death depth tween.
+Shared poses expose separate joint and draw matrices. Snapshots persist the
+existing death elapsed time and reconstruct both sets exactly. Native callback
+and actual RSP-bound matrix proofs pass; native AI/lighting differences remain.
