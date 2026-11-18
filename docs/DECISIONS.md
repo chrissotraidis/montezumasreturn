@@ -183,3 +183,30 @@ actor state or platform phase is injected. The adopted route passes the complete
 26,421 exact ares rows at 12,700 points. A separate final-approach alignment
 avoids an extra 500-point Treasure pickup in the first standoff run. See
 `docs/evidence/N4/strike-response/RESULT.md` for the checks and remaining limits.
+
+
+## 23. Bound payloads and preserve portal activity
+
+Keep logical state/small indices and joint metadata resident. Persistent room,
+model, curve and texture payloads follow the current room and direct portal
+neighbours; bounded temporary reads preserve existing farther queries and are
+pruned at each frame boundary after GPU completion. Do not shorten logical
+PVS or actor clocks to meet memory limits. Payload eviction invalidates static
+blocks and derived collision bounds/lists. See [the design](N64_RESIDENCY.md).
+
+Three failed synchronized methods prompted a recorded change of approach.
+Damage-transform, exact-joint and segment-angle caches did not recover timing
+and were removed. Collision frame reuse and conservative ordered query lists
+preserve exact gameplay/contact order. The production proof preserves actual
+CPU/RSP/RDP overlap, counts completed frames and retains four real AV windows;
+the original serialized diagnostics remain available. Matrix reuse has RSP
+fences and a buffered viewport. Cached PCM reads explicitly invalidate and
+compare 24 startup buffers, including ring reuse, against actual AI output.
+
+`residency-pipeline-4` passes at 30.1540 fps / 5,634,048 bytes with 26,421 exact
+states; fresh baseline and focused regressions pass. Keep the 69.671-ms draw
+spike, 12.8043-s sampled backlog and legacy short-walk regression explicit.
+These measurements do not establish every-room minimum fps or physical N64
+performance. [Evidence](evidence/N4/room-residency/RESULT.md) preserves the failed
+attempts and the actual completion/memory/audio methods. N4's final fidelity,
+SV05 Pak/reboot, restart and secondary checks remain; N5 still needs go-ahead.

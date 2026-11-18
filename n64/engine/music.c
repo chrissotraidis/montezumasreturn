@@ -194,7 +194,7 @@ void music_pump(void) {
             block_energy+=(uint64_t)(value*value);
         }
         peak=block_peak;clipped+=block_clipped;energy+=block_energy;
-        // Cover at least two complete AI ring rotations, including reuse.
+        // Compare the bounded startup window, including AI-buffer reuse.
         if (cache_audit_left) {
             for (int i=0;i<2*frames;++i) cache_mismatches+=samples[i]!=pcm[i];
             audited_samples+=2u*(uint32_t)frames;--cache_audit_left;

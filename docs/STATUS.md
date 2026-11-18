@@ -173,8 +173,21 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   feather/fire/attachment and seven baseline ROMs pass (N3 5/5, host 63/125).
   The short walk retains a 45.958-ms outlier. Contact/impulse proxies and AI
   choices remain approximate; actual final SV05 Pak/AV gates remain open.
-- **Next unproven:** room-residency policy, final AI-role/fidelity review,
-  secondary-emulator checks and integrated AV/performance/Pak/restart audit. The complete replay proves the event route,
+- **Room/direct-neighbour residency:** [bounded payloads and production timing](evidence/N4/room-residency/RESULT.md)
+  pass on engine `7e228b4`: 26,421 exact rows, all 76 combat records/162 draw
+  matrices and twenty pixel-identical images. All 13,218 submitted frames
+  complete at **30.1540 fps**, with a conservative recorder-inclusive
+  **5,634,048-byte** footprint and four actual AI/PNG windows. Raw geometry,
+  curves and sprites follow the current/direct-neighbour set; temporary reads
+  are pruned after the frame. Ordered collision lists preserve the primitive
+  and contact order. Forty-three tests, fourteen bundles and seven baseline
+  ROMs pass (N3 5/5, host 63/125); guard/gem, feathers, fire and attachments
+  pass. Twelve 13,462-byte SV05 host checkpoints restore all frames exactly.
+  The 69.671-ms draw spike, 12.8043-s sampled backlog and 37.728-ms legacy
+  short-walk average remain explicit. Use `n4_av_pipeline` for the production
+  proof; serialized failed methods remain recorded separately.
+- **Next unproven:** undefined DEATH-role retention and final AI-role/fidelity
+  review, secondary-emulator checks and final integrated AV/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown

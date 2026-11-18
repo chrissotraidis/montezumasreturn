@@ -73,44 +73,42 @@ projects in `local/`. They were study aids, are not needed to continue, and
 must never be copied into `n64/` or committed. `scripts/n64/decompile.sh`
 remakes them if a behavior needs studying.
 
-## Active residency performance investigation
-
-Branch `codex/n64-room-residency` is not merged. The first streamed Temple
-proof (`residency-temple-2`, source `9ae8dab`) passes 26,421 exact states,
-76 combat records, 162 draw matrices, twenty pixel-identical images and
-bounded current/direct-neighbour payloads. N4 remains partial.
-
-Serialized AV attempts 1–5 miss 30 fps (28.9289, 28.4358, 28.2343, 28.7922,
-29.3162). Unsuccessful damage-transform, joint-pose and key-angle caches
-were removed after the first three failures prompted a method change.
-Collision model/current-before frames now reuse the shared pose epoch.
-The production-pipeline proof counts actual RDP completions, drains all
-submissions and retains exactly four capture waits. Its first three runs
-also miss timing: 28.9289, 29.1048 and 28.6350 fps. Do not relabel any of
-those as a performance pass. Their recorder-inclusive footprints remain
-below 5.65 MB. The original serialized targets remain reproducible.
-
-Production/proof matrix reuse now has RSP fences, and the changing viewport
-uses three buffered camera/projection matrices. Cached PCM reads explicitly
-invalidate after mixing; 24,576 values across two AI-ring rotations match
-the actual uncached AI buffer with zero differences, clipping or starvation.
-The isolated waveform check passes. Per-triangle model bounds preserve the
-original ordered primitive but did not recover timing on their own.
-
-After the repeated timing failures, the current method changes to whole-model
-rejection and reusable ordered triangle worklists. A list is reused only while
-the complete requested query volume fits inside its selection box; otherwise
-it rebuilds. Model eviction drops bounds and worklists. The original contact
-primitive and ordering remain unchanged. Forty-three tests cover reuse,
-moving query volumes and eviction/rebuild. Run exact full host/checkpoint
-parity, then `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline` and the
-focused regressions/baseline before merging. Evidence/design drafts are in
-`docs/evidence/N4/room-residency/RESULT.md` and `docs/N64_RESIDENCY.md`.
-Private failed and passing outputs stay in `build/n64/`.
-
 ## Where it stopped
 
-Latest slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),
+Latest slice: [room/direct-neighbour residency](evidence/N4/room-residency/RESULT.md),
+engine source `7e228b4`. The production-pipeline proof completes all 13,218
+submitted frames at **30.1540 fps**, with a recorder-inclusive **5,634,048-byte**
+footprint, four real AI/PNG windows and 26,421 exact states/native event order.
+The fresh draw audit retains all 76 combat records/162 matrices and twenty
+pixel-identical images. Forty-three tests, fourteen bundles, all seven baseline
+ROMs (N3 5/5, host 63/125), guard/gem, feathers, fire and attachment checks pass.
+Logical state/joint metadata stay resident; raw payloads follow current/direct
+neighbours with bounded temporary queries pruned after each frame. Collision
+frames and ordered query lists preserve contact arithmetic/order. Renderer
+matrix sets have RSP fences and three viewport buffers. Cached PCM reads match
+24,576 actual AI-buffer values. SV05 remains 13,462 bytes; twelve host restores
+are exact. The 69.671-ms draw spike, 12.8043-s sampled backlog and 37.728-ms
+legacy short-walk average remain explicit. Earlier failed timing methods and
+their removal are recorded in the evidence; do not relabel them as passes.
+Reproduce with `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline`;
+`n4_av` remains the serialized diagnostic.
+
+**Start next:** finish the AI-role/fidelity review, beginning with a concrete
+missing-role mismatch. Native eagles have no DIE definition and retain/advance
+BALOUCH for twenty callbacks after health reaches zero. The portable missing
+DEATH-role path currently clears its clip and draws the rest pose. Preserve
+the current valid animation when no authored death definition exists, then
+prove its clock/actual draw matrices against native without changing combat.
+The private observations are `animation-temple-1/animation.csv` and
+`entities.csv`; they can be remade with `MONTE_ANIMATION_TRACE` and
+`scripts/verify_native_feedback.py --route scripts/fixtures/temple_hit_eagles.py`
+using the normal Temple entity IDs/clock setup below. Exact AI navigation and
+Max limb contact/impulse remain approximations and need explicit review,
+not invented trajectory/pixel claims. Then run final SV05 Pak/reboot,
+restart/controls, secondary emulators and final integrated AV/completion audit.
+Do not start N5.
+
+Previous slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),
 source `72511cc`. The native audit matches 39 walking/six eagle pending
 strengths within 0.00000006 and all 42 health applications: walking damage is
 immediate when vulnerable; eagles take pending damage at authored HIT mode 1
@@ -154,8 +152,8 @@ emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
 Actual final-version Pak/reboot and integrated AV/profile/restart remain open.
 
-Start next with current-room/neighbour residency, then final AI-role/fidelity
-review, secondary emulators and integrated gates. Use `n4_depth_temple` for
+Start next with the undefined-death-role correction/final fidelity review
+above, then secondary emulators and integrated gates. Use `n4_depth_temple` for
 the complete combat, draw-matrix and image audit.
 
 The complete route uses a verified key/dt opening through tick 10,000,
@@ -185,7 +183,7 @@ state rows matched in the first integration proof; the current 26,421 rows
 include authored death/recovery delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with room/neighbour residency.
+resume step 5 below, beginning with the final fidelity review.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -298,8 +296,8 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: implement the current-room/neighbour residency policy and
-   finish the AI-role/fidelity review. Directional strike operators, finite
+5. The rest of N4: residency passes; finish the AI-role/fidelity review,
+   beginning with undefined DEATH-role retention above. Directional strike operators, finite
    recovery and delayed eagle damage now pass native response/phase audits
    and actual host/ROM combat records; contact and AI limits remain explicit.
    Per-part death rendering passes native callbacks and actual draw matrices; reproduce with
