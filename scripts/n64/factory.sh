@@ -51,6 +51,7 @@ python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-e
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
 if [[ $kind != temple ]]; then
     python3 n64/tools/check_factory_lifecycle.py "$out/host.log" "$out/ares/log.txt" > "$out/lifecycle.json"
+    python3 n64/tools/check_sound_lineage.py build/n64/assets/t1 "$out/ares/log.txt" > "$out/sound-lineage.json"
 fi
 if [[ $kind == temple ]]; then
     python3 n64/tools/check_campaign.py build/n64/ref/temple-full-2/campaign.csv "$out/rom.csv" \

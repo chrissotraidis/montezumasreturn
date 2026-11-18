@@ -130,8 +130,20 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   17.898 to 10.376 ms; local spikes remain. Guard/gem, fire and attachment
   regressions pass, and all seven baseline ROM hashes are unchanged. Actual
   version-3 Pak/reboot and integrated AV remain pending.
-- **Next unproven:** native body-depth death rendering, ambient factory chance
-  semantics and sound/cue cache reset on slot reuse, KIP AI selection/damage
+- **Factory sound timing and respawn caches:** [native countdown audit and
+  portable replay](evidence/N4/factory-sounds/RESULT.md) pass. All 22 native
+  period/chance recipes match; 31,286 observed countdown changes and 34 wraps
+  show fixed periods. The complete ares route retains all 25,885 rows and
+  native event order. All 32 portable attempts and three audible products
+  match an independent schedule check. Guard reuse closes two old voices,
+  resets two object caches and one animation cursor; distant loops retry on
+  approach. The gem's new identity resets its pickup cache. The full run plays
+  941 cues with zero clipping, starvation or rejected requests. Logic averages
+  10.397 ms with local spikes retained. Thirty-two tests and the isolated
+  jump waveform regression pass. Thirteen repeatable bundles and all seven
+  baseline ROMs pass (N3 5/5, host 63/125); the short walk's 41.282-ms outlier
+  remains explicit. Original global RNG/PCM identity is not claimed.
+- **Next unproven:** native body-depth death rendering, KIP AI selection/damage
   phase, room-residency policy, secondary-emulator checks and final integrated
   AV/performance/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.

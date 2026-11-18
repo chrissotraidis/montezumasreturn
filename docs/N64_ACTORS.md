@@ -225,3 +225,9 @@ reproduces the gem's initial floor pop without an invented launch. Initial
 native response checks pass; later contacts diverge and are reported in the
 [feather evidence](evidence/N4/feather-factories/RESULT.md). Live AI trajectories,
 strike damage/phase and native body-depth rendering remain incomplete.
+
+
+The [factory sound slice](evidence/N4/factory-sounds/RESULT.md) also tracks
+lineage generation in the audio backend. Reusing a tree closes its old
+voices and resets activation/pickup/cue caches, so enabled state inherited
+within one tick cannot retain the previous identity's sound state.

@@ -13,6 +13,7 @@ static int include_object_audit;
 static int include_body_state;
 static int include_world_frame;
 static int include_orientation;
+static int include_factory_state;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -74,6 +75,8 @@ int montezuma_entity_trace_enabled(void) {
         include_world_frame = world_frame && *world_frame && strcmp(world_frame, "0");
         const char *orientation = getenv("MONTE_ENTITY_ORIENTATION");
         include_orientation = orientation && *orientation && strcmp(orientation, "0");
+        const char *factory = getenv("MONTE_ENTITY_FACTORY_STATE");
+        include_factory_state = factory && *factory && strcmp(factory, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
@@ -88,6 +91,7 @@ int montezuma_entity_trace_enabled(void) {
         if (include_world_frame)
             fputs(",world_m00,world_m01,world_m02,world_m10,world_m11,world_m12,world_m20,world_m21,world_m22,world_x,world_y,world_z", output);
         if (include_orientation) fputs(",orientation_yaw,orientation_pitch,orientation_yaw_rate,orientation_pitch_rate",output);
+        if (include_factory_state) fputs(",factory_on,factory_period,factory_chance,factory_remaining",output);
         fputc('\n', output);
     }
     return output != NULL;
@@ -186,7 +190,7 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu :
                                    include_object_audit ? 0x44u : 0;
         guest_name(rd32(object + 0x50u), 8, home);
-        if (!include_object_audit && !*id && (!transform || !matches_list(anonymous_rooms, home, 0)))
+        if (!include_object_audit && !*id && ((!transform && !(include_factory_state && vtable==0x004603fcu)) || !matches_list(anonymous_rooms, home, 0)))
             continue;
         fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
                 (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
@@ -244,6 +248,12 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             if (guest_span(pose,0x54u))
                 fprintf(output,",%.9g,%.9g,%.9g,%.9g",read_float(pose+0x28u),read_float(pose+0x4cu),
                         read_float(pose+0x2cu),read_float(pose+0x50u));
+            else fputs(",,,,",output);
+        }
+        if (include_factory_state) {
+            if (vtable==0x004603fcu && guest_span(object,0x198u))
+                fprintf(output,",%u,%.9g,%u,%.9g",rd32(object+0x194u),read_float(object+0x184u),
+                        rd32(object+0x188u),read_float(object+0x18cu));
             else fputs(",,,,",output);
         }
         fputc('\n', output);

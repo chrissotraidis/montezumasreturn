@@ -342,6 +342,8 @@ int main(void) {
     harness_init("n4_pak");
 #elif defined(MR64_TORCH_PROBE)
     harness_init("n4_torch");
+#elif defined(MR64_SOUND_FACTORY_PROBE)
+    harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
 #elif defined(MR64_FACTORY_PROBE)
@@ -406,6 +408,9 @@ int main(void) {
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
     effects_reset(&player,&actors);
+#ifdef MR64_SOUND_FACTORY_PROBE
+    effects_audit_factories(true);
+#endif
     data=asset_load("rom:/saveid.bin",&size);
     if (!data || size!=4) harness_done("fail save asset id");
     const uint32_t asset_id=(uint32_t)data[0]<<24 | (uint32_t)data[1]<<16 | (uint32_t)data[2]<<8 | data[3];
@@ -553,6 +558,9 @@ int main(void) {
                 session_restart(&level.world, &events, &actors, &objects.animations, &campaign, &player);
                 music_reset();
                 effects_reset(&player,&actors);
+#ifdef MR64_SOUND_FACTORY_PROBE
+    effects_audit_factories(true);
+#endif
                 music_room(player.room);
                 bool fresh = earned > 0 && treasure > 0 && checkpoint && events.points == 0 && campaign.lives == 3 &&
                              actors.treasure == 0 && !events.checkpoint && !events.complete && campaign.seconds == 0;

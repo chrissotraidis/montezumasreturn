@@ -1,11 +1,11 @@
 """Compile original effect descriptors and WAV64 streams into private assets.
 
-MR64FX01: six u16 counts (samples, cues, player bindings, object bindings,
+MR64FX02: six u16 counts (samples, cues, player bindings, object bindings,
 animation cues, factories), reserved u32; 24-byte header. Sample names are
 16 bytes. Descriptors are sample/flags:u16 and six f32 (volume, frequency,
 minimum volume, falloff, fade in/out). Bindings: player role/cue:u16;
 object event/cue/kind/reserved:u16; animation definition/cue:u16, frame:f32;
-factory event/cue:u16 and period/randomness/delay/lifetime:f32.
+factory event/cue:u16 and period:f32, chance:u32, delay/lifetime:f32.
 """
 import hashlib
 import io
@@ -148,6 +148,9 @@ def compile_effects(conv, dest):
                                (("factory_period", 0), ("factory_period_randomness", 0),
                                 ("factory_delay", value(tree, "factory_period", "0")),
                                 ("factory_product_lifetime", 0))]
+                    if numbers[1]<0 or numbers[1]!=int(numbers[1]) or numbers[1]>0xffffffff:
+                        raise ValueError("factory sound chance must be a nonnegative integer")
+                    numbers[1]=int(numbers[1])
                     if numbers[0] > 0:
                         factories.append((event, ident, *numbers))
     for index, definition in enumerate(conv.animation_program_defs):
@@ -160,7 +163,7 @@ def compile_effects(conv, dest):
     total = sum(s["wav64_bytes"] for s in samples)
     if total > 14_000_000:
         raise ValueError(f"effects exceed full-game 14 MB allocation: {total}")
-    binary = bytearray(b"MR64FX01" + struct.pack(">6HI", len(samples), len(descriptors), len(player),
+    binary = bytearray(b"MR64FX02" + struct.pack(">6HI", len(samples), len(descriptors), len(player),
                                               len(objects), len(anims), len(factories), 0))
     for name, _ in names:
         binary += struct.pack(">16s", name.encode())
@@ -173,7 +176,7 @@ def compile_effects(conv, dest):
     for record in anims:
         binary += struct.pack(">2Hf", *record)
     for record in factories:
-        binary += struct.pack(">2H4f", *record)
+        binary += struct.pack(">2HfI2f", *record)
     (dest / "effects.bin").write_bytes(binary)
     report = dict(samples=samples, descriptors=len(descriptors), player_bindings=player,
                   object_bindings=objects, animation_cues=anims, factories=factories,
