@@ -12,6 +12,7 @@
 #include "../objects.h"
 #include "../hud.h"
 #include "../session.h"
+#include "../music.h"
 
 #ifndef MR64_LIVE
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
@@ -27,6 +28,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
                      const events_t *events, const actors_t *actors, const campaign_t *campaign,
                      bool paused, bool live) {
     const uint32_t start = (uint32_t)get_ticks_us();
+    music_pump();
     float eye[3];
     player_eye(p, eye);
     camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
@@ -50,6 +52,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         objects_draw_room(objects, level, room);
     }
     hud_draw(p, events, actors, campaign, level->world.rooms[p->room].name, paused, live);
+    music_pump();
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     // Exclude ISViewer framebuffer transmission from the frame measurement.
@@ -78,8 +81,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     float paused_position[3] = {};
     const uint32_t probe_start = due;
 #endif
+#ifdef MR64_MUSIC_PROBE
+    static int16_t recording[4 * 32000 * 2];
+    music_capture(recording, 4 * 32000);
+#elif defined(MR64_CONTROL_PROBE)
     harness_dump_at(0);
+#endif
     for (;;) {
+        music_pump();
         const uint32_t now = (uint32_t)get_ticks_us();
         if ((int32_t)(now - due) < 0) { wait_ticks(TICKS_FROM_US(due - now)); continue; }
         due += 16000;
@@ -106,6 +115,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         if ((paused && pressed.b) || ((events->complete || campaign->game_over) && pressed.a)) {
             session_restart(&level->world, events, actors, &objects->animations, campaign, player);
+            music_reset();
             paused = false; changed = true; restarted_now = true;
             debugf("MR64 live restart score=%d hats=%d stage=%.6f pos=%.6f,%.6f,%.6f\n",
                    events->points, campaign->lives, campaign->seconds, player->p[0], player->p[1], player->p[2]);
@@ -116,7 +126,17 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             actors_tick(actors, &level->world, player, events, input.dt);
             campaign_tick(campaign, player, &level->world, input.dt);
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+            music_room(player->room);
         }
+#ifdef MR64_MUSIC_PROBE
+        if (ticks == 500) {
+            music_report();
+            music_dump_capture();
+            harness_dump_at(harness_frame_number());
+            draw(level, objects, player, viewport, events, actors, campaign, paused, true);
+            harness_done("ok room music captured from AI buffers");
+        }
+#endif
 #ifdef MR64_CONTROL_PROBE
         if (ticks == 300) {
             paused_stage = campaign->seconds;
@@ -142,7 +162,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             last_held = input.held;
         }
         if (!(++ticks & 1) || changed) {
+#ifdef MR64_CONTROL_PROBE
             if (changed) harness_dump_at(harness_frame_number());
+#endif
             draw(level, objects, player, viewport, events, actors, campaign, paused, true);
             ++drawn;
         }
@@ -157,7 +179,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 
 int main(void) {
-#ifdef MR64_CONTROL_PROBE
+#ifdef MR64_MUSIC_PROBE
+    harness_init("n4_music");
+#elif defined(MR64_CONTROL_PROBE)
     harness_init("n4_controls");
 #elif defined(MR64_LIVE)
     harness_init("n4_play");
@@ -205,6 +229,8 @@ int main(void) {
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     T3DViewport viewport = t3d_viewport_create();
     hud_init();
+    if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
+    music_room(player.room);
 #ifdef MR64_LIVE
     live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport);
 #else
@@ -234,6 +260,8 @@ int main(void) {
         actors_tick(&actors, &level.world, &player, &events, in.dt);
         campaign_tick(&campaign, &player, &level.world, in.dt);
         objects_step_animations(&objects, in.dt, player.seen, player.seen_count);
+        music_room(player.room);
+        music_pump();
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;
@@ -246,6 +274,8 @@ int main(void) {
                 const int treasure = actors.treasure;
                 const bool checkpoint = events.checkpoint;
                 session_restart(&level.world, &events, &actors, &objects.animations, &campaign, &player);
+                music_reset();
+                music_room(player.room);
                 bool fresh = earned > 0 && treasure > 0 && checkpoint && events.points == 0 && campaign.lives == 3 &&
                              actors.treasure == 0 && !events.checkpoint && !events.complete && campaign.seconds == 0;
                 for (int i = 0; i < actors.count; ++i) fresh &= actors.list[i].health == actors.list[i].def->health;
@@ -300,6 +330,7 @@ int main(void) {
         if (events.complete) break;
     }
     heap_stats_t heap;
+    music_report();
     sys_get_heap_stats(&heap);
     debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
            "logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",

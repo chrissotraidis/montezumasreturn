@@ -30,7 +30,8 @@
       "author": "GrafxKid",
       "license": "CC0",
       "source": "examples/fontgallery/assets/at01.txt at the pinned libdragon revision"
-    }
+    },
+    "music_codec": "ULC (Unlicense), source/tools and RSP decoder at the pinned libdragon revision; 32 kbps CBR mono WAV64 music."
   },
   "tiny3d": {
     "repository": "https://github.com/HailToDodongo/tiny3d",
@@ -49,5 +50,21 @@
     "source": "Homebrew cask retroarch-metal (universal)",
     "license": "GPL-3.0",
     "purpose": "Secondary N64 emulator checks; cores parallel_n64 and mupen64plus_next from the libretro nightly buildbot. Not distributed."
+  },
+  "tiny-soundfont-n64-renderer": {
+    "repository": "https://github.com/schellingb/TinySoundFont",
+    "version": "0.9",
+    "license": "MIT",
+    "source": "third_party/tsf/tsf.h in the pinned recomp-toolkit",
+    "sha256": "997092e442e930a226080c33ea9f5f7648ac31b8098a8e00d36fc7e7e0568cc3",
+    "purpose": "Offline XMIDI pre-render only; no synthesizer or SoundFont is loaded into N64 RAM."
+  },
+  "generaluser-gs-n64-renderer": {
+    "repository": "https://github.com/mrbumpy409/GeneralUser-GS",
+    "revision": "684543d5e5efaef08d02be50dcda8d552478fa60",
+    "version": "2.0.3",
+    "license": "GeneralUser GS License v2.0",
+    "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+    "purpose": "Same private offline SoundFont input as the native port; supplied by the pinned toolkit. The bank is not embedded in the N64 ROM."
   }
 }

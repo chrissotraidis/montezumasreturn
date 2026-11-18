@@ -528,6 +528,8 @@ class Converter:
         from mr64gameplay import compile_gameplay
         gameplay, gameplay_report = compile_gameplay(self)
         (dest / "gameplay.bin").write_bytes(gameplay)
+        from mr64music import compile_music
+        music_report = compile_music(self, dest)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -540,6 +542,7 @@ class Converter:
             "events": event_report,
             "animations": animation_report,
             "gameplay": gameplay_report,
+            "music": music_report,
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -568,6 +571,9 @@ def main() -> int:
     print(f"{len(rooms)} rooms, {sum(r['triangles'] for r in rooms)} triangles, "
           f"{sum(r['vertices'] for r in rooms)} vertices, {len(manifest['textures'])} textures, "
           f"level.bin {manifest['level_bin']['bytes']} bytes, {len(manifest['warnings'])} warnings")
+    music = manifest["music"]
+    print(f"music: {len(music['tracks'])} tracks, {music['streamed_bytes']} streamed bytes "
+          f"of {music['music_budget_bytes']} budget, {music['metadata_bytes']} metadata bytes")
     return 0
 
 

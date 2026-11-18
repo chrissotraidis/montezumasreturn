@@ -57,10 +57,10 @@ music and other files. The movies take another 150 MB.
 | Textures | ~8–10 MB | The 4 KB texture cache limits each to about 64×64 at 4 bits or 32×64 at 8 bits |
 | Animation | ~4 MB | |
 | Sound effects | ~8 MB | 22 kHz, compressed |
-| Music | ~10–15 MB | Pre-rendered from the original MIDI |
+| Music | ≤20 MB | 32 kbps mono ULC, pre-rendered from XMIDI; decision 15 |
 | Engine | ~1 MB | |
-| Movies (optional) | ~15–20 MB | Low-resolution key cutscenes |
-| **Total** | **~50–60 MB** | |
+| Movies (optional) | ~10–15 MB | Low-resolution key cutscenes; deferred to N5 |
+| **Total** | **~50–62 MB** | 64 MB hard cap |
 
 RAM is the real limit: load the current room and its portal neighbours only.
 The texture cache limit, compressed audio, and libdragon video playback are

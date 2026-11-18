@@ -68,3 +68,16 @@
     held jumps passed the moving panel. Keep the shared-math replay while
     state parity holds; use closed-loop or segments if a future behavior
     defeats it. Evidence: `docs/evidence/N4/rom-actors/RESULT.md`.
+15. Reserve 20 MB for pre-rendered N64 music and reduce the optional,
+    deferred movie estimate to 10–15 MB. The disc has 121 XMIDI occurrences,
+    91 distinct byte streams and 4,856.442 seconds of distinct music. Mono
+    32 kbps ULC predicts about 19.43 MB plus small headers/alignment, within
+    20 MB. A Temple ARRIBA comparison gives 15.35 dB aligned SNR at 32 kbps;
+    the 24 kbps prototype is smaller but loses more detail. Opus in the
+    pinned converter gives 15.23 dB and a larger file on this sample, with
+    a more expensive decoder. Keep ULC pending the ares performance proof.
+    The other upper estimates total 27 MB, so music plus the 15 MB optional
+    movie estimate totals 62 MB, below the unchanged 64 MB cartridge cap.
+    The subsequent complete music size audit produced 19,352,920 bytes with
+    no pre-render clipping, confirming the allocation.
+    Movies remain N5 work; this is a budget allocation, not movie support.
