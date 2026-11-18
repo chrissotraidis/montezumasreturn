@@ -74,7 +74,7 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     world->bodies = o->bodies;
     const int count = o->bodies->count;
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
-    o->blocks = calloc(2 * count, sizeof(rspq_block_t *));
+    o->blocks = calloc(count, sizeof(rspq_block_t *));
     for (int i = 0; i < count; ++i) {
         const int nodes = model_of(o, i)->node_count;
         o->matrices[i] = malloc_uncached(2 * nodes * sizeof(T3DMat4FP));
@@ -158,22 +158,14 @@ static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP 
     }
 }
 
-static void prepare_instance(objects_t *o,level_t *level,int i) {
-    if (o->blocks[2*i]) return;
-    const bool dynamic=o->bodies->list[i].moving || (o->actor_of && o->actor_of[i]>=0) ||
-                       animations_bound(&o->animations,i);
-    // Geometry and texture commands never change with the pose. Record
-    // both existing matrix buffers once; only their contents change.
-    const int nodes=model_of(o,i)->node_count;
-    for (int set=0;set<(dynamic ? 2 : 1);++set) {
-        rspq_block_begin();
-        draw_nodes(o,level,i,o->matrices[i]+set*nodes);
-        o->blocks[2*i+set]=rspq_block_end();
-    }
-}
-
 void objects_prepare(objects_t *o, level_t *level) {
-    for (int i=0;i<o->bodies->count;++i) prepare_instance(o,level,i);
+    for (int i = 0; i < o->bodies->count; ++i) {
+        if (o->bodies->list[i].moving || (o->actor_of && o->actor_of[i] >= 0) ||
+            animations_bound(&o->animations, i) || o->blocks[i]) continue;
+        rspq_block_begin();
+        draw_nodes(o, level, i, o->matrices[i]);
+        o->blocks[i] = rspq_block_end();
+    }
 }
 
 void objects_draw_room(objects_t *o, level_t *level, int room) {
@@ -188,18 +180,17 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
             if (!visible(o, &posed)) continue;
         } else if (b->inst->room != room || !b->enabled || !visible(o, b)) continue;
         if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
-            // Pose into this frame's matrix set; reuse its geometry commands.
+            // Moving: pose into this frame's matrix set and draw directly.
             T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
             pose_nodes(o, i, set);
-            if (!o->blocks[2*i]) prepare_instance(o,level,i);
-            rspq_block_run(o->blocks[2*i+o->frame]);
+            draw_nodes(o, level, i, set);
             continue;
         }
-        if (!o->blocks[2*i]) {
+        if (!o->blocks[i]) {
             rspq_block_begin();
             draw_nodes(o, level, i, o->matrices[i]);
-            o->blocks[2*i] = rspq_block_end();
+            o->blocks[i] = rspq_block_end();
         }
-        rspq_block_run(o->blocks[2*i]);
+        rspq_block_run(o->blocks[i]);
     }
 }
