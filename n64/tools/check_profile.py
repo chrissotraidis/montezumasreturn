@@ -38,7 +38,7 @@ def check(path):
                 sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
                 rsp_activity=0<timing["rsp_active"]<timing["samples"],
                 memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
-                cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==13)
+                cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==14)
     return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,
                 sections=sections,counter=counter,
                 rdp_fence_is_pipeline_upper_bound=True,

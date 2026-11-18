@@ -563,6 +563,7 @@ int main(void) {
         }
         if (campaign.game_over) harness_done("fail no hats remaining");
 #ifdef MR64_PROFILE
+        profile_pace(in.dt,replay.next);
         if (!(replay.next%1000)) profile_progress(replay.next,stage);
 #endif
         if (events.complete) break;

@@ -1,0 +1,78 @@
+# N64 gameplay profiling and retained captures
+
+`bash scripts/n64/temple.sh <fresh-label> n4_profile` builds the normal
+Temple controller replay with optional instrumentation. `n4_av` adds four
+private evidence windows: opening, the first enemy hit, the first Gog hit,
+and completion. Both use the production pinned SDK and normal music/effect
+codecs. They run with video synchronization and CoreAudio. Outputs remain
+in ignored `build/n64/campaign/<fresh-label>/`.
+
+Every campaign state row is retained in RAM and transmitted after timing
+and playback stop. Full row parity, native event ordering, regeneration,
+music requests and effect bindings are still checked. Ordinary integration
+ROMs retain their existing immediate trace/framebuffer output. The proof
+ROM measures CPU sections independently and reports the frame count and
+elapsed emulated time. The host harness timestamps progress reports so
+emulated time can also be compared with wall time.
+The probes accumulate each recorded input's original delta into a playback
+deadline and pump audio while waiting; they cannot race ahead merely because
+the CPU finishes a tick early. Missed deadlines are measured rather than
+discarded or hidden by resetting the clock.
+
+## Memory
+
+Linker wrappers observe `sbrk`, `sbrk_top`, malloc, calloc, realloc and
+memalign from startup. The arena high-water tracks every successful heap
+boundary change, including transient allocations during asset loading.
+The conservative footprint is the static image end plus the largest
+simultaneously reserved arena/top allocation and the SDK's 64 KiB stack
+reservation. This measures reserved RDRAM, not just live malloc bytes.
+The separately reported `used_observed_peak` samples mallinfo after public
+allocation calls and at frames; internal realloc transients may be absent
+from that live-byte statistic, but cannot escape the arena high-water.
+
+The proof's retained traces and optional audio/images count toward its
+actual footprint. They are absent from the interactive ROM. The 64 KiB
+stack is a reservation, not a measured stack high-water.
+
+## RSP and RDP
+
+A 1 ms timer samples the RSP HALT bit and RDP command/pipe busy status.
+The report includes sample counts, maximum callback gap, and activity
+estimates computed from the observed duty fraction. These are statistical
+activity measurements, including waits, rather than individual microcode
+instruction counts. CPU times include the timer's overhead.
+
+The frame completion fence measures the time from submitting the end of
+the frame until the queued RSP/RDP pipeline completes. It is a conservative
+RDP completion-latency bound that includes queued RSP geometry and audio;
+it is not a pure RDP execution time. In ares 148 the Vulkan backend submits
+work to paraLLEl-RDP and waits for its timeline at SyncFull. Its emulated
+busy registers can switch between 0 and 1 rather than count cumulative
+RCP cycles. The tool checks monotonicity and reports unsupported busy
+counters as null timing, never a fabricated zero or a wrapped huge value.
+See the official [DPC register implementation](https://github.com/ares-emulator/ares/blob/v148/ares/n64/rdp/io.cpp)
+and [Vulkan submission/completion implementation](https://github.com/ares-emulator/ares/blob/v148/ares/n64/vulkan/vulkan.cpp).
+Actual GPU busy nanoseconds and physical N64 timing are not established by
+these emulator measurements.
+
+The SDK's built-in RSP queue profiler could not coexist with the pinned
+mixer/ULC microcode within the 4 KiB instruction/data memories. Three
+private build experiments and the resulting method change are recorded in
+Decision 20. The canonical SDK and source dependencies remain untouched.
+
+## Audiovisual windows
+
+The AV probe copies four completed 320×240 RGBA16 framebuffers and four
+64,000-frame stereo windows from the same buffers passed to AI. It exports
+them only after the run, so ISViewer image/PCM transmission cannot stall
+playing, change animation timing or drain the audio ring during the proof.
+`n64/tools/av_log.py` checks the window order, lengths, non-silence, clipping
+and matching framebuffer files. It writes labeled PNG/WAV files plus timing
+metadata. This is four actual paired capture windows, not continuous video.
+
+Metadata identifies the controller tick, stage time, rendered frame and
+first generated audio sample. Generated audio is ahead of playback by the
+normal AI queue latency (up to 240 ms); the windows do not claim sample-exact
+synchronization with the displayed frame. The completion window retains
+the real final state while the last two seconds of sound reach AI.

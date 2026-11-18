@@ -1,6 +1,7 @@
 #include "profile.h"
 #include <libdragon.h>
 #include <malloc.h>
+#include "music.h"
 
 extern char *__heap_end;
 extern int __heap_top_allocated_size;
@@ -14,6 +15,7 @@ static volatile uint32_t previous_clock, previous_busy, previous_pipe;
 static volatile uint64_t dp_clock_ticks, dp_busy_ticks, dp_pipe_ticks;
 static volatile uint32_t busy_drops, busy_max;
 static uint32_t started;
+static double due_us;
 
 static void memory_observe(void) {
     if (observing) return;
@@ -76,6 +78,7 @@ static void sample(int overflow) {
 void profile_start(void) {
     timer_init();
     started=previous_us=(uint32_t)get_ticks_us();
+    due_us=0;
     previous_clock=*DP_CLOCK; previous_busy=*DP_BUSY; previous_pipe=*DP_PIPE_BUSY;
     sampler=new_timer(TIMER_TICKS(1000),TF_CONTINUOUS,sample);
     memory_observe();
@@ -87,6 +90,18 @@ void profile_step(int section,uint32_t elapsed,uint32_t tick) {
     if (elapsed>worst[section]) { worst[section]=elapsed; worst_tick[section]=tick; }
 }
 void profile_frame(void) { ++frames; memory_observe(); }
+void profile_pace(float dt,uint32_t tick) {
+    due_us+=(double)dt*1000000;
+    const uint32_t due=started+(uint32_t)due_us;
+    for (;;) {
+        const uint32_t now=(uint32_t)get_ticks_us();
+        if ((int32_t)(due-now)<=0) break;
+        music_pump();
+        profile_step(PROF_IDLE_AUDIO,(uint32_t)get_ticks_us()-now,tick);
+        const int32_t left=(int32_t)(due-(uint32_t)get_ticks_us());
+        if (left>0) wait_ticks(TICKS_FROM_US(left>1000 ? 1000 : left));
+    }
+}
 void profile_progress(uint32_t tick,float stage) {
     debugf("MR64 profile progress=%lu stage=%.6f elapsed_us=%lu frames=%lu\n",
            (unsigned long)tick,stage,(unsigned long)((uint32_t)get_ticks_us()-started),(unsigned long)frames);
@@ -97,7 +112,7 @@ void profile_report(void) {
     delete_timer(sampler);
     memory_observe();
     static const char *names[]={"player","events","actors","campaign","animation","effects","music","draw",
-                                "display","scene","hud","draw_audio","completion_fence"};
+                                "display","scene","hud","draw_audio","completion_fence","idle_audio"};
     for (int i=0;i<PROF_COUNT;++i)
         debugf("MR64 profile section=%s count=%lu total_us=%llu worst_us=%lu worst_tick=%lu\n",names[i],
                (unsigned long)counts[i],(unsigned long long)totals[i],(unsigned long)worst[i],(unsigned long)worst_tick[i]);
