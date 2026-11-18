@@ -70,4 +70,5 @@ no real hardware.
 | Initial named objects and treasure census (N4 subset) | PASS — [all 34 native room counts, 429 objects/84 treasures/seven enemies, corrected HUD and unchanged full route](evidence/N4/named-objects/RESULT.md) | NOT RUN | NOT RUN |
 | Initial non-enemy controllers and variant weapon tracks (N4 subset) | PASS — [nine native/converted controllers, exact retreat replay and unchanged complete route](evidence/N4/torch-controllers/RESULT.md); navigation/fire/factory limits explicit | NOT RUN | NOT RUN |
 | Shared actor/joint/body frames (N4 subset) | PASS — [native initial flame frames, 21 host/ROM matrices, snapshot-derived transforms and complete replay](evidence/N4/attachment-poses/RESULT.md); damage and lifecycle separate | NOT RUN | NOT RUN |
+| Moving flame damage and scared defense (N4 subset) | PASS — [native oriented/substep rate audit, 954 exact contact rows and unchanged complete replay](evidence/N4/fire-damage/RESULT.md); lifecycle separate | NOT RUN | NOT RUN |
 | Temple complete (N4) | PARTIAL — factory products, clip/phase review, room residency, local performance review, secondary checks and final audit remain | NOT RUN | NOT RUN |

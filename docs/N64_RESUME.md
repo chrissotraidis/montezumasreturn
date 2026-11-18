@@ -86,7 +86,8 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md), then
 [named room objects and the native census](evidence/N4/named-objects/RESULT.md), then
 [initial torchbearer controllers](evidence/N4/torch-controllers/RESULT.md), then
-[shared object/joint poses and body frames](evidence/N4/attachment-poses/RESULT.md).
+[shared object/joint poses and body frames](evidence/N4/attachment-poses/RESULT.md), then
+[moving flame damage and defense](evidence/N4/fire-damage/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
@@ -98,7 +99,7 @@ now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
 and displays the corrected HUD total. The controller audit also finds nine
 controllers despite seven IS_ENEMY objects: two scared torchbearers now run
-and retreat without biting. Their 1,251-row probe and the full 25,785-row
+and retreat in the passive probe without injury. Their 1,251-row probe and the full 25,785-row
 replay pass exact host/ROM parity; native retreat paths differ. Sixteen-byte
 IDs distinguish the second torchbearer. KIP's authored indices now bind the
 variant weapon part, with zero unmatched tracks and 5,340 sampler poses.
@@ -107,8 +108,12 @@ joints; BODY_ROTATION/OFFSET are loaded separately from the physical anchor.
 Both initial native torch flame matrices/positions agree within 0.0000034
 units, all 21 sampled host/ROM attachment matrices agree, and the full
 25,785-row run remains exact. Seven host snapshot checkpoints restore every
-derived body transform. Twenty-seven tests pass. Fire damage, recursive
-child removal and factory replacements remain unimplemented. Before these corrections, the synchronized
+derived body transform. Moving fire now applies its authored oriented-box
+rate at ten physics substeps; the 954-row contact proof agrees on 60 samples
+and 0.0144 health lost. Native fire quanta agree within one substep and show
+a separate 0.1 defensive attack, correcting the earlier blanket attack
+restriction. Twenty-eight tests pass. Recursive child removal and factory
+replacements remain unimplemented. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -140,7 +145,7 @@ checks the live pad mapping, pause, resume, restart and emulated pacing.
 `bash scripts/n64/temple.sh <fresh-label> n4_restart` replays to the boss
 checkpoint, resets the run, then verifies the entire route again. Physical
 controller input is separate: UI-automated keys did not reach ares's
-polled keyboard state. `n4_walk` still has a 35.422 ms outlier in the latest
+polled keyboard state. `n4_walk` has a 45.122 ms outlier in the latest fire-zone
 baseline; review local performance in the final audit.
 KIP poses now use nested controller definitions, zero-rate sleep/stand poses,
 movement-based rates, timed defaults and finite repeats. The role adapter
@@ -223,7 +228,10 @@ when `check.sh` passes.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both
    native initial flames; the physical root remains the ordinary factory
-   anchor. Damage zones are still not evaluated. The native gem starts at
+   anchor. Damage zones now apply their authored rates at each player
+   substep through MR64EV02; fire inheritance strips the parent's visual
+   scale. `bash scripts/n64/fire.sh <fresh-label>` reproduces actual contact.
+   The native gem starts at
    the dead guard's final position, with upward velocity about 5; do not
    mistake the last OBJSTR vector for angular velocity without checking
    the native constructor. The two initial non-enemy torch controllers and

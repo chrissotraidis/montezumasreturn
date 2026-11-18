@@ -55,12 +55,15 @@ matches George's traced 0.1 per punch), once per second. START_ASLEEP actors (Go
 wait for a wake message.
 
 The two NGCAVE torchbearers have IS_ENEMY false and BEHAVIOR SCARED. They
-retreat from Max using their walk/run limits and YAW_VELOCITY; they do not
-bite. The portable controller approximates this with direct retreat, while
+retreat from Max using their walk/run limits and YAW_VELOCITY. They retain
+a close-range attack: the later fire audit observes a separate 0.1 hit.
+The portable controller approximates navigation with direct retreat, while
 native uses additional navigation states. The native and portable paths
 differ; the key-only retreat fixture establishes movement without attacks,
-not trajectory parity. Fire now follows its joint; its health damage and
-replacement factories remain to implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md).
+not trajectory parity. The passive retreat test loses no health. Fire now
+follows its joint and applies its rate; replacement factories remain to
+implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md)
+and [fire/defense correction](evidence/N4/fire-damage/RESULT.md).
 
 ## Pickups
 
@@ -133,6 +136,25 @@ treasure and time. The [actual ares proof](evidence/N4/damage-respawn/RESULT.md)
 loses a hat at Gog, preserves his damage and finishes Temple. The verifier
 checks the life change and native spawn, including settled facing. AI
 motion, strike damage and clip/rate estimates above still need final review.
+
+## Moving fire volumes
+
+MR64EV02 adds HEALTH_PENALTY and a player-activator flag to 76-byte event
+records. Invisible damage zones retain frames. The world binds the event
+volumes to the player's ten physics substeps: an oriented point test strips
+inherited visual scale, keeps the zone's own scale and sums distinct active
+rates. Disabled ancestors suppress descendant damage. Rope motion uses its
+frame duration. Existing SAT surface penalties remain separate.
+
+The native fight's 44 fire-loss ticks match this rule, with 43 exact from
+linearly interpolated endpoints and the last within one substep. A separate
+0.1 hit in attack state 8 corrects the earlier broad "no bites" inference.
+The actual ares contact probe matches 954 host rows, 60 damaging substeps
+and 0.0144 health lost, while the complete route retains all 25,785 prior
+rows and never touches a fire volume. See [the evidence](evidence/N4/fire-damage/RESULT.md).
+Damage counters are diagnostic; health and enabled/progress state keep the
+save path. Native death-animation/removal timing still belongs to the
+factory lifecycle work.
 
 ## Animation controller programs
 

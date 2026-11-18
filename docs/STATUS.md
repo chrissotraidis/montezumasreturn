@@ -79,7 +79,7 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   host/ROM rows; native navigation paths differ. The complete route preserves
   all 25,785 prior/host rows and native event order. Twenty-six tests and the
   fresh seven-ROM baseline pass, with N3 5/5 and host 63/125.
-  The shared attachment slice below follows the flame; its health damage and
+  The later slices below implement the attachment and health damage;
   replacement factories remain unimplemented.
 - **Shared object/joint poses:** [native body-frame audit and complete replay](evidence/N4/attachment-poses/RESULT.md)
   pass. Actor roots, model geometry and joint-attached children share portable
@@ -90,8 +90,16 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   host save/reset/load checkpoints preserve derived transforms exactly.
   Visibility-aware updates freeze unseen controllers' pose work. Twenty-seven
   tests and the fresh seven-ROM baseline pass (N3 5/5, host 63/125).
-  Fire health damage, recursive removal and factory production
-  remain separate work; repeat final AV/Pak evidence with integrated assets.
+  The following slice implements health damage; recursive removal and factory
+  production remain separate work. Repeat final AV/Pak evidence with integrated assets.
+- **Moving fire and close-range defense:** [native rate audit and actual contact](evidence/N4/fire-damage/RESULT.md)
+  pass. The authored oriented box applies 0.15 health/second through the ten
+  player substeps; the native trace's 44 fire-loss ticks agree within one
+  substep. A separate native 0.1 hit corrects the earlier blanket restriction
+  on scared-controller attacks. The ares contact probe matches all 954 host
+  rows and 60 damaging substeps (0.0144 health); the full 25,785-row route and
+  native order remain unchanged. Twenty-eight tests and the seven-ROM baseline
+  pass (N3 5/5, host 63/125); the short N4 walk's 45.122 ms outlier remains.
 - **Next unproven:** factory-produced gameplay objects (the gem reward and
   cavern guards), exact KIP AI selection/phase, room-residency policy,
   secondary-emulator checks and the final audit. The initial census does
@@ -100,7 +108,7 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   private key-only runs: guards replace after
   their death animation; SECGEO awards 1,500, produces a 1,000-point gem,
   and collecting it adds one treasure while total stays 84. Next, compile
-  those products, apply fire damage and execute the lifecycle
+  those products and execute their native death/removal/replacement lifecycle
   in the portable engine, then prove the cases and complete route in ares.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown

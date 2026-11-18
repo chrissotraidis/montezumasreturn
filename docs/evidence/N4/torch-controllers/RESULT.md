@@ -3,6 +3,9 @@
 **PASS for initial controller coverage and the retreat probe. N4 remains
 partial.** Initial object-count agreement did not establish controller
 coverage: native IS_ENEMY statistics exclude two live torchbearers.
+The later [fire/defense audit](../fire-damage/RESULT.md) supersedes this
+slice's blanket attack restriction: a scared guard retains a close-range
+hit. The passive retreat evidence below still passes without injury.
 
 ## Inputs and commands
 
