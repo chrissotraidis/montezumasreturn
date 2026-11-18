@@ -141,3 +141,14 @@ all joint and per-part draw matrices exactly, including late Waterway/Gog death
 phases. Geometry scale is derived from saved death elapsed time and model depth;
 no render matrices enter the payload. OB06 changes the asset signature. This
 host evidence does not replace the pending final real Pak/reboot proof.
+
+## Clip transitions (version 4)
+
+`MR64SV04` adds previous clip, frozen previous frame and blend elapsed to each
+animation binding, ten bytes each / 180 bytes for Temple. The complete state
+is 13,372 bytes, below the 14,336-byte cap. Validation rejects out-of-range
+clips, negative frames and clocks outside 0–0.3 seconds before mutating state.
+Reset/factory reuse clears transition identity. Fifteen additional host
+checkpoints preserve both joint and draw matrices exactly during the guard
+and complete Temple routes. Existing incompatible notes remain untouched;
+actual final version-4 Controller Pak/reboot proof is still pending.
