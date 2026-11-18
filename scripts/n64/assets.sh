@@ -9,7 +9,7 @@ conv="$mr64_repo/build/n64/assets/$level"
 fs="$mr64_repo/build/n64/fs/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
 python3 "$mr64_repo/n64/tools/mr64conv.py" --replace "$archive" "$conv"
-mkdir -p "$fs/tex"
+mkdir -p "$fs/tex" "$fs/music"
 find "$fs" -type f -delete
 cp "$conv/level.bin" "$fs/level.bin"
 cp "$conv/objects.bin" "$fs/objects.bin"
@@ -17,6 +17,8 @@ cp "$conv/events.bin" "$fs/events.bin"
 cp "$conv/actors.bin" "$fs/actors.bin"
 cp "$conv/animations.bin" "$fs/animations.bin"
 cp "$conv/gameplay.bin" "$fs/gameplay.bin"
+cp "$conv/music.bin" "$fs/music.bin"
+cp "$conv"/music/*.wav64 "$fs/music/"
 cp "$conv/portals.bin" "$fs/portals.bin"
 recording="$mr64_repo/local/retail-us/DATA/$level.rec"
 [[ -f $recording ]] && python3 "$mr64_repo/n64/tools/mr64rec.py" "$recording" "$fs/${level}rec.bin" >/dev/null

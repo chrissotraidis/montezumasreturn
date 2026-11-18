@@ -68,3 +68,31 @@
     held jumps passed the moving panel. Keep the shared-math replay while
     state parity holds; use closed-loop or segments if a future behavior
     defeats it. Evidence: `docs/evidence/N4/rom-actors/RESULT.md`.
+15. Reserve 20 MB for pre-rendered N64 music and reduce the optional,
+    deferred movie estimate to 10–15 MB. The disc has 121 XMIDI occurrences,
+    91 distinct byte streams and 4,856.442 seconds of distinct music. Mono
+    32 kbps ULC predicts about 19.43 MB plus small headers/alignment, within
+    20 MB. A Temple ARRIBA comparison gives 15.35 dB aligned SNR at 32 kbps;
+    the 24 kbps prototype is smaller but loses more detail. Opus in the
+    pinned converter gives 15.23 dB and a larger file on this sample, with
+    a more expensive decoder. Keep ULC pending the ares performance proof.
+    The other upper estimates total 27 MB, so music plus the 15 MB optional
+    movie estimate totals 62 MB, below the unchanged 64 MB cartridge cap.
+    The subsequent complete music size audit produced 19,352,920 bytes with
+    no pre-render clipping, confirming the allocation.
+    Movies remain N5 work; this is a budget allocation, not movie support.
+16. The ULC music prototype passed the opening capture but failed at a
+    DANGER1 loop seam in ares: the 24/32 kbps full runs saturated samples,
+    although the host decoder did not clip. Long capture comparison also
+    needed the mixer's twelve-bit frequency-step quantization accounted
+    for; that model error was corrected. Aligning the synthesized score
+    to whole ULC blocks did not fix it and was reverted. Options are a
+    different streamed codec, a maintained libdragon decoder patch, or
+    scheduled finite playback with engine-controlled loops. Test pinned
+    libdragon Opus next, retaining exact XMIDI timing and the 20 MB music
+    cap. Do not treat the initial eight-second music capture as a loop pass.
+    Opus avoided saturation but ran around 25–26 fps, below the target.
+    Scheduled finite ULC playback on mixer events then passed the same
+    16–20 second loop-seam capture: no saturation or starvation, 31 fps,
+    correlation 0.991 and SNR 17.34 dB. Use that engine-controlled loop path;
+    it retains the original score timing, pitches and existing allocation.
