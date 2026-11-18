@@ -95,6 +95,9 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
 
 void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events) {
     o->actors = actors;
+    o->resident_ready=false;
+    o->resident_actor_rooms=malloc((size_t)(actors->count+1)*sizeof(int16_t));
+    for (int i=0;i<actors->count;++i) o->resident_actor_rooms[i]=-1;
     poses_bind(&o->poses,o->bodies,actors,events,&o->animations);
     o->actor_of=o->poses.actor_of;
 }
@@ -129,6 +132,7 @@ bool objects_load_animations(objects_t *o, const char *path) {
         if (b->moving) o->bodies->moving[o->bodies->moving_count++]=i;
     }
     bodies_refresh(o->bodies);
+    o->resident_ready=false;
     return true;
 }
 
@@ -251,6 +255,16 @@ void objects_invalidate(objects_t *o) {
     }
 }
 bool objects_resident(objects_t *o,uint64_t rooms) {
+    bool ownership_changed=false;
+    if (o->actors) for (int i=0;i<o->actors->count;++i) {
+        const int room=o->actors->list[i].room;
+        ownership_changed|=o->resident_actor_rooms[i]!=room;
+        o->resident_actor_rooms[i]=(int16_t)room;
+    }
+    const bool particles=o->particles && o->particles->active;
+    if (o->resident_ready && rooms==o->resident_rooms && !ownership_changed &&
+        !particles && !o->resident_particles) return false;
+    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
     residency_cache_t *models=&o->model_stream.cache,*clips=&o->animation_stream.cache;
     bool old[models->count];
     for (int m=0;m<models->count;++m) { old[m]=models->entries[m].keep;models->entries[m].keep=false; }
@@ -280,7 +294,7 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
             }
         }
     }
-    if (o->particles) for (int i=0;i<o->particles->capacity;++i) {
+    if (particles) for (int i=0;i<o->particles->capacity;++i) {
         const particle_t *p=&o->particles->list[i];
         if (p->remaining>0 && p->body.room>=0 && (rooms&(UINT64_C(1)<<p->body.room))) {
             const int proto=o->particles->defs[p->emitter].prototype;

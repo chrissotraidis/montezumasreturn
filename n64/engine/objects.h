@@ -20,6 +20,9 @@ typedef struct objects_s {
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     animations_t animations;
     stream_t animation_stream,model_stream;
+    uint64_t resident_rooms;
+    int16_t *resident_actor_rooms;
+    bool resident_ready,resident_particles;
     poses_t poses;
     particles_t *particles;
     T3DMat4FP *particle_matrices;
