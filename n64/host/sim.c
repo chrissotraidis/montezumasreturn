@@ -489,7 +489,7 @@ int main(int argc, char **argv) {
             }
             if (getenv("MR64_DEPTH_TRACE")) for (int i=0;i<actors.count;++i) {
                 const actor_t *a=&actors.list[i];
-                if (a->alive || a->death_remaining<=0 || a->def->depth_start==a->def->depth_target || !events.enabled[a->def->event]) continue;
+                if (a->alive || a->death_remaining<=0 || !events.enabled[a->def->event]) continue;
                 const int instance=events.objects[a->def->event].instance;
                 const object_model_t *model=&bodies.models[bodies.list[instance].inst->model];
                 xform_t draw[model->node_count]; poses_draw_nodes(&poses,instance,draw);
