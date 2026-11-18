@@ -12,7 +12,7 @@ import math
 import struct
 
 from src.formats import script
-from n64.tools.mr64factory import death_parameters, is_template, compile_factories
+from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories
 
 MAGIC = b"MR64EV03"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
@@ -90,9 +90,9 @@ def compile_events(conv, rooms):
         actor_count = len(actors)
         controller = _value(tree, "controller_type", "").lower()
         if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
-            actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
+            actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller, body_depth(conv,tree)))
         elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
-            actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable"))
+            actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
         if is_template(conv,key) and len(actors)>actor_count:
             name,record=actors[-1]
             record=bytearray(record);record[21]|=8;actors[-1]=(name,bytes(record))
@@ -212,7 +212,7 @@ def compile_events(conv, rooms):
     return bytes(out), report, bytes(actors_bin), factories, factory_report, particles, particle_report
 
 
-def actor_record(tree, event, room, pos, yaw, ident, controller):
+def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=10.):
     """actors.bin entry from a controller, independently of IS_ENEMY statistics."""
     num = lambda key, default: float(_value(tree, key, str(default)))
     flyer = controller == "bat2"
@@ -238,7 +238,7 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
-    life,depth_start,depth_target,depth_period=death_parameters(tree)
+    life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),

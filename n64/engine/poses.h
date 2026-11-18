@@ -18,3 +18,12 @@ void poses_bind(poses_t *poses, bodies_t *bodies, const actors_t *actors,
 void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,xform_t *world);
 void poses_nodes(const poses_t *poses, int instance, xform_t *world);
 void poses_step(poses_t *poses, float dt, const int *seen, int seen_count);
+
+// Draw-only part scaling; these functions never alter shared model/joint frames.
+float poses_depth_pulse(float part_depth,float threshold);
+float poses_depth_value(const actor_t *actor);
+float poses_render_scale(const actor_t *actor,const object_node_t *node);
+
+void poses_draw_nodes(const poses_t *poses,int instance,xform_t *draw);
+void poses_trace_draw(const poses_t *poses,int instance,uint32_t tick,const xform_t *draw,
+                      void (*write)(const char *,...));

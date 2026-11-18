@@ -3,7 +3,7 @@ import copy
 import math
 import struct
 from src.formats import script
-from n64.tools.mr64factory import scene_trees,value
+from n64.tools.mr64factory import scene_trees,value,body_depth
 
 MAX_TICK=.1
 MAX_PARTICLES=1024
@@ -74,7 +74,7 @@ def compile_particles(conv,objects,actions,targets,actors,actor_pack):
             if len(factor)!=3 or any(x<=0 for x in factor):raise ValueError("invalid particle random scale")
             factors.extend(factor)
         room=conv.level.rooms.index(spec["room"])
-        _,physical=actor_pack(product,prototype_event,room,(0,0,0),frame[7],"","movable")
+        _,physical=actor_pack(product,prototype_event,room,(0,0,0),frame[7],"","movable",body_depth(conv,product))
         records.append(struct.pack(">HHHHffIf18f",event,prototype,room,bound,period,delay,int(chance),life,
                                    *frame[:12],*factors)+physical)
         report.append(dict(factory=value(tree,"id"),prototype=prototype,period=period,chance=int(chance),

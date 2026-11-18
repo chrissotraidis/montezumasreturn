@@ -439,17 +439,38 @@ int main(int argc, char **argv) {
                 uint8_t saved[SNAPSHOT_MAX],restored[SNAPSHOT_MAX];
                 snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
                 const size_t length=snapshot_write(&state,t,saved,sizeof saved);
-                xform_t *poses=malloc((size_t)bodies.count*sizeof(xform_t));
-                for (int i=0;i<bodies.count;++i) poses[i]=bodies.list[i].now;
+                xform_t *saved_frames=malloc((size_t)bodies.count*sizeof(xform_t));
+                for (int i=0;i<bodies.count;++i) saved_frames[i]=bodies.list[i].now;
+                int draw_count=0;
+                for (int i=0;i<actors.count;++i) {
+                    const int instance=events.objects[actors.list[i].def->event].instance;
+                    draw_count+=bodies.models[bodies.list[instance].inst->model].node_count;
+                }
+                xform_t *saved_draw=malloc((size_t)draw_count*sizeof(xform_t)); int draw_offset=0;
+                for (int i=0;i<actors.count;++i) {
+                    const int instance=events.objects[actors.list[i].def->event].instance;
+                    poses_draw_nodes(&poses,instance,saved_draw+draw_offset);
+                    draw_offset+=bodies.models[bodies.list[instance].inst->model].node_count;
+                }
                 session_restart(&world,&events,&actors,&animations,&campaign,&pl);
                 if (!length || !snapshot_read(&state,saved,length,NULL) ||
                     snapshot_write(&state,t,restored,sizeof restored)!=length || memcmp(saved,restored,length)) {
                     fprintf(stderr,"FAIL progress snapshot tick=%u bytes=%zu\n",t,length); return 2;
                 }
-                for (int i=0;i<bodies.count;++i) if (memcmp(&poses[i],&bodies.list[i].now,sizeof(xform_t))) {
+                for (int i=0;i<bodies.count;++i) if (memcmp(&saved_frames[i],&bodies.list[i].now,sizeof(xform_t))) {
                     fprintf(stderr,"FAIL progress snapshot transform tick=%u body=%d\n",t,i); return 2;
                 }
-                free(poses);
+                draw_offset=0;
+                for (int i=0;i<actors.count;++i) {
+                    const int instance=events.objects[actors.list[i].def->event].instance;
+                    const int count=bodies.models[bodies.list[instance].inst->model].node_count;
+                    xform_t draw[count]; poses_draw_nodes(&poses,instance,draw);
+                    if (memcmp(draw,saved_draw+draw_offset,(size_t)count*sizeof(xform_t))) {
+                        fprintf(stderr,"FAIL progress snapshot draw tick=%u actor=%d\n",t,i); return 2;
+                    }
+                    draw_offset+=count;
+                }
+                free(saved_draw); free(saved_frames);
                 fprintf(stderr,"MR64 snapshot restored tick=%u bytes=%zu score=%d treasure=%d hats=%d\n",
                         t,length,events.points,actors.treasure,campaign.lives);
             }
@@ -461,6 +482,14 @@ int main(int argc, char **argv) {
                 events_position(&events, p->event, pos);
                 fprintf(stderr, "MR64 pickup tick=%u event=%d room=%.8s points=%.0f pos=%.3f,%.3f,%.3f\n",
                         t, p->event, world.rooms[p->room].name, p->points, pos[0], pos[1], pos[2]);
+            }
+            if (getenv("MR64_DEPTH_TRACE")) for (int i=0;i<actors.count;++i) {
+                const actor_t *a=&actors.list[i];
+                if (a->alive || a->death_remaining<=0 || a->def->depth_start==a->def->depth_target || !events.enabled[a->def->event]) continue;
+                const int instance=events.objects[a->def->event].instance;
+                const object_model_t *model=&bodies.models[bodies.list[instance].inst->model];
+                xform_t draw[model->node_count]; poses_draw_nodes(&poses,instance,draw);
+                poses_trace_draw(&poses,instance,t,draw,diagnostic);
             }
             // Enemies first, as ENT rows (id x y z vx vy vz health active).
             for (int k = 0; have_actors && k < actors.count; ++k) {

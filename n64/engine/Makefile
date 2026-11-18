@@ -146,3 +146,15 @@ factorysounds: n4_factory_sounds.z64
 n4_factory_sounds.z64: N64_ROM_TITLE = "MR64 Factory sounds"
 n4_factory_sounds.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_factory_sounds.elf: $(BUILD_DIR)/tests/n4_factory_sounds.o $(ENGINE)
+
+.PHONY: depth
+depth: n4_depth.z64
+n4_depth.z64: N64_ROM_TITLE = "MR64 Part depth"
+n4_depth.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_depth.elf: $(BUILD_DIR)/tests/n4_depth.o $(ENGINE)
+
+.PHONY: depthcampaign
+depthcampaign: n4_depth_temple.z64
+n4_depth_temple.z64: N64_ROM_TITLE = "MR64 Temple depth"
+n4_depth_temple.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_depth_temple.elf: $(BUILD_DIR)/tests/n4_depth_temple.o $(ENGINE)

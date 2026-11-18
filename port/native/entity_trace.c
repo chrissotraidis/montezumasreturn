@@ -317,3 +317,29 @@ void montezuma_observe_physics_sweep(X86 *c) {
         fprintf(steps,"%u,%08x,%.9g,%.9g,%.9g,%.9g,%.9g,%u\n",rd32(0x00714b58u),physics,
                 read_float(0x007152a0u),p,v,want,read_float(output_velocity+4u),rd32(physics+0x92u));
 }
+
+// Optional draw-callback audit. Forward unchanged, then read its matrix and
+// hierarchy depth. This never calls a new guest function or edits game state.
+void fn_0044a00c(X86 *c);
+void fn_00449fac(X86 *c);
+static void observe_body_scale(X86 *c,void (*original)(X86 *),const char *curve) {
+    const uint32_t stack=c->r[R_ESP],matrix=rd32(stack+4u),depth=rd32(stack+8u),value=rd32(stack+12u);
+    original(c);
+    static int tried; static FILE *trace; static const char *ids;
+    if (!tried) {
+        tried=1; const char *path=getenv("MONTE_BODY_SCALE_TRACE"); ids=getenv("MONTE_BODY_SCALE_IDS");
+        if (path && *path) {
+            trace=fopen(path,"w");
+            if (trace) { setvbuf(trace,NULL,_IOLBF,0); fputs("tick,object,id,curve,depth,threshold,sx,sy,sz,tx,ty,tz\n",trace); }
+        }
+    }
+    if (!trace || !guest_span(value,4u) || !guest_span(matrix,48u) || value<0x19au || read_float(value)>=9.999f) return;
+    const uint32_t object=value-0x19au; char id[16]; guest_name(object+0x10u,15,id);
+    if (!*id || (ids && *ids && !matches_list(ids,id,1))) return;
+    fprintf(trace,"%u,%08x,%s,%s,%u,%.9g",rd32(0x00714b58u),object,id,curve,depth,read_float(value));
+    const unsigned fields[]={0,4,8,9,10,11};
+    for (unsigned i=0;i<6;++i) fprintf(trace,",%.9g",read_float(matrix+4u*fields[i]));
+    fputc('\n',trace);
+}
+void montezuma_observe_body_scale_linear(X86 *c) { observe_body_scale(c,fn_0044a00c,"linear"); }
+void montezuma_observe_body_scale_pulse(X86 *c) { observe_body_scale(c,fn_00449fac,"pulse"); }

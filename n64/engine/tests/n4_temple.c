@@ -342,6 +342,10 @@ int main(void) {
     harness_init("n4_pak");
 #elif defined(MR64_TORCH_PROBE)
     harness_init("n4_torch");
+#elif defined(MR64_DEPTH_TEMPLE_PROBE)
+    harness_init("n4_depth_temple");
+#elif defined(MR64_DEPTH_PROBE)
+    harness_init("n4_depth");
 #elif defined(MR64_SOUND_FACTORY_PROBE)
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
@@ -434,6 +438,9 @@ int main(void) {
 #endif
 #ifdef MR64_FACTORY_PROBE
     uint32_t captured_production=0;
+#endif
+#ifdef MR64_DEPTH_PROBE
+    uint8_t *depth_captures=calloc((size_t)actors.count,1);
 #endif
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
 #ifdef MR64_AV
@@ -650,6 +657,28 @@ int main(void) {
                 draw(&level,&objects,&camera,&viewport,&events,&actors,&campaign,false,false);
                 ++particle_captures; break;
             }
+        }
+#endif
+#ifdef MR64_DEPTH_PROBE
+        const float depth_times[]={.2f,.7f,1.4f};
+        for (int i=0;i<actors.count;++i) {
+            const actor_t *a=&actors.list[i];
+            if (a->alive || a->death_remaining<=0 || a->def->depth_start==a->def->depth_target ||
+                depth_captures[i]>=3 || a->death_elapsed<depth_times[depth_captures[i]]) continue;
+            player_t camera=player; memcpy(camera.p,a->p,sizeof camera.p);
+            const level_room_t *room=&level.world.rooms[a->room];
+            const float dx=.5f*(room->min[0]+room->max[0])-a->p[0],dz=.5f*(room->min[2]+room->max[2])-a->p[2];
+            const float distance=fmaxf(.001f,sqrtf(dx*dx+dz*dz));
+            const float range=fmaxf(2,4*a->def->radius);
+            camera.p[0]+=range*dx/distance; camera.p[2]+=range*dz/distance; camera.p[1]+=.05f;
+            camera.yaw=atan2f(a->p[0]-camera.p[0],camera.p[2]-a->p[2]); camera.pitch=0; camera.room=a->room;
+            camera.seen_count=1; camera.seen[0]=a->room;
+            debugf("MR64 depth inspection tick=%lu actor=%d sample=%u frame=%lu camera_only=1\n",
+                   (unsigned long)(replay.next+1),i,depth_captures[i],(unsigned long)harness_frame_number());
+            objects_audit_depth(&objects,i,replay.next+1);
+            harness_dump_at(harness_frame_number());
+            draw(&level,&objects,&camera,&viewport,&events,&actors,&campaign,false,false);
+            objects_audit_depth(&objects,-1,0); ++depth_captures[i];
         }
 #endif
         // Logic runs near 60 Hz; draw every other tick for the 30 fps target.

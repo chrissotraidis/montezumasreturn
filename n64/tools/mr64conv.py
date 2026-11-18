@@ -336,7 +336,7 @@ class Converter:
                 if body not in models:
                     models[body] = len(model_data)
                     identity = (1., 0., 0., 0., 1., 0., 0., 0., 1.)
-                    model_data.append((body, [(-1, identity, (0., 0., 0.), 1., False, [])], b""))
+                    model_data.append((body, [(-1, identity, (0., 0., 0.), 1., False, 255, [])], b""))
             if body not in models:
                 source = next((a for a in self.library.archives if body + ".VRX" in
                                {e.name for e in a.entries}), None)
@@ -411,7 +411,7 @@ class Converter:
         for spec in self.factory_specs+self.particle_specs:
             if spec["reuse_key"] is None:
                 add_tree(spec["product"], spec["room"], spec["product_key"], -1)
-        header = bytearray(b"MR64OB05" + struct.pack(">HHI", len(model_data), len(instances), 0))
+        header = bytearray(b"MR64OB06" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 288 * len(instances)
         body = bytearray()
@@ -422,10 +422,10 @@ class Converter:
             node_blob = bytearray()
             batch_blob = bytearray()
             batch_base = node_offset + 64 * len(nodes)
-            for parent, rotation, translation, scale, collide, chunks in nodes:
+            for parent, rotation, translation, scale, collide, depth, chunks in nodes:
                 offset = batch_base + len(batch_blob)
                 batch_blob += pack_batches(chunks)
-                node_blob += struct.pack(">hHBxxx9f3ffI", parent, len(chunks), int(collide),
+                node_blob += struct.pack(">hHBBxx9f3ffI", parent, len(chunks), int(collide), depth,
                                          *rotation, *translation, float(scale), offset)
             body += node_blob + batch_blob
             body += bytes(-len(body) % 8)
@@ -506,8 +506,9 @@ class Converter:
         return bytes(out)
 
     def model_nodes(self, model):
+        from mr64factory import model_depths
         nodes = []
-        for node in model.nodes:
+        for node, depth in zip(model.nodes,model_depths(model)):
             part = model.parts.get(node.part) if node.part else None
             chunks, scale = [], 1
             if part is not None and part.faces:
@@ -521,7 +522,7 @@ class Converter:
             # trace-fitted rest-mesh collision approximation above.
             rotation = tuple(node.rotation[3 * j + i] for i in range(3) for j in range(3))
             nodes.append((node.parent, rotation, node.translation, scale,
-                          bool(part and part.collide), chunks))
+                          bool(part and part.collide), depth, chunks))
         return nodes
 
     def write(self, dest: Path) -> dict:

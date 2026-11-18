@@ -1,4 +1,4 @@
-// Placed objects from the room scripts (objects.bin v5 from n64/tools/mr64conv.py):
+// Placed objects from the room scripts (objects.bin v6 from n64/tools/mr64conv.py):
 // models made of parts in a hierarchy, drawn with the level's textures.
 // Still objects use recorded draw lists; objects on paths are posed from
 // their body (bodies.c) every frame.
@@ -23,6 +23,8 @@ typedef struct {
     T3DMat4FP *particle_matrices;
     int particle_nodes;
     int frame;
+    int depth_actor;
+    uint32_t depth_tick;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
 
@@ -36,6 +38,7 @@ void objects_step_animations(objects_t *objects, float dt, const int *seen, int 
 bool objects_bind_particles(objects_t *objects,particles_t *particles);
 void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.
+void objects_audit_depth(objects_t *objects,int actor,uint32_t tick);
 void objects_begin_frame(objects_t *objects);
 // Objects behind the camera or far away are skipped.
 void objects_set_view(objects_t *objects, const float eye[3], const float forward[3]);

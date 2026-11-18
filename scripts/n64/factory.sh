@@ -17,6 +17,10 @@ case "$kind" in
     temple) fixture=fixtures.temple_n64; rom=n4_temple; target=campaign ;;
     *) echo "Unknown factory proof: $kind" >&2; exit 1 ;;
 esac
+if [[ ${MR64_FACTORY_DEPTH_PROBE:-0} == 1 ]]; then
+    [[ $kind == guard ]] || { echo "Depth inspection currently uses the guard fixture" >&2; exit 1; }
+    rom=n4_depth; target=depth; export MR64_DEPTH_TRACE=1
+fi
 if [[ $kind != guard ]]; then
     if [[ -z $opening ]]; then opening="$(mr64_campaign_opening)"; fi
     [[ -f $opening ]] || { echo "Supply the verified private opening recording" >&2; exit 1; }
@@ -52,6 +56,9 @@ python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parit
 if [[ $kind != temple ]]; then
     python3 n64/tools/check_factory_lifecycle.py "$out/host.log" "$out/ares/log.txt" > "$out/lifecycle.json"
     python3 n64/tools/check_sound_lineage.py build/n64/assets/t1 "$out/ares/log.txt" > "$out/sound-lineage.json"
+    if [[ $rom == n4_depth ]]; then
+        python3 n64/tools/check_body_depth_replay.py "$out/host.log" "$out/ares/log.txt" > "$out/body-depth.json"
+    fi
 fi
 if [[ $kind == temple ]]; then
     python3 n64/tools/check_campaign.py build/n64/ref/temple-full-2/campaign.csv "$out/rom.csv" \

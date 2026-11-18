@@ -30,7 +30,7 @@ typedef struct {
 typedef struct {
     int16_t parent;
     uint16_t batch_count;
-    uint8_t collide, pad[3];
+    uint8_t collide, depth, pad[2]; // original part depth; 255 for wrapper frames
     float rotation[9], translation[3], scale;
     uint32_t batches;
 } object_node_t;

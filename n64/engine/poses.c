@@ -141,3 +141,51 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
     }
     bodies_sync(p->bodies);
 }
+
+float poses_depth_pulse(float depth,float threshold) {
+    const float phase=depth-threshold;
+    if (phase<=0) return 1;
+    if (phase<1) return 1+.8f*phase;
+    if (phase<2) return 1.8f-1.65f*(phase-1);
+    return .15f;
+}
+float poses_depth_value(const actor_t *actor) {
+    if (!actor) return 0;
+    const actor_def_t *d=actor->def;
+    if (actor->alive) return d->depth_start;
+    const float fraction=d->depth_period>0 ? fminf(1,actor->death_elapsed/d->depth_period) : 1;
+    return d->depth_start+(d->depth_target-d->depth_start)*fraction;
+}
+float poses_render_scale(const actor_t *actor,const object_node_t *node) {
+    if (!actor || actor->alive || node->depth==255) return 1;
+    return poses_depth_pulse(node->depth,poses_depth_value(actor));
+}
+
+void poses_draw_nodes(const poses_t *p,int instance,xform_t *draw) {
+    poses_nodes(p,instance,draw);
+    const body_t *b=&p->bodies->list[instance];
+    const object_model_t *m=&p->bodies->models[b->inst->model];
+    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const int actor=p->actor_of ? p->actor_of[instance] : -1;
+    const actor_t *a=actor>=0 ? &p->actors->list[actor] : NULL;
+    const bool dying=a && !a->alive;
+    const float threshold=dying ? poses_depth_value(a) : 0;
+    for (int n=0;n<m->node_count;++n) {
+        const float pulse=dying && nodes[n].depth!=255 ? poses_depth_pulse(nodes[n].depth,threshold) : 1;
+        const float scale=pulse/nodes[n].scale;
+        for (int k=0;k<9;++k) draw[n].r[k]*=scale;
+    }
+}
+void poses_trace_draw(const poses_t *p,int instance,uint32_t tick,const xform_t *draw,void (*write)(const char *,...)) {
+    const body_t *b=&p->bodies->list[instance];
+    const object_model_t *m=&p->bodies->models[b->inst->model];
+    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const int actor=p->actor_of ? p->actor_of[instance] : -1;
+    for (int n=0;n<m->node_count;++n) {
+        const float scale=poses_render_scale(actor>=0 ? &p->actors->list[actor] : NULL,&nodes[n]);
+        write("MR64D %lu %d %d %d %u %.6f",(unsigned long)tick,actor,instance,n,nodes[n].depth,scale);
+        for (int k=0;k<9;++k) write(" %.6f",draw[n].r[k]);
+        for (int k=0;k<3;++k) write(" %.6f",draw[n].t[k]);
+        write("\n");
+    }
+}

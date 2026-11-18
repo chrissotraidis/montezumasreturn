@@ -102,7 +102,7 @@ static void pose(bodies_t *bs, body_t *b) {
 }
 
 bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
-    if (!data || size < 16 || memcmp(data, "MR64OB05", 8))
+    if (!data || size < 16 || memcmp(data, "MR64OB06", 8))
         return false;
     bs->pose_ctx=NULL; bs->root_pose=NULL; bs->node_pose=NULL; bs->pose_epoch=0;
     bs->data = data;

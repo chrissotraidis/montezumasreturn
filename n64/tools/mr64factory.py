@@ -94,9 +94,26 @@ def is_template(conv, key):
     return any(key[:len(root)] == root for root in conv.template_keys)
 
 
-def death_parameters(tree):
+def model_depths(model):
+    """Original part depth; unlabelled wrapper frames do not count as parts."""
+    inherited=[];result=[]
+    for node in model.nodes:
+        depth=(inherited[node.parent] if node.parent>=0 else -1)+int(bool(node.part))
+        inherited.append(depth)
+        if depth>=255:raise ValueError("model hierarchy exceeds depth metadata")
+        result.append(depth if node.part else 255)
+    return result
+
+
+def body_depth(conv,tree):
+    name=value(tree,"body").upper()
+    model=conv.object_skeletons.get(name)
+    return max((d for d in model_depths(model) if d!=255),default=-1)+1 if model else 0
+
+
+def death_parameters(tree, initial_depth=10.):
     lifetime = float(value(tree, "die_time", "0"))
-    start, target, period = 10., 10., 0.  # observed normal-body depth default
+    start, target, period = float(initial_depth), float(initial_depth), 0.  # supplied by original model topology
     block = tree.find("die_actions")
     if block:
         for entry in block.children or ():

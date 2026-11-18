@@ -26,14 +26,14 @@ static const object_model_t *model_of(const objects_t *o, int index) {
 // Node matrices for an instance at its body's current pose.
 static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     const object_model_t *model = model_of(o, index);
-    const object_node_t *nodes = (const object_node_t *)(o->data + model->nodes);
     xform_t world[model->node_count];
     // Before actors/animations bind, the same static hierarchy is sufficient.
     const poses_t fallback={.bodies=o->bodies};
-    poses_nodes(o->poses.bodies ? &o->poses : &fallback,index,world);
+    const poses_t *poses=o->poses.bodies ? &o->poses : &fallback;
+    poses_draw_nodes(poses,index,world);
+    if (o->depth_actor>=0 && o->actor_of && o->actor_of[index]==o->depth_actor)
+        poses_trace_draw(poses,index,o->depth_tick,world,debugf);
     for (int n=0;n<model->node_count;++n) {
-        const float scale=1.0f/nodes[n].scale;
-        for (int k=0;k<9;++k) world[n].r[k]*=scale;
         const mat4_t final=from_rt(world[n].r,world[n].t);
         to_fixed(&out[n],&final);
     }
@@ -43,7 +43,7 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     o->particles=NULL; o->particle_matrices=NULL; o->particle_nodes=0;
     o->actors = NULL;
     o->actor_of = NULL;
-    o->frame = 0;
+    o->frame = 0; o->depth_actor=-1; o->depth_tick=0;
     memset(&o->poses,0,sizeof o->poses);
     memset(&o->animations, 0, sizeof o->animations);
     int size = 0;
@@ -92,6 +92,8 @@ bool objects_load_animations(objects_t *o, const char *path) {
 void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_count) {
     poses_step(&o->poses,dt,seen,seen_count);
 }
+
+void objects_audit_depth(objects_t *o,int actor,uint32_t tick) { o->depth_actor=actor; o->depth_tick=tick; }
 
 void objects_begin_frame(objects_t *o) { o->frame ^= 1; }
 
