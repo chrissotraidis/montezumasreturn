@@ -197,7 +197,8 @@ PadMint's `scripts/player-check.sh` before any announcement.
 ## 6. Known risks
 
 - KIP, core RAT/OAT behavior and per-part death rendering run; native AI
-  role selection and strike damage/application phases remain under audit.
+  role selection and strike contacts remain approximate. Directional damage and
+  authored HIT/recovery timing now pass native/ROM audits.
 - A software renderer's look (palette, lighting, sorting) may not map well
   onto the RDP. Differences are recorded rather than hidden.
 - The texture cache may force lower texture detail than the Mac port has.

@@ -179,6 +179,7 @@ Options are to keep tuning the lift evasions, add a health-pickup detour, or
 fight Waterway from beyond his authored 1.12-unit defense reach. Test the
 last option: use ordinary turn/move/punch inputs at 1.4–1.65 units, inside
 Max's existing strike box, and retain the established JEFFER route. No health,
-actor state or platform phase is injected. Adoption requires the complete
-host/native event audit and exact ares replay; the strike slice records that
-outcome before merge.
+actor state or platform phase is injected. The adopted route passes the complete host/native event audit and all
+26,421 exact ares rows at 12,700 points. A separate final-approach alignment
+avoids an extra 500-point Treasure pickup in the first standoff run. See
+`docs/evidence/N4/strike-response/RESULT.md` for the checks and remaining limits.

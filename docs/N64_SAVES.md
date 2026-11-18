@@ -53,7 +53,7 @@ pointers or padding. A 40-byte header contains:
 | 36 | Reserved uint32, zero |
 
 `saveid.bin` hashes the deterministic level, object, event, actor,
-animation/program, gameplay and portal bundles. It prevents loading progress
+animation/program, gameplay, portal, factory, particle and combat bundles. It prevents loading progress
 against different converted gameplay data. Schema changes require a format
 version change too. The checksum is standard IEEE CRC32; it is integrity
 checking, not cryptographic authentication.
@@ -152,3 +152,13 @@ Reset/factory reuse clears transition identity. Fifteen additional host
 checkpoints preserve both joint and draw matrices exactly during the guard
 and complete Temple routes. Existing incompatible notes remain untouched;
 actual final version-4 Controller Pak/reboot proof is still pending.
+
+## Pending hits (version 5)
+
+`MR64SV05` persists hit-active, pending health strength and accepted-hit pulse
+per actor (nine bytes each / ninety bytes for Temple). A complete checkpoint
+is 13,462 bytes. Twelve completed-tick host checkpoints, including pending
+eagle hits, restore all joint/draw matrices exactly and preserve the complete
+controller replay. Factory reuse and restart clear old pending identity.
+MR64CB01 joins the asset signature. These host checks do not replace the
+pending final version-5 real Pak/reboot proof; incompatible notes stay untouched.

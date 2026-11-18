@@ -31,10 +31,10 @@ are excluded from this initial census and the fixed treasure total.
   Max, within 0.9 to either side and from just below his centre to 0.8 above.
   The window is that box plus half the target's radius.
 - A hit pushes the target 7 units/s along Max's facing for a 35-mass eagle
-  (impulse 245, capped at 9 units/s) and makes it reel for 0.45 s.
-- **Estimate:** damage is a flat 0.8. Traced drops range from 0.32 to 0.97,
-  and the original sometimes applies them later, when the knocked-back body
-  is stopped.
+  (impulse 245, capped at 9 units/s). This recoil/contact proxy remains an estimate.
+- Damage now follows the native directional/impulse-angle operator below.
+  Recovery follows finite HIT definitions; eagles retain pending damage until
+  the authored mode cue. Physical Max limb contacts remain approximate.
 
 ## Flyers (bat2: FLEX's eagles)
 
@@ -134,8 +134,8 @@ RAT flag zones supply the regeneration position and facing. Losing a hat
 refills Max and returns him there while preserving enemies, score,
 treasure and time. The [actual ares proof](evidence/N4/damage-respawn/RESULT.md)
 loses a hat at Gog, preserves his damage and finishes Temple. The verifier
-checks the life change and native spawn, including settled facing. AI motion, strike damage/application phase and role choices still need final
-review; native curve/transition sampling now passes below.
+checks the life change and native spawn, including settled facing. AI motion, role choices still need final review; native curve/transition sampling and
+strike response/phase audits now pass below.
 
 ## Moving fire volumes
 
@@ -224,7 +224,7 @@ It caps speed by radius, applies quadratic drag, gravity and friction. This
 reproduces the gem's initial floor pop without an invented launch. Initial
 native response checks pass; later contacts diverge and are reported in the
 [feather evidence](evidence/N4/feather-factories/RESULT.md). Live AI trajectories,
-strike damage/phase remain approximate.
+strike contacts and role selection remain approximate.
 
 
 The [factory sound slice](evidence/N4/factory-sounds/RESULT.md) also tracks
@@ -261,5 +261,33 @@ Clip changes freeze the old clip/frame and blend into the new sample over
 chooses a common hemisphere; translation interpolates linearly. The shared
 pose graph uses this operation for both rendering and attachments. Visible
 ticks advance the transition clock; reset/factory reuse clears old identity.
-MR64SV04 persists the old clip/frame and elapsed clock. Original AI choices,
-random sequencing and strike damage/application timing remain approximate.
+MR64SV05 retains the old clip/frame and elapsed clock alongside pending hits.
+Original AI choices, random sequencing and strike contacts remain approximate.
+
+## Directional strike response and recovery
+
+The [native response/phase audit](evidence/N4/strike-response/RESULT.md) replaces
+flat 0.8 damage. For normalized hit direction dotted with horizontal target
+forward, walking damage uses `(1-side + side*abs(dot))`, with the authored
+back multiplier for nonnegative dot. Flyers use `0.6 + 0.4*abs(dot)` without
+a back distinction. The impulse-angle factor is `0.5 + (ratio-1)/6`, ratio
+clamped to 1–4 from `sqrt(ix*ix+iy*iy)/abs(iy)`; near-zero iy gives 4. The
+native X/Y asymmetry is retained. All 45 sampled native pending updates
+match the C response within 0.00000006; all controller coefficients match.
+
+MR64CB01 is a separate 176-byte bundle of ten indexed recipes: flags,
+side/back coefficients and mode-1 frame. AC05 stays 124 bytes and embedded
+particle physical recipes stay unchanged. Finite authored HIT definitions
+mark walking recovery. Hits during recovery still push but do not restart
+the clip or remove more health. Flyers retain the latest pending strength,
+reset the accepted-hit pulse and take health when the visible body clock
+reaches mode 1. BALOUCH supplies frame 10 at 20 fps. Native eagle delays are
+0.5039634–0.5279617 seconds; walking applications occur on the receipt frame
+when vulnerable. Reset/factory reuse clears these fields and SV05 persists them.
+The pose graph follows accepted HIT pulses and distinguishes recovery from lurk.
+
+The existing strike box, centre-height hit point and recoil impulse remain
+proxies. The full portable run needs six eagle, nine Waterway and twenty Gog
+accepted receipts; native contact trajectories/counts differ. The 26,421-row
+ares proof preserves native event order, 12,700 points, two hats and eight
+treasures; it does not establish identical native AI choreography or limb contacts.

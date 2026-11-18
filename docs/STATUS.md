@@ -8,7 +8,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
 
 - **Works in ares 148:** the full Temple controller replay reaches SEEYA
-  state 4 with 12,700 points and two hats after one death. All 25,885 state rows match the host at the
+  state 4 with 12,700 points and two hats after one death. All 26,421 state rows match the host at the
   recorded precision, and all 28 room transitions, 14 score changes and
   four kills match native order. Actors, pickups, portals, ropes, switches,
   moving bodies, checkpoints and completion events run in the ROM.
@@ -161,11 +161,20 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   and blend elapsed through version-4 saves. Thirty-three tests and all seven
   baseline ROMs pass (N3 5/5, host 63/125); the short walk retains a 45.995-ms
   outlier. Actual
-  SV04 Pak/reboot and final integrated AV remain pending; original AI role
-  choices and strike damage are still approximate.
-- **Next unproven:** AI role selection and strike damage/application
-  phase, room-residency policy, secondary-emulator checks and final integrated
-  AV/performance/Pak/restart audit. The complete replay proves the event route,
+  final-version Pak/reboot and integrated AV remain pending; original AI role
+  choices and strike contacts remain approximate.
+- **Directional strikes and recovery:** [native strengths/phases and real combat records](evidence/N4/strike-response/RESULT.md)
+  replace flat 0.8 damage. All 45 native pending-strength updates agree within
+  0.00000006; 42 health applications establish immediate walking and authored
+  frame-10/20-fps eagle damage. The complete ares route preserves 26,421 exact
+  rows/native order at 12,700, two hats and eight treasures. All 76 combat
+  records match; twelve SV05 host checkpoints restore joints/draw matrices
+  exactly. Thirty-five tests, fourteen deterministic bundles, guard/gem,
+  feather/fire/attachment and seven baseline ROMs pass (N3 5/5, host 63/125).
+  The short walk retains a 45.958-ms outlier. Contact/impulse proxies and AI
+  choices remain approximate; actual final SV05 Pak/AV gates remain open.
+- **Next unproven:** room-residency policy, final AI-role/fidelity review,
+  secondary-emulator checks and integrated AV/performance/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
