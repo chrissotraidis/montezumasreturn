@@ -111,6 +111,8 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
     bs->model_count = data[8] << 8 | data[9];
     bs->count = data[10] << 8 | data[11];
     bs->models = (const object_model_t *)(data + 16);
+    bs->model_boxes=calloc((size_t)(bs->model_count ? bs->model_count : 1),sizeof(float *));
+    if (!bs->model_boxes) return false;
     const object_instance_t *inst = (const object_instance_t *)(data + 16 + 24 * bs->model_count);
     // Header word 12: per-instance ADDITIONAL_ACTIVE_ROOMS masks (64-bit, big-endian).
     const uint32_t masks = (uint32_t)data[12] << 24 | data[13] << 16 | data[14] << 8 | data[15];
@@ -284,6 +286,39 @@ static void local_touch(void *ctx, const float n[3], float distance) {
     world_contact_damage = 0;
 }
 
+static const float *model_boxes(const bodies_t *bs,int model,const level_tri_t *tris,uint32_t count) {
+    if (!bs->model_boxes || count<16) return NULL;
+    float *box=bs->model_boxes[model];
+    if (box) return box;
+    box=malloc((size_t)count*6*sizeof(float));if (!box) return NULL;
+    for (uint32_t t=0;t<count;++t) for (int k=0;k<3;++k) {
+        box[6*t+k]=fminf(tris[t].v[0][k],fminf(tris[t].v[1][k],tris[t].v[2][k]));
+        box[6*t+3+k]=fmaxf(tris[t].v[0][k],fmaxf(tris[t].v[1][k],tris[t].v[2][k]));
+    }
+    bs->model_boxes[model]=box;return box;
+}
+static uint32_t model_query(const level_tri_t *tris,uint32_t count,const float *box,
+                            const float p[3],float reach,local_query_t *q) {
+    if (!box) { world_tri_query(tris,count,p,reach,local_touch,q);return count; }
+    uint32_t candidates=0;
+    const float guard=reach+.001f; // conservative padding; the original test decides contact
+    for (uint32_t t=0;t<count;++t) {
+        const level_tri_t *tri=&tris[t];
+        const float plane=tri->n[0]*p[0]+tri->n[1]*p[1]+tri->n[2]*p[2]-tri->d;
+        if (plane>reach || plane< -reach) continue;
+        const float *bounds=box+6*t;
+        bool outside=false;
+        for (int k=0;k<3;++k) if (p[k]<bounds[k]-guard || p[k]>bounds[3+k]+guard) { outside=true;break; }
+        if (outside) continue;
+        ++candidates;world_tri_query(tri,1,p,reach,local_touch,q);
+    }
+    return candidates;
+}
+void bodies_drop_model_boxes(bodies_t *bs,int model) {
+    if (!bs || !bs->model_boxes || model<0 || model>=bs->model_count) return;
+    free(bs->model_boxes[model]);bs->model_boxes[model]=NULL;
+}
+
 void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx) {
     if (!bs) return;
@@ -323,7 +358,8 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
         local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
                            .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
         const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
-        world_tri_query(tris, b->tri_count, local, reach / b->scale, local_touch, &q);
+        const float *box=model_boxes(bs,b->inst->model,tris,b->tri_count);
+        b->query_candidates+=model_query(tris,b->tri_count,box,local,reach/b->scale,&q);
     }
 }
 

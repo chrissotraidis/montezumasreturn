@@ -216,6 +216,12 @@ void level_report(const level_t *level) {
     report_cache("rooms",&level->room_stream.cache);
     if (level->objects) {
         report_cache("models",&level->objects->model_stream.cache);
+        uint64_t potential=0;uint32_t candidates=0;
+        for (int i=0;i<level->objects->bodies->count;++i) {
+            const body_t *b=&level->objects->bodies->list[i];
+            potential+=(uint64_t)b->query_requests*b->tri_count;candidates+=b->query_candidates;
+        }
+        debugf("MR64 residency collision_triangles=%llu candidates=%lu\n",(unsigned long long)potential,(unsigned long)candidates);
         uint32_t requests,builds;bodies_query_stats(level->objects->bodies,&requests,&builds);
         debugf("MR64 residency collision_queries=%lu collision_frames=%lu\n",(unsigned long)requests,(unsigned long)builds);
         report_cache("curves",&level->objects->animation_stream.cache);

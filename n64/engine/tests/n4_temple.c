@@ -431,7 +431,7 @@ int main(void) {
     campaign_t campaign;
     data = asset_load("rom:/gameplay.bin", &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     hud_init();
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");

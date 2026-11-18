@@ -47,6 +47,9 @@ static const level_tri_t *model_triangles(void *ctx,int model) {
     objects_t *o=ctx;const object_model_t *m=&o->bodies->models[model];
     return (const level_tri_t *)(stream_get(&o->model_stream,model,false)+(m->tris-m->nodes));
 }
+static void model_evicted(void *ctx,int model) {
+    stream_t *s=ctx;objects_t *o=s->owner;bodies_drop_model_boxes(o->bodies,model);
+}
 bool objects_load(objects_t *o, world_t *world, const char *path) {
     memset(o,0,sizeof *o);
     o->particles=NULL; o->particle_matrices=NULL; o->particle_nodes=0;
@@ -76,6 +79,7 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
         if (!nodes[m] || !stream_read(s,start,(void *)nodes[m],bytes)) return false;
     }
     o->bodies = calloc(1, sizeof(bodies_t));
+    s->owner=o;s->cache.evicted=model_evicted;
     if (!bodies_init_stream(o->bodies,data,header,world->room_count,masks,nodes,o,model_triangles)) return false;
     free(masks);
     if (!residency_trim(&s->cache)) return false;

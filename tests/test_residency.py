@@ -50,5 +50,15 @@ class ResidencyTests(unittest.TestCase):
             result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
             self.assertIn('ok collision model frames',result.stdout)
 
+    def test_model_bounds_preserve_contact_order_and_rebuild_after_eviction(self):
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'body-bounds'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/body_bounds_probe.c'),
+                            *[str(ROOT/'n64/engine'/name) for name in ('bodies.c','world.c','player.c')],
+                            '-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            self.assertIn('ok ordered conservative model bounds',result.stdout)
+
 
 if __name__=='__main__':unittest.main()

@@ -556,6 +556,15 @@ int main(int argc, char **argv) {
         }
         if (getenv("MR64_DAMAGE_TRACE"))
             fprintf(stderr,"MR64 zones samples=%u health_loss=%.7f\n",events.damage_samples,events.damage_integral);
+        if (getenv("MR64_COLLISION_STATS")) for (int model=0;model<bodies.model_count;++model) {
+            uint64_t work=0;uint32_t queries=0,candidates=0;
+            for (int i=0;i<bodies.count;++i) if (bodies.list[i].inst->model==model) {
+                queries+=bodies.list[i].query_requests;candidates+=bodies.list[i].query_candidates;
+                work+=(uint64_t)bodies.list[i].query_requests*bodies.list[i].tri_count;
+            }
+            if (queries) fprintf(stderr,"MR64 collision model=%.8s queries=%u triangles=%llu candidates=%u\n",
+                                 bodies.models[model].name,queries,(unsigned long long)work,candidates);
+        }
         return 0;
     }
     int last_room = -1;

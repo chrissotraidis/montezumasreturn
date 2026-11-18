@@ -50,7 +50,7 @@ int main(void) {
     have_objects = objects_load(&objects, &level.world, "rom:/objects.bin");
     debugf("MR64 objects models=%d instances=%d\n", have_objects ? objects.bodies->model_count : 0,
            have_objects ? objects.bodies->count : 0);
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     int pose_size = 0;
     const float *poses = dfs_open("/poses.bin") >= 0 ? asset_load("rom:/poses.bin", &pose_size) : NULL;
     if (poses) {

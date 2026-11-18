@@ -137,7 +137,7 @@ int main(void) {
     player_clock = clock_us;
     level_prepare(&level);
     if (have_objects) objects_prepare(&objects, &level);
-    T3DViewport viewport = t3d_viewport_create();
+    T3DViewport viewport = t3d_viewport_create_buffered(3);
     const uint8_t ambient[4] = {255, 255, 255, 255};
     uint32_t worst_us = 0, total_us = 0, physics_worst = 0, physics_total = 0;
     int last_room = -1, rooms_visited = 0;

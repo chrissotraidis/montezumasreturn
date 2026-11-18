@@ -74,7 +74,7 @@ typedef struct body_s {
     xform_t now, before;
     // Derived collision frames are constant within the shared pose epoch.
     xform_t query_now,query_before;
-    uint32_t query_epoch,query_requests,query_builds;
+    uint32_t query_epoch,query_requests,query_builds,query_candidates;
     bool query_cached;
 } body_t;
 
@@ -84,6 +84,7 @@ struct bodies_s {
     const uint8_t *data;
     int model_count;
     const object_model_t *models;
+    float **model_boxes; // lazy local triangle bounds, released with a model payload
     const object_node_t **nodes;
     void *payload_ctx;
     const level_tri_t *(*triangles)(void *ctx,int model);
@@ -124,3 +125,5 @@ void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, cons
                   float reach, body_touch_fn touch, void *ctx);
 
 void bodies_query_stats(const bodies_t *bodies,uint32_t *requests,uint32_t *builds);
+
+void bodies_drop_model_boxes(bodies_t *bodies,int model);
