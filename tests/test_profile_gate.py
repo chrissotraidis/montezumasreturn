@@ -1,0 +1,45 @@
+"""Synthetic evidence-gate checks; these do not establish gameplay timing."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+SPEC=importlib.util.spec_from_file_location("profile_gate",ROOT/"n64/tools/check_profile.py")
+GATE=importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(GATE)
+
+
+class ProfileGateTests(unittest.TestCase):
+    def report(self,footprint=6000000,elapsed=420000000):
+        names=("player","events","actors","campaign","animation","effects","music","draw",
+               "display","scene","hud","draw_audio","completion_fence","idle_audio")
+        log="\n".join(f"MR64 profile section={name} count=1 total_us=100 worst_us=100 worst_tick=1" for name in names)
+        log+=f"\nMR64 profile elapsed_us={elapsed} frames=12901 samples=420000 rsp_active=100000 rdp_active=110000 max_gap_us=1500 dp_clock=26250000000 dp_busy=10000 dp_pipe=10000"
+        log+="\nMR64 profile dp_busy_counter_valid=0 raw_max=1 nonwrap_drops=10000"
+        log+=f"\nMR64 memory static_end=500000 arena_peak=5000000 used_observed_peak=4800000 footprint_peak={footprint} stack_reserved=65536 ram=8388608 allocation_calls=100"
+        log+="\nMR64 DONE ok Temple complete frames=12901\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"synthetic.log"
+            path.write_text(log)
+            return GATE.check(path)
+
+    def test_boolean_busy_register_is_not_a_timing(self):
+        report=self.report()
+        self.assertTrue(report["passed"])
+        self.assertIsNone(report["timing"]["rdp_busy_time_us"])
+        self.assertTrue(report["rdp_fence_is_pipeline_upper_bound"])
+
+    def test_reserved_memory_over_budget_fails(self):
+        report=self.report(footprint=8388609)
+        self.assertFalse(report["passed"])
+        self.assertFalse(report["checks"]["memory"])
+
+    def test_slow_completed_game_is_not_a_performance_pass(self):
+        report=self.report(elapsed=450000000)
+        self.assertFalse(report["passed"])
+        self.assertFalse(report["checks"]["frame_rate"])
+
+
+if __name__=="__main__":
+    unittest.main()
