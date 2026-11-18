@@ -1,4 +1,5 @@
 #include "input.h"
+#include "input_n64.h"
 #include <libdragon.h>
 #include <string.h>
 
@@ -32,6 +33,11 @@ bool replay_next(replay_t *replay, input_t *out) {
 void input_from_controller(input_t *out, float dt) {
     joypad_poll();
     joypad_inputs_t in = joypad_get_inputs(JOYPAD_PORT_1);
+    input_from_joypad(out, &in, dt);
+}
+
+void input_from_joypad(input_t *out, const joypad_inputs_t *pad, float dt) {
+    const joypad_inputs_t in = *pad;
     uint16_t held = 0;
     float move = in.stick_y / 80.0f, turn = in.stick_x / 80.0f;
     if (move > 1) move = 1;

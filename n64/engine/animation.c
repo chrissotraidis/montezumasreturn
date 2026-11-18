@@ -56,6 +56,13 @@ bool animations_bound(const animations_t *a, int instance) {
     return a->data && instance >= 0 && instance < a->instance_count && a->binding_of[instance] >= 0;
 }
 
+void animations_reset(animations_t *a) {
+    for (int i = 0; i < a->binding_count; ++i) {
+        memset(&a->states[i], 0, sizeof a->states[i]);
+        a->states[i].clip = u16(binding_at(a, i) + 2);
+    }
+}
+
 void animations_step(animations_t *a, int instance, int role, float dt) {
     if (!animations_bound(a, instance) || role < 0 || role >= ANIM_ROLES) return;
     const int binding = a->binding_of[instance];

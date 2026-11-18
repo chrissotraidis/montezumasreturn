@@ -57,6 +57,7 @@ typedef struct {
 
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
+void events_reset(events_t *events);
 // Zone entries and exits for Max at p, then due actions.
 void events_tick(events_t *events, float dt, const float p[3]);
 // Runs or schedules one of an object's action lists (EV_DEATH when an actor

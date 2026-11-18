@@ -24,11 +24,17 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   works for 68 clips and 18 instances. The sampler passed 5,289 pose checks;
   George is upright and Gog is posed. The full route still matches all
   host state rows and native event ordering, using about 3.12 MB heap.
-- **Next unproven:** exact KIP AI clip/rate selection; interactive restart/pacing;
-  HUD, sound/music, Controller Pak saves and secondary-emulator checks.
+- **HUD and controller loop:** [HUD, pause/resume and complete restart](evidence/N4/hud-liveplay/RESULT.md)
+  pass. After resetting a 6,700-point boss-checkpoint run, the whole replay
+  still matches all 25,785 host state rows. `n4_play` is the interactive ROM;
+  synthetic pad samples prove its mapping/menu path and ~31 fps emulated
+  pacing. Physical controller input and wall-clock audio synchronization
+  remain unverified. Baseline and eleven tests pass.
+- **Next unproven:** exact KIP AI clip/rate selection; sound/music,
+  Controller Pak saves and secondary-emulator checks. The native treasure
+  total (84) differs from the converter's 83; review in the final audit.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: the HUD and normal controller play, then sound/music
-  and Controller Pak saving/loading.
+  Next implementation: sound/music, then Controller Pak saving/loading.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

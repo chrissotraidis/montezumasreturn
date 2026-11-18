@@ -14,13 +14,25 @@ N64_ROM_EXPANSIONPAK = required
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o \
-         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o
+         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
 all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
-campaign: n4_temple.z64
+campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64
+
+n4_controls.z64: N64_ROM_TITLE = "MR64 N4 controls"
+n4_controls.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
+
+n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
+n4_play.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_play.elf: $(BUILD_DIR)/tests/n4_play.o $(ENGINE)
+
+n4_restart.z64: N64_ROM_TITLE = "MR64 N4 restart"
+n4_restart.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_restart.elf: $(BUILD_DIR)/tests/n4_restart.o $(ENGINE)
 
 n4_temple.z64: N64_ROM_TITLE = "MR64 N4 Temple"
 n4_temple.z64: $(BUILD_DIR)/t1.dfs

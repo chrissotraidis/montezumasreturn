@@ -27,13 +27,20 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     e->enabled = calloc(n, sizeof(bool));
     e->inside = calloc(n, sizeof(bool));
     e->counter = calloc(n, sizeof(int32_t));
+    events_reset(e);
+    return true;
+}
+
+void events_reset(events_t *e) {
+    e->points = 0; e->checkpoint = false; e->complete = false;
+    e->pending_count = 0; e->fired = 0;
     for (int i = 0; i < e->object_count; ++i) {
         e->enabled[i] = e->objects[i].flags & EV_ENABLED;
+        e->inside[i] = false;
         e->counter[i] = e->objects[i].counter;
-        if (bodies && e->objects[i].instance >= 0 && e->objects[i].instance < bodies->count)
-            bodies->list[e->objects[i].instance].enabled = e->enabled[i];
+        if (e->bodies && e->objects[i].instance >= 0 && e->objects[i].instance < e->bodies->count)
+            e->bodies->list[e->objects[i].instance].enabled = e->enabled[i];
     }
-    return true;
 }
 
 static void set_enabled(events_t *e, int target, bool on) {
