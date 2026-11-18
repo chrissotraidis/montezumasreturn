@@ -4,6 +4,8 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 label="${1:-temple-$(date +%Y%m%d-%H%M%S)}"
+rom="${2:-n4_temple}"
+[[ $rom == n4_temple || $rom == n4_restart ]] || { echo "Unknown Temple probe: $rom" >&2; exit 1; }
 out="$mr64_repo/build/n64/campaign/$label"
 [[ ! -e $out ]] || { echo "Choose a fresh run label: $out" >&2; exit 1; }
 mkdir -p "$out"
@@ -23,8 +25,8 @@ python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/host.csv" \
     > "$out/host-order.json"
 cp "$out/temple.bin" build/n64/fs/t1/temple.bin
 bash scripts/n64/build.sh campaign > "$out/build.log" 2>&1
-shasum -a 256 "$out/temple.bin" build/n64/fs/t1/*.bin build/n64/rom/n4_temple.z64 > "$out/hashes.txt"
-python3 scripts/n64/run_ares.py build/n64/rom/n4_temple.z64 "$out/ares" --timeout 900 \
+shasum -a 256 "$out/temple.bin" build/n64/fs/t1/*.bin "build/n64/rom/$rom.z64" > "$out/hashes.txt"
+python3 scripts/n64/run_ares.py "build/n64/rom/$rom.z64" "$out/ares" --timeout 900 \
     > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"

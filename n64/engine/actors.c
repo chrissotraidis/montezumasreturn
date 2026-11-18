@@ -44,13 +44,25 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
         x->def = &defs[i];
-        memcpy(x->p, defs[i].pos, sizeof x->p);
-        x->yaw = defs[i].yaw;
-        x->health = defs[i].health;
-        x->room = defs[i].room >= 0 ? defs[i].room : world_locate(level, -1, x->p);
+    }
+    actors_reset(a, level);
+    return true;
+}
+
+void actors_reset(actors_t *a, const world_t *level) {
+    a->treasure = 0;
+    memset(a->taken, 0, (size_t)a->pickup_count * sizeof(bool));
+    for (int i = 0; i < a->count; ++i) {
+        actor_t *x = &a->list[i];
+        const actor_def_t *def = x->def;
+        memset(x, 0, sizeof *x);
+        x->def = def;
+        memcpy(x->p, def->pos, sizeof x->p);
+        x->yaw = def->yaw;
+        x->health = def->health;
+        x->room = def->room >= 0 ? def->room : world_locate(level, -1, x->p);
         x->alive = true;
     }
-    return true;
 }
 
 void actors_wake(void *ctx, int event_object) {

@@ -21,11 +21,21 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
         world->bodies->list[i].damage = f32(data + 16 + 4 * (textures + i));
     memset(c, 0, sizeof *c);
     c->lives = lives;
+    c->initial_lives = lives;
     c->regen_count = regens;
     c->regens = data + 16 + 4 * (textures + bodies);
     memcpy(c->spawn, player->p, sizeof c->spawn);
     c->yaw = player->yaw; c->pitch = player->pitch;
+    memcpy(c->initial_spawn, player->p, sizeof c->initial_spawn);
+    c->initial_yaw = player->yaw; c->initial_pitch = player->pitch;
     return true;
+}
+
+void campaign_reset(campaign_t *c, player_t *player, const world_t *world) {
+    c->lives = c->initial_lives; c->deaths = 0; c->game_over = false; c->seconds = 0;
+    memcpy(c->spawn, c->initial_spawn, sizeof c->spawn);
+    c->yaw = c->initial_yaw; c->pitch = c->initial_pitch;
+    player_spawn(player, world, c->spawn, c->yaw, c->pitch);
 }
 
 void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt) {

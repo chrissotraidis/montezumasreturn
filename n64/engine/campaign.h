@@ -10,6 +10,8 @@ typedef struct {
     bool game_over;
     float seconds;
     float spawn[3], yaw, pitch;
+    float initial_spawn[3], initial_yaw, initial_pitch;
+    int initial_lives;
 } campaign_t;
 
 // Loads contact damage tables into the world and starts at the current player
@@ -19,3 +21,4 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
 // Run after player, events and actors. Regeneration preserves enemies, score,
 // inventory and elapsed stage time, as in the native boss-death trace.
 void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt);
+void campaign_reset(campaign_t *c, player_t *player, const world_t *world);

@@ -7,9 +7,13 @@
 #include "../campaign.h"
 #include "../harness.h"
 #include "../input.h"
+#include "../input_n64.h"
 #include "../level.h"
 #include "../objects.h"
+#include "../hud.h"
+#include "../session.h"
 
+#ifndef MR64_LIVE
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
                   const events_t *e, const actors_t *a, const campaign_t *c) {
     debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
@@ -17,8 +21,11 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
            w->rooms[p->room].name, e->points, e->complete ? 4 : 3,
            e->checkpoint, p->health, a->treasure, stage, c->lives, c->deaths);
 }
+#endif
 
-static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport) {
+static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport,
+                     const events_t *events, const actors_t *actors, const campaign_t *campaign,
+                     bool paused, bool live) {
     const uint32_t start = (uint32_t)get_ticks_us();
     float eye[3];
     player_eye(p, eye);
@@ -42,6 +49,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         level_draw_room(level, room);
         objects_draw_room(objects, level, room);
     }
+    hud_draw(p, events, actors, campaign, level->world.rooms[p->room].name, paused, live);
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     // Exclude ISViewer framebuffer transmission from the frame measurement.
@@ -56,8 +64,108 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     return elapsed;
 }
 
+#ifdef MR64_LIVE
+__attribute__((noreturn))
+static void live_loop(level_t *level, objects_t *objects, player_t *player, events_t *events,
+                      actors_t *actors, campaign_t *campaign, T3DViewport *viewport) {
+    joypad_init();
+    uint32_t due = (uint32_t)get_ticks_us(), window = due, ticks = 0, drawn = 0;
+    uint16_t last_held = 0;
+    joypad_buttons_t last_buttons = {};
+    bool paused = false;
+#ifdef MR64_CONTROL_PROBE
+    float paused_stage = 0;
+    float paused_position[3] = {};
+    const uint32_t probe_start = due;
+#endif
+    harness_dump_at(0);
+    for (;;) {
+        const uint32_t now = (uint32_t)get_ticks_us();
+        if ((int32_t)(now - due) < 0) { wait_ticks(TICKS_FROM_US(due - now)); continue; }
+        due += 16000;
+        // Do not turn a debugger/framebuffer capture stall into a physics burst.
+        if ((int32_t)(now - due) > 100000) due = now + 16000;
+        input_t input;
+        joypad_poll();
+        joypad_inputs_t pad = joypad_get_inputs(JOYPAD_PORT_1);
+#ifdef MR64_CONTROL_PROBE
+        // Synthetic controller samples, not physical-controller evidence.
+        pad = (joypad_inputs_t){};
+        if (ticks >= 30 && ticks < 150) pad.stick_x = 40;
+        if (ticks >= 150 && ticks < 240) pad.stick_y = 60;
+        if (ticks == 300 || ticks == 450 || ticks == 600) pad.btn.start = 1;
+        if (ticks == 650) pad.btn.b = 1;
+#endif
+        input_from_joypad(&input, &pad, .016f);
+        const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
+        last_buttons = pad.btn;
+        bool changed = false, restarted_now = false;
+        if (pressed.start && !events->complete && !campaign->game_over) {
+            paused = !paused; changed = true;
+            debugf("MR64 live pause=%d stage=%.6f\n", paused, campaign->seconds);
+        }
+        if ((paused && pressed.b) || ((events->complete || campaign->game_over) && pressed.a)) {
+            session_restart(&level->world, events, actors, &objects->animations, campaign, player);
+            paused = false; changed = true; restarted_now = true;
+            debugf("MR64 live restart score=%d hats=%d stage=%.6f pos=%.6f,%.6f,%.6f\n",
+                   events->points, campaign->lives, campaign->seconds, player->p[0], player->p[1], player->p[2]);
+        }
+        if (!paused && !events->complete && !campaign->game_over && !restarted_now) {
+            player_tick(player, &level->world, &input);
+            events_tick(events, input.dt, player->p);
+            actors_tick(actors, &level->world, player, events, input.dt);
+            campaign_tick(campaign, player, &level->world, input.dt);
+            objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+        }
+#ifdef MR64_CONTROL_PROBE
+        if (ticks == 300) {
+            paused_stage = campaign->seconds;
+            memcpy(paused_position, player->p, sizeof(paused_position));
+            if (!paused || fabsf(player->yaw - campaign->initial_yaw) < .1f)
+                harness_done("fail controller movement/pause");
+        }
+        if (ticks == 449 && (campaign->seconds != paused_stage ||
+                            memcmp(paused_position, player->p, sizeof(paused_position))))
+            harness_done("fail paused state changed");
+        if (ticks == 650 && (paused || events->points || campaign->lives != 3 ||
+                            actors->treasure || events->checkpoint || campaign->seconds != 0))
+            harness_done("fail controller restart");
+        if (ticks == 800) {
+            debugf("MR64 controls synthetic=1 ticks=%lu emulated_us=%lu paused_seconds=%.6f fresh_seconds=%.6f\n",
+                   (unsigned long)ticks, (unsigned long)(now - probe_start), paused_stage, campaign->seconds);
+            harness_done("ok controller samples pause resume restart");
+        }
+#endif
+        if (input.held != last_held) {
+            debugf("MR64 live input=%04x pos=%.6f,%.6f,%.6f yaw=%.6f stage=%.6f\n",
+                   input.held, player->p[0], player->p[1], player->p[2], player->yaw, campaign->seconds);
+            last_held = input.held;
+        }
+        if (!(++ticks & 1) || changed) {
+            if (changed) harness_dump_at(harness_frame_number());
+            draw(level, objects, player, viewport, events, actors, campaign, paused, true);
+            ++drawn;
+        }
+        if (now - window >= 5000000) {
+            debugf("MR64 live fps=%.2f stage=%.6f pos=%.6f,%.6f,%.6f paused=%d hats=%d\n",
+                   drawn * 1000000.0f / (now - window), campaign->seconds,
+                   player->p[0], player->p[1], player->p[2], paused, campaign->lives);
+            drawn = 0; window = now;
+        }
+    }
+}
+#endif
+
 int main(void) {
+#ifdef MR64_CONTROL_PROBE
+    harness_init("n4_controls");
+#elif defined(MR64_LIVE)
+    harness_init("n4_play");
+#elif defined(MR64_RESTART_PROBE)
+    harness_init("n4_restart");
+#else
     harness_init("n4_temple");
+#endif
     dfs_init(DFS_DEFAULT_LOCATION);
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
     rdpq_init();
@@ -66,10 +174,12 @@ int main(void) {
     static objects_t objects;
     static events_t events;
     static actors_t actors;
-    replay_t replay;
     if (!level_load(&level, "rom:/level.bin") ||
-        !objects_load(&objects, &level.world, "rom:/objects.bin") ||
-        !replay_open(&replay, "rom:/temple.bin")) harness_done("fail load");
+        !objects_load(&objects, &level.world, "rom:/objects.bin")) harness_done("fail load");
+#ifndef MR64_LIVE
+    replay_t replay;
+    if (!replay_open(&replay, "rom:/temple.bin")) harness_done("fail replay load");
+#endif
     int size;
     uint8_t *data = asset_load("rom:/portals.bin", &size);
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
@@ -94,6 +204,10 @@ int main(void) {
     data = asset_load("rom:/gameplay.bin", &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     T3DViewport viewport = t3d_viewport_create();
+    hud_init();
+#ifdef MR64_LIVE
+    live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport);
+#else
     float *last_health = malloc((size_t)actors.count * sizeof(float));
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
@@ -103,9 +217,16 @@ int main(void) {
     int last_deaths = 0;
     float stage = 0;
     input_t in;
-    trace(1, stage, &player, &level.world, &events, &actors, &campaign);
-    for (int i = 0; i < actors.count; ++i)
-        debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
+#ifdef MR64_RESTART_PROBE
+    bool restarted = false;
+#else
+    bool restarted = true;
+#endif
+    if (restarted) {
+        trace(1, stage, &player, &level.world, &events, &actors, &campaign);
+        for (int i = 0; i < actors.count; ++i)
+            debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
+    }
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
         player_tick(&player, &level.world, &in);
@@ -117,6 +238,30 @@ int main(void) {
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;
         if (logic_us > logic_worst) logic_worst = logic_us;
+        if (!restarted) {
+            if (replay.next == 24000) {
+                harness_dump_at(harness_frame_number());
+                draw(&level, &objects, &player, &viewport, &events, &actors, &campaign, false, false);
+                const int earned = events.points;
+                const int treasure = actors.treasure;
+                const bool checkpoint = events.checkpoint;
+                session_restart(&level.world, &events, &actors, &objects.animations, &campaign, &player);
+                bool fresh = earned > 0 && treasure > 0 && checkpoint && events.points == 0 && campaign.lives == 3 &&
+                             actors.treasure == 0 && !events.checkpoint && !events.complete && campaign.seconds == 0;
+                for (int i = 0; i < actors.count; ++i) fresh &= actors.list[i].health == actors.list[i].def->health;
+                if (!fresh) harness_done("fail restart state");
+                debugf("MR64 restart earned=%d treasure=%d checkpoint=%d score=%d hats=%d fresh=1\n",
+                       earned, treasure, checkpoint, events.points, campaign.lives);
+                replay.next = 0; stage = 0; restarted = true;
+                logic_total = 0; logic_worst = 0; frame_total = 0; frame_worst = 0; frames = 0;
+                trace(1, stage, &player, &level.world, &events, &actors, &campaign);
+                for (int i = 0; i < actors.count; ++i)
+                    debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
+            } else if (!(replay.next & 1)) {
+                draw(&level, &objects, &player, &viewport, &events, &actors, &campaign, false, false);
+            }
+            continue;
+        }
         trace(replay.next + 1, stage, &player, &level.world, &events, &actors, &campaign);
         bool capture = replay.next == 1 || events.complete || campaign.deaths != last_deaths;
         if (campaign.deaths != last_deaths) {
@@ -145,7 +290,8 @@ int main(void) {
         if (!(replay.next & 1) || capture) {
             if (capture) harness_dump_at(harness_frame_number());
             last_score = events.points;
-            const uint32_t frame_us = draw(&level, &objects, &player, &viewport);
+            const uint32_t frame_us = draw(&level, &objects, &player, &viewport,
+                                           &events, &actors, &campaign, false, false);
             frame_total += frame_us;
             if (frame_us > frame_worst) frame_worst = frame_us;
             ++frames;
@@ -162,4 +308,5 @@ int main(void) {
            (unsigned long)(logic_total / replay.next), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
     harness_done(events.complete ? "ok Temple complete" : "fail Temple replay exhausted");
+#endif
 }

@@ -58,6 +58,7 @@ typedef struct {
 } actors_t;
 
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
+void actors_reset(actors_t *actors, const world_t *level);
 // Moves every actor in a room Max saw last tick (or already chasing him),
 // lands Max's strikes and the actors' bites, fires death actions, and gives
 // Max the pickups he touches (points go to events->points).
