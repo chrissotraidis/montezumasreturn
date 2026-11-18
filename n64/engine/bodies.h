@@ -1,5 +1,5 @@
 // Object bodies shared by the N64 engine and the host simulator: placed
-// instances (objects.bin v3), their scripted paths, and collision against
+// instances (objects.bin v4), their scripted paths, and collision against
 // their models. Plain C, no libdragon.
 #pragma once
 #include <stdbool.h>
@@ -28,8 +28,16 @@ typedef struct {
 } object_model_t;
 
 typedef struct {
+    int16_t parent;
+    uint16_t batch_count;
+    uint8_t collide, pad[3];
+    float rotation[9], translation[3], scale;
+    uint32_t batches;
+} object_node_t;
+
+typedef struct {
     int16_t model, room;
-    uint32_t flags;          // OBJECT_COLLIDE; flags >> 16 = parent instance + 1 (sub-objects)
+    uint32_t flags;          // collision; bits 2..7 = attachment node + 1; high half = parent + 1
     float position[3], rotation[3], scale[3];
     uint32_t path_count;
     path_level_t path[3];    // parent first
@@ -48,6 +56,7 @@ typedef struct body_s {
     const object_instance_t *inst;
     const struct body_s *parent;   // sub-objects: posed in the parent's frame
     bool moving;             // has a path or a moving parent
+    bool path_moving, driven; // path clock changes; actor/animation frame changes
     uint64_t also;           // ADDITIONAL_ACTIVE_ROOMS: rooms whose view also runs it
     const level_tri_t *tris;
     uint32_t tri_count;
@@ -73,6 +82,10 @@ struct bodies_s {
     int *moving, moving_count;        // bodies with paths
     int *by_room, *room_first;        // colliding bodies grouped by room
     int room_count;
+    void *pose_ctx;
+    void (*root_pose)(void *ctx, int instance, xform_t *pose);
+    bool (*node_pose)(void *ctx, int instance, int node, xform_t *pose);
+    uint32_t pose_epoch;
 };
 typedef struct bodies_s bodies_t;
 
@@ -82,6 +95,9 @@ bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count
 void bodies_reset(bodies_t *bodies);
 // Rebuild derived transforms after validated progress has been restored.
 void bodies_refresh(bodies_t *bodies);
+// Refresh moving/animated frames without advancing paths or discarding the
+// previous tick's surface pose. Used after actor and animation updates.
+void bodies_sync(bodies_t *bodies);
 // Advances the paths of bodies in the rooms Max saw last tick (the original
 // only updates objects it draws) and of awake bodies.
 void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);

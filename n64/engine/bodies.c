@@ -67,16 +67,21 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
     mat_mul(x->r, x->r, r);
 }
 
-static void pose(body_t *b) {
+static void pose(bodies_t *bs, body_t *b) {
     b->now = b->place;
     const float *s = b->inst->scale;
     const float own = fmaxf(fabsf(s[0]), fmaxf(fabsf(s[1]), fabsf(s[2])));
     const float unscale = own > 1e-6f ? 1.0f / own : 1.0f;
     for (uint32_t k = 0; k < b->inst->path_count; ++k)
         apply_level(&b->now, &b->inst->path[k], b->theta[k], b->linear[k], unscale);
+    if (bs->root_pose) bs->root_pose(bs->pose_ctx, (int)(b-bs->list), &b->now);
     if (b->parent) {
         // Sub-objects sit in their parent's current frame.
+        xform_t bone;
         const xform_t *p = &b->parent->now, local = b->now;
+        const int node = (int)(b->inst->flags >> 2 & 63)-1;
+        if (node>=0 && bs->node_pose &&
+            bs->node_pose(bs->pose_ctx,(int)(b->parent-bs->list),node,&bone)) p=&bone;
         mat_mul(b->now.r, p->r, local.r);
         // Child origins are in the parent's unscaled frame. Native TREASURE
         // pearls remain 0.5 units apart under a scale-2 DUMMY parent.
@@ -88,8 +93,9 @@ static void pose(body_t *b) {
 }
 
 bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
-    if (!data || size < 16 || memcmp(data, "MR64OB03", 8))
+    if (!data || size < 16 || memcmp(data, "MR64OB04", 8))
         return false;
+    bs->pose_ctx=NULL; bs->root_pose=NULL; bs->node_pose=NULL; bs->pose_epoch=0;
     bs->data = data;
     bs->model_count = data[8] << 8 | data[9];
     bs->count = data[10] << 8 | data[11];
@@ -134,7 +140,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
         }
         if (b->sphere > 0) b->radius = b->sphere;
         placement(&b->place, &inst[i]);
-        pose(b);
+        pose(bs,b);
         b->before = b->now;
     }
     const size_t n = (size_t)(bs->count > 0 ? bs->count : 1);
@@ -143,7 +149,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
     bs->moving_count = 0;
     for (int i = 0; i < bs->count; ++i)
         if (inst[i].path_count || (bs->list[i].parent && bs->list[i].parent->moving))
-            bs->list[i].moving = true, bs->moving[bs->moving_count++] = i;
+            bs->list[i].path_moving = bs->list[i].moving = true, bs->moving[bs->moving_count++] = i;
     bs->room_count = room_count;
     bs->room_first = calloc(rooms_n + 1, sizeof(int));
     bs->by_room = calloc(n, sizeof(int));
@@ -160,6 +166,7 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
 }
 
 void bodies_reset(bodies_t *bs) {
+    ++bs->pose_epoch;
     for (int i = 0; i < bs->count; ++i) {
         body_t *b = &bs->list[i];
         b->awake = false;
@@ -170,22 +177,35 @@ void bodies_reset(bodies_t *bs) {
             b->on[k] = b->inst->path[k].flags & PATH_ON;
             b->dir[k] = 1;
         }
-        pose(b);
+        pose(bs,b);
         b->before = b->now;
     }
 }
 
 void bodies_refresh(bodies_t *bs) {
+    ++bs->pose_epoch;
     for (int i=0;i<bs->count;++i) {
-        pose(&bs->list[i]);
+        pose(bs,&bs->list[i]);
         bs->list[i].before=bs->list[i].now;
     }
 }
 
+void bodies_sync(bodies_t *bs) {
+    ++bs->pose_epoch;
+    for (int i=0;i<bs->moving_count;++i) {
+        body_t *b=&bs->list[bs->moving[i]];
+        if (b->driven) pose(bs,b);
+    }
+}
+
 void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
+    ++bs->pose_epoch;
     for (int m = 0; m < bs->moving_count; ++m) {
         body_t *b = &bs->list[bs->moving[m]];
         b->before = b->now;   // still bodies have no surface velocity
+        // Actor/animation-only frames already hold the preceding tick's
+        // completed pose. They change in bodies_sync after gameplay, not here.
+        if (!b->path_moving) continue;
         bool active = false;
         for (int r = 0; r < room_count; ++r)
             active |= b->inst->room == rooms[r] || (rooms[r] < 64 && (b->also >> rooms[r] & 1));
@@ -203,7 +223,7 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
             if ((l->flags & PATH_END_STOP) && l->range_high > l->range_low)
                 b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);
         }
-        pose(b);
+        pose(bs,b);
     }
 }
 

@@ -13,7 +13,7 @@ N64_ROM_EXPANSIONPAK = required
 N64_ROM_CONTROLLER1 = n64,pak=controller
 
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
-         $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
+         $(BUILD_DIR)/objects.o $(BUILD_DIR)/poses.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o \
          $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
          $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/pak.o

@@ -1,0 +1,126 @@
+#include "poses.h"
+#include <math.h>
+#include "math_compat.h"
+#include <stdlib.h>
+#include <string.h>
+
+_Static_assert(sizeof(object_node_t)==64,"object node layout");
+
+static xform_t compose(const xform_t *a,const xform_t *b) {
+    xform_t out;
+    for (int i=0;i<3;++i) {
+        for (int j=0;j<3;++j)
+            out.r[3*i+j]=a->r[3*i]*b->r[j]+a->r[3*i+1]*b->r[3+j]+a->r[3*i+2]*b->r[6+j];
+        out.t[i]=a->r[3*i]*b->t[0]+a->r[3*i+1]*b->t[1]+a->r[3*i+2]*b->t[2]+a->t[i];
+    }
+    return out;
+}
+
+static void root_pose(void *ctx,int instance,xform_t *pose) {
+    const poses_t *p=ctx;
+    const int actor=p->actor_of[instance];
+    if (actor<0) return;
+    const actor_t *a=&p->actors->list[actor];
+    const float angle=a->yaw-a->def->yaw,c=cosf(angle),s=sinf(angle);
+    const xform_t turn={{c,0,s,0,1,0,-s,0,c},{0,0,0}};
+    *pose=compose(&turn,pose);
+    memcpy(pose->t,a->p,sizeof pose->t);
+}
+
+void poses_nodes(const poses_t *p,int instance,xform_t *world) {
+    const body_t *b=&p->bodies->list[instance];
+    const object_model_t *m=&p->bodies->models[b->inst->model];
+    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    for (int n=0;n<m->node_count;++n) {
+        xform_t local;
+        if (!p->animations || !animations_pose(p->animations,instance,n,local.r,local.t)) {
+            memcpy(local.r,nodes[n].rotation,sizeof local.r);
+            memcpy(local.t,nodes[n].translation,sizeof local.t);
+        }
+        world[n]=compose(nodes[n].parent>=0 ? &world[nodes[n].parent] : &b->now,&local);
+    }
+}
+
+static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
+    poses_t *p=ctx;
+    const body_t *b=&p->bodies->list[instance];
+    const object_model_t *model=&p->bodies->models[b->inst->model];
+    const int count=model->node_count;
+    if (node<0 || node>=count) return false;
+    if (p->cached_epoch==p->bodies->pose_epoch &&
+        p->cached_instance==instance && p->cached_node==node) {
+        *out=p->cached_pose;
+        return true;
+    }
+    // Attachments need only their ancestor chain, not every limb. Consecutive
+    // children on the same part reuse this result within the current pose pass.
+    const object_node_t *nodes=(const object_node_t *)(p->bodies->data+model->nodes);
+    int chain[count],used=0;
+    for (int n=node;n>=0;n=nodes[n].parent) {
+        if (n>=count || used>=count) return false;
+        chain[used++]=n;
+    }
+    *out=b->now;
+    while (used) {
+        const int n=chain[--used];
+        xform_t local;
+        if (!animations_pose(p->animations,instance,n,local.r,local.t)) {
+            memcpy(local.r,nodes[n].rotation,sizeof local.r);
+            memcpy(local.t,nodes[n].translation,sizeof local.t);
+        }
+        *out=compose(out,&local);
+    }
+    p->cached_instance=instance; p->cached_node=node;
+    p->cached_epoch=p->bodies->pose_epoch; p->cached_pose=*out;
+    return true;
+}
+
+void poses_bind(poses_t *p,bodies_t *b,const actors_t *actors,
+                const events_t *events,animations_t *animations) {
+    *p=(poses_t){.bodies=b,.actors=actors,.animations=animations,.cached_instance=-1};
+    p->actor_of=malloc((size_t)b->count*sizeof(int16_t));
+    for (int i=0;i<b->count;++i) p->actor_of[i]=-1;
+    for (int i=0;i<actors->count;++i) {
+        const int event=actors->list[i].def->event;
+        if (event<0 || event>=events->object_count) continue;
+        const int instance=events->objects[event].instance;
+        if (instance>=0 && instance<b->count) p->actor_of[instance]=(int16_t)i;
+    }
+    b->moving_count=0;
+    for (int i=0;i<b->count;++i) {
+        body_t *body=&b->list[i];
+        body->driven=p->actor_of[i]>=0 || animations_bound(animations,i) ||
+                     (body->parent && body->parent->driven);
+        body->moving|=body->driven;
+        if (body->moving) b->moving[b->moving_count++]=i;
+    }
+    b->pose_ctx=p; b->root_pose=root_pose; b->node_pose=node_pose;
+    bodies_refresh(b);
+}
+
+void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
+    for (int i=0;i<p->bodies->count;++i) {
+        if (!animations_bound(p->animations,i)) continue;
+        const body_t *b=&p->bodies->list[i];
+        int role=ANIM_IDLE,room=b->inst->room;
+        float speed=0;
+        uint32_t pulse=0;
+        const int actor=p->actor_of[i];
+        if (actor>=0) {
+            const actor_t *a=&p->actors->list[actor];
+            room=a->room;
+            speed=sqrtf(a->v[0]*a->v[0]+a->v[2]*a->v[2]);
+            if (a->awake && speed>.1f) role=speed>a->def->walk_speed+.1f ? ANIM_RUN : ANIM_MOVE;
+            if (!a->awake && (a->def->flags&ACTOR_ASLEEP)) role=ANIM_SLEEP;
+            if ((a->def->kind==ACTOR_FLYER && a->awake) || a->cooldown>.7f) {
+                role=ANIM_ATTACK; pulse=(uint32_t)a->bitten;
+            }
+            if (a->stun>0) { role=ANIM_HIT; pulse=a->hit_serial; }
+            if (!a->alive) role=ANIM_DEATH;
+        }
+        bool active=false;
+        for (int k=0;k<seen_count;++k) active|=room==seen[k];
+        if (active) animations_control(p->animations,i,role,dt,speed,pulse);
+    }
+    bodies_sync(p->bodies);
+}

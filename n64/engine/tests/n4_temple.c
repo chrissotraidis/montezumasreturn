@@ -457,6 +457,16 @@ int main(void) {
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
+#ifdef MR64_TORCH_PROBE
+        if (replay.next==600 || replay.next==1200 || replay.next==1250)
+            for (int i=0;i<objects.bodies->count;++i) if (objects.bodies->list[i].inst->flags & 0xfcu) {
+                const xform_t *x=&objects.bodies->list[i].now;
+                debugf("MR64POSE %lu %d",(unsigned long)(replay.next+1),i);
+                for (int k=0;k<9;++k) debugf(" %.6f",x->r[k]);
+                for (int k=0;k<3;++k) debugf(" %.6f",x->t[k]);
+                debugf("\n");
+            }
+#endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
         TIMED(PROF_MUSIC,music_room(player.room); music_pump());
         stage += in.dt;
