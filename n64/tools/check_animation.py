@@ -50,7 +50,11 @@ def main():
             part = nodes[node].part
             track = next((t for t in animation.tracks if t.name == part), None)
             if track is None:
-                track = next(t for t in animation.tracks if t.name[2:] == part[2:])
+                track = next((t for t in animation.tracks if t.name[2:] == part[2:]),None)
+            if track is None:
+                # Independent check against the authored numeric index.
+                ordinal=[i for i,n in enumerate(nodes) if n.part].index(node)
+                track=next(t for t in animation.tracks if t.index==ordinal)
             for frame in (0., (frames - 1) * .371, float(frames - 1)):
                 # The engine receives an IEEE single-precision frame.
                 frame, = struct.unpack("f", struct.pack("f", frame))

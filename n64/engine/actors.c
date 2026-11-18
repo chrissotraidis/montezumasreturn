@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(sizeof(actor_def_t) == 80, "actor record layout");
+_Static_assert(sizeof(actor_def_t) == 92, "actor record layout");
 _Static_assert(sizeof(pickup_def_t) == 32, "pickup record layout");
 _Static_assert(sizeof(level_rope_t) == 36, "rope record layout");
 
@@ -28,7 +28,7 @@ static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1
 
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 16 || memcmp(data, "MR64AC02", 8)) return false;
+    if (!data || size < 16 || memcmp(data, "MR64AC03", 8)) return false;
     a->count = data[8] << 8 | data[9];
     a->pickup_count = data[10] << 8 | data[11];
     a->rope_count = data[12] << 8 | data[13];
@@ -158,12 +158,15 @@ static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to
 static void walker(actor_t *x, player_t *pl, float dt, float dist, const float to[3]) {
     x->v[1] -= ACTOR_GRAVITY * dt;
     if (x->stun > 0) return;
-    const float want = atan2f(to[0], -to[2]);
+    const bool scared=x->def->flags & ACTOR_SCARED;
+    const float direction=scared ? -1 : 1;
+    const float want = atan2f(direction*to[0], -direction*to[2]);
     const float turn = wrap(want - x->yaw), step = x->def->turn_rate * dt;
     x->yaw = wrap(x->yaw + fmaxf(-step, fminf(step, turn)));
     // Close in at the slower of the two limits (the rat lists walk 4.5, run 2.8).
     float speed = dist > 5.5f ? x->def->speed : fminf(x->def->walk_speed, x->def->speed);
-    if (dist < x->def->reach || fabsf(turn) > 1.2f) speed = 0;
+    if (scared) speed=dist<x->def->scared_retreat ? x->def->speed : x->def->walk_speed;
+    if ((!scared && dist < x->def->reach) || (scared && dist>=x->def->attack_dist) || fabsf(turn)>1.2f) speed=0;
     const float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
     const float limit = x->def->force / x->def->mass * dt;
     const float ex = tx - x->v[0], ez = tz - x->v[2], e = sqrtf(ex * ex + ez * ez);
@@ -219,7 +222,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         move(x, level, dt);
         strike(x, pl);
         // Bites and punches at Max.
-        if (!asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
+        if (!(x->def->flags & ACTOR_SCARED) && !asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
             pl->health -= x->def->damage;
             x->cooldown = BITE_COOLDOWN;
             // After NUM_BITES_HI bites a walker lurks (backs off) for a while.

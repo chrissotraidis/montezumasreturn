@@ -10,10 +10,11 @@
 
 enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
+enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4 };
 
-// actors.bin record (MR64AC01, big-endian on disc).
+// actors.bin record (MR64AC03, big-endian on disc).
 typedef struct {
-    char name[8];              // ID, for traces and route fixtures
+    char name[16];             // ID, for traces and route fixtures
     int16_t event, room;       // event object (death actions), room
     uint8_t kind, flags;
     uint16_t pad;
@@ -26,6 +27,7 @@ typedef struct {
     float reach;               // bites or punches Max inside this distance
     float damage;              // health taken per bite or punch
     float bites, lurk;         // bites in a row (NUM_BITES_HI), then lurk this long
+    float scared_retreat;      // SCARED_RETREAT_DIST; independent of enemy statistics
 } actor_def_t;
 
 // Pickups (CAN_PICKUP objects: pearls, gems, bananas), after the actors.

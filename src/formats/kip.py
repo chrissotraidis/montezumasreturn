@@ -34,6 +34,7 @@ class Track:
     name: str
     pos: list[PosKey]
     rot: list[RotKey]
+    index: int = -1             # authored part index, excluding unnamed clumps
 
 
 @dataclass
@@ -54,7 +55,7 @@ def parse_kip(data: bytes) -> Animation:
         parts = int(next(it).split()[1])
         tracks = []
         for _ in range(parts):
-            _, name = next(it).split(None, 1)
+            index, name = next(it).split(None, 1)
             kind, count = next(it).split()
             if kind.lower() != "pos":
                 raise ResourceError("expected pos keys")
@@ -72,7 +73,7 @@ def parse_kip(data: bytes) -> Animation:
                 a = tuple(_numbers(next(it))[:4])
                 b = tuple(_numbers(next(it))[:4])
                 rot.append(RotKey(int(head[0]), tuple(head[1:5]), a, b))
-            tracks.append(Track(name.strip().upper(), pos, rot))
+            tracks.append(Track(name.strip().upper(), pos, rot, int(index)))
     except (StopIteration, ValueError, IndexError) as exc:
         raise ResourceError(f"bad KIP data: {exc}") from exc
     return Animation(frames, tracks)

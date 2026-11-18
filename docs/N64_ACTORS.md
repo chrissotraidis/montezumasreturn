@@ -7,10 +7,14 @@ estimate, this file says so.
 
 ## Records
 
-`n64/tools/mr64events.py` writes `actors.bin` (MR64AC02): every `IS_ENEMY`
-object with a `bat2` (flying) or `land` (walking) controller, then every
+`n64/tools/mr64events.py` writes `actors.bin` (MR64AC03): every intelligent
+actor with a `bat2` (flying) or `land` (walking) controller, then every
 `CAN_PICKUP` object. Actors keep their event object, so a death runs the
 script's `DEATH_ACTIONS` (the eagles' bird counter and points).
+The 92-byte actor record retains a sixteen-byte ID, separate non-enemy and
+SCARED flags, and SCARED_RETREAT_DIST. The previous eight-byte ID truncated
+the second torchbearer's name. IS_ENEMY controls statistics, not controller
+presence: native Temple has seven initial enemies but nine controllers.
 
 The room decoder accepts named blocks as well as anonymous `?` entries.
 The [native initial census](evidence/N4/named-objects/RESULT.md) matches all
@@ -50,6 +54,14 @@ radius + 0.5 + INIT_PUNCH_DIST takes BITE_DAMAGE_HI (0.1 when unset, which
 matches George's traced 0.1 per punch), once per second. START_ASLEEP actors (Gog)
 wait for a wake message.
 
+The two NGCAVE torchbearers have IS_ENEMY false and BEHAVIOR SCARED. They
+retreat from Max using their walk/run limits and YAW_VELOCITY; they do not
+bite. The portable controller approximates this with direct retreat, while
+native uses additional navigation states. The native and portable paths
+differ; the key-only retreat fixture establishes movement without attacks,
+not trajectory parity. Bone-attached fire/damage zones and replacement
+factories remain to implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md).
+
 ## Pickups
 
 Max collects a pickup when his centre comes within RADIUS + 0.5 of it. It adds
@@ -86,8 +98,13 @@ node matrices, with row-vector VRX/KIP bases converted for column-vector
 rendering. The existing collision approximation remains separately traced.
 The [KIP evidence](evidence/N4/kip-playback/RESULT.md) records sampler parity,
 upright George and posed Gog captures, plus the explicit estimates still
-used for AI clip selection and 49 clip rates. Missing TGEORGE CLUB tracks
-are reported in the asset manifest.
+used for AI clip selection and 49 clip rates. The later controller-program
+slice loads rates from the scripts. Variant skins can rename one skeleton
+part: the converter now retains KIP's numeric part indices and accepts that
+single rename only when all other names agree with the complete index map.
+This binds the torchbearer's weapon tracks; no Temple track is unmatched.
+The independent portable sampler now checks 5,340 poses. Attached child
+objects still require a separate shared pose graph.
 
 `bash scripts/n64/temple.sh <fresh-label>` generates controller actions on
 the host and replays them in ares. Both targets use `math_compat.h` and

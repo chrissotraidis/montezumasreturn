@@ -334,6 +334,8 @@ int main(void) {
     harness_init("n4_restart");
 #elif defined(MR64_PAK_PROBE)
     harness_init("n4_pak");
+#elif defined(MR64_TORCH_PROBE)
+    harness_init("n4_torch");
 #else
     harness_init("n4_temple");
 #endif
@@ -446,7 +448,7 @@ int main(void) {
     if (restarted) {
         trace(replay.next+1, stage, &player, &level.world, &events, &actors, &campaign);
         for (int i = 0; i < actors.count; ++i)
-            debugf("MR64E %lu %.8s %.6f\n", (unsigned long)(replay.next+1),actors.list[i].def->name, actors.list[i].health);
+            debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next+1),actors.list[i].def->name, actors.list[i].health);
     }
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
@@ -508,7 +510,7 @@ int main(void) {
                 logic_total = 0; logic_worst = 0; logic_ticks=0; frame_total = 0; frame_worst = 0; frames = 0;
                 trace(1, stage, &player, &level.world, &events, &actors, &campaign);
                 for (int i = 0; i < actors.count; ++i)
-                    debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
+                    debugf("MR64E 1 %.16s %.6f\n", actors.list[i].def->name, actors.list[i].health);
             } else if (!(replay.next & 1)) {
                 draw(&level, &objects, &player, &viewport, &events, &actors, &campaign, false, false);
             }
@@ -516,6 +518,9 @@ int main(void) {
         }
         trace(replay.next + 1, stage, &player, &level.world, &events, &actors, &campaign);
         bool capture = replay.next == 1 || events.complete || campaign.deaths != last_deaths;
+#ifdef MR64_TORCH_PROBE
+        capture|=replay.next==600 || replay.next==1200;
+#endif
         if (campaign.deaths != last_deaths) {
             debugf("MR64 regeneration tick=%lu hats=%d deaths=%d pos=%.6f,%.6f,%.6f health=%.4f\n",
                    (unsigned long)(replay.next + 1), campaign.lives, campaign.deaths,
@@ -525,7 +530,7 @@ int main(void) {
         for (int i = 0; i < actors.count; ++i) {
             const actor_t *a = &actors.list[i];
             if (a->health != last_health[i]) {
-                debugf("MR64E %lu %.8s %.6f\n", (unsigned long)(replay.next + 1), a->def->name, a->health);
+                debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next + 1), a->def->name, a->health);
                 last_health[i] = a->health;
             }
             if (!hit_captured[i] && a->health < a->def->health && a->alive) {
@@ -597,6 +602,18 @@ int main(void) {
            actors.rope_count, campaign.lives, campaign.deaths, heap.used,
            (unsigned long)logic_ticks,(unsigned long)(logic_total / logic_ticks), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
+#ifdef MR64_TORCH_PROBE
+    bool found=false;
+    for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"GCGEORGE2")) {
+        const actor_t *a=&actors.list[i];
+        const float dx=a->p[0]-a->def->pos[0],dz=a->p[2]-a->def->pos[2];
+        found=a->alive && a->health==a->def->health && (a->def->flags&ACTOR_NOT_ENEMY) &&
+              (a->def->flags&ACTOR_SCARED) && dx*dx+dz*dz>4;
+    }
+    harness_done(found && campaign.lives==3 && events.points==0 && player.health==1 ?
+                 "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
+#else
     harness_done(events.complete ? "ok Temple complete" : "fail Temple replay exhausted");
+#endif
 #endif
 }
