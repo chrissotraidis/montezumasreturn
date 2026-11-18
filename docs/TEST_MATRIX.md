@@ -62,4 +62,5 @@ no real hardware.
 | Temple controller route (N4 subset) | PASS — [12,700 points, native event order, host/ROM state parity](evidence/N4/rom-actors/RESULT.md) | NOT RUN | NOT RUN |
 | Contact damage, hat loss and regeneration (N4 subset) | PASS — [native spawn/state checks and preserved enemy damage](evidence/N4/damage-respawn/RESULT.md) | NOT RUN | NOT RUN |
 | HUD, pause/resume and restart (N4 subset) | PASS — [synthetic pad/menu probe and exact full replay after boss-checkpoint restart](evidence/N4/hud-liveplay/RESULT.md); physical input separate | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, audio, saves, profiling and final proof remain | NOT RUN | NOT RUN |
+| Room music, codec loops and synchronized pacing (N4 subset) | PASS — [AI-buffer captures, full route and native RAT cue order](evidence/N4/room-music/RESULT.md) | NOT RUN | NOT RUN |
+| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, effects, saves, profiling and final proof remain | NOT RUN | NOT RUN |

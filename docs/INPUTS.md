@@ -21,6 +21,9 @@ optical drive is backed by the original ISO mounted read-only by macOS.
 `build/n64/rom/n4_play.z64` alongside the controller replay probes. Run it
 with an isolated emulator configuration, the Expansion Pak enabled, and a
 gamepad assigned to controller port 1. Game-bearing ROMs stay private.
+Enable video synchronization for normal wall-clock pacing; in the isolated
+ares configuration this is `Video/Blocking: true`. Automated controller
+replays normally run faster, with a separate synchronized live pacing proof.
 
 | N64 control | Action |
 | --- | --- |

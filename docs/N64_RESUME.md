@@ -78,13 +78,23 @@ remakes them if a behavior needs studying.
 Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
 [contact damage, hats and regeneration](evidence/N4/damage-respawn/RESULT.md)
-and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md).
+and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md),
+then [room music and loop captures](evidence/N4/room-music/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with sound and music. The interactive ROM
+resume step 5 below, beginning with sound effects. Room music passes: ten
+Temple tracks stream from WAV64 and all thirteen route requests match.
+Automatic ULC loops saturated isolated samples; scheduled finite playback
+on mixer events fixes that while keeping ~31 fps. Opus was slower than the
+target. `bash scripts/n64/music.sh <fresh-label>` checks the opening PCM;
+append `DANGER1.XMI 25.6 16` for the explicitly synthetic loop-seam fixture.
+`MR64_VIDEO_SYNC=1` checks synchronized live pacing; the solo 25.6-second
+probe advances with wall time. See N64_AUDIO and the evidence for byte
+budgets, the whole-disc music size audit and failed experiments.
+The interactive ROM
 is `n4_play`; controls are in INPUTS. The synthetic `n4_controls` probe
 checks the live pad mapping, pause, resume, restart and emulated pacing.
 `bash scripts/n64/temple.sh <fresh-label> n4_restart` replays to the boss
@@ -141,11 +151,12 @@ when `check.sh` passes.
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
 5. The rest of N4: finish KIP AI clip/rate validation (key playback and
-   pose conversion pass); sound (wav64) and music (XMIDI);
+   pose conversion pass); sound effects (wav64);
    Controller Pak saves; the ares completion capture; the secondary
    emulators (ParaLLEl-N64 showed banded images, Mupen64Plus-Next showed
    nothing, simple64 has no Mac build). HUD and emulated-clock controller
-   pacing/pause/restart pass; wall-clock synchronization with audio remains.
+   pacing/pause/restart pass, including synchronized music and wall-clock
+   pacing. Full gameplay capture with effects remains.
    RetroArch Metal 1.22.2 and the arm64 ParaLLEl/Mupen64Plus-Next cores are
    now installed on this Mac in preparation; N4 checks have not run yet.
 6. Write `docs/evidence/N4`, update TEST_MATRIX and STATUS, document ropes,
