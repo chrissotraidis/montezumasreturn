@@ -264,3 +264,12 @@ bool animations_pose(const animations_t *a, int instance, int node, float r[9], 
     else frame = last > 0 ? fmodf(frame, last) : 0;
     return animations_sample(a, s->clip, node, frame, r, t);
 }
+
+void animations_reset_instance(animations_t *a,int instance) {
+    if (!animations_bound(a,instance)) return;
+    const int i=a->binding_of[instance];
+    memset(&a->states[i],0,sizeof a->states[i]);
+    a->states[i].clip=u16(binding_at(a,i)+2);
+    a->states[i].definition=0xffff;
+    a->states[i].random=1u+(uint32_t)i;
+}

@@ -13,6 +13,7 @@
 #include "poses.h"
 #include "campaign.h"
 #include "snapshot.h"
+#include "factories.h"
 #include <math.h>
 #include <ctype.h>
 
@@ -173,20 +174,20 @@ int main(int argc, char **argv) {
         int asize;
         uint8_t *ad = read_file(actors_path, &asize);
         const int count = asize >= 16 ? ad[8] << 8 | ad[9] : 0;
-        for (int i = 0; i < count && 16 + 92 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 92 * i;
-            swap2(r + 16), swap2(r + 18);
-            for (int k = 24; k < 92; k += 4) swap4(r + k);
+        for (int i = 0; i < count && 16 + sizeof(actor_def_t) * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + sizeof(actor_def_t) * i;
+            swap2(r + 16), swap2(r + 18), swap2(r + 22);
+            for (int k = 24; k < sizeof(actor_def_t); k += 4) swap4(r + k);
         }
         const int pickups = asize >= 16 ? ad[10] << 8 | ad[11] : 0;
-        for (int i = 0; i < pickups && 16 + 92 * count + 32 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 92 * count + 32 * i;
+        for (int i = 0; i < pickups && 16 + sizeof(actor_def_t) * count + 32 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + sizeof(actor_def_t) * count + 32 * i;
             swap2(r), swap2(r + 2), swap2(r + 4);
             for (int k = 8; k < 32; k += 4) swap4(r + k);
         }
         const int ropes = asize >= 16 ? ad[12] << 8 | ad[13] : 0;
-        for (int i = 0; i < ropes && 16 + 92 * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + 92 * count + 32 * pickups + 36 * i;
+        for (int i = 0; i < ropes && 16 + sizeof(actor_def_t) * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + sizeof(actor_def_t) * count + 32 * pickups + 36 * i;
             swap2(r);
             for (int k = 4; k < 36; k += 4) swap4(r + k);
         }
@@ -356,6 +357,16 @@ int main(int argc, char **argv) {
         }
         poses_t poses;
         poses_bind(&poses,&bodies,&actors,&events,&animations);
+        factories_t factories;
+        {
+            char path[1024]; int bytes;
+            const char *slash=strrchr(argv[1],'/');
+            const int prefix=slash ? (int)(slash-argv[1]+1) : 0;
+            snprintf(path,sizeof path,"%.*sfactories.bin",prefix,argv[1]);
+            uint8_t *raw=read_file(path,&bytes);
+            if (!factories_init(&factories,raw,bytes,&world,&events,&actors,&animations)) return 2;
+            free(raw);
+        }
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
@@ -405,8 +416,14 @@ int main(int argc, char **argv) {
             // Enemies first, as ENT rows (id x y z vx vy vz health active).
             for (int k = 0; have_actors && k < actors.count; ++k) {
                 const actor_t *x = &actors.list[k];
-                printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s\n", x->def->name, x->p[0], x->p[1], x->p[2],
-                       x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name);
+                if (!x->generation) continue;
+                if (getenv("MR64_FACTORY_TRACE") && (x->death_remaining>0 || x->generation>1 || x->def->kind==ACTOR_MOVABLE))
+                    fprintf(stderr,"MR64L %u %d %u %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                            t,k,x->generation,x->alive,events.enabled[x->def->event],
+                            actors_children_enabled(&events,x->def->event),x->death_remaining,x->death_elapsed,
+                            x->p[0],x->p[1],x->p[2],x->v[0],x->v[1],x->v[2],x->yaw,x->health);
+                printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s,%d:%u,%.6f,%d\n", x->def->name, x->p[0], x->p[1], x->p[2],
+                       x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name,k,x->generation,x->def->health,x->def->kind);
             }
             // Moving bodies (path objects), named when MR64_ENTITY_NAMES lists their ID.
             for (int m = 0; world.bodies && m < world.bodies->moving_count; ++m) {
@@ -448,6 +465,7 @@ int main(int argc, char **argv) {
             if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);
             campaign_tick(&campaign, &pl, &world, in.dt);
             poses_step(&poses,in.dt,pl.seen,pl.seen_count);
+            if (!factories_tick(&factories)) { fprintf(stderr,"FAIL factory slot occupied\n"); return 2; }
             stage += dt;
         }
         if (getenv("MR64_DAMAGE_TRACE"))

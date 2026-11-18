@@ -33,8 +33,16 @@ def main() -> int:
     parser.add_argument("--entities", type=Path, help="also save the enemy rows (tick,id,x,y,z,health,active)")
     parser.add_argument("--dt-from", type=Path,
                         help="native campaign.csv whose sim_dt column gives each tick's dt")
+    parser.add_argument("--inputs-from",type=Path,help="replay a prior key/dt recording through the same physics path")
+    parser.add_argument("--inputs-through",type=int,help="use a recorded opening through this many ticks, then continue the feedback fixture")
     args = parser.parse_args()
     module = importlib.import_module(args.fixture)
+    recorded=[]
+    if args.inputs_from:
+        raw=args.inputs_from.read_bytes()
+        if raw[:8]!=b"MR64RP01" or len(raw)!=12+6*struct.unpack_from(">I",raw,8)[0]:
+            raise ValueError("invalid controller recording")
+        recorded=list(struct.iter_unpack(">fH",raw[12:]))
     dts = []
     if args.dt_from:
         with args.dt_from.open(newline="") as f:
@@ -46,7 +54,7 @@ def main() -> int:
     trace = args.trace.open("w") if args.trace else None
     ents = args.entities.open("w") if args.entities else None
     if ents:
-        ents.write("tick,id,x,y,z,health,active\n")
+        ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind\n")
     if trace:
         trace.write(",".join(header) + "\n")
     applied, result = [], "max ticks"
@@ -55,10 +63,14 @@ def main() -> int:
             line = sim.stdout.readline()
             entities = {}
             while line.startswith("ENT,"):
-                _, ident, x, y, z, vx, vy, vz, health, active, home = line.strip().split(",")
+                fields=line.strip().split(",")
+                _, ident, x, y, z, vx, vy, vz, health, active, home = fields[:11]
+                identity,initial_health=fields[11:13] if len(fields)>=13 else ("",health)
+                kind=fields[13] if len(fields)>=14 else "0"
                 entities.setdefault(ident, []).append(
                     {"id": ident, "x": x, "y": y, "z": z, "vx": vx, "vy": vy, "vz": vz,
-                     "health": health, "active": active, "home_room": home})
+                     "health": health, "active": active, "home_room": home,
+                     "object":identity,"initial_health":initial_health,"kind":kind})
                 line = sim.stdout.readline()
             if not line:
                 result = "simulator ended"
@@ -69,13 +81,18 @@ def main() -> int:
             if ents:
                 for ident, rows in entities.items():
                     for e in rows:
-                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']}\n")
+                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']}\n")
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]
             frame = Frame(sequence, int(row["tick"]), row, entities)
             try:
-                keys = module.control(frame)
+                feedback_keys=module.control(frame) if args.inputs_through is not None else None
+                if args.inputs_from and (args.inputs_through is None or sequence<args.inputs_through):
+                    keys=([name for name,bit in zip(KEYS,ACTION_BITS) if recorded[sequence][1]>>bit&1]
+                          if sequence<len(recorded) else None)
+                else:
+                    keys = feedback_keys if args.inputs_through is not None else module.control(frame)
             except ValueError as exc:
                 result = f"fixture stopped: {exc}"
                 break
@@ -85,7 +102,7 @@ def main() -> int:
             names = set(keys)
             mask = sum(1 << i for i, k in enumerate(KEYS) if k in names)
             held = sum(1 << ACTION_BITS[i] for i, k in enumerate(KEYS) if k in names)
-            dt = dts[sequence] if sequence < len(dts) else args.dt
+            dt = recorded[sequence][0] if args.inputs_from and sequence<len(recorded) and (args.inputs_through is None or sequence<args.inputs_through) else (dts[sequence] if sequence < len(dts) else args.dt)
             applied.append((dt, held))
             sim.stdin.write(f"{mask:x} {dt}\n")
     finally:

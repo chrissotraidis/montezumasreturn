@@ -117,3 +117,18 @@ table and preservation of an unrelated sentinel note. The filesystem
 fixture refuses to write unless its private test Pak is empty. Synthetic
 protocol/media tests do not count as native gameplay evidence. Current
 results belong in [N4 evidence](evidence/N4/controller-pak/RESULT.md).
+
+## Lifecycle version (factory lifecycle slice)
+
+Factory state advances the snapshot codec to `MR64SV02`. Actor identity
+generation, remaining death time and elapsed death time are persistent;
+factory ON state uses its event counter. Queued production drains before a
+save point and is never left pending across a completed tick. Pak ownership
+and the codec use one shared version constant; the factory bundle joins the
+asset signature. Older/incompatible media remains untouched.
+
+Host checkpoints including mid-death, birth, collection and full Temple
+reset/load preserve 12,420–12,432 bytes and derived transforms. The displayed
+treasure total stays fixed while validation permits the additional factory
+pickup. These are host proofs; real version-2 Pak/reboot evidence still needs
+to replace the older figures above after final integration.

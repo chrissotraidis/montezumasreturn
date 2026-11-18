@@ -30,7 +30,7 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     const size_t header=fread(data,1,SNAPSHOT_HEADER,f);
     // Name/game/publisher identify our namespace. Never replace an existing
     // note with an unrecognized payload, even if its filename collides.
-    note.owned=header>=20 && !memcmp(data,"MR64SV01",8) && be32(data+16)==state->asset_id;
+    note.owned=header>=20 && !memcmp(data,SNAPSHOT_MAGIC,8) && be32(data+16)==state->asset_id;
     // A newly-created own note can be empty if the first data write failed.
     // It contains no older committed snapshot and can be retried safely.
     if (!header) note.owned=true;

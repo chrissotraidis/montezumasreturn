@@ -7,6 +7,8 @@ it is not a portable-engine route and never injects state.
 import csv
 import json
 import math
+import os
+TARGET=os.environ.get("MR64_FACTORY_TARGET","GCGEORGE2")
 first=None
 born_at=None
 
@@ -16,7 +18,7 @@ def control(frame):
     if not r or not frame.entities.get('PLAYER'):
         return ()
     t=float(r['stage_seconds'])
-    targets=frame.entities.get('GCGEORGE2',[])
+    targets=frame.entities.get(TARGET,[])
     if first is None and targets:
         first=targets[0]['object']
     new=[x for x in targets if x['object']!=first and float(x.get('health') or 0)>0]
@@ -44,6 +46,7 @@ def control(frame):
     if abs(angle)<.35:
         if distance>1.05: keys.append('up')
         if distance<.65: keys.append('down')
+        if float(target["y"])-py>.6 and distance<2.5: keys.append("ctrl")
         if distance<1.9 and t%.4<.12: keys.append('shift')
     return keys
 
@@ -52,7 +55,7 @@ def verify(output):
     with (output/'entities.csv').open() as source:
         groups={}
         for row in csv.DictReader(source):
-            if row['id']=='GCGEORGE2':
+            if row['id']==TARGET:
                 groups.setdefault(row['object'],[]).append(row)
     if len(groups)!=2:
         raise ValueError('expected an initial guard and one new replacement identity')

@@ -124,7 +124,10 @@ static void event_fields(io_t *io,snapshot_state_t *state) {
 static void actor_fields(io_t *io,snapshot_state_t *state) {
     actors_t *actors=state->actors;
     int treasure=(int)number(io,(uint32_t)actors->treasure,2);
-    if (treasure>actors->treasure_total) io->good=false;
+    int capacity=actors->treasure_total;
+    for (int i=0;actors->pickups && i<actors->pickup_count;++i)
+        if ((actors->pickups[i].flags & (PICKUP_TREASURE|PICKUP_TEMPLATE))==(PICKUP_TREASURE|PICKUP_TEMPLATE)) ++capacity;
+    if (treasure>capacity) io->good=false;
     if (io->mode==1) actors->treasure=treasure;
     for (int i=0;i<actors->pickup_count;++i) {
         bool taken=boolean(io,actors->taken[i]);
@@ -137,6 +140,9 @@ static void actor_fields(io_t *io,snapshot_state_t *state) {
         a.alive=boolean(io,a.alive); a.awake=boolean(io,a.awake); a.grounded=boolean(io,a.grounded);
         a.cooldown=real(io,a.cooldown); a.stun=real(io,a.stun); a.clock=real(io,a.clock);
         a.bitten=(int32_t)number(io,(uint32_t)a.bitten,4); a.hit_serial=number(io,a.hit_serial,4);
+        a.generation=number(io,a.generation,4);
+        a.death_remaining=real(io,a.death_remaining); a.death_elapsed=real(io,a.death_elapsed);
+        if (a.death_remaining<0 || a.death_elapsed<0) io->good=false;
         if (a.room<0 || a.room>=state->world->room_count || a.bitten<0) io->good=false;
         if (io->mode==1) actors->list[i]=a;
     }
@@ -163,7 +169,7 @@ static bool fields(io_t *io,snapshot_state_t *state) {
     return io->good;
 }
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
-    static const uint8_t magic[]="MR64SV01";
+    static const uint8_t magic[]=SNAPSHOT_MAGIC;
     for (int i=0;i<8;++i) if (number(io,magic[i],1)!=magic[i]) io->good=false;
     *length=number(io,*length,4); *crc=number(io,*crc,4);
     if (number(io,s->asset_id,4)!=s->asset_id) io->good=false;

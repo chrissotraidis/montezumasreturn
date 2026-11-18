@@ -60,6 +60,7 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
 
 def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False,
         save_memory=False, save_dir=None) -> dict:
+    out=out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     settings = out / "settings.bml"
     saves = Path(save_dir).resolve() if save_dir is not None else out.resolve()

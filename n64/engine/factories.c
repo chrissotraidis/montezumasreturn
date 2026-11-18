@@ -1,0 +1,83 @@
+#include "factories.h"
+#include <math.h>
+#include "math_compat.h"
+#include <stdlib.h>
+#include <string.h>
+
+static unsigned u16(const uint8_t *p) { return (unsigned)p[0]<<8 | p[1]; }
+static float f32(const uint8_t *p) {
+    const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+    float value; memcpy(&value,&bits,4); return value;
+}
+static void message(void *ctx,int object,int command) {
+    factories_t *f=ctx;
+    for (int i=0;i<f->count;++i) {
+        factory_t *factory=&f->list[i];
+        if (factory->event!=object) continue;
+        if (command==1 || command==2) f->events->counter[object]=command==1;
+        if (command!=8 || !f->events->counter[object]) continue;
+        bool enabled=true;
+        for (int parent=object;parent>=0;parent=f->events->objects[parent].parent)
+            enabled &= f->events->enabled[parent];
+        if (enabled) factory->pending=true;
+    }
+}
+bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
+                    events_t *events,actors_t *actors,animations_t *animations) {
+    if (!data || size<16 || memcmp(data,"MR64FC01",8)) return false;
+    memset(f,0,sizeof *f);
+    f->count=(int)u16(data+8);
+    if (size!=16+32*f->count) return false;
+    f->list=calloc((size_t)(f->count ? f->count : 1),sizeof *f->list);
+    if (!f->list) return false;
+    f->world=world; f->events=events; f->actors=actors; f->animations=animations;
+    for (int i=0;i<f->count;++i) {
+        const uint8_t *r=data+16+32*i;
+        factory_t *x=&f->list[i];
+        x->event=(uint16_t)u16(r); x->actor=(uint16_t)u16(r+2);
+        if (x->event>=events->object_count || x->actor>=actors->count ||
+            events->objects[x->event].instance<0 ||
+            events->objects[x->event].instance>=world->bodies->count ||
+            actors->list[x->actor].def->event<0 || actors->list[x->actor].def->event>=events->object_count) return false;
+        for (int k=0;k<3;++k) { x->position[k]=f32(r+4+4*k); x->velocity[k]=f32(r+16+4*k); }
+        x->yaw=f32(r+28);
+        if (!isfinite(x->yaw)) return false;
+        for (int k=0;k<3;++k) if (!isfinite(x->position[k]) || !isfinite(x->velocity[k])) return false;
+    }
+    events->factory_message=message; events->factory_ctx=f;
+    return true;
+}
+bool factories_tick(factories_t *f) {
+    bool changed=false;
+    for (int i=0;i<f->count;++i) {
+        factory_t *factory=&f->list[i];
+        if (!factory->pending) continue;
+        factory->pending=false;
+        actor_t *actor=&f->actors->list[factory->actor];
+        const int root=actor->def->event;
+        if (actor->alive || f->events->enabled[root]) { ++f->rejected; return false; }
+        const int instance=f->events->objects[factory->event].instance;
+        const body_t *body=&f->world->bodies->list[instance];
+        const xform_t *frame=&body->now;
+        const float scale=body->scale>1e-6f ? body->scale : 1;
+        float p[3],v[3];
+        for (int k=0;k<3;++k) {
+            p[k]=frame->t[k]; v[k]=0;
+            for (int j=0;j<3;++j) {
+                p[k]+=frame->r[3*k+j]/scale*factory->position[j];
+                v[k]+=frame->r[3*k+j]/scale*factory->velocity[j];
+            }
+        }
+        const float yaw=factory->yaw+atan2f(frame->r[2],frame->r[8]);
+        events_tree(f->events,root,true);
+        actors_spawn(f->actors,factory->actor,f->world,p,v,yaw);
+        for (int event=root;event<f->events->object_count;++event) {
+            int parent=event;
+            while (parent>=0 && parent!=root) parent=f->events->objects[parent].parent;
+            if (parent==root) animations_reset_instance(f->animations,f->events->objects[event].instance);
+        }
+        ++f->produced; changed=true;
+    }
+    if (changed) bodies_refresh(f->world->bodies);
+    return true;
+}

@@ -23,7 +23,7 @@ int main(void) {
                      .points=1234,.checkpoint=true,.fired=987};
     actor_t actor={.p={3,4,5},.v={6,7,8},.yaw=.5f,.health=2.5f,.room=1,
                    .alive=true,.awake=true,.grounded=true,.cooldown=.7f,.stun=.1f,
-                   .clock=23,.bitten=2,.hit_serial=0xfedcba98};
+                   .clock=23,.bitten=2,.hit_serial=0xfedcba98,.generation=7,.death_remaining=.375f,.death_elapsed=1.325f};
     actors_t actors={.list=&actor,.count=1,.taken=taken,.pickup_count=2,.treasure=1,.treasure_total=2,.rope_count=1};
     animation_state_t animation={.clip=1,.role=ANIM_HIT,.seconds=.375f,.definition=1,
                                  .choice=2,.frame=13,.fps=27,.duration=4,.random=0xf1234567,
@@ -49,7 +49,7 @@ int main(void) {
     player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;
     campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;
     events.points=0; events.pending_count=0; counter[0]=99; enabled[0]=false;
-    actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999;
+    actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999; actor.generation=0; actor.death_remaining=0; actor.death_elapsed=0;
     animation.frame=90; animation.random=0;
     failed+=check(snapshot_read(&state,data,length,&generation),"read");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"all fields round-trip");

@@ -25,7 +25,7 @@ class SecretGem(TempleJeffer):
         self.phase='following the produced gem'
         end=self.t+10
         while self.t<end and self.f('score')<score+2500:
-            gems=[r for r in self.frame.entities.get('',()) if r['home_room']=='SECROT' and r.get('getter')=='004465b4']
+            gems=[r for r in self.frame.entities.get('',()) if ((r['home_room']=='SECROT' and r.get('getter')=='004465b4') or r.get('kind')=='3')]
             if not gems:
                 yield ()
                 continue

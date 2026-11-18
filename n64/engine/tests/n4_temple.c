@@ -3,6 +3,8 @@
 #include <libdragon.h>
 #include <math.h>
 #include "../actors.h"
+#include "../factories.h"
+static factories_t factories;
 #include "../camera.h"
 #include "../campaign.h"
 #include "../harness.h"
@@ -266,6 +268,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             actors_tick(actors, &level->world, player, events, input.dt);
             campaign_tick(campaign, player, &level->world, input.dt);
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+            if (!factories_tick(&factories)) harness_done("fail factory occupied");
 #ifndef MR64_EFFECTS_PROBE
             effects_tick(objects,player,events,actors,campaign,input.dt);
             music_room(player->room);
@@ -336,6 +339,8 @@ int main(void) {
     harness_init("n4_pak");
 #elif defined(MR64_TORCH_PROBE)
     harness_init("n4_torch");
+#elif defined(MR64_FACTORY_PROBE)
+    harness_init("n4_factory");
 #elif defined(MR64_FIRE_PROBE)
     harness_init("n4_fire");
 #else
@@ -376,6 +381,9 @@ int main(void) {
     if (!objects_load_animations(&objects, "rom:/animations.bin")) harness_done("fail animations");
     debugf("MR64 animations clips=%d bindings=%d\n", objects.animations.clip_count,
            objects.animations.binding_count);
+    data=asset_load("rom:/factories.bin",&size);
+    if (!factories_init(&factories,data,size,&level.world,&events,&actors,&objects.animations)) harness_done("fail factories");
+    free(data);
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
@@ -409,6 +417,9 @@ int main(void) {
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
+#endif
+#ifdef MR64_FACTORY_PROBE
+    uint32_t captured_production=0;
 #endif
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
 #ifdef MR64_AV
@@ -453,7 +464,7 @@ int main(void) {
 #endif
     if (restarted) {
         trace(replay.next+1, stage, &player, &level.world, &events, &actors, &campaign);
-        for (int i = 0; i < actors.count; ++i)
+        for (int i = 0; i < actors.count; ++i) if (actors.list[i].def->name[0])
             debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next+1),actors.list[i].def->name, actors.list[i].health);
     }
     while (replay_next(&replay, &in)) {
@@ -463,6 +474,7 @@ int main(void) {
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
+        if (!factories_tick(&factories)) harness_done("fail factory occupied");
 #ifdef MR64_TORCH_PROBE
         if (replay.next==600 || replay.next==1200 || replay.next==1250)
             for (int i=0;i<objects.bodies->count;++i) if (objects.bodies->list[i].inst->flags & 0xfcu) {
@@ -472,6 +484,16 @@ int main(void) {
                 for (int k=0;k<3;++k) debugf(" %.6f",x->t[k]);
                 debugf("\n");
             }
+#endif
+#ifdef MR64_FACTORY_PROBE
+        for (int i=0;i<actors.count;++i) {
+            const actor_t *a=&actors.list[i];
+            if (!a->generation || (a->death_remaining<=0 && a->generation<=1 && a->def->kind!=ACTOR_MOVABLE)) continue;
+            debugf("MR64L %lu %d %lu %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                   (unsigned long)(replay.next+1),i,(unsigned long)a->generation,a->alive,events.enabled[a->def->event],
+                   actors_children_enabled(&events,a->def->event),a->death_remaining,a->death_elapsed,
+                   a->p[0],a->p[1],a->p[2],a->v[0],a->v[1],a->v[2],a->yaw,a->health);
+        }
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
         TIMED(PROF_MUSIC,music_room(player.room); music_pump());
@@ -525,7 +547,7 @@ int main(void) {
                 replay.next = 0; stage = 0; restarted = true;
                 logic_total = 0; logic_worst = 0; logic_ticks=0; frame_total = 0; frame_worst = 0; frames = 0;
                 trace(1, stage, &player, &level.world, &events, &actors, &campaign);
-                for (int i = 0; i < actors.count; ++i)
+                for (int i = 0; i < actors.count; ++i) if (actors.list[i].def->name[0])
                     debugf("MR64E 1 %.16s %.6f\n", actors.list[i].def->name, actors.list[i].health);
             } else if (!(replay.next & 1)) {
                 draw(&level, &objects, &player, &viewport, &events, &actors, &campaign, false, false);
@@ -549,7 +571,7 @@ int main(void) {
         }
         for (int i = 0; i < actors.count; ++i) {
             const actor_t *a = &actors.list[i];
-            if (a->health != last_health[i]) {
+            if (a->def->name[0] && a->health != last_health[i]) {
                 debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next + 1), a->def->name, a->health);
                 last_health[i] = a->health;
             }
@@ -570,6 +592,27 @@ int main(void) {
             capture = true;
             score_captured[player.room] = true;
         }
+#ifdef MR64_FACTORY_PROBE
+        if (factories.produced!=captured_production) {
+            captured_production=factories.produced;
+            // Inspection camera only: the simulated player/seen rooms stay intact.
+            for (int i=0;i<actors.count;++i) {
+                const actor_t *a=&actors.list[i];
+                if (!a->alive || (a->generation<=1 && a->def->kind!=ACTOR_MOVABLE)) continue;
+                player_t camera=player;
+                memcpy(camera.p,a->p,sizeof camera.p);
+                camera.p[1]+=.3f;
+                camera.p[2]+=a->def->kind==ACTOR_MOVABLE ? 2 : 4;
+                camera.yaw=0; camera.pitch=0; camera.room=a->room;
+                camera.seen_count=1; camera.seen[0]=a->room;
+                debugf("MR64 factory inspection tick=%lu slot=%d frame=%lu camera_only=1\n",
+                       (unsigned long)(replay.next+1),i,(unsigned long)harness_frame_number());
+                harness_dump_at(harness_frame_number());
+                draw(&level,&objects,&camera,&viewport,&events,&actors,&campaign,false,false);
+                break;
+            }
+        }
+#endif
         // Logic runs near 60 Hz; draw every other tick for the 30 fps target.
         if (!(replay.next & 1) || capture) {
 #ifndef MR64_PROFILE
@@ -608,6 +651,7 @@ int main(void) {
 #endif
     music_report();
     effects_report();
+    debugf("MR64 factories produced=%lu rejected=%lu\n",(unsigned long)factories.produced,(unsigned long)factories.rejected);
     debugf("MR64 zones samples=%lu health_loss=%.7f\n",(unsigned long)events.damage_samples,events.damage_integral);
     sys_get_heap_stats(&heap);
 #ifdef MR64_PROFILE
@@ -633,6 +677,8 @@ int main(void) {
     }
     harness_done(found && campaign.lives==3 && events.points==0 && player.health==1 ?
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
+#elif defined(MR64_FACTORY_PROBE)
+    harness_done(factories.produced>0 && !factories.rejected ? "ok authored factory production" : "fail factory production");
 #elif defined(MR64_FIRE_PROBE)
     bool guard_alive=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"GCGEORGE2"))

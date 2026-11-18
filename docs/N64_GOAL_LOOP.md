@@ -1,8 +1,8 @@
 # Montezuma's Return! — N64 ROM Goal Loop
 
 Owner: Chris Sotraidis
-Updated: 17 November 2026
-Status: **AGREED 17 November 2026. Paused during N4 on 17 November 2026. To continue, on this or another Mac, start with [the resume plan](N64_RESUME.md).**
+Updated: 18 November 2026
+Status: **N0–N3 pass; N4 is active. Decisions agreed 17 November 2026. To continue, on this or another Mac, start with [the resume plan](N64_RESUME.md).**
 Companions: [N64 plan](N64_PLAN.md), [Apple goal loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [status](STATUS.md)
 
 Chris accepted the run scope, Expansion Pak, emulator, movie and merge decisions on 17 November 2026.

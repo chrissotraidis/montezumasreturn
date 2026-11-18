@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include "session.h"
 
+#define SNAPSHOT_MAGIC "MR64SV02"
 #define SNAPSHOT_HEADER 40
 #define SNAPSHOT_MAX 14336
 typedef struct {

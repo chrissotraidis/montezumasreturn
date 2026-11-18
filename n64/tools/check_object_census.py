@@ -29,20 +29,20 @@ def check(native,assets):
     rooms=[row["room"] for row in manifest["rooms"]]
     events=(assets/"events.bin").read_bytes()
     actors=(assets/"actors.bin").read_bytes()
-    if events[:8] not in (b"MR64EV01",b"MR64EV02") or actors[:8] not in (b"MR64AC02",b"MR64AC03"):
+    if events[:8] not in (b"MR64EV01",b"MR64EV02") or actors[:8] not in (b"MR64AC02",b"MR64AC03",b"MR64AC04"):
         raise ValueError("unsupported object census input format")
-    stride,name_bytes=(80,8) if actors[:8]==b"MR64AC02" else (92,16)
+    stride,name_bytes=(80,8) if actors[:8]==b"MR64AC02" else ((124,16) if actors[:8]==b"MR64AC04" else (92,16))
     event_stride=72 if events[:8]==b"MR64EV01" else 76
     count=struct.unpack_from(">H",events,8)[0]
     actor_count,pickup_count=struct.unpack_from(">HH",actors,8)
-    expected_objects=Counter(rooms[struct.unpack_from(">h",events,16+event_stride*i+4)[0]] for i in range(count))
-    expected_controllers=Counter(rooms[struct.unpack_from(">h",actors,16+stride*i+name_bytes+2)[0]] for i in range(actor_count))
+    expected_objects=Counter(rooms[struct.unpack_from(">h",events,16+event_stride*i+4)[0]] for i in range(count) if not events[16+event_stride*i+7]&8)
+    expected_controllers=Counter(rooms[struct.unpack_from(">h",actors,16+stride*i+name_bytes+2)[0]] for i in range(actor_count) if not actors[16+stride*i+name_bytes+5]&8)
     expected_enemies=Counter(rooms[struct.unpack_from(">h",actors,16+stride*i+name_bytes+2)[0]]
                              for i in range(actor_count) if not actors[16+stride*i+name_bytes+5]&2)
     expected_treasure=Counter()
     for i in range(pickup_count):
         _,room,flags=struct.unpack_from(">hhH",actors,16+stride*actor_count+32*i)
-        if flags&1: expected_treasure[rooms[room]]+=1
+        if flags&1 and not flags&2: expected_treasure[rooms[room]]+=1
     checks=dict(objects=actual_objects==expected_objects,
                 treasures=actual_treasure==expected_treasure,
                 enemies=actual_enemies==expected_enemies,
@@ -53,10 +53,10 @@ def check(native,assets):
                                  native_treasures=actual_treasure[room],converted_treasures=expected_treasure[room],
                                  native_enemies=actual_enemies[room],converted_enemies=expected_enemies[room])
                        for room in sorted(set(actual_objects)|set(expected_objects))},
-                total_objects=dict(native=len(rows),converted=count),
+                total_objects=dict(native=len(rows),converted=sum(expected_objects.values())),
                 total_treasures=dict(native=sum(actual_treasure.values()),converted=sum(expected_treasure.values())),
                 total_enemies=dict(native=sum(actual_enemies.values()),converted=sum(expected_enemies.values())),
-                total_controllers=dict(native=sum(actual_controllers.values()),converted=actor_count))
+                total_controllers=dict(native=sum(actual_controllers.values()),converted=sum(expected_controllers.values())))
 
 
 if __name__=="__main__":

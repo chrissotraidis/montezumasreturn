@@ -10,6 +10,7 @@ static const char *anonymous_rooms;
 static int include_path_matrix;
 static int include_ai_state;
 static int include_object_audit;
+static int include_body_state;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -65,6 +66,8 @@ int montezuma_entity_trace_enabled(void) {
         include_ai_state = ai_state && *ai_state && strcmp(ai_state, "0");
         const char *audit = getenv("MONTE_ENTITY_OBJECT_AUDIT");
         include_object_audit = audit && *audit && strcmp(audit, "0");
+        const char *body_state = getenv("MONTE_ENTITY_BODY_STATE");
+        include_body_state = body_state && *body_state && strcmp(body_state, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
@@ -74,6 +77,8 @@ int montezuma_entity_trace_enabled(void) {
             fputs(",ai_state,ai_action,ai_step,ai_yaw", output);
         if (include_object_audit)
             fputs(",enabled,is_enemy,is_treasure,vtable", output);
+        if (include_body_state)
+            fputs(",body_ptr,body_ae,body_b2,body_b6,body_ba,body_be,body_c2,body_flags", output);
         fputc('\n', output);
     }
     return output != NULL;
@@ -207,6 +212,16 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         if (include_object_audit)
             fprintf(output, ",%u,%u,%u,%08x", rd32(object + 0x30u) != 0,
                     rd32(object + 0x28u) != 0, rd32(object + 0x2cu) != 0, vtable);
+        if (include_body_state) {
+            // Optional read-only body tween audit. The verified movable/path
+            // body getter returns the inline body at +0xec (not a pointer).
+            const uint32_t body = getter == 0x004465b4u || vtable == 0x004a78d0u ? object + 0xecu : 0;
+            if (guest_span(body, 0xfau)) {
+                fprintf(output, ",%08x", body);
+                for (unsigned i = 0; i < 6; ++i) fprintf(output, ",%.9g", read_float(body + 0xaeu + 4u*i));
+                fprintf(output, ",%08x", rd32(body + 0xf6u));
+            } else fputs(",,,,,,,,", output);
+        }
         fputc('\n', output);
     }
 }
