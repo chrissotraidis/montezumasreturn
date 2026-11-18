@@ -71,8 +71,10 @@ playing, change animation timing or drain the audio ring during the proof.
 and matching framebuffer files. It writes labeled PNG/WAV files plus timing
 metadata. This is four actual paired capture windows, not continuous video.
 
-Metadata identifies the controller tick, stage time, rendered frame and
-first generated audio sample. Generated audio is ahead of playback by the
+Metadata identifies the request’s controller tick/stage time, the next
+completed rendered frame and the first generated audio sample. The opening
+request is made at initial state; its image is the first subsequently
+completed frame. Generated audio is ahead of playback by the
 normal AI queue latency (up to 240 ms); the windows do not claim sample-exact
 synchronization with the displayed frame. The completion window retains
 the real final state while the last two seconds of sound reach AI.
