@@ -169,9 +169,9 @@ def control_game(listener, process, output, controller, deadline):
 
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
-                 guest_args=None, resume_profile=None, close_on_stop=False, fmv=False):
+                 guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300):
     output = output.resolve()
-    if ROOT / "build" not in output.parents or seconds < 1:
+    if ROOT / "build" not in output.parents or seconds < 1 or frame_every < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
     if resume_profile is not None:
         if guest_args is not None:
@@ -207,7 +207,7 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
                    MONTE_ENTITY_TRACE=str(output / "entities.csv"), MONTE_ENTITY_IDS=entity_ids,
                    RECOMP_EXE=str(data / "wmonte.exe"), RECOMP_PROFILE_DIR=str(output / "profile"),
                    RECOMP_INPUT_SCRIPT=str(output / "menu.keys"), RECOMP_FRAMES=str(output),
-                   RECOMP_FRAME_EVERY="300", RECOMP_MAX_SECONDS=str(seconds), RECOMP_MAX_FRAMES="0",
+                   RECOMP_FRAME_EVERY=str(frame_every), RECOMP_MAX_SECONDS=str(seconds), RECOMP_MAX_FRAMES="0",
                    RECOMP_TRACE_IMPORTS=("ExitProcess,SmackDoFrame,SmackClose" if fmv else "ExitProcess"))
         if close_on_stop:
             env["MONTE_FEEDBACK_CLOSE_ON_STOP"] = "1"
@@ -293,6 +293,7 @@ def main():
                         help="copy a prior fixture's Y profile unchanged and reopen it from the menus")
     parser.add_argument("--entity-ids", default="PLAYER,EAGLEX*,WATGEO,GOG")
     parser.add_argument("--seconds", type=int, default=32)
+    parser.add_argument("--frame-every", type=int, default=300, help="capture every N original presentations")
     parser.add_argument("--clock-step", type=int, default=0, metavar="MS",
                         help="pin the test clock to this many milliseconds per present (default: wall time)")
     parser.add_argument("--guest-args", help="explicit original command line for a separate diagnostic")
@@ -326,7 +327,7 @@ def main():
                              guest_args=args.guest_args,
                              resume_profile=args.resume_profile,
                              close_on_stop=args.close_on_stop,
-                             fmv=args.fmv,
+                             fmv=args.fmv, frame_every=args.frame_every,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
         if verify:

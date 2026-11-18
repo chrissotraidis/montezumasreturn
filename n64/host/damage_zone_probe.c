@@ -7,8 +7,8 @@
 #include <string.h>
 
 int main(void) {
-    _Alignas(8) uint8_t data[16+4*76]={0};
-    memcpy(data,"MR64EV02",8); data[9]=4;
+    _Alignas(8) uint8_t data[16+4*sizeof(event_object_t)]={0};
+    memcpy(data,"MR64EV03",8); data[9]=4;
     event_object_t *o=(event_object_t *)(data+16);
     o[0]=(event_object_t){.parent=-1,.instance=-1,.flags=EV_ENABLED};
     for (int i=1;i<4;++i) {

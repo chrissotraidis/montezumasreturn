@@ -14,7 +14,7 @@ import struct
 
 def check(native,assets):
     actors=(assets/"actors.bin").read_bytes()
-    if actors[:8]!=b"MR64AC04":raise ValueError("requires lifecycle actor definitions")
+    if actors[:8] not in (b"MR64AC04",b"MR64AC05"):raise ValueError("requires lifecycle actor definitions")
     definitions={}
     for i in range(struct.unpack_from(">H",actors,8)[0]):
         at=16+124*i

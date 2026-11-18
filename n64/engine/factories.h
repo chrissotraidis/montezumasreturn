@@ -4,7 +4,7 @@
 
 typedef struct {
     uint16_t event, actor;
-    float position[3], velocity[3], yaw;
+    float position[3], velocity[3], rotation[3], angular[3];
     bool pending;
 } factory_t;
 typedef struct {

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(sizeof(event_object_t) == 76, "event object layout");
+_Static_assert(sizeof(event_object_t) == 80, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
@@ -15,15 +15,15 @@ enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 
        MSG_ADD = 7, MSG_WAKE = 10 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
-    if (!data || size < 16 || memcmp(data, "MR64EV02", 8))
+    if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
         return false;
     memset(e, 0, sizeof *e);
     e->object_count = data[8] << 8 | data[9];
     const int actions = data[10] << 8 | data[11];
     e->action_count = actions;
     e->objects = (const event_object_t *)(data + 16);
-    e->actions = (const event_action_t *)(data + 16 + 76 * e->object_count);
-    e->targets = (const uint16_t *)(data + 16 + 76 * e->object_count + 28 * actions);
+    e->actions = (const event_action_t *)(data + 16 + 80 * e->object_count);
+    e->targets = (const uint16_t *)(data + 16 + 80 * e->object_count + 28 * actions);
     e->bodies = bodies;
     const size_t n = (size_t)(e->object_count > 0 ? e->object_count : 1);
     e->enabled = calloc(n, sizeof(bool));
@@ -130,6 +130,7 @@ static void run(events_t *e, const event_action_t *a) {
             } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
                 set_enabled(e, target, what == MSG_ENABLE);
             } else if (to == TO_FACTORY) {
+                if (what==MSG_ON || what==MSG_OFF) e->counter[target]=what==MSG_ON;
                 if (e->factory_message) e->factory_message(e->factory_ctx,target,what);
             } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
                 if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)

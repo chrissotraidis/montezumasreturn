@@ -15,5 +15,6 @@ typedef struct {
 
 void poses_bind(poses_t *poses, bodies_t *bodies, const actors_t *actors,
                 const events_t *events, animations_t *animations);
+void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,xform_t *world);
 void poses_nodes(const poses_t *poses, int instance, xform_t *world);
 void poses_step(poses_t *poses, float dt, const int *seen, int seen_count);

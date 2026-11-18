@@ -6,6 +6,17 @@ Status: **PASSED for this gameplay slice; N4 remains partial.** Engine source
 `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af`.
 The new real Pak/reboot and integrated AV/profile proofs remain pending.
 
+## Later constructor correction
+
+The [feather slice](../feather-factories/RESULT.md) supersedes this slice's
+launch/frame interpretation: OBJSTR's second vector is linear velocity and
+its fourth is angular velocity. The native gem constructor starts at zero
+velocity; cached floor penetration forces produce the later upward motion.
+Default children of animated actors use the first body part, including its
+body offset, rather than the physical anchor alone. The prior gameplay
+proofs below remain historical results; use the newer formats and commands
+for current builds.
+
 ## Implementation
 
 The converter validates three interactive, death-only factories. GFACT and

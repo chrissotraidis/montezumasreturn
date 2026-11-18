@@ -14,10 +14,10 @@ import struct
 from src.formats import script
 from n64.tools.mr64factory import death_parameters, is_template, compile_factories
 
-MAGIC = b"MR64EV02"
+MAGIC = b"MR64EV03"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
          "flag_zone": 5, "damage_zone": 6, "flic_zone": 7, "factory": 8}
-LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions")
+LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions", "predeath_actions")
 ACTION = {"message": 1, "enable": 2, "disable": 3}
 GAME = {"": 0, "points": 1, "boss_save": 2}
 TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5, "controller": 6}
@@ -116,7 +116,8 @@ def compile_events(conv, rooms):
 
     def compile_action(item, list_name):
         kind_word = _value(item, "type", "object").lower()
-        delay = float(_value(item, "delay", "0"))
+        action_node=item.find("action")
+        delay = float(_value(item, "delay", _value(action_node,"delay","0") if action_node else "0"))
         condition = int(float(_value(item, "counter", "-1")))
         record = dict(delay=delay, condition=condition, kind=0, value=0.0, messages=[], target=(0, 0))
         if kind_word == "game":
@@ -156,7 +157,7 @@ def compile_events(conv, rooms):
             add_object(script.merge_tree(conv.library, obj), room_index, room.translation, -1,
                        (room.name, ordinal))
 
-    for spec in conv.factory_specs:
+    for spec in conv.factory_specs+conv.particle_specs:
         if spec["reuse_key"] is None:
             room=spec["room"]
             add_object(spec["product"], rooms.index(room), room.translation, -1, spec["product_key"])
@@ -200,13 +201,15 @@ def compile_events(conv, rooms):
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
               "damage_zones":sum(o["kind"]==6 and o["damage"]>0 and o["player_damage"] for o in objects),
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
-    actors_bin = bytearray(b"MR64AC04" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
+    actors_bin = bytearray(b"MR64AC05" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:
         actors_bin += record
     for record in pickups + ropes:
         actors_bin += record
     factories, factory_report=compile_factories(conv,actors,objects,actions,targets)
-    return bytes(out), report, bytes(actors_bin), factories, factory_report
+    from n64.tools.mr64particles import compile_particles
+    particles,particle_report=compile_particles(conv,objects,actions,targets,actors,actor_record)
+    return bytes(out), report, bytes(actors_bin), factories, factory_report, particles, particle_report
 
 
 def actor_record(tree, event, room, pos, yaw, ident, controller):
@@ -233,7 +236,8 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
         values["turn"]=math.radians(num("yaw_velocity",135))
     if controller=="movable":
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
-    physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true"))
+    physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
+    physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
     life,depth_start,depth_target,depth_period=death_parameters(tree)
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
@@ -242,5 +246,5 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
                                 values["attack"], values["reach"], values["damage"],
                                 num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3),
                                 num("scared_retreat_dist",0),num("bounce_factor",0),life,
-                                depth_start,depth_target,depth_period,num("air_resistance_factor",1),2.,.015)
+                                depth_start,depth_target,depth_period,num("air_resistance_factor",1),num("surface_friction_factor",1),num("gravity_accel_factor",1))
     return ident.upper(), record

@@ -8,6 +8,7 @@
 #include "actors.h"
 #include "animation.h"
 #include "poses.h"
+#include "particles.h"
 
 typedef struct {
     uint8_t *data;
@@ -18,6 +19,9 @@ typedef struct {
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     animations_t animations;
     poses_t poses;
+    particles_t *particles;
+    T3DMat4FP *particle_matrices;
+    int particle_nodes;
     int frame;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
@@ -29,6 +33,7 @@ void objects_bind_actors(objects_t *objects, const actors_t *actors, const event
 bool objects_load_animations(objects_t *objects, const char *path);
 void objects_step_animations(objects_t *objects, float dt, const int *seen, int seen_count);
 // Records the draw lists of still objects now (after level textures load).
+bool objects_bind_particles(objects_t *objects,particles_t *particles);
 void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.
 void objects_begin_frame(objects_t *objects);

@@ -32,7 +32,7 @@ YAW_VELOCITY 90
         node=lambda key,*args:script.Node(key,list(args))
         message=script.Node("message",[],[node("target","object"),node("contents","set_lifetime"),node("lifetime","1.7")])
         action=script.Node("action",[],[script.Node("message_list",[],[message])])
-        tree=script.Node("",[],[node("gravity_affected","false"),node("collide_with_env","false"),
+        tree=script.Node("",[],[node("gravity_affected","false"),node("collide_with_env","false"),node("collide_with_obj","false"),
                               node("bounce_factor",".65"),node("air_resistance_factor","4"),
                               script.Node("die_actions",[],[script.Node("entry",[],[action])])])
         _,record=MODULE.actor_record(tree,0,0,(0,0,0),0,"","movable")

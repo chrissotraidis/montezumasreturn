@@ -40,6 +40,7 @@ static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
 }
 
 bool objects_load(objects_t *o, world_t *world, const char *path) {
+    o->particles=NULL; o->particle_matrices=NULL; o->particle_nodes=0;
     o->actors = NULL;
     o->actor_of = NULL;
     o->frame = 0;
@@ -131,7 +132,41 @@ void objects_prepare(objects_t *o, level_t *level) {
     }
 }
 
+bool objects_bind_particles(objects_t *o,particles_t *p) {
+    o->particles=p;
+    for (int i=0;i<p->count;++i) {
+        const int count=model_of(o,p->defs[i].prototype)->node_count;
+        if (count>o->particle_nodes) o->particle_nodes=count;
+    }
+    o->particle_matrices=malloc_uncached(2*p->capacity*o->particle_nodes*sizeof(T3DMat4FP));
+    return o->particle_matrices!=NULL;
+}
+static void draw_particles(objects_t *o,level_t *level,int room) {
+    particles_t *p=o->particles; if (!p || !p->active) return;
+    for (int i=0;i<p->capacity;++i) {
+        const particle_t *x=&p->list[i]; const actor_t *a=&x->body;
+        if (x->remaining<=0 || a->room!=room) continue;
+        const int index=p->defs[x->emitter].prototype;
+        const body_t *b=&o->bodies->list[index];
+        body_t posed=*b; memcpy(posed.now.t,a->p,sizeof a->p);
+        if (!visible(o,&posed)) continue;
+        const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
+        xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
+        for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
+        const xform_t root=bodies_model_frame(b,&frame);
+        const object_model_t *model=model_of(o,index);
+        const object_node_t *nodes=(const object_node_t *)(o->data+model->nodes);
+        xform_t world[model->node_count]; poses_static_nodes(o->bodies,index,&root,world);
+        T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
+        for (int n=0;n<model->node_count;++n) {
+            for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
+            const mat4_t final=from_rt(world[n].r,world[n].t); to_fixed(&set[n],&final);
+        }
+        draw_nodes(o,level,index,set);
+    }
+}
 void objects_draw_room(objects_t *o, level_t *level, int room) {
+    draw_particles(o,level,room);
     for (int i = 0; i < o->bodies->count; ++i) {
         const body_t *b = &o->bodies->list[i];
         const int actor = o->actor_of ? o->actor_of[i] : -1;

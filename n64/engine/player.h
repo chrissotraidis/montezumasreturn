@@ -64,3 +64,8 @@ void scene_query(const world_t *level, int room, const float p[3], float reach,
 // Optional timing hooks (microsecond clock and counters), for profiling.
 extern uint32_t (*player_clock)(void);
 extern uint32_t player_time_bodies, player_time_sweep, player_time_jump, player_time_rest;
+
+// Independently select room environment and placed-body collision.
+void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
+                       bool environment,bool objects,
+                       void (*touch)(void *ctx,const float n[3],float distance),void *ctx);

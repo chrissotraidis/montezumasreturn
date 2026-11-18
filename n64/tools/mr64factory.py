@@ -134,11 +134,11 @@ def compile_factories(conv, actors, objects, actions, targets):
             raise ValueError("gameplay factory has no supported producer")
         line = spec["product"].find("objstr").args[1:]
         numbers = [float(v) for v in line]
-        if len(numbers) != 15 or numbers[6] != 0 or numbers[8] != 0 or any(numbers[3:6]):
+        if len(numbers) != 15 or numbers[6] != 0 or numbers[8] != 0 :
             raise ValueError("unsupported factory product frame")
-        entries.append(struct.pack(">HH7f", factory, actor, *numbers[:3], *numbers[9:12], numbers[7]))
+        entries.append(struct.pack(">HH12f", factory, actor, *numbers[:3], *numbers[3:6], *numbers[6:9], *numbers[9:12]))
         report.append(dict(factory=value(spec["tree"], "id"), actor=actor, event=root,
                            reused=spec["reuse_key"] is not None, producers=producers))
-    data = b"MR64FC01" + struct.pack(">HHI", len(entries), 0, 0) + b"".join(entries)
+    data = b"MR64FC02" + struct.pack(">HHI", len(entries), 0, 0) + b"".join(entries)
     return data, dict(factories=report, deferred_visual_products=conv.factory_deferred,
                       reused=sum(r["reused"] for r in report), bytes=len(data))

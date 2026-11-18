@@ -28,7 +28,7 @@ static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1
 
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 16 || memcmp(data, "MR64AC04", 8)) return false;
+    if (!data || size < 16 || memcmp(data, "MR64AC05", 8)) return false;
     a->count = data[8] << 8 | data[9];
     a->pickup_count = data[10] << 8 | data[11];
     a->rope_count = data[12] << 8 | data[13];
@@ -66,12 +66,13 @@ void actors_reset(actors_t *a, const world_t *level) {
     }
 }
 
-void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],const float v[3],float yaw) {
+void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],const float v[3],const float rotation[3],const float angular[3]) {
     actor_t *x=&a->list[slot];
     const actor_def_t *def=x->def;
     const uint32_t generation=x->generation+1;
     memset(x,0,sizeof *x);
-    x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=yaw;
+    x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=rotation[1];
+    x->pitch=rotation[0]; x->pitch_rate=angular[0]; x->yaw_rate=angular[1];
     memcpy(x->p,p,sizeof x->p); memcpy(x->v,v,sizeof x->v);
     x->room=world_locate(world,def->room,p);
     for (int i=0;i<a->pickup_count;++i) if (a->pickups[i].event==def->event) a->taken[i]=false;
@@ -105,8 +106,9 @@ static void move(actor_t *x, const world_t *level, float dt) {
     float next[3];
     for (int i = 0; i < 3; ++i) next[i] = x->p[i] + x->v[i] * dt;
     push_t p = {.radius = x->def->radius};
-    if (x->def->physics & ACTOR_ENV_COLLIDE)
-        scene_query(level, x->room, next, x->def->radius, push_touch, &p);
+    if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
+        scene_query_parts(level,x->room,next,x->def->radius,
+                          x->def->physics & ACTOR_ENV_COLLIDE,x->def->physics & ACTOR_BODY_COLLIDE,push_touch,&p);
     if (p.contacts) {
         const float scale = 1.0f / (float)p.contacts;
         for (int i = 0; i < 3; ++i) next[i] += p.push[i] * scale;
@@ -125,21 +127,103 @@ static void move(actor_t *x, const world_t *level, float dt) {
 
 // Passive bodies use the same ten integration substeps and physical force
 // model as Max. Controller steering remains separate from corpse motion.
-static void free_motion(actor_t *x,const world_t *world,float dt) {
-    const float step=dt/10;
-    for (int n=0;n<10;++n) {
-        const float speed=sqrtf(dot3(x->v,x->v));
-        if (speed>0) {
-            float loss=7.04f*x->def->air_factor/x->def->mass*speed*speed;
-            if (x->grounded) loss+=.5f*ACTOR_GRAVITY;
-            const float ratio=fmaxf(0,1-loss*step/speed);
-            for (int k=0;k<3;++k) x->v[k]*=ratio;
+static float wrap(float a);
+#define PASSIVE_PLANES 24
+// Closest feasible velocity for the small convex set of contact planes.
+// Enumerating up to three active constraints avoids order-dependent corners.
+typedef struct {
+    float normal[PASSIVE_PLANES][3];
+    int count;
+    float repulsion[3], friction_normal[3];
+    float radius, support;
+} passive_contacts_t;
+static void passive_touch(void *ctx,const float n[3],float distance) {
+    passive_contacts_t *c=ctx;
+    if (distance>c->radius) return;
+    for (int i=0;i<c->count;++i)
+        if (dot3(c->normal[i],n)>.99999f) return;
+    if (c->count>=PASSIVE_PLANES) return;
+    memcpy(c->normal[c->count++],n,3*sizeof(float));
+    const float penetration=fmaxf(0,.8f*c->radius-distance);
+    for (int k=0;k<3;++k) c->repulsion[k]+=n[k]*(2500*penetration);
+    if (n[1]>c->support) { c->support=n[1]; memcpy(c->friction_normal,n,3*sizeof(float)); }
+}
+static bool feasible(const passive_contacts_t *c,const float v[3]) {
+    for (int i=0;i<c->count;++i) if (dot3(c->normal[i],v)<-1e-5f) return false;
+    return true;
+}
+static void consider(const passive_contacts_t *c,const float wanted[3],const float candidate[3],float best[3],float *error) {
+    if (!feasible(c,candidate)) return;
+    float d[3]; for (int k=0;k<3;++k) d[k]=candidate[k]-wanted[k];
+    const float e=dot3(d,d);
+    if (e<*error) { *error=e; memcpy(best,candidate,3*sizeof(float)); }
+}
+static void project_velocity(const passive_contacts_t *c,const float wanted[3],float out[3]) {
+    memcpy(out,wanted,3*sizeof(float));
+    if (feasible(c,wanted)) return;
+    float error=dot3(wanted,wanted); memset(out,0,3*sizeof(float));
+    for (int i=0;i<c->count;++i) {
+        const float *a=c->normal[i]; float v[3]; const float d=dot3(a,wanted);
+        for (int k=0;k<3;++k) v[k]=wanted[k]-d*a[k];
+        consider(c,wanted,v,out,&error);
+        for (int j=i+1;j<c->count;++j) {
+            const float *b=c->normal[j],ab=dot3(a,b),det=1-ab*ab;
+            if (det<1e-8f) continue;
+            const float db=dot3(b,wanted),u=(d-ab*db)/det,w=(db-ab*d)/det;
+            for (int k=0;k<3;++k) v[k]=wanted[k]-u*a[k]-w*b[k];
+            consider(c,wanted,v,out,&error);
         }
-        // The air controller retains drag-only free flight during its die time;
-        // native corpse velocity components decay by the same ratio.
-        if (x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON)) x->v[1]-=ACTOR_GRAVITY*step;
-        move(x,world,step);
     }
+    // Three independent planes through zero intersect at zero, already a candidate.
+}
+static void cap_velocity(float v[3],float cap) {
+    const float speed=sqrtf(dot3(v,v));
+    if (speed>cap && speed>0) for (int k=0;k<3;++k) v[k]*=cap/speed;
+}
+void actors_passive_step(actor_t *x,const world_t *world,float step) {
+    const float cap=50*x->def->radius;
+    for (int k=0;k<3;++k) { x->v[k]+=x->bounce_impulse[k]; x->bounce_impulse[k]=0; }
+    cap_velocity(x->v,cap);
+    const float speed=sqrtf(dot3(x->v,x->v));
+    const float gravity=x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON) ?
+                        ACTOR_GRAVITY*x->def->gravity_factor : 0;
+    float passive[3]={0,-gravity,0};
+    if (speed>0) {
+        const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
+        for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
+    }
+    const float friction=.5f*x->def->surface_friction*fmaxf(0,-dot3(x->friction_normal,passive));
+    float before[3],wanted[3];
+    for (int k=0;k<3;++k) {
+        before[k]=x->v[k]+x->repulsion[k]*step;
+        const float loss=speed>0 ? x->v[k]/speed*fminf(friction,speed/step) : 0;
+        wanted[k]=before[k]+(passive[k]-loss)*step;
+    }
+    cap_velocity(wanted,cap);
+    passive_contacts_t contacts={.radius=x->def->radius};
+    if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
+        scene_query_parts(world,x->room,x->p,x->def->radius,
+                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts);
+    float projected[3]; project_velocity(&contacts,wanted,projected);
+    float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
+    const float amount=sqrtf(dot3(blocked,blocked));
+    if (amount>.1f && x->def->bounce>0) {
+        for (int k=0;k<3;++k) blocked[k]/=amount;
+        const float into=dot3(before,blocked);
+        if (into<0) for (int k=0;k<3;++k) x->bounce_impulse[k]=-into*x->def->bounce*blocked[k];
+    }
+    for (int k=0;k<3;++k) { x->p[k]+=projected[k]*step; x->v[k]=projected[k]; }
+    memcpy(x->repulsion,contacts.repulsion,sizeof x->repulsion);
+    memcpy(x->friction_normal,contacts.friction_normal,sizeof x->friction_normal);
+    x->grounded=contacts.support>.5f;
+    x->room=world_locate(world,x->room,x->p);
+    x->pitch_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->pitch_rate));
+    x->yaw_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->yaw_rate));
+    x->pitch=fmaxf(-(float)M_PI/2,fminf((float)M_PI/2,x->pitch+x->pitch_rate*step));
+    x->yaw=wrap(x->yaw+x->yaw_rate*step);
+}
+static void free_motion(actor_t *x,const world_t *world,float dt) {
+    for (int n=0;n<10;++n) actors_passive_step(x,world,dt/10);
 }
 
 static float wrap(float a) {
@@ -149,18 +233,25 @@ static float wrap(float a) {
 }
 
 // Max's strike in phase 1 hits an actor in the window in front of him once.
-static void strike(actor_t *x, player_t *pl) {
-    if (pl->attack_phase != 1 || x->hit_serial == pl->attack_serial) return;
+static bool strike_motion(actor_t *x,const player_t *pl) {
+    if (pl->attack_phase != 1 || x->hit_serial == pl->attack_serial) return false;
     const float fx = sinf(pl->yaw), fz = -cosf(pl->yaw);
     const float dx = x->p[0] - pl->p[0], dy = x->p[1] - pl->p[1], dz = x->p[2] - pl->p[2];
     const float ahead = dx * fx + dz * fz, across = fabsf(dx * cosf(pl->yaw) + dz * sinf(pl->yaw));
     const float margin = x->def->radius * 0.5f;
     if (ahead < STRIKE_NEAR || ahead > STRIKE_FAR + margin || across > STRIKE_SIDE + margin ||
         dy < STRIKE_LOW || dy > STRIKE_HIGH + margin)
-        return;
+        return false;
     x->hit_serial = pl->attack_serial;
     const float dv = fminf(HIT_IMPULSE / x->def->mass, 9.0f);
     x->v[0] += fx * dv, x->v[2] += fz * dv, x->v[1] += 0.5f;
+    return true;
+}
+void actors_strike_movable(actor_t *x,const player_t *pl) {
+    if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl);
+}
+static void strike(actor_t *x,player_t *pl) {
+    if (!strike_motion(x,pl)) return;
     x->health -= HIT_DAMAGE;
     x->stun = HIT_STUN;
     x->awake = true;
@@ -244,7 +335,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
             continue;
         }
-        if (x->def->kind==ACTOR_MOVABLE) { free_motion(x,level,dt); continue; }
+        if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,dt); continue; }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;
@@ -279,6 +370,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         if (x->health <= 0) {
             x->alive = false;
+            if (events) events_fire(events,x->def->event,EV_PREDEATH,false);
             x->death_elapsed=dt;
             x->death_remaining=fmaxf(0,x->def->death_lifetime-dt);
             if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);

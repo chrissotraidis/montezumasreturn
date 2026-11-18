@@ -11,6 +11,8 @@ static int include_path_matrix;
 static int include_ai_state;
 static int include_object_audit;
 static int include_body_state;
+static int include_world_frame;
+static int include_orientation;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -68,6 +70,10 @@ int montezuma_entity_trace_enabled(void) {
         include_object_audit = audit && *audit && strcmp(audit, "0");
         const char *body_state = getenv("MONTE_ENTITY_BODY_STATE");
         include_body_state = body_state && *body_state && strcmp(body_state, "0");
+        const char *world_frame = getenv("MONTE_ENTITY_WORLD_FRAME");
+        include_world_frame = world_frame && *world_frame && strcmp(world_frame, "0");
+        const char *orientation = getenv("MONTE_ENTITY_ORIENTATION");
+        include_orientation = orientation && *orientation && strcmp(orientation, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
@@ -79,6 +85,9 @@ int montezuma_entity_trace_enabled(void) {
             fputs(",enabled,is_enemy,is_treasure,vtable", output);
         if (include_body_state)
             fputs(",body_ptr,body_ae,body_b2,body_b6,body_ba,body_be,body_c2,body_flags", output);
+        if (include_world_frame)
+            fputs(",world_m00,world_m01,world_m02,world_m10,world_m11,world_m12,world_m20,world_m21,world_m22,world_x,world_y,world_z", output);
+        if (include_orientation) fputs(",orientation_yaw,orientation_pitch,orientation_yaw_rate,orientation_pitch_rate",output);
         fputc('\n', output);
     }
     return output != NULL;
@@ -222,6 +231,79 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
                 fprintf(output, ",%08x", rd32(body + 0xf6u));
             } else fputs(",,,,,,,,", output);
         }
+        if (include_world_frame) {
+            // Factory update/spawn consumes the base object's frame pointer.
+            // Read it directly; no guest callback or state mutation is needed.
+            const uint32_t frame = rd32(object + 0x3cu);
+            if (guest_span(frame, 48u)) {
+                for (unsigned i = 0; i < 12; ++i) fprintf(output, ",%.9g", read_float(frame + 4u*i));
+            } else fputs(",,,,,,,,,,,,", output);
+        }
+        if (include_orientation) {
+            const uint32_t pose=physics && guest_span(object+physics,0x6eu) ? rd32(object+physics+0x6au) : 0;
+            if (guest_span(pose,0x54u))
+                fprintf(output,",%.9g,%.9g,%.9g,%.9g",read_float(pose+0x28u),read_float(pose+0x4cu),
+                        read_float(pose+0x2cu),read_float(pose+0x50u));
+            else fputs(",,,,",output);
+        }
         fputc('\n', output);
     }
+}
+
+// Optional constructor audit, forwarding unchanged to the original initializer.
+// Records permit separating authored launch velocity from later contacts.
+void fn_0044dd78(X86 *c);
+void montezuma_observe_physics_init(X86 *c) {
+    const uint32_t stack = c->r[R_ESP];
+    const uint32_t physics = rd32(stack + 4u);
+    const uint32_t orientation = rd32(stack + 16u);
+    fn_0044dd78(c);
+    static int tried;
+    static FILE *initial;
+    if (!tried) {
+        tried=1;
+        const char *path=getenv("MONTE_PHYS_INIT_TRACE");
+        if (path && *path) {
+            initial=fopen(path,"w");
+            if (initial) {
+                setvbuf(initial,NULL,_IOLBF,0);
+                fputs("tick,physics,x,y,z,vx,vy,vz,mass,bounce,air,friction,gravity,flags,radius,yaw,pitch,yaw_rate,pitch_rate\n",initial);
+            }
+        }
+    }
+    if (initial && guest_span(physics,56u)) {
+        fprintf(initial,"%u,%08x",rd32(0x00714b58u),physics);
+        for (unsigned i=0;i<13;++i) {
+            if (i==11) fprintf(initial,",%u",rd32(physics+4u*i));
+            else fprintf(initial,",%.9g",read_float(physics+4u*i));
+        }
+        if (guest_span(orientation,0x54u)) {
+            fprintf(initial,",%.9g,%.9g,%.9g,%.9g",read_float(orientation+0x28u),
+                    read_float(orientation+0x4cu),read_float(orientation+0x2cu),read_float(orientation+0x50u));
+        } else fputs(",,,,",initial);
+        fputc('\n',initial);
+    }
+}
+
+// Optional scalar sweep audit for physical treasure bodies. The original
+// function still computes every contact and returns the unchanged result.
+void fn_0044f3b4(X86 *c);
+void montezuma_observe_physics_sweep(X86 *c) {
+    const uint32_t stack=c->r[R_ESP],output_velocity=rd32(stack+4u),target=rd32(stack+8u),physics=rd32(stack+12u);
+    const int treasure=guest_span(physics,0x96u) && read_float(physics+24u)==75;
+    float p=0,v=0,want=0;
+    if (treasure) { p=read_float(physics+4u); v=read_float(physics+16u); want=read_float(target+4u); }
+    fn_0044f3b4(c);
+    static int tried; static FILE *steps;
+    if (!tried) {
+        tried=1;
+        const char *path=getenv("MONTE_PHYS_STEP_TRACE");
+        if (path && *path) {
+            steps=fopen(path,"w");
+            if (steps) { setvbuf(steps,NULL,_IOLBF,0); fputs("tick,physics,h,old_y,old_vy,target_vy,reached_vy,contacts\n",steps); }
+        }
+    }
+    if (steps && treasure && guest_span(output_velocity,12u))
+        fprintf(steps,"%u,%08x,%.9g,%.9g,%.9g,%.9g,%.9g,%u\n",rd32(0x00714b58u),physics,
+                read_float(0x007152a0u),p,v,want,read_float(output_velocity+4u),rd32(physics+0x92u));
 }
