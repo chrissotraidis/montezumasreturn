@@ -75,7 +75,9 @@ typedef struct body_s {
     // Derived collision frames are constant within the shared pose epoch.
     xform_t query_now,query_before;
     uint32_t query_epoch,query_requests,query_builds,query_candidates;
-    bool query_cached;
+    bool query_cached,query_list_valid;
+    uint32_t *query_indices,query_count,query_rebuilds;
+    float query_center[3],query_reach;
 } body_t;
 
 struct bodies_s {

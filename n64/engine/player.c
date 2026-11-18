@@ -111,25 +111,31 @@ uint16_t world_contact_texture = LEVEL_NO_TEXTURE;
 float world_contact_damage;
 
 // Calls touch for every triangle within reach of p (shared with bodies.c).
-void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
+void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uint32_t count,const float p[3],float reach,
                      touch_fn touch, void *ctx) {
     for (uint32_t t = 0; t < count; ++t) {
-        const float plane = dot3(tris[t].n, p) - tris[t].d;
+        const level_tri_t *tri=&tris[indices ? indices[t] : t];
+        const float plane = dot3(tri->n, p) - tri->d;
         if (plane > reach || plane < -reach) continue;
         float q[3], delta[3];
-        closest_on_tri(p, tris[t].v[0], tris[t].v[1], tris[t].v[2], q);
+        closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
         for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
         const float dist = sqrtf(dot3(delta, delta));
         if (dist >= reach) continue;
         float n[3];
         if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
-        else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tris[t].n[i] : -tris[t].n[i];
-        touch_flags = tris[t].flags;
-        world_contact_texture = tris[t].texture;
+        else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tri->n[i] : -tri->n[i];
+        touch_flags = tri->flags;
+        world_contact_texture = tri->texture;
         touch(ctx, n, dist);
         touch_flags = 0;
         world_contact_texture = LEVEL_NO_TEXTURE;
     }
+}
+
+void world_tri_query(const level_tri_t *tris,uint32_t count,const float p[3],float reach,
+                     touch_fn touch,void *ctx) {
+    world_tri_query_indexed(tris,NULL,count,p,reach,touch,ctx);
 }
 
 typedef struct {

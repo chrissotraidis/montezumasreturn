@@ -34,8 +34,12 @@ int main(void) {
                              {0,.401f,0},{2.0001f,0,-2},{2.3999999f,0,-2},{2.400001f,0,-2}};
     bool good=true;
     for (unsigned i=0;i<sizeof points/sizeof *points;++i) good&=compare(&b,points[i]);
+    good&=compare(&b,points[0]);
+    uint32_t builds=b.list[0].query_rebuilds;
+    good&=compare(&b,(float[3]){.1f,.2f,.1f}) && b.list[0].query_rebuilds==builds;
+    good&=compare(&b,(float[3]){.4f,.2f,.1f}) && b.list[0].query_rebuilds>builds;
     good&=b.model_boxes[0]!=NULL && b.list[0].query_candidates<b.list[0].query_requests*COUNT;
-    bodies_drop_model_boxes(&b,0);good&=!b.model_boxes[0];
+    bodies_drop_model_boxes(&b,0);good&=!b.model_boxes[0] && !b.list[0].query_indices && !b.list[0].query_list_valid;
     good&=compare(&b,points[0]) && b.model_boxes[0];
     puts(good ? "ok ordered conservative model bounds" : "FAIL ordered model bounds");return good ? 0 : 1;
 }

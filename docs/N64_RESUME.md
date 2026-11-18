@@ -75,24 +75,38 @@ remakes them if a behavior needs studying.
 
 ## Active residency performance investigation
 
-Branch `codex/n64-room-residency` has a passing streamed full Temple proof
-(`residency-temple-2`: 26,421 exact rows, 76 combat records, 162 actual matrices,
-twenty pixel-identical captures, current/direct-neighbour masks and bounded
-payloads). It is not merged. Three synchronized attempts miss 30 fps:
-`residency-av-1` 28.9289 fps, `residency-av-2` 28.4358 fps and
-`residency-av-3` about 28.234 fps. Recorder-inclusive memory remains below
-5.65 MB. No performance pass is claimed. Attempts covered unchanged-owner
-scan skipping, cached damage transforms and exact per-binding joint samples;
-the latter two did not recover timing. After three failures, change method:
-remove those unsuccessful caches. A bounded cache of constant quaternion
-interpolation terms (`residency-av-4`) also fails at 28.7922 fps despite an
-84% hit rate, and was removed. The current method reuses the exact collision
-model/before frames within the existing pose epoch, avoiding repeated matrix
-composition across player substeps. Thirty-eight tests cover normals, model
-rotation/offset, moving-surface velocity and epoch invalidation. Keep failed
-reports and rerun exact replay, focused
-fire/attachment/factory checks and synchronized AV before merging. All private
-outputs are in `build/n64/campaign/residency-*`.
+Branch `codex/n64-room-residency` is not merged. The first streamed Temple
+proof (`residency-temple-2`, source `9ae8dab`) passes 26,421 exact states,
+76 combat records, 162 draw matrices, twenty pixel-identical images and
+bounded current/direct-neighbour payloads. N4 remains partial.
+
+Serialized AV attempts 1–5 miss 30 fps (28.9289, 28.4358, 28.2343, 28.7922,
+29.3162). Unsuccessful damage-transform, joint-pose and key-angle caches
+were removed after the first three failures prompted a method change.
+Collision model/current-before frames now reuse the shared pose epoch.
+The production-pipeline proof counts actual RDP completions, drains all
+submissions and retains exactly four capture waits. Its first three runs
+also miss timing: 28.9289, 29.1048 and 28.6350 fps. Do not relabel any of
+those as a performance pass. Their recorder-inclusive footprints remain
+below 5.65 MB. The original serialized targets remain reproducible.
+
+Production/proof matrix reuse now has RSP fences, and the changing viewport
+uses three buffered camera/projection matrices. Cached PCM reads explicitly
+invalidate after mixing; 24,576 values across two AI-ring rotations match
+the actual uncached AI buffer with zero differences, clipping or starvation.
+The isolated waveform check passes. Per-triangle model bounds preserve the
+original ordered primitive but did not recover timing on their own.
+
+After the repeated timing failures, the current method changes to whole-model
+rejection and reusable ordered triangle worklists. A list is reused only while
+the complete requested query volume fits inside its selection box; otherwise
+it rebuilds. Model eviction drops bounds and worklists. The original contact
+primitive and ordering remain unchanged. Forty-three tests cover reuse,
+moving query volumes and eviction/rebuild. Run exact full host/checkpoint
+parity, then `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline` and the
+focused regressions/baseline before merging. Evidence/design drafts are in
+`docs/evidence/N4/room-residency/RESULT.md` and `docs/N64_RESIDENCY.md`.
+Private failed and passing outputs stay in `build/n64/`.
 
 ## Where it stopped
 
