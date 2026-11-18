@@ -30,10 +30,11 @@ def check(host,rom):
     inspections=[tuple(map(int,x)) for x in re.findall(r'MR64 depth inspection tick=(\d+) actor=(\d+) sample=(\d+) frame=(\d+)',rom.read_text())]
     samples=Counter(actor for tick,actor,sample,frame in inspections)
     coverage=bool(samples) and all(n==3 for n in samples.values()) and all(any(k[:2]==(tick,actor) for k in actual) for tick,actor,_,_ in inspections)
+    missing_frames=[frame for tick,actor,sample,frame in inspections if not (rom.parent/f"frame-{frame}.png").is_file()]
     scales=[r[1] for r in actual.values() if r[0]!=255]
-    return dict(passed=bool(actual) and not bad and coverage and min(scales)<=.150002 and max(scales)>1.3,
+    return dict(passed=bool(actual) and not bad and coverage and not missing_frames and min(scales)<=.150002 and max(scales)>1.3,
                 host_rows=len(expected),actual_rows=len(actual),tolerance=.000002,max_component_error=worst,
-                captures=inspections,minimum_scale=min(scales) if scales else None,maximum_scale=max(scales) if scales else None,
+                captures=inspections,missing_frames=missing_frames,minimum_scale=min(scales) if scales else None,maximum_scale=max(scales) if scales else None,
                 first_mismatches=bad[:5],inspection_cameras_only=True)
 
 if __name__=='__main__':

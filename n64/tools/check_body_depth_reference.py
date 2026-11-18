@@ -75,7 +75,7 @@ def check(native,initial,assets,probe):
         if len(values)!=len(tween_expected):raise ValueError('incomplete threshold response')
         threshold_error=max(abs(a-b) for a,b in zip(values,tween_expected))
     return dict(passed=error<.000002 and threshold_error<.00005 and uniform and all(x['passed'] for x in topology) and len(defaults)==9 and all(x['passed'] for x in defaults),
-                native_read_only=True,response_fixture=True,gameplay_positions_injected=False,callback_samples=len(rows),max_scale_error=error,
+                native_read_only=True,response_fixture=True,gameplay_positions_injected=False,callback_samples=len(rows),nonunit_samples=sum(float(r['sx'])!=1 for r in rows),max_scale_error=error,
                 uniform_at_part_origin=uniform,tween_samples=len(tween_expected),max_threshold_error=threshold_error,
                 part_topology=topology,initial_actor_depths=defaults)
 
