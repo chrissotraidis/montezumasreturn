@@ -6,6 +6,7 @@
 #include "bodies.h"
 #include "level.h"
 #include "actors.h"
+#include "animation.h"
 
 typedef struct {
     int16_t parent;          // node index, -1 for the root
@@ -24,6 +25,7 @@ typedef struct {
     rspq_block_t **blocks;   // per still instance draw list
     const actors_t *actors;
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
+    animations_t animations;
     int frame;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
@@ -32,6 +34,8 @@ typedef struct {
 bool objects_load(objects_t *objects, world_t *world, const char *path);
 // Bind live actor poses before preparing draw lists.
 void objects_bind_actors(objects_t *objects, const actors_t *actors, const events_t *events);
+bool objects_load_animations(objects_t *objects, const char *path);
+void objects_step_animations(objects_t *objects, float dt, const int *seen, int seen_count);
 // Records the draw lists of still objects now (after level textures load).
 void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.

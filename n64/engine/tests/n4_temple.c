@@ -81,6 +81,9 @@ int main(void) {
     events.wake = actors_wake;
     events.wake_ctx = &actors;
     objects_bind_actors(&objects, &actors, &events);
+    if (!objects_load_animations(&objects, "rom:/animations.bin")) harness_done("fail animations");
+    debugf("MR64 animations clips=%d bindings=%d\n", objects.animations.clip_count,
+           objects.animations.binding_count);
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
@@ -103,6 +106,7 @@ int main(void) {
         player_tick(&player, &level.world, &in);
         events_tick(&events, in.dt, player.p);
         actors_tick(&actors, &level.world, &player, &events, in.dt);
+        objects_step_animations(&objects, in.dt, player.seen, player.seen_count);
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;

@@ -11,6 +11,7 @@ git rev-parse HEAD > "$out/commit.txt"
 git diff --stat > "$out/worktree.txt"
 bash scripts/n64/doctor.sh
 bash scripts/n64/assets.sh t1 > "$out/assets.log"
+python3 n64/tools/check_animation.py build/n64/assets/t1 > "$out/animation.json"
 bash scripts/n64/sim.sh "$out/sim.log"
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
     python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/temple.bin" \
