@@ -84,7 +84,8 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [script-bound effects](evidence/N4/sound-effects/RESULT.md) and
 [Controller Pak progress](evidence/N4/controller-pak/RESULT.md) and
 [profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md), then
-[named room objects and the native census](evidence/N4/named-objects/RESULT.md).
+[named room objects and the native census](evidence/N4/named-objects/RESULT.md), then
+[initial torchbearer controllers](evidence/N4/torch-controllers/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
@@ -94,7 +95,14 @@ resume step 5 below, beginning with factory-produced gameplay objects.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
-and displays the corrected HUD total. Before this correction, the synchronized
+and displays the corrected HUD total. The controller audit also finds nine
+controllers despite seven IS_ENEMY objects: two scared torchbearers now run
+and retreat without biting. Their 1,251-row probe and the full 25,785-row
+replay pass exact host/ROM parity; native retreat paths differ. Sixteen-byte
+IDs distinguish the second torchbearer. KIP's authored indices now bind the
+variant weapon part, with zero unmatched tracks and 5,340 sampler poses.
+Twenty-six tests pass. Fire attachments/damage and factory replacements
+remain unimplemented. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -191,11 +199,28 @@ when `check.sh` passes.
    declaring all Temple interactions covered. `events.bin` compiles factory
    PRODUCE messages, but the runtime currently ignores that target class;
    products such as the SECGEO gem and NGCAVE guards are not materialized.
-   Audit native production/counting, then extend converter/runtime/save state
+   Native key-only production/counting is now observed: torch guard replacement
+   occurs 1.679972 seconds after health reaches zero; SECGEO awards 1,500 at
+   death and produces a new gem, whose pickup adds 1,000 and one treasure
+   while the total stays 84. Private evidence is in
+   `build/n64/ref/torch-replacement-tracked/factory-observation.json` and
+   `build/n64/ref/secret-gem-tracked/factory-observation.json`; tracked key-only
+   fixtures are `scripts/fixtures/torch_replacement.py` and
+   `scripts/fixtures/temple_secret_gem.py`, with commands and automatic native
+   assertions described in their docstrings. The first gem probe produced the reward but
+   walked to the guard's start instead of the new gem; the second follows
+   the actual spawned object and collects it. Extend converter/runtime/save state
    and prove those cases plus the full route. The initial 429-object,
    84-treasure, seven-enemy census now matches after accepting named object
    blocks; it does not establish production of new objects. Finish KIP AI
    selection/phase validation and the current-room/neighbour residency policy.
+   Move actor/attachment poses into common portable code: the render-only
+   actor root currently leaves child fire/factory frames at their initial
+   placement, and damage zones are not evaluated. The native gem starts at
+   the dead guard's final position, with upward velocity about 5; do not
+   mistake the last OBJSTR vector for angular velocity without checking
+   the native constructor. The two initial non-enemy torch controllers and
+   all weapon tracks now load; their nav paths remain approximate.
    Full-run profiling and four paired audiovisual windows pass, with the
    explicit latency/measurement limits in N64_PROFILING. Review local hitches
    during the final performance audit. Check secondary emulators again:

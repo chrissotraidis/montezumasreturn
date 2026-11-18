@@ -21,7 +21,7 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   Baseline N3 routes remain 5/5 and host segments 63/125. Inputs, ROMs,
   captures and logs stay ignored under `build/n64/`.
 - **Animation:** [original KIP key playback](evidence/N4/kip-playback/RESULT.md)
-  works for 68 clips and 18 instances. The sampler passed 5,289 pose checks;
+  works for 68 clips and 18 instances. The latest sampler passes 5,340 pose checks;
   George is upright and Gog is posed. The full route still matches all
   host state rows and native event ordering, using about 3.12 MB heap.
   [Nested controller programs](evidence/N4/animation-programs/RESULT.md)
@@ -71,13 +71,25 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   429 non-player objects, seven initial enemies and 84 treasures. The 99-pickup
   ROM still matches all 25,785 prior/host rows and native event order, and its
   HUD shows 84. Twenty-three tests and the fresh seven-ROM baseline pass.
+- **Initial non-enemy controllers:** [torchbearer retreat and full regression](evidence/N4/torch-controllers/RESULT.md)
+  pass. IS_ENEMY is a statistics flag: native has nine controllers, including
+  two scared torchbearers, despite seven enemies. All nine now run; IDs retain
+  sixteen bytes. A strict authored-index rule binds the renamed weapon part,
+  leaving zero unmatched KIP tracks. The retreat probe matches all 1,251
+  host/ROM rows; native navigation paths differ. The complete route preserves
+  all 25,785 prior/host rows and native event order. Twenty-six tests and the
+  fresh seven-ROM baseline pass, with N3 5/5 and host 63/125.
+  Torch fire attachments/damage and replacement factories remain unimplemented.
 - **Next unproven:** factory-produced gameplay objects (the gem reward and
   cavern guards), exact KIP AI selection/phase, room-residency policy,
   secondary-emulator checks and the final audit. The initial census does
   not prove later factory production. The complete replay proves the event
-  route, not the rest of N4. Next implementation: audit native factory
-  production, compile the products and execute their messages in the
-  portable engine, then prove the new cases and complete route in ares.
+  route, not the rest of N4. Native factory production is now observed in
+  private key-only runs: guards replace after
+  their death animation; SECGEO awards 1,500, produces a 1,000-point gem,
+  and collecting it adds one treasure while total stays 84. Next, compile
+  those products, share moving attachment poses and execute the lifecycle
+  in the portable engine, then prove the cases and complete route in ares.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.
