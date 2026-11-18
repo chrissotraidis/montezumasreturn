@@ -10,17 +10,42 @@ include $(T3D_INST)/t3d.mk
 
 N64_CFLAGS += -std=gnu2x -O2 -Wall -Werror -fno-fast-math -ffp-contract=off
 N64_ROM_EXPANSIONPAK = required
+N64_ROM_CONTROLLER1 = n64,pak=controller
 
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o \
-         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o
+         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
+         $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/pak.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
 all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
-campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64 n4_effects.z64
+campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64 n4_effects.z64 n4_pak.z64 n4_pak_controls.z64
+
+pakfs: n4_pak_fs.z64
+n4_pak_fs.z64: N64_ROM_TITLE = "MR64 Pak durability"
+n4_pak_fs.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_pak_fs.elf: $(BUILD_DIR)/tests/n4_pak_fs.o $(ENGINE)
+
+pakmissing: n4_pak_missing.z64
+n4_pak_missing.z64: N64_ROM_TITLE = "MR64 Missing Pak"
+n4_pak_missing.z64: N64_ROM_CONTROLLER1 = n64
+n4_pak_missing.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_pak_missing.elf: $(BUILD_DIR)/tests/n4_pak_missing.o $(ENGINE)
+
+n4_pak_controls.z64: N64_ROM_TITLE = "MR64 Pak menu proof"
+n4_pak_controls.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_pak_controls.elf: $(BUILD_DIR)/tests/n4_pak_controls.o $(ENGINE)
+
+n4_pak.z64: N64_ROM_TITLE = "MR64 Pak Temple"
+n4_pak.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_pak.elf: $(BUILD_DIR)/tests/n4_pak.o $(ENGINE)
+
+pakprobe: n4_pakprobe.z64
+n4_pakprobe.z64: N64_ROM_TITLE = "MR64 Pak read probe"
+$(BUILD_DIR)/n4_pakprobe.elf: $(BUILD_DIR)/tests/n4_pakprobe.o $(BUILD_DIR)/harness.o
 
 n4_effects.z64: N64_ROM_TITLE = "MR64 N4 effects"
 n4_effects.z64: $(BUILD_DIR)/t1.dfs

@@ -1,8 +1,11 @@
 # N64 audio
 
 The N64 engine streams WAV64 from DragonFS through libdragon's RSP mixer.
-`music.c` initializes a 32 kHz output (31,995 Hz on the NTSC test ROM), six
-512-frame stereo buffers and sixteen mixer channels. Two channels serve
+`music.c` initializes a 32 kHz output (31,995 Hz on the NTSC test ROM),
+240 ms of headroom in 512-frame stereo buffers and sixteen mixer channels.
+The pinned API interprets its legacy argument `6` as latency, not a buffer
+count: this is fifteen buffers at NTSC. Earlier notes incorrectly called it
+six. The code now uses `AUDIO_INIT_LATENCY_MS(240)` explicitly. Two channels serve
 room music and its crossfade. Two other channels are reserved for MIDI
 effect streams and twelve for VADPCM PCM effects.
 

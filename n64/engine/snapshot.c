@@ -1,0 +1,204 @@
+#include "snapshot.h"
+#include <math.h>
+#include <string.h>
+
+typedef struct { uint8_t *data; size_t size, offset; int mode; bool good; } io_t;
+static uint32_t number(io_t *io, uint32_t value, int bytes) {
+    if (io->offset+(size_t)bytes>io->size) { io->good=false; return 0; }
+    if (io->mode==0) {
+        for (int i=0;i<bytes;++i) io->data[io->offset+i]=(uint8_t)(value>>(8*(bytes-1-i)));
+    } else {
+        value=0;
+        for (int i=0;i<bytes;++i) value=value<<8 | io->data[io->offset+i];
+    }
+    io->offset+=(size_t)bytes;
+    return value;
+}
+static float real(io_t *io, float value) {
+    uint32_t bits; memcpy(&bits,&value,4); bits=number(io,bits,4); memcpy(&value,&bits,4);
+    if (!isfinite(value)) io->good=false;
+    return value;
+}
+static void reals(io_t *io,float *values,int count) {
+    for (int i=0;i<count;++i) values[i]=real(io,values[i]);
+}
+static bool boolean(io_t *io,bool value) {
+    const uint32_t result=number(io,value,1);
+    if (result>1) io->good=false;
+    return result!=0;
+}
+
+uint32_t snapshot_crc(const void *data,size_t size) {
+    const uint8_t *p=data;
+    uint32_t crc=0xffffffff;
+    for (size_t i=0;i<size;++i) {
+        crc^=p[i];
+        for (int bit=0;bit<8;++bit) crc=(crc>>1)^(0xedb88320u & (0u-(crc&1)));
+    }
+    return ~crc;
+}
+static uint32_t record_crc(const uint8_t *data,size_t size) {
+    // Header CRC covers every byte, treating its own four bytes as zero.
+    uint32_t crc=0xffffffff;
+    for (size_t i=0;i<size;++i) {
+        crc^=i>=12 && i<16 ? 0 : data[i];
+        for (int b=0;b<8;++b) crc=(crc>>1)^(0xedb88320u & (0u-(crc&1)));
+    }
+    return ~crc;
+}
+static void player_fields(io_t *io,snapshot_state_t *state) {
+    player_t p=*state->player;
+    reals(io,p.p,3); reals(io,p.v,3);
+    p.yaw=real(io,p.yaw); p.yaw_rate=real(io,p.yaw_rate); p.pitch=real(io,p.pitch);
+    p.jump_timer=real(io,p.jump_timer); p.jump_spent=boolean(io,p.jump_spent);
+    p.room=(int16_t)number(io,(uint16_t)p.room,2); p.grounded=boolean(io,p.grounded);
+    reals(io,p.ground_v,3);
+    p.contact_count=(int)number(io,(uint32_t)p.contact_count,1);
+    if (p.contact_count>PLAYER_MAX_CONTACTS) { io->good=false; return; }
+    for (int i=0;i<PLAYER_MAX_CONTACTS;++i) {
+        contact_t *c=&p.contacts[i];
+        reals(io,c->n,3); c->depth=real(io,c->depth); reals(io,c->v,3);
+        c->flags=(uint16_t)number(io,c->flags,2); c->texture=(uint16_t)number(io,c->texture,2);
+    }
+    p.seen_count=(int)number(io,(uint32_t)p.seen_count,1);
+    if (p.seen_count>WORLD_MAX_VISIBLE) { io->good=false; return; }
+    for (int i=0;i<WORLD_MAX_VISIBLE;++i) {
+        p.seen[i]=(int16_t)number(io,(uint16_t)p.seen[i],2);
+        if (i<p.seen_count && (p.seen[i]<0 || p.seen[i]>=state->world->room_count)) io->good=false;
+    }
+    p.health=real(io,p.health); p.surface_rate=real(io,p.surface_rate);
+    p.attack_phase=(uint8_t)number(io,p.attack_phase,1); p.attack_kind=(uint8_t)number(io,p.attack_kind,1);
+    p.attack_spent=boolean(io,p.attack_spent); p.attack_timer=real(io,p.attack_timer);
+    p.attack_serial=number(io,p.attack_serial,4); p.rope=(int16_t)number(io,(uint16_t)p.rope,2);
+    p.rope_cooldown=real(io,p.rope_cooldown);
+    if (p.room<0 || p.room>=state->world->room_count || p.rope < -1 || p.rope>=state->actors->rope_count ||
+        p.attack_phase>2 || p.attack_kind>ATTACK_KICK || p.health<0 || p.health>1 || p.surface_rate<0)
+        io->good=false;
+    if (io->mode==1) *state->player=p;
+}
+static void campaign_fields(io_t *io,snapshot_state_t *state) {
+    campaign_t c=*state->campaign;
+    c.lives=(int32_t)number(io,(uint32_t)c.lives,4); c.deaths=(int32_t)number(io,(uint32_t)c.deaths,4);
+    c.game_over=boolean(io,c.game_over); c.seconds=real(io,c.seconds);
+    reals(io,c.spawn,3); c.yaw=real(io,c.yaw); c.pitch=real(io,c.pitch);
+    if (c.lives<0 || c.deaths<0 || c.seconds<0 || (c.game_over && c.lives!=0)) io->good=false;
+    if (io->mode==1) *state->campaign=c;
+}
+static void body_fields(io_t *io,snapshot_state_t *state) {
+    bodies_t *bodies=state->world->bodies;
+    for (int i=0;i<bodies->count;++i) {
+        body_t b=bodies->list[i];
+        b.awake=boolean(io,b.awake); b.enabled=boolean(io,b.enabled);
+        for (int k=0;k<3;++k) b.on[k]=boolean(io,b.on[k]);
+        for (int k=0;k<3;++k) {
+            b.dir[k]=(int8_t)number(io,(uint8_t)b.dir[k],1);
+            if (b.dir[k] < -1 || b.dir[k]>1) io->good=false;
+        }
+        reals(io,b.theta,3); reals(io,b.linear,3);
+        if (io->mode==1) bodies->list[i]=b;
+    }
+}
+static void event_fields(io_t *io,snapshot_state_t *state) {
+    events_t *e=state->events;
+    int points=(int32_t)number(io,(uint32_t)e->points,4);
+    bool checkpoint=boolean(io,e->checkpoint),complete=boolean(io,e->complete);
+    uint32_t fired=number(io,e->fired,4);
+    int pending=(int)number(io,(uint32_t)e->pending_count,2);
+    if (pending>EVENTS_PENDING) { io->good=false; return; }
+    for (int i=0;i<e->object_count;++i) {
+        bool enabled=boolean(io,e->enabled[i]),inside=boolean(io,e->inside[i]);
+        int32_t counter=(int32_t)number(io,(uint32_t)e->counter[i],4);
+        if (io->mode==1) { e->enabled[i]=enabled; e->inside[i]=inside; e->counter[i]=counter; }
+    }
+    for (int i=0;i<pending;++i) {
+        event_pending_t p=e->pending[i];
+        p.action=(uint16_t)number(io,p.action,2); p.wait=real(io,p.wait);
+        if (p.action>=e->action_count) io->good=false;
+        if (io->mode==1) e->pending[i]=p;
+    }
+    if (io->mode==1) {
+        e->points=points; e->checkpoint=checkpoint; e->complete=complete;
+        e->fired=fired; e->pending_count=pending;
+    }
+}
+static void actor_fields(io_t *io,snapshot_state_t *state) {
+    actors_t *actors=state->actors;
+    int treasure=(int)number(io,(uint32_t)actors->treasure,2);
+    if (treasure>actors->treasure_total) io->good=false;
+    if (io->mode==1) actors->treasure=treasure;
+    for (int i=0;i<actors->pickup_count;++i) {
+        bool taken=boolean(io,actors->taken[i]);
+        if (io->mode==1) actors->taken[i]=taken;
+    }
+    for (int i=0;i<actors->count;++i) {
+        actor_t a=actors->list[i];
+        reals(io,a.p,3); reals(io,a.v,3); a.yaw=real(io,a.yaw); a.health=real(io,a.health);
+        a.room=(int16_t)number(io,(uint16_t)a.room,2);
+        a.alive=boolean(io,a.alive); a.awake=boolean(io,a.awake); a.grounded=boolean(io,a.grounded);
+        a.cooldown=real(io,a.cooldown); a.stun=real(io,a.stun); a.clock=real(io,a.clock);
+        a.bitten=(int32_t)number(io,(uint32_t)a.bitten,4); a.hit_serial=number(io,a.hit_serial,4);
+        if (a.room<0 || a.room>=state->world->room_count || a.bitten<0) io->good=false;
+        if (io->mode==1) actors->list[i]=a;
+    }
+}
+static void animation_fields(io_t *io,snapshot_state_t *state) {
+    animations_t *a=state->animations;
+    for (int i=0;i<a->binding_count;++i) {
+        animation_state_t s=a->states[i];
+        s.clip=(uint16_t)number(io,s.clip,2); s.role=(uint8_t)number(io,s.role,1);
+        s.seconds=real(io,s.seconds); s.definition=(uint16_t)number(io,s.definition,2);
+        s.choice=(uint16_t)number(io,s.choice,2);
+        s.frame=real(io,s.frame); s.fps=real(io,s.fps); s.duration=real(io,s.duration);
+        s.random=number(io,s.random,4); s.pulse=number(io,s.pulse,4);
+        s.revision=number(io,s.revision,4); s.loops=number(io,s.loops,4); s.finished=boolean(io,s.finished);
+        if ((s.clip!=0xffff && s.clip>=a->clip_count) || s.role>=ANIM_ROLES ||
+            (s.definition!=0xffff && s.definition>=a->program_definitions) ||
+            s.seconds<0 || s.frame<0 || s.fps<0 || s.duration<0) io->good=false;
+        if (io->mode==1) a->states[i]=s;
+    }
+}
+static bool fields(io_t *io,snapshot_state_t *state) {
+    player_fields(io,state); campaign_fields(io,state); body_fields(io,state);
+    event_fields(io,state); actor_fields(io,state); animation_fields(io,state);
+    return io->good;
+}
+static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
+    static const uint8_t magic[]="MR64SV01";
+    for (int i=0;i<8;++i) if (number(io,magic[i],1)!=magic[i]) io->good=false;
+    *length=number(io,*length,4); *crc=number(io,*crc,4);
+    if (number(io,s->asset_id,4)!=s->asset_id) io->good=false;
+    *generation=number(io,*generation,4);
+    const int counts[]={s->world->bodies->count,s->events->object_count,s->actors->count,
+                        s->actors->pickup_count,s->animations->binding_count,s->world->room_count};
+    for (int i=0;i<6;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
+    if (number(io,0,4)!=0) io->good=false;
+    return io->good;
+}
+size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {
+    if (!data || capacity<SNAPSHOT_HEADER || capacity>SNAPSHOT_MAX) return 0;
+    io_t io={data,capacity,SNAPSHOT_HEADER,0,true};
+    snapshot_state_t copy=*s;
+    if (!fields(&io,&copy)) return 0;
+    uint32_t size=(uint32_t)io.offset,crc=0;
+    io.offset=0;
+    if (!header(&io,s,&size,&crc,&generation)) return 0;
+    crc=record_crc(data,size); io.offset=12; number(&io,crc,4);
+    return size;
+}
+bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
+    if (!data || size<SNAPSHOT_HEADER || size>SNAPSHOT_MAX) return false;
+    io_t io={(uint8_t *)data,size,0,-1,true};
+    uint32_t length=0,crc=0,gen=0;
+    if (!header(&io,s,&length,&crc,&gen) || length!=size || crc!=record_crc(data,size)) return false;
+    snapshot_state_t copy=*s;
+    if (!fields(&io,&copy) || io.offset!=size) return false;
+    if (generation) *generation=gen;
+    return true;
+}
+bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
+    if (!snapshot_validate(s,data,size,generation)) return false;
+    io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true};
+    if (!fields(&io,s)) return false;
+    bodies_refresh(s->world->bodies);
+    return true;
+}

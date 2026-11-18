@@ -14,6 +14,10 @@
 #include "../session.h"
 #include "../music.h"
 #include "../effects.h"
+#include "../pak.h"
+#ifdef MR64_PAK_FS_PROBE
+#include "pak_fs_probe.h"
+#endif
 
 #ifndef MR64_LIVE
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
@@ -71,7 +75,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #ifdef MR64_LIVE
 __attribute__((noreturn))
 static void live_loop(level_t *level, objects_t *objects, player_t *player, events_t *events,
-                      actors_t *actors, campaign_t *campaign, T3DViewport *viewport) {
+                      actors_t *actors, campaign_t *campaign, T3DViewport *viewport,
+                      snapshot_state_t *save_state) {
     joypad_init();
     uint32_t due = (uint32_t)get_ticks_us(), window = due, ticks = 0, drawn = 0;
     uint16_t last_held = 0;
@@ -81,6 +86,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     float paused_stage = 0;
     float paused_position[3] = {};
     const uint32_t probe_start = due;
+#if defined(MR64_PAK_CONTROL_PROBE) && !defined(MR64_PAK_MISSING_PROBE)
+    float pak_saved_stage=0;
+#endif
 #endif
 #ifdef MR64_MUSIC_PROBE
     static int16_t recording[4 * 32000 * 2];
@@ -129,6 +137,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 150 && ticks < 240) pad.stick_y = 60;
         if (ticks == 300 || ticks == 450 || ticks == 600) pad.btn.start = 1;
         if (ticks == 650) pad.btn.b = 1;
+#ifdef MR64_PAK_CONTROL_PROBE
+        if (ticks == 610) pad.btn.l = 1;
+        if (ticks == 630) pad.btn.r = 1;
+#endif
 #endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
@@ -142,10 +154,44 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             session_restart(&level->world, events, actors, &objects->animations, campaign, player);
             music_reset();
             effects_reset(player,actors);
+            hud_notice(NULL);
             paused = false; changed = true; restarted_now = true;
             debugf("MR64 live restart score=%d hats=%d stage=%.6f pos=%.6f,%.6f,%.6f\n",
                    events->points, campaign->lives, campaign->seconds, player->p[0], player->p[1], player->p[2]);
         }
+        if (paused && (pressed.l || pressed.r)) {
+            const bool saving=pressed.l;
+            uint32_t generation=0;
+            music_io_hold(true);
+            const pak_result_t result=saving ? pak_save(save_state,&generation) : pak_load(save_state,&generation);
+            if (!saving && result==PAK_OK) {
+                music_reset(); effects_loaded(player,actors,campaign);
+                music_room(player->room);
+            }
+            music_io_hold(false);
+            hud_notice(pak_message(result,saving));
+#ifdef MR64_PAK_CONTROL_PROBE
+#ifdef MR64_PAK_MISSING_PROBE
+            if (result!=PAK_MISSING) harness_done("fail missing Pak menu result");
+#else
+            if (result!=PAK_OK) harness_done("fail Pak pause-menu operation");
+            if (saving) pak_saved_stage=campaign->seconds;
+            else if (pak_saved_stage<=0 || campaign->seconds!=pak_saved_stage)
+                harness_done("fail Pak pause-menu progress restore");
+#endif
+#endif
+            changed=true;
+            due=(uint32_t)get_ticks_us()+16000;
+            debugf("MR64 live pak saving=%d result=%d generation=%lu score=%d stage=%.6f\n",
+                   saving,result,(unsigned long)generation,events->points,campaign->seconds);
+        }
+#ifdef MR64_PAK_CONTROL_PROBE
+        if (ticks==620) {
+            // Synthetic reset between real L-save and R-load menu presses.
+            session_restart(&level->world,events,actors,&objects->animations,campaign,player);
+            if (!paused || campaign->seconds!=0) harness_done("fail Pak menu reset fixture");
+        }
+#endif
         if (!paused && !events->complete && !campaign->game_over && !restarted_now) {
             player_tick(player, &level->world, &input);
             events_tick(events, input.dt, player->p);
@@ -181,6 +227,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                             actors->treasure || events->checkpoint || campaign->seconds != 0))
             harness_done("fail controller restart");
         if (ticks == 800) {
+            music_report(); effects_report();
             debugf("MR64 controls synthetic=1 ticks=%lu emulated_us=%lu paused_seconds=%.6f fresh_seconds=%.6f\n",
                    (unsigned long)ticks, (unsigned long)(now - probe_start), paused_stage, campaign->seconds);
             harness_done("ok controller samples pause resume restart");
@@ -217,6 +264,8 @@ int main(void) {
     harness_init("n4_play");
 #elif defined(MR64_RESTART_PROBE)
     harness_init("n4_restart");
+#elif defined(MR64_PAK_PROBE)
+    harness_init("n4_pak");
 #else
     harness_init("n4_temple");
 #endif
@@ -262,28 +311,62 @@ int main(void) {
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
     effects_reset(&player,&actors);
+    data=asset_load("rom:/saveid.bin",&size);
+    if (!data || size!=4) harness_done("fail save asset id");
+    const uint32_t asset_id=(uint32_t)data[0]<<24 | (uint32_t)data[1]<<16 | (uint32_t)data[2]<<8 | data[3];
+    snapshot_state_t save_state={&level.world,&events,&actors,&objects.animations,&campaign,&player,asset_id};
+#ifndef MR64_LIVE
+    (void)save_state;
+#endif
     music_room(player.room);
 #ifdef MR64_LIVE
-    live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport);
+#ifdef MR64_PAK_FS_PROBE
+    pak_fs_probe(&save_state);
+#endif
+    live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport,&save_state);
 #else
     float *last_health = malloc((size_t)actors.count * sizeof(float));
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
-    uint32_t logic_total = 0, logic_worst = 0, frame_total = 0, frame_worst = 0, frames = 0;
+    uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
     int last_score = -1;
     int last_deaths = 0;
     float stage = 0;
     input_t in;
+#ifdef MR64_PAK_PROBE
+    joypad_init();
+    for (int i=0;i<120;++i) { joypad_poll(); wait_ms(16); }
+    uint32_t pak_mode=1;
+    const int pak_config=dfs_open("pak-probe.bin");
+    if (pak_config>=0) {
+        if (dfs_read(&pak_mode,sizeof pak_mode,1,pak_config)!=sizeof pak_mode)
+            harness_done("fail Pak probe configuration");
+        dfs_close(pak_config);
+    }
+    if (pak_mode<1 || pak_mode>2) harness_done("fail Pak probe mode");
+    if (pak_mode==2) {
+        uint32_t generation;
+        music_io_hold(true);
+        const pak_result_t result=pak_load(&save_state,&generation);
+        if (result!=PAK_OK || events.points!=6700 || !events.checkpoint || actors.treasure!=7)
+            harness_done("fail reboot Pak load");
+        music_reset(); effects_loaded(&player,&actors,&campaign);
+        music_room(player.room); music_io_hold(false);
+        replay.next=24000; stage=campaign.seconds;
+        debugf("MR64 pak reboot generation=%lu input_tick=%lu score=%d hats=%d stage=%.6f\n",
+               (unsigned long)generation,(unsigned long)replay.next,events.points,campaign.lives,stage);
+    }
+#endif
 #ifdef MR64_RESTART_PROBE
     bool restarted = false;
 #else
     bool restarted = true;
 #endif
     if (restarted) {
-        trace(1, stage, &player, &level.world, &events, &actors, &campaign);
+        trace(replay.next+1, stage, &player, &level.world, &events, &actors, &campaign);
         for (int i = 0; i < actors.count; ++i)
-            debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
+            debugf("MR64E %lu %.8s %.6f\n", (unsigned long)(replay.next+1),actors.list[i].def->name, actors.list[i].health);
     }
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
@@ -298,7 +381,33 @@ int main(void) {
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;
+        ++logic_ticks;
         if (logic_us > logic_worst) logic_worst = logic_us;
+#ifdef MR64_PAK_PROBE
+        if (pak_mode==1 && replay.next==24000) {
+            const uint32_t io_start=(uint32_t)get_ticks_us();
+            uint32_t generation=0,loaded=0;
+            music_io_hold(true);
+            if (pak_save(&save_state,&generation)!=PAK_OK) harness_done("fail checkpoint Pak save");
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*restored=malloc(SNAPSHOT_MAX);
+            const size_t bytes=snapshot_write(&save_state,generation,saved,SNAPSHOT_MAX);
+            xform_t *poses=malloc((size_t)objects.bodies->count*sizeof(xform_t));
+            for (int i=0;i<objects.bodies->count;++i) poses[i]=objects.bodies->list[i].now;
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (pak_load(&save_state,&loaded)!=PAK_OK || loaded!=generation || !bytes ||
+                snapshot_write(&save_state,loaded,restored,SNAPSHOT_MAX)!=bytes || memcmp(saved,restored,bytes))
+                harness_done("fail checkpoint Pak round-trip");
+            for (int i=0;i<objects.bodies->count;++i)
+                if (memcmp(&poses[i],&objects.bodies->list[i].now,sizeof(xform_t)))
+                    harness_done("fail checkpoint Pak transforms");
+            free(saved); free(restored); free(poses);
+            music_reset(); effects_loaded(&player,&actors,&campaign);
+            music_room(player.room); music_io_hold(false);
+            debugf("MR64 pak roundtrip generation=%lu bytes=%lu score=%d treasure=%d hats=%d io_us=%lu\n",
+                   (unsigned long)generation,(unsigned long)bytes,events.points,actors.treasure,campaign.lives,
+                   (unsigned long)((uint32_t)get_ticks_us()-io_start));
+        }
+#endif
         if (!restarted) {
             if (replay.next == 24000) {
                 harness_dump_at(harness_frame_number());
@@ -317,7 +426,7 @@ int main(void) {
                 debugf("MR64 restart earned=%d treasure=%d checkpoint=%d score=%d hats=%d fresh=1\n",
                        earned, treasure, checkpoint, events.points, campaign.lives);
                 replay.next = 0; stage = 0; restarted = true;
-                logic_total = 0; logic_worst = 0; frame_total = 0; frame_worst = 0; frames = 0;
+                logic_total = 0; logic_worst = 0; logic_ticks=0; frame_total = 0; frame_worst = 0; frames = 0;
                 trace(1, stage, &player, &level.world, &events, &actors, &campaign);
                 for (int i = 0; i < actors.count; ++i)
                     debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
@@ -368,10 +477,10 @@ int main(void) {
     effects_report();
     sys_get_heap_stats(&heap);
     debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
-           "logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",
+           "logic_ticks=%lu logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",
            (unsigned long)replay.next, events.points, events.complete, actors.count, actors.pickup_count,
            actors.rope_count, campaign.lives, campaign.deaths, heap.used,
-           (unsigned long)(logic_total / replay.next), (unsigned long)logic_worst,
+           (unsigned long)logic_ticks,(unsigned long)(logic_total / logic_ticks), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
     harness_done(events.complete ? "ok Temple complete" : "fail Temple replay exhausted");
 #endif

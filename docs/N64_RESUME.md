@@ -81,13 +81,21 @@ and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
 and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md),
 then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [nested animation programs](evidence/N4/animation-programs/RESULT.md), then
-[script-bound effects](evidence/N4/sound-effects/RESULT.md).
+[script-bound effects](evidence/N4/sound-effects/RESULT.md) and
+[Controller Pak progress](evidence/N4/controller-pak/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with Controller Pak saves. Room music passes: ten
+resume step 5 below, beginning with profiling and the synchronized audiovisual
+completion proof. Controller Pak saves pass: L/R in the pause menu save/load
+versioned, checksummed progress through the real filesystem. The 11,017-byte
+boss checkpoint survives a process reboot; all 1,785 remaining rows match.
+`bash scripts/n64/pak.sh <fresh-label>` reproduces the complete save/reset/load
+and persisted reboot proof. Two owned notes preserve the previous valid
+generation; missing/full/corrupt-payload cases and another note's preservation
+pass in private synthetic media fixtures. See N64_SAVES. Room music passes: ten
 Temple tracks stream from WAV64 and all thirteen route requests match.
 Automatic ULC loops saturated isolated samples; scheduled finite playback
 on mixer events fixes that while keeping ~31 fps. Opus was slower than the
@@ -162,7 +170,8 @@ when `check.sh` passes.
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
 5. The rest of N4: finish KIP AI clip/rate validation (key playback and
-   pose conversion pass); Controller Pak saves; the ares completion capture; the secondary
+   pose conversion pass); the synchronized ares completion capture and
+   performance/heap-high-water profiling; the secondary
    emulators (ParaLLEl-N64 showed banded images, Mupen64Plus-Next showed
    nothing, simple64 has no Mac build). HUD and emulated-clock controller
    pacing/pause/restart pass, including synchronized music and wall-clock

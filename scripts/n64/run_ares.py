@@ -58,10 +58,16 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
     image.save(path)
 
 
-def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False) -> dict:
+def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False,
+        save_memory=False, save_dir=None) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     settings = out / "settings.bml"
-    settings.write_text(SETTINGS.format(audio=audio, saves=out) + ("Video\n  Blocking: true\n" if video_sync else ""))
+    saves = Path(save_dir).resolve() if save_dir is not None else out.resolve()
+    saves.mkdir(parents=True, exist_ok=True)
+    settings_text = SETTINGS.format(audio=audio, saves=saves)
+    if save_memory:
+        settings_text = settings_text.replace("AutoSaveMemory: false", "AutoSaveMemory: true")
+    settings.write_text(settings_text + ("Video\n  Blocking: true\n" if video_sync else ""))
     cmd = [ARES, "--system", "Nintendo 64", "--settings-file", str(settings),
            "--no-file-prompt", *extra, str(rom)]
     start = time.monotonic()
@@ -72,13 +78,17 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
     os.close(slave)
     log = (out / "log.txt").open("w")
     result = {"rom": str(rom), "command": cmd, "done": None, "frames": [], "begin": None,
-              "video_sync": video_sync, "events": []}
+              "video_sync": video_sync, "save_memory": save_memory, "save_dir": str(saves), "events": []}
     header, rows = None, {}
     pending = b""
+    done_at = None
 
     def lines():
         nonlocal pending
         while time.monotonic() - start < timeout:
+            if done_at is not None and time.monotonic() - done_at >= 31:
+                result["memory_flush_wait_seconds"] = round(time.monotonic() - done_at, 3)
+                return
             ready, _, _ = select.select([master], [], [], 0.5)
             if not ready:
                 if proc.poll() is not None:
@@ -118,7 +128,12 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                 result["begin"] = line
             if line.startswith("MR64 DONE"):
                 result["done"] = line
-                break
+                if not save_memory:
+                    break
+                # ares 148's documented source saves dirty memory on a
+                # thirty-second host timer. Keep this owned process running
+                # through a complete period before terminating it.
+                done_at = time.monotonic()
     finally:
         proc.terminate()
         try:
@@ -139,14 +154,18 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--audio", default="None")
     parser.add_argument("--video-sync", action="store_true", help="pace emulation through video presentation")
+    parser.add_argument("--save-memory", action="store_true", help="enable ares autosave and wait through its flush timer")
+    parser.add_argument("--save-dir", type=Path, help="private persistent emulator save directory")
     parser.add_argument("ares_args", nargs="*")
     args = parser.parse_args()
     if not shutil.which(ARES) and not Path(ARES).exists():
         print(f"ares not found: {ARES}", file=sys.stderr)
         return 1
-    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync)
+    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
+                 args.save_memory, args.save_dir)
     print(json.dumps(result, indent=2))
-    return 0 if result["done"] and " ok" in result["done"] else 1
+    return 0 if (result["done"] and " ok" in result["done"] and
+                 (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31)) else 1
 
 
 if __name__ == "__main__":

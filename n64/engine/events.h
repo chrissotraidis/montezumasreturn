@@ -41,7 +41,7 @@ typedef struct {
     const event_object_t *objects;
     const event_action_t *actions;
     const uint16_t *targets;
-    int object_count;
+    int object_count, action_count;
     bodies_t *bodies;
     bool *enabled, *inside;
     int32_t *counter;

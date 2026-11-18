@@ -46,11 +46,18 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   order, with 937 cues, no clipping and no audio starvation. Separating codec
   channel classes fixes an assertion after Gog. The whole-disc PCM audit is
   12.85 MB of a revised 14 MB allocation. Timing spikes remain to profile.
-- **Next unproven:** exact KIP AI clip/rate selection; Controller Pak saves,
-  profiling and secondary-emulator checks. The native treasure
+- **Controller Pak:** [complete progress snapshots](evidence/N4/controller-pak/RESULT.md)
+  pass real filesystem save/reset/load at the earned boss checkpoint and
+  process-reboot continuation. All 25,785 full-run rows and 1,785 reboot
+  suffix rows match. Two versioned/checksummed notes preserve the older
+  generation. Menu, missing/full media, CRC fallback, rotation and another
+  note's preservation pass. The final I/O audio path has no starvation.
+- **Next unproven:** exact KIP AI clip/rate selection, profiling,
+  synchronized completion capture and secondary-emulator checks. The native treasure
   total (84) differs from the converter's 83; review in the final audit.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: Controller Pak saving/loading.
+  Next implementation: performance/heap-high-water profiling and the
+  synchronized audiovisual completion proof.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

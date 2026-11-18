@@ -17,6 +17,7 @@ from pathlib import Path
 import shutil
 import struct
 import sys
+import zlib
 
 from PIL import Image
 
@@ -535,6 +536,10 @@ class Converter:
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
+        signature=0
+        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals"):
+            signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
+        (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -550,6 +555,7 @@ class Converter:
             "gameplay": gameplay_report,
             "music": music_report,
             "effects": effects_report,
+            "save_asset_id": f"{signature:08x}",
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

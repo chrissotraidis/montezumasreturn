@@ -1,0 +1,119 @@
+# N64 Controller Pak progress
+
+Pause Temple with Start. L saves the current run; R loads the newest valid
+save. The pause menu reports success, missing/full media, filesystem errors
+and invalid/incompatible saves. Loading stays paused until Start. See
+[INPUTS](INPUTS.md) for the complete controls.
+
+The advanced homebrew ROM header requests controller port 1 with a
+Controller Pak: `N64_ROM_CONTROLLER1 = n64,pak=controller`. The first
+read-only probe otherwise detected a Rumble Pak. This uses the pinned
+libdragon header tool and ares 148's [accessory selection](https://raw.githubusercontent.com/ares-emulator/ares/v148/desktop-ui/emulator/nintendo-64.cpp),
+without changing the user's emulator settings. The test Pak has 32 KiB,
+123 available data pages and sixteen note entries.
+
+## Owned notes and failure handling
+
+`pak.c` uses the modern `cpakfs` filesystem and two notes in its own
+game/publisher namespace: `MR64.HB-TEMPLE.A` and `.B`. It mounts fresh for
+each operation and unmounts afterward, so swapping accessories does not
+reuse cached filesystem metadata. It never formats or repairs a Pak and
+never deletes another game's note.
+
+Save reads both generations, validates their checksums and asset IDs,
+and writes the older/inactive slot. It checks page/note capacity before
+opening that file for writing. The newest valid slot is left untouched.
+Success requires closing, remounting, reopening and comparing the new file
+to the serialized state. Generation comparison handles uint32 wraparound.
+Load chooses the newest valid compatible slot, falling back to the older
+one when the newer payload is corrupt. It validates the entire snapshot
+before changing game state. Incompatible recognized saves are not silently
+overwritten. Underlying filesystem damage is reported, not auto-repaired.
+
+The earned boss checkpoint is 11,017 bytes, requiring 44 pages per note,
+88 for both copies. Other points in the tested route use about 10.7 KiB.
+The codec's hard limit is 14,336 bytes, so even two maximum-sized notes fit
+within a blank 32 KiB Pak. Other occupied pages can cause a full-media error.
+The format does not promise recovery from arbitrary filesystem metadata or
+electrical damage; the tested CRC fallback assumes the filesystem mounts.
+
+## Snapshot format
+
+`snapshot.c` emits big-endian, versioned `MR64SV01` records without C
+pointers or padding. A 40-byte header contains:
+
+| Offset | Field |
+| ---: | --- |
+| 0 | Eight-byte magic/version |
+| 8 | Total byte length, uint32 |
+| 12 | CRC32, uint32; its own four bytes are zero during calculation |
+| 16 | Converted gameplay asset-set CRC32, uint32 |
+| 20 | Generation, uint32 |
+| 24 | Six uint16 counts: bodies, events, actors, pickups, animation bindings, rooms |
+| 36 | Reserved uint32, zero |
+
+`saveid.bin` hashes the deterministic level, object, event, actor,
+animation/program, gameplay and portal bundles. It prevents loading progress
+against different converted gameplay data. Schema changes require a format
+version change too. The checksum is standard IEEE CRC32; it is integrity
+checking, not cryptographic authentication.
+
+The payload includes player position/velocity/view, contacts, seen rooms,
+health, attacks and rope state; campaign hats/deaths/time/regeneration;
+body path clocks/directions/enabled/wake state; event flags, counters and
+pending actions; enemy state and damage; taken pickups; and animation
+frames/rates, selections and private random state. Static asset pointers
+remain attached to the loaded level. Derived body transforms are recomputed;
+the host proof checks all of them against their pre-reset values.
+
+The reader checks bounds, counts, boolean values, finite floats, room and
+rope indices, action/clip/definition indices, length, checksum and asset ID.
+It validates once without applying values, then restores in a second pass.
+An invalid save therefore cannot partially move the player or reset enemies.
+
+## Audio and persistence
+
+Gameplay remains paused during blocking SI filesystem work. AI is drained
+and closed for intentional silence, then reinitialized with its original
+rate, buffer size and 240 ms headroom. Mixer time/state stays intact;
+loading resets voices and starts the saved room's music. Output resumes
+through a freshly primed push buffer ring. Two earlier attempts to switch
+between push buffers and a silence callback left different ring cursors
+and starved subsequent playback; [decision 19](DECISIONS.md) records that
+failure and the change of method.
+
+The earlier description of `audio_init(..., 6)` as six buffers was wrong:
+the pinned API treats `6` as a legacy latency argument. It allocates 240 ms
+of headroom, carved by the mixer into fifteen 512-frame buffers at NTSC.
+The code now uses the explicit latency macro and retains the buffer size
+when reinitializing AI. See [N64_AUDIO](N64_AUDIO.md).
+
+For automation, `run_ares.py --save-memory --save-dir <private-dir>` enables
+ares 148 autosave and waits at least 31 host seconds after the ROM's done
+marker. The [ares source](https://raw.githubusercontent.com/ares-emulator/ares/v148/desktop-ui/program/program.cpp)
+uses a thirty-second autosave timer. The resulting `.pak` stays under
+ignored `build/n64/`; the reboot run uses that same private directory.
+Ordinary baseline runs retain isolated settings and do not save memory.
+
+## Proof commands
+
+```sh
+python3 -m unittest discover -s tests
+bash scripts/n64/pak.sh <fresh-label>
+bash scripts/n64/check.sh <fresh-baseline-label>
+```
+
+The Pak script earns the boss checkpoint using the recorded controller
+inputs, saves it, resets the session, loads it through the actual SI/Pak
+filesystem, checks snapshot bytes and body transforms, and finishes Temple.
+It then waits for the private image to reach disk, reboots ares, loads the
+note and runs the remaining input suffix. The fixture's input cursor is
+test metadata, not part of a normal progress save. Native event checks and
+exact host/ROM state checks remain separate.
+
+Additional synthetic ROMs test the pause-menu buttons, absent accessory,
+generation rotation, payload corruption/fallback, full data pages, full note
+table and preservation of an unrelated sentinel note. The filesystem
+fixture refuses to write unless its private test Pak is empty. Synthetic
+protocol/media tests do not count as native gameplay evidence. Current
+results belong in [N4 evidence](evidence/N4/controller-pak/RESULT.md).

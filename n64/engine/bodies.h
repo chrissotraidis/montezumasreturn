@@ -80,6 +80,8 @@ typedef struct bodies_s bodies_t;
 bool bodies_init(bodies_t *bodies, const uint8_t *data, int size, int room_count);
 // Puts every body back at its start (clocks stopped, rest pose).
 void bodies_reset(bodies_t *bodies);
+// Rebuild derived transforms after validated progress has been restored.
+void bodies_refresh(bodies_t *bodies);
 // Advances the paths of bodies in the rooms Max saw last tick (the original
 // only updates objects it draws) and of awake bodies.
 void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);

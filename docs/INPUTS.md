@@ -36,9 +36,25 @@ replays normally run faster, with a separate synchronized live pacing proof.
 | C left/right | Strafe |
 | Start | Pause/resume |
 | B while paused | Restart Temple from its original start |
+| L while paused | Save current Temple progress to Controller Pak |
+| R while paused | Load the newest valid Temple save from Controller Pak |
 | A after completion or game over | Play Temple again |
 
 Pause freezes gameplay and the stage clock. Restart restores health, hats,
 score, treasure, enemies, triggers, moving-body clocks, animation clocks and
 the original spawn. Losing a hat uses regeneration instead and preserves
 the run's inventory and enemies' damage. These are different operations.
+
+Controller port 1 must have a formatted Controller Pak. The ROM's advanced
+homebrew header requests one in ares. Saving uses two owned notes,
+`MR64.HB-TEMPLE.A` and `.B`, with checksums and an asset-set identifier.
+The boss-checkpoint snapshot uses 44 pages per note (88 for both generations).
+Other games' notes are preserved. A missing/full/invalid Pak is reported in
+the pause menu; the game does not format or repair it automatically.
+Gameplay stays paused and audio emits intentional silence during filesystem
+I/O. Loading resumes the room's music from its start.
+
+For automated ares runs, use `run_ares.py --save-memory --save-dir <private-dir>`
+to persist the virtual Pak. The runner waits through ares 148's thirty-second
+autosave cycle before stopping its owned process. Use the same private save
+directory for the reboot/load check; normal baseline runs remain isolated.

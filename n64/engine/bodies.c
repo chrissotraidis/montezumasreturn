@@ -175,6 +175,13 @@ void bodies_reset(bodies_t *bs) {
     }
 }
 
+void bodies_refresh(bodies_t *bs) {
+    for (int i=0;i<bs->count;++i) {
+        pose(&bs->list[i]);
+        bs->list[i].before=bs->list[i].now;
+    }
+}
+
 void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
     for (int m = 0; m < bs->moving_count; ++m) {
         body_t *b = &bs->list[bs->moving[m]];

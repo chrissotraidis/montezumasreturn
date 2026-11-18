@@ -2,6 +2,9 @@
 #include <libdragon.h>
 #include <math.h>
 
+static const char *notice;
+void hud_notice(const char *message) { notice=message; }
+
 void hud_init(void) {
     rdpq_font_t *font = rdpq_font_load_builtin(FONT_BUILTIN_DEBUG_VAR);
     rdpq_font_style(font, 0, &(rdpq_fontstyle_t){.color=RGBA32(255,225,158,255)});
@@ -33,12 +36,18 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
     if (e->checkpoint) rdpq_text_print(NULL,1,90,234,"BOSS CHECKPOINT");
     if (live) rdpq_text_print(NULL,1,235,234,"START: PAUSE");
     if (paused || e->complete || c->game_over) {
-        box(45,70,275,173,gold); box(48,73,272,170,dark);
+        const int bottom=paused && live ? 204 : 173;
+        box(35,65,285,bottom,gold); box(38,68,282,bottom-3,dark);
         const char *title = e->complete ? "TEMPLE COMPLETE" : c->game_over ? "NO HATS LEFT" : "PAUSED";
         rdpq_text_print(NULL,1,86,96,title);
         if (live) {
-            rdpq_text_print(NULL,1,68,125,paused ? "START  RESUME" : "A  PLAY TEMPLE AGAIN");
-            rdpq_text_print(NULL,1,68,146,paused ? "B      RESTART TEMPLE" : "");
+            rdpq_text_print(NULL,1,60,116,paused ? "START  RESUME" : "A  PLAY TEMPLE AGAIN");
+            rdpq_text_print(NULL,1,60,134,paused ? "B      RESTART TEMPLE" : "");
+            if (paused) {
+                rdpq_text_print(NULL,1,60,152,"L      SAVE TO PAK");
+                rdpq_text_print(NULL,1,60,170,"R      LOAD FROM PAK");
+                if (notice) rdpq_text_print(NULL,1,46,191,notice);
+            }
         } else rdpq_text_printf(NULL,1,81,127,"SCORE %d   HATS %d",e->points,c->lives);
     }
     rdpq_mode_pop();
