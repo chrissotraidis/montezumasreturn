@@ -98,7 +98,9 @@ void objects_bind_actors(objects_t *o, const actors_t *actors, const events_t *e
 bool objects_load_animations(objects_t *o, const char *path) {
     int size;
     uint8_t *data = asset_load(path, &size);
-    return animations_init(&o->animations, data, size, o->bodies->count);
+    if (!animations_init(&o->animations, data, size, o->bodies->count)) return false;
+    data = asset_load("rom:/animprog.bin", &size);
+    return animations_program(&o->animations, data, size);
 }
 
 void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_count) {
@@ -106,19 +108,24 @@ void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_c
         if (!animations_bound(&o->animations, i)) continue;
         const body_t *b = &o->bodies->list[i];
         int role = ANIM_IDLE, room = b->inst->room;
+        float speed = 0;
+        uint32_t pulse = 0;
         const int actor = o->actor_of ? o->actor_of[i] : -1;
         if (actor >= 0) {
             const actor_t *a = &o->actors->list[actor];
             room = a->room;
-            const float speed = sqrtf(a->v[0] * a->v[0] + a->v[2] * a->v[2]);
+            speed = sqrtf(a->v[0] * a->v[0] + a->v[2] * a->v[2]);
             if (a->awake && speed > .1f) role = speed > a->def->walk_speed + .1f ? ANIM_RUN : ANIM_MOVE;
-            if (a->cooldown > .7f) role = ANIM_ATTACK;
-            if (a->stun > 0) role = ANIM_HIT;
+            if (!a->awake && (a->def->flags & ACTOR_ASLEEP)) role = ANIM_SLEEP;
+            if ((a->def->kind == ACTOR_FLYER && a->awake) || a->cooldown > .7f) {
+                role = ANIM_ATTACK; pulse = (uint32_t)a->bitten;
+            }
+            if (a->stun > 0) { role = ANIM_HIT; pulse = a->hit_serial; }
             if (!a->alive) role = ANIM_DEATH;
         }
         bool active = false;
         for (int k = 0; k < seen_count; ++k) active |= room == seen[k];
-        if (active) animations_step(&o->animations, i, role, dt);
+        if (active) animations_control(&o->animations, i, role, dt, speed, pulse);
     }
 }
 

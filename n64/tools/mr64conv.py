@@ -525,6 +525,9 @@ class Converter:
         from mr64anim import compile_animations
         animations, animation_report = compile_animations(self)
         (dest / "animations.bin").write_bytes(animations)
+        from mr64animprog import compile_programs
+        programs, program_report = compile_programs(self)
+        (dest / "animprog.bin").write_bytes(programs)
         from mr64gameplay import compile_gameplay
         gameplay, gameplay_report = compile_gameplay(self)
         (dest / "gameplay.bin").write_bytes(gameplay)
@@ -541,6 +544,7 @@ class Converter:
             "objects": object_report,
             "events": event_report,
             "animations": animation_report,
+            "animation_programs": program_report,
             "gameplay": gameplay_report,
             "music": music_report,
             "warnings": self.warnings,
