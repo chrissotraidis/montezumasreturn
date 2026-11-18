@@ -39,17 +39,26 @@ int main(void) {
     const float *a=bodies.list[1].now.t,*b=bodies.list[2].now.t;
     bool good=near(a[0],10)&&near(a[1],6)&&near(a[2],-1)&&near(b[1],8);
     actor.p[0]=15;
-    poses_step(&poses,0,NULL,0);
+    const int seen[1]={0};
+    poses_step(&poses,0,seen,1);
     good&=near(a[0],15)&&near(a[1],6)&&near(a[2],-1)&&near(b[0],15)&&near(b[1],8);
     // The skin rotates/offsets geometry and its bones, while the physical
     // object origin remains at the actor's position (factory/event anchor).
     const float turn[9]={0,0,1,0,1,0,-1,0,0};
     memcpy(inst[0].body_basis,turn,sizeof turn);
     inst[0].body_offset[1]=.25f;
-    poses_step(&poses,0,NULL,0);
+    poses_step(&poses,0,seen,1);
     good&=near(bodies.list[0].now.t[0],15)&&near(bodies.list[0].now.t[1],0)&&
           near(a[0],14)&&near(a[1],6.5f)&&near(a[2],0)&&near(b[1],8.5f);
     xform_t saved[3];
+    for (int i=0;i<3;++i) saved[i]=bodies.list[i].now;
+    poses_step(&poses,.25f,NULL,0);
+    for (int i=0;i<3;++i)
+        good&=!bodies.list[i].pose_active && memcmp(&saved[i],&bodies.list[i].now,sizeof(xform_t))==0;
+    // Complete a root that changed while crossing the last visible portal.
+    actor.p[0]=20;
+    poses_step(&poses,0,NULL,0);
+    good&=near(a[0],19)&&bodies.list[1].pose_active;
     for (int i=0;i<3;++i) saved[i]=bodies.list[i].now;
     bodies_refresh(&bodies);
     for (int i=0;i<3;++i) good&=memcmp(&saved[i],&bodies.list[i].now,sizeof(xform_t))==0;

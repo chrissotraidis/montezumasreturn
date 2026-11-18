@@ -206,7 +206,7 @@ void bodies_sync(bodies_t *bs) {
     ++bs->pose_epoch;
     for (int i=0;i<bs->moving_count;++i) {
         body_t *b=&bs->list[bs->moving[i]];
-        if (b->driven) pose(bs,b);
+        if (b->driven && b->pose_active) pose(bs,b);
     }
 }
 

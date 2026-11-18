@@ -101,8 +101,8 @@ void poses_bind(poses_t *p,bodies_t *b,const actors_t *actors,
 
 void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
     for (int i=0;i<p->bodies->count;++i) {
-        if (!animations_bound(p->animations,i)) continue;
-        const body_t *b=&p->bodies->list[i];
+        body_t *b=&p->bodies->list[i];
+        if (!b->driven) continue;
         int role=ANIM_IDLE,room=b->inst->room;
         float speed=0;
         uint32_t pulse=0;
@@ -121,7 +121,12 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
         }
         bool active=false;
         for (int k=0;k<seen_count;++k) active|=room==seen[k];
-        if (active) animations_control(p->animations,i,role,dt,speed,pulse);
+        // A controller can cross out of a seen room on this tick. Finish its
+        // changed root/children once even if the destination is not visible.
+        if (actor>=0) active|=memcmp(b->now.t,p->actors->list[actor].p,sizeof b->now.t)!=0;
+        b->pose_active=active || (b->parent && b->parent->driven && b->parent->pose_active);
+        if (active && animations_bound(p->animations,i))
+            animations_control(p->animations,i,role,dt,speed,pulse);
     }
     bodies_sync(p->bodies);
 }
