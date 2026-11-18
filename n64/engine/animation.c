@@ -3,6 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct { float theta,sine;bool curved; } slerp_basis_t;
+typedef struct { uint32_t key; slerp_basis_t first,controls; } segment_entry_t;
+#define SEGMENT_SLOTS 128
+struct animation_segment_cache_s {
+    uint32_t queries,hits;
+    segment_entry_t entries[SEGMENT_SLOTS];
+};
+
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static uint32_t u32(const uint8_t *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
@@ -24,6 +32,8 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
     a->clip_count = u16(data + 8); a->binding_count = u16(data + 10); a->instance_count = instances;
     if (!span(header_size, 16, (uint32_t)a->clip_count, 20) ||
         !span(header_size, 16 + 20u * (uint32_t)a->clip_count, (uint32_t)a->binding_count, 16)) return false;
+    a->segment_cache=calloc(1,sizeof *a->segment_cache);
+    if (!a->segment_cache) return false;
     for (int c = 0; c < a->clip_count; ++c) {
         const uint8_t *clip = clip_at(a, c);
         const uint32_t off = u32(clip + 16), tracks = u16(clip + 10);
@@ -218,20 +228,25 @@ bool animations_crossed(const animation_state_t *s, const animation_cursor_t *pr
 
 static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++k) q[k] = f32(p + 4 * k); }
 
-static void slerp(const float p[4], const float q[4], float t, float out[4]) {
-    float dot = 0;
-    for (int k = 0; k < 4; ++k) dot += p[k] * q[k];
-    // Authored KIP controls retain their quaternion signs along the curve.
-    float a = 1 - t, b = t;
-    if (dot < .9995f) {
-        const float theta = acosf(fmaxf(-1,fminf(1, dot))), sine = sinf(theta);
-        a = sinf((1 - t) * theta) / sine;
-        b = sinf(t * theta) / sine;
+static slerp_basis_t slerp_basis(const float p[4],const float q[4]) {
+    float dot=0;for (int k=0;k<4;++k) dot+=p[k]*q[k];
+    slerp_basis_t basis={0};basis.curved=dot<.9995f;
+    if (basis.curved) {
+        basis.theta=acosf(fmaxf(-1,fminf(1,dot)));basis.sine=sinf(basis.theta);
     }
-    float norm = 0;
-    for (int k = 0; k < 4; ++k) { out[k] = a * p[k] + b * q[k]; norm += out[k] * out[k]; }
-    norm = sqrtf(norm);
-    if (norm > 0) for (int k = 0; k < 4; ++k) out[k] /= norm;
+    return basis;
+}
+static void slerp_apply(const float p[4],const float q[4],float t,const slerp_basis_t *basis,float out[4]) {
+    float a=1-t,b=t;
+    if (basis->curved) {
+        a=sinf((1-t)*basis->theta)/basis->sine;b=sinf(t*basis->theta)/basis->sine;
+    }
+    float norm=0;
+    for (int k=0;k<4;++k) { out[k]=a*p[k]+b*q[k];norm+=out[k]*out[k]; }
+    norm=sqrtf(norm);if (norm>0) for (int k=0;k<4;++k) out[k]/=norm;
+}
+static void slerp(const float p[4],const float q[4],float t,float out[4]) {
+    const slerp_basis_t basis=slerp_basis(p,q);slerp_apply(p,q,t,&basis,out);
 }
 
 static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
@@ -259,7 +274,16 @@ static bool sample_curve(const animations_t *a, int clip, int node, float frame,
     if (next) {
         float end[4], ca[4], cb[4], linear[4], curve[4];
         quaternion(next + 4, end); quaternion(p + 20, ca); quaternion(p + 36, cb);
-        slerp(q, end, t, linear); slerp(ca, cb, t, curve);
+        // The first two endpoint pairs are constant for this key segment.
+        // Cache their expensive angle terms, retaining authored signs and
+        // the same divisions/normalization for each new frame.
+        const uint32_t key=base+(uint32_t)(p-chunk)+1;
+        struct animation_segment_cache_s *cache=a->segment_cache;
+        segment_entry_t *entry=&cache->entries[(key*2654435761u)>>(32-7)];
+        ++cache->queries;
+        if (entry->key==key) ++cache->hits;
+        else { entry->key=key;entry->first=slerp_basis(q,end);entry->controls=slerp_basis(ca,cb); }
+        slerp_apply(q,end,t,&entry->first,linear);slerp_apply(ca,cb,t,&entry->controls,curve);
         slerp(linear, curve, 2 * t * (1 - t), q);
     }
     return true;
@@ -333,4 +357,17 @@ bool animations_reaches(const animations_t *a,int instance,float dt,float cue_fr
     const float last=(float)u16(clip_at(a,s->clip)+8)-1;
     if (last<=0) return true;
     return s->loops+(uint32_t)(next/last)>=(uint32_t)fmaxf(1,f32(d+20));
+}
+
+void animations_forget_clip(animations_t *a,int clip) {
+    if (!a->segment_cache || clip<0 || clip>=a->clip_count) return;
+    const uint32_t start=u32(clip_at(a,clip)+16),end=clip+1<a->clip_count ? u32(clip_at(a,clip+1)+16) : (uint32_t)a->size;
+    for (int i=0;i<SEGMENT_SLOTS;++i) {
+        segment_entry_t *e=&a->segment_cache->entries[i];
+        if (e->key && e->key-1>=start && e->key-1<end) e->key=0;
+    }
+}
+void animations_segment_stats(const animations_t *a,uint32_t *queries,uint32_t *hits) {
+    *queries=a->segment_cache ? a->segment_cache->queries : 0;
+    *hits=a->segment_cache ? a->segment_cache->hits : 0;
 }

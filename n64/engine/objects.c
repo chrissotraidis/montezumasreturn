@@ -102,6 +102,9 @@ void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events)
     o->actor_of=o->poses.actor_of;
 }
 
+static void animation_evicted(void *ctx,int clip) {
+    stream_t *s=ctx;objects_t *o=s->owner;animations_forget_clip(&o->animations,clip);
+}
 static const uint8_t *animation_payload(void *ctx,int clip) { return stream_get(ctx,clip,false); }
 bool objects_load_animations(objects_t *o, const char *path) {
     int size;
@@ -113,6 +116,7 @@ bool objects_load_animations(objects_t *o, const char *path) {
     const int header=16+20*clips+16*bindings;
     data=stream_header(s,header);
     if (!data || !stream_cache(s,clips,256*1024,false)) return false;
+    s->owner=o;s->cache.evicted=animation_evicted;
     for (int c=0;c<clips;++c) {
         const uint32_t start=word(data+16+20*c+16);
         const uint32_t end=c+1<clips ? word(data+16+20*(c+1)+16) : s->size;

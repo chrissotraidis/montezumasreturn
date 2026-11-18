@@ -73,6 +73,23 @@ projects in `local/`. They were study aids, are not needed to continue, and
 must never be copied into `n64/` or committed. `scripts/n64/decompile.sh`
 remakes them if a behavior needs studying.
 
+## Active residency performance investigation
+
+Branch `codex/n64-room-residency` has a passing streamed full Temple proof
+(`residency-temple-2`: 26,421 exact rows, 76 combat records, 162 actual matrices,
+twenty pixel-identical captures, current/direct-neighbour masks and bounded
+payloads). It is not merged. Three synchronized attempts miss 30 fps:
+`residency-av-1` 28.9289 fps, `residency-av-2` 28.4358 fps and
+`residency-av-3` about 28.234 fps. Recorder-inclusive memory remains below
+5.65 MB. No performance pass is claimed. Attempts covered unchanged-owner
+scan skipping, cached damage transforms and exact per-binding joint samples;
+the latter two did not recover timing. After three failures, change method:
+remove those unsuccessful caches and test a bounded cache of constant
+quaternion interpolation terms per key segment, preserving the arithmetic
+and all gameplay state. Keep failed reports and rerun exact replay, focused
+fire/attachment/factory checks and synchronized AV before merging. All private
+outputs are in `build/n64/campaign/residency-*`.
+
 ## Where it stopped
 
 Latest slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),

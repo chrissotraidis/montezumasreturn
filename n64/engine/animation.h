@@ -20,6 +20,7 @@ typedef struct {
 typedef struct { uint32_t revision, loops; float frame; } animation_cursor_t;
 typedef struct {
     const uint8_t *data;
+    struct animation_segment_cache_s *segment_cache;
     int size, clip_count, binding_count, instance_count;
     int16_t *binding_of;
     animation_state_t *states;
@@ -51,3 +52,7 @@ bool animations_crossed(const animation_state_t *state, const animation_cursor_t
 
 // Whether the next visible update reaches a mode cue or finishes a finite clip.
 bool animations_reaches(const animations_t *a,int instance,float dt,float cue_frame);
+
+// Discard derived interpolation terms when a streamed clip leaves its cache.
+void animations_forget_clip(animations_t *a,int clip);
+void animations_segment_stats(const animations_t *a,uint32_t *queries,uint32_t *hits);
