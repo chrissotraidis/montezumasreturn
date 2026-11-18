@@ -84,9 +84,13 @@ payloads). It is not merged. Three synchronized attempts miss 30 fps:
 5.65 MB. No performance pass is claimed. Attempts covered unchanged-owner
 scan skipping, cached damage transforms and exact per-binding joint samples;
 the latter two did not recover timing. After three failures, change method:
-remove those unsuccessful caches and test a bounded cache of constant
-quaternion interpolation terms per key segment, preserving the arithmetic
-and all gameplay state. Keep failed reports and rerun exact replay, focused
+remove those unsuccessful caches. A bounded cache of constant quaternion
+interpolation terms (`residency-av-4`) also fails at 28.7922 fps despite an
+84% hit rate, and was removed. The current method reuses the exact collision
+model/before frames within the existing pose epoch, avoiding repeated matrix
+composition across player substeps. Thirty-eight tests cover normals, model
+rotation/offset, moving-surface velocity and epoch invalidation. Keep failed
+reports and rerun exact replay, focused
 fire/attachment/factory checks and synchronized AV before merging. All private
 outputs are in `build/n64/campaign/residency-*`.
 

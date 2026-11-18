@@ -333,6 +333,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 }
 #endif
 
+#ifdef MR64_PROFILE
+static uint32_t physics_clock(void) { return (uint32_t)get_ticks_us(); }
+#endif
 int main(void) {
 #ifdef MR64_MUSIC_PROBE
     harness_init("n4_music");
@@ -365,6 +368,9 @@ int main(void) {
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
     rdpq_init();
     t3d_init((T3DInitParams){});
+#ifdef MR64_PROFILE
+    player_clock=physics_clock;
+#endif
     static level_t level;
     static objects_t objects;
     static events_t events;
@@ -717,6 +723,8 @@ int main(void) {
     heap_stats_t heap;
 #ifdef MR64_PROFILE
     profile_report();
+    debugf("MR64 physics bodies_us=%lu sweep_us=%lu jump_us=%lu\n",(unsigned long)player_time_bodies,
+           (unsigned long)player_time_sweep,(unsigned long)player_time_jump);
 #endif
 #ifdef MR64_AV
     // Retain the real exit state while its final audio window reaches AI.

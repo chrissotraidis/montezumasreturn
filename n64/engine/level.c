@@ -215,6 +215,8 @@ void level_report(const level_t *level) {
     report_cache("rooms",&level->room_stream.cache);
     if (level->objects) {
         report_cache("models",&level->objects->model_stream.cache);
+        uint32_t requests,builds;bodies_query_stats(level->objects->bodies,&requests,&builds);
+        debugf("MR64 residency collision_queries=%lu collision_frames=%lu\n",(unsigned long)requests,(unsigned long)builds);
         report_cache("curves",&level->objects->animation_stream.cache);
     }
     debugf("MR64 residency textures=%lu texture_peak=%lu texture_limit=262144 retained_peak=%lu boundaries=%lu changes=%lu\n",

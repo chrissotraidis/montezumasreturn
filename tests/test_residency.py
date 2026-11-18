@@ -40,5 +40,15 @@ class ResidencyTests(unittest.TestCase):
             path.write_bytes(raw)
             self.assertEqual(subprocess.run([str(probe),str(path)],capture_output=True).returncode,2)
 
+    def test_collision_frames_preserve_normals_velocity_and_refresh(self):
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'body-query'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/body_query_probe.c'),
+                            *[str(ROOT/'n64/engine'/name) for name in ('bodies.c','world.c','player.c')],
+                            '-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            self.assertIn('ok collision model frames',result.stdout)
+
 
 if __name__=='__main__':unittest.main()

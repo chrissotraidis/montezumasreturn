@@ -289,7 +289,7 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
     if (!bs) return;
     for (int r = 0; r < room_count; ++r)
     for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
-        const body_t *b = &bs->list[bs->by_room[k]];
+        body_t *b = &bs->list[bs->by_room[k]];
         if (!b->enabled) continue;
         const xform_t *x = &b->now;
         float d[3];
@@ -308,16 +308,28 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
             world_contact_damage = 0;
             continue;
         }
-        const xform_t model=bodies_model_frame(b,&b->now);
-        x=&model;
+        ++b->query_requests;
+        if (!b->query_cached || b->query_epoch!=bs->pose_epoch) {
+            b->query_now=bodies_model_frame(b,&b->now);
+            b->query_before=bodies_model_frame(b,&b->before);
+            b->query_epoch=bs->pose_epoch;b->query_cached=true;++b->query_builds;
+        }
+        x=&b->query_now;
         for (int k=0;k<3;++k) d[k]=p[k]-x->t[k];
         // Into model space: r is rotation times scale, so divide by scale squared.
         const float s2 = b->scale * b->scale;
         float local[3];
         for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
-        local_query_t q = {.body=b,.now=model,.before=bodies_model_frame(b,&b->before),
+        local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
                            .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
         const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
         world_tri_query(tris, b->tri_count, local, reach / b->scale, local_touch, &q);
+    }
+}
+
+void bodies_query_stats(const bodies_t *bs,uint32_t *requests,uint32_t *builds) {
+    *requests=*builds=0;
+    if (bs) for (int i=0;i<bs->count;++i) {
+        *requests+=bs->list[i].query_requests;*builds+=bs->list[i].query_builds;
     }
 }

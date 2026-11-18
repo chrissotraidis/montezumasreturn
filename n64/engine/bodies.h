@@ -72,6 +72,10 @@ typedef struct body_s {
     float theta[3], linear[3];
     xform_t place;           // placement without the path (fixed)
     xform_t now, before;
+    // Derived collision frames are constant within the shared pose epoch.
+    xform_t query_now,query_before;
+    uint32_t query_epoch,query_requests,query_builds;
+    bool query_cached;
 } body_t;
 
 struct bodies_s {
@@ -118,3 +122,5 @@ typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const
 // Only bodies placed in the given rooms are tested.
 void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx);
+
+void bodies_query_stats(const bodies_t *bodies,uint32_t *requests,uint32_t *builds);
