@@ -82,8 +82,12 @@ static void pose(body_t *b) {
         // Sub-objects sit in their parent's current frame.
         const xform_t *p = &b->parent->now, local = b->now;
         mat_mul(b->now.r, p->r, local.r);
+        // Child origins are in the parent's unscaled frame. Native TREASURE
+        // pearls remain 0.5 units apart under a scale-2 DUMMY parent.
+        const float parent_scale = b->parent->scale > 1e-6f ? b->parent->scale : 1.0f;
         for (int i = 0; i < 3; ++i)
-            b->now.t[i] = p->r[3 * i] * local.t[0] + p->r[3 * i + 1] * local.t[1] + p->r[3 * i + 2] * local.t[2] + p->t[i];
+            b->now.t[i] = (p->r[3 * i] * local.t[0] + p->r[3 * i + 1] * local.t[1] +
+                          p->r[3 * i + 2] * local.t[2]) / parent_scale + p->t[i];
     }
 }
 

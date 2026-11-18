@@ -129,7 +129,7 @@ class Converter:
                 rgba[4 * i + 3] = 0
             self.txl[name] = Texture(t.width, t.height, bytes(rgba))
         self.textures: dict[str, int] = {}
-        self.instance_of: dict[tuple[str, int], int] = {}
+        self.instance_of: dict[tuple, int] = {}
         self.images: list[tuple[str, Image.Image]] = []
         self.warnings: list[str] = []
         self.inputs = {name: hashlib.sha256(archive.read(name)).hexdigest()
@@ -299,13 +299,22 @@ class Converter:
         model_data: list[tuple[str, list]] = []
         instances = []
         skipped = {}
-        def add(props, obj, room, parent):
+        def add(props, obj, room, parent, keep_frame=False):
             """Appends a body instance; parent -1 for room objects, -2 when the
             parent has no body (the sub-object is skipped)."""
             body = (props.get("body") or [""])[0].upper()
-            if parent == -2 or not body or body in ("NULL", "DUMMY") or \
-                    (props.get("body_visible") or ["true"])[0].lower() == "false":
+            hidden = not body or body in ("NULL", "DUMMY") or \
+                (props.get("body_visible") or ["true"])[0].lower() == "false"
+            if parent == -2 or (hidden and not keep_frame):
                 return None
+            if hidden:
+                # Invisible parents still define the frame of their children.
+                # One empty node keeps the usual rendering layout valid.
+                body = "_FRAME"
+                if body not in models:
+                    models[body] = len(model_data)
+                    identity = (1., 0., 0., 0., 1., 0., 0., 0., 1.)
+                    model_data.append((body, [(-1, identity, (0., 0., 0.), 1., False, [])], b""))
             if body not in models:
                 source = next((a for a in self.library.archives if body + ".VRX" in
                                {e.name for e in a.entries}), None)
@@ -337,23 +346,23 @@ class Converter:
                               self.path(props, room.name), flags, extra))
             return len(instances) - 1
 
+        def add_tree(tree, room, key, parent):
+            subs = tree.find("body_subobjects")
+            children = [s for s in (subs.children or []) if s.children is not None] if subs else []
+            index = add(script.flatten(tree), tree, room, parent, bool(children))
+            if index is not None:
+                self.instance_of[key] = index
+            for k, sub in enumerate(children):
+                add_tree(script.merge_tree(self.library, sub), room, (*key, k),
+                         index if index is not None else -2)
+
         for room in self.level.rooms:
             rat = room.name + ".RAT"
             if rat not in self.entries:
                 continue
             for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
-                index = add(self.library.resolve(obj), obj, room, -1)
-                if index is not None:
-                    self.instance_of[(room.name, ordinal)] = index
-                # Sub-objects with their own bodies (SPINTOY's counter-rotating
-                # platter) follow their parent's pose.
                 tree = script.merge_tree(self.library, obj)
-                subs = tree.find("body_subobjects")
-                for k, sub in enumerate([s for s in (subs.children or []) if s.children is not None] if subs else []):
-                    sub_tree = script.merge_tree(self.library, sub)
-                    sub_index = add(script.flatten(sub_tree), sub_tree, room, index if index is not None else -2)
-                    if sub_index is not None:
-                        self.instance_of[(room.name, ordinal, k)] = sub_index
+                add_tree(tree, room, (room.name, ordinal), -1)
         header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 240 * len(instances)

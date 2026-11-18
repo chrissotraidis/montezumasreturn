@@ -18,6 +18,57 @@ SKULL_MIDDLE = (-48.158, -13.701)
 
 
 class N64Temple(CompleteTemple):
+    def seq(self, *steps):
+        if self.room == "FLEX" and self.f("score") == 200 and any("shift" in s for s in steps):
+            # The native run defeats EAGLEX2 before EAGLEX1. Aim at that
+            # bird and wait for a clear strike, using controller inputs.
+            end, release, next_attack = self.t + 25, 0, 0
+            while self.t < end:
+                target = self.frame.entities["EAGLEX2"][0]
+                if float(target["health"]) <= 0:
+                    break
+                x, y, z, h = self.xyzh()
+                dx, dz = float(target["x"]) - x, float(target["z"]) - z
+                angle = math.remainder(math.atan2(dx, -dz) - h, math.tau)
+                other = self.frame.entities["EAGLEX1"][0]
+                ox, oz = float(other["x"]) - x, float(other["z"]) - z
+                oa = math.remainder(math.atan2(ox, -oz) - h, math.tau)
+                clear = math.hypot(ox, oz) > 2.1 or abs(oa) > 1.2
+                keys = []
+                if abs(angle) > .12:
+                    keys.append("right" if angle > 0 else "left")
+                if abs(angle) < .3 and math.hypot(dx, dz) < 1.8 and clear and self.t >= next_attack:
+                    release, next_attack = self.t + .09, self.t + .4
+                if self.t < release:
+                    keys.append("shift")
+                yield keys
+            else:
+                raise ValueError("could not defeat EAGLEX2 first")
+            yield from self.aim(-1.57)
+        yield from super().seq(*steps)
+
+    def steer_water(self, *args, **kwargs):
+        if self.phase == "jump toward the far edge of the first drum":
+            # Match the pearl phase at the native takeoff. The preceding
+            # platform waits change arrival time; pickup centres bob too.
+            end, prior = self.t + 7, None
+            while True:
+                pearl = next((r for r in self.frame.entities.get("", ())
+                              if r.get("home_room") == "DRUM"
+                              and abs(float(r["x"]) + 93.8854) < .01
+                              and abs(float(r["z"]) + 116.9306) < .01), None)
+                if pearl is None:
+                    raise ValueError("expected DRUM's first bobbing pearl")
+                y = float(pearl["y"])
+                if prior is not None and y < prior and abs(y + 37.8511) < .008:
+                    break
+                if self.t > end:
+                    raise ValueError("DRUM pearl phase timed out")
+                prior = y
+                yield ()
+            self.checkpoint("matched native pearl phase at first drum takeoff")
+        yield from super().steer_water(*args, **kwargs)
+
     def nudge(self, tx, tz, seconds=2.5, tol=.07):
         """Creep onto (tx, tz) with key taps (go overshoots at tight tolerances)."""
         end, tick = self.t + seconds, 0
@@ -219,6 +270,10 @@ class N64Temple(CompleteTemple):
         self.phase = "dropping into the Temple finish zone"
         yield from self.wait_for(lambda: self.room == "SEEYA" and self.f("player_y") < -54, 9)
         self.checkpoint("falling toward original normal Temple finish trigger")
+        yield from self.wait_for(lambda: self.row["state"] == "4", 3)
+        if self.f("score") != 12700:
+            raise ValueError(f"Temple finish score {self.f('score')} differs from native 12700")
+        self.checkpoint("Temple level-complete event with native score")
 
 
 control = N64Temple().control

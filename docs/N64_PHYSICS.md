@@ -1,5 +1,11 @@
 # Original movement model (N3 notes)
 
+Nested body origins follow the parent's rotation and translation, without
+the parent's scale. The native TREASURE pearl rows retain 0.5-unit spacing
+under scale-2 DUMMY parents. `bodies.c` removes the parent scale when placing
+child origins; visual matrices still carry scale. See the
+[nested pickup evidence](evidence/N4/nested-pickups/RESULT.md).
+
 Behavior notes for the N64 engine, written from study of the retail V1.29W
 executable and the native reference traces. No original code is copied; the
 addresses are where each behavior lives, for re-checking. Decompiler output

@@ -49,6 +49,7 @@ typedef struct {
     int pending_count;
     int points;
     bool checkpoint;              // GAME BOSS_SAVE reached (the campaign boss checkpoint)
+    bool complete;                // bare TYPE GAME action: level complete
     void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object
     void *wake_ctx;
     uint32_t fired;               // actions run (diagnostic)
@@ -61,3 +62,5 @@ void events_tick(events_t *events, float dt, const float p[3]);
 // Runs or schedules one of an object's action lists (EV_DEATH when an actor
 // dies) and disables it if asked.
 void events_fire(events_t *events, int object, int list, bool disable);
+// Current centre, including the body's path and parent frame.
+void events_position(const events_t *events, int object, float out[3]);
