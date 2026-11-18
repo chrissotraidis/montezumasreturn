@@ -142,7 +142,15 @@ void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_c
 
 void objects_audit_depth(objects_t *o,int actor,uint32_t tick) { o->depth_actor=actor; o->depth_tick=tick; }
 
-void objects_begin_frame(objects_t *o) { o->frame ^= 1; }
+void objects_begin_frame(objects_t *o) {
+    o->frame^=1;
+    if (o->matrix_fence_valid[o->frame]) rspq_syncpoint_wait(o->matrix_fence[o->frame]);
+    o->matrix_fence_valid[o->frame]=false;o->frame_open=true;
+}
+void objects_end_frame(objects_t *o) {
+    if (!o->frame_open) return;
+    o->matrix_fence[o->frame]=rspq_syncpoint_new();o->matrix_fence_valid[o->frame]=true;o->frame_open=false;
+}
 
 void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {
     memcpy(o->eye, eye, sizeof o->eye);

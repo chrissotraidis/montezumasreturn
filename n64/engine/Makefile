@@ -158,3 +158,10 @@ depthcampaign: n4_depth_temple.z64
 n4_depth_temple.z64: N64_ROM_TITLE = "MR64 Temple depth"
 n4_depth_temple.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_depth_temple.elf: $(BUILD_DIR)/tests/n4_depth_temple.o $(ENGINE)
+
+.PHONY: avpipeline
+avpipeline: n4_av_pipeline.z64
+n4_av_pipeline.z64: N64_ROM_TITLE = "MR64 Pipelined AV proof"
+n4_av_pipeline.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_av_pipeline.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_av_pipeline.elf: $(BUILD_DIR)/tests/n4_av_pipeline.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)

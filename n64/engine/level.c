@@ -204,6 +204,7 @@ void level_end_frame(level_t *level) {
     }
     if (bytes>level->payload_peak) level->payload_peak=bytes;
     ++level->resident_frames;
+    if (level->objects) objects_end_frame(level->objects);
 }
 
 static void report_cache(const char *name,const residency_cache_t *c) {

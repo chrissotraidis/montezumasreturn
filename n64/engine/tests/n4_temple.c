@@ -118,8 +118,18 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #ifdef MR64_PROFILE
     profile_step(PROF_AUDIO_DRAW,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();
-    // Completion latency includes queued RSP geometry and RDP work. This
-    // is an upper bound on RDP latency, not a claim about GPU busy cycles.
+#ifdef MR64_PIPELINED_PROFILE
+    // Match production overlap. Only the four retained framebuffers need
+    // a CPU wait; every other completion is timed by the RDP callback.
+    level_end_frame(level);
+    const bool capture=av_frame_pending();
+    profile_present(fb,capture);
+    const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
+    if (capture) av_frame(fb);
+    harness_frame(NULL);
+    return elapsed;
+#else
+    // Serialized diagnostic bounds the queued RSP/RDP completion latency.
     rdpq_detach_wait();
     level_end_frame(level);
     profile_step(PROF_FENCE,(uint32_t)get_ticks_us()-section_start,0);
@@ -130,6 +140,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     harness_frame(NULL);
     display_show(fb);
     return elapsed;
+#endif
 #else
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
@@ -462,6 +473,9 @@ int main(void) {
 #endif
 #ifdef MR64_PROFILE
     profile_start();
+#ifdef MR64_PIPELINED_PROFILE
+    profile_pipeline();
+#endif
 #endif
     int last_score = -1;
     int last_deaths = 0;

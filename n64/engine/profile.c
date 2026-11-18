@@ -17,6 +17,10 @@ static volatile uint32_t busy_drops, busy_max;
 static uint32_t started;
 static uint32_t current_tick;
 static double due_us;
+static bool pipelined;
+static volatile uint32_t completed,capture_waits;
+typedef struct { surface_t *fb;uint32_t start,tick;volatile bool used; } presentation_t;
+static presentation_t presentations[3];
 
 static void memory_observe(void) {
     if (observing) return;
@@ -86,11 +90,28 @@ void profile_start(void) {
     debugf("MR64 profile start sample_us=1000 rcp_hz=%lu\n",(unsigned long)RCP_FREQUENCY);
 }
 
+static void record(int section,uint32_t elapsed,uint32_t tick) {
+    totals[section]+=elapsed;++counts[section];
+    if (elapsed>worst[section]) { worst[section]=elapsed;worst_tick[section]=tick; }
+}
 void profile_step(int section,uint32_t elapsed,uint32_t tick) {
-    if (tick) current_tick=tick;
-    else tick=current_tick;
-    totals[section]+=elapsed; ++counts[section];
-    if (elapsed>worst[section]) { worst[section]=elapsed; worst_tick[section]=tick; }
+    if (tick) current_tick=tick;else tick=current_tick;
+    record(section,elapsed,tick);
+}
+void profile_pipeline(void) { pipelined=true; }
+static void presented(void *ctx) {
+    presentation_t *p=ctx;
+    record(PROF_FENCE,(uint32_t)get_ticks_us()-p->start,p->tick);
+    ++completed;display_show(p->fb);p->used=false;
+}
+void profile_present(surface_t *fb,bool wait) {
+    presentation_t *p=NULL;
+    for (int i=0;i<3;++i) if (!presentations[i].used) { p=&presentations[i];break; }
+    assertf(p,"profile: presentation slots exhausted");
+    p->fb=fb;p->start=(uint32_t)get_ticks_us();p->tick=current_tick;p->used=true;
+    if (wait) {
+        ++capture_waits;rdpq_detach_wait();presented(p);
+    } else rdpq_detach_cb(presented,p);
 }
 void profile_frame(void) { ++frames; memory_observe(); }
 void profile_pace(float dt,uint32_t tick) {
@@ -111,8 +132,14 @@ void profile_progress(uint32_t tick,float stage) {
 }
 
 void profile_report(void) {
+    if (pipelined) rspq_wait(); // Include completion of every submitted frame.
     const uint32_t elapsed=(uint32_t)get_ticks_us()-started;
     delete_timer(sampler);
+    if (pipelined) {
+        assertf(completed==frames,"profile: incomplete presentation %lu/%lu",(unsigned long)completed,(unsigned long)frames);
+        debugf("MR64 profile pipeline=1 presented=%lu submitted=%lu capture_waits=%lu\n",
+               (unsigned long)completed,(unsigned long)frames,(unsigned long)capture_waits);
+    }
     memory_observe();
     static const char *names[]={"player","events","actors","campaign","animation","effects","music","draw",
                                 "display","scene","hud","draw_audio","completion_fence","idle_audio"};

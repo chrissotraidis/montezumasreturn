@@ -25,7 +25,9 @@ def check(path):
     memory=numbers(re.search(r"MR64 memory .+",log)[0])
     counter=numbers(re.search(r"MR64 profile dp_busy_counter_valid=.+",log)[0])
     seconds=timing["elapsed_us"]/1e6
-    timing["fps"]=timing["frames"]/seconds
+    match=re.search(r"MR64 profile pipeline=.+",log)
+    presentation=numbers(match[0]) if match else None
+    timing["fps"]=(presentation["presented"] if presentation else timing["frames"])/seconds
     timing["rsp_active_estimate_us"]=timing["elapsed_us"]*timing["rsp_active"]/timing["samples"]
     timing["rdp_status_active_estimate_us"]=timing["elapsed_us"]*timing["rdp_active"]/timing["samples"]
     timing["rdp_busy_counter_valid"]=bool(counter["dp_busy_counter_valid"])
@@ -39,7 +41,12 @@ def check(path):
                 rsp_activity=0<timing["rsp_active"]<timing["samples"],
                 memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
                 cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==14)
-    return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,
+    if presentation:
+        checks["completed_frames"]=(presentation["pipeline"]==1 and
+            presentation["presented"]==presentation["submitted"]==timing["frames"] and
+            sections["completion_fence"]["count"]==presentation["presented"])
+        checks["retained_capture_waits"]=presentation["capture_waits"]==4
+    return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,presentation=presentation,
                 sections=sections,counter=counter,
                 rdp_fence_is_pipeline_upper_bound=True,
                 coprocessor_activity_is_sampled=True)
