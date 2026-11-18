@@ -222,7 +222,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         move(x, level, dt);
         strike(x, pl);
         // Bites and punches at Max.
-        if (!(x->def->flags & ACTOR_SCARED) && !asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
+        if (!asleep && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
             pl->health -= x->def->damage;
             x->cooldown = BITE_COOLDOWN;
             // After NUM_BITES_HI bites a walker lurks (backs off) for a while.

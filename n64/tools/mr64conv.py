@@ -371,7 +371,10 @@ class Converter:
         def add_tree(tree, room, key, parent, attachment=-1):
             subs = tree.find("body_subobjects")
             children = [s for s in (subs.children or []) if s.children is not None] if subs else []
-            index = add(script.flatten(tree), tree, room, parent, bool(children) or attachment>=0, attachment)
+            damage=tree.find("object_type")
+            keep_zone=damage and damage.args and damage.args[0].lower()=="damage_zone"
+            index = add(script.flatten(tree), tree, room, parent,
+                        bool(children) or attachment>=0 or keep_zone, attachment)
             if index is not None:
                 self.instance_of[key] = index
             part=tree.find("body_subobject_body_part")

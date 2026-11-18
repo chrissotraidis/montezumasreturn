@@ -6,9 +6,9 @@
 #include <stdint.h>
 #include "bodies.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_LISTS };
-enum { EV_ENABLED = 1, EV_HAS_ZONE = 2 };
+enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4 };
 
 typedef struct {
     uint32_t id;
@@ -19,6 +19,7 @@ typedef struct {
     float box[6];                 // zone corners relative to pos
     int32_t counter;
     uint16_t lists[EV_LISTS][2];  // first action, count
+    float damage;                 // HEALTH_PENALTY per second, damage zones only
 } event_object_t;
 
 typedef struct {
@@ -53,11 +54,17 @@ typedef struct {
     void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object
     void *wake_ctx;
     uint32_t fired;               // actions run (diagnostic)
+    int *damage_objects, damage_count;
+    uint32_t damage_samples;      // diagnostic; not persistent progress
+    float damage_integral;
 } events_t;
 
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
 void events_reset(events_t *events);
+void events_bind_world(events_t *events, world_t *world);
+// Oriented damage volumes sample the player's point at each physics substep.
+float events_damage_rate(void *events, const float p[3], float dt);
 // Zone entries and exits for Max at p, then due actions.
 void events_tick(events_t *events, float dt, const float p[3]);
 // Runs or schedules one of an object's action lists (EV_DEATH when an actor

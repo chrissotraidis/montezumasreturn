@@ -32,8 +32,9 @@ def check(native, assets, tolerance=1e-4):
     objects = (assets/"objects.bin").read_bytes()
     events = (assets/"events.bin").read_bytes()
     actors = (assets/"actors.bin").read_bytes()
-    if objects[:8] != b"MR64OB05" or actors[:8] != b"MR64AC03":
+    if objects[:8] != b"MR64OB05" or actors[:8] != b"MR64AC03" or events[:8] not in (b"MR64EV01",b"MR64EV02"):
         raise ValueError("unsupported attachment reference format")
+    event_stride=72 if events[:8]==b"MR64EV01" else 76
     models, count = struct.unpack_from(">HH", objects, 8)
     with native.open() as source:
         rows = list(csv.DictReader(source))
@@ -63,7 +64,7 @@ def check(native, assets, tolerance=1e-4):
         if not actors[at+21] & 4:
             continue
         event = struct.unpack_from(">h", actors, at+16)[0]
-        body = struct.unpack_from(">h", events, 16+72*event+10)[0]
+        body = struct.unpack_from(">h", events, 16+event_stride*event+10)[0]
         targets[body] = actors[at:at+16].split(b"\0")[0].decode()
     checks = []
     for i in range(count):

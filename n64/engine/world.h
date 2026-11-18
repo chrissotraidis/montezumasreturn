@@ -69,6 +69,8 @@ typedef struct {
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
     float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
+    float (*zone_damage)(void *ctx, const float p[3], float dt);
+    void *zone_damage_ctx;
 } world_t;
 
 // Transient metadata while the single-threaded collision query calls touch.

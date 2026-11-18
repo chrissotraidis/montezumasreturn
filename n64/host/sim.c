@@ -96,6 +96,7 @@ static void swap_events(uint8_t *data) {
         for (int k = 0; k < 3; ++k) swap4(&o->pos[k]);
         for (int k = 0; k < 6; ++k) swap4(&o->box[k]);
         swap4(&o->counter);
+        swap4(&o->damage);
         for (int k = 0; k < EV_LISTS; ++k) swap2(&o->lists[k][0]), swap2(&o->lists[k][1]);
     }
     event_action_t *a = (event_action_t *)o;
@@ -158,6 +159,7 @@ int main(int argc, char **argv) {
         uint8_t *ev = read_file(events_path, &esize);
         swap_events(ev);
         have_events = events_init(&events, ev, esize, world.bodies);
+        if (have_events) events_bind_world(&events,&world);
     }
     // Enemies from actors.bin beside the level (with events).
     static actors_t actors;
@@ -362,6 +364,7 @@ int main(int argc, char **argv) {
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths\n");
         float stage = 0;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
+        const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
             if (getenv("MR64_POSE_TRACE") && (t==601 || t==1201 || t==1251))
@@ -412,7 +415,15 @@ int main(int argc, char **argv) {
                 // Actor roots are already emitted under their IDs. A duplicate
                 // anonymous rat can be mistaken for a nearby moving platform
                 // by feedback fixtures that identify geometry by its bounds.
-                if (!body->path_moving) continue;
+                if (!body->path_moving) {
+                    bool visible_attachment=false;
+                    if (trace_attachments && (body->inst->flags&0xfcu)) {
+                        const object_model_t *model=&bodies.models[body->inst->model];
+                        const object_node_t *nodes=(const object_node_t *)(bodies.data+model->nodes);
+                        for (int n=0;n<model->node_count;++n) visible_attachment|=nodes[n].batch_count>0;
+                    }
+                    if (!visible_attachment) continue;
+                }
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
@@ -439,6 +450,8 @@ int main(int argc, char **argv) {
             poses_step(&poses,in.dt,pl.seen,pl.seen_count);
             stage += dt;
         }
+        if (getenv("MR64_DAMAGE_TRACE"))
+            fprintf(stderr,"MR64 zones samples=%u health_loss=%.7f\n",events.damage_samples,events.damage_integral);
         return 0;
     }
     int last_room = -1;
