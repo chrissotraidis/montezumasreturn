@@ -102,3 +102,26 @@ treasure and time. The [actual ares proof](evidence/N4/damage-respawn/RESULT.md)
 loses a hat at Gog, preserves his damage and finishes Temple. The verifier
 checks the life change and native spawn, including settled facing. AI
 motion, strike damage and clip/rate estimates above still need final review.
+
+## Animation controller programs
+
+`animations.bin` retains the original KIP keys and six legacy role bindings.
+`animprog.bin` (`MR64AP01`) adds seven role lists, including sleep, and the
+script's frame rates, starting frames, play modes, repeat counts and movement
+rate parameters. `mr64animprog.py` resolves BASEFILEs inside each nested
+message/list item and normalizes named overrides locally. The shared script
+parser and collision assets are unchanged. It also retains resolved
+ANIM_SOUNDS for the subsequent effects converter.
+
+The runtime freezes zero-rate poses, scales walk/run rates by planar speed
+with the scripted minimum, samples rate ranges on selection, advances timed
+default sequences, restarts hit/attack lists on their gameplay pulses and
+honors finite repeat counts. Reset reseeds the private animation generator;
+it does not consume the gameplay generator. Frames drive only rendering and
+sound cues, never collision or actor outcomes.
+
+This improves the existing role adapter; it does not yet reproduce every
+original AI transition, wake-up sequence or random choice. The KIP sampler
+checks establish key interpolation, and the full controller replay establishes
+gameplay parity. Neither claims exact native AI animation phase parity.
+See [animation program evidence](evidence/N4/animation-programs/RESULT.md).

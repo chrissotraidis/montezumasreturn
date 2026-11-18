@@ -79,7 +79,8 @@ Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
 [contact damage, hats and regeneration](evidence/N4/damage-respawn/RESULT.md)
 and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md),
-then [room music and loop captures](evidence/N4/room-music/RESULT.md).
+then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
+[nested animation programs](evidence/N4/animation-programs/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
@@ -102,8 +103,10 @@ checkpoint, resets the run, then verifies the entire route again. Physical
 controller input is separate: UI-automated keys did not reach ares's
 polled keyboard state. The converter's 83 treasures differ from the native
 84 total, and `n4_walk` had one 35.506 ms frame; review both in the final audit.
-KIP poses now play in the renderer; exact AI clip/rate validation remains
-part of the final review.
+KIP poses now use nested controller definitions, zero-rate sleep/stand poses,
+movement-based rates, timed defaults and finite repeats. The role adapter
+still approximates original AI transitions and random choices; exact native
+animation phase validation remains part of the final review.
 
 PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
 of the Temple route in the host simulator. `fixtures.temple_n64` now finishes

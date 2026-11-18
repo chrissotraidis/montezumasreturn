@@ -24,6 +24,9 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   works for 68 clips and 18 instances. The sampler passed 5,289 pose checks;
   George is upright and Gog is posed. The full route still matches all
   host state rows and native event ordering, using about 3.12 MB heap.
+  [Nested controller programs](evidence/N4/animation-programs/RESULT.md)
+  now supply selected rates, frozen poses, timed defaults and repeats;
+  exact original AI transition/phase matching is still unproven.
 - **HUD and controller loop:** [HUD, pause/resume and complete restart](evidence/N4/hud-liveplay/RESULT.md)
   pass. After resetting a 6,700-point boss-checkpoint run, the whole replay
   still matches all 25,785 host state rows. `n4_play` is the interactive ROM;

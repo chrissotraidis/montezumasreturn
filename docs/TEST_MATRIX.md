@@ -63,4 +63,5 @@ no real hardware.
 | Contact damage, hat loss and regeneration (N4 subset) | PASS — [native spawn/state checks and preserved enemy damage](evidence/N4/damage-respawn/RESULT.md) | NOT RUN | NOT RUN |
 | HUD, pause/resume and restart (N4 subset) | PASS — [synthetic pad/menu probe and exact full replay after boss-checkpoint restart](evidence/N4/hud-liveplay/RESULT.md); physical input separate | NOT RUN | NOT RUN |
 | Room music, codec loops and synchronized pacing (N4 subset) | PASS — [AI-buffer captures, full route and native RAT cue order](evidence/N4/room-music/RESULT.md) | NOT RUN | NOT RUN |
+| Nested animation programs (N4 subset) | PASS — [data-driven selected roles/rates, synthetic timelines and full gameplay parity](evidence/N4/animation-programs/RESULT.md); exact native AI phase unproven | NOT RUN | NOT RUN |
 | Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, effects, saves, profiling and final proof remain | NOT RUN | NOT RUN |
