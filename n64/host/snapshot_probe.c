@@ -1,0 +1,84 @@
+// Synthetic snapshot protocol tests; no disc data or gameplay evidence.
+#include "snapshot.h"
+#include <stdio.h>
+#include <math.h>
+#include <string.h>
+
+// Derived-transform behavior is covered separately using real private assets.
+void bodies_refresh(bodies_t *b) { (void)b; }
+
+static int check(bool condition,const char *what) {
+    if (!condition) fprintf(stderr,"FAIL %s\n",what);
+    return condition ? 0 : 1;
+}
+int main(void) {
+    body_t body={.awake=true,.enabled=true,.on={true,false,true},.dir={1,-1,0},
+                 .theta={1,2,3},.linear={4,5,6}};
+    bodies_t bodies={.list=&body,.count=1};
+    world_t world={.bodies=&bodies,.room_count=2};
+    bool enabled[1]={true},inside[1]={true},taken[2]={true,false};
+    int32_t counter[1]={-17};
+    events_t events={.object_count=1,.action_count=3,.enabled=enabled,.inside=inside,
+                     .counter=counter,.pending_count=1,.pending={{2,.375f}},
+                     .points=1234,.checkpoint=true,.fired=987};
+    actor_t actor={.p={3,4,5},.v={6,7,8},.yaw=.5f,.health=2.5f,.room=1,
+                   .alive=true,.awake=true,.grounded=true,.cooldown=.7f,.stun=.1f,
+                   .clock=23,.bitten=2,.hit_serial=0xfedcba98};
+    actors_t actors={.list=&actor,.count=1,.taken=taken,.pickup_count=2,.treasure=1,.treasure_total=2,.rope_count=1};
+    animation_state_t animation={.clip=1,.role=ANIM_HIT,.seconds=.375f,.definition=1,
+                                 .choice=2,.frame=13,.fps=27,.duration=4,.random=0xf1234567,
+                                 .pulse=9,.revision=7,.loops=3,.finished=false};
+    animations_t animations={.states=&animation,.binding_count=1,.clip_count=2,.program_definitions=3};
+    campaign_t campaign={.lives=2,.deaths=1,.seconds=123,.spawn={8,9,10},.yaw=1,.pitch=.5f,
+                         .initial_lives=3,.regen_count=4};
+    player_t player={.p={1,2,3},.v={4,5,6},.yaw=.75f,.yaw_rate=.25f,.pitch=-.3f,
+                     .jump_timer=.12f,.jump_spent=true,.room=1,.grounded=true,
+                     .ground_v={.1f,.2f,.3f},.contact_count=1,
+                     .contacts={{.n={0,1,0},.depth=.05f,.v={1,0,0},.texture=9}},
+                     .seen={1,0},.seen_count=2,.health=.6f,.surface_rate=.25f,
+                     .attack_phase=2,.attack_kind=ATTACK_KICK,.attack_spent=true,.attack_timer=.1f,
+                     .attack_serial=0x12345678,.rope=0,.rope_cooldown=.5f};
+    snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&player,0x2468ace0};
+    uint8_t data[SNAPSHOT_MAX],again[SNAPSHOT_MAX],corrupt[SNAPSHOT_MAX];
+    size_t length=snapshot_write(&state,19,data,sizeof data);
+    int failed=check(length>SNAPSHOT_HEADER,"write");
+    uint32_t generation=0;
+    failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
+    failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
+    // Change every mutable category, retaining only static ownership pointers.
+    player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;
+    campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;
+    events.points=0; events.pending_count=0; counter[0]=99; enabled[0]=false;
+    actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999;
+    animation.frame=90; animation.random=0;
+    failed+=check(snapshot_read(&state,data,length,&generation),"read");
+    failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"all fields round-trip");
+    failed+=check(campaign.initial_lives==3 && campaign.regen_count==4,"static metadata retained");
+    // Every single-byte fault must fail validation and leave the entire
+    // serialized game state unchanged, including header/generation faults.
+    for (size_t i=0;i<length;++i) {
+        memcpy(corrupt,data,length); corrupt[i]^=0x80;
+        if (snapshot_read(&state,corrupt,length,NULL) ||
+            snapshot_write(&state,19,again,sizeof again)!=length || memcmp(data,again,length)) {
+            failed+=check(false,"corruption atomicity"); break;
+        }
+    }
+    failed+=check(!snapshot_read(&state,data,length-1,NULL),"truncation rejected");
+    memcpy(corrupt,data,length);
+    // Version-one player room field: reject a semantically invalid record
+    // even when its CRC is valid, without partially applying earlier fields.
+    corrupt[SNAPSHOT_HEADER+41]=0xff; corrupt[SNAPSHOT_HEADER+42]=0xff;
+    memset(corrupt+12,0,4);
+    uint32_t crc=snapshot_crc(corrupt,length);
+    for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(!snapshot_read(&state,corrupt,length,NULL),"invalid room with valid CRC rejected");
+    failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"semantic rejection atomicity");
+    state.asset_id^=1;
+    failed+=check(!snapshot_read(&state,data,length,NULL),"wrong asset set rejected");
+    state.asset_id^=1;
+    failed+=check(!snapshot_write(&state,0,again,length-1),"capacity checked");
+    player.health=NAN;
+    failed+=check(!snapshot_write(&state,0,again,sizeof again),"non-finite state rejected");
+    printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
+    return failed ? 1 : 0;
+}

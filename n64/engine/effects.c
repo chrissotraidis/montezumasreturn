@@ -203,6 +203,11 @@ static bool seen(const player_t *p,int room) {
     return false;
 }
 
+void effects_loaded(const player_t *p,const actors_t *a,const campaign_t *c) {
+    effects_reset(p,a);
+    deaths=c->deaths; previous_lives=c->lives;
+}
+
 void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
                   const actors_t *a,const campaign_t *campaign,float dt) {
     if (!data) return;

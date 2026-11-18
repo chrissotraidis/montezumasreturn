@@ -23,7 +23,8 @@ static uint32_t peak, clipped, pump_worst, underruns;
 static int16_t *capture;
 static uint32_t capture_limit, capture_frames;
 static uint64_t capture_start;
-static bool running;
+static bool running, io_hold, priming;
+static int output_rate, output_buffer;
 
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static float f32(const uint8_t *p) {
@@ -42,13 +43,16 @@ bool music_init(const char *path, int rooms) {
         const float volume = f32(data + 20 + 8 * i);
         if (id < -2 || id >= track_count || !isfinite(volume) || volume < 0 || volume > 1) return false;
     }
-    audio_init(32000, 6);
+    audio_init(32000, AUDIO_INIT_LATENCY_MS(240));
+    output_rate=audio_get_frequency();
+    priming=true;
     mixer_init(16);
+    output_buffer=audio_get_buffer_length();
     for (int ch = 0; ch < 2; ++ch) mixer_ch_set_limits(ch, 16, 48000, 0);
     wav64_init_compression(2);
     running = true;
     debugf("MR64 music tracks=%d rate=%d buffer=%d\n", track_count,
-           audio_get_frequency(), audio_get_buffer_length());
+           output_rate, audio_get_buffer_length());
     return true;
 }
 
@@ -90,8 +94,8 @@ void music_room(int room) {
         // Native SOUND ! keeps looping during the old song's fade; a bare
         // SOUND disables the old loop before requesting the same fade-out.
         if (!(u16(cue + 2) & 1)) slots[current].loop = false;
-        mixer_ch_set_vol_ramp(current, 0, 0, audio_get_frequency() / 2);
-        slots[current].fade_end = rendered + audio_get_frequency() / 2;
+        mixer_ch_set_vol_ramp(current, 0, 0, output_rate / 2);
+        slots[current].fade_end = rendered + output_rate / 2;
         slots[current].close_at = (uint32_t)get_ticks_us() + 600000;
     }
     current = -1;
@@ -103,7 +107,7 @@ void music_room(int room) {
     slots[next].open = true; slots[next].track = track;
     wav64_set_loop(&slots[next].wave, false);
     slots[next].loop = true;
-    const int step = (int)(slots[next].wave.wave.frequency / audio_get_frequency() * 4096);
+    const int step = (int)(slots[next].wave.wave.frequency / output_rate * 4096);
     slots[next].period = (int)(((int64_t)slots[next].wave.wave.len * 4096 + step - 1) / step);
     wav64_play(&slots[next].wave, next);
     mixer_add_event(slots[next].period, loop_track, &slots[next]);
@@ -111,7 +115,7 @@ void music_room(int room) {
     slots[next].event = true;
     mixer_ch_set_vol(next, 0, 0);
     const float volume = f32(cue + 4);
-    mixer_ch_set_vol_ramp(next, volume, volume, audio_get_frequency() * 5 / 2);
+    mixer_ch_set_vol_ramp(next, volume, volume, output_rate * 5 / 2);
     current = next;
     const uint8_t *meta = data + 16 + 8 * room_count + 24 * track;
     debugf("MR64 music room=%d track=%d name=%.16s volume=%.4f\n", room, track, meta, volume);
@@ -123,14 +127,34 @@ void music_capture(int16_t *samples, uint32_t frames) {
 
 uint64_t music_frames(void) { return rendered; }
 
+void music_io_hold(bool hold) {
+    if (!running || hold==io_hold) return;
+    io_hold=hold;
+    // Push and callback audio use different ring cursors in the pinned driver.
+    // Drain/close AI during blocking SI work, preserving mixer state and its
+    // cached output rate. Reinitialize a clean push ring before resuming.
+    if (hold) audio_close();
+    else {
+        audio_init(32000,AUDIO_INIT_LATENCY_MS(240));
+        audio_set_buffer_granularity(output_buffer);
+        assertf(audio_get_frequency()==output_rate,"audio rate changed after Pak I/O");
+        priming=true;
+        music_pump();
+    }
+    debugf("MR64 audio io_hold=%d rendered=%llu\n",hold,(unsigned long long)rendered);
+}
+
 void music_capture_at(int16_t *samples, uint32_t frames, uint64_t start_frame) {
     capture = samples; capture_limit = frames; capture_frames = 0;
     capture_start = start_frame;
 }
 
 void music_pump(void) {
-    if (!running) return;
-    if (rendered && audio_get_queued_buffers() == 0) ++underruns;
+    if (!running || io_hold) return;
+    if (rendered && !priming && audio_get_queued_buffers() == 0) {
+        ++underruns;
+        debugf("MR64 audio starvation frame=%llu\n",(unsigned long long)rendered);
+    }
     const uint32_t now = (uint32_t)get_ticks_us();
     for (int ch = 0; ch < 2; ++ch)
         if (slots[ch].open && slots[ch].close_at && (int32_t)(now - slots[ch].close_at) >= 0)
@@ -160,6 +184,7 @@ void music_pump(void) {
         }
         rendered += (uint32_t)frames;
         audio_write_end();
+        priming=false;
         const uint32_t elapsed = (uint32_t)get_ticks_us() - start;
         if (elapsed > pump_worst) pump_worst = elapsed;
     }
@@ -173,7 +198,7 @@ void music_report(void) {
 }
 
 void music_dump_capture(void) {
-    const int rate = audio_get_frequency();
+    const int rate = output_rate;
     music_reset();
     running = false;
     audio_close();

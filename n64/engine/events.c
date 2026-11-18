@@ -19,6 +19,7 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     memset(e, 0, sizeof *e);
     e->object_count = data[8] << 8 | data[9];
     const int actions = data[10] << 8 | data[11];
+    e->action_count = actions;
     e->objects = (const event_object_t *)(data + 16);
     e->actions = (const event_action_t *)(data + 16 + 72 * e->object_count);
     e->targets = (const uint16_t *)(data + 16 + 72 * e->object_count + 28 * actions);

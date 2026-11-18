@@ -11,6 +11,7 @@
 #include "events.h"
 #include "actors.h"
 #include "campaign.h"
+#include "snapshot.h"
 #include <math.h>
 #include <ctype.h>
 
@@ -321,6 +322,28 @@ int main(int argc, char **argv) {
         if (!campaign_init(&campaign, &world, &pl, 3, gameplay, gameplay_size)) {
             fprintf(stderr, "bad gameplay metadata\n"); return 1;
         }
+        // Optional private integration proof: reset and restore actual Temple
+        // progress at selected ticks, then require the unchanged route outcome.
+        const char *snapshot_ticks=getenv("MR64_SNAPSHOT_TICKS");
+        uint32_t checkpoints[32]; int checkpoint_count=0;
+        for (const char *p=snapshot_ticks;p && *p && checkpoint_count<32;) {
+            char *end;
+            checkpoints[checkpoint_count++]=(uint32_t)strtoul(p,&end,10);
+            if (end==p) return 2;
+            p=*end==',' ? end+1 : end;
+        }
+        animations_t animations={0};
+        if (snapshot_ticks) {
+            char path[1024]; int bytes;
+            const char *slash=strrchr(argv[1],'/');
+            const int prefix=slash ? (int)(slash-argv[1]+1) : 0;
+            snprintf(path,sizeof path,"%.*sanimations.bin",prefix,argv[1]);
+            uint8_t *raw=read_file(path,&bytes);
+            if (!animations_init(&animations,raw,bytes,bodies.count)) return 2;
+            snprintf(path,sizeof path,"%.*sanimprog.bin",prefix,argv[1]);
+            raw=read_file(path,&bytes);
+            if (!animations_program(&animations,raw,bytes)) return 2;
+        }
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
@@ -331,6 +354,24 @@ int main(int argc, char **argv) {
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
+            for (int checkpoint=0;checkpoint<checkpoint_count;++checkpoint) if (t==checkpoints[checkpoint]) {
+                uint8_t saved[SNAPSHOT_MAX],restored[SNAPSHOT_MAX];
+                snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
+                const size_t length=snapshot_write(&state,t,saved,sizeof saved);
+                xform_t *poses=malloc((size_t)bodies.count*sizeof(xform_t));
+                for (int i=0;i<bodies.count;++i) poses[i]=bodies.list[i].now;
+                session_restart(&world,&events,&actors,&animations,&campaign,&pl);
+                if (!length || !snapshot_read(&state,saved,length,NULL) ||
+                    snapshot_write(&state,t,restored,sizeof restored)!=length || memcmp(saved,restored,length)) {
+                    fprintf(stderr,"FAIL progress snapshot tick=%u bytes=%zu\n",t,length); return 2;
+                }
+                for (int i=0;i<bodies.count;++i) if (memcmp(&poses[i],&bodies.list[i].now,sizeof(xform_t))) {
+                    fprintf(stderr,"FAIL progress snapshot transform tick=%u body=%d\n",t,i); return 2;
+                }
+                free(poses);
+                fprintf(stderr,"MR64 snapshot restored tick=%u bytes=%zu score=%d treasure=%d hats=%d\n",
+                        t,length,events.points,actors.treasure,campaign.lives);
+            }
             for (int k = 0; trace_events && have_actors && k < actors.pickup_count; ++k) {
                 if (!actors.taken[k] || reported[k]) continue;
                 reported[k] = true;
