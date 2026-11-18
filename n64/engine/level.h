@@ -31,7 +31,7 @@ bool level_load(level_t *level, const char *path);
 void level_set_mirror(level_t *level);
 // Draws one room inside a Tiny3D frame (pushes its own matrix).
 void level_draw_room(level_t *level, int room);
-// Records every room's draw list now, so first sight of a room costs nothing.
+// Setup hook; persistent room draw lists are now recorded lazily.
 void level_prepare(level_t *level);
 // False if the room's bounds lie entirely behind the camera plane.
 bool level_room_in_front(const level_t *level, int room, const float eye[3], const float forward[3]);

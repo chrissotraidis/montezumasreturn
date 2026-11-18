@@ -2,10 +2,12 @@
 #include "animation.h"
 #include "residency.h"
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0]<<8|p[1]); }
 static uint32_t u32(const uint8_t *p) { return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3]; }
+static float f32(const uint8_t *p) { uint32_t bits=u32(p);float f;memcpy(&f,&bits,4);return f; }
 static bool read_file(void *ctx,uint32_t off,void *data,uint32_t size) {
     FILE *file=ctx;return !fseek(file,(long)off,SEEK_SET) && fread(data,1,size,file)==size;
 }
@@ -49,9 +51,23 @@ int main(int argc,char **argv) {
                 !animations_sample_blended(&stream,(c+clips-1)%clips,frame,c,frame,.15f,node,b,b+9) ||
                 memcmp(a,b,sizeof a)) return 1;
             ++blends;
+            if (bindings) {
+                const int instance=u16(index+16+20*clips);
+                animation_state_t *s=&stream.states[stream.binding_of[instance]];
+                s->clip=(uint16_t)c;s->role=ANIM_IDLE;s->seconds=frame/f32(clip+12);
+                s->previous_clip=(uint16_t)((c+clips-1)%clips);s->previous_frame=frame;s->blend_elapsed=.15f;
+                const float last=(float)u16(clip+8)-1;
+                const float wrapped=last>0 ? fmodf(s->seconds*f32(clip+12),last) : 0;
+                if (!animations_sample_blended(&full,s->previous_clip,frame,c,wrapped,.15f,node,a,a+9)) return 1;
+                for (int repeat=0;repeat<2;++repeat)
+                    if (!animations_pose(&stream,instance,node,b,b+9) || memcmp(a,b,sizeof a)) return 1;
+            }
         }
     }
     printf("ok animation cache clips=%d samples=%u blends=%u loads=%u evictions=%u peak=%zu limit=%zu\n",
            clips,samples,blends,cache.loads,cache.evictions,cache.peak,cache.limit);
+    uint32_t queries,hits;animations_cache_stats(&stream,&queries,&hits);
+    if (bindings && (!queries || !hits)) return 1;
+    printf("ok joint cache queries=%u hits=%u\n",queries,hits);
     residency_destroy(&cache);fclose(file);free(raw);free(index);return 0;
 }

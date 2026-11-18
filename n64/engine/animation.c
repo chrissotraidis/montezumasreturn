@@ -3,11 +3,24 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct {
+    uint32_t generation;
+    bool sampled;
+    float rotation[9],translation[3];
+} cached_node_t;
+typedef struct animation_pose_cache_s {
+    uint16_t clip,previous;
+    float frame,previous_frame,elapsed;
+    uint32_t generation,queries,hits;
+    cached_node_t *nodes;
+} animation_pose_cache_t;
+
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static uint32_t u32(const uint8_t *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
 static float f32(const uint8_t *p) { uint32_t bits = u32(p); float f; memcpy(&f, &bits, 4); return f; }
+static bool same_float(float a,float b) { return !memcmp(&a,&b,sizeof a); }
 static bool span(int size, uint32_t off, uint32_t count, uint32_t width) {
     return off <= (uint32_t)size && count <= ((uint32_t)size - off) / width;
 }
@@ -34,6 +47,7 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
         if (tracks && !chunk) return false;
         for (uint32_t t = 0; t < tracks; ++t) {
             const uint8_t *track = chunk + 16 * t;
+            if ((int)u16(track)+1>a->node_capacity) a->node_capacity=(int)u16(track)+1;
             if (!u16(track + 2) || !u16(track + 4) ||
                 !span((int)(end-off), u32(track + 8)-off, u16(track + 2), 52) ||
                 !span((int)(end-off), u32(track + 12)-off, u16(track + 4), 52)) return false;
@@ -41,6 +55,12 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
     }
     a->binding_of = malloc((size_t)(instances + 1) * sizeof(int16_t));
     a->states = calloc((size_t)(a->binding_count + 1), sizeof(animation_state_t));
+    a->pose_cache=calloc((size_t)(a->binding_count+1),sizeof(animation_pose_cache_t));
+    if (!a->pose_cache) return false;
+    for (int i=0;i<a->binding_count;++i) {
+        a->pose_cache[i].nodes=calloc((size_t)(a->node_capacity ? a->node_capacity : 1),sizeof(cached_node_t));
+        if (!a->pose_cache[i].nodes) return false;
+    }
     if (!a->binding_of || !a->states) return false;
     for (int i = 0; i < instances; ++i) a->binding_of[i] = -1;
     for (int i = 0; i < a->binding_count; ++i) {
@@ -308,7 +328,27 @@ bool animations_pose(const animations_t *a, int instance, int node, float r[9], 
     if (a->program && s->definition != 0xffff) frame = s->frame;
     else if (s->role == ANIM_DEATH) frame = fminf(frame, last);
     else frame = last > 0 ? fmodf(frame, last) : 0;
-    return animations_sample_blended(a,s->previous_clip,s->previous_frame,s->clip,frame,s->blend_elapsed,node,r,t);
+    if (node<0 || node>=a->node_capacity) return false;
+    animation_pose_cache_t *cache=&a->pose_cache[a->binding_of[instance]];
+    ++cache->queries;
+    if (!cache->generation || cache->clip!=s->clip || cache->previous!=s->previous_clip ||
+        !same_float(cache->frame,frame) || !same_float(cache->previous_frame,s->previous_frame) ||
+        !same_float(cache->elapsed,s->blend_elapsed)) {
+        cache->clip=s->clip;cache->previous=s->previous_clip;cache->frame=frame;
+        cache->previous_frame=s->previous_frame;cache->elapsed=s->blend_elapsed;
+        if (!++cache->generation) {
+            memset(cache->nodes,0,(size_t)a->node_capacity*sizeof(cached_node_t));cache->generation=1;
+        }
+    }
+    cached_node_t *cached=&cache->nodes[node];
+    if (cached->generation==cache->generation) ++cache->hits;
+    else {
+        cached->sampled=animations_sample_blended(a,s->previous_clip,s->previous_frame,s->clip,frame,
+                                                s->blend_elapsed,node,cached->rotation,cached->translation);
+        cached->generation=cache->generation;
+    }
+    if (cached->sampled) { memcpy(r,cached->rotation,sizeof cached->rotation);memcpy(t,cached->translation,sizeof cached->translation); }
+    return cached->sampled;
 }
 
 void animations_reset_instance(animations_t *a,int instance) {
@@ -333,4 +373,11 @@ bool animations_reaches(const animations_t *a,int instance,float dt,float cue_fr
     const float last=(float)u16(clip_at(a,s->clip)+8)-1;
     if (last<=0) return true;
     return s->loops+(uint32_t)(next/last)>=(uint32_t)fmaxf(1,f32(d+20));
+}
+
+void animations_cache_stats(const animations_t *a,uint32_t *queries,uint32_t *hits) {
+    *queries=*hits=0;
+    if (a->pose_cache) for (int i=0;i<a->binding_count;++i) {
+        *queries+=a->pose_cache[i].queries;*hits+=a->pose_cache[i].hits;
+    }
 }
