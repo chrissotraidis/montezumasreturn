@@ -37,6 +37,21 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
+def intrinsic_frame(props):
+    """Body geometry's authored local rotation and offset, independent of OBJSTR."""
+    angles = [float(v) for v in props.get("body_rotation", ["0"]*3)]
+    offset = [float(v) for v in props.get("body_offset", ["0"]*3)]
+    if len(angles)!=3 or len(offset)!=3:
+        raise ValueError("body rotation/offset must have three components")
+    x,y,z=angles
+    cx,sx,cy,sy,cz,sz=math.cos(x),math.sin(x),math.cos(y),math.sin(y),math.cos(z),math.sin(z)
+    def mul(a,b):
+        return [sum(a[3*i+k]*b[3*k+j] for k in range(3)) for i in range(3) for j in range(3)]
+    basis=mul(mul([cy,0,sy,0,1,0,-sy,0,cy],[1,0,0,0,cx,-sx,0,sx,cx]),
+              [cz,-sz,0,sz,cz,0,0,0,1])
+    return (*basis,*offset)
+
+
 def work_shade(face_xyz, surface) -> float:
     """Diagnostic light shared with ScenePreview until room lights are decoded."""
     a, b, c = face_xyz
@@ -302,7 +317,7 @@ class Converter:
         self.object_skeletons = {}
         instances = []
         skipped = {}
-        def add(props, obj, room, parent, keep_frame=False):
+        def add(props, obj, room, parent, keep_frame=False, attachment=-1):
             """Appends a body instance; parent -1 for room objects, -2 when the
             parent has no body (the sub-object is skipped)."""
             body = (props.get("body") or [""])[0].upper()
@@ -335,6 +350,9 @@ class Converter:
             where = pos if parent >= 0 else tuple(p + t for p, t in zip(pos, room.translation))
             collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
             flags = int(collide) | ((parent + 1) << 16 if parent >= 0 else 0)
+            if attachment>=0:
+                if attachment>=63: raise ValueError("body-part attachment exceeds six-bit node index")
+                flags|=(attachment+1)<<2
             if (props.get("body_sphere_collide") or ["false"])[0].lower() == "true":
                 radius = round(float((props.get("radius") or [".5"])[0]) * 100)
                 flags |= 2 | (min(radius, 255) << 8)
@@ -347,18 +365,26 @@ class Converter:
             if parent >= 0:
                 extra |= instances[parent][7]
             instances.append((models[body], names[room.name], where, rot, scale,
-                              self.path(props, room.name), flags, extra))
+                              self.path(props, room.name), flags, extra, intrinsic_frame(props)))
             return len(instances) - 1
 
-        def add_tree(tree, room, key, parent):
+        def add_tree(tree, room, key, parent, attachment=-1):
             subs = tree.find("body_subobjects")
             children = [s for s in (subs.children or []) if s.children is not None] if subs else []
-            index = add(script.flatten(tree), tree, room, parent, bool(children))
+            index = add(script.flatten(tree), tree, room, parent, bool(children) or attachment>=0, attachment)
             if index is not None:
                 self.instance_of[key] = index
+            part=tree.find("body_subobject_body_part")
+            node=-1
+            if part and part.args and index is not None:
+                body=(script.flatten(tree).get("body") or [""])[0].upper()
+                skeleton=self.object_skeletons.get(body)
+                matches=[i for i,n in enumerate(skeleton.nodes) if n.part==part.args[0].upper()] if skeleton else []
+                if len(matches)!=1: raise ValueError(f"unresolved body-part attachment {body}/{part.args[0]}")
+                node=matches[0]
             for k, sub in enumerate(children):
                 add_tree(script.merge_tree(self.library, sub), room, (*key, k),
-                         index if index is not None else -2)
+                         index if index is not None else -2,node)
 
         for room in self.level.rooms:
             rat = room.name + ".RAT"
@@ -367,9 +393,9 @@ class Converter:
             for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
                 tree = script.merge_tree(self.library, obj)
                 add_tree(tree, room, (room.name, ordinal), -1)
-        header = bytearray(b"MR64OB03" + struct.pack(">HHI", len(model_data), len(instances), 0))
+        header = bytearray(b"MR64OB05" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
-        inst_size = 240 * len(instances)
+        inst_size = 288 * len(instances)
         body = bytearray()
         base = len(header) + table_size + inst_size
         table = bytearray()
@@ -391,15 +417,16 @@ class Converter:
             table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
                                  tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale, path, flags, _ in instances:
+        for model, room, world, rot, scale, path, flags, _, intrinsic in instances:
             inst += struct.pack(">hhI3f3f3fI", model, room, flags, *world, *rot, *scale, len(path))
             empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
             for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
                     list(path) + [empty] * (3 - len(path)):
                 inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
                                     lo, hi, *pos, vel, 0)
+            inst += struct.pack(">12f",*intrinsic)
         # Header word 12: offset of the per-instance active-room masks (64 bits).
-        masks = b"".join(struct.pack(">Q", extra) for *_, extra in instances)
+        masks = b"".join(struct.pack(">Q", item[7]) for item in instances)
         struct.pack_into(">I", header, 12, len(header) + len(table) + len(inst) + len(body))
         data = bytes(header + table + inst + body + masks)
         report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),

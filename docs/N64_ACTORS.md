@@ -59,8 +59,8 @@ retreat from Max using their walk/run limits and YAW_VELOCITY; they do not
 bite. The portable controller approximates this with direct retreat, while
 native uses additional navigation states. The native and portable paths
 differ; the key-only retreat fixture establishes movement without attacks,
-not trajectory parity. Bone-attached fire/damage zones and replacement
-factories remain to implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md).
+not trajectory parity. Fire now follows its joint; its health damage and
+replacement factories remain to implement. See [the torchbearer evidence](evidence/N4/torch-controllers/RESULT.md).
 
 ## Pickups
 
@@ -88,9 +88,16 @@ traces; it does not prove timing, damage or rendering fidelity.
 
 `n4_temple` loads the same actors, pickups and ropes as the host simulator,
 along with the POR portals. `objects_bind_actors` connects each actor to its
-body instance. Rendering uses its live position, room and yaw; dead actors
-and disabled pickup instances disappear. Moving children use updated
-matrices even when only their parent has a path.
+body instance. Shared portable poses use its live position, room and yaw;
+dead actors and disabled pickup instances disappear. Children follow path
+parents and animated BODY_SUBOBJECT_BODY_PART joints. The renderer and
+event/attachment queries consume the same body/joint frames.
+MR64OB05 appends the authored BODY_ROTATION basis and BODY_OFFSET to
+each 288-byte instance. Body geometry and triangle contacts use that local
+frame; the physical object/factory anchor stays separate. The native
+constructor comparison validates both initial torch flame frames. The
+[attachment evidence](evidence/N4/attachment-poses/RESULT.md) records the
+native, host/ROM matrix, save-refresh and whole-route checks.
 
 `animations.bin` (MR64AN01) now carries the original KIP cubic position
 keys and quaternion/squad controls. Playback updates the hierarchy's local
@@ -103,8 +110,8 @@ slice loads rates from the scripts. Variant skins can rename one skeleton
 part: the converter now retains KIP's numeric part indices and accepts that
 single rename only when all other names agree with the complete index map.
 This binds the torchbearer's weapon tracks; no Temple track is unmatched.
-The independent portable sampler now checks 5,340 poses. Attached child
-objects still require a separate shared pose graph.
+The independent portable sampler now checks 5,340 poses. Attached children
+now use the shared pose graph described above.
 
 `bash scripts/n64/temple.sh <fresh-label>` generates controller actions on
 the host and replays them in ares. Both targets use `math_compat.h` and
@@ -141,8 +148,10 @@ The runtime freezes zero-rate poses, scales walk/run rates by planar speed
 with the scripted minimum, samples rate ranges on selection, advances timed
 default sequences, restarts hit/attack lists on their gameplay pulses and
 honors finite repeat counts. Reset reseeds the private animation generator;
-it does not consume the gameplay generator. Frames drive only rendering and
-sound cues, never collision or actor outcomes.
+it does not consume the gameplay generator. Frames drive rendering, sound
+cues and attached child positions. Skeletal triangle deformation remains
+separate from the documented rest-mesh collision approximation; authored
+body placement is applied to both rendering and triangle collision.
 
 This improves the existing role adapter; it does not yet reproduce every
 original AI transition, wake-up sequence or random choice. The KIP sampler

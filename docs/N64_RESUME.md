@@ -85,7 +85,8 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [Controller Pak progress](evidence/N4/controller-pak/RESULT.md) and
 [profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md), then
 [named room objects and the native census](evidence/N4/named-objects/RESULT.md), then
-[initial torchbearer controllers](evidence/N4/torch-controllers/RESULT.md).
+[initial torchbearer controllers](evidence/N4/torch-controllers/RESULT.md), then
+[shared object/joint poses and body frames](evidence/N4/attachment-poses/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
@@ -101,8 +102,13 @@ and retreat without biting. Their 1,251-row probe and the full 25,785-row
 replay pass exact host/ROM parity; native retreat paths differ. Sixteen-byte
 IDs distinguish the second torchbearer. KIP's authored indices now bind the
 variant weapon part, with zero unmatched tracks and 5,340 sampler poses.
-Twenty-six tests pass. Fire attachments/damage and factory replacements
-remain unimplemented. Before these corrections, the synchronized
+The shared pose graph now follows actor roots and BODY_SUBOBJECT_BODY_PART
+joints; BODY_ROTATION/OFFSET are loaded separately from the physical anchor.
+Both initial native torch flame matrices/positions agree within 0.0000034
+units, all 21 sampled host/ROM attachment matrices agree, and the full
+25,785-row run remains exact. Seven host snapshot checkpoints restore every
+derived body transform. Twenty-seven tests pass. Fire damage, recursive
+child removal and factory replacements remain unimplemented. Before these corrections, the synchronized
 `n4_av` proof measured a 30.7578 fps full-run average, retaining four real
 PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
@@ -214,13 +220,18 @@ when `check.sh` passes.
    84-treasure, seven-enemy census now matches after accepting named object
    blocks; it does not establish production of new objects. Finish KIP AI
    selection/phase validation and the current-room/neighbour residency policy.
-   Move actor/attachment poses into common portable code: the render-only
-   actor root currently leaves child fire/factory frames at their initial
-   placement, and damage zones are not evaluated. The native gem starts at
+   Actor/attachment poses now share portable code and follow the actor's
+   current root and model joints. Authored body rotation/offset matches both
+   native initial flames; the physical root remains the ordinary factory
+   anchor. Damage zones are still not evaluated. The native gem starts at
    the dead guard's final position, with upward velocity about 5; do not
    mistake the last OBJSTR vector for angular velocity without checking
    the native constructor. The two initial non-enemy torch controllers and
    all weapon tracks now load; their nav paths remain approximate.
+   `poses_step` freezes unseen driven frames, matching the existing actor/
+   animation visibility rules, but finishes a changed root that crosses the
+   last visible portal. `bodies_refresh` forces all derived frames after a
+   load; repeat actual Pak/reboot and AV profiling with the final assets.
    Full-run profiling and four paired audiovisual windows pass, with the
    explicit latency/measurement limits in N64_PROFILING. Review local hitches
    during the final performance audit. Check secondary emulators again:

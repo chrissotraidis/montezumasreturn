@@ -79,7 +79,19 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   host/ROM rows; native navigation paths differ. The complete route preserves
   all 25,785 prior/host rows and native event order. Twenty-six tests and the
   fresh seven-ROM baseline pass, with N3 5/5 and host 63/125.
-  Torch fire attachments/damage and replacement factories remain unimplemented.
+  The shared attachment slice below follows the flame; its health damage and
+  replacement factories remain unimplemented.
+- **Shared object/joint poses:** [native body-frame audit and complete replay](evidence/N4/attachment-poses/RESULT.md)
+  pass. Actor roots, model geometry and joint-attached children share portable
+  transforms; authored BODY_ROTATION/OFFSET now place geometry and triangle
+  contacts correctly. Both initial native flame frames match within 0.0000034
+  units. All 21 sampled attachment matrices and 1,251 short-run rows match
+  host/ROM; all 25,785 full/prior rows and native order still pass. Seven
+  host save/reset/load checkpoints preserve derived transforms exactly.
+  Visibility-aware updates freeze unseen controllers' pose work. Twenty-seven
+  tests and the fresh seven-ROM baseline pass (N3 5/5, host 63/125).
+  Fire health damage, recursive removal and factory production
+  remain separate work; repeat final AV/Pak evidence with integrated assets.
 - **Next unproven:** factory-produced gameplay objects (the gem reward and
   cavern guards), exact KIP AI selection/phase, room-residency policy,
   secondary-emulator checks and the final audit. The initial census does
@@ -88,7 +100,7 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   private key-only runs: guards replace after
   their death animation; SECGEO awards 1,500, produces a 1,000-point gem,
   and collecting it adds one treasure while total stays 84. Next, compile
-  those products, share moving attachment poses and execute the lifecycle
+  those products, apply fire damage and execute the lifecycle
   in the portable engine, then prove the cases and complete route in ares.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown

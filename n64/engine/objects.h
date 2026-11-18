@@ -1,4 +1,4 @@
-// Placed objects from the room scripts (objects.bin v3 from n64/tools/mr64conv.py):
+// Placed objects from the room scripts (objects.bin v5 from n64/tools/mr64conv.py):
 // models made of parts in a hierarchy, drawn with the level's textures.
 // Still objects use recorded draw lists; objects on paths are posed from
 // their body (bodies.c) every frame.
@@ -7,16 +7,7 @@
 #include "level.h"
 #include "actors.h"
 #include "animation.h"
-
-typedef struct {
-    int16_t parent;          // node index, -1 for the root
-    uint16_t batch_count;
-    uint8_t collide, pad[3];
-    float rotation[9];       // row-major, relative to the parent
-    float translation[3];
-    float scale;             // vertex units per model unit
-    uint32_t batches;        // offset of the first level_batch_t
-} object_node_t;
+#include "poses.h"
 
 typedef struct {
     uint8_t *data;
@@ -26,6 +17,7 @@ typedef struct {
     const actors_t *actors;
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     animations_t animations;
+    poses_t poses;
     int frame;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;

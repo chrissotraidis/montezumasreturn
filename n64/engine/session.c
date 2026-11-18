@@ -7,4 +7,5 @@ void session_restart(world_t *world, events_t *events, actors_t *actors,
     actors_reset(actors, world);
     animations_reset(animations);
     campaign_reset(campaign, player, world);
+    bodies_refresh(world->bodies);
 }

@@ -10,6 +10,7 @@
 #include "bodies.h"
 #include "events.h"
 #include "actors.h"
+#include "poses.h"
 #include "campaign.h"
 #include "snapshot.h"
 #include <math.h>
@@ -63,6 +64,13 @@ static void swap_objects(uint8_t *data) {
     for (int i = 0; i < models; ++i, ++m) {
         swap2(&m->node_count);
         swap4(&m->nodes), swap4(&m->tris), swap4(&m->tri_count);
+        object_node_t *nodes=(object_node_t *)(data+m->nodes);
+        for (int n=0;n<m->node_count;++n) {
+            swap2(&nodes[n].parent); swap2(&nodes[n].batch_count);
+            for (int k=0;k<9;++k) swap4(&nodes[n].rotation[k]);
+            for (int k=0;k<3;++k) swap4(&nodes[n].translation[k]);
+            swap4(&nodes[n].scale); swap4(&nodes[n].batches);
+        }
         level_tri_t *t = (level_tri_t *)(data + m->tris);
         for (uint32_t k = 0; k < m->tri_count; ++k, ++t) {
             float *f = &t->v[0][0];
@@ -74,7 +82,7 @@ static void swap_objects(uint8_t *data) {
     for (int i = 0; i < instances; ++i, ++in) {
         swap2(&in->model), swap2(&in->room);
         uint8_t *p = (uint8_t *)in + 4;
-        for (int j = 0; j < (240 - 4) / 4; ++j) swap4(p + 4 * j);
+        for (int j = 0; j < (int)(sizeof *in - 4) / 4; ++j) swap4(p + 4 * j);
     }
 }
 
@@ -333,7 +341,7 @@ int main(int argc, char **argv) {
             p=*end==',' ? end+1 : end;
         }
         animations_t animations={0};
-        if (snapshot_ticks) {
+        {
             char path[1024]; int bytes;
             const char *slash=strrchr(argv[1],'/');
             const int prefix=slash ? (int)(slash-argv[1]+1) : 0;
@@ -344,6 +352,8 @@ int main(int argc, char **argv) {
             raw=read_file(path,&bytes);
             if (!animations_program(&animations,raw,bytes)) return 2;
         }
+        poses_t poses;
+        poses_bind(&poses,&bodies,&actors,&events,&animations);
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
@@ -354,6 +364,14 @@ int main(int argc, char **argv) {
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
+            if (getenv("MR64_POSE_TRACE") && (t==601 || t==1201 || t==1251))
+                for (int i=0;i<bodies.count;++i) if (bodies.list[i].inst->flags & 0xfcu) {
+                    const xform_t *x=&bodies.list[i].now;
+                    fprintf(stderr,"MR64POSE %u %d",t,i);
+                    for (int k=0;k<9;++k) fprintf(stderr," %.6f",x->r[k]);
+                    for (int k=0;k<3;++k) fprintf(stderr," %.6f",x->t[k]);
+                    fprintf(stderr,"\n");
+                }
             for (int checkpoint=0;checkpoint<checkpoint_count;++checkpoint) if (t==checkpoints[checkpoint]) {
                 uint8_t saved[SNAPSHOT_MAX],restored[SNAPSHOT_MAX];
                 snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
@@ -391,6 +409,10 @@ int main(int argc, char **argv) {
             for (int m = 0; world.bodies && m < world.bodies->moving_count; ++m) {
                 const int b = world.bodies->moving[m];
                 const body_t *body = &world.bodies->list[b];
+                // Actor roots are already emitted under their IDs. A duplicate
+                // anonymous rat can be mistaken for a nearby moving platform
+                // by feedback fixtures that identify geometry by its bounds.
+                if (!body->path_moving) continue;
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
@@ -414,6 +436,7 @@ int main(int argc, char **argv) {
             if (have_events) events_tick(&events, in.dt, pl.p);
             if (have_actors) actors_tick(&actors, &world, &pl, &events, in.dt);
             campaign_tick(&campaign, &pl, &world, in.dt);
+            poses_step(&poses,in.dt,pl.seen,pl.seen_count);
             stage += dt;
         }
         return 0;
