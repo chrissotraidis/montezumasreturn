@@ -97,3 +97,10 @@ completed frame. Generated audio is ahead of playback by the
 normal AI queue latency (up to 240 ms); the windows do not claim sample-exact
 synchronization with the displayed frame. The completion window retains
 the real final state while the last two seconds of sound reach AI.
+
+
+The [final N4 integrated audit](evidence/N4/completion/RESULT.md) supersedes
+prior timing figures: `final-n4-av`, source `f93c081`, completes 13,218 frames
+at 30.2960 fps with a 5,650,432-byte recorder-inclusive footprint. Four real
+AI/PNG windows pass. Keep its 69.658-ms draw spike and 14.552059-second sampled
+deadline backlog explicit; a passing average does not remove local hitches.

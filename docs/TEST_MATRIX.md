@@ -65,7 +65,7 @@ no real hardware.
 | Room music, codec loops and synchronized pacing (N4 subset) | PASS — [AI-buffer captures, full route and native RAT cue order](evidence/N4/room-music/RESULT.md) | NOT RUN | NOT RUN |
 | Nested animation programs (N4 subset) | PASS — [data-driven selected roles/rates, synthetic timelines and full gameplay parity](evidence/N4/animation-programs/RESULT.md); exact native AI phase unproven | NOT RUN | NOT RUN |
 | Script-bound sound effects (N4 subset) | PASS — [isolated AI captures, fifteen portable pickup bindings and exact full-route state parity](evidence/N4/sound-effects/RESULT.md); timing spikes remain | NOT RUN | NOT RUN |
-| Controller Pak progress (N4 subset) | PASS — [checkpoint save/reset/load, process reboot, exact continuation, failure cases and preservation of other notes](evidence/N4/controller-pak/RESULT.md) | NOT RUN | NOT RUN |
+| Controller Pak progress (N4 subset) | PASS — [final SV05 checkpoint, 2,421 exact reboot rows, menu/failure cases and preservation of other notes](evidence/N4/final-pak-controls/RESULT.md) | NOT RUN | NOT RUN |
 | Full-run profiling and paired audiovisual windows (N4 subset) | PASS — [30.7578 fps average, conservative memory bound, sampled RSP/pipeline completion and actual AI/PNG windows](evidence/N4/profiling-av/RESULT.md); local latency/measurement limits explicit | NOT RUN | NOT RUN |
 | Initial named objects and treasure census (N4 subset) | PASS — [all 34 native room counts, 429 objects/84 treasures/seven enemies, corrected HUD and unchanged full route](evidence/N4/named-objects/RESULT.md) | NOT RUN | NOT RUN |
 | Initial non-enemy controllers and variant weapon tracks (N4 subset) | PASS — [nine native/converted controllers, exact retreat replay and unchanged complete route](evidence/N4/torch-controllers/RESULT.md); navigation/fire/factory limits explicit | NOT RUN | NOT RUN |
@@ -79,4 +79,8 @@ no real hardware.
 | Directional strikes and recovery cues (N4 subset) | PASS — [45 native strengths, 42 application phases, 76 exact actual combat records, SV05 host restores and 26,421-row finish](evidence/N4/strike-response/RESULT.md); contact/AI proxies explicit | NOT RUN | NOT RUN |
 | Room/direct-neighbour residency (N4 subset) | PASS — [bounded payloads, 26,421 exact rows, 162 draw matrices, 30.1540 completed fps and 5,634,048-byte recorder-inclusive footprint](evidence/N4/room-residency/RESULT.md); local spikes/backlog and legacy short-walk regression explicit | NOT RUN | NOT RUN |
 | Undefined DEATH role (N4 subset) | PASS — [native clock response, 390 actual draw matrices, twelve death captures and full exact replay](evidence/N4/undefined-death/RESULT.md); AI/contact approximations explicit | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — secondary checks and final SV05 Pak/restart/AV completion audit remain | NOT RUN | NOT RUN |
+| Temple complete (N4) | PASS — [26,421 exact states/native event order, 30.2960 completed fps, 5,650,432-byte footprint, four AI/PNG windows, final SV05 Pak/reboot/controls and seven-ROM baseline](evidence/N4/completion/RESULT.md); known limits explicit | NOT RUN — [official macOS build unavailable](evidence/N4/secondary-final/RESULT.md#simple64-availability) | FAIL — [8 MiB CPU/backend exceptions; no retained image](evidence/N4/secondary-final/RESULT.md) |
+
+Final Mupen64Plus-Next check also produced no retained frame in its bounded
+launch. These recorded secondary failures do not establish compatibility;
+ares is the primary N4 gate. Physical N64/controller checks remain NOT RUN.

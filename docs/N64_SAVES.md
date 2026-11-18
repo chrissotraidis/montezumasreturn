@@ -162,3 +162,17 @@ eagle hits, restore all joint/draw matrices exactly and preserve the complete
 controller replay. Factory reuse and restart clear old pending identity.
 MR64CB01 joins the asset signature. These host checks do not replace the
 pending final version-5 real Pak/reboot proof; incompatible notes stay untouched.
+
+
+## Final actual SV05 evidence
+
+[Final Pak/controls proof](evidence/N4/final-pak-controls/RESULT.md) supersedes
+all pending actual-media notes above. Engine `3e40560` saves/restores a
+13,468-byte earned checkpoint through actual emulated SI/Pak I/O, then a new
+ares process loads it and finishes 2,421 exact states. The writer's full
+26,421 states and the reboot match the ordinary host route; the read-only Pak
+image stays identical. Variable contact caches account for the six bytes
+above the 13,462-byte host checkpoints. Both use 53 pages per rotating slot.
+Final-asset menu/missing/full/corrupt-generation/unrelated-note/incompatible
+fixtures pass on explicitly fresh private media. Physical accessories and
+arbitrary electrical/filesystem failures remain unverified.

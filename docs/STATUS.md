@@ -5,7 +5,27 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 ## N64 ROM
 
-Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
+Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
+Stopped before N5; Chris's new go-ahead is required.**
+
+**Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
+engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
+with 12,700 points, native event order and 26,421 exact host/ROM states.
+All 13,218 submitted frames complete at **30.2960 fps**, recorder-inclusive
+footprint **5,650,432 bytes / 8 MiB**. Four actual AI/PNG windows, final SV05
+Pak/fresh-process continuation, controls/restart, 44 tests, fourteen
+deterministic bundles and seven baseline ROMs pass (N3 5/5; host 63/125).
+Known AI/contact approximations, local hitches, the 37.731-ms legacy walk,
+secondary failures/unavailability and untested physical hardware remain explicit.
+
+**First N5 task, after authorization:** establish the `t2` native reference,
+convert its assets and add/verify its initial viewer before gameplay and
+progression. First converter command, in the SDK/private-Python environment:
+`bash scripts/n64/assets.sh t2`. N5 has not started; movies and PadMint remain
+deferred/separately authorized.
+
+The slice history below retains its original measurements; the final audit
+above supersedes earlier pending-integration notes.
 
 - **Works in ares 148:** the full Temple controller replay reaches SEEYA
   state 4 with 12,700 points and two hats after one death. All 26,421 state rows match the host at the
@@ -191,8 +211,17 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   complete exact replay/combat, 390 actual draw matrices and twelve death views.
   Forty-four tests and fifteen SV05 host restores pass. The final fidelity
   review retains explicit AI navigation/role and Max contact/recoil approximations.
-- **Next unproven:** secondary-emulator checks and final integrated AV/Pak/restart audit. The complete replay proves the event route,
-  not the rest of N4. N5 still requires Chris's go-ahead.
+- **Final SV05 Pak/controls:** [actual media and fresh-process continuation](evidence/N4/final-pak-controls/RESULT.md)
+  pass: 13,468-byte earned checkpoint, 26,421 exact writer states and 2,421
+  exact reboot states; read-only Pak remains identical. Final-asset pad/menu,
+  missing/full/corrupt-save/unrelated-note fixtures pass; physical input separate.
+- **Secondary checks:** [final results](evidence/N4/secondary-final/RESULT.md)
+  retain ParaLLEl CPU/backend failures, Mupen's no retained frame, and no
+  established official macOS simple64 build. Compatibility is not passed.
+- **Final integrated AV/baseline:** [completion audit](evidence/N4/completion/RESULT.md)
+  passes all N4 gates in ares. Secondary compatibility remains failed/unavailable,
+  with physical input/hardware separate. The next gameplay milestone is N5,
+  requiring Chris's new go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

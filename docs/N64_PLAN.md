@@ -1,11 +1,13 @@
-# N64 port plan (draft)
+# N64 port plan
 
-Execution loop: [N64_GOAL_LOOP.md](N64_GOAL_LOOP.md).
+Execution loop and accepted scope/decisions: [N64_GOAL_LOOP.md](N64_GOAL_LOOP.md).
+Current implementation/proofs: [STATUS](STATUS.md) and [resume plan](N64_RESUME.md).
 
-Goal: a `.z64` ROM (and a byte-swapped `.v64`) of Montezuma's Return! that
-PadMint builds from the player's own disc, fits in a 64 MB cartridge, and
-plays in N64 emulators. Utopia announced an N64 version in 1998 and cancelled
-it; this is a new take on that idea. Nothing here is decided yet.
+Goal: a locally built `.z64` ROM of Montezuma's Return! from the player's
+own disc, fitting in a 64 MB cartridge and playing in N64 emulators. Utopia
+announced an N64 version in 1998 and cancelled it; this is a new take on that idea. PadMint remains a separately authorized
+later phase. The goal loop records the accepted decisions; the original
+estimates below are planning allocations, not a built full-game cartridge.
 
 ## Approach
 
@@ -83,16 +85,17 @@ recorded from background knowledge and still need checking.
 4. All nine levels, bonus rounds, and Controller Pak saves.
 5. A PadMint recipe. Adding a game to PadMint needs Chris's explicit go-ahead.
 
-Hardest unknowns: the KIP animation format and the RAT and OAT object and
-trigger scripts, which are not decoded yet.
+Temple KIP curves and RAT/OAT behavior now run; the evidence distinguishes
+native-measured behavior from the remaining AI/contact approximations. Other
+levels, menus, progression and movies belong to N5 and need a new go-ahead.
 
-## Open questions
+## Decisions and later questions
 
-- Which emulators must work: ares, simple64 and RetroArch, or also Delta and
-  Project64?
-- Require the Expansion Pak?
-- Spend spare space on movies?
-- Support real hardware through a flashcart?
+- ares is primary; simple64 and RetroArch are checked with failures or
+  unavailability recorded. Delta, Project64 and hardware come later.
+- Expansion Pak required; current/direct-neighbour payload residency.
+- Movies deferred to N5; the accepted music/effects budget takes priority.
+- Real hardware/flashcart support remains future work.
 
 ## Sources
 
