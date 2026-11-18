@@ -73,13 +73,15 @@ static bool produce(particles_t *p,int index) {
 }
 bool particles_tick(particles_t *p,const player_t *player,float dt) {
     if (!p || !isfinite(dt) || dt<=0 || dt>p->max_tick) return false;
-    bool on[p->count ? p->count : 1];
+    bool on[p->count ? p->count : 1],any_on=false;
     for (int i=0;i<p->count;++i) {
         const particle_emitter_def_t *d=&p->defs[i]; on[i]=p->events->counter[d->event]!=0;
         for (int e=d->event;e>=0;e=p->events->objects[e].parent) on[i]&=p->events->enabled[e];
         bool seen=false; for (int k=0;k<player->seen_count;++k) seen|=player->seen[k]==d->room;
-        on[i]&=seen;
+        on[i]&=seen; any_on|=on[i];
     }
+    // OFF countdowns freeze, so an empty pool needs no substep traversal.
+    if (!p->active && !any_on) return true;
     for (int i=0;i<p->capacity;++i) if (p->list[i].remaining>0) actors_strike_movable(&p->list[i].body,player);
     const float step=dt/10;
     for (int sub=0;sub<10;++sub) {
