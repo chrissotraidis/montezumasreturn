@@ -87,7 +87,14 @@ static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
     return true;
 }
 
-void poses_bind(poses_t *p,bodies_t *b,const actors_t *actors,
+static bool hit_complete(void *ctx,int actor,float dt) {
+    const poses_t *p=ctx;
+    for (int i=0;i<p->bodies->count;++i) if (p->actor_of[i]==actor)
+        return animations_reaches(p->animations,i,dt,p->actors->combat ? p->actors->combat[actor].mode1_frame : -1);
+    return false;
+}
+
+void poses_bind(poses_t *p,bodies_t *b,actors_t *actors,
                 const events_t *events,animations_t *animations) {
     *p=(poses_t){.bodies=b,.actors=actors,.animations=animations,.cached_instance=-1};
     p->actor_of=malloc((size_t)b->count*sizeof(int16_t));
@@ -106,6 +113,7 @@ void poses_bind(poses_t *p,bodies_t *b,const actors_t *actors,
         body->moving|=body->driven;
         if (body->moving) b->moving[b->moving_count++]=i;
     }
+    actors->hit_ctx=p;actors->hit_complete=hit_complete;
     b->pose_ctx=p; b->root_pose=root_pose; b->node_pose=node_pose;
     bodies_refresh(b);
 }
@@ -127,7 +135,7 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
             if ((a->def->kind==ACTOR_FLYER && a->awake) || a->cooldown>.7f) {
                 role=ANIM_ATTACK; pulse=(uint32_t)a->bitten;
             }
-            if (a->stun>0) { role=ANIM_HIT; pulse=a->hit_serial; }
+            if (a->hit_active) { role=ANIM_HIT; pulse=a->hit_pulse; }
             if (!a->alive) role=ANIM_DEATH;
         }
         bool active=false;

@@ -75,22 +75,29 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [native KIP curves and clip transitions](evidence/N4/native-animation/RESULT.md),
-source `6b7782e` and `f76102e`. The native joint cache exposes a sign-sensitive
-curve mismatch in the old Python/C sampler; authored controls now preserve
-quaternion signs. All 69,435 sampled native joints including transitions
-match within 0.0000012 across 35 clips. A 0.3-second smooth clip blend freezes
-the previous frame while the new clip advances. Its source clip/frame and
-elapsed time persist in `MR64SV04`, adding 180 bytes (13,372 total).
-The complete ares run preserves all 25,885 rows/native event order and
-12,700 points, with 162 exact draw matrices and all six death images plus
-completion. Fifteen host checkpoints restore joints/draw frames exactly.
-Thirty-three tests, thirteen deterministic bundles and all seven baseline
-ROMs pass (N3 5/5, host 63/125). Attachments pass 48 matrices; the short walk
-has a 45.995-ms outlier. Fire now takes 990 rows/59 substeps/0.01416 health
-loss because the corrected joint motion changes contact timing. Final SV04
-Pak/reboot and integrated AV/performance remain open. Diagnostic logic averages
-11.045 ms with 86.289-ms spikes; exact AI role choices remain approximate.
+Latest slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),
+source `72511cc`. The native audit matches 39 walking/six eagle pending
+strengths within 0.00000006 and all 42 health applications: walking damage is
+immediate when vulnerable; eagles take pending damage at authored HIT mode 1
+(frame 10 at 20 fps). Three native Waterway recovery hits are discarded.
+MR64CB01 loads controller coefficients, hurt flags, finite recovery and mode
+cues separately from unchanged AC05/PT01 records. The full ares run preserves
+26,421 exact rows, native room/score/kill/life order and SEEYA/12,700 with two
+hats and eight treasures. All 76 combat records and 162 sampled draw matrices
+match; six death images and completion are present. Twelve SV05 host checkpoints
+restore pending hits and all joint/draw frames exactly (13,462 bytes).
+Thirty-five tests, fourteen deterministic bundles and all seven baseline ROMs
+pass (N3 5/5, host 63/125); guard/gem, feather/fire and attachment regressions
+pass. The short walk retains a 45.958-ms outlier. Final SV05 Pak/reboot and
+integrated AV/performance remain open. Diagnostic logic averages 10.679 ms
+with 69.068-ms spikes. Strike contact/impulse proxies and AI role/navigation
+choices remain approximate; the evidence distinguishes those limits.
+
+The [native KIP curves and clip transitions](evidence/N4/native-animation/RESULT.md)
+previously corrected quaternion control signs and added 0.3-second clip
+blending. All 69,435 sampled native joints including transitions match
+within 0.0000012 across 35 clips. The source clip/frame and elapsed blend
+persist alongside the new pending-hit fields in SV05.
 
 The preceding [per-part death depth](evidence/N4/body-depth/RESULT.md) matches
 all nine native initial thresholds and the part pulse, retaining unscaled
@@ -112,9 +119,9 @@ emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
 Actual final-version Pak/reboot and integrated AV/profile/restart remain open.
 
-Start next with strike damage amount/application phase and AI role selection,
-then current-room/neighbour residency, secondary emulators and final integrated gates. Body-depth rendering
-now passes; use `n4_depth_temple` for the full draw-matrix/image audit.
+Start next with current-room/neighbour residency, then final AI-role/fidelity
+review, secondary emulators and integrated gates. Use `n4_depth_temple` for
+the complete combat, draw-matrix and image audit.
 
 The complete route uses a verified key/dt opening through tick 10,000,
 then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
@@ -139,11 +146,11 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [moving flame damage and defense](evidence/N4/fire-damage/RESULT.md), then
 [gameplay factory lifecycles](evidence/N4/factory-lifecycle/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
-state rows matched in the first integration proof; the latest 25,885 rows
-include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
+state rows matched in the first integration proof; the current 26,421 rows
+include authored death/recovery delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with strike damage/application-phase review.
+resume step 5 below, beginning with room/neighbour residency.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -256,9 +263,11 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: finish strike damage/application phase, AI role review and the
-   current-room/neighbour residency policy. Per-part death rendering now
-   passes native callbacks and actual draw matrices; reproduce with
+5. The rest of N4: implement the current-room/neighbour residency policy and
+   finish the AI-role/fidelity review. Directional strike operators, finite
+   recovery and delayed eagle damage now pass native response/phase audits
+   and actual host/ROM combat records; contact and AI limits remain explicit.
+   Per-part death rendering passes native callbacks and actual draw matrices; reproduce with
    `bash scripts/n64/temple.sh <fresh-label> n4_depth_temple`.
    Factory sounds/chance/cache reset pass through `n4_factory_sounds`;
    bounded feathers pass through `scripts/n64/particles.sh`.
@@ -267,7 +276,8 @@ when `check.sh` passes.
    `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
    generations, recursive child removal and new physical pickup collection.
    The initial census is still 429 objects, seven enemies and 84 treasures;
-   the dormant gem is excluded from it and the HUD total. Continue the AI review and residency work above.
+   the dormant gem is excluded from it and the HUD total. Continue the AI review
+   and residency work above.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both
    native initial flames; default animated-actor factory children follow the

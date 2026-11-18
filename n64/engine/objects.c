@@ -65,7 +65,7 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     return true;
 }
 
-void objects_bind_actors(objects_t *o, const actors_t *actors, const events_t *events) {
+void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events) {
     o->actors = actors;
     poses_bind(&o->poses,o->bodies,actors,events,&o->animations);
     o->actor_of=o->poses.actor_of;

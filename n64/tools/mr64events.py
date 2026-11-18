@@ -45,6 +45,7 @@ def player_activator(tree):
 
 
 def compile_events(conv, rooms):
+    conv.combat_trees=[]
     objects, actions, targets, unknown = [], [], [], {}
     conv.event_trees, conv.event_rooms = [], []
     conv.event_index = {}
@@ -93,6 +94,7 @@ def compile_events(conv, rooms):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller, body_depth(conv,tree)))
         elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
+        if len(actors)>actor_count:conv.combat_trees.append(tree)
         if is_template(conv,key) and len(actors)>actor_count:
             name,record=actors[-1]
             record=bytearray(record);record[21]|=8;actors[-1]=(name,bytes(record))

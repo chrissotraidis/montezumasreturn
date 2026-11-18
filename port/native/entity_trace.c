@@ -14,6 +14,7 @@ static int include_body_state;
 static int include_world_frame;
 static int include_orientation;
 static int include_factory_state;
+static int include_damage_state;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -77,9 +78,12 @@ int montezuma_entity_trace_enabled(void) {
         include_orientation = orientation && *orientation && strcmp(orientation, "0");
         const char *factory = getenv("MONTE_ENTITY_FACTORY_STATE");
         include_factory_state = factory && *factory && strcmp(factory, "0");
+        const char *damage=getenv("MONTE_ENTITY_DAMAGE_STATE");
+        include_damage_state=damage && *damage && strcmp(damage,"0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
+        if (include_damage_state) fputs(",hit_pending,hit_ready,hit_state,queued_impulse_x,queued_impulse_y,queued_impulse_z",output);
         if (include_path_matrix)
             fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
         if (include_ai_state)
@@ -239,6 +243,18 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         write_health(object, getter);
         if (getter==0x004465b4u || vtable==0x004a78d0u)
             trace_animation(tick,object,object+0xecu,id);
+        if (include_damage_state) {
+            const uint32_t ai=getter==0x004465b4u ? rd32(object+0x25au) : 0;
+            const uint32_t type=guest_span(ai,4u) ? rd32(ai) : 0;
+            if (type==0x0049b130u && guest_span(ai,0x441u))
+                fprintf(output,",%.9g,%u,%u",read_float(ai+0x41du),rd32(ai+0x43du),rd32(ai+0x2cu));
+            else if (type==0x00481f90u && guest_span(ai,0x14au))
+                fprintf(output,",%.9g,,%u",read_float(ai+0x146u),rd8(ai+0x48u));
+            else fputs(",,,",output);
+            if (physics && guest_span(object+physics,0x86u))
+                for (unsigned k=0;k<3;++k) fprintf(output,",%.9g",read_float(object+physics+0x7au+4u*k));
+            else fputs(",,,",output);
+        }
         if (include_path_matrix) {
             // The path model stores nine basis components immediately
             // before the translation. Actor physics uses another layout.
@@ -373,3 +389,59 @@ static void observe_body_scale(X86 *c,void (*original)(X86 *),const char *curve)
 }
 void montezuma_observe_body_scale_linear(X86 *c) { observe_body_scale(c,fn_0044a00c,"linear"); }
 void montezuma_observe_body_scale_pulse(X86 *c) { observe_body_scale(c,fn_00449fac,"pulse"); }
+
+// Observe queued impulses at original message delivery, before physics consumes
+// them. Forward unchanged; never synthesize a message or alter the guest state.
+void fn_00462848(X86 *c);
+void montezuma_observe_object_message(X86 *c) {
+    const uint32_t stack=c->r[R_ESP],object=rd32(stack+4u),message=rd32(stack+8u);
+    static int tried; static FILE *trace;
+    if (!tried) {
+        tried=1; const char *path=getenv("MONTE_HIT_TRACE");
+        if (path && *path) {
+            trace=fopen(path,"w");
+            if (trace) { setvbuf(trace,NULL,_IOLBF,0); fputs("tick,object,id,ai,message_kind,mass,vx,vy,vz,ix,iy,iz,before_health,before_pending,after_health,after_pending,tx,ty,tz,px,py,pz,hx,hy,hz,yaw,pitch,side,back,ready\n",trace); }
+        }
+    }
+    uint32_t ai=0,type=0,physics=0,tick=0; int observe=0;
+    float impulse[3]={0},velocity[3]={0},position[6]={0},mass=0,health=0,pending=0;
+    if (trace && guest_span(object,0x2e4u)) {
+        const uint32_t table=rd32(object+0x40u);ai=rd32(object+0x25au);
+        type=guest_span(ai,0x14au) ? rd32(ai) : 0;
+        if (guest_span(table,12u) && rd32(table+8u)==0x004465b4u &&
+            ((type==0x00481f90u && guest_span(ai,0x4b6u)) || (type==0x0049b130u && guest_span(ai,0x44du)))) {
+            physics=object+0x25eu;
+            for (unsigned k=0;k<3;++k) {
+                impulse[k]=read_float(physics+0x7au+4u*k);velocity[k]=read_float(physics+12u+4u*k);
+            }
+            observe=impulse[0]!=0 || impulse[1]!=0 || impulse[2]!=0;
+            const uint32_t player=rd32(0x00714ebcu);
+            for (unsigned k=0;k<3;++k) {
+                position[k]=read_float(physics+4u*k);
+                if (guest_span(player,0x2fdu)) position[k+3]=read_float(player+0x2f1u+4u*k);
+            }
+            mass=read_float(physics+0x18u);tick=rd32(0x00714b58u);
+            health=read_float(ai+(type==0x00481f90u ? 0x49eu : 0x415u));
+            pending=read_float(ai+(type==0x00481f90u ? 0x146u : 0x41du));
+        }
+    }
+    fn_00462848(c);
+    if (observe) {
+        char id[16];guest_name(object+0x10u,15,id);
+        fprintf(trace,"%u,%08x,%s,%s,%u,%.9g",tick,object,id,type==0x00481f90u ? "air" : "land",guest_span(message,1u) ? rd8(message) : 255,mass);
+        for (unsigned k=0;k<3;++k) fprintf(trace,",%.9g",velocity[k]);
+        for (unsigned k=0;k<3;++k) fprintf(trace,",%.9g",impulse[k]);
+        fprintf(trace,",%.9g,%.9g,%.9g,%.9g",health,pending,
+                read_float(ai+(type==0x00481f90u ? 0x49eu : 0x415u)),read_float(ai+(type==0x00481f90u ? 0x146u : 0x41du)));
+        for (unsigned k=0;k<6;++k) fprintf(trace,",%.9g",position[k]);
+        const uint32_t direction=ai+(type==0x0049b130u ? 0x441u : 0x4aau);
+        for (unsigned k=0;k<3;++k) fprintf(trace,",%.9g",read_float(direction+4u*k));
+        const uint32_t pose=rd32(physics+0x6au);
+        if (guest_span(pose,0x50u)) fprintf(trace,",%.9g,%.9g",read_float(pose+0x28u),read_float(pose+0x4cu));
+        else fputs(",,",trace);
+        if (type==0x0049b130u)
+            fprintf(trace,",%.9g,%.9g,%u",read_float(ai+0x178u),read_float(ai+0x17cu),rd32(ai+0x43du));
+        else fprintf(trace,",,,%u",rd32(ai+0x4a6u));
+        fputc('\n',trace);
+    }
+}

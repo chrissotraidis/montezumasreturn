@@ -144,6 +144,9 @@ static void actor_fields(io_t *io,snapshot_state_t *state) {
         reals(io,a.repulsion,3); reals(io,a.friction_normal,3); reals(io,a.bounce_impulse,3);
         a.pitch=real(io,a.pitch); a.pitch_rate=real(io,a.pitch_rate); a.yaw_rate=real(io,a.yaw_rate);
         a.generation=number(io,a.generation,4);
+        a.hit_active=boolean(io,a.hit_active);a.pending_damage=real(io,a.pending_damage);
+        a.hit_pulse=number(io,a.hit_pulse,4);
+        if (a.pending_damage<0) io->good=false;
         a.death_remaining=real(io,a.death_remaining); a.death_elapsed=real(io,a.death_elapsed);
         if (a.death_remaining<0 || a.death_elapsed<0) io->good=false;
         if (a.room<0 || a.room>=state->world->room_count || a.bitten<0) io->good=false;

@@ -31,7 +31,7 @@ int main(void) {
     uint16_t *target=(void *)(action+1); *target=3;
     events_t events;
     CHECK(events_init(&events,event_data,sizeof event_data,&bodies));
-    actor_def_t definition={.event=0,.room=0,.kind=ACTOR_WALKER,.health=.8f,.radius=.5f,
+    actor_def_t definition={.event=0,.room=0,.kind=ACTOR_WALKER,.health=.4f,.radius=.5f,
                             .mass=100,.pos={0,0,-1},.death_lifetime=.1f};
     actor_t actor={.def=&definition};
     actors_t actors={.list=&actor,.count=1}; actors_reset(&actors,&world);

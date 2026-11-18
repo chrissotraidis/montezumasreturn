@@ -384,6 +384,9 @@ int main(void) {
     events_bind_world(&events,&level.world);
     data = asset_load("rom:/actors.bin", &size);
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
+    data=asset_load("rom:/combat.bin",&size);
+    actors.combat=combat_load(data,size,actors.count);free(data);
+    if (!actors.combat) harness_done("fail combat recipes");
     level.world.ropes = actors.ropes;
     level.world.rope_count = actors.rope_count;
     events.wake = actors_wake;
@@ -496,6 +499,9 @@ int main(void) {
         if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles");
         TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
         TIMED(PROF_EVENTS,events_tick(&events, in.dt, player.p));
+#ifdef MR64_DEPTH_PROBE
+        actors_audit_hits(&actors,replay.next+1,debugf);
+#endif
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));

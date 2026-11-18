@@ -56,6 +56,7 @@ python3 n64/tools/check_effect_order.py build/n64/assets/t1 "$out/host.log" "$ou
     > "$out/effect-order.json"
 if [[ $rom == n4_depth_temple ]]; then
     python3 n64/tools/check_body_depth_replay.py "$out/host.log" "$out/ares/log.txt" > "$out/body-depth.json"
+    python3 n64/tools/check_strike_replay.py "$out/host.log" "$out/ares/log.txt" "$out/temple.bin" --require-air > "$out/strikes.json"
 fi
 if [[ $rom == n4_factory_sounds ]]; then
     python3 n64/tools/check_sound_factories.py build/n64/assets/t1 "$out/temple.bin" "$out/ares/log.txt" > "$out/sound-factories.json"

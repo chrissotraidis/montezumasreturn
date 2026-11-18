@@ -43,3 +43,6 @@ bool animations_sample_blended(const animations_t *a,int previous,float old_fram
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]);
 // A frame cue fires only on traversal, including wrap, never while frozen.
 bool animations_crossed(const animation_state_t *state, const animation_cursor_t *previous, float frame);
+
+// Whether the next visible update reaches a mode cue or finishes a finite clip.
+bool animations_reaches(const animations_t *a,int instance,float dt,float cue_frame);
