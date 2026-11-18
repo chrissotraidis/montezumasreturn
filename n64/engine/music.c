@@ -47,11 +47,11 @@ bool music_init(const char *path, int rooms) {
         if (id < -2 || id >= track_count || !isfinite(volume) || volume < 0 || volume > 1) return false;
     }
     audio_init(32000, AUDIO_INIT_LATENCY_MS(240));
-    cache_audit_left=2u*(uint32_t)audio_get_num_buffers();
     output_rate=audio_get_frequency();
     priming=true;
     mixer_init(16);
     output_buffer=audio_get_buffer_length();
+    cache_audit_left=2u*(uint32_t)audio_get_num_buffers();
     for (int ch = 0; ch < 2; ++ch) mixer_ch_set_limits(ch, 16, 48000, 0);
     wav64_init_compression(2);
     running = true;

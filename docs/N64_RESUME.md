@@ -93,19 +93,16 @@ their removal are recorded in the evidence; do not relabel them as passes.
 Reproduce with `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline`;
 `n4_av` remains the serialized diagnostic.
 
-**Start next:** finish the AI-role/fidelity review, beginning with a concrete
-missing-role mismatch. Native eagles have no DIE definition and retain/advance
-BALOUCH for twenty callbacks after health reaches zero. The portable missing
-DEATH-role path currently clears its clip and draws the rest pose. Preserve
-the current valid animation when no authored death definition exists, then
-prove its clock/actual draw matrices against native without changing combat.
-The private observations are `animation-temple-1/animation.csv` and
-`entities.csv`; they can be remade with `MONTE_ANIMATION_TRACE` and
-`scripts/verify_native_feedback.py --route scripts/fixtures/temple_hit_eagles.py`
-using the normal Temple entity IDs/clock setup below. Exact AI navigation and
-Max limb contact/impulse remain approximations and need explicit review,
-not invented trajectory/pixel claims. Then run final SV05 Pak/reboot,
-restart/controls, secondary emulators and final integrated AV/completion audit.
+**Start next:** finish actual final SV05 Pak/reboot, controls/restart,
+secondary checks and integrated AV/completion audit. The
+[undefined DEATH-role correction](evidence/N4/undefined-death/RESULT.md), engine
+`3e40560`, now retains the eagle HIT animation through its remaining lifetime.
+Native clock response matches within 0.000001 frame; the full ares route keeps
+26,421 exact states/76 combat records and 390 exact draw matrices, with twelve
+death captures. Forty-four tests and fifteen 13,462-byte SV05 host restores
+pass. The final AI fidelity review retains explicit navigation/orbit/role and
+Max contact/recoil approximations; no exact native trajectories or pixels are
+claimed. N4's event-order criterion still needs all final subsystem gates.
 Do not start N5.
 
 Previous slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),
@@ -152,8 +149,8 @@ emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
 Actual final-version Pak/reboot and integrated AV/profile/restart remain open.
 
-Start next with the undefined-death-role correction/final fidelity review
-above, then secondary emulators and integrated gates. Use `n4_depth_temple` for
+Start next with the final Pak/reboot and controls gates above, then secondary
+emulators and integrated AV. Use `n4_depth_temple` for
 the complete combat, draw-matrix and image audit.
 
 The complete route uses a verified key/dt opening through tick 10,000,

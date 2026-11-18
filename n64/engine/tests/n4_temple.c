@@ -691,10 +691,12 @@ int main(void) {
 #endif
 #ifdef MR64_DEPTH_PROBE
         const float depth_times[]={.2f,.7f,1.4f};
+        const float flyer_times[]={.04f,.16f,.32f};
         for (int i=0;i<actors.count;++i) {
             const actor_t *a=&actors.list[i];
-            if (a->alive || a->death_remaining<=0 || a->def->depth_start==a->def->depth_target ||
-                depth_captures[i]>=3 || a->death_elapsed<depth_times[depth_captures[i]]) continue;
+            const float *times=a->def->kind==ACTOR_FLYER ? flyer_times : depth_times;
+            if (a->alive || a->death_remaining<=0 ||
+                depth_captures[i]>=3 || a->death_elapsed<times[depth_captures[i]]) continue;
             player_t camera=player; memcpy(camera.p,a->p,sizeof camera.p);
             const level_room_t *room=&level.world.rooms[a->room];
             const float dx=.5f*(room->min[0]+room->max[0])-a->p[0],dz=.5f*(room->min[2]+room->max[2])-a->p[2];

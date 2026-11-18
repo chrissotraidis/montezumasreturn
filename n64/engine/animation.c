@@ -147,9 +147,13 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
     if (a->program && a->program_of[instance] >= 0) {
         const uint8_t *b = program_binding(a, a->program_of[instance]);
         const int first = u16(b + 4 + 4*role), count = u16(b + 6 + 4*role);
-        if (!count) { s->clip = 0xffff; s->definition = 0xffff; return; }
-        const bool sequence = role == ANIM_IDLE && (u16(b + 2) & 1);
-        if (s->definition == 0xffff || s->role != role || s->pulse != pulse) {
+        // An absent death definition leaves the native controller's current
+        // animation running during the actor's remaining lifetime.
+        const bool retain = !count && role == ANIM_DEATH;
+        if (retain && s->definition == 0xffff) return;
+        if (!count && !retain) { s->clip = 0xffff; s->definition = 0xffff; return; }
+        const bool sequence = !retain && role == ANIM_IDLE && (u16(b + 2) & 1);
+        if (!retain && (s->definition == 0xffff || s->role != role || s->pulse != pulse)) {
             s->random = s->random * 1664525u + 1013904223u;
             const int choice = sequence ? 0 : (int)(s->random % (uint32_t)count);
             select_definition(a, s, first + choice, role, choice,dt);
