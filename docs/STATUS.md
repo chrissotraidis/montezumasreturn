@@ -186,8 +186,12 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   The 69.671-ms draw spike, 12.8043-s sampled backlog and 37.728-ms legacy
   short-walk average remain explicit. Use `n4_av_pipeline` for the production
   proof; serialized failed methods remain recorded separately.
-- **Next unproven:** undefined DEATH-role retention and final AI-role/fidelity
-  review, secondary-emulator checks and final integrated AV/Pak/restart audit. The complete replay proves the event route,
+- **Undefined DEATH-role retention:** [eagle correction](evidence/N4/undefined-death/RESULT.md)
+  passes on `3e40560`: native remaining-lifetime clock within 0.000001 frame,
+  complete exact replay/combat, 390 actual draw matrices and twelve death views.
+  Forty-four tests and fifteen SV05 host restores pass. The final fidelity
+  review retains explicit AI navigation/role and Max contact/recoil approximations.
+- **Next unproven:** secondary-emulator checks and final integrated AV/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
