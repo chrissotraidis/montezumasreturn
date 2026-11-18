@@ -310,6 +310,8 @@ class Converter:
     def objects(self) -> tuple[bytes, dict]:
         """Models used by room objects and their placed instances (objects.bin)."""
         from src.formats.model import parse_model
+        from mr64factory import discover
+        discover(self)
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         models: dict[str, int] = {}
         model_data: list[tuple[str, list]] = []
@@ -374,7 +376,7 @@ class Converter:
             damage=tree.find("object_type")
             keep_zone=damage and damage.args and damage.args[0].lower()=="damage_zone"
             index = add(script.flatten(tree), tree, room, parent,
-                        bool(children) or attachment>=0 or keep_zone, attachment)
+                        bool(children) or attachment>=0 or keep_zone or (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
                 self.instance_of[key] = index
             part=tree.find("body_subobject_body_part")
@@ -396,6 +398,9 @@ class Converter:
             for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
                 tree = script.merge_tree(self.library, obj)
                 add_tree(tree, room, (room.name, ordinal), -1)
+        for spec in self.factory_specs:
+            if spec["reuse_key"] is None:
+                add_tree(spec["product"], spec["room"], spec["product_key"], -1)
         header = bytearray(b"MR64OB05" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 288 * len(instances)
@@ -550,9 +555,10 @@ class Converter:
         (dest / "objects.bin").write_bytes(objects)
         (dest / "portals.bin").write_bytes(self.portals())
         from mr64events import compile_events
-        events, event_report, actors = compile_events(self, self.level.rooms)
+        events, event_report, actors, factories, factory_report = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
         (dest / "actors.bin").write_bytes(actors)
+        (dest / "factories.bin").write_bytes(factories)
         from mr64anim import compile_animations
         animations, animation_report = compile_animations(self)
         (dest / "animations.bin").write_bytes(animations)
@@ -567,7 +573,7 @@ class Converter:
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
         signature=0
-        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals"):
+        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals", "factories"):
             signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         for name, image in self.images:
@@ -580,6 +586,7 @@ class Converter:
             "rooms": stats,
             "objects": object_report,
             "events": event_report,
+            "factories": factory_report,
             "animations": animation_report,
             "animation_programs": program_report,
             "gameplay": gameplay_report,

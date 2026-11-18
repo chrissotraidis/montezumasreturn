@@ -8,7 +8,7 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
        ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
-enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_CONTROLLER = 6 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_CONTROLLER = 6 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
@@ -45,7 +45,7 @@ void events_reset(events_t *e) {
     e->pending_count = 0; e->fired = 0;
     e->damage_samples=0; e->damage_integral=0;
     for (int i = 0; i < e->object_count; ++i) {
-        e->enabled[i] = e->objects[i].flags & EV_ENABLED;
+        e->enabled[i] = (e->objects[i].flags & EV_ENABLED) && !(e->objects[i].flags & EV_TEMPLATE);
         e->inside[i] = false;
         e->counter[i] = e->objects[i].counter;
         if (e->bodies && e->objects[i].instance >= 0 && e->objects[i].instance < e->bodies->count)
@@ -129,6 +129,8 @@ static void run(events_t *e, const event_action_t *a) {
                 b->awake = true;   // messaged paths keep running out of sight (traced BRIDGE segment)
             } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
                 set_enabled(e, target, what == MSG_ENABLE);
+            } else if (to == TO_FACTORY) {
+                if (e->factory_message) e->factory_message(e->factory_ctx,target,what);
             } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
                 if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)
             } else if (to == TO_COUNTER && what == MSG_ADD) {
@@ -232,5 +234,29 @@ void events_tick(events_t *e, float dt, const float p[3]) {
 void events_fire(events_t *e, int object, int list, bool disable) {
     if (object < 0 || object >= e->object_count) return;
     queue_list(e, object, list, -1);
-    if (disable) set_enabled(e, object, false);
+    if (disable) events_tree(e,object,false);
+}
+
+// Scene order is parent-before-child. Reset a proven factory lineage without
+// affecting any sibling, then rebuild derived transforms after the spawn.
+void events_tree(events_t *e,int root,bool reset) {
+    for (int i=root;i<e->object_count;++i) {
+        int ancestor=i;
+        while (ancestor>=0 && ancestor!=root) ancestor=e->objects[ancestor].parent;
+        if (ancestor!=root) continue;
+        set_enabled(e,i,reset && (e->objects[i].flags&EV_ENABLED));
+        e->inside[i]=false;
+        if (!reset) continue;
+        e->counter[i]=e->objects[i].counter;
+        const int instance=e->objects[i].instance;
+        if (!e->bodies || instance<0) continue;
+        body_t *b=&e->bodies->list[instance];
+        b->awake=false;
+        for (int k=0;k<3;++k) {
+            b->theta[k]=b->inst->path[k].theta0;
+            b->linear[k]=b->inst->path[k].position[0];
+            b->on[k]=b->inst->path[k].flags&PATH_ON;
+            b->dir[k]=1;
+        }
+    }
 }

@@ -8,7 +8,7 @@
 
 enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_LISTS };
-enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4 };
+enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 
 typedef struct {
     uint32_t id;
@@ -53,6 +53,8 @@ typedef struct {
     bool complete;                // bare TYPE GAME action: level complete
     void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object
     void *wake_ctx;
+    void (*factory_message)(void *ctx,int object,int message);
+    void *factory_ctx;
     uint32_t fired;               // actions run (diagnostic)
     int *damage_objects, damage_count;
     uint32_t damage_samples;      // diagnostic; not persistent progress
@@ -62,6 +64,7 @@ typedef struct {
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
 void events_reset(events_t *events);
+void events_tree(events_t *events,int root,bool reset);
 void events_bind_world(events_t *events, world_t *world);
 // Oriented damage volumes sample the player's point at each physics substep.
 float events_damage_rate(void *events, const float p[3], float dt);

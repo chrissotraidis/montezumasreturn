@@ -137,7 +137,7 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
         const int actor = o->actor_of ? o->actor_of[i] : -1;
         if (actor >= 0) {
             const actor_t *a = &o->actors->list[actor];
-            if ((!a->alive && !animations_visible(&o->animations, i)) || a->room != room) continue;
+            if (!b->enabled || a->room != room) continue;
             body_t posed = *b;
             memcpy(posed.now.t, a->p, sizeof a->p);
             if (!visible(o, &posed)) continue;

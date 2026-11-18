@@ -12,6 +12,7 @@ import math
 import struct
 
 from src.formats import script
+from n64.tools.mr64factory import death_parameters, is_template, compile_factories
 
 MAGIC = b"MR64EV02"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
@@ -46,11 +47,13 @@ def player_activator(tree):
 def compile_events(conv, rooms):
     objects, actions, targets, unknown = [], [], [], {}
     conv.event_trees, conv.event_rooms = [], []
+    conv.event_index = {}
     actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
 
     def add_object(tree, room, translation, parent, key):
         index = len(objects)
+        conv.event_index[key]=index
         conv.event_trees.append(tree)
         conv.event_rooms.append(room)
         kind_word = _value(tree, "object_type", "").lower()
@@ -81,12 +84,18 @@ def compile_events(conv, rooms):
         objects.append(dict(id=fnv(ident) if ident else 0, room=room, kind=kind, enabled=enabled,
                             parent=parent, instance=conv.instance_of.get(key, -1), box=box,
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
-                            counter=int(float(_value(tree, "counter", "0"))), lists=lists,
+                            counter=(int(_value(tree,"on","true").lower()!="false") if kind==8 else int(float(_value(tree, "counter", "0")))), lists=lists,
                             damage=max(0.,float(_value(tree,"health_penalty","0"))) if kind==6 else 0.,
-                            player_damage=player_activator(tree)))
+                            player_damage=player_activator(tree),template=is_template(conv,key)))
+        actor_count = len(actors)
         controller = _value(tree, "controller_type", "").lower()
         if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
+        elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
+            actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable"))
+        if is_template(conv,key) and len(actors)>actor_count:
+            name,record=actors[-1]
+            record=bytearray(record);record[21]|=8;actors[-1]=(name,bytes(record))
         if kind_word == "rope" and tree.find("rope_end_a") and tree.find("rope_end_b"):
             # Ends are room-local like OBJSTR positions.
             base = objects[index]["pos"]
@@ -96,7 +105,7 @@ def compile_events(conv, rooms):
                                      float(_value(tree, "rope_orbit_radius", ".3"))))
         if _value(tree, "can_pickup", "false").lower() == "true":
             pickups.append(struct.pack(">hhHH6f", index, room,
-                                       int(_value(tree, "is_treasure", "false").lower() == "true"), 0,
+                                       int(_value(tree, "is_treasure", "false").lower() == "true") | (2 if is_template(conv,key) else 0), 0,
                                        *objects[index]["pos"], float(_value(tree, "radius", ".5")),
                                        float(_value(tree, "points", "0")), float(_value(tree, "health", "0"))))
         subs = tree.find("body_subobjects")
@@ -147,6 +156,11 @@ def compile_events(conv, rooms):
             add_object(script.merge_tree(conv.library, obj), room_index, room.translation, -1,
                        (room.name, ordinal))
 
+    for spec in conv.factory_specs:
+        if spec["reuse_key"] is None:
+            room=spec["room"]
+            add_object(spec["product"], rooms.index(room), room.translation, -1, spec["product_key"])
+
     by_id = {}
     for i, o in enumerate(objects):
         if o["id"]:
@@ -167,6 +181,7 @@ def compile_events(conv, rooms):
     for o in objects:
         box = o["box"] or (0., 0., 0., 0., 0., 0.)
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
+        flags |= 8 if o["template"] else 0
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],
                            o["instance"], *o["pos"], *box, o["counter"])
@@ -185,12 +200,13 @@ def compile_events(conv, rooms):
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
               "damage_zones":sum(o["kind"]==6 and o["damage"]>0 and o["player_damage"] for o in objects),
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
-    actors_bin = bytearray(b"MR64AC03" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
+    actors_bin = bytearray(b"MR64AC04" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:
         actors_bin += record
     for record in pickups + ropes:
         actors_bin += record
-    return bytes(out), report, bytes(actors_bin)
+    factories, factory_report=compile_factories(conv,actors,objects,actions,targets)
+    return bytes(out), report, bytes(actors_bin), factories, factory_report
 
 
 def actor_record(tree, event, room, pos, yaw, ident, controller):
@@ -215,11 +231,16 @@ def actor_record(tree, event, room, pos, yaw, ident, controller):
     if _value(tree,"behavior","").upper()=="SCARED":
         values["flags"]|=4
         values["turn"]=math.radians(num("yaw_velocity",135))
+    if controller=="movable":
+        values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
+    physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true"))
+    life,depth_start,depth_target,depth_period=death_parameters(tree)
     name = ident.upper().encode()[:16].ljust(16, b"\0")
-    record = name + struct.pack(">hhBBH4f13f", event, room, values["kind"], values["flags"], 0,
+    record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),
                                 values["force"], values["speed"], values["walk"], values["turn"],
                                 values["attack"], values["reach"], values["damage"],
                                 num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3),
-                                num("scared_retreat_dist",0))
+                                num("scared_retreat_dist",0),num("bounce_factor",0),life,
+                                depth_start,depth_target,depth_period,num("air_resistance_factor",1),2.,.015)
     return ident.upper(), record

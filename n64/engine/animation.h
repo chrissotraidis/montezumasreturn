@@ -29,6 +29,7 @@ typedef struct {
 bool animations_init(animations_t *a, const uint8_t *data, int size, int instances);
 bool animations_program(animations_t *a, const uint8_t *data, int size);
 void animations_reset(animations_t *a);
+void animations_reset_instance(animations_t *a,int instance);
 bool animations_bound(const animations_t *a, int instance);
 void animations_step(animations_t *a, int instance, int role, float dt);
 void animations_control(animations_t *a, int instance, int role, float dt, float speed, uint32_t pulse);

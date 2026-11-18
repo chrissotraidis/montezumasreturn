@@ -11,7 +11,7 @@ first="$(shasum -a 256 "$mr64_repo/build/n64/assets/t1/level.bin" | cut -d' ' -f
 python3 "$mr64_repo/n64/tools/mr64conv.py" "$mr64_repo/local/retail-us/DATA/t1.wpr" "$runs/convert-again" >/dev/null
 second="$(shasum -a 256 "$runs/convert-again/level.bin" | cut -d' ' -f1)"
 [[ $first == "$second" ]] || { echo "FAIL conversion differs: $first $second" >&2; exit 1; }
-for bundle in objects events actors portals animations animprog gameplay music effects saveid; do
+for bundle in objects events actors portals animations animprog gameplay music effects saveid factories; do
     cmp -s "$mr64_repo/build/n64/assets/t1/$bundle.bin" "$runs/convert-again/$bundle.bin" || {
         echo "FAIL conversion differs: $bundle.bin" >&2; exit 1;
     }
@@ -22,7 +22,7 @@ diff -qr "$mr64_repo/build/n64/assets/t1/music" "$runs/convert-again/music" >/de
 diff -qr "$mr64_repo/build/n64/assets/t1/effects" "$runs/convert-again/effects" >/dev/null || {
     echo "FAIL conversion differs: streamed effects" >&2; exit 1;
 }
-echo "ok      conversion repeatable (eleven bundles, music and effects; level $first)"
+echo "ok      conversion repeatable (twelve bundles, music and effects; level $first)"
 "$mr64_repo/scripts/n64/build.sh" all levels >/dev/null
 status=0
 # These are the targets rebuilt above. Full campaign probes are built and

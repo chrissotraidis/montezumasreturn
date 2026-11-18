@@ -72,3 +72,11 @@ no real hardware.
 | Shared actor/joint/body frames (N4 subset) | PASS — [native initial flame frames, 21 host/ROM matrices, snapshot-derived transforms and complete replay](evidence/N4/attachment-poses/RESULT.md); damage and lifecycle separate | NOT RUN | NOT RUN |
 | Moving flame damage and scared defense (N4 subset) | PASS — [native oriented/substep rate audit, 954 exact contact rows and unchanged complete replay](evidence/N4/fire-damage/RESULT.md); lifecycle separate | NOT RUN | NOT RUN |
 | Temple complete (N4) | PARTIAL — factory products, clip/phase review, room residency, local performance review, secondary checks and final audit remain | NOT RUN | NOT RUN |
+
+N4 factory lifecycle continuation (`codex/n64-factory-lifecycle`, unmerged):
+30 tests pass; the host completes with 12,700 and native event order; actual
+host guard/gem production, generation/timers, recursive children and snapshots
+pass. The initial corrected guard ROM passes 1,862 rows and 132 lifecycle rows
+against the host. Gem, full Temple and baseline emulator gates are in progress;
+see [pending evidence](evidence/N4/factory-lifecycle/RESULT.md). This does not
+advance overall N4 status or establish new integrated AV/Pak results.

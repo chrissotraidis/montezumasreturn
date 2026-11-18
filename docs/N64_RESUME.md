@@ -75,6 +75,19 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
+**Current unmerged work:** `codex/n64-factory-lifecycle`, based on `ae050ed`.
+Read [factory lifecycle evidence](evidence/N4/factory-lifecycle/RESULT.md) first.
+Three gameplay factories, authored death timers, recursive removal and
+`MR64SV02` snapshots now have host proofs; the 25,885-row host run finishes
+with native event order. Thirty tests, twelve deterministic bundles, initial
+census and native rest frames pass; ROMs compile. Two ares launches had no boot output because the new factory probe called
+its completion check before harness initialization. The known fire ROM passes;
+that bug is corrected and the probe is being rerun. Run the guard/gem/Temple
+commands in that evidence and `check.sh` before merging. Keep the private PR #31 opening recording named there. Remaining
+feathers, death rendering, residency, secondary and final integrated gates
+are still open. The sections below describe the last merged baseline.
+
+
 Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
 [contact damage, hats and regeneration](evidence/N4/damage-respawn/RESULT.md)

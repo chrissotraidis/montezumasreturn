@@ -82,6 +82,8 @@ class N64Temple(CompleteTemple):
                 yield ()
             self.checkpoint("matched native pearl phase at first drum takeoff")
         yield from super().steer_water(*args, **kwargs)
+        if len(args)>=2 and args[1]<-146 and self.room=="EXIT":
+            yield from self.wait_for(lambda:self.room=="TOJAG",1.5,"up")
 
     def nudge(self, tx, tz, seconds=2.5, tol=.07):
         """Creep onto (tx, tz) with key taps (go overshoots at tight tolerances)."""

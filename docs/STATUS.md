@@ -7,6 +7,16 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
 
+Unmerged continuation on `codex/n64-factory-lifecycle`: guards and a physical
+secret gem now spawn in host proofs; authored death timers and recursive child
+removal run, and version-2 snapshots preserve the new state. The host finishes
+Temple with native event order and 12,700 points; 30 tests and twelve-bundle
+determinism pass. **Ares proof is pending:** two launches exposed a probe initialization bug;
+the known fire ROM passes and the corrected factory probe is running. No new milestone has passed or merged. See the
+[pending factory evidence](evidence/N4/factory-lifecycle/RESULT.md) and resume
+commands before continuing. N5 remains outside the authorized scope.
+
+
 - **Works in ares 148:** the full Temple controller replay reaches SEEYA
   state 4 with 12,700 points and two hats after one death. All 25,785 state rows match the host at the
   recorded precision, and all 28 room transitions, 14 score changes and

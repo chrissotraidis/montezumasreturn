@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(sizeof(actor_def_t) == 92, "actor record layout");
+_Static_assert(sizeof(actor_def_t) == 124, "actor record layout");
 _Static_assert(sizeof(pickup_def_t) == 32, "pickup record layout");
 _Static_assert(sizeof(level_rope_t) == 36, "rope record layout");
 
@@ -28,7 +28,7 @@ static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1
 
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 16 || memcmp(data, "MR64AC03", 8)) return false;
+    if (!data || size < 16 || memcmp(data, "MR64AC04", 8)) return false;
     a->count = data[8] << 8 | data[9];
     a->pickup_count = data[10] << 8 | data[11];
     a->rope_count = data[12] << 8 | data[13];
@@ -39,7 +39,7 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     a->pickups = (const pickup_def_t *)(data + pickups_at);
     a->ropes = (const level_rope_t *)(data + ropes_at);
     a->taken = calloc((size_t)(a->pickup_count ? a->pickup_count : 1), sizeof(bool));
-    for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += a->pickups[i].flags & PICKUP_TREASURE;
+    for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += (a->pickups[i].flags & PICKUP_TEMPLATE) ? 0 : (a->pickups[i].flags & PICKUP_TREASURE);
     a->list = calloc((size_t)(a->count ? a->count : 1), sizeof(actor_t));
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
@@ -61,8 +61,20 @@ void actors_reset(actors_t *a, const world_t *level) {
         x->yaw = def->yaw;
         x->health = def->health;
         x->room = def->room >= 0 ? def->room : world_locate(level, -1, x->p);
-        x->alive = true;
+        x->alive = !(def->flags & ACTOR_TEMPLATE);
+        x->generation = x->alive ? 1 : 0;
     }
+}
+
+void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],const float v[3],float yaw) {
+    actor_t *x=&a->list[slot];
+    const actor_def_t *def=x->def;
+    const uint32_t generation=x->generation+1;
+    memset(x,0,sizeof *x);
+    x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=yaw;
+    memcpy(x->p,p,sizeof x->p); memcpy(x->v,v,sizeof x->v);
+    x->room=world_locate(world,def->room,p);
+    for (int i=0;i<a->pickup_count;++i) if (a->pickups[i].event==def->event) a->taken[i]=false;
 }
 
 void actors_wake(void *ctx, int event_object) {
@@ -93,7 +105,8 @@ static void move(actor_t *x, const world_t *level, float dt) {
     float next[3];
     for (int i = 0; i < 3; ++i) next[i] = x->p[i] + x->v[i] * dt;
     push_t p = {.radius = x->def->radius};
-    scene_query(level, x->room, next, x->def->radius, push_touch, &p);
+    if (x->def->physics & ACTOR_ENV_COLLIDE)
+        scene_query(level, x->room, next, x->def->radius, push_touch, &p);
     if (p.contacts) {
         const float scale = 1.0f / (float)p.contacts;
         for (int i = 0; i < 3; ++i) next[i] += p.push[i] * scale;
@@ -102,12 +115,31 @@ static void move(actor_t *x, const world_t *level, float dt) {
             float n[3];
             for (int i = 0; i < 3; ++i) n[i] = p.n_sum[i] / len;
             const float into = dot3(x->v, n);
-            if (into < 0) for (int i = 0; i < 3; ++i) x->v[i] -= into * n[i];
+            if (into < 0) for (int i = 0; i < 3; ++i) x->v[i] -= into * n[i] * (1 + (x->def->kind==ACTOR_MOVABLE ? x->def->bounce : 0));
         }
     }
     x->grounded = p.ground;
     memcpy(x->p, next, sizeof next);
     x->room = world_locate(level, x->room, x->p);
+}
+
+// Passive bodies use the same ten integration substeps and physical force
+// model as Max. Controller steering remains separate from corpse motion.
+static void free_motion(actor_t *x,const world_t *world,float dt) {
+    const float step=dt/10;
+    for (int n=0;n<10;++n) {
+        const float speed=sqrtf(dot3(x->v,x->v));
+        if (speed>0) {
+            float loss=7.04f*x->def->air_factor/x->def->mass*speed*speed;
+            if (x->grounded) loss+=.5f*ACTOR_GRAVITY;
+            const float ratio=fmaxf(0,1-loss*step/speed);
+            for (int k=0;k<3;++k) x->v[k]*=ratio;
+        }
+        // The air controller retains drag-only free flight during its die time;
+        // native corpse velocity components decay by the same ratio.
+        if (x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON)) x->v[1]-=ACTOR_GRAVITY*step;
+        move(x,world,step);
+    }
 }
 
 static float wrap(float a) {
@@ -186,6 +218,9 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         const float reach = k->radius + PLAYER_RADIUS;
         if (dot3(d, d) > reach * reach) continue;
         a->taken[i] = true;
+        for (int actor=0;actor<a->count;++actor)
+            if (a->list[actor].def->event==k->event && a->list[actor].def->kind==ACTOR_MOVABLE)
+                a->list[actor].alive=false;
         a->treasure += k->flags & PICKUP_TREASURE;
         pl->health = fminf(1.0f, pl->health + k->health);
         if (events) {
@@ -195,12 +230,21 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
     }
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
-        if (!x->alive) continue;
+        if (events && x->def->event>=0 && !events->enabled[x->def->event]) continue;
+        if (!x->alive && x->death_remaining<=0) continue;
         bool seen = false;
         for (int k = 0; k < pl->seen_count; ++k) seen |= pl->seen[k] == x->room;
         // Like objects, actors only run while their room is seen (the JEFFER
         // rat stays home).
         if (!seen) continue;
+        if (!x->alive) {
+            free_motion(x,level,dt);
+            x->death_elapsed+=dt;
+            x->death_remaining=fmaxf(0,x->death_remaining-dt);
+            if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
+            continue;
+        }
+        if (x->def->kind==ACTOR_MOVABLE) { free_motion(x,level,dt); continue; }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;
@@ -235,7 +279,19 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         if (x->health <= 0) {
             x->alive = false;
-            if (events) events_fire(events, x->def->event, EV_DEATH, true);
+            x->death_elapsed=dt;
+            x->death_remaining=fmaxf(0,x->def->death_lifetime-dt);
+            if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);
         }
     }
+}
+
+int actors_children_enabled(const events_t *events,int root) {
+    int enabled=0;
+    for (int i=root;i<events->object_count;++i) {
+        int parent=i;
+        while (parent>=0 && parent!=root) parent=events->objects[parent].parent;
+        if (parent==root && events->enabled[i]) ++enabled;
+    }
+    return enabled;
 }

@@ -8,16 +8,17 @@
 #include "events.h"
 #include "player.h"
 
-enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2 };
+enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
-enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4 };
+enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8 };
+enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2 };
 
-// actors.bin record (MR64AC03, big-endian on disc).
+// actors.bin record (MR64AC04, big-endian on disc).
 typedef struct {
     char name[16];             // ID, for traces and route fixtures
     int16_t event, room;       // event object (death actions), room
     uint8_t kind, flags;
-    uint16_t pad;
+    uint16_t physics;
     float pos[3], yaw;
     float health, radius, mass;
     float force;               // MAX_FORCE (walkers) or attack acceleration force (flyers)
@@ -28,6 +29,9 @@ typedef struct {
     float damage;              // health taken per bite or punch
     float bites, lurk;         // bites in a row (NUM_BITES_HI), then lurk this long
     float scared_retreat;      // SCARED_RETREAT_DIST; independent of enemy statistics
+    float bounce, death_lifetime;
+    float depth_start, depth_target, depth_period;
+    float air_factor, fade_span, fade_min;
 } actor_def_t;
 
 // Pickups (CAN_PICKUP objects: pearls, gems, bananas), after the actors.
@@ -37,7 +41,7 @@ typedef struct {
     float pos[3], radius;
     float points, health;
 } pickup_def_t;
-enum { PICKUP_TREASURE = 1 };
+enum { PICKUP_TREASURE = 1, PICKUP_TEMPLATE = 2 };
 
 typedef struct {
     const actor_def_t *def;
@@ -47,6 +51,8 @@ typedef struct {
     float cooldown, stun, clock;   // clock: seconds awake
     int bitten;                // bites since the last lurk
     uint32_t hit_serial;       // Max's strike that last hit it
+    uint32_t generation;       // fresh factory identity when a fixed lineage slot is reused
+    float death_remaining, death_elapsed;
 } actor_t;
 
 typedef struct {
@@ -61,9 +67,14 @@ typedef struct {
 
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
 void actors_reset(actors_t *actors, const world_t *level);
+void actors_spawn(actors_t *actors, int slot, const world_t *world,
+                  const float position[3], const float velocity[3], float yaw);
 // Moves every actor in a room Max saw last tick (or already chasing him),
 // lands Max's strikes and the actors' bites, fires death actions, and gives
 // Max the pickups he touches (points go to events->points).
 void actors_tick(actors_t *actors, const world_t *level, player_t *pl, events_t *events, float dt);
 // WAKE_UP messages (Gog): by event object. Matches events_t's wake hook.
 void actors_wake(void *actors, int event_object);
+
+// Compact, read-only lifecycle diagnostics for independent host/ROM proofs.
+int actors_children_enabled(const events_t *events,int root);
