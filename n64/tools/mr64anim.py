@@ -19,6 +19,9 @@ NONE = 0xFFFF
 def compile_animations(conv):
     clips, bindings, cache, estimates, unmatched, renamed = [], [], {}, set(), [], []
     clip_bodies = []
+    conv.animation_clips = {}
+    conv.animation_trees = {}
+    conv.animation_role_clips = {}
 
     def value(tree, key, default=""):
         node = tree.find(key)
@@ -78,6 +81,10 @@ def compile_animations(conv):
                     if name not in names:
                         names.append(name)
             if names:
+                from mr64animprog import definitions
+                for spec in definitions(conv.library, tree):
+                    if spec["name"] not in names:
+                        names.append(spec["name"])
                 for name in names:
                     if name not in rates:
                         estimates.add(name)
@@ -94,6 +101,9 @@ def compile_animations(conv):
                 hit = choose(("HURT", "OUCH", "PAIN", "STUN"), move)
                 death = choose(("DIE", "DEATH"), NONE)
                 bindings.append((instance, (idle, move, run, attack, hit, death)))
+                conv.animation_clips[instance] = indices
+                conv.animation_trees[instance] = tree
+                conv.animation_role_clips[instance] = (idle, move, run, attack, hit, death)
         subs = tree.find("body_subobjects")
         children = [s for s in (subs.children or []) if s.children is not None] if subs else []
         for i, child in enumerate(children):
@@ -105,6 +115,7 @@ def compile_animations(conv):
             for i, tree in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")))):
                 visit(script.merge_tree(conv.library, tree), (room.name, i))
 
+    conv.animation_clip_names = [row[0] for row in clips]
     out = bytearray(b"MR64AN01" + struct.pack(">HHI", len(clips), len(bindings), 0))
     out += bytes(20 * len(clips))
     for instance, roles in bindings:

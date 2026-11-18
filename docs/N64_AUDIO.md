@@ -30,7 +30,7 @@ The offline renderer uses `-ffp-contract=off`. Outputs and a hash-validated
 cache live under ignored `build/n64/`. The cache key includes source event
 bytes, renderer, font, synthesizer, converter binary, compiler flags and
 codec settings. `assets.sh` stages only the compressed streams and metadata.
-Repeated conversion compares eight binary bundles and all music files.
+Repeated conversion compares nine binary bundles and all music files.
 
 `music.json` records input, event and compressed hashes, lengths, clipping
 counts and byte sizes. The converter prints the music allocation and fails

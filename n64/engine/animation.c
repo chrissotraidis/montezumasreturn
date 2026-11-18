@@ -42,13 +42,55 @@ bool animations_init(animations_t *a, const uint8_t *data, int size, int instanc
         const uint8_t *b = binding_at(a, i);
         const int instance = u16(b);
         if (instance >= instances || a->binding_of[instance] >= 0) return false;
-        for (int role = 0; role < ANIM_ROLES; ++role) {
+        for (int role = 0; role < ANIM_LEGACY_ROLES; ++role) {
             const int clip = u16(b + 2 + 2 * role);
             if (clip != 0xffff && clip >= a->clip_count) return false;
         }
         a->binding_of[instance] = (int16_t)i;
         a->states[i].clip = u16(b + 2);
+        a->states[i].definition = 0xffff;
+        a->states[i].random = 1u + (uint32_t)i;
     }
+    return true;
+}
+
+static const uint8_t *program_binding(const animations_t *a, int index) {
+    return a->program + 16 + 56 * index;
+}
+
+static const uint8_t *program_definition(const animations_t *a, int index) {
+    return a->program + 16 + 56 * a->program_bindings + 24 * index;
+}
+
+bool animations_program(animations_t *a, const uint8_t *data, int size) {
+    if (!data || size < 16 || memcmp(data, "MR64AP01", 8) || u16(data + 12) != ANIM_ROLES) return false;
+    const int bindings = u16(data + 8), definitions = u16(data + 10);
+    if (size != 16 + 56 * bindings + 24 * definitions) return false;
+    a->program = data; a->program_bindings = bindings; a->program_definitions = definitions;
+    a->program_of = malloc((size_t)(a->instance_count + 1) * sizeof(int16_t));
+    if (!a->program_of) return false;
+    for (int i = 0; i < a->instance_count; ++i) a->program_of[i] = -1;
+    for (int i = 0; i < bindings; ++i) {
+        const uint8_t *b = program_binding(a, i);
+        const int instance = u16(b);
+        if (!animations_bound(a, instance) || a->program_of[instance] >= 0) return false;
+        a->program_of[instance] = (int16_t)i;
+        for (int role = 0; role < ANIM_ROLES; ++role) {
+            const int first = u16(b + 4 + 4 * role), count = u16(b + 6 + 4 * role);
+            if (first + count > definitions) return false;
+        }
+        for (int k = 0; k < 6; ++k) if (!isfinite(f32(b + 32 + 4*k)) || f32(b + 32 + 4*k) < 0) return false;
+    }
+    for (int i = 0; i < definitions; ++i) {
+        const uint8_t *d = program_definition(a, i);
+        if (u16(d) >= a->clip_count || u16(d + 2) > 1 ||
+            !isfinite(f32(d + 4)) || f32(d + 4) < 0 ||
+            !isfinite(f32(d + 8)) || f32(d + 8) < f32(d + 4) ||
+            !isfinite(f32(d + 12)) || f32(d + 12) < 0 ||
+            !isfinite(f32(d + 16)) || f32(d + 16) < 0 ||
+            !isfinite(f32(d + 20)) || f32(d + 20) < 0) return false;
+    }
+    animations_reset(a);
     return true;
 }
 
@@ -60,13 +102,70 @@ void animations_reset(animations_t *a) {
     for (int i = 0; i < a->binding_count; ++i) {
         memset(&a->states[i], 0, sizeof a->states[i]);
         a->states[i].clip = u16(binding_at(a, i) + 2);
+        a->states[i].definition = 0xffff;
+        a->states[i].random = 1u + (uint32_t)i;
     }
 }
 
 void animations_step(animations_t *a, int instance, int role, float dt) {
+    animations_control(a, instance, role, dt, 0, 0);
+}
+
+static void select_definition(animations_t *a, animation_state_t *s, int definition, int role, int choice) {
+    const uint8_t *d = program_definition(a, definition);
+    s->definition = (uint16_t)definition; s->choice = (uint16_t)choice;
+    s->role = (uint8_t)role; s->clip = u16(d); s->seconds = 0;
+    s->frame = f32(d + 12); s->finished = false;
+    ++s->revision; s->loops = 0;
+    s->random = s->random * 1664525u + 1013904223u;
+    const float unit = (float)(s->random >> 8) / 16777216.f;
+    s->fps = f32(d + 4) + (f32(d + 8) - f32(d + 4)) * unit;
+    s->duration = f32(d + 16) + fmaxf(0, f32(d + 20) - f32(d + 16)) * unit;
+}
+
+void animations_control(animations_t *a, int instance, int role, float dt, float speed, uint32_t pulse) {
     if (!animations_bound(a, instance) || role < 0 || role >= ANIM_ROLES) return;
     const int binding = a->binding_of[instance];
     animation_state_t *s = &a->states[binding];
+    if (a->program && a->program_of[instance] >= 0) {
+        const uint8_t *b = program_binding(a, a->program_of[instance]);
+        const int first = u16(b + 4 + 4*role), count = u16(b + 6 + 4*role);
+        if (!count) { s->clip = 0xffff; s->definition = 0xffff; return; }
+        const bool sequence = role == ANIM_IDLE && (u16(b + 2) & 1);
+        if (s->definition == 0xffff || s->role != role || s->pulse != pulse) {
+            s->random = s->random * 1664525u + 1013904223u;
+            const int choice = sequence ? 0 : (int)(s->random % (uint32_t)count);
+            select_definition(a, s, first + choice, role, choice);
+            s->pulse = pulse;
+            return;
+        }
+        const uint8_t *d = program_definition(a, s->definition);
+        s->seconds += dt;
+        if (sequence && f32(d + 16) > 0 && s->seconds >= s->duration) {
+            const int next = (s->choice + 1) % count;
+            select_definition(a, s, first + next, role, next);
+            return;
+        }
+        if (role == ANIM_MOVE || role == ANIM_RUN) {
+            const uint8_t *rates = b + 32 + (role == ANIM_RUN ? 12 : 0);
+            if (f32(rates) > 0) s->fps = fmaxf(f32(rates + 8), speed * f32(rates + 4) / f32(rates));
+        }
+        s->frame += s->fps * dt;
+        const float last = (float)u16(clip_at(a, s->clip) + 8) - 1;
+        if (u16(d + 2) & 1) {
+            if (last > 0) { s->loops += (uint32_t)(s->frame / last); s->frame = fmodf(s->frame, last); }
+            else s->frame = 0;
+        }
+        else if (!s->finished && last > 0) {
+            const uint32_t wraps = (uint32_t)(s->frame / last);
+            const uint32_t repetitions = (uint32_t)fmaxf(1, f32(d + 20));
+            s->loops += wraps;
+            s->finished = s->loops >= repetitions;
+            s->frame = s->finished ? last : fmodf(s->frame, last);
+        } else s->frame = last;
+        return;
+    }
+    if (role >= ANIM_LEGACY_ROLES) role = ANIM_IDLE;
     const int clip = u16(binding_at(a, binding) + 2 + 2 * role);
     if (s->clip != clip || s->role != role) s->seconds = 0;
     else s->seconds += dt;
@@ -78,6 +177,7 @@ bool animations_visible(const animations_t *a, int instance) {
     const animation_state_t *s = &a->states[a->binding_of[instance]];
     if (s->clip == 0xffff) return false;
     const uint8_t *clip = clip_at(a, s->clip);
+    if (a->program && s->definition != 0xffff) return s->role != ANIM_DEATH || !s->finished;
     return s->role != ANIM_DEATH || s->seconds * f32(clip + 12) < (float)u16(clip + 8);
 }
 
@@ -151,7 +251,8 @@ bool animations_pose(const animations_t *a, int instance, int node, float r[9], 
     const uint8_t *clip = clip_at(a, s->clip);
     const float last = (float)u16(clip + 8) - 1;
     float frame = s->seconds * f32(clip + 12);
-    if (s->role == ANIM_DEATH) frame = fminf(frame, last);
+    if (a->program && s->definition != 0xffff) frame = s->frame;
+    else if (s->role == ANIM_DEATH) frame = fminf(frame, last);
     else frame = last > 0 ? fmodf(frame, last) : 0;
     return animations_sample(a, s->clip, node, frame, r, t);
 }
