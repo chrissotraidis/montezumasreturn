@@ -117,8 +117,9 @@ class Library:
 
 
 def objects(rat: Node) -> list[Node]:
+    """Room objects can be anonymous '?' entries or named blocks."""
     block = rat.find("objects")
-    return [item for item in (block.children if block else []) if item.key == "?" and item.children]
+    return [item for item in (block.children if block else []) if item.children]
 
 
 def _patch(tree: Node, path: list[str], node: Node) -> None:
