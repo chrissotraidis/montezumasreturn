@@ -21,14 +21,13 @@ native reference traces are ignored on purpose and have to be put back:
 
 1. **Clone** `https://github.com/chrissotraidis/montezumasreturn` into
    `~/GitHub/montezumasreturn` and work from `main`.
-2. **Disc and traces.** Chris has a handoff folder, `Montezuma N64 handoff`
-   (made in `~/Documents` on the first Mac), holding the ISO,
-   `n64-native-refs.tar.gz` and `SHA256SUMS`. Copy the ISO to
-   `ref/Montezuma's Return! (USA).iso` and check it with `shasum -a 256`
-   against the README (`9f2cd7cc…62af`). Unpack the traces with
-   `mkdir -p build/n64/ref && tar -xzf n64-native-refs.tar.gz -C build/n64/ref`.
-   If the folder isn't there, ask Chris for it; the traces can also be
-   remade (see "Native references" below), but the ISO cannot.
+2. **Disc and traces.** Chris brings `montezuma-n64-handoff.zip` (private:
+   the disc image, the native reference traces and their checksums). Put it,
+   unopened, at `ref/montezuma-n64-handoff.zip` and run
+   `bash scripts/n64/restore_handoff.sh`. It checks the checksums, moves the
+   ISO to `ref/Montezuma's Return! (USA).iso` and unpacks the traces into
+   `build/n64/ref/`. If the zip isn't there, ask Chris for it; the traces can
+   be remade (see "Native references" below), but the ISO cannot.
 3. **Extraction:** `python3 scripts/inventory_inputs.py --extract local/retail-us`.
 4. **Native Mac build**, the reference the N64 engine is measured against
    (about 15 GB and a long first build): install the README's
