@@ -81,8 +81,7 @@ def parse_kip(data: bytes) -> Animation:
 
 def _slerp(p, q, t):
     d = sum(a * b for a, b in zip(p, q))
-    if d < 0:
-        q, d = tuple(-v for v in q), -d
+    # Authored spline controls preserve quaternion sign (native joint audit).
     if d > 0.9995:
         r = tuple(a + (b - a) * t for a, b in zip(p, q))
     else:

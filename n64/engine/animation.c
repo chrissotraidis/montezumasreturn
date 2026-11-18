@@ -204,8 +204,8 @@ static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++
 static void slerp(const float p[4], const float q[4], float t, float out[4]) {
     float dot = 0;
     for (int k = 0; k < 4; ++k) dot += p[k] * q[k];
-    const float sign = dot < 0 ? -1 : 1;
-    dot = fabsf(dot);
+    // Authored KIP controls retain their quaternion signs along the curve.
+    const float sign = 1;
     float a = 1 - t, b = t;
     if (dot < .9995f) {
         const float theta = acosf(fminf(1, dot)), sine = sinf(theta);
