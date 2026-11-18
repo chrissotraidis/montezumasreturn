@@ -17,7 +17,7 @@ def check(native, assets):
     events = (assets/"events.bin").read_bytes()
     bodies = (assets/"objects.bin").read_bytes()
     actors = (assets/"actors.bin").read_bytes()
-    if events[:8] not in (b"MR64EV02",b"MR64EV03") or bodies[:8] != b"MR64OB05" or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05"):
+    if events[:8] not in (b"MR64EV02",b"MR64EV03") or bodies[:8] not in (b"MR64OB05",b"MR64OB06") or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05"):
         raise ValueError("unsupported fire reference format")
     rooms = [r["room"] for r in json.loads((assets/"manifest.json").read_text())["rooms"]]
     models = struct.unpack_from(">H", bodies, 8)[0]

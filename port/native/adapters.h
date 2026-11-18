@@ -10,6 +10,8 @@ extern "C" {
 void montezuma_trace_gameplay_tick(X86 *c);
 void montezuma_observe_physics_init(X86 *c);
 void montezuma_observe_physics_sweep(X86 *c);
+void montezuma_observe_body_scale_linear(X86 *c);
+void montezuma_observe_body_scale_pulse(X86 *c);
 void montezuma_observe_level_step(X86 *c);
 int montezuma_playing(void);
 void montezuma_mouse_look(double dx, double dy);
@@ -45,6 +47,8 @@ unsigned montezuma_save_count(void);
 #define FN_00443cbc montezuma_trace_gameplay_tick
 #define FN_0044dd78 montezuma_observe_physics_init
 #define FN_0044f3b4 montezuma_observe_physics_sweep
+#define FN_0044a00c montezuma_observe_body_scale_linear
+#define FN_00449fac montezuma_observe_body_scale_pulse
 #define FN_004442a8 montezuma_observe_level_step
 #define FN_00456a00 montezuma_turn_command
 #define FN_004baad4 montezuma_mouse_pitch_enabled

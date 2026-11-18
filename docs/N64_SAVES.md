@@ -135,3 +135,9 @@ particle pool is transient and clears on load. The displayed
 treasure total stays fixed while validation permits the additional factory
 pickup. These are host proofs; real version-3 Pak/reboot evidence still needs
 to replace the older figures above after final integration.
+
+The body-depth slice keeps SV03. Thirteen additional host checkpoints restore
+all joint and per-part draw matrices exactly, including late Waterway/Gog death
+phases. Geometry scale is derived from saved death elapsed time and model depth;
+no render matrices enter the payload. OB06 changes the asset signature. This
+host evidence does not replace the pending final real Pak/reboot proof.

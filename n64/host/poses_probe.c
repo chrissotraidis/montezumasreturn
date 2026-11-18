@@ -9,7 +9,7 @@ static bool near(float a,float b) { return fabsf(a-b)<.0001f; }
 int main(void) {
     enum { NODE_OFFSET=16+24+3*288, SIZE=NODE_OFFSET+2*64 };
     _Alignas(8) uint8_t data[SIZE]={0};
-    memcpy(data,"MR64OB05",8); data[9]=1; data[11]=3;
+    memcpy(data,"MR64OB06",8); data[9]=1; data[11]=3;
     object_model_t *m=(object_model_t *)(data+16);
     m->node_count=2; m->nodes=NODE_OFFSET;
     object_instance_t *inst=(object_instance_t *)(data+40);
@@ -61,6 +61,18 @@ int main(void) {
     good&=near(a[0],19)&&bodies.list[1].pose_active;
     for (int i=0;i<3;++i) saved[i]=bodies.list[i].now;
     bodies_refresh(&bodies);
+    for (int i=0;i<3;++i) good&=memcmp(&saved[i],&bodies.list[i].now,sizeof(xform_t))==0;
+    // Geometry pulses about each part origin; joint/child frames remain unchanged.
+    def.depth_start=2; def.depth_target=-2; def.depth_period=1;
+    actor.alive=false; actor.death_elapsed=.5f;
+    nodes[0].depth=0; nodes[1].depth=1;
+    xform_t original[2],draw[2]; poses_nodes(&poses,0,original); poses_draw_nodes(&poses,0,draw);
+    good&=near(poses_render_scale(&actor,&nodes[0]),1) && near(poses_render_scale(&actor,&nodes[1]),1.8f);
+    for (int n=0;n<2;++n) {
+        const float scale=n ? 1.8f : 1;
+        for (int k=0;k<3;++k) good&=near(draw[n].t[k],original[n].t[k]);
+        for (int k=0;k<9;++k) good&=near(draw[n].r[k],original[n].r[k]*scale);
+    }
     for (int i=0;i<3;++i) good&=memcmp(&saved[i],&bodies.list[i].now,sizeof(xform_t))==0;
     printf("{\"passed\":%s,\"moving\":%d}\n",good ? "true" : "false",bodies.moving_count);
     return good ? 0 : 1;

@@ -143,7 +143,16 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   jump waveform regression pass. Thirteen repeatable bundles and all seven
   baseline ROMs pass (N3 5/5, host 63/125); the short walk's 41.282-ms outlier
   remains explicit. Original global RNG/PCM identity is not claimed.
-- **Next unproven:** native body-depth death rendering, KIP AI selection/damage
+- **Per-part death depth:** [native callbacks and actual draw matrices](evidence/N4/body-depth/RESULT.md)
+  pass. Model-derived initial thresholds and the native pulse scale geometry
+  about each joint without changing attachments or physical frames. Native
+  scale error is at most 0.00000012; all nine initial thresholds match. The
+  complete 25,885-row ares run preserves native order and 12,700 points; 162
+  sampled draw matrices match exactly and all six death images plus finish
+  are present. Thirteen host checkpoints restore joints/draw matrices exactly.
+  Thirty-two tests, feather/fire/attachment regressions and seven baseline
+  ROMs pass. Local performance spikes and final SV03 Pak/AV gates remain.
+- **Next unproven:** KIP AI selection/damage
   phase, room-residency policy, secondary-emulator checks and final integrated
   AV/performance/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.

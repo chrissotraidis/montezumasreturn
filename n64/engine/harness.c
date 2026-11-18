@@ -12,8 +12,9 @@ void harness_init(const char *name) {
 }
 
 void harness_dump_at(uint32_t frame) {
-    if (dump_count < MAX_DUMPS)
-        dumps[dump_count++] = frame;
+    for (int i=0;i<dump_count;++i) if (dumps[i]==frame) return;
+    if (dump_count < MAX_DUMPS) dumps[dump_count++] = frame;
+    else debugf("MR64 capture queue full frame=%lu\n",(unsigned long)frame);
 }
 
 uint32_t harness_frame_number(void) { return frame_number; }
@@ -43,10 +44,13 @@ bool harness_wants_dump(void) {
 }
 
 void harness_frame(const surface_t *surface) {
-    if (surface)
-        for (int i = 0; i < dump_count; ++i)
-            if (dumps[i] == frame_number)
-                harness_dump_saved(surface,frame_number);
+    // Requests bound pending captures, not the lifetime number of screenshots.
+    for (int i=0;i<dump_count;) {
+        if (dumps[i]>frame_number) { ++i; continue; }
+        const uint32_t requested=dumps[i]; dumps[i]=dumps[--dump_count];
+        if (requested==frame_number && surface) harness_dump_saved(surface,frame_number);
+        else debugf("MR64 capture missed frame=%lu\n",(unsigned long)requested);
+    }
     ++frame_number;
 }
 
