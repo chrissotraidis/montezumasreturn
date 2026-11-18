@@ -14,6 +14,12 @@ enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_CONTROLLER
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
        MSG_ADD = 7, MSG_WAKE = 10 };
 
+typedef struct event_damage_s {
+    xform_t pose;
+    float parent_scale,factor,cofactor[9],bound[3];
+    bool ready,invertible;
+} event_damage_t;
+
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
         return false;
@@ -32,6 +38,8 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     for (int i=0;i<e->object_count;++i)
         e->damage_count+=e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0;
     e->damage_objects=malloc((size_t)(e->damage_count ? e->damage_count : 1)*sizeof(int));
+    e->damage_geometry=calloc((size_t)(e->damage_count ? e->damage_count : 1),sizeof(event_damage_t));
+    if (!e->damage_geometry) return false;
     int damage=0;
     for (int i=0;i<e->object_count;++i)
         if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0)
@@ -43,7 +51,8 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
 void events_reset(events_t *e) {
     e->points = 0; e->checkpoint = false; e->complete = false;
     e->pending_count = 0; e->fired = 0;
-    e->damage_samples=0; e->damage_integral=0;
+    e->damage_samples=0; e->damage_integral=0;e->damage_transforms=0;
+    for (int k=0;k<e->damage_count;++k) e->damage_geometry[k].ready=false;
     for (int i = 0; i < e->object_count; ++i) {
         e->enabled[i] = (e->objects[i].flags & EV_ENABLED) && !(e->objects[i].flags & EV_TEMPLATE);
         e->inside[i] = false;
@@ -58,24 +67,42 @@ void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage_ctx=e;
 }
 
-static bool damage_contains(const events_t *e,int index,const float p[3]) {
+static bool damage_contains(events_t *e,int slot,const float p[3]) {
+    const int index=e->damage_objects[slot];
     const event_object_t *o=&e->objects[index];
     float local[3];
     if (e->bodies && o->instance>=0 && o->instance<e->bodies->count) {
         const body_t *b=&e->bodies->list[o->instance];
-        const float *r=b->now.r;
-        const float d[3]={p[0]-b->now.t[0],p[1]-b->now.t[1],p[2]-b->now.t[2]};
-        const float det=r[0]*(r[4]*r[8]-r[5]*r[7])-r[1]*(r[3]*r[8]-r[5]*r[6])+r[2]*(r[3]*r[7]-r[4]*r[6]);
-        if (fabsf(det)<1e-12f) return false;
-        // Sub-objects inherit a parent's orientation, not its visual body scale.
-        // Retain the zone's own OBJSTR scale, including nonuniform axes.
+        event_damage_t *g=&e->damage_geometry[slot];
         const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
-        const float factor=parent_scale/det;
-        local[0]=((r[4]*r[8]-r[5]*r[7])*d[0]+(r[2]*r[7]-r[1]*r[8])*d[1]+(r[1]*r[5]-r[2]*r[4])*d[2])*factor;
-        local[1]=((r[5]*r[6]-r[3]*r[8])*d[0]+(r[0]*r[8]-r[2]*r[6])*d[1]+(r[2]*r[3]-r[0]*r[5])*d[2])*factor;
-        local[2]=((r[3]*r[7]-r[4]*r[6])*d[0]+(r[1]*r[6]-r[0]*r[7])*d[1]+(r[0]*r[4]-r[1]*r[3])*d[2])*factor;
+        if (!g->ready || g->parent_scale!=parent_scale || memcmp(&g->pose,&b->now,sizeof g->pose)) {
+            g->pose=b->now;g->parent_scale=parent_scale;g->ready=true;++e->damage_transforms;
+            const float *r=b->now.r;
+            const float det=r[0]*(r[4]*r[8]-r[5]*r[7])-r[1]*(r[3]*r[8]-r[5]*r[6])+r[2]*(r[3]*r[7]-r[4]*r[6]);
+            g->invertible=!(fabsf(det)<1e-12f);
+            g->factor=g->invertible ? parent_scale/det : 0;
+            const float cofactor[9]={r[4]*r[8]-r[5]*r[7],r[2]*r[7]-r[1]*r[8],r[1]*r[5]-r[2]*r[4],
+                                    r[5]*r[6]-r[3]*r[8],r[0]*r[8]-r[2]*r[6],r[2]*r[3]-r[0]*r[5],
+                                    r[3]*r[7]-r[4]*r[6],r[1]*r[6]-r[0]*r[7],r[0]*r[4]-r[1]*r[3]};
+            memcpy(g->cofactor,cofactor,sizeof cofactor);
+            // Conservative world extents around the physical origin. The
+            // original oriented test below still decides every nearby point.
+            for (int k=0;k<3;++k) {
+                float extent=0;
+                for (int j=0;j<3;++j)
+                    extent+=fabsf(r[3*k+j])*fmaxf(fabsf(o->box[j]),fabsf(o->box[j+3]));
+                g->bound[k]=extent/parent_scale+.001f;
+            }
+        }
+        if (!g->invertible) return false;
+        const float d[3]={p[0]-b->now.t[0],p[1]-b->now.t[1],p[2]-b->now.t[2]};
+        for (int k=0;k<3;++k) if (fabsf(d[k])>g->bound[k]) return false;
+        for (int k=0;k<3;++k) {
+            const float *c=g->cofactor+3*k;
+            local[k]=(c[0]*d[0]+c[1]*d[1]+c[2]*d[2])*g->factor;
+        }
     } else {
-        float center[3]; events_position(e,index,center);
+        float center[3];events_position(e,index,center);
         for (int k=0;k<3;++k) local[k]=p[k]-center[k];
     }
     for (int k=0;k<3;++k)
@@ -91,7 +118,7 @@ float events_damage_rate(void *ctx,const float p[3],float dt) {
         bool enabled=true;
         for (int parent=i;parent>=0;parent=e->objects[parent].parent)
             if (parent>=e->object_count || !e->enabled[parent]) { enabled=false; break; }
-        if (enabled && damage_contains(e,i,p)) rate+=e->objects[i].damage;
+        if (enabled && damage_contains(e,k,p)) rate+=e->objects[i].damage;
     }
     if (rate>0 && dt>0) { ++e->damage_samples; e->damage_integral+=rate*dt; }
     return rate;

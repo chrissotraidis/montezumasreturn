@@ -731,7 +731,7 @@ int main(void) {
     music_report();
     effects_report();
     debugf("MR64 factories produced=%lu rejected=%lu\n",(unsigned long)factories.produced,(unsigned long)factories.rejected);
-    debugf("MR64 zones samples=%lu health_loss=%.7f\n",(unsigned long)events.damage_samples,events.damage_integral);
+    debugf("MR64 zones samples=%lu health_loss=%.7f transforms=%lu\n",(unsigned long)events.damage_samples,events.damage_integral,(unsigned long)events.damage_transforms);
     sys_get_heap_stats(&heap);
 #ifdef MR64_PROFILE
     music_io_hold(true);

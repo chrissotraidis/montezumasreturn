@@ -57,6 +57,8 @@ typedef struct {
     void *factory_ctx;
     uint32_t fired;               // actions run (diagnostic)
     int *damage_objects, damage_count;
+    struct event_damage_s *damage_geometry;
+    uint32_t damage_transforms;
     uint32_t damage_samples;      // diagnostic; not persistent progress
     float damage_integral;
 } events_t;
