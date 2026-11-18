@@ -40,11 +40,17 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   live play reports ~31 fps and advances with wall time. Temple's music is
   1.56 MB; the disc-wide music audit is 19.35 MB of its 20 MB allocation.
   Baseline and fifteen tests pass. See [N64_AUDIO](N64_AUDIO.md).
-- **Next unproven:** exact KIP AI clip/rate selection; sound effects,
-  Controller Pak saves and secondary-emulator checks. The native treasure
+- **Effects:** [script-bound WAV64 playback](evidence/N4/sound-effects/RESULT.md)
+  passes isolated PCM/pitch/MIDI captures and all fifteen portable pickup
+  bindings. The final full replay preserves all 25,785 rows and native event
+  order, with 937 cues, no clipping and no audio starvation. Separating codec
+  channel classes fixes an assertion after Gog. The whole-disc PCM audit is
+  12.85 MB of a revised 14 MB allocation. Timing spikes remain to profile.
+- **Next unproven:** exact KIP AI clip/rate selection; Controller Pak saves,
+  profiling and secondary-emulator checks. The native treasure
   total (84) differs from the converter's 83; review in the final audit.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: sound effects, then Controller Pak saving/loading.
+  Next implementation: Controller Pak saving/loading.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

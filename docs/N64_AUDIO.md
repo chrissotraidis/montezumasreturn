@@ -3,7 +3,8 @@
 The N64 engine streams WAV64 from DragonFS through libdragon's RSP mixer.
 `music.c` initializes a 32 kHz output (31,995 Hz on the NTSC test ROM), six
 512-frame stereo buffers and sixteen mixer channels. Two channels serve
-room music and its crossfade. Sound effects are the next slice.
+room music and its crossfade. Two other channels are reserved for MIDI
+effect streams and twelve for VADPCM PCM effects.
 
 ## Music conversion
 
@@ -30,7 +31,7 @@ The offline renderer uses `-ffp-contract=off`. Outputs and a hash-validated
 cache live under ignored `build/n64/`. The cache key includes source event
 bytes, renderer, font, synthesizer, converter binary, compiler flags and
 codec settings. `assets.sh` stages only the compressed streams and metadata.
-Repeated conversion compares nine binary bundles and all music files.
+Repeated conversion compares ten binary bundles and all music/effect files.
 
 `music.json` records input, event and compressed hashes, lengths, clipping
 counts and byte sizes. The converter prints the music allocation and fails
@@ -80,7 +81,7 @@ identity. `check_music_order.py` checks the full route's music requests
 against its room sequence and the converted RAT commands. `temple.sh`
 retains the separate exact gameplay-state and native event-order checks.
 
-Full synchronized gameplay capture, effects, saving, profiling and the N4
+Full synchronized gameplay capture, saving, profiling and the N4
 completion audit remain. See STATUS and N64_RESUME for the current evidence.
 
 Run `bash scripts/n64/music.sh <fresh-label>` for the original opening.
@@ -90,3 +91,62 @@ runs 25.6 seconds and captures output seconds 16–20 across its first loop.
 It is codec evidence, not a native gameplay music-order proof. Set
 `MR64_VIDEO_SYNC=1` for synchronized video presentation; ares results also
 record host arrival times for music and live heartbeat messages.
+
+## Sound effects
+
+`mr64effects.py` compiles `effects.bin` (`MR64FX01`): sample names,
+descriptors, player-action bindings, event/pickup bindings, animation frame
+cues and ambient sound factories. Source references are resolved from the
+original RAT/OAT scripts, including inherited ANIM_SOUNDS. Temple has 73
+streams, 97 descriptors, 21 player bindings, 125 object bindings, 71 animation
+cues and 22 factories. Metadata takes 6,000 bytes and the streams 1,294,496.
+
+PCM effects use 22.05 kHz mono, four-bit VADPCM with the pinned converter's
+default Huffman packing. Conversion validates WAV bounds and rewrites a
+private PCM-only container before audioconv64: one source WAV's editor
+skip point caused a resampling failure. Original PCM and the audited inputs
+are untouched. Script flags control loops, using finite playback restarted
+on exact mixer events. Special MIDI effects use the same offline synth/bank,
+24 kHz mono and 18 dB headroom as music; one-shots include a release tail.
+MIDI effect output uses ULC's default quality setting and has a distinct,
+hash-validated cache. PCM descriptor gains receive 18 dB of runtime headroom;
+already-attenuated MIDI streams do not receive that gain twice.
+
+The whole-disc PCM size audit finds 874 occurrences, 683 distinct WAV
+inputs and 12,854,628 compressed bytes. That disproves the original 8 MB
+estimate. [Decision 17](DECISIONS.md) allocates 14 MB to effects, reducing
+optional movies to 4–9 MB; the projected upper total remains 62 MB and the
+hard cartridge cap stays 64 MB. The remaining approximately 1.15 MB must
+also cover special MIDI effects and metadata; N5 must audit those before
+claiming a built full-game cartridge.
+
+The runtime detects jump, landing, attacks, impacts, injury, steps, rope
+climbing, pickups, regeneration and enabled sound objects from actual game
+state. Ambient factories use their scripted periods/randomness and active
+rooms. Animation sounds fire when their selected frame is crossed, including
+wraps; frozen frames do not retrigger and selection at a later begin frame
+does not retroactively play earlier cues. Synthetic C tests cover these
+boundaries. Script volume, pitch, falloff, fades, sourcing and loop fields
+drive playback; the final N64 gain/pan is a platform adaptation. The native
+descriptor reader (`00445c2c`, private study) supplies the default falloff
+of ten units. The first-person cadence study (`0047a988`) supplies two
+contacts per forty frames, scaling to 50 fps at 3.5 units/s.
+
+The pinned mixer's append-margin reconfiguration asserted when a channel
+changed from ULC to VADPCM after Gog. [Decision 18](DECISIONS.md) separates
+the codec classes without modifying libdragon. A fresh route is required
+to establish that fix; the isolated captures alone cannot establish it.
+The fresh `effects-split-route` finishes all 25,785 rows, plays 937 cues and
+reports no saturation or starvation. It preserves native event order and
+all fifteen portable host pickup-to-sound bindings. Eleven voices are
+replaced by higher/equal-priority sounds; no requests are rejected for lack
+of a suitable voice. Logic/draw timing spikes remain a profiling item.
+
+`bash scripts/n64/effects.sh <fresh-label> [player-role]` is explicitly
+synthetic codec/output evidence. It captures a single cue through N64 AI
+and compares it to its private PCM source at the loaded pitch and gain,
+accounting for the mixer's Q12 step. It requires correlation ≥0.9, SNR ≥10 dB,
+a small codec delay and an observed silent tail. Roles are defined in
+`mr64effects.py`; examples are jump (0), pitched punch (4) and life jingle
+(19). `check_effect_order.py` separately compares portable host pickups
+with the ROM's cue requests. It does not claim a native audio-event trace.

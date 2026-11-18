@@ -96,3 +96,28 @@
     16–20 second loop-seam capture: no saturation or starvation, 31 fps,
     correlation 0.991 and SNR 17.34 dB. Use that engine-controlled loop path;
     it retains the original score timing, pitches and existing allocation.
+17. Reserve 14 MB for N64 effects and reduce the optional, deferred movie
+    estimate to 4–9 MB. The whole-disc PCM audit finds 874 WAV occurrences,
+    683 distinct inputs and 12,854,628 compressed bytes at 22.05 kHz mono,
+    four-bit VADPCM with the pinned converter's Huffman packing. The former
+    8 MB allocation was an estimate and fails that measured audit. Options
+    are lower bit depth/rate, slower block codecs for many simultaneous
+    effects, or moving space from optional movies. Retain the tested
+    four-bit sample quality and fast RSP codec and move 6 MB from movies.
+    Other upper estimates total 19 MB; music 20 + effects 14 + movies 9
+    gives 62 MB, below the unchanged 64 MB hard cap. Special MIDI effects
+    and metadata must also fit the 14 MB allocation; the measured PCM leaves
+    about 1.15 MB for them. This is a budget audit, not N5/movie support.
+18. Keep block-codec effect voices on two dedicated mixer channels and
+    VADPCM effects on twelve others (plus the two existing room-music
+    channels). The first effects route asserted at tick 24,793 after Gog:
+    the pinned mixer changes the sample unit width while retaining the
+    preceding block codec's large append margin, before installing the new
+    margin. A ULC-to-VADPCM channel reuse can therefore fail the buffer-size
+    assertion. Options are a dependency patch, forcing all effects to one
+    codec, or keeping codec classes on separate channels. Test the channel
+    split without modifying the pinned library; retain finite mixer-event
+    loops and record the fresh route result before claiming a fix.
+    The fresh split-channel route finishes all 25,785 rows without the
+    assertion, saturation or starvation; all fifteen pickup sound bindings
+    match the host. Its timing spikes remain a separate profiling gate.
