@@ -282,8 +282,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #ifdef MR64_MUSIC_PROBE
         if (ticks == probe_ticks) {
-            level_report(&level);
-    music_report();
+            level_report(level);
+            music_report();
             effects_report();
             music_dump_capture();
             harness_dump_at(harness_frame_number());
@@ -727,6 +727,7 @@ int main(void) {
     }
     if (!av_complete()) harness_done("fail AV window collection");
 #endif
+    level_report(&level);
     music_report();
     effects_report();
     debugf("MR64 factories produced=%lu rejected=%lu\n",(unsigned long)factories.produced,(unsigned long)factories.rejected);
