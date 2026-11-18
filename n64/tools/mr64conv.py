@@ -456,7 +456,7 @@ class Converter:
                     continue
                 n = [v / length for v in n]
                 out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n,
-                                   sum(a * b for a, b in zip(n, p[0])), NO_TEXTURE, 0)
+                                   sum(a * b for a, b in zip(n, p[0])), self.texture(face.surface.texture), 0)
         return bytes(out)
 
     def model_nodes(self, model):
@@ -525,6 +525,9 @@ class Converter:
         from mr64anim import compile_animations
         animations, animation_report = compile_animations(self)
         (dest / "animations.bin").write_bytes(animations)
+        from mr64gameplay import compile_gameplay
+        gameplay, gameplay_report = compile_gameplay(self)
+        (dest / "gameplay.bin").write_bytes(gameplay)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
@@ -536,6 +539,7 @@ class Converter:
             "objects": object_report,
             "events": event_report,
             "animations": animation_report,
+            "gameplay": gameplay_report,
             "warnings": self.warnings,
         }
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

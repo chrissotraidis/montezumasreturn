@@ -1,0 +1,70 @@
+"""Compile SAT/TSM contact damage and RAT regeneration zones into gameplay.bin.
+
+MR64GP01: magic; texture/body/regen counts and reserved (four u16).
+Texture damage rates, body damage rates (f32), then regeneration records:
+room:i16, reserved:u16, zone min/max, spawn XYZ and facing (ten f32).
+"""
+import struct
+
+from src.formats import script
+
+
+def compile_gameplay(conv):
+    def text(name):
+        for archive in conv.library.archives:
+            try:
+                return archive.read(name).decode("latin-1")
+            except KeyError:
+                pass
+        return ""
+
+    surfaces = {}
+    for line in text("MONTE.SAT").splitlines():
+        fields = line.split("#", 1)[0].split()
+        if len(fields) >= 5:
+            surfaces[fields[0].upper()] = max(0., float(fields[4]))
+    textures = {}
+    for line in text("MONTE.TSM").splitlines():
+        fields = line.split("#", 1)[0].split()
+        if len(fields) >= 2:
+            textures[fields[0].upper()] = surfaces.get(fields[1].upper(), 0.)
+    body_rates = [0.] * (max(conv.instance_of.values(), default=-1) + 1)
+    regens = []
+
+    def value(tree, key, default=""):
+        n = tree.find(key)
+        return n.args[0] if n and n.args else default
+
+    def visit(tree, room, room_index, key):
+        instance = conv.instance_of.get(key)
+        if instance is not None:
+            surface = value(tree, "body_sphere_collide_surface", "DEFAULT").upper()
+            body_rates[instance] = surfaces.get(surface, 0.)
+        if value(tree, "object_type").lower() == "flag_zone" and tree.find("position") and tree.find("zone"):
+            box = script.zone_box(tree.find("zone").args)
+            if box:
+                position, _, _ = script.object_frame(tree)
+                base = tuple(a + b for a, b in zip(position, room.translation))
+                corners = tuple(box[i] + base[i % 3] for i in range(6))
+                spawn = tuple(float(v) + b for v, b in zip(tree.find("position").args[:3], room.translation))
+                regens.append((room_index, corners, spawn, float(value(tree, "direction", "0"))))
+        subs = tree.find("body_subobjects")
+        children = [s for s in (subs.children or []) if s.children is not None] if subs else []
+        for i, child in enumerate(children):
+            visit(script.merge_tree(conv.library, child), room, room_index, (*key, i))
+
+    for ri, room in enumerate(conv.level.rooms):
+        name = room.name + ".RAT"
+        if name not in conv.entries:
+            continue
+        for i, obj in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")))):
+            visit(script.merge_tree(conv.library, obj), room, ri, (room.name, i))
+    rates = [textures.get(name, surfaces.get("DEFAULT", 0.)) for name, _ in conv.images]
+    out = bytearray(b"MR64GP01" + struct.pack(">4H", len(rates), len(body_rates), len(regens), 0))
+    for rate in rates + body_rates:
+        out += struct.pack(">f", rate)
+    for room, box, pos, yaw in regens:
+        out += struct.pack(">hH10f", room, 0, *box, *pos, yaw)
+    return bytes(out), dict(regeneration_points=len(regens),
+                           damaging_textures=sum(v > 0 for v in rates),
+                           damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))

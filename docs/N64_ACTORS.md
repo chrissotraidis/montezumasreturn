@@ -62,7 +62,7 @@ controller inputs, like the route's existing moving-platform phase waits.
 
 The bare `TYPE GAME` action in SEEYA sets the level-complete flag. The
 host reports it as campaign state 4. `n64/tools/check_campaign.py` compares
-room transitions, score changes, kill order and the finish with native
+room transitions, score and life changes, kill order and the finish with native
 traces; it does not prove timing, damage or rendering fidelity.
 
 ## ROM integration
@@ -88,7 +88,17 @@ disable fused operations so collisions see identical inputs. The ROM
 trace extractor and parity checker are separate from the native event
 comparison. All must pass; a matching final score alone is insufficient.
 
-## Not modelled yet
+## Contact damage and regeneration
 
-Impact damage from moving bodies (HOLLY's and FALL's skulls cost the original
-0.005 to 0.16), surface health penalties (MONTE.SAT), and KIP animation.
+`gameplay.bin` (MR64GP01) loads positive MONTE.SAT penalties through TSM
+texture mappings and `BODY_SPHERE_COLLIDE_SURFACE`. The four HOLLY/FALL
+skulls use SKULLSIZ. Each physics substep takes the maximum touching rate,
+so duplicate triangles do not multiply damage. Native health-loss quanta
+match SAT rate × substep duration; route timing still affects total injury.
+
+RAT flag zones supply the regeneration position and facing. Losing a hat
+refills Max and returns him there while preserving enemies, score,
+treasure and time. The [actual ares proof](evidence/N4/damage-respawn/RESULT.md)
+loses a hat at Gog, preserves his damage and finishes Temple. The verifier
+checks the life change and native spawn, including settled facing. AI
+motion, strike damage and clip/rate estimates above still need final review.

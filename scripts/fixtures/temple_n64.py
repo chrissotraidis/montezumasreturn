@@ -270,6 +270,21 @@ class N64Temple(CompleteTemple):
         # As the native fixture, but leave Gog's arena from where the native
         # run stood after the fight (z -160.9): straight west from the
         # button's z the wall button blocks the way.
+        # Reproduce the reference's boss-fight hat loss, preserving Gog's
+        # damage through the data-driven regeneration point.
+        lives = int(self.row["lives"])
+        if lives == 3:
+            for keys in TempleBoss.fight(self, "GOG", 126):
+                if float(self.frame.entities["GOG"][0]["health"]) <= 5:
+                    break
+                yield keys
+            hp = float(self.frame.entities["GOG"][0]["health"])
+            self.phase = "waiting for Gog to take the reference hat"
+            yield from self.wait_for(lambda: int(self.row["lives"]) == lives - 1, 24)
+            after = float(self.frame.entities["GOG"][0]["health"])
+            if abs(hp - after) > .01 or self.f("health") != 1:
+                raise ValueError("boss regeneration did not preserve Gog's health and refill Max")
+            self.checkpoint("lost one hat and regenerated with Gog's damage preserved", ("PLACE",))
         score = self.f("score")
         yield from TempleBoss.fight(self, "GOG", 126)
         self.phase = "waiting for Gog's original death action"

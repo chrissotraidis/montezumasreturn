@@ -106,6 +106,8 @@ static void closest_on_tri(const float p[3], const float a[3], const float b[3],
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
 // Flags of the room triangle being reported (TRI_DRUM), for resolve_touch.
 static uint16_t touch_flags;
+uint16_t world_contact_texture = LEVEL_NO_TEXTURE;
+float world_contact_damage;
 
 // Calls touch for every triangle within reach of p (shared with bodies.c).
 void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], float reach,
@@ -122,8 +124,10 @@ void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], 
         if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
         else for (int i = 0; i < 3; ++i) n[i] = plane >= 0 ? tris[t].n[i] : -tris[t].n[i];
         touch_flags = tris[t].flags;
+        world_contact_texture = tris[t].texture;
         touch(ctx, n, dist);
         touch_flags = 0;
+        world_contact_texture = LEVEL_NO_TEXTURE;
     }
 }
 
@@ -222,6 +226,7 @@ void scene_query(const world_t *level, int room, const float p[3], float reach,
 typedef struct {
     float push[3];
     player_t *pl;
+    const world_t *world;
 } resolve_t;
 
 static void resolve_touch(void *ctx, const float n[3], float dist) {
@@ -230,11 +235,16 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
     if (depth > REST_DEPTH)
         for (int i = 0; i < 3; ++i) r->push[i] += n[i] * (depth - REST_DEPTH);
     player_t *pl = r->pl;
+    float rate = world_contact_damage;
+    if (r->world->surface_damage && world_contact_texture < r->world->texture_count)
+        rate = fmaxf(rate, r->world->surface_damage[world_contact_texture]);
+    pl->surface_rate = fmaxf(pl->surface_rate, rate);
     if (pl->contact_count < PLAYER_MAX_CONTACTS) {
         contact_t *c = &pl->contacts[pl->contact_count++];
         memcpy(c->n, n, 12);
         c->depth = depth;
         c->flags = touch_flags;
+        c->texture = world_contact_texture;
         memcpy(c->v, surface_step, 12);   // displacement; substep() divides by h
     }
 }
@@ -255,7 +265,7 @@ static void can_jump_touch(void *ctx, const float n[3], float dist) {
 static void sweep(player_t *pl, const world_t *level, float target[3]) {
     pl->contact_count = 0;
     for (int pass = 0; pass < 4; ++pass) {
-        resolve_t r = {.pl = pl};
+        resolve_t r = {.pl = pl, .world = level};
         const int before = pl->contact_count;
         query(level, pl->room, target, PLAYER_RADIUS, resolve_touch, &r);
         if (pl->contact_count == before) break;
@@ -293,6 +303,7 @@ static void turn_step(player_t *pl, float input, float h) {
 }
 
 static void substep(player_t *pl, const world_t *level, const input_t *in, float h) {
+    pl->surface_rate = 0;
     // Original command layout: turn and forward are digital +-1 from keys.
     const float turn = in->turn;
     float move = in->move, side = 0;
@@ -458,6 +469,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         pl->v[i] = v[i];
     }
     pl->room = world_locate(level, pl->room, pl->p);
+    pl->health -= pl->surface_rate * h;
     // The view tips down at pi rad/s while Max falls faster than 5 units/s
     // in the air, and levels out at the same rate otherwise.
     const float look = (!pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;

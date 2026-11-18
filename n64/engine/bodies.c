@@ -231,7 +231,9 @@ static void local_touch(void *ctx, const float n[3], float distance) {
         const float was = b->r[3 * i] * local[0] + b->r[3 * i + 1] * local[1] + b->r[3 * i + 2] * local[2] + b->t[i];
         velocity[i] = q->p[i] - was;   // displacement this step; the caller divides by dt
     }
+    world_contact_damage = q->body->damage;
     q->touch(q->ctx, wn, distance * q->scale, velocity);
+    world_contact_damage = 0;
 }
 
 void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const float p[3],
@@ -252,7 +254,10 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
             if (len < 1e-6f) continue;
             float n[3], step[3];
             for (int i = 0; i < 3; ++i) n[i] = d[i] / len, step[i] = x->t[i] - b->before.t[i];
+            world_contact_texture = LEVEL_NO_TEXTURE;
+            world_contact_damage = b->damage;
             touch(ctx, n, len - b->sphere, step);
+            world_contact_damage = 0;
             continue;
         }
         // Into model space: r is rotation times scale, so divide by scale squared.

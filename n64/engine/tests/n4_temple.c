@@ -4,17 +4,18 @@
 #include <math.h>
 #include "../actors.h"
 #include "../camera.h"
+#include "../campaign.h"
 #include "../harness.h"
 #include "../input.h"
 #include "../level.h"
 #include "../objects.h"
 
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
-                  const events_t *e, const actors_t *a) {
-    debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f\n",
+                  const events_t *e, const actors_t *a, const campaign_t *c) {
+    debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
            (unsigned long)tick, p->p[0], p->p[1], p->p[2], p->yaw, p->pitch,
            w->rooms[p->room].name, e->points, e->complete ? 4 : 3,
-           e->checkpoint, p->health, a->treasure, stage);
+           e->checkpoint, p->health, a->treasure, stage, c->lives, c->deaths);
 }
 
 static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport) {
@@ -89,6 +90,9 @@ int main(void) {
     player_t player;
     const level_room_t *start = &level.world.rooms[world_find_room(&level.world, "CANNY")];
     player_spawn(&player, &level.world, start->camera, start->camera[3], start->camera[4]);
+    campaign_t campaign;
+    data = asset_load("rom:/gameplay.bin", &size);
+    if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     T3DViewport viewport = t3d_viewport_create();
     float *last_health = malloc((size_t)actors.count * sizeof(float));
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));
@@ -96,9 +100,10 @@ int main(void) {
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
     uint32_t logic_total = 0, logic_worst = 0, frame_total = 0, frame_worst = 0, frames = 0;
     int last_score = -1;
+    int last_deaths = 0;
     float stage = 0;
     input_t in;
-    trace(1, stage, &player, &level.world, &events, &actors);
+    trace(1, stage, &player, &level.world, &events, &actors, &campaign);
     for (int i = 0; i < actors.count; ++i)
         debugf("MR64E 1 %.8s %.6f\n", actors.list[i].def->name, actors.list[i].health);
     while (replay_next(&replay, &in)) {
@@ -106,13 +111,20 @@ int main(void) {
         player_tick(&player, &level.world, &in);
         events_tick(&events, in.dt, player.p);
         actors_tick(&actors, &level.world, &player, &events, in.dt);
+        campaign_tick(&campaign, &player, &level.world, in.dt);
         objects_step_animations(&objects, in.dt, player.seen, player.seen_count);
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;
         if (logic_us > logic_worst) logic_worst = logic_us;
-        trace(replay.next + 1, stage, &player, &level.world, &events, &actors);
-        bool capture = replay.next == 1 || events.complete;
+        trace(replay.next + 1, stage, &player, &level.world, &events, &actors, &campaign);
+        bool capture = replay.next == 1 || events.complete || campaign.deaths != last_deaths;
+        if (campaign.deaths != last_deaths) {
+            debugf("MR64 regeneration tick=%lu hats=%d deaths=%d pos=%.6f,%.6f,%.6f health=%.4f\n",
+                   (unsigned long)(replay.next + 1), campaign.lives, campaign.deaths,
+                   player.p[0], player.p[1], player.p[2], player.health);
+            last_deaths = campaign.deaths;
+        }
         for (int i = 0; i < actors.count; ++i) {
             const actor_t *a = &actors.list[i];
             if (a->health != last_health[i]) {
@@ -138,14 +150,16 @@ int main(void) {
             if (frame_us > frame_worst) frame_worst = frame_us;
             ++frames;
         }
+        if (campaign.game_over) harness_done("fail no hats remaining");
         if (events.complete) break;
     }
     heap_stats_t heap;
     sys_get_heap_stats(&heap);
-    debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d heap=%d "
+    debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
            "logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",
            (unsigned long)replay.next, events.points, events.complete, actors.count, actors.pickup_count,
-           actors.rope_count, heap.used, (unsigned long)(logic_total / replay.next), (unsigned long)logic_worst,
+           actors.rope_count, campaign.lives, campaign.deaths, heap.used,
+           (unsigned long)(logic_total / replay.next), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
     harness_done(events.complete ? "ok Temple complete" : "fail Temple replay exhausted");
 }
