@@ -83,21 +83,27 @@ then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [nested animation programs](evidence/N4/animation-programs/RESULT.md), then
 [script-bound effects](evidence/N4/sound-effects/RESULT.md) and
 [Controller Pak progress](evidence/N4/controller-pak/RESULT.md) and
-[profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md).
+[profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md), then
+[named room objects and the native census](evidence/N4/named-objects/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with factory-produced gameplay objects and
-the treasure-count audit. The synchronized `n4_av` route now passes at a
-30.7578 fps full-run average, retaining four real PNG/AI windows without
+resume step 5 below, beginning with factory-produced gameplay objects.
+The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
+now matches native in every room (429 objects excluding PLAYER, seven
+enemies and 84 treasures). The 99-pickup ROM preserves the complete route
+and displays the corrected HUD total. Before this correction, the synchronized
+`n4_av` proof measured a 30.7578 fps full-run average, retaining four real
+PNG/AI windows without
 transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
 reproduces it. Indexed pickup sound bindings reduce effects CPU cost by
 1.7 ms/tick. The conservative recorder-inclusive memory bound is 6,559,744
 bytes; RSP activity is sampled and RDP completion is a pipeline latency bound.
 The 7.938-second sampled deadline backlog and local hitches remain explicit;
-this is not an every-room sustained-frame-rate claim. See N64_PROFILING.
+this is not an every-room sustained-frame-rate claim. Repeat the AV proof
+with the final integrated assets during the completion audit. See N64_PROFILING.
 
 Controller Pak saves pass: L/R in the pause menu save/load
 versioned, checksummed progress through the real filesystem. The 11,017-byte
@@ -120,8 +126,8 @@ checks the live pad mapping, pause, resume, restart and emulated pacing.
 `bash scripts/n64/temple.sh <fresh-label> n4_restart` replays to the boss
 checkpoint, resets the run, then verifies the entire route again. Physical
 controller input is separate: UI-automated keys did not reach ares's
-polled keyboard state. The converter's 83 treasures differ from the native
-84 total, and `n4_walk` had one 35.506 ms frame; review both in the final audit.
+polled keyboard state. `n4_walk` still has a 35.422 ms outlier in the latest
+baseline; review local performance in the final audit.
 KIP poses now use nested controller definitions, zero-rate sleep/stand poses,
 movement-based rates, timed defaults and finite repeats. The role adapter
 still approximates original AI transitions and random choices; exact native
@@ -186,8 +192,9 @@ when `check.sh` passes.
    PRODUCE messages, but the runtime currently ignores that target class;
    products such as the SECGEO gem and NGCAVE guards are not materialized.
    Audit native production/counting, then extend converter/runtime/save state
-   and prove those cases plus the full route. The preload gem is already in
-   the converted 83, so it does not alone explain native 84. Finish KIP AI
+   and prove those cases plus the full route. The initial 429-object,
+   84-treasure, seven-enemy census now matches after accepting named object
+   blocks; it does not establish production of new objects. Finish KIP AI
    selection/phase validation and the current-room/neighbour residency policy.
    Full-run profiling and four paired audiovisual windows pass, with the
    explicit latency/measurement limits in N64_PROFILING. Review local hitches
@@ -211,9 +218,9 @@ MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE python3 ../n64/tools/sim_feedback.py \
   --dt-from ../build/n64/ref/temple-complete-1/campaign.csv
 ```
 
-Re-converting Temple: move the old output first, because the converter refuses
-a stale folder: `mv build/n64/assets/t1 build/n64/trash/t1-$(date +%s)`, then
-`bash scripts/n64/assets.sh t1`.
+Re-converting Temple: `bash scripts/n64/assets.sh t1` replaces the previous
+private converter output (guarded by its manifest) and restages DragonFS.
+Use a fresh label for each proof run.
 
 Run the `scripts/n64` scripts with `bash`; `env.sh` is bash-only.
 

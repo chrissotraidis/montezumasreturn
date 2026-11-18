@@ -65,14 +65,19 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   sustains 30 fps. Twenty-two host tests and the fresh seven-ROM baseline
   pass, with eleven deterministic bundles, N3 5/5 and host 63/125.
   See [N64_PROFILING](N64_PROFILING.md).
+- **Named objects and treasure total:** [native initial census and full replay](evidence/N4/named-objects/RESULT.md)
+  pass after accepting named RAT object blocks. The golden DRUM pearl was
+  skipped by the anonymous-only parser. All 34 rooms now match native counts:
+  429 non-player objects, seven initial enemies and 84 treasures. The 99-pickup
+  ROM still matches all 25,785 prior/host rows and native event order, and its
+  HUD shows 84. Twenty-three tests and the fresh seven-ROM baseline pass.
 - **Next unproven:** factory-produced gameplay objects (the gem reward and
   cavern guards), exact KIP AI selection/phase, room-residency policy,
-  secondary-emulator checks and the final audit. The native treasure total
-  (84) differs from the converter's 83; the preload gem is already counted.
-  The complete replay proves the event route, not the rest of N4.
-  Next implementation: audit native factory production and treasure counting,
-  compile their products and execute their messages in the portable engine,
-  then prove the new cases and the complete route in ares.
+  secondary-emulator checks and the final audit. The initial census does
+  not prove later factory production. The complete replay proves the event
+  route, not the rest of N4. Next implementation: audit native factory
+  production, compile the products and execute their messages in the
+  portable engine, then prove the new cases and complete route in ares.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.
