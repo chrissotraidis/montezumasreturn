@@ -291,3 +291,30 @@ proxies. The full portable run needs six eagle, nine Waterway and twenty Gog
 accepted receipts; native contact trajectories/counts differ. The 26,421-row
 ares proof preserves native event order, 12,700 points, two hats and eight
 treasures; it does not establish identical native AI choreography or limb contacts.
+
+## Wake messages, checkpoint flags and final fidelity limits
+
+Converted controller `WAKE_UP` messages dispatch to the target actor and wake
+Gog from the authored sleeping state. A messaged body path can remain awake
+outside the last view. `GAME BOSS_SAVE` sets the HUD/checkpoint flag; authored
+regeneration zones independently update Max's respawn position and facing.
+Hat loss regenerates Max while preserving score, pickups, enemy damage and
+stage time. A full restart clears the checkpoint and those session states.
+Both the complete route and final actual SV05 Pak/process reboot retain these
+fields; see [the final media proof](evidence/N4/final-pak-controls/RESULT.md).
+
+The [undefined death-role correction](evidence/N4/undefined-death/RESULT.md)
+keeps the current valid animation when an eagle has no authored DEATH
+selection. Native BALOUCH clocks continue for twenty callbacks after health
+zero; the portable clock response matches within 0.000001 frame. Actual ares
+matrices and six early eagle death images verify the advancing draw pose.
+Explicit authored death definitions still select normally.
+
+Final N4 claims are bounded to the measured route/events and the independent
+response, pose, damage and lifecycle tests. Flyer orbits/swoops, walking
+navigation and AI role choices still use the approximations documented above;
+Max strike contact/recoil uses a proxy rather than full original limb
+collision. The full host/ROM state equality is portable determinism; native
+room/score/kill/life ordering and the cited native response/joint checks are
+separate comparisons. Neither implies native-exact trajectories, pixels or
+random audio choices.

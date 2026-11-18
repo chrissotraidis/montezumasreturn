@@ -182,3 +182,17 @@ The [factory sound evidence](evidence/N4/factory-sounds/RESULT.md) records the
 read-only native countdown audit, independent portable schedule check,
 guard replacement and complete-run/codec proofs, with exact limits on RNG
 and native PCM comparisons.
+
+
+## Final N4 source
+
+The [final integrated audit](evidence/N4/completion/RESULT.md) retains four
+actual 64,000-frame stereo AI windows at 31,995 Hz plus completed images.
+Music/effect ordering and audio counters pass on the final engine: no clipping,
+starvation or coherent-read mismatches (30,720 audited values). The startup
+comparison is sized after mixer granularity, including two final-ring
+rotations. Playback/captures read a cached alias only after invalidating the
+completed mixer output; AI still receives the original uncached buffer.
+Final SV05 Pak/menu tests hold/re-prime music around actual SI I/O and pass
+fresh-process continuation. The paired windows retain generation timestamps;
+AI queue latency prevents a sample-exact AV alignment claim.

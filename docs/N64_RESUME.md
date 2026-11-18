@@ -1,18 +1,17 @@
 # N64 resume plan
 
-**Start here.** When Chris says "pull the N64 goal" (or similar), the job is
-to continue [the N64 goal loop](N64_GOAL_LOOP.md) from this file: finish N4
-(Temple playable from start to finish in ares) under the loop's proof
-standards, with evidence, STATUS updates and milestone PRs merged to `main`
-when checks pass. Read the goal loop, this file and the N64 section of
-[STATUS](STATUS.md), then follow the steps below. The work may continue on a
-different Mac from the one that started it.
+**Start here. N0–N4 are complete in ares; stop before N5.** The authorized
+run ends at Temple completion under [the goal loop](N64_GOAL_LOOP.md). The
+[completion audit](evidence/N4/completion/RESULT.md), [STATUS](STATUS.md) and
+[TEST_MATRIX](TEST_MATRIX.md) record the proofs and known limits. A new
+request to resume this goal does not authorize N5 unless Chris explicitly
+gives that go-ahead. The setup and reproduction commands below let another
+Mac rebuild and verify the completed N4 milestone.
 
 Resumed on 2026-11-17 on the M2 MacBook Air after the private handoff setup.
 `check.sh mac-m2-setup` passed all ROMs, N3 routes 5/5 and host segments
 63/125, matching the first Mac. Native Temple controls, restart, timing and
-shutdown passed too. N0–N3 pass and
-are merged. The accepted decisions still hold: run scope N0–N4, Expansion Pak
+shutdown passed too. N0–N4 now pass and are merged under the milestone policy. The accepted decisions still hold: run scope N0–N4, Expansion Pak
 required, ares primary, simple64 and RetroArch ParaLLEl checked at N2 and N4,
 movies deferred, milestone PRs merged to `main` when checks pass. No
 publishing, no PadMint changes and no messages to anyone.
@@ -75,35 +74,42 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [room/direct-neighbour residency](evidence/N4/room-residency/RESULT.md),
-engine source `7e228b4`. The production-pipeline proof completes all 13,218
-submitted frames at **30.1540 fps**, with a recorder-inclusive **5,634,048-byte**
-footprint, four real AI/PNG windows and 26,421 exact states/native event order.
-The fresh draw audit retains all 76 combat records/162 matrices and twenty
-pixel-identical images. Forty-three tests, fourteen bundles, all seven baseline
-ROMs (N3 5/5, host 63/125), guard/gem, feathers, fire and attachment checks pass.
-Logical state/joint metadata stay resident; raw payloads follow current/direct
-neighbours with bounded temporary queries pruned after each frame. Collision
-frames and ordered query lists preserve contact arithmetic/order. Renderer
-matrix sets have RSP fences and three viewport buffers. Cached PCM reads match
-24,576 actual AI-buffer values. SV05 remains 13,462 bytes; twelve host restores
-are exact. The 69.671-ms draw spike, 12.8043-s sampled backlog and 37.728-ms
-legacy short-walk average remain explicit. Earlier failed timing methods and
-their removal are recorded in the evidence; do not relabel them as passes.
-Reproduce with `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline`;
-`n4_av` remains the serialized diagnostic.
+**N4 completed 18 November 2026. Do not start N5 without Chris's new go-ahead.**
+Final engine `3e40560` (merged via `eb64f4d`), final runner `f93c081`.
+`final-n4-av` completes all 13,218 submitted frames at **30.2960 fps**, with
+**5,650,432-byte** recorder-inclusive footprint, four actual AI/PNG windows,
+26,421 exact portable states and native room/score/kill/life order. SEEYA
+finishes at 12,700 points/eight treasures/two hats/one death. Current/direct
+neighbour payloads and frame-boundary pruning pass. Native animation/response
+and actual draw-matrix checks are linked in the
+[completion audit](evidence/N4/completion/RESULT.md).
 
-**Start next:** finish actual final SV05 Pak/reboot, controls/restart,
-secondary checks and integrated AV/completion audit. The
-[undefined DEATH-role correction](evidence/N4/undefined-death/RESULT.md), engine
-`3e40560`, now retains the eagle HIT animation through its remaining lifetime.
-Native clock response matches within 0.000001 frame; the full ares route keeps
-26,421 exact states/76 combat records and 390 exact draw matrices, with twelve
-death captures. Forty-four tests and fifteen 13,462-byte SV05 host restores
-pass. The final AI fidelity review retains explicit navigation/orbit/role and
-Max contact/recoil approximations; no exact native trajectories or pixels are
-claimed. N4's event-order criterion still needs all final subsystem gates.
-Do not start N5.
+Actual final SV05 Pak/reboot and controls pass: 13,468-byte earned checkpoint,
+exact full writer route/2,421-row fresh-process continuation, unchanged read-only
+Pak; final-asset menu/missing/full/corrupt-generation/unrelated-note fixtures
+pass. Forty-four tests, fourteen deterministic bundles and seven final
+baseline ROMs pass (N3 5/5, resumed host 63/125). Fifteen 13,462-byte host
+restores include eagle death poses. The final feather regression retains
+39 births/expirations and 19,878 records within 0.000001.
+
+Keep the limits explicit: native AI navigation/orbit/role and Max contact/recoil
+remain approximate; pixels/trajectories are not claimed identical. The final
+69.658-ms draw spike, 14.552059-second sampled backlog and 37.731-ms legacy
+short-walk average remain recorded. Secondary checks reached ParaLLEl CPU/
+backend failures and no Mupen retained frame; no runnable official macOS
+simple64 build was established. These are checked failures/unavailability,
+not compatibility passes or proof of a locked desktop. Physical input/N64
+remain unverified. Failed timing methods remain in
+[residency evidence](evidence/N4/room-residency/RESULT.md).
+
+**First N5 task, only after authorization:** establish the next level's native
+reference, convert `t2` and add/verify its initial viewer before extending
+gameplay/progression. First converter command after activating the environment
+above: `bash scripts/n64/assets.sh t2`. No N5 assets/gameplay work has started.
+Movies and PadMint remain deferred/separately authorized.
+
+The slice history below preserves prior measurements; the final completion
+audit supersedes earlier pending-final-integration notes.
 
 Previous slice: [directional strikes and authored recovery](evidence/N4/strike-response/RESULT.md),
 source `72511cc`. The native audit matches 39 walking/six eagle pending
@@ -149,9 +155,8 @@ emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
 Actual final-version Pak/reboot and integrated AV/profile/restart remain open.
 
-Start next with the final Pak/reboot and controls gates above, then secondary
-emulators and integrated AV. Use `n4_depth_temple` for
-the complete combat, draw-matrix and image audit.
+Use `n4_depth_temple` to reproduce the complete combat, draw-matrix and image
+audit. Further gameplay work is N5 and requires the new go-ahead above.
 
 The complete route uses a verified key/dt opening through tick 10,000,
 then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
@@ -179,8 +184,8 @@ The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the current 26,421 rows
 include authored death/recovery delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
-eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with the final fidelity review.
+eye-gate approach make open-loop controller replay work. The completed
+step 5 below links the final fidelity and subsystem proofs.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -272,7 +277,7 @@ That PR added:
 - the `temple_n64` route methods for the cavern skulls, Waterway floats, the
   high bridge hammer and the finish after Gog.
 
-## Resume steps, in order
+## Completed N4 steps and reproduction order
 
 Work on a new `codex/n64-*` branch for each slice, and open and merge a PR
 when `check.sh` passes.
@@ -293,8 +298,8 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: residency passes; finish the AI-role/fidelity review,
-   beginning with undefined DEATH-role retention above. Directional strike operators, finite
+5. **Passed:** residency, undefined DEATH-role retention, final AV/baseline
+   and completion audit above. Directional strike operators, finite
    recovery and delayed eagle damage now pass native response/phase audits
    and actual host/ROM combat records; contact and AI limits remain explicit.
    Per-part death rendering passes native callbacks and actual draw matrices; reproduce with
@@ -306,8 +311,8 @@ when `check.sh` passes.
    `bash scripts/n64/factory.sh gem <fresh-label>`. They validate lineage
    generations, recursive child removal and new physical pickup collection.
    The initial census is still 429 objects, seven enemies and 84 treasures;
-   the dormant gem is excluded from it and the HUD total. Continue the AI review
-   and residency work above.
+   the dormant gem is excluded from it and the HUD total. The final AI review
+   retains the explicit navigation/role and contact approximations.
    Actor/attachment poses now share portable code and follow the actor's
    current root and model joints. Authored body rotation/offset matches both
    native initial flames; default animated-actor factory children follow the
@@ -322,17 +327,16 @@ when `check.sh` passes.
    `poses_step` freezes unseen driven frames, matching the existing actor/
    animation visibility rules, but finishes a changed root that crosses the
    last visible portal. `bodies_refresh` forces all derived frames after a
-   load; repeat actual Pak/reboot and AV profiling with the final assets.
+   load; actual final SV05 Pak/reboot and final AV pass.
    Full-run profiling and four paired audiovisual windows pass, with the
    explicit latency/measurement limits in N64_PROFILING. Review local hitches
-   during the final performance audit. Check secondary emulators again:
-   ParaLLEl-N64 previously showed banded images, Mupen64Plus-Next showed no
-   frame, and simple64 has no Mac build. RetroArch Metal 1.22.2 and the arm64
-   ParaLLEl/Mupen64Plus-Next cores are installed; N4 checks have not run yet.
-6. Write `docs/evidence/N4`, update TEST_MATRIX and STATUS, document ropes,
-   drums, room masks, wake and boss save in N64_PHYSICS and N64_ACTORS, then
-   run the completion audit in section 7 of the goal loop. N5 needs a new
-   go-ahead from Chris.
+   during the final performance audit. Final secondary checks are recorded in
+   [their evidence](evidence/N4/secondary-final/RESULT.md): ParaLLEl CPU/backend
+   failures, Mupen no retained frame and no established official macOS simple64
+   build. They are not compatibility passes.
+6. **Passed:** N4 evidence, TEST_MATRIX, STATUS, physics/actor notes and
+   section 7 completion audit are current and merged under the milestone
+   policy. Stop here. N5 needs a new go-ahead from Chris.
 
 ## Useful commands
 

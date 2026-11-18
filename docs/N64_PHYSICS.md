@@ -191,3 +191,32 @@ so body clocks match.
   original slides at about 3.5 units/s for ~10 ticks (net deceleration about
   1.4 units/s²); the N64 model stops within a few ticks (idle friction factor
   2). Something lowers friction on moving or tilted bodies.
+
+## Temple ropes and drum contacts (N4)
+
+Converted rope endpoints, capture radius and hanging orbit come from the
+level data. The portable controller catches Max only within the rope's
+height/radius while moving toward its axis, after the release cooldown.
+While attached, gravity is suspended; up/down climb at 3.33 units/second,
+clamped one player radius inside the endpoints. Turn input orbits in the
+opposite sense to free movement and Max faces the axis. A fresh jump
+releases with a 3.8 units/second horizontal push and a 0.5-second recapture
+cooldown. These reproduce the observed EXIT route; the complete controller
+proof checks the resulting route rather than claiming every possible rope
+approach has been measured natively.
+
+Converted drum-skin triangles carry `TRI_DRUM`. A resting-depth contact with
+upward normal above 0.7 and inward relative speed below -1 removes the inward
+component, then adds the larger of its magnitude and 15 units/second along
+the normal. Relative velocity includes the body's motion. This preserves the
+native approximately 14.9 units/second bounce observation and the full DRUM
+route. Contact ordering and arithmetic remain unchanged by the residency
+candidate lists; see [residency](N64_RESIDENCY.md).
+
+Room activity uses the portal/previous-view rules above, separately from the
+raw-payload cache set. Instance home and additional-active-room masks retain
+objects shared across portals. Farther queries may borrow bounded payloads,
+which are pruned after GPU completion at the frame boundary; this does not
+shorten the logical activity graph. Checkpoint regeneration preserves score,
+inventory and enemy damage; full session restart resets them. Final actual
+SV05/load/restart checks are in [the Pak evidence](evidence/N4/final-pak-controls/RESULT.md).

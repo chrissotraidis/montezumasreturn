@@ -2,7 +2,7 @@
 
 Owner: Chris Sotraidis
 Updated: 18 November 2026
-Status: **N0–N3 pass; N4 is active. Decisions agreed 17 November 2026. To continue, on this or another Mac, start with [the resume plan](N64_RESUME.md).**
+Status: **N0–N4 pass in ares; completed 18 November 2026. Stopped before N5, which needs Chris's new go-ahead. Decisions agreed 17 November 2026. See [the completion audit](evidence/N4/completion/RESULT.md) and [resume plan](N64_RESUME.md).**
 Companions: [N64 plan](N64_PLAN.md), [Apple goal loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [status](STATUS.md)
 
 Chris accepted the run scope, Expansion Pak, emulator, movie and merge decisions on 17 November 2026.
