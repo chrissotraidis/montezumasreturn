@@ -252,8 +252,8 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         }
         if (include_factory_state) {
             if (vtable==0x004603fcu && guest_span(object,0x198u))
-                fprintf(output,",%u,%.9g,%.9g,%.9g",rd32(object+0x194u),read_float(object+0x184u),
-                        read_float(object+0x188u),read_float(object+0x18cu));
+                fprintf(output,",%u,%.9g,%u,%.9g",rd32(object+0x194u),read_float(object+0x184u),
+                        rd32(object+0x188u),read_float(object+0x18cu));
             else fputs(",,,,",output);
         }
         fputc('\n', output);
