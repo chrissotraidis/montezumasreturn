@@ -1,8 +1,9 @@
 #include "events.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(sizeof(event_object_t) == 72, "event object layout");
+_Static_assert(sizeof(event_object_t) == 76, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
@@ -14,20 +15,27 @@ enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 
        MSG_ADD = 7, MSG_WAKE = 10 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
-    if (!data || size < 16 || memcmp(data, "MR64EV01", 8))
+    if (!data || size < 16 || memcmp(data, "MR64EV02", 8))
         return false;
     memset(e, 0, sizeof *e);
     e->object_count = data[8] << 8 | data[9];
     const int actions = data[10] << 8 | data[11];
     e->action_count = actions;
     e->objects = (const event_object_t *)(data + 16);
-    e->actions = (const event_action_t *)(data + 16 + 72 * e->object_count);
-    e->targets = (const uint16_t *)(data + 16 + 72 * e->object_count + 28 * actions);
+    e->actions = (const event_action_t *)(data + 16 + 76 * e->object_count);
+    e->targets = (const uint16_t *)(data + 16 + 76 * e->object_count + 28 * actions);
     e->bodies = bodies;
     const size_t n = (size_t)(e->object_count > 0 ? e->object_count : 1);
     e->enabled = calloc(n, sizeof(bool));
     e->inside = calloc(n, sizeof(bool));
     e->counter = calloc(n, sizeof(int32_t));
+    for (int i=0;i<e->object_count;++i)
+        e->damage_count+=e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0;
+    e->damage_objects=malloc((size_t)(e->damage_count ? e->damage_count : 1)*sizeof(int));
+    int damage=0;
+    for (int i=0;i<e->object_count;++i)
+        if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0)
+            e->damage_objects[damage++]=i;
     events_reset(e);
     return true;
 }
@@ -35,6 +43,7 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
 void events_reset(events_t *e) {
     e->points = 0; e->checkpoint = false; e->complete = false;
     e->pending_count = 0; e->fired = 0;
+    e->damage_samples=0; e->damage_integral=0;
     for (int i = 0; i < e->object_count; ++i) {
         e->enabled[i] = e->objects[i].flags & EV_ENABLED;
         e->inside[i] = false;
@@ -42,6 +51,50 @@ void events_reset(events_t *e) {
         if (e->bodies && e->objects[i].instance >= 0 && e->objects[i].instance < e->bodies->count)
             e->bodies->list[e->objects[i].instance].enabled = e->enabled[i];
     }
+}
+
+void events_bind_world(events_t *e,world_t *world) {
+    world->zone_damage=events_damage_rate;
+    world->zone_damage_ctx=e;
+}
+
+static bool damage_contains(const events_t *e,int index,const float p[3]) {
+    const event_object_t *o=&e->objects[index];
+    float local[3];
+    if (e->bodies && o->instance>=0 && o->instance<e->bodies->count) {
+        const body_t *b=&e->bodies->list[o->instance];
+        const float *r=b->now.r;
+        const float d[3]={p[0]-b->now.t[0],p[1]-b->now.t[1],p[2]-b->now.t[2]};
+        const float det=r[0]*(r[4]*r[8]-r[5]*r[7])-r[1]*(r[3]*r[8]-r[5]*r[6])+r[2]*(r[3]*r[7]-r[4]*r[6]);
+        if (fabsf(det)<1e-12f) return false;
+        // Sub-objects inherit a parent's orientation, not its visual body scale.
+        // Retain the zone's own OBJSTR scale, including nonuniform axes.
+        const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
+        const float factor=parent_scale/det;
+        local[0]=((r[4]*r[8]-r[5]*r[7])*d[0]+(r[2]*r[7]-r[1]*r[8])*d[1]+(r[1]*r[5]-r[2]*r[4])*d[2])*factor;
+        local[1]=((r[5]*r[6]-r[3]*r[8])*d[0]+(r[0]*r[8]-r[2]*r[6])*d[1]+(r[2]*r[3]-r[0]*r[5])*d[2])*factor;
+        local[2]=((r[3]*r[7]-r[4]*r[6])*d[0]+(r[1]*r[6]-r[0]*r[7])*d[1]+(r[0]*r[4]-r[1]*r[3])*d[2])*factor;
+    } else {
+        float center[3]; events_position(e,index,center);
+        for (int k=0;k<3;++k) local[k]=p[k]-center[k];
+    }
+    for (int k=0;k<3;++k)
+        if (local[k]<fminf(o->box[k],o->box[k+3]) || local[k]>fmaxf(o->box[k],o->box[k+3])) return false;
+    return true;
+}
+
+float events_damage_rate(void *ctx,const float p[3],float dt) {
+    events_t *e=ctx;
+    float rate=0;
+    for (int k=0;k<e->damage_count;++k) {
+        const int i=e->damage_objects[k];
+        bool enabled=true;
+        for (int parent=i;parent>=0;parent=e->objects[parent].parent)
+            if (parent>=e->object_count || !e->enabled[parent]) { enabled=false; break; }
+        if (enabled && damage_contains(e,i,p)) rate+=e->objects[i].damage;
+    }
+    if (rate>0 && dt>0) { ++e->damage_samples; e->damage_integral+=rate*dt; }
+    return rate;
 }
 
 static void set_enabled(events_t *e, int target, bool on) {

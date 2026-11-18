@@ -470,6 +470,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     }
     pl->room = world_locate(level, pl->room, pl->p);
     pl->health -= pl->surface_rate * h;
+    if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
     // The view tips down at pi rad/s while Max falls faster than 5 units/s
     // in the air, and levels out at the same rate otherwise.
     const float look = (!pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;
@@ -552,6 +553,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     player_time_bodies += CLOCK() - tb;
     if (pl->rope >= 0) {
         rope_tick(pl, level, in);
+        if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,in->dt)*in->dt;
     } else {
         for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
             substep(pl, level, in, h);

@@ -336,6 +336,8 @@ int main(void) {
     harness_init("n4_pak");
 #elif defined(MR64_TORCH_PROBE)
     harness_init("n4_torch");
+#elif defined(MR64_FIRE_PROBE)
+    harness_init("n4_fire");
 #else
     harness_init("n4_temple");
 #endif
@@ -363,6 +365,7 @@ int main(void) {
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
     data = asset_load("rom:/events.bin", &size);
     if (!events_init(&events, data, size, objects.bodies)) harness_done("fail events");
+    events_bind_world(&events,&level.world);
     data = asset_load("rom:/actors.bin", &size);
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
     level.world.ropes = actors.ropes;
@@ -404,6 +407,9 @@ int main(void) {
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
+#ifdef MR64_FIRE_PROBE
+    uint32_t previous_zone_samples=0;
+#endif
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
 #ifdef MR64_AV
     av_init();
@@ -528,6 +534,10 @@ int main(void) {
         }
         trace(replay.next + 1, stage, &player, &level.world, &events, &actors, &campaign);
         bool capture = replay.next == 1 || events.complete || campaign.deaths != last_deaths;
+#ifdef MR64_FIRE_PROBE
+        capture|=events.damage_samples>0 && previous_zone_samples==0;
+        previous_zone_samples=events.damage_samples;
+#endif
 #ifdef MR64_TORCH_PROBE
         capture|=replay.next==600 || replay.next==1200;
 #endif
@@ -598,6 +608,7 @@ int main(void) {
 #endif
     music_report();
     effects_report();
+    debugf("MR64 zones samples=%lu health_loss=%.7f\n",(unsigned long)events.damage_samples,events.damage_integral);
     sys_get_heap_stats(&heap);
 #ifdef MR64_PROFILE
     music_io_hold(true);
@@ -622,6 +633,13 @@ int main(void) {
     }
     harness_done(found && campaign.lives==3 && events.points==0 && player.health==1 ?
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
+#elif defined(MR64_FIRE_PROBE)
+    bool guard_alive=false;
+    for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"GCGEORGE2"))
+        guard_alive=actors.list[i].alive && actors.list[i].health>0;
+    harness_done(guard_alive && events.damage_samples>=6 && events.damage_integral>0 &&
+                 player.health<1 && campaign.lives==3 && events.points==0 ?
+                 "ok moving flame contact damage" : "fail fire contact");
 #else
     harness_done(events.complete ? "ok Temple complete" : "fail Temple replay exhausted");
 #endif

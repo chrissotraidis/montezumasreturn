@@ -13,7 +13,7 @@ import struct
 
 from src.formats import script
 
-MAGIC = b"MR64EV01"
+MAGIC = b"MR64EV02"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
          "flag_zone": 5, "damage_zone": 6, "flic_zone": 7, "factory": 8}
 LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions")
@@ -35,6 +35,12 @@ def fnv(text: str) -> int:
 def _value(node, key, default="0"):
     found = node.find(key)
     return found.args[0] if found is not None and found.args else default
+
+
+def player_activator(tree):
+    block=tree.find("activators")
+    if not block or not block.children: return True
+    return any((n.args[0] if n.args else n.key).upper()=="PLAYER" for n in block.children)
 
 
 def compile_events(conv, rooms):
@@ -75,7 +81,9 @@ def compile_events(conv, rooms):
         objects.append(dict(id=fnv(ident) if ident else 0, room=room, kind=kind, enabled=enabled,
                             parent=parent, instance=conv.instance_of.get(key, -1), box=box,
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
-                            counter=int(float(_value(tree, "counter", "0"))), lists=lists))
+                            counter=int(float(_value(tree, "counter", "0"))), lists=lists,
+                            damage=max(0.,float(_value(tree,"health_penalty","0"))) if kind==6 else 0.,
+                            player_damage=player_activator(tree)))
         controller = _value(tree, "controller_type", "").lower()
         if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller))
@@ -159,10 +167,12 @@ def compile_events(conv, rooms):
     for o in objects:
         box = o["box"] or (0., 0., 0., 0., 0., 0.)
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
+        flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],
                            o["instance"], *o["pos"], *box, o["counter"])
         for first, count in o["lists"]:
             out += struct.pack(">HH", first, count)
+        out += struct.pack(">f",o["damage"])
     for a in actions:
         msgs = (a["messages"] + [(0, 0)] * 4)[:4]
         out += struct.pack(">fiBB2xfHH", a["delay"], a["condition"], a["kind"], len(a["messages"][:4]),
@@ -173,6 +183,7 @@ def compile_events(conv, rooms):
         out += struct.pack(">H", t)
     report = {"objects": len(objects), "actions": len(actions), "targets": len(targets),
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
+              "damage_zones":sum(o["kind"]==6 and o["damage"]>0 and o["player_damage"] for o in objects),
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
     actors_bin = bytearray(b"MR64AC03" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:

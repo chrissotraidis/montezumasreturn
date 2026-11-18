@@ -62,6 +62,7 @@ int main(void) {
     int events_size = 0;
     const uint8_t *events_data = have_objects ? asset_load("rom:/events.bin", &events_size) : NULL;
     const bool have_events = events_init(&events, events_data, events_size, objects.bodies);
+    if (have_events) events_bind_world(&events,&level.world);
 #else
     const bool have_objects = false, have_events = false;
 #endif
