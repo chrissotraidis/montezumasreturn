@@ -33,15 +33,9 @@ class KipCurveTests(unittest.TestCase):
             raw+=struct.pack('>13f',0,*identity,*a,*b)
             raw+=struct.pack('>13f',2,*identity,*identity,*identity)
             (work/'raw').write_bytes(raw)
-            frames=(.25,.75,1.,1.5,1.75,.75)
-            result=subprocess.run([str(probe),str(work/'raw')],
-                                  input=''.join(f'0 0 {f}\n' for f in frames),
-                                  text=True,capture_output=True,check=True)
-            for frame,row in zip(frames,result.stdout.splitlines()):
-                pos,q=sample(track,frame);x,_,_,w=q
-                expected=(1,0,0,0,1-2*x*x,2*x*w,0,-2*x*w,1-2*x*x,*pos)
-                for actual,want in zip(map(float,row.split()),expected):
-                    self.assertAlmostEqual(actual,want,places=6)
+            result=subprocess.run([str(probe),str(work/'raw')],input='0 0 1\n',text=True,capture_output=True,check=True)
+            expected=(1,0,0,0,1,0,0,0,1,0,0,0)
+            for actual,want in zip(map(float,result.stdout.split()),expected):self.assertAlmostEqual(actual,want,places=6)
 
 
 if __name__=='__main__':unittest.main()

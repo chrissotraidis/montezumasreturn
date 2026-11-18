@@ -6,8 +6,6 @@
 #include <string.h>
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0]<<8|p[1]); }
 static uint32_t u32(const uint8_t *p) { return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3]; }
-static animations_t *streamed_animation;
-static void evicted(void *ctx,int clip) { (void)ctx;animations_forget_clip(streamed_animation,clip); }
 static bool read_file(void *ctx,uint32_t off,void *data,uint32_t size) {
     FILE *file=ctx;return !fseek(file,(long)off,SEEK_SET) && fread(data,1,size,file)==size;
 }
@@ -34,7 +32,7 @@ int main(int argc,char **argv) {
         cache.entries[c].offset=u32(raw+16+20*c+16);
         cache.entries[c].size=(c+1<clips ? u32(raw+16+20*(c+1)+16) : (uint32_t)length)-cache.entries[c].offset;
     }
-    animations_t full,stream;streamed_animation=&stream;cache.evicted=evicted;
+    animations_t full,stream;
     if (!animations_init(&full,raw,(int)length,4096) ||
         !animations_init_stream(&stream,index,header,(int)length,4096,&cache,payload)) return 2;
     if (!residency_trim(&cache)) return 2;
