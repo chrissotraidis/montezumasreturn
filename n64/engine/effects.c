@@ -1,6 +1,7 @@
 // Stream effects from original script descriptors. No game assets embedded.
 #include "effects.h"
 #include "music.h"
+#include "factory_clock.h"
 #include <libdragon.h>
 #include <math.h>
 #include <stdlib.h>
@@ -13,22 +14,27 @@ enum { JUMP, LAND_SOFT, LAND_MEDIUM, LAND_HARD, PUNCH, KICK, PUNCH_HIT, KICK_HIT
        SWIM, DIZZY, GASP, EXTRA_LIFE, ALL_TREASURE, PLAYER_CUES };
 typedef struct {
     wav64_t wave;
-    bool open, loop, event;
+    bool open, loop, event, finite;
     int cue, owner, priority, period;
     uint64_t end;
-    float frequency, left, right;
+    float frequency, left, right, lifetime;
 } voice_t;
 static uint8_t *data;
 static const uint8_t *names, *cues, *players, *objects, *animations, *factories;
 static int sample_count, cue_count, player_count, object_count, animation_count, factory_count;
 static int animation_bindings;
 static voice_t voices[VOICES];
-static bool *object_active, *taken;
+static bool *object_active, *object_rearmed, *taken;
 static int16_t *pickup_index;
-static float *actor_health, *factory_timer;
+static float *actor_health;
+static uint32_t *actor_generation;
+static factory_clock_t *factory_clocks;
+static bool *factory_active;
+static bool audit_factories;
+static uint32_t lineage_resets;
 static animation_cursor_t *previous_animation;
 static player_t previous;
-static uint32_t tick, played, stolen, rejected, random_state=1;
+static uint32_t tick, played, stolen, rejected;
 static int deaths, previous_lives, previous_treasure;
 static float step_phase, rope_phase;
 static bool foot_right;
@@ -38,10 +44,7 @@ static float f32(const uint8_t *p) {
     const uint32_t bits = (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
     float f; memcpy(&f, &bits, 4); return f;
 }
-static float unit(void) {
-    random_state = random_state * 1664525u + 1013904223u;
-    return (float)(random_state >> 8) / 16777216.f;
-}
+static uint32_t u32(const uint8_t *p) { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
 static const uint8_t *cue_at(int id) { return cues + 28 * id; }
 static bool midi_cue(const uint8_t *c) {
     const char *name=(const char *)(names+16*u16(c));
@@ -51,7 +54,7 @@ static bool midi_cue(const uint8_t *c) {
 
 bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     int size; data = asset_load(path, &size);
-    if (!data || size < 24 || memcmp(data, "MR64FX01", 8)) return false;
+    if (!data || size < 24 || memcmp(data, "MR64FX02", 8)) return false;
     sample_count=u16(data+8); cue_count=u16(data+10); player_count=u16(data+12);
     object_count=u16(data+14); animation_count=u16(data+16); factory_count=u16(data+18);
     if (size != 24 + sample_count*16 + cue_count*28 + player_count*4 +
@@ -76,17 +79,20 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     for (int i=0;i<factory_count;++i) {
         const uint8_t *f=factories+20*i;
         if (u16(f)>=e->object_count || u16(f+2)>=cue_count) return false;
-        for (int k=0;k<4;++k) if (!isfinite(f32(f+4+4*k)) || f32(f+4+4*k)<0) return false;
+        for (int k=0;k<4;++k) if (k!=1 && (!isfinite(f32(f+4+4*k)) || f32(f+4+4*k)<0)) return false;
         if (f32(f+4)<=0) return false;
     }
     object_active=calloc((size_t)object_count+1, sizeof(bool));
+    object_rearmed=calloc((size_t)object_count+1,sizeof(bool));
     pickup_index=malloc(((size_t)object_count+1)*sizeof *pickup_index);
     taken=calloc((size_t)o->actors->pickup_count+1, sizeof(bool));
     actor_health=calloc((size_t)o->actors->count+1, sizeof(float));
-    factory_timer=calloc((size_t)factory_count+1, sizeof(float));
+    actor_generation=calloc((size_t)o->actors->count+1,sizeof(uint32_t));
+    factory_clocks=calloc((size_t)factory_count+1,sizeof(factory_clock_t));
+    factory_active=calloc((size_t)factory_count+1,sizeof(bool));
     previous_animation=calloc((size_t)o->animations.binding_count+1,sizeof(animation_cursor_t));
     animation_bindings=o->animations.binding_count;
-    if (!object_active || !pickup_index || !taken || !actor_health || !factory_timer || !previous_animation) return false;
+    if (!object_active || !object_rearmed || !pickup_index || !taken || !actor_health || !factory_clocks || !factory_active || !actor_generation || !previous_animation) return false;
     for (int i=0;i<object_count;++i) {
         pickup_index[i]=-1;
         if (u16(objects+8*i+4)!=FX_PICKUP) continue;
@@ -117,19 +123,24 @@ static void close_voice(int i) {
     mixer_ch_stop(FIRST_CHANNEL+i); wav64_close(&v->wave);
     memset(v,0,sizeof *v);
 }
+static void stop_voice(int i) {
+    voice_t *v=&voices[i];
+    if (!v->open || v->end) return;
+    v->loop=false;
+    if (v->event) { mixer_remove_event(loop_voice,v); v->event=false; }
+    const float fade=f32(cue_at(v->cue)+24);
+    if (fade>0) {
+        const int frames=(int)(fade*audio_get_frequency());
+        v->end=music_frames()+(uint32_t)frames;
+        mixer_ch_set_vol_ramp(FIRST_CHANNEL+i,0,0,frames);
+    } else close_voice(i);
+}
+static bool owner_loop(int owner) {
+    for (int i=0;i<VOICES;++i) if (voices[i].open && voices[i].loop && !voices[i].end && voices[i].owner==owner) return true;
+    return false;
+}
 static void stop_owner(int owner) {
-    for (int i=0;i<VOICES;++i) {
-        voice_t *v=&voices[i];
-        if (!v->open || v->owner!=owner || v->end) continue;
-        v->loop=false;
-        if (v->event) { mixer_remove_event(loop_voice,v); v->event=false; }
-        const float fade=f32(cue_at(v->cue)+24);
-        if (fade>0) {
-            const int frames=(int)(fade*audio_get_frequency());
-            v->end=music_frames()+(uint32_t)frames;
-            mixer_ch_set_vol_ramp(FIRST_CHANNEL+i,0,0,frames);
-        } else close_voice(i);
-    }
+    for (int i=0;i<VOICES;++i) if (voices[i].owner==owner) stop_voice(i);
 }
 
 static void gains(const uint8_t *c, const float position[3], const player_t *p, float *left, float *right) {
@@ -147,12 +158,12 @@ static void gains(const uint8_t *c, const float position[3], const player_t *p, 
     *right=headroom*volume*(pan<0 ? 1+pan : 1);
 }
 
-static bool play(int cue, int owner, int priority, const float position[3], const player_t *p, const char *reason) {
-    if (cue<0 || cue>=cue_count) return false;
+static int play_slot(int cue, int owner, int priority, const float position[3], const player_t *p, const char *reason) {
+    if (cue<0 || cue>=cue_count) return -1;
     const uint8_t *c=cue_at(cue);
     const bool midi=midi_cue(c);
     float left,right; gains(c,position,p,&left,&right);
-    if (fmaxf(left,right)<.0001f) return false;
+    if (fmaxf(left,right)<.0001f) return -1;
     int slot=-1, victim=-1;
     float quietest=2;
     for (int i=0;i<VOICES;++i) {
@@ -168,7 +179,7 @@ static bool play(int cue, int owner, int priority, const float position[3], cons
         }
     }
     if (slot<0) { slot=victim; if (slot>=0) { ++stolen; close_voice(slot); } }
-    if (slot<0) { ++rejected; return false; }
+    if (slot<0) { ++rejected; return -1; }
     voice_t *v=&voices[slot];
     char path[48]; snprintf(path,sizeof path,"rom:/effects/s%03d.wav64",u16(c));
     wav64_open(&v->wave,path); v->open=true; v->cue=cue; v->owner=owner; v->priority=priority;
@@ -186,7 +197,10 @@ static bool play(int cue, int owner, int priority, const float position[3], cons
     ++played;
     debugf("MR64 sfx tick=%lu reason=%s owner=%d cue=%d sample=%.16s gain=%.5f,%.5f pitch=%.4f\n",
            (unsigned long)tick,reason,owner,cue,names+16*u16(c),left,right,f32(c+8));
-    return true;
+    return slot;
+}
+static bool play(int cue,int owner,int priority,const float position[3],const player_t *p,const char *reason) {
+    return play_slot(cue,owner,priority,position,p,reason)>=0;
 }
 static bool player_cue(int role,const player_t *p,const char *reason) {
     for (int i=0;i<player_count;++i)
@@ -199,13 +213,17 @@ void effects_reset(const player_t *p,const actors_t *a) {
     if (!data) return;
     for (int i=0;i<VOICES;++i) close_voice(i);
     memset(object_active,0,(size_t)object_count*sizeof(bool));
+    memset(object_rearmed,0,(size_t)object_count*sizeof(bool));
     memset(previous_animation,0,(size_t)animation_bindings*sizeof(animation_cursor_t));
-    previous=*p; step_phase=0; rope_phase=0; foot_right=false; random_state=1; deaths=0;
+    previous=*p; step_phase=0; rope_phase=0; foot_right=false; deaths=0; lineage_resets=0;
     previous_treasure=a->treasure; previous_lives=-1;
     tick=0;
     for (int i=0;i<a->pickup_count;++i) taken[i]=a->taken[i];
-    for (int i=0;i<a->count;++i) actor_health[i]=a->list[i].health;
-    for (int i=0;i<factory_count;++i) factory_timer[i]=f32(factories+20*i+12);
+    for (int i=0;i<a->count;++i) { actor_health[i]=a->list[i].health; actor_generation[i]=a->list[i].generation; }
+    for (int i=0;i<factory_count;++i) {
+        factory_clock_reset(&factory_clocks[i],f32(factories+20*i+12),(uint32_t)i+1);
+        factory_active[i]=false;
+    }
     debugf("MR64 effects reset\n");
 }
 static bool seen(const player_t *p,int room) {
@@ -218,10 +236,50 @@ void effects_loaded(const player_t *p,const actors_t *a,const campaign_t *c) {
     deaths=c->deaths; previous_lives=c->lives;
 }
 
+static bool descendant(const events_t *e,int event,int root) {
+    for (int i=event;i>=0 && i<e->object_count;i=e->objects[i].parent) if (i==root) return true;
+    return false;
+}
+static bool tree_enabled(const events_t *e,int event) {
+    for (int i=event;i>=0;i=e->objects[i].parent) if (!e->enabled[i]) return false;
+    return true;
+}
+static int event_of_instance(const events_t *e,int instance) {
+    for (int i=0;i<e->object_count;++i) if (e->objects[i].instance==instance) return i;
+    return -1;
+}
+static void reset_lineage(const objects_t *o,const events_t *e,const actors_t *a,int actor) {
+    const int root=a->list[actor].def->event; int closed=0,reset_objects=0,reset_cursors=0;
+    for (int i=0;i<VOICES;++i) if (voices[i].open && voices[i].owner>=0) {
+        const int owner=voices[i].owner;
+        const int event=owner>=10000 ? event_of_instance(e,owner-10000) : owner;
+        if (descendant(e,event,root)) { close_voice(i); ++closed; }
+    }
+    for (int i=0;i<object_count;++i) if (descendant(e,u16(objects+8*i),root)) { object_active[i]=false; object_rearmed[i]=true; ++reset_objects; }
+    for (int i=0;i<a->pickup_count;++i) if (descendant(e,a->pickups[i].event,root)) taken[i]=a->taken[i];
+    for (int i=0;i<factory_count;++i) if (descendant(e,u16(factories+20*i),root)) {
+        factory_clock_reset(&factory_clocks[i],f32(factories+20*i+12),(uint32_t)i+1); factory_active[i]=false;
+    }
+    for (int i=0;i<animation_bindings;++i) {
+        const int instance=u16(o->animations.data+16+20*o->animations.clip_count+16*i);
+        if (descendant(e,event_of_instance(e,instance),root)) { previous_animation[i]=(animation_cursor_t){0}; ++reset_cursors; }
+    }
+    actor_generation[actor]=a->list[actor].generation; actor_health[actor]=a->list[actor].health;
+    ++lineage_resets;
+    debugf("MR64 sfx lineage tick=%lu actor=%d root=%d generation=%lu voices=%d objects=%d cursors=%d\n",
+           (unsigned long)tick,actor,root,(unsigned long)actor_generation[actor],closed,reset_objects,reset_cursors);
+}
+void effects_audit_factories(bool enabled) { audit_factories=enabled; }
+
 void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
                   const actors_t *a,const campaign_t *campaign,float dt) {
     if (!data) return;
     ++tick;
+    for (int i=0;i<a->count;++i) if (actor_generation[i]!=a->list[i].generation) reset_lineage(o,e,a,i);
+    for (int i=0;i<VOICES;++i) if (voices[i].open && voices[i].finite && !voices[i].end) {
+        voices[i].lifetime-=dt;
+        if (voices[i].lifetime<=0) stop_voice(i);
+    }
     for (int i=0;i<VOICES;++i) if (voices[i].open &&
         ((!voices[i].loop && !mixer_ch_playing(FIRST_CHANNEL+i)) ||
          (voices[i].end && music_frames()>=voices[i].end))) close_voice(i);
@@ -257,7 +315,7 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     for (int i=0;i<object_count;++i) {
         const uint8_t *b=objects+8*i;
         const int event=u16(b), cue=u16(b+2), kind=u16(b+4);
-        bool active=e->enabled[event] && seen(p,e->objects[event].room);
+        bool active=tree_enabled(e,event) && seen(p,e->objects[event].room),latched=active;
         if (kind==FX_PICKUP) {
             const int j=pickup_index[i];
             if (j>=0 && a->taken[j] && !taken[j]) {
@@ -267,14 +325,21 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
         } else {
             if (kind==FX_TOUCH) active=active && e->inside[event];
             float position[3]; events_position(e,event,position);
-            if (active && !object_active[i]) play(cue,event,kind==FX_POINT ? 1 : 2,position,p,"object");
+            const bool looping=kind==FX_POINT && (u16(cue_at(cue)+2)&FX_LOOP);
+            const bool needs=!object_active[i] || (looping && !owner_loop(event));
+            latched=active;
+            if (active && needs && !play(cue,event,kind==FX_POINT ? 1 : 2,position,p,"object") && looping) latched=false;
             if (!active && object_active[i]) stop_owner(event);
             for (int j=0;j<VOICES;++j) if (voices[j].open && voices[j].owner==event && !voices[j].end) {
                 gains(cue_at(cue),position,p,&voices[j].left,&voices[j].right);
                 if (!f32(cue_at(cue)+20)) mixer_ch_set_vol(FIRST_CHANNEL+j,voices[j].left,voices[j].right);
             }
         }
-        object_active[i]=active;
+        object_active[i]=latched;
+        if (object_rearmed[i]) {
+            debugf("MR64 sfx rearm tick=%lu event=%d active=%d ready=%d loop=%d\n",(unsigned long)tick,event,active,latched,owner_loop(event));
+            object_rearmed[i]=false;
+        }
     }
     memcpy(taken,a->taken,(size_t)a->pickup_count*sizeof(bool));
     if (a->treasure_total>0 && a->treasure==a->treasure_total && previous_treasure<a->treasure)
@@ -284,13 +349,19 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     for (int i=0;i<factory_count;++i) {
         const uint8_t *f=factories+20*i;
         const int event=u16(f);
-        if (!e->enabled[event] || !seen(p,e->objects[event].room)) continue;
-        factory_timer[i]-=dt;
-        if (factory_timer[i]<=0) {
+        const bool active=e->counter[event] && tree_enabled(e,event) && seen(p,e->objects[event].room);
+        if (audit_factories && active!=factory_active[i]) debugf("MR64SA %lu %d %d\n",(unsigned long)tick,i,active);
+        factory_active[i]=active;
+        factory_clock_t *clock=&factory_clocks[i]; const uint32_t before=clock->attempts;
+        const uint32_t made=factory_clock_tick(clock,f32(f+4),u32(f+8),dt,active);
+        for (uint32_t j=0;j<made;++j) {
             float position[3]; events_position(e,event,position);
-            play(u16(f+2),event,0,position,p,"factory");
-            factory_timer[i]+=f32(f+4)+unit()*f32(f+8);
+            const int slot=play_slot(u16(f+2),event,0,position,p,"factory");
+            if (slot>=0 && f32(f+16)>0) { voices[slot].finite=true; voices[slot].lifetime=f32(f+16); }
         }
+        if (audit_factories && before!=clock->attempts)
+            debugf("MR64SF %lu %d %lu %lu %lu %.6f\n",(unsigned long)tick,i,(unsigned long)clock->attempts,
+                   (unsigned long)clock->products,(unsigned long)clock->random,clock->remaining);
     }
     for (int i=0;i<o->animations.binding_count;++i) {
         const animation_state_t *s=&o->animations.states[i];
@@ -312,5 +383,8 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     previous=*p;
 }
 void effects_report(void) {
+    uint32_t attempts=0,products=0;
+    for (int i=0;i<factory_count;++i) { attempts+=factory_clocks[i].attempts; products+=factory_clocks[i].products; }
+    debugf("MR64 sound factories attempts=%lu products=%lu lineage_resets=%lu\n",(unsigned long)attempts,(unsigned long)products,(unsigned long)lineage_resets);
     debugf("MR64 effects played=%lu stolen=%lu rejected=%lu\n",(unsigned long)played,(unsigned long)stolen,(unsigned long)rejected);
 }

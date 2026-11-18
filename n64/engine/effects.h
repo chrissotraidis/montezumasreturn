@@ -10,3 +10,6 @@ void effects_tick(const objects_t *objects, const player_t *player, const events
 void effects_report(void);
 // Explicit synthetic codec fixture; never called by normal gameplay.
 bool effects_probe(int player_role);
+
+// Optional scheduler audit; no audio state mutation.
+void effects_audit_factories(bool enabled);
