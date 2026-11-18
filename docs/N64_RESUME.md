@@ -93,6 +93,16 @@ their removal are recorded in the evidence; do not relabel them as passes.
 Reproduce with `bash scripts/n64/temple.sh <fresh-label> n4_av_pipeline`;
 `n4_av` remains the serialized diagnostic.
 
+The final secondary checks first tried the prior runner's null-menu/4 MiB
+configuration, then corrected current ParaLLEl's Expansion Pak option to
+`enabled`. An eight-MiB Ari64 run and final-engine cached-interpreter run both
+reach CPU exceptions while uploading textures; the Metal backend also aborts
+on an oversized texture. Mupen64Plus-Next cached interpreter produces no
+retained image in a bounded launch. These are failed compatibility checks,
+not passes or proof of a locked desktop. After these failures, keep the logs
+and use a different renderer/backend if further investigation is needed;
+do not repeat the same configuration. Final evidence is being assembled.
+
 **Start next:** finish actual final SV05 Pak/reboot, controls/restart,
 secondary checks and integrated AV/completion audit. The
 [undefined DEATH-role correction](evidence/N4/undefined-death/RESULT.md), engine

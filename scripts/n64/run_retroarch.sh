@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Run an N64 test ROM in RetroArch with an isolated configuration and save a
-# screenshot after a number of frames. The Homebrew RetroArch is an x86_64
-# build without Vulkan, so RDP emulation uses the angrylion software renderer
-# (ParaLLEl-N64) or GLideN64 (Mupen64Plus-Next); the RSP stays low-level
-# (ParaLLEl RSP), which Tiny3D's microcode needs.
+# screenshot after a number of frames. Default to Vulkan/ParaLLEl RDP and
+# low-level ParaLLEl RSP for Tiny3D. Installed app architecture and available
+# video backends vary; retain the actual runtime/core logs with each proof.
 # Usage: scripts/n64/run_retroarch.sh <rom> <core: parallel_n64|mupen64plus_next> <frames> <new dir>
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
@@ -14,29 +13,45 @@ dylib="$mr64_repo/local/n64/cores/${core}_libretro.dylib"
 [[ -f $dylib ]] || { echo "Missing core $dylib" >&2; exit 1; }
 mkdir -p "$out"
 out="$(cd "$out" && pwd -P)"
+shasum -a 256 "$rom" "$dylib" > "$out/hashes.txt"
+"$retroarch" --version > "$out/version.txt" 2>&1
 cat >"$out/retroarch.cfg" <<CFG
 config_save_on_exit = "false"
 core_options_path = "$out/core-options.cfg"
 screenshot_directory = "$out"
 savefile_directory = "$out"
 savestate_directory = "$out"
-audio_driver = "null"
+audio_enable = "false"
+microphone_enable = "false"
+history_list_enable = "false"
+system_directory = "$out"
 video_driver = "${MR64_RA_VIDEO:-vulkan}"
-menu_driver = "null"
+menu_driver = "ozone"
+menu_pause_libretro = "false"
 pause_nonactive = "false"
 video_fullscreen = "false"
 CFG
 cat >"$out/core-options.cfg" <<CFG
 parallel-n64-gfxplugin = "${MR64_RA_RDP:-parallel}"
 parallel-n64-rspplugin = "parallel"
-parallel-n64-disable_expmem = "disabled"
+parallel-n64-cpucore = "${MR64_RA_CPU:-dynamic_recompiler}"
+parallel-n64-disable_expmem = "enabled"
 mupen64plus-rdp-plugin = "${MR64_RA_RDP:-parallel}"
 mupen64plus-rsp-plugin = "parallel"
+mupen64plus-cpucore = "${MR64_RA_CPU:-cached_interpreter}"
 mupen64plus-ForceDisableExtraMem = "False"
 CFG
 set +e
-"$retroarch" --config "$out/retroarch.cfg" -L "$dylib" --max-frames="$frames" --max-frames-ss \
-    --max-frames-ss-path="$out/frame-$frames.png" --verbose "$rom" >"$out/log.txt" 2>&1
+python3 - "$retroarch" --config "$out/retroarch.cfg" -L "$dylib" --max-frames="$frames" --max-frames-ss \
+    --max-frames-ss-path="$out/frame-$frames.png" --verbose "$rom" >"$out/log.txt" 2>&1 <<'PYRUN'
+import os, subprocess, sys
+try:
+    result = subprocess.run(sys.argv[1:], timeout=float(os.environ.get('MR64_RA_TIMEOUT', '180')))
+    sys.exit(result.returncode if result.returncode >= 0 else 128 - result.returncode)
+except subprocess.TimeoutExpired:
+    print('MR64 secondary timeout: terminated this isolated process', flush=True)
+    sys.exit(124)
+PYRUN
 status=$?
 set -e
 ls "$out"/*.png 2>/dev/null || echo "no screenshot"

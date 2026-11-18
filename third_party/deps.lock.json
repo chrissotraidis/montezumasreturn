@@ -49,7 +49,11 @@
     "release": "1.22.2",
     "source": "Homebrew cask retroarch-metal (universal)",
     "license": "GPL-3.0",
-    "purpose": "Secondary N64 emulator checks; cores parallel_n64 and mupen64plus_next from the libretro nightly buildbot. Not distributed."
+    "purpose": "Secondary N64 emulator checks; cores parallel_n64 and mupen64plus_next from the libretro nightly buildbot. Not distributed.",
+    "core_sha256": {
+      "parallel_n64_libretro.dylib": "c9e1936c57c5b759113c60013a5b99b4cb25e1234492797cb8a9776e468a7aff",
+      "mupen64plus_next_libretro.dylib": "17f38964f0537451dadeed7e8d602f0c1ffc23acd8e58d994621690acac17755"
+    }
   },
   "tiny-soundfont-n64-renderer": {
     "repository": "https://github.com/schellingb/TinySoundFont",
