@@ -61,4 +61,5 @@ no real hardware.
 | Max matches the original (N3) | PASS — [5 routes; 58 of 125 segments overall](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Temple controller route (N4 subset) | PASS — [12,700 points, native event order, host/ROM state parity](evidence/N4/rom-actors/RESULT.md) | NOT RUN | NOT RUN |
 | Contact damage, hat loss and regeneration (N4 subset) | PASS — [native spawn/state checks and preserved enemy damage](evidence/N4/damage-respawn/RESULT.md) | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — clip/rate review, HUD/audio, saves, interactive pacing/restart and final proof remain | NOT RUN | NOT RUN |
+| HUD, pause/resume and restart (N4 subset) | PASS — [synthetic pad/menu probe and exact full replay after boss-checkpoint restart](evidence/N4/hud-liveplay/RESULT.md); physical input separate | NOT RUN | NOT RUN |
+| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, audio, saves, profiling and final proof remain | NOT RUN | NOT RUN |

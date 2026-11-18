@@ -24,7 +24,13 @@
     "branch": "preview",
     "revision": "39d0d6096130836a65710da6730290701d060272",
     "license": "Unlicense",
-    "purpose": "N64 runtime and tools; Unlicense sine/atan2 approximations adapted in n64/engine/math_compat.h for matching host and ROM math. Toolchain built by tools/build-toolchain.sh (GCC 16.2.0, binutils 2.45, newlib 4.4.0.20231231) into local/n64/sdk."
+    "purpose": "N64 runtime and tools; Unlicense sine/atan2 approximations adapted in n64/engine/math_compat.h for matching host and ROM math. Toolchain built by tools/build-toolchain.sh (GCC 16.2.0, binutils 2.45, newlib 4.4.0.20231231) into local/n64/sdk.",
+    "builtin_hud_font": {
+      "name": "at01",
+      "author": "GrafxKid",
+      "license": "CC0",
+      "source": "examples/fontgallery/assets/at01.txt at the pinned libdragon revision"
+    }
   },
   "tiny3d": {
     "repository": "https://github.com/HailToDodongo/tiny3d",

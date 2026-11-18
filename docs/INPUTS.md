@@ -14,3 +14,28 @@ It is the only game input tested. No public download is needed.
 produces file hashes and protects the extraction against accidental drift.
 The game runs against a separate writable install, `local/play-us`. The
 optical drive is backed by the original ISO mounted read-only by macOS.
+
+## N64 Temple controls
+
+`bash scripts/n64/build.sh campaign` builds the interactive
+`build/n64/rom/n4_play.z64` alongside the controller replay probes. Run it
+with an isolated emulator configuration, the Expansion Pak enabled, and a
+gamepad assigned to controller port 1. Game-bearing ROMs stay private.
+
+| N64 control | Action |
+| --- | --- |
+| Stick up/down | Move forward/backward; climb a captured rope |
+| Stick left/right | Turn; turn direction reverses while on a rope |
+| A | Jump; release a rope |
+| B | Kick |
+| Z | Punch |
+| C up/down | Look up/down |
+| C left/right | Strafe |
+| Start | Pause/resume |
+| B while paused | Restart Temple from its original start |
+| A after completion or game over | Play Temple again |
+
+Pause freezes gameplay and the stage clock. Restart restores health, hats,
+score, treasure, enemies, triggers, moving-body clocks, animation clocks and
+the original spawn. Losing a hat uses regeneration instead and preserves
+the run's inventory and enemies' damage. These are different operations.
