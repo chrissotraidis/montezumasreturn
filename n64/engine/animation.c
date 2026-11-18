@@ -49,6 +49,7 @@ bool animations_init(animations_t *a, const uint8_t *data, int size, int instanc
         a->binding_of[instance] = (int16_t)i;
         a->states[i].clip = u16(b + 2);
         a->states[i].definition = 0xffff;
+        a->states[i].previous_clip = 0xffff;
         a->states[i].random = 1u + (uint32_t)i;
     }
     return true;
@@ -103,6 +104,7 @@ void animations_reset(animations_t *a) {
         memset(&a->states[i], 0, sizeof a->states[i]);
         a->states[i].clip = u16(binding_at(a, i) + 2);
         a->states[i].definition = 0xffff;
+        a->states[i].previous_clip = 0xffff;
         a->states[i].random = 1u + (uint32_t)i;
     }
 }
@@ -111,8 +113,13 @@ void animations_step(animations_t *a, int instance, int role, float dt) {
     animations_control(a, instance, role, dt, 0, 0);
 }
 
-static void select_definition(animations_t *a, animation_state_t *s, int definition, int role, int choice) {
+static void select_definition(animations_t *a, animation_state_t *s, int definition, int role, int choice,float dt) {
     const uint8_t *d = program_definition(a, definition);
+    const uint16_t next_clip=u16(d);
+    if (!s->revision) s->previous_clip=0xffff;
+    else if (s->clip!=next_clip) {
+        s->previous_clip=s->clip; s->previous_frame=s->frame; s->blend_elapsed=dt;
+    }
     s->definition = (uint16_t)definition; s->choice = (uint16_t)choice;
     s->role = (uint8_t)role; s->clip = u16(d); s->seconds = 0;
     s->frame = f32(d + 12); s->finished = false;
@@ -127,6 +134,7 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
     if (!animations_bound(a, instance) || role < 0 || role >= ANIM_ROLES) return;
     const int binding = a->binding_of[instance];
     animation_state_t *s = &a->states[binding];
+    s->blend_elapsed=fminf(.3f,s->blend_elapsed+dt);
     if (a->program && a->program_of[instance] >= 0) {
         const uint8_t *b = program_binding(a, a->program_of[instance]);
         const int first = u16(b + 4 + 4*role), count = u16(b + 6 + 4*role);
@@ -135,7 +143,7 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
         if (s->definition == 0xffff || s->role != role || s->pulse != pulse) {
             s->random = s->random * 1664525u + 1013904223u;
             const int choice = sequence ? 0 : (int)(s->random % (uint32_t)count);
-            select_definition(a, s, first + choice, role, choice);
+            select_definition(a, s, first + choice, role, choice,dt);
             s->pulse = pulse;
             return;
         }
@@ -143,7 +151,7 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
         s->seconds += dt;
         if (sequence && f32(d + 16) > 0 && s->seconds >= s->duration) {
             const int next = (s->choice + 1) % count;
-            select_definition(a, s, first + next, role, next);
+            select_definition(a, s, first + next, role, next,dt);
             return;
         }
         if (role == ANIM_MOVE || role == ANIM_RUN) {
@@ -204,21 +212,20 @@ static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++
 static void slerp(const float p[4], const float q[4], float t, float out[4]) {
     float dot = 0;
     for (int k = 0; k < 4; ++k) dot += p[k] * q[k];
-    const float sign = dot < 0 ? -1 : 1;
-    dot = fabsf(dot);
+    // Authored KIP controls retain their quaternion signs along the curve.
     float a = 1 - t, b = t;
     if (dot < .9995f) {
-        const float theta = acosf(fminf(1, dot)), sine = sinf(theta);
+        const float theta = acosf(fmaxf(-1,fminf(1, dot))), sine = sinf(theta);
         a = sinf((1 - t) * theta) / sine;
         b = sinf(t * theta) / sine;
     }
     float norm = 0;
-    for (int k = 0; k < 4; ++k) { out[k] = a * p[k] + b * sign * q[k]; norm += out[k] * out[k]; }
+    for (int k = 0; k < 4; ++k) { out[k] = a * p[k] + b * q[k]; norm += out[k] * out[k]; }
     norm = sqrtf(norm);
     if (norm > 0) for (int k = 0; k < 4; ++k) out[k] /= norm;
 }
 
-bool animations_sample(const animations_t *a, int clip, int node, float frame, float r[9], float pos[3]) {
+static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
     if (!a->data || clip < 0 || clip >= a->clip_count) return false;
     const uint8_t *c = clip_at(a, clip), *track = a->data + u32(c + 16);
     int found = -1;
@@ -234,7 +241,6 @@ bool animations_sample(const animations_t *a, int clip, int node, float frame, f
         pos[k] = f32(v) + f32(v + 4) * t + f32(v + 8) * t * t + f32(v + 12) * t * t * t;
     }
     p = segment(a->data + u32(track + 12), u16(track + 4), frame, &t, &next);
-    float q[4];
     quaternion(p + 4, q);
     if (next) {
         float end[4], ca[4], cb[4], linear[4], curve[4];
@@ -242,6 +248,10 @@ bool animations_sample(const animations_t *a, int clip, int node, float frame, f
         slerp(q, end, t, linear); slerp(ca, cb, t, curve);
         slerp(linear, curve, 2 * t * (1 - t), q);
     }
+    return true;
+}
+
+static void quaternion_matrix(const float q[4],float r[9]) {
     const float x = q[0], y = q[1], z = q[2], w = q[3];
     const float matrix[9] = {1 - 2 * (y*y + z*z), 2 * (x*y - z*w), 2 * (x*z + y*w),
                            2 * (x*y + z*w), 1 - 2 * (x*x + z*z), 2 * (y*z - x*w),
@@ -249,7 +259,29 @@ bool animations_sample(const animations_t *a, int clip, int node, float frame, f
     // KIP rotations use the same row-vector convention as VRX transforms.
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 3; ++j) r[3 * i + j] = matrix[3 * j + i];
-    return true;
+}
+
+bool animations_sample(const animations_t *a,int clip,int node,float frame,float r[9],float pos[3]) {
+    float q[4];
+    if (!sample_curve(a,clip,node,frame,q,pos)) return false;
+    quaternion_matrix(q,r); return true;
+}
+
+bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
+                               float frame,float elapsed,int node,float r[9],float pos[3]) {
+    float q[4],old_q[4],old_pos[3];
+    if (!sample_curve(a,current,node,frame,q,pos)) return false;
+    if (elapsed<.3f && sample_curve(a,previous,node,old_frame,old_q,old_pos)) {
+        const float t=fminf(1,fmaxf(0,elapsed/.3f)),weight=t*t*(3-2*t);
+        float dot=0;
+        for (int k=0;k<4;++k) dot+=old_q[k]*q[k];
+        // Cross-clip blending chooses a common hemisphere; authored curve
+        // controls above retain their signs.
+        if (dot<0) for (int k=0;k<4;++k) old_q[k]=-old_q[k];
+        slerp(old_q,q,weight,q);
+        for (int k=0;k<3;++k) pos[k]=old_pos[k]+weight*(pos[k]-old_pos[k]);
+    }
+    quaternion_matrix(q,r); return true;
 }
 
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
@@ -262,7 +294,7 @@ bool animations_pose(const animations_t *a, int instance, int node, float r[9], 
     if (a->program && s->definition != 0xffff) frame = s->frame;
     else if (s->role == ANIM_DEATH) frame = fminf(frame, last);
     else frame = last > 0 ? fmodf(frame, last) : 0;
-    return animations_sample(a, s->clip, node, frame, r, t);
+    return animations_sample_blended(a,s->previous_clip,s->previous_frame,s->clip,frame,s->blend_elapsed,node,r,t);
 }
 
 void animations_reset_instance(animations_t *a,int instance) {
@@ -271,5 +303,6 @@ void animations_reset_instance(animations_t *a,int instance) {
     memset(&a->states[i],0,sizeof a->states[i]);
     a->states[i].clip=u16(binding_at(a,i)+2);
     a->states[i].definition=0xffff;
+    a->states[i].previous_clip=0xffff;
     a->states[i].random=1u+(uint32_t)i;
 }

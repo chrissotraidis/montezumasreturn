@@ -159,6 +159,34 @@ static void write_ai_state(uint32_t object, uint32_t getter) {
     fputs(",,,,", output);
 }
 
+// Optional local-pose observation, after the original update. These are the
+// original cached joint matrices, not reconstructed world/draw transforms.
+static void trace_animation(uint32_t tick,uint32_t object,uint32_t body,const char *id) {
+    static int tried; static FILE *trace;
+    if (!tried) {
+        tried=1; const char *path=getenv("MONTE_ANIMATION_TRACE");
+        if (path && *path) {
+            trace=fopen(path,"w");
+            if (trace) { setvbuf(trace,NULL,_IOLBF,0); fputs("tick,object,id,previous,previous_frame,current,current_frame,blend_elapsed,clip_frames,clip_fps,node,r00,r01,r02,r10,r11,r12,r20,r21,r22,x,y,z\n",trace); }
+        }
+    }
+    if (!trace || !guest_span(body,0x84u)) return;
+    const uint32_t model=rd32(body),previous=rd32(body+0x70u),current=rd32(body+0x78u);
+    if (!guest_span(model,0x40u) || !guest_span(current,0x20u)) return;
+    const uint32_t cache=rd32(model+0x3cu);
+    if (!guest_span(cache,4u)) return;
+    const uint32_t parts=rd32(cache);
+    if (!parts || parts>128 || !guest_span(cache,4u+48u*parts)) return;
+    char old_name[17],name[17]; guest_name(previous,16,old_name); guest_name(current,16,name);
+    for (uint32_t n=0;n<parts;++n) {
+        fprintf(trace,"%u,%08x,%s,%s,%.9g,%s,%.9g,%.9g,%u,%.9g,%u",tick,object,id,
+                old_name,read_float(body+0x74u),name,read_float(body+0x7cu),read_float(body+0x80u),
+                rd32(current+0x10u),read_float(current+0x1cu),n);
+        for (unsigned k=0;k<12;++k) fprintf(trace,",%.9g",read_float(cache+4u+48u*n+4u*k));
+        fputc('\n',trace);
+    }
+}
+
 void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
     char level[9], room[9];
     guest_name(0x00794b04u, 8, level);
@@ -209,6 +237,8 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             fputs(",,,", output);
         }
         write_health(object, getter);
+        if (getter==0x004465b4u || vtable==0x004a78d0u)
+            trace_animation(tick,object,object+0xecu,id);
         if (include_path_matrix) {
             // The path model stores nine basis components immediately
             // before the translation. Actor physics uses another layout.

@@ -129,7 +129,7 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   explicit. Skipping empty-pool scans reduces full-run diagnostic logic from
   17.898 to 10.376 ms; local spikes remain. Guard/gem, fire and attachment
   regressions pass, and all seven baseline ROM hashes are unchanged. Actual
-  version-3 Pak/reboot and integrated AV remain pending.
+  final-version Pak/reboot and integrated AV remain pending.
 - **Factory sound timing and respawn caches:** [native countdown audit and
   portable replay](evidence/N4/factory-sounds/RESULT.md) pass. All 22 native
   period/chance recipes match; 31,286 observed countdown changes and 34 wraps
@@ -151,8 +151,19 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   sampled draw matrices match exactly and all six death images plus finish
   are present. Thirteen host checkpoints restore joints/draw matrices exactly.
   Thirty-two tests, feather/fire/attachment regressions and seven baseline
-  ROMs pass. Local performance spikes and final SV03 Pak/AV gates remain.
-- **Next unproven:** KIP AI selection/damage
+  ROMs pass. Local performance spikes and final-version Pak/AV gates remain.
+- **Native animation curves and transitions:** [original local-joint audit](evidence/N4/native-animation/RESULT.md)
+  catches and corrects the earlier shortest-arc assumption for authored KIP
+  controls. All 69,435 sampled native joints, including 0.3-second clip blends,
+  agree within 0.0000012 across 35 clips. The complete ares route preserves
+  25,885 exact rows, native order and 12,700 points; all 162 sampled draw
+  matrices match exactly. Fifteen host checkpoints preserve source clip/frame
+  and blend elapsed through version-4 saves. Thirty-three tests and all seven
+  baseline ROMs pass (N3 5/5, host 63/125); the short walk retains a 45.995-ms
+  outlier. Actual
+  SV04 Pak/reboot and final integrated AV remain pending; original AI role
+  choices and strike damage are still approximate.
+- **Next unproven:** AI role selection and strike damage/application
   phase, room-residency policy, secondary-emulator checks and final integrated
   AV/performance/Pak/restart audit. The complete replay proves the event route,
   not the rest of N4. N5 still requires Chris's go-ahead.

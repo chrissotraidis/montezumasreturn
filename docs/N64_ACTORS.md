@@ -134,8 +134,8 @@ RAT flag zones supply the regeneration position and facing. Losing a hat
 refills Max and returns him there while preserving enemies, score,
 treasure and time. The [actual ares proof](evidence/N4/damage-respawn/RESULT.md)
 loses a hat at Gog, preserves his damage and finishes Temple. The verifier
-checks the life change and native spawn, including settled facing. AI
-motion, strike damage and clip/rate estimates above still need final review.
+checks the life change and native spawn, including settled facing. AI motion, strike damage/application phase and role choices still need final
+review; native curve/transition sampling now passes below.
 
 ## Moving fire volumes
 
@@ -247,3 +247,19 @@ All nine controllers use this pulse; eagles have no death depth tween.
 Shared poses expose separate joint and draw matrices. Snapshots persist the
 existing death elapsed time and reconstruct both sets exactly. Native callback
 and actual RSP-bound matrix proofs pass; native AI/lighting differences remain.
+
+## Native curve and transition audit
+
+The [native local-joint comparison](evidence/N4/native-animation/RESULT.md)
+corrects an assumption shared by the old Python/C samplers: authored KIP
+control quaternions retain their signs along the spline. Their interpolation
+does not choose the shortest arc. All 69,435 sampled native joint matrices,
+including transitions across 35 clips, now agree within 0.0000012.
+
+Clip changes freeze the old clip/frame and blend into the new sample over
+0.3 seconds with a smooth t²(3−2t) weight. Cross-clip rotation interpolation
+chooses a common hemisphere; translation interpolates linearly. The shared
+pose graph uses this operation for both rendering and attachments. Visible
+ticks advance the transition clock; reset/factory reuse clears old identity.
+MR64SV04 persists the old clip/frame and elapsed clock. Original AI choices,
+random sequencing and strike damage/application timing remain approximate.

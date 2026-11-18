@@ -14,6 +14,8 @@ typedef struct {
     float frame, fps, duration;
     uint32_t random, pulse, revision, loops;
     bool finished;
+    uint16_t previous_clip;
+    float previous_frame, blend_elapsed;
 } animation_state_t;
 typedef struct { uint32_t revision, loops; float frame; } animation_cursor_t;
 typedef struct {
@@ -36,6 +38,8 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
 bool animations_visible(const animations_t *a, int instance);
 // Samples a raw clip at an original KIP frame (also used by the host verifier).
 bool animations_sample(const animations_t *a, int clip, int node, float frame, float r[9], float t[3]);
+bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
+                               float frame,float elapsed,int node,float r[9],float pos[3]);
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]);
 // A frame cue fires only on traversal, including wrap, never while frozen.
 bool animations_crossed(const animation_state_t *state, const animation_cursor_t *previous, float frame);

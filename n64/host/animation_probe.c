@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 int main(int argc, char **argv) {
-    if (argc != 2) return 2;
+    if (argc != 2 && argc != 3) return 2;
     FILE *file = fopen(argv[1], "rb");
     if (!file) return 2;
     fseek(file, 0, SEEK_END);
@@ -18,9 +18,13 @@ int main(int argc, char **argv) {
     if (!animations_init(&animations, data, (int)size, 4096)) return 2;
     int clip, node;
     float frame;
-    while (scanf("%d %d %f", &clip, &node, &frame) == 3) {
+    int previous; float old_frame,elapsed;
+    while (argc==3 ? scanf("%d %f %d %f %f %d",&previous,&old_frame,&clip,&frame,&elapsed,&node)==6 :
+                     scanf("%d %d %f", &clip, &node, &frame)==3) {
         float rotation[9], translation[3];
-        if (!animations_sample(&animations, clip, node, frame, rotation, translation)) return 1;
+        if (argc==3) {
+            if (!animations_sample_blended(&animations,previous,old_frame,clip,frame,elapsed,node,rotation,translation)) return 1;
+        } else if (!animations_sample(&animations, clip, node, frame, rotation, translation)) return 1;
         for (int k = 0; k < 9; ++k) printf("%.9g ", rotation[k]);
         printf("%.9g %.9g %.9g\n", translation[0], translation[1], translation[2]);
     }

@@ -160,6 +160,10 @@ static void animation_fields(io_t *io,snapshot_state_t *state) {
         s.frame=real(io,s.frame); s.fps=real(io,s.fps); s.duration=real(io,s.duration);
         s.random=number(io,s.random,4); s.pulse=number(io,s.pulse,4);
         s.revision=number(io,s.revision,4); s.loops=number(io,s.loops,4); s.finished=boolean(io,s.finished);
+        s.previous_clip=(uint16_t)number(io,s.previous_clip,2);
+        s.previous_frame=real(io,s.previous_frame); s.blend_elapsed=real(io,s.blend_elapsed);
+        if ((s.previous_clip!=0xffff && s.previous_clip>=a->clip_count) ||
+            s.previous_frame<0 || s.blend_elapsed<0 || s.blend_elapsed>.3f) io->good=false;
         if ((s.clip!=0xffff && s.clip>=a->clip_count) || s.role>=ANIM_ROLES ||
             (s.definition!=0xffff && s.definition>=a->program_definitions) ||
             s.seconds<0 || s.frame<0 || s.fps<0 || s.duration<0) io->good=false;

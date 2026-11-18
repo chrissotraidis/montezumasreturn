@@ -75,16 +75,27 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-Latest slice: [per-part death depth](evidence/N4/body-depth/RESULT.md), source
-`c3d4d53` and `01d5642`. All nine native initial thresholds match; 234,104
-native callbacks bound scale error to 0.00000012. Shared draw math scales
-geometry about each joint while physical/attachment frames stay unchanged.
-The complete ares run preserves 25,885 rows and native event order at
-SEEYA/12,700. All 162 sampled draw matrices match exactly; six death images
-and completion are present. Thirteen host checkpoints restore all joint/draw
-frames exactly. Thirty-two tests, feather/fire/attachment and seven baseline
-ROMs pass (N3 5/5, host 63/125). Diagnostic logic averages 10.877 ms with
-78.976-ms spikes. Final integrated performance/AV/Pak remain open.
+Latest slice: [native KIP curves and clip transitions](evidence/N4/native-animation/RESULT.md),
+source `6b7782e` and `f76102e`. The native joint cache exposes a sign-sensitive
+curve mismatch in the old Python/C sampler; authored controls now preserve
+quaternion signs. All 69,435 sampled native joints including transitions
+match within 0.0000012 across 35 clips. A 0.3-second smooth clip blend freezes
+the previous frame while the new clip advances. Its source clip/frame and
+elapsed time persist in `MR64SV04`, adding 180 bytes (13,372 total).
+The complete ares run preserves all 25,885 rows/native event order and
+12,700 points, with 162 exact draw matrices and all six death images plus
+completion. Fifteen host checkpoints restore joints/draw frames exactly.
+Thirty-three tests, thirteen deterministic bundles and all seven baseline
+ROMs pass (N3 5/5, host 63/125). Attachments pass 48 matrices; the short walk
+has a 45.995-ms outlier. Fire now takes 990 rows/59 substeps/0.01416 health
+loss because the corrected joint motion changes contact timing. Final SV04
+Pak/reboot and integrated AV/performance remain open. Diagnostic logic averages
+11.045 ms with 86.289-ms spikes; exact AI role choices remain approximate.
+
+The preceding [per-part death depth](evidence/N4/body-depth/RESULT.md) matches
+all nine native initial thresholds and the part pulse, retaining unscaled
+physical frames and attachments. Source `c3d4d53` and `01d5642` records its
+native/ROM matrix and capture proofs.
 
 The previous [factory sounds and lineage caches](evidence/N4/factory-sounds/RESULT.md)
 match all 22 native recipes, 32 portable attempts and three audible products.
@@ -99,10 +110,10 @@ use the first model part, including body offset. Later contact/AI differences
 remain explicit. `MR64SV03` persists orientation/contact caches and particle
 emitter clocks/RNG; eight host checkpoints preserve the full route/frames.
 Active two-second particles and all sound clocks/voices are transient on load.
-Actual version-3 Pak/reboot and final integrated AV/profile/restart remain open.
+Actual final-version Pak/reboot and integrated AV/profile/restart remain open.
 
-Start next with KIP AI selection/damage-phase review, then current-room/neighbour
-residency, secondary emulators and final integrated gates. Body-depth rendering
+Start next with strike damage amount/application phase and AI role selection,
+then current-room/neighbour residency, secondary emulators and final integrated gates. Body-depth rendering
 now passes; use `n4_depth_temple` for the full draw-matrix/image audit.
 
 The complete route uses a verified key/dt opening through tick 10,000,
@@ -110,7 +121,8 @@ then feedback controls. `temple.sh`, `pak.sh` and `factory.sh` prepare its
 private cache automatically. `factory_opening.sh` can regenerate it from
 isolated source at `b64749e` and the disc/native traces; regeneration matches
 SHA-256 `463c6ff88f22acfe65ac4cb47e385c6e75d21f8de40302ad6302e021c8907947`.
-No historical private replay is required on a fresh Mac. Native AI navigation and strike damage/phase remain approximate; see the evidence.
+No historical private replay is required on a fresh Mac. Native AI navigation
+and strike damage/phase remain approximate; see the evidence.
 
 Latest slices: [full Temple replay in ROM](evidence/N4/rom-actors/RESULT.md)
 and [KIP playback](evidence/N4/kip-playback/RESULT.md), followed by
@@ -131,7 +143,7 @@ state rows matched in the first integration proof; the latest 25,885 rows
 include authored death delays and native 3 → 2 hat loss/regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with AI selection/damage-phase review.
+resume step 5 below, beginning with strike damage/application-phase review.
 The named golden DRUM pearl fixes the 83/84 discrepancy: the initial census
 now matches native in every room (429 objects excluding PLAYER, seven
 enemies and 84 treasures). The 99-pickup ROM preserves the complete route
@@ -186,9 +198,9 @@ controller input is separate: UI-automated keys did not reach ares's
 polled keyboard state. `n4_walk` has a 45.122 ms outlier in the latest fire-zone
 baseline; review local performance in the final audit.
 KIP poses now use nested controller definitions, zero-rate sleep/stand poses,
-movement-based rates, timed defaults and finite repeats. The role adapter
-still approximates original AI transitions and random choices; exact native
-animation phase validation remains part of the final review.
+movement-based rates, timed defaults and finite repeats. The role adapter still approximates original AI role choices and random
+choices. Native local-curve sampling and clip blending now pass; exact AI
+selection timing remains separate.
 Effects pass isolated PCM/pitched/MIDI captures, the full route's fifteen
 pickup cue bindings, and exact gameplay/native event checks. Keep ULC and
 VADPCM effects on separate channel classes: reuse asserted after Gog in the
@@ -244,7 +256,7 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: finish KIP AI selection/damage-phase review and the
+5. The rest of N4: finish strike damage/application phase, AI role review and the
    current-room/neighbour residency policy. Per-part death rendering now
    passes native callbacks and actual draw matrices; reproduce with
    `bash scripts/n64/temple.sh <fresh-label> n4_depth_temple`.
