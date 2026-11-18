@@ -12,6 +12,13 @@ object with a `bat2` (flying) or `land` (walking) controller, then every
 `CAN_PICKUP` object. Actors keep their event object, so a death runs the
 script's `DEATH_ACTIONS` (the eagles' bird counter and points).
 
+The room decoder accepts named blocks as well as anonymous `?` entries.
+The [native initial census](evidence/N4/named-objects/RESULT.md) matches all
+34 room counts: 429 non-player objects, seven enemies and 84 treasures.
+DRUM's named golden pearl was the missing 84th treasure; the pickup array
+now has 99 entries. Factory-produced objects are not covered by this
+initial census and remain a separate implementation task.
+
 ## Max's strikes
 
 - A fresh press of punch or kick starts a strike. Phase 1 lasts 7 ticks

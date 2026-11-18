@@ -67,4 +67,5 @@ no real hardware.
 | Script-bound sound effects (N4 subset) | PASS — [isolated AI captures, fifteen portable pickup bindings and exact full-route state parity](evidence/N4/sound-effects/RESULT.md); timing spikes remain | NOT RUN | NOT RUN |
 | Controller Pak progress (N4 subset) | PASS — [checkpoint save/reset/load, process reboot, exact continuation, failure cases and preservation of other notes](evidence/N4/controller-pak/RESULT.md) | NOT RUN | NOT RUN |
 | Full-run profiling and paired audiovisual windows (N4 subset) | PASS — [30.7578 fps average, conservative memory bound, sampled RSP/pipeline completion and actual AI/PNG windows](evidence/N4/profiling-av/RESULT.md); local latency/measurement limits explicit | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — factory products, clip/phase/treasure review, room residency, local performance review, secondary checks and final audit remain | NOT RUN | NOT RUN |
+| Initial named objects and treasure census (N4 subset) | PASS — [all 34 native room counts, 429 objects/84 treasures/seven enemies, corrected HUD and unchanged full route](evidence/N4/named-objects/RESULT.md) | NOT RUN | NOT RUN |
+| Temple complete (N4) | PARTIAL — factory products, clip/phase review, room residency, local performance review, secondary checks and final audit remain | NOT RUN | NOT RUN |

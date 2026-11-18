@@ -9,6 +9,7 @@ static const char *id_filter;
 static const char *anonymous_rooms;
 static int include_path_matrix;
 static int include_ai_state;
+static int include_object_audit;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -62,6 +63,8 @@ int montezuma_entity_trace_enabled(void) {
         include_path_matrix = matrix && *matrix && strcmp(matrix, "0");
         const char *ai_state = getenv("MONTE_ENTITY_AI_STATE");
         include_ai_state = ai_state && *ai_state && strcmp(ai_state, "0");
+        const char *audit = getenv("MONTE_ENTITY_OBJECT_AUDIT");
+        include_object_audit = audit && *audit && strcmp(audit, "0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
@@ -69,6 +72,8 @@ int montezuma_entity_trace_enabled(void) {
             fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
         if (include_ai_state)
             fputs(",ai_state,ai_action,ai_step,ai_yaw", output);
+        if (include_object_audit)
+            fputs(",enabled,is_enemy,is_treasure,vtable", output);
         fputc('\n', output);
     }
     return output != NULL;
@@ -150,7 +155,9 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         char id[16], home[9];
         guest_name(object + 0x10u, 15, id);
         const unsigned active = rd32(object + 0x38u) != 0;
-        if (*id) {
+        if (include_object_audit) {
+            // Read-only census, including dormant/anonymous room objects.
+        } else if (*id) {
             if (id_filter ? !matches_list(id_filter, id, 1) : !active)
                 continue;
         } else if (!anonymous_rooms || !active) {
@@ -162,9 +169,10 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
                                  getter == 0x00454afcu ? 0x2f1u : 0;
         // The path-driven model class supplies its matrix translation to
         // the engine at 004a7e1d. It has no physics getter or velocity slot.
-        const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu : 0;
+        const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu :
+                                   include_object_audit ? 0x44u : 0;
         guest_name(rd32(object + 0x50u), 8, home);
-        if (!*id && (!transform || !matches_list(anonymous_rooms, home, 0)))
+        if (!include_object_audit && !*id && (!transform || !matches_list(anonymous_rooms, home, 0)))
             continue;
         fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
                 (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
@@ -196,6 +204,9 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         }
         if (include_ai_state)
             write_ai_state(object, getter);
+        if (include_object_audit)
+            fprintf(output, ",%u,%u,%u,%08x", rd32(object + 0x30u) != 0,
+                    rd32(object + 0x28u) != 0, rd32(object + 0x2cu) != 0, vtable);
         fputc('\n', output);
     }
 }
