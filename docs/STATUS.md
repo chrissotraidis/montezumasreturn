@@ -8,11 +8,12 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.**
 
 - **Works in ares 148:** the full Temple controller replay reaches SEEYA
-  state 4 with 12,700 points. All 25,458 state rows match the host at the
+  state 4 with 12,700 points and two hats after one death. All 25,785 state rows match the host at the
   recorded precision, and all 28 room transitions, 14 score changes and
   four kills match native order. Actors, pickups, portals, ropes, switches,
   moving bodies, checkpoints and completion events run in the ROM.
-  See [ROM integration evidence](evidence/N4/rom-actors/RESULT.md).
+  [Contact damage and regeneration](evidence/N4/damage-respawn/RESULT.md)
+  pass native spawn, health, inventory and enemy-damage preservation checks.
 - **Proof commands:** after activating the private Python environment and
   Xcode SDK in [the resume plan](N64_RESUME.md), run
   `bash scripts/n64/check.sh <fresh-label>` for the baseline and
@@ -23,11 +24,11 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   works for 68 clips and 18 instances. The sampler passed 5,289 pose checks;
   George is upright and Gog is posed. The full route still matches all
   host state rows and native event ordering, using about 3.12 MB heap.
-- **Next unproven:** exact KIP AI clip/rate selection; impact/surface damage, death and restart;
+- **Next unproven:** exact KIP AI clip/rate selection; interactive restart/pacing;
   HUD, sound/music, Controller Pak saves and secondary-emulator checks.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: surface damage and data-driven regeneration points,
-  followed by death, hats and respawn.
+  Next implementation: the HUD and normal controller play, then sound/music
+  and Controller Pak saving/loading.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

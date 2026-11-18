@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare route event order with a native campaign, without equating tick times.
 
-Both inputs are private CSV traces. Room transitions, score changes and
-enemy death order must match, and the actual trace must reach state 4 in
+Both inputs are private CSV traces. Room transitions, score changes,
+life changes and enemy death order must match, and the actual trace must reach state 4 in
 the reference finish room with its score. This is an event check, not a
 position, timing, damage or rendering check.
 """
