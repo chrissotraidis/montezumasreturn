@@ -6,7 +6,7 @@
 
 _Static_assert(sizeof(path_level_t) == 64, "path level layout");
 _Static_assert(sizeof(object_model_t) == 24, "object model layout");
-_Static_assert(sizeof(object_instance_t) == 240, "object instance layout");
+_Static_assert(sizeof(object_instance_t) == 288, "object instance layout");
 
 static void mat_mul(float out[9], const float a[9], const float b[9]) {
     float r[9];
@@ -14,6 +14,15 @@ static void mat_mul(float out[9], const float a[9], const float b[9]) {
         for (int j = 0; j < 3; ++j)
             r[3 * i + j] = a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j];
     memcpy(out, r, sizeof r);
+}
+
+xform_t bodies_model_frame(const body_t *b,const xform_t *object) {
+    xform_t out;
+    mat_mul(out.r,object->r,b->inst->body_basis);
+    for (int i=0;i<3;++i)
+        out.t[i]=object->r[3*i]*b->inst->body_offset[0]+object->r[3*i+1]*b->inst->body_offset[1]+
+                 object->r[3*i+2]*b->inst->body_offset[2]+object->t[i];
+    return out;
 }
 
 static void axis_angle(float out[9], const float axis[3], float angle) {
@@ -93,7 +102,7 @@ static void pose(bodies_t *bs, body_t *b) {
 }
 
 bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
-    if (!data || size < 16 || memcmp(data, "MR64OB04", 8))
+    if (!data || size < 16 || memcmp(data, "MR64OB05", 8))
         return false;
     bs->pose_ctx=NULL; bs->root_pose=NULL; bs->node_pose=NULL; bs->pose_epoch=0;
     bs->data = data;
@@ -125,6 +134,9 @@ bool bodies_init(bodies_t *bs, const uint8_t *data, int size, int room_count) {
         b->parent = parent >= 0 && parent < i ? &bs->list[parent] : NULL;
         if (b->parent) b->scale *= b->parent->scale;
         b->radius = sqrtf(r2) * b->scale;
+        float offset2=0;
+        for (int k=0;k<3;++k) offset2+=inst[i].body_offset[k]*inst[i].body_offset[k];
+        b->radius+=sqrtf(offset2)*b->scale;
         b->enabled = true;
         for (uint32_t k = 0; k < inst[i].path_count; ++k) {
             b->theta[k] = inst[i].path[k].theta0;
@@ -233,6 +245,7 @@ void world_tri_query(const level_tri_t *tris, uint32_t count, const float p[3], 
 
 typedef struct {
     const body_t *body;
+    xform_t now, before;
     float scale;
     const float *p;          // world position queried
     body_touch_fn touch;
@@ -242,7 +255,7 @@ typedef struct {
 // Converts a model-space contact to world space and reports it.
 static void local_touch(void *ctx, const float n[3], float distance) {
     const local_query_t *q = ctx;
-    const xform_t *x = &q->body->now, *b = &q->body->before;
+    const xform_t *x = &q->now, *b = &q->before;
     float wn[3];
     for (int i = 0; i < 3; ++i)
         wn[i] = (x->r[3 * i] * n[0] + x->r[3 * i + 1] * n[1] + x->r[3 * i + 2] * n[2]) / q->scale;
@@ -287,11 +300,15 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
             world_contact_damage = 0;
             continue;
         }
+        const xform_t model=bodies_model_frame(b,&b->now);
+        x=&model;
+        for (int k=0;k<3;++k) d[k]=p[k]-x->t[k];
         // Into model space: r is rotation times scale, so divide by scale squared.
         const float s2 = b->scale * b->scale;
         float local[3];
         for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
-        local_query_t q = {b, b->scale, p, touch, ctx};
+        local_query_t q = {.body=b,.now=model,.before=bodies_model_frame(b,&b->before),
+                           .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
         world_tri_query(b->tris, b->tri_count, local, reach / b->scale, local_touch, &q);
     }
 }

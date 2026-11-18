@@ -7,14 +7,16 @@
 static bool near(float a,float b) { return fabsf(a-b)<.0001f; }
 
 int main(void) {
-    enum { NODE_OFFSET=16+24+3*240, SIZE=NODE_OFFSET+2*64 };
+    enum { NODE_OFFSET=16+24+3*288, SIZE=NODE_OFFSET+2*64 };
     _Alignas(8) uint8_t data[SIZE]={0};
-    memcpy(data,"MR64OB04",8); data[9]=1; data[11]=3;
+    memcpy(data,"MR64OB05",8); data[9]=1; data[11]=3;
     object_model_t *m=(object_model_t *)(data+16);
     m->node_count=2; m->nodes=NODE_OFFSET;
     object_instance_t *inst=(object_instance_t *)(data+40);
-    for (int i=0;i<3;++i)
+    for (int i=0;i<3;++i) {
+        inst[i].body_basis[0]=inst[i].body_basis[4]=inst[i].body_basis[8]=1;
         for (int k=0;k<3;++k) inst[i].scale[k]=i==0 ? 2 : i==1 ? .15f : 1;
+    }
     inst[1].flags=(1u<<16)|(2u<<2); // root's node 1
     inst[1].position[0]=1;
     inst[2].flags=2u<<16; // child of the attachment, no further bone
@@ -39,6 +41,14 @@ int main(void) {
     actor.p[0]=15;
     poses_step(&poses,0,NULL,0);
     good&=near(a[0],15)&&near(a[1],6)&&near(a[2],-1)&&near(b[0],15)&&near(b[1],8);
+    // The skin rotates/offsets geometry and its bones, while the physical
+    // object origin remains at the actor's position (factory/event anchor).
+    const float turn[9]={0,0,1,0,1,0,-1,0,0};
+    memcpy(inst[0].body_basis,turn,sizeof turn);
+    inst[0].body_offset[1]=.25f;
+    poses_step(&poses,0,NULL,0);
+    good&=near(bodies.list[0].now.t[0],15)&&near(bodies.list[0].now.t[1],0)&&
+          near(a[0],14)&&near(a[1],6.5f)&&near(a[2],0)&&near(b[1],8.5f);
     xform_t saved[3];
     for (int i=0;i<3;++i) saved[i]=bodies.list[i].now;
     bodies_refresh(&bodies);

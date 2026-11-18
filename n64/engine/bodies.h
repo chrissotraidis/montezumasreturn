@@ -1,5 +1,5 @@
 // Object bodies shared by the N64 engine and the host simulator: placed
-// instances (objects.bin v4), their scripted paths, and collision against
+// instances (objects.bin v5), their scripted paths, and collision against
 // their models. Plain C, no libdragon.
 #pragma once
 #include <stdbool.h>
@@ -41,6 +41,7 @@ typedef struct {
     float position[3], rotation[3], scale[3];
     uint32_t path_count;
     path_level_t path[3];    // parent first
+    float body_basis[9], body_offset[3]; // authored BODY_ROTATION / BODY_OFFSET
 } object_instance_t;
 
 // BODY_COLLIDE true in the object's script; BODY_SPHERE_COLLIDE: a sphere
@@ -98,6 +99,8 @@ void bodies_refresh(bodies_t *bodies);
 // Refresh moving/animated frames without advancing paths or discarding the
 // previous tick's surface pose. Used after actor and animation updates.
 void bodies_sync(bodies_t *bodies);
+// Body geometry can be offset/rotated within the object's physical frame.
+xform_t bodies_model_frame(const body_t *body, const xform_t *object_frame);
 // Advances the paths of bodies in the rooms Max saw last tick (the original
 // only updates objects it draws) and of awake bodies.
 void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);

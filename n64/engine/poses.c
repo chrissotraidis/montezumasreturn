@@ -31,13 +31,14 @@ void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *m=&p->bodies->models[b->inst->model];
     const object_node_t *nodes=(const object_node_t *)(p->bodies->data+m->nodes);
+    const xform_t root=bodies_model_frame(b,&b->now);
     for (int n=0;n<m->node_count;++n) {
         xform_t local;
         if (!p->animations || !animations_pose(p->animations,instance,n,local.r,local.t)) {
             memcpy(local.r,nodes[n].rotation,sizeof local.r);
             memcpy(local.t,nodes[n].translation,sizeof local.t);
         }
-        world[n]=compose(nodes[n].parent>=0 ? &world[nodes[n].parent] : &b->now,&local);
+        world[n]=compose(nodes[n].parent>=0 ? &world[nodes[n].parent] : &root,&local);
     }
 }
 
@@ -60,7 +61,7 @@ static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
         if (n>=count || used>=count) return false;
         chain[used++]=n;
     }
-    *out=b->now;
+    *out=bodies_model_frame(b,&b->now);
     while (used) {
         const int n=chain[--used];
         xform_t local;

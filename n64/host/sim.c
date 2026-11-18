@@ -82,7 +82,7 @@ static void swap_objects(uint8_t *data) {
     for (int i = 0; i < instances; ++i, ++in) {
         swap2(&in->model), swap2(&in->room);
         uint8_t *p = (uint8_t *)in + 4;
-        for (int j = 0; j < (240 - 4) / 4; ++j) swap4(p + 4 * j);
+        for (int j = 0; j < (int)(sizeof *in - 4) / 4; ++j) swap4(p + 4 * j);
     }
 }
 

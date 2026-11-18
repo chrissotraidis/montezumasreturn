@@ -1,4 +1,4 @@
-// Placed objects from the room scripts (objects.bin v4 from n64/tools/mr64conv.py):
+// Placed objects from the room scripts (objects.bin v5 from n64/tools/mr64conv.py):
 // models made of parts in a hierarchy, drawn with the level's textures.
 // Still objects use recorded draw lists; objects on paths are posed from
 // their body (bodies.c) every frame.

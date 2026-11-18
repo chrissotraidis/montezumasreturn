@@ -37,6 +37,21 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
+def intrinsic_frame(props):
+    """Body geometry's authored local rotation and offset, independent of OBJSTR."""
+    angles = [float(v) for v in props.get("body_rotation", ["0"]*3)]
+    offset = [float(v) for v in props.get("body_offset", ["0"]*3)]
+    if len(angles)!=3 or len(offset)!=3:
+        raise ValueError("body rotation/offset must have three components")
+    x,y,z=angles
+    cx,sx,cy,sy,cz,sz=math.cos(x),math.sin(x),math.cos(y),math.sin(y),math.cos(z),math.sin(z)
+    def mul(a,b):
+        return [sum(a[3*i+k]*b[3*k+j] for k in range(3)) for i in range(3) for j in range(3)]
+    basis=mul(mul([cy,0,sy,0,1,0,-sy,0,cy],[1,0,0,0,cx,-sx,0,sx,cx]),
+              [cz,-sz,0,sz,cz,0,0,0,1])
+    return (*basis,*offset)
+
+
 def work_shade(face_xyz, surface) -> float:
     """Diagnostic light shared with ScenePreview until room lights are decoded."""
     a, b, c = face_xyz
@@ -350,7 +365,7 @@ class Converter:
             if parent >= 0:
                 extra |= instances[parent][7]
             instances.append((models[body], names[room.name], where, rot, scale,
-                              self.path(props, room.name), flags, extra))
+                              self.path(props, room.name), flags, extra, intrinsic_frame(props)))
             return len(instances) - 1
 
         def add_tree(tree, room, key, parent, attachment=-1):
@@ -378,9 +393,9 @@ class Converter:
             for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
                 tree = script.merge_tree(self.library, obj)
                 add_tree(tree, room, (room.name, ordinal), -1)
-        header = bytearray(b"MR64OB04" + struct.pack(">HHI", len(model_data), len(instances), 0))
+        header = bytearray(b"MR64OB05" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
-        inst_size = 240 * len(instances)
+        inst_size = 288 * len(instances)
         body = bytearray()
         base = len(header) + table_size + inst_size
         table = bytearray()
@@ -402,15 +417,16 @@ class Converter:
             table += struct.pack(">8sHHIII", name.encode(), len(nodes), 0, node_offset,
                                  tri_offset, len(tris) // 56)
         inst = bytearray()
-        for model, room, world, rot, scale, path, flags, _ in instances:
+        for model, room, world, rot, scale, path, flags, _, intrinsic in instances:
             inst += struct.pack(">hhI3f3f3fI", model, room, flags, *world, *rot, *scale, len(path))
             empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
             for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
                     list(path) + [empty] * (3 - len(path)):
                 inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
                                     lo, hi, *pos, vel, 0)
+            inst += struct.pack(">12f",*intrinsic)
         # Header word 12: offset of the per-instance active-room masks (64 bits).
-        masks = b"".join(struct.pack(">Q", extra) for *_, extra in instances)
+        masks = b"".join(struct.pack(">Q", item[7]) for item in instances)
         struct.pack_into(">I", header, 12, len(header) + len(table) + len(inst) + len(body))
         data = bytes(header + table + inst + body + masks)
         report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
