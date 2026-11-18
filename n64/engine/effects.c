@@ -24,6 +24,7 @@ static int sample_count, cue_count, player_count, object_count, animation_count,
 static int animation_bindings;
 static voice_t voices[VOICES];
 static bool *object_active, *taken;
+static int16_t *pickup_index;
 static float *actor_health, *factory_timer;
 static animation_cursor_t *previous_animation;
 static player_t previous;
@@ -79,12 +80,21 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
         if (f32(f+4)<=0) return false;
     }
     object_active=calloc((size_t)object_count+1, sizeof(bool));
+    pickup_index=malloc(((size_t)object_count+1)*sizeof *pickup_index);
     taken=calloc((size_t)o->actors->pickup_count+1, sizeof(bool));
     actor_health=calloc((size_t)o->actors->count+1, sizeof(float));
     factory_timer=calloc((size_t)factory_count+1, sizeof(float));
     previous_animation=calloc((size_t)o->animations.binding_count+1,sizeof(animation_cursor_t));
     animation_bindings=o->animations.binding_count;
-    if (!object_active || !taken || !actor_health || !factory_timer || !previous_animation) return false;
+    if (!object_active || !pickup_index || !taken || !actor_health || !factory_timer || !previous_animation) return false;
+    for (int i=0;i<object_count;++i) {
+        pickup_index[i]=-1;
+        if (u16(objects+8*i+4)!=FX_PICKUP) continue;
+        for (int j=0;j<o->actors->pickup_count;++j) if (o->actors->pickups[j].event==u16(objects+8*i)) {
+            if (pickup_index[i]>=0) return false;
+            pickup_index[i]=(int16_t)j;
+        }
+    }
     for (int i=0;i<VOICES;++i) mixer_ch_set_limits(FIRST_CHANNEL+i,16,48000,0);
     debugf("MR64 effects samples=%d cues=%d objects=%d animation_cues=%d factories=%d\n",
            sample_count,cue_count,object_count,animation_count,factory_count);
@@ -249,7 +259,8 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
         const int event=u16(b), cue=u16(b+2), kind=u16(b+4);
         bool active=e->enabled[event] && seen(p,e->objects[event].room);
         if (kind==FX_PICKUP) {
-            for (int j=0;j<a->pickup_count;++j) if (a->pickups[j].event==event && a->taken[j] && !taken[j]) {
+            const int j=pickup_index[i];
+            if (j>=0 && a->taken[j] && !taken[j]) {
                 float position[3]; events_position(e,event,position);
                 play(cue,event,3,position,p,"pickup");
             }

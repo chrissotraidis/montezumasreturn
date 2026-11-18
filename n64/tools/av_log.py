@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Extract four explicitly labeled actual AI-buffer/framebuffer proof windows."""
+import argparse
+import json
+from pathlib import Path
+import re
+from audio_log import extract
+
+
+def captures(log,out):
+    text=log.read_text()
+    out.mkdir(parents=True,exist_ok=True)
+    result=[]
+    names=("opening","enemy","boss","exit")
+    blocks=re.findall(r"MR64AV BEGIN (\w+) ([^\n]+)\n(.*?)MR64AV END \1",text,re.S)
+    if tuple(name for name,_,_ in blocks)!=names:
+        raise ValueError("missing or reordered AV windows")
+    for name,fields,body in blocks:
+        metadata=dict(re.findall(r"(\w+)=([\d.]+)",fields))
+        pcm_log=out/f"{name}-pcm.log"
+        pcm_log.write_text(body)
+        waveform=extract(pcm_log,out/f"{name}.wav")
+        pcm_log.unlink()
+        source=log.parent/f"frame-{metadata['frame']}.png"
+        if not source.is_file() or waveform["frames"]!=64000 or waveform["peak"]==0 or waveform["clipped"]:
+            raise ValueError(f"invalid {name} capture")
+        (out/f"{name}.png").write_bytes(source.read_bytes())
+        result.append(dict(name=name,metadata=metadata,audio=waveform))
+    return dict(passed=True,actual_ai_samples=True,actual_completed_framebuffers=True,
+                continuous_video_claimed=False,windows=result)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log",type=Path);parser.add_argument("out",type=Path)
+    args=parser.parse_args()
+    print(json.dumps(captures(args.log,args.out),indent=2))

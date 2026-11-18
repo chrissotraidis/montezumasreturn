@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Read measured N64 CPU, sampled coprocessor activity and arena high-water.
+
+Busy-register counts are only timings when the emulator provides monotonic
+counters. A completion fence bounds the queued RSP/RDP pipeline latency.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+
+
+def numbers(line):
+    return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", line)}
+
+
+def check(path):
+    log=path.read_text()
+    sections={}
+    for name, fields in re.findall(r"MR64 profile section=(\w+) (.+)",log):
+        record=numbers(fields)
+        record["average_us"]=record["total_us"]/record["count"] if record["count"] else 0
+        sections[name]=record
+    timing=numbers(re.search(r"MR64 profile elapsed_us=.+",log)[0])
+    memory=numbers(re.search(r"MR64 memory .+",log)[0])
+    counter=numbers(re.search(r"MR64 profile dp_busy_counter_valid=.+",log)[0])
+    seconds=timing["elapsed_us"]/1e6
+    timing["fps"]=timing["frames"]/seconds
+    timing["rsp_active_estimate_us"]=timing["elapsed_us"]*timing["rsp_active"]/timing["samples"]
+    timing["rdp_status_active_estimate_us"]=timing["elapsed_us"]*timing["rdp_active"]/timing["samples"]
+    timing["rdp_busy_counter_valid"]=bool(counter["dp_busy_counter_valid"])
+    timing["sampling_resolution_us"]=1000
+    # A counter that switches 0/1 cannot be reported as cumulative busy time.
+    timing["rdp_busy_time_us"]=(timing["dp_busy"]/62.5 if timing["rdp_busy_counter_valid"] else None)
+    checks=dict(complete="MR64 DONE ok Temple complete" in log,
+                frames=timing["frames"]>12000,
+                frame_rate=timing["fps"]>=30,
+                sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
+                rsp_activity=0<timing["rsp_active"]<timing["samples"],
+                memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
+                cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==14)
+    return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,
+                sections=sections,counter=counter,
+                rdp_fence_is_pipeline_upper_bound=True,
+                coprocessor_activity_is_sampled=True)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log",type=Path)
+    result=check(parser.parse_args().log)
+    print(json.dumps(result,indent=2))
+    raise SystemExit(0 if result["passed"] else 1)

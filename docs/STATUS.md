@@ -45,19 +45,34 @@ Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N3 pass; N4 is partial.*
   bindings. The final full replay preserves all 25,785 rows and native event
   order, with 937 cues, no clipping and no audio starvation. Separating codec
   channel classes fixes an assertion after Gog. The whole-disc PCM audit is
-  12.85 MB of a revised 14 MB allocation. Timing spikes remain to profile.
+  12.85 MB of a revised 14 MB allocation. The profiling slice below measures
+  and reduces the effects overhead; local frame spikes remain.
 - **Controller Pak:** [complete progress snapshots](evidence/N4/controller-pak/RESULT.md)
   pass real filesystem save/reset/load at the earned boss checkpoint and
   process-reboot continuation. All 25,785 full-run rows and 1,785 reboot
   suffix rows match. Two versioned/checksummed notes preserve the older
   generation. Menu, missing/full media, CRC fallback, rotation and another
   note's preservation pass. The final I/O audio path has no starvation.
-- **Next unproven:** exact KIP AI clip/rate selection, profiling,
-  synchronized completion capture and secondary-emulator checks. The native treasure
-  total (84) differs from the converter's 83; review in the final audit.
+- **Profiling and paired audiovisual windows:** [full synchronized replay](evidence/N4/profiling-av/RESULT.md)
+  passes all state/native/audio checks at a measured 30.7578 fps average.
+  Retained opening/enemy/Gog/exit images and actual AI windows confirm the
+  HUD, music and effects. Indexed pickup-sound bindings reduce the effects
+  step from 2.372 to 0.672 ms/tick. The conservative memory bound is
+  6,559,744 of 8,388,608 bytes, including the proof recorder. RSP activity
+  is sampled; RDP completion is a pipeline bound because ares's busy-cycle
+  register is unsupported. Local hitches and a 7.938-second sampled deadline
+  backlog remain visible; the full-run average does not prove every room
+  sustains 30 fps. Twenty-two host tests and the fresh seven-ROM baseline
+  pass, with eleven deterministic bundles, N3 5/5 and host 63/125.
+  See [N64_PROFILING](N64_PROFILING.md).
+- **Next unproven:** factory-produced gameplay objects (the gem reward and
+  cavern guards), exact KIP AI selection/phase, room-residency policy,
+  secondary-emulator checks and the final audit. The native treasure total
+  (84) differs from the converter's 83; the preload gem is already counted.
   The complete replay proves the event route, not the rest of N4.
-  Next implementation: performance/heap-high-water profiling and the
-  synchronized audiovisual completion proof.
+  Next implementation: audit native factory production and treasure counting,
+  compile their products and execute their messages in the portable engine,
+  then prove the new cases and the complete route in ares.
 - **Set up on MacBook Air M2 (Mac14,2), 2026-11-17:** both handoff checksums,
   extraction, native doctor/build and Temple controls/restart/timing/shutdown
   passed. The pinned N64 toolchain and ares baseline matched the first Mac.

@@ -82,14 +82,24 @@ and [HUD, controller loop and restart](evidence/N4/hud-liveplay/RESULT.md),
 then [room music and loop captures](evidence/N4/room-music/RESULT.md) and
 [nested animation programs](evidence/N4/animation-programs/RESULT.md), then
 [script-bound effects](evidence/N4/sound-effects/RESULT.md) and
-[Controller Pak progress](evidence/N4/controller-pak/RESULT.md).
+[Controller Pak progress](evidence/N4/controller-pak/RESULT.md) and
+[profiling/paired audiovisual windows](evidence/N4/profiling-av/RESULT.md).
 The ROM reaches SEEYA state 4 with the native 12,700 points. All 25,458
 state rows matched in the first integration proof; the latest 25,785 rows
 include native 3 → 2 hat loss and regeneration. Room, score, life and kill
 ordering matches the native run. Shared math and a centred, held-jump
 eye-gate approach make open-loop controller replay work. Continue at
-resume step 5 below, beginning with profiling and the synchronized audiovisual
-completion proof. Controller Pak saves pass: L/R in the pause menu save/load
+resume step 5 below, beginning with factory-produced gameplay objects and
+the treasure-count audit. The synchronized `n4_av` route now passes at a
+30.7578 fps full-run average, retaining four real PNG/AI windows without
+transmitting them during play. `bash scripts/n64/temple.sh <fresh-label> n4_av`
+reproduces it. Indexed pickup sound bindings reduce effects CPU cost by
+1.7 ms/tick. The conservative recorder-inclusive memory bound is 6,559,744
+bytes; RSP activity is sampled and RDP completion is a pipeline latency bound.
+The 7.938-second sampled deadline backlog and local hitches remain explicit;
+this is not an every-room sustained-frame-rate claim. See N64_PROFILING.
+
+Controller Pak saves pass: L/R in the pause menu save/load
 versioned, checksummed progress through the real filesystem. The 11,017-byte
 boss checkpoint survives a process reboot; all 1,785 remaining rows match.
 `bash scripts/n64/pak.sh <fresh-label>` reproduces the complete save/reset/load
@@ -120,17 +130,19 @@ Effects pass isolated PCM/pitched/MIDI captures, the full route's fifteen
 pickup cue bindings, and exact gameplay/native event checks. Keep ULC and
 VADPCM effects on separate channel classes: reuse asserted after Gog in the
 first run. The fresh split and committed final runs pass. The full-disc PCM
-audit is 12.85 MB of the revised 14 MB allocation. Final effects timing
-spikes (80 ms logic, 42 ms draw) need profiling; average work still fits the
-target frame budget. See N64_AUDIO.
+audit is 12.85 MB of the revised 14 MB allocation. The later profiling
+slice measures effects at 0.672 ms/tick after indexing
+pickup bindings; initial audio priming and local frame spikes remain.
+See N64_AUDIO and N64_PROFILING.
 
-PR #14 (`codex/n64-n4-route`, merged to `main` as 897442e) carries the rest
-of the Temple route in the host simulator. `fixtures.temple_n64` now finishes
-Temple and falls into SEEYA after 26,384 ticks with 10,200 points. The
+Historical host-only slice (superseded by the ROM proofs above): PR #14
+(`codex/n64-n4-route`, merged as 897442e) carried the rest
+of the Temple route in the host simulator. that version of `fixtures.temple_n64` finished
+Temple and fell into SEEYA after 26,384 ticks with 10,200 points. The
 native reference run (`build/n64/ref/temple-full-2`) reaches SEEYA at tick
-26,097 with 12,700 points. The ROM in ares still only walks Temple's rooms
-with its static and moving objects; enemies, pickups and ropes run in the
-simulator so far.
+26,097 with 12,700 points. At that point the ROM only walked Temple’s rooms;
+enemies, pickups and ropes were still host-only. They are now integrated
+and verified in the ROM as described above.
 
 That PR added:
 
@@ -169,15 +181,20 @@ when `check.sh` passes.
    parity plus native event ordering. Outputs go in
    `build/n64/campaign/<fresh-label>/`. The first target-specific-math
    replay failed at tick 1,481; see the evidence rather than retrying it.
-5. The rest of N4: finish KIP AI clip/rate validation (key playback and
-   pose conversion pass); the synchronized ares completion capture and
-   performance/heap-high-water profiling; the secondary
-   emulators (ParaLLEl-N64 showed banded images, Mupen64Plus-Next showed
-   nothing, simple64 has no Mac build). HUD and emulated-clock controller
-   pacing/pause/restart pass, including synchronized music and wall-clock
-   pacing. Full gameplay capture with effects remains.
-   RetroArch Metal 1.22.2 and the arm64 ParaLLEl/Mupen64Plus-Next cores are
-   now installed on this Mac in preparation; N4 checks have not run yet.
+5. The rest of N4: implement factory-produced gameplay objects before
+   declaring all Temple interactions covered. `events.bin` compiles factory
+   PRODUCE messages, but the runtime currently ignores that target class;
+   products such as the SECGEO gem and NGCAVE guards are not materialized.
+   Audit native production/counting, then extend converter/runtime/save state
+   and prove those cases plus the full route. The preload gem is already in
+   the converted 83, so it does not alone explain native 84. Finish KIP AI
+   selection/phase validation and the current-room/neighbour residency policy.
+   Full-run profiling and four paired audiovisual windows pass, with the
+   explicit latency/measurement limits in N64_PROFILING. Review local hitches
+   during the final performance audit. Check secondary emulators again:
+   ParaLLEl-N64 previously showed banded images, Mupen64Plus-Next showed no
+   frame, and simple64 has no Mac build. RetroArch Metal 1.22.2 and the arm64
+   ParaLLEl/Mupen64Plus-Next cores are installed; N4 checks have not run yet.
 6. Write `docs/evidence/N4`, update TEST_MATRIX and STATUS, document ropes,
    drums, room masks, wake and boss save in N64_PHYSICS and N64_ACTORS, then
    run the completion audit in section 7 of the goal loop. N5 needs a new

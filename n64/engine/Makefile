@@ -24,6 +24,18 @@ all: $(TESTS:%=%.z64)
 levels: $(LEVEL_TESTS:%=%.z64)
 campaign: n4_temple.z64 n4_play.z64 n4_restart.z64 n4_controls.z64 n4_music.z64 n4_effects.z64 n4_pak.z64 n4_pak_controls.z64
 
+profile: n4_profile.z64
+n4_profile.z64: N64_ROM_TITLE = "MR64 Temple profile"
+n4_profile.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_profile.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_profile.elf: $(BUILD_DIR)/tests/n4_profile.o $(BUILD_DIR)/profile.o $(ENGINE)
+
+av: n4_av.z64
+n4_av.z64: N64_ROM_TITLE = "MR64 Temple AV proof"
+n4_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_av.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_av.elf: $(BUILD_DIR)/tests/n4_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 pakfs: n4_pak_fs.z64
 n4_pak_fs.z64: N64_ROM_TITLE = "MR64 Pak durability"
 n4_pak_fs.z64: $(BUILD_DIR)/t1.dfs
@@ -106,4 +118,4 @@ clean:
 
 -include $(wildcard $(BUILD_DIR)/*.d $(BUILD_DIR)/*/*.d)
 
-.PHONY: all levels campaign clean
+.PHONY: all levels campaign clean profile av pakfs pakmissing pakprobe

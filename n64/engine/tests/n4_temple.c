@@ -15,17 +15,54 @@
 #include "../music.h"
 #include "../effects.h"
 #include "../pak.h"
+#ifdef MR64_AV
+#include "../av_capture.h"
+#endif
+#ifdef MR64_PROFILE
+#include "../profile.h"
+#define TIMED(section, call) do { const uint32_t began=(uint32_t)get_ticks_us(); call; \
+    profile_step(section,(uint32_t)get_ticks_us()-began,replay.next); } while (0)
+#else
+#define TIMED(section, call) do { call; } while (0)
+#endif
 #ifdef MR64_PAK_FS_PROBE
 #include "pak_fs_probe.h"
 #endif
 
 #ifndef MR64_LIVE
+#ifdef MR64_PROFILE
+// Retain every state row, then transmit after timing/audio have stopped.
+// ISViewer output and framebuffer dumps otherwise perturb the measured run.
+typedef struct {
+    float p[3], yaw, pitch, health, stage;
+    uint16_t room, points;
+    uint8_t complete, checkpoint, treasure, lives, deaths;
+} trace_row_t;
+static trace_row_t *trace_rows;
+static uint32_t trace_count, trace_capacity;
+static void trace_dump(const world_t *w) {
+    for (uint32_t i=0;i<trace_count;++i) {
+        const trace_row_t *r=&trace_rows[i];
+        debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
+               (unsigned long)(i+1),r->p[0],r->p[1],r->p[2],r->yaw,r->pitch,w->rooms[r->room].name,
+               r->points,r->complete?4:3,r->checkpoint,r->health,r->treasure,r->stage,r->lives,r->deaths);
+    }
+}
+#endif
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
                   const events_t *e, const actors_t *a, const campaign_t *c) {
+#ifdef MR64_PROFILE
+    (void)w;
+    if (trace_count>=trace_capacity || tick!=trace_count+1) harness_done("fail profile trace capacity/order");
+    trace_rows[trace_count++]=(trace_row_t){.p={p->p[0],p->p[1],p->p[2]},.yaw=p->yaw,.pitch=p->pitch,
+        .health=p->health,.stage=stage,.room=p->room,.points=e->points,.complete=e->complete,
+        .checkpoint=e->checkpoint,.treasure=a->treasure,.lives=c->lives,.deaths=c->deaths};
+#else
     debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
            (unsigned long)tick, p->p[0], p->p[1], p->p[2], p->yaw, p->pitch,
            w->rooms[p->room].name, e->points, e->complete ? 4 : 3,
            e->checkpoint, p->health, a->treasure, stage, c->lives, c->deaths);
+#endif
 }
 #endif
 
@@ -41,7 +78,14 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     objects_begin_frame(objects);
     const float forward[3] = {sinf(p->yaw), 0, -cosf(p->yaw)};
     objects_set_view(objects, eye, forward);
+#ifdef MR64_PROFILE
+    uint32_t section_start=(uint32_t)get_ticks_us();
+#endif
     surface_t *fb = display_get();
+#ifdef MR64_PROFILE
+    profile_step(PROF_DISPLAY,(uint32_t)get_ticks_us()-section_start,0);
+    section_start=(uint32_t)get_ticks_us();
+#endif
     rdpq_attach(fb, display_get_zbuf());
     t3d_frame_start();
     t3d_viewport_attach(viewport);
@@ -56,8 +100,31 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         level_draw_room(level, room);
         objects_draw_room(objects, level, room);
     }
+#ifdef MR64_PROFILE
+    profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);
+    section_start=(uint32_t)get_ticks_us();
+#endif
     hud_draw(p, events, actors, campaign, level->world.rooms[p->room].name, paused, live);
+#ifdef MR64_PROFILE
+    profile_step(PROF_HUD,(uint32_t)get_ticks_us()-section_start,0);
+    section_start=(uint32_t)get_ticks_us();
+#endif
     music_pump();
+#ifdef MR64_PROFILE
+    profile_step(PROF_AUDIO_DRAW,(uint32_t)get_ticks_us()-section_start,0);
+    section_start=(uint32_t)get_ticks_us();
+    // Completion latency includes queued RSP geometry and RDP work. This
+    // is an upper bound on RDP latency, not a claim about GPU busy cycles.
+    rdpq_detach_wait();
+    profile_step(PROF_FENCE,(uint32_t)get_ticks_us()-section_start,0);
+    const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
+#ifdef MR64_AV
+    av_frame(fb);
+#endif
+    harness_frame(NULL);
+    display_show(fb);
+    return elapsed;
+#else
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     // Exclude ISViewer framebuffer transmission from the frame measurement.
@@ -70,6 +137,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         rdpq_detach_show();
     }
     return elapsed;
+#endif
 }
 
 #ifdef MR64_LIVE
@@ -282,6 +350,11 @@ int main(void) {
 #ifndef MR64_LIVE
     replay_t replay;
     if (!replay_open(&replay, "rom:/temple.bin")) harness_done("fail replay load");
+#ifdef MR64_PROFILE
+    trace_capacity=replay.ticks+1;
+    trace_rows=malloc(trace_capacity*sizeof *trace_rows);
+    if (!trace_rows) harness_done("fail profile trace allocation");
+#endif
 #endif
     int size;
     uint8_t *data = asset_load("rom:/portals.bin", &size);
@@ -330,6 +403,13 @@ int main(void) {
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
+#ifdef MR64_AV
+    av_init();
+    av_request(0,1,0);
+#endif
+#ifdef MR64_PROFILE
+    profile_start();
+#endif
     int last_score = -1;
     int last_deaths = 0;
     float stage = 0;
@@ -370,14 +450,13 @@ int main(void) {
     }
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-        player_tick(&player, &level.world, &in);
-        events_tick(&events, in.dt, player.p);
-        actors_tick(&actors, &level.world, &player, &events, in.dt);
-        campaign_tick(&campaign, &player, &level.world, in.dt);
-        objects_step_animations(&objects, in.dt, player.seen, player.seen_count);
-        effects_tick(&objects,&player,&events,&actors,&campaign,in.dt);
-        music_room(player.room);
-        music_pump();
+        TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
+        TIMED(PROF_EVENTS,events_tick(&events, in.dt, player.p));
+        TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
+        TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
+        TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
+        TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+        TIMED(PROF_MUSIC,music_room(player.room); music_pump());
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
         logic_total += logic_us;
@@ -452,30 +531,66 @@ int main(void) {
             if (!hit_captured[i] && a->health < a->def->health && a->alive) {
                 capture = true;
                 hit_captured[i] = true;
+#ifdef MR64_AV
+                if (!memcmp(a->def->name,"GOG",4)) av_request(2,replay.next+1,stage);
+                else av_request(1,replay.next+1,stage);
+#endif
             }
         }
         const bool changed = events.points != last_score;
+#ifdef MR64_AV
+        if (events.complete) av_request(3,replay.next+1,stage);
+#endif
         if (changed && !score_captured[player.room]) {
             capture = true;
             score_captured[player.room] = true;
         }
         // Logic runs near 60 Hz; draw every other tick for the 30 fps target.
         if (!(replay.next & 1) || capture) {
+#ifndef MR64_PROFILE
             if (capture) harness_dump_at(harness_frame_number());
+#endif
             last_score = events.points;
             const uint32_t frame_us = draw(&level, &objects, &player, &viewport,
                                            &events, &actors, &campaign, false, false);
             frame_total += frame_us;
             if (frame_us > frame_worst) frame_worst = frame_us;
             ++frames;
+#ifdef MR64_PROFILE
+            profile_step(PROF_DRAW,frame_us,replay.next);
+            profile_frame();
+#endif
         }
         if (campaign.game_over) harness_done("fail no hats remaining");
+#ifdef MR64_PROFILE
+        profile_pace(in.dt,replay.next);
+        if (!(replay.next%1000)) profile_progress(replay.next,stage);
+#endif
         if (events.complete) break;
     }
     heap_stats_t heap;
+#ifdef MR64_PROFILE
+    profile_report();
+#endif
+#ifdef MR64_AV
+    // Retain the real exit state while its final audio window reaches AI.
+    const uint32_t tail_start=(uint32_t)get_ticks_us();
+    while (!av_complete() && (uint32_t)get_ticks_us()-tail_start<3000000) {
+        music_pump();
+        wait_ms(1);
+    }
+    if (!av_complete()) harness_done("fail AV window collection");
+#endif
     music_report();
     effects_report();
     sys_get_heap_stats(&heap);
+#ifdef MR64_PROFILE
+    music_io_hold(true);
+    trace_dump(&level.world);
+#endif
+#ifdef MR64_AV
+    av_dump();
+#endif
     debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
            "logic_ticks=%lu logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",
            (unsigned long)replay.next, events.points, events.complete, actors.count, actors.pickup_count,

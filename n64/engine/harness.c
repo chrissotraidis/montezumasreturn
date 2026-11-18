@@ -18,11 +18,11 @@ void harness_dump_at(uint32_t frame) {
 
 uint32_t harness_frame_number(void) { return frame_number; }
 
-static void dump(const surface_t *s) {
+void harness_dump_saved(const surface_t *s,uint32_t frame) {
     static const char hex[] = "0123456789abcdef";
     static char line[2 * 640 * 4 + 1];
     const int bpp = TEX_FORMAT_BITDEPTH(surface_get_format(s)) / 8;
-    debugf("MR64FB BEGIN %lu %d %d %d\n", frame_number, s->width, s->height, bpp);
+    debugf("MR64FB BEGIN %lu %d %d %d\n", (unsigned long)frame, s->width, s->height, bpp);
     for (int y = 0; y < s->height; ++y) {
         const uint8_t *row = (const uint8_t *)s->buffer + y * s->stride;
         int n = 0;
@@ -33,7 +33,7 @@ static void dump(const surface_t *s) {
         line[n] = 0;
         debugf("MR64FB %d %s\n", y, line);
     }
-    debugf("MR64FB END %lu\n", frame_number);
+    debugf("MR64FB END %lu\n", (unsigned long)frame);
 }
 
 bool harness_wants_dump(void) {
@@ -46,7 +46,7 @@ void harness_frame(const surface_t *surface) {
     if (surface)
         for (int i = 0; i < dump_count; ++i)
             if (dumps[i] == frame_number)
-                dump(surface);
+                harness_dump_saved(surface,frame_number);
     ++frame_number;
 }
 

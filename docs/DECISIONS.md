@@ -135,3 +135,16 @@
     Source inspection also corrected the old six-buffer description:
     `audio_init(..., 6)` means 240 ms of headroom, not six buffers. Keep that
     allocation explicit for now; latency/performance tuning remains in N4.
+
+## 20. Measure N4 coprocessors without enlarging codec microcode
+
+The pinned SDK's `RSPQ_PROFILE=1` build fails: the mixer exceeds DMEM by
+8 bytes. Reducing the queue buffer by sixteen bytes still overflows ULC
+DMEM by 16 bytes and IMEM by 104 bytes; disabling RSPQ debug with the
+original queue size still exceeds ULC DMEM by 32 and IMEM by 88 bytes. These three private SDK experiments are recorded in
+`build/n64/profile-sdk{,-smallqueue,-nodebug}-build.log`. The production SDK
+and pinned source trees are unchanged. Do not shrink codec buffers or
+silently omit music to obtain a gameplay profile. Test CPU-side hardware
+counter reads and timer sampling of RSP HALT instead, recording resolution,
+sampling gaps and emulator counter validity. Heap arena high-water can be
+tracked independently through linker wrappers around the allocator hooks.

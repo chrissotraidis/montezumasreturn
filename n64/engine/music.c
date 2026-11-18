@@ -25,6 +25,8 @@ static uint32_t capture_limit, capture_frames;
 static uint64_t capture_start;
 static bool running, io_hold, priming;
 static int output_rate, output_buffer;
+static music_pcm_sink_t pcm_sink;
+void music_set_pcm_sink(music_pcm_sink_t sink) { pcm_sink=sink; }
 
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static float f32(const uint8_t *p) {
@@ -182,6 +184,7 @@ void music_pump(void) {
             memcpy(capture + 2 * capture_frames, pcm + 2 * skip, 4 * n);
             capture_frames += n;
         }
+        if (pcm_sink) pcm_sink(pcm,(uint32_t)frames,rendered,output_rate);
         rendered += (uint32_t)frames;
         audio_write_end();
         priming=false;
@@ -202,14 +205,18 @@ void music_dump_capture(void) {
     music_reset();
     running = false;
     audio_close();
-    debugf("MR64PCM BEGIN %d 2 %lu\n", rate, (unsigned long)capture_frames);
+    music_dump_pcm(capture,capture_frames,rate);
+}
+
+void music_dump_pcm(const int16_t *samples,uint32_t frames,int rate) {
+    debugf("MR64PCM BEGIN %d 2 %lu\n", rate, (unsigned long)frames);
     static const char hex[] = "0123456789abcdef";
     char line[1025];
-    for (uint32_t i = 0; i < capture_frames * 2; i += 256) {
-        uint32_t n = capture_frames * 2 - i;
+    for (uint32_t i = 0; i < frames * 2; i += 256) {
+        uint32_t n = frames * 2 - i;
         if (n > 256) n = 256;
         for (uint32_t j = 0; j < n; ++j) {
-            const uint16_t v = (uint16_t)capture[i+j];
+            const uint16_t v = (uint16_t)samples[i+j];
             for (int k = 0; k < 4; ++k) line[4*j+k] = hex[v >> (12-4*k) & 15];
         }
         line[4*n] = 0;

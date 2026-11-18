@@ -58,7 +58,7 @@ no real hardware.
 | Toolchain, boot and harness (N0) | PASS — [Tiny3D test ROM](evidence/N0/toolchain-triangle/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image ([N2](evidence/N2/temple-walk/RESULT.md#secondary-emulators)) |
 | Temple converted and drawn (N1) | PASS — [34 rooms from the disc](evidence/N1/temple-convert/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image |
 | Walk connected rooms at 30 fps (N2) | PASS — [11 rooms, worst frame 22.3 ms](evidence/N2/temple-walk/RESULT.md) | NO MAC BUILD | NOT RUN |
-| Max matches the original (N3) | PASS — [5 routes; 58 of 125 segments overall](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
+| Max matches the original (N3) | PASS — [5 routes; 63 of 125 segments on the resumed M2 baseline](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Temple controller route (N4 subset) | PASS — [12,700 points, native event order, host/ROM state parity](evidence/N4/rom-actors/RESULT.md) | NOT RUN | NOT RUN |
 | Contact damage, hat loss and regeneration (N4 subset) | PASS — [native spawn/state checks and preserved enemy damage](evidence/N4/damage-respawn/RESULT.md) | NOT RUN | NOT RUN |
 | HUD, pause/resume and restart (N4 subset) | PASS — [synthetic pad/menu probe and exact full replay after boss-checkpoint restart](evidence/N4/hud-liveplay/RESULT.md); physical input separate | NOT RUN | NOT RUN |
@@ -66,4 +66,5 @@ no real hardware.
 | Nested animation programs (N4 subset) | PASS — [data-driven selected roles/rates, synthetic timelines and full gameplay parity](evidence/N4/animation-programs/RESULT.md); exact native AI phase unproven | NOT RUN | NOT RUN |
 | Script-bound sound effects (N4 subset) | PASS — [isolated AI captures, fifteen portable pickup bindings and exact full-route state parity](evidence/N4/sound-effects/RESULT.md); timing spikes remain | NOT RUN | NOT RUN |
 | Controller Pak progress (N4 subset) | PASS — [checkpoint save/reset/load, process reboot, exact continuation, failure cases and preservation of other notes](evidence/N4/controller-pak/RESULT.md) | NOT RUN | NOT RUN |
-| Temple complete (N4) | PARTIAL — clip/rate/treasure-total review, profiling, synchronized audiovisual capture and final audit remain | NOT RUN | NOT RUN |
+| Full-run profiling and paired audiovisual windows (N4 subset) | PASS — [30.7578 fps average, conservative memory bound, sampled RSP/pipeline completion and actual AI/PNG windows](evidence/N4/profiling-av/RESULT.md); local latency/measurement limits explicit | NOT RUN | NOT RUN |
+| Temple complete (N4) | PARTIAL — factory products, clip/phase/treasure review, room residency, local performance review, secondary checks and final audit remain | NOT RUN | NOT RUN |

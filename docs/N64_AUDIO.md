@@ -153,3 +153,14 @@ a small codec delay and an observed silent tail. Roles are defined in
 `mr64effects.py`; examples are jump (0), pitched punch (4) and life jingle
 (19). `check_effect_order.py` separately compares portable host pickups
 with the ROM's cue requests. It does not claim a native audio-event trace.
+
+## Later full-run profiling and paired captures
+
+The [synchronized AV proof](evidence/N4/profiling-av/RESULT.md) retains real
+opening/combat/Gog/exit PCM and completed framebuffers while verifying the
+entire controller route. It averages 30.7578 fps with no clipping/starvation.
+Building pickup-sound lookup indices at load time reduces effects work
+from 2.372 to 0.672 ms/tick without changing cue order or the DSP path.
+Local hitches and the sampling/pipeline measurement limits are recorded
+in that evidence; this is a full-run average rather than an every-room
+sustained-rate claim.
