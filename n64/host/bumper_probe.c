@@ -1,0 +1,58 @@
+// Synthetic one-sided triangle responses, event actions and moving surfaces.
+#include "events.h"
+#include <stdio.h>
+#include <math.h>
+#include <limits.h>
+#include <string.h>
+static int failures;
+static void check(bool yes,const char *name) { if (!yes) { fprintf(stderr,"FAIL %s\n",name);++failures; } }
+static void put16(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8);p[1]=(uint8_t)v; }
+static void putf(uint8_t *p,float v) { uint32_t bits;memcpy(&bits,&v,4);for(int i=0;i<4;++i)p[i]=(uint8_t)(bits>>(24-8*i)); }
+int main(void) {
+    _Alignas(8) uint8_t raw[16+2*sizeof(event_object_t)+sizeof(event_action_t)]={0};
+    memcpy(raw,"MR64EV03",8);raw[9]=2;raw[11]=1;
+    event_object_t *objects=(event_object_t *)(raw+16);
+    objects[0]=(event_object_t){.parent=-1,.instance=-1,.kind=EV_BODY,.flags=EV_ENABLED};
+    objects[1]=(event_object_t){.parent=0,.instance=0,.kind=EV_BUMPER,.flags=EV_ENABLED};
+    objects[1].lists[EV_ENTER][1]=1;
+    event_action_t *action=(event_action_t *)(raw+16+2*sizeof(event_object_t));
+    *action=(event_action_t){.kind=17,.value=7};
+    object_instance_t instance={0};body_t body={.inst=&instance,.scale=1,
+        .now={.r={1,0,0,0,1,0,0,0,1}},.before={.r={1,0,0,0,1,0,0,0,1}}};
+    bodies_t bodies={.list=&body,.count=1};events_t e;
+    check(events_init(&e,raw,sizeof raw,&bodies),"event fixture");
+    uint8_t config[60]={0};memcpy(config,"MR64BP01",8);put16(config+8,1);putf(config+12,.05f);
+    put16(config+16,1);put16(config+18,1);putf(config+20,-6);
+    const float vertices[9]={-2,0,-2,0,0,2,2,0,-2};
+    for (int i=0;i<9;++i) putf(config+24+4*i,vertices[i]);
+    check(!events_bumpers(&e,NULL,0),"missing required geometry rejected");
+    check(events_bumpers(&e,config,sizeof config),"big-endian bumper fixture");
+    world_t world={0};events_bind_world(&e,&world);
+    const float point[3]={0,.49f,0};float v[3]={2,-3,4};
+    world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[0]==2 && v[1]==6 && v[2]==4 && e.counter[1]==1 && e.points==7,"target speed preserves tangent and fires enter actions");
+    world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(e.counter[1]==1 && e.points==7,"outgoing motion does not retrigger");
+    v[1]=2;world.bumper_at(world.bumper_ctx,(float[]){0,-.1f,0},v,.5f,.1f);
+    check(v[1]==2 && e.counter[1]==1,"back face excluded");
+    v[1]=-3;world.bumper_at(world.bumper_ctx,(float[]){1.9f,.1f,1.9f},v,.5f,.1f);
+    check(v[1]==-3 && e.counter[1]==1,"triangle exterior excluded");
+    v[0]=1;v[1]=-3;v[2]=2;world.bumper_at(world.bumper_ctx,(float[]){.4f,.2f,2},v,.5f,.1f);
+    check(v[0]==1 && v[1]==6 && v[2]==2 && e.counter[1]==2,"edge uses face normal");
+    e.enabled[0]=false;v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[1]==-3 && e.counter[1]==2,"disabled ancestor excludes bumper");e.enabled[0]=true;
+    body.moving=true;body.now.t[1]=1;++bodies.pose_epoch;v[1]=-3;
+    world.bumper_at(world.bumper_ctx,(float[]){0,1.49f,0},v,.5f,.5f);
+    check(v[1]==8 && e.counter[1]==3,"moving surface normal velocity included");
+    event_bumper_t *saved=e.bumpers;put16(config+18,2);
+    check(!events_bumpers(&e,config,sizeof config) && e.bumpers==saved && e.counter[1]==3,"invalid config rejected atomically");
+    put16(config+18,0);putf(config+20,-2);body.moving=false;body.now.t[1]=0;body.before=body.now;++bodies.pose_epoch;
+    check(events_bumpers(&e,config,sizeof config),"factor response fixture");
+    v[0]=2;v[1]=-3;v[2]=4;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[0]==2 && v[1]==6 && v[2]==4 && e.counter[1]==4,"factor response");
+    events_reset(&e);v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(e.counter[1]==1 && e.points==7,"restart retains static definition");
+    e.counter[1]=INT32_MAX;v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(e.counter[1]==INT32_MIN,"activation serial wraps without overflow");
+    printf("{\"passed\":%s,\"synthetic\":true}\n",failures ? "false":"true");return failures ? 1:0;
+}

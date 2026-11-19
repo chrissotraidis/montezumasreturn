@@ -163,7 +163,15 @@ int main(int argc, char **argv) {
         uint8_t *ev = read_file(events_path, &esize);
         swap_events(ev);
         have_events = events_init(&events, ev, esize, world.bodies);
-        if (have_events) events_bind_world(&events,&world);
+        if (have_events) {
+            char path[1024];
+            snprintf(path,sizeof path,"%.*sbumpers.bin",(int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
+            FILE *file=fopen(path,"rb");int bytes=0;uint8_t *raw=NULL;
+            if (file) { fclose(file);raw=read_file(path,&bytes); }
+            const bool loaded=events_bumpers(&events,raw,bytes);free(raw);
+            if (!loaded) { fprintf(stderr,"FAIL bumper config\n");return 2; }
+            events_bind_world(&events,&world);
+        }
     }
     // Enemies from actors.bin beside the level (with events).
     static actors_t actors;
@@ -555,6 +563,11 @@ int main(int argc, char **argv) {
                 }
             if (world.swim[SWIM_PERIOD]>0 && getenv("MR64_SWIM_TRACE"))
                 fprintf(stderr,"MR64W %u %.6f %.6f %.6f %u\n",t,pl.air,pl.swim_clock,pl.pitch_rate,pl.water_mode);
+            if (getenv("MR64_BUMPER_TRACE")) for (int i=0;i<events.bumper_count;++i) {
+                const int event=events.bumpers[i].event;
+                if (events.counter[event]) fprintf(stderr,"MR64BP %u %d %ld %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                    t,event,(long)events.counter[event],pl.p[0],pl.p[1],pl.p[2],pl.v[0],pl.v[1],pl.v[2]);
+            }
             printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d,%.6f\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, getenv("MR64_LEVEL_NAME") ? getenv("MR64_LEVEL_NAME") : "t1", world.rooms[pl.room].name, have_events && events.checkpoint,
                    campaign.lives,

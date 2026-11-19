@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "bodies.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 enum { EV_WATER_UNDER = 16, EV_WATER_SURFACE = 32, EV_WATER_BUOYANCY = 64, EV_WATER_PLAYER = 128 };
@@ -38,6 +38,13 @@ typedef struct {
 } event_pending_t;
 
 #define EVENTS_PENDING 64
+typedef struct {
+    uint16_t event, mode;
+    float value, min[3], max[3], local[3][3], velocity[3];
+    uint32_t epoch;
+    bool cached;
+    level_tri_t triangle;
+} event_bumper_t;
 
 typedef struct {
     const event_object_t *objects;
@@ -61,12 +68,17 @@ typedef struct {
     uint32_t fired;               // actions run (diagnostic)
     int *damage_objects, damage_count;
     int *water_objects, water_count;
+    event_bumper_t *bumpers;
+    int bumper_count;
+    float bumper_threshold;
     uint32_t damage_samples;      // diagnostic; not persistent progress
     float damage_integral;
 } events_t;
 
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
+// TRIANGLE bumper records, big-endian; NULL is valid only without bumpers.
+bool events_bumpers(events_t *events,const uint8_t *data,int size);
 void events_reset(events_t *events);
 void events_tree(events_t *events,int root,bool reset);
 void events_bind_world(events_t *events, world_t *world);

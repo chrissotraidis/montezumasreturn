@@ -229,6 +229,24 @@ The source room has eight unsupported `bumper` objects. Study their activation
 and impulse rules next, then proceed toward CONVOY/FUNNEL and the rest of T2.
 T2 Pak capacity and all full-game/other-level/bonus gates remain open.
 
+### N5 triangular bumpers
+
+[Bumper evidence](evidence/N5/bumpers/RESULT.md) covers normal start to LILINK:
+6,123 exact portable states, four BOPPER pad launches, eight matching bounce
+cues, six host restores, an actual ROM reset/load/rewrite and 21 inspected
+captures. Four bounded native windows have maximum error 0.000079597 units.
+Reproduce with `bash scripts/n64/bumpers.sh <fresh-label>`; native comparison
+uses `bash scripts/n64/native_swimming.sh <fresh-label> spikes_n64_boppers`.
+
+Current branch: `codex/n64-t2-bumpers`, based on merged surface slice. Final run:
+`build/n64/level-runs/t2-bumpers-final-20261119-2`. The next longer host failure
+is in `build/n64/diagnostics/t2-after-bumpers-20261119-1`, tick 7,381: SKEY is
+not collected in ENDOR near (92.86, 12.72, 28.34), after the hammers/crusher.
+The event audit confirms collection at tick 7,351: rotating-body feedback is
+stale. Fix it and implement missing inventory-conditioned locks next. Moving BOOJUMP gameplay and all 22 bumper texture
+animation triggers remain unverified/unimplemented respectively. T2 Pak
+capacity, full T2 and all remaining campaign/full-game gates stay open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

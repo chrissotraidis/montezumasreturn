@@ -376,7 +376,7 @@ class Converter:
             subs = tree.find("body_subobjects")
             children = [s for s in (subs.children or []) if s.children is not None] if subs else []
             damage=tree.find("object_type")
-            keep_zone=damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone", "water_zone")
+            keep_zone=damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone", "water_zone", "bumper")
             index = add(script.flatten(tree), tree, room, parent,
                         bool(children) or attachment>=0 or keep_zone or (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
@@ -588,6 +588,10 @@ class Converter:
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        from mr64bumpers import compile_bumpers
+        bumpers, bumper_report=compile_bumpers(self)
+        if bumpers is not None:
+            (dest / "bumpers.bin").write_bytes(bumpers)
         from mr64swim import compile_swim
         swimming, swimming_report=compile_swim(self)
         if swimming is not None:
@@ -616,10 +620,13 @@ class Converter:
             signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
         if swimming is not None:
             signature=zlib.crc32(swimming,signature)
+        if bumpers is not None:
+            signature=zlib.crc32(bumpers,signature)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             "events": event_report,
             "swimming": swimming_report,
+            "bumpers": bumper_report,
             "factories": factory_report,
             "particles": particle_report,
             "animations": animation_report,

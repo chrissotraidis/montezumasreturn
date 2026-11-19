@@ -6,6 +6,7 @@ import math
 
 from fixtures.spikes_beach import SpikesBeach
 from fixtures.spikes_opening import verify_opening_trace
+PADS=(65.17,69.93,74.56,79.32)
 
 
 class SpikesBoppers(SpikesBeach):
@@ -80,7 +81,7 @@ class SpikesBoppers(SpikesBeach):
         self.checkpoint("entered the original BOPPER room", ("BOPPER",))
         yield from self.steer((62.10, 7.275), .65)
         self.checkpoint("aligned over the BOPPER ledge")
-        for index, x in enumerate((65.17, 69.93, 74.56, 79.32), start=1):
+        for index, x in enumerate(PADS, start=1):
             self.phase = f"BOPPER bounce {index}"
             deadline = self.t + 3
             start = self.t
@@ -106,7 +107,7 @@ control = SpikesBoppers().control
 
 def verify_boppers_trace(output, end_tick):
     verify_opening_trace(output, end_tick)
-    pads = (65.17, 69.93, 74.56, 79.32)
+    pads = PADS
     bounced = set()
     with (output / "entities.csv").open(newline="") as file:
         for row in csv.DictReader(file):

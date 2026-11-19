@@ -143,6 +143,10 @@ n5_swim.z64: N64_ROM_TITLE = "MR64 Swimming probe"
 n5_swim.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_swim.elf: $(BUILD_DIR)/tests/n5_swim.o $(ENGINE)
 
+n5_bumpers.z64: N64_ROM_TITLE = "MR64 Bumper probe"
+n5_bumpers.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_bumpers.elf: $(BUILD_DIR)/tests/n5_bumpers.o $(ENGINE)
+
 .PHONY: particles
 particles: n4_particles.z64
 n4_particles.z64: N64_ROM_TITLE = "MR64 Feather bursts"

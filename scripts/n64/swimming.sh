@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Normal T2 entry, isolated host/ROM swimming component evidence.
-# Usage: swimming.sh LABEL [FIXTURE [WORKS|BEACH|BALL]]
+# Usage: swimming.sh LABEL [FIXTURE [WORKS|BEACH|BALL|LILINK]]
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 label="${1:?fresh run label}"
 fixture="${2:-fixtures.spikes_opening}"
 destination="${3:-WORKS}"
+component="${MR64_COMPONENT_ROM:-n5_swim}"
+case "$component" in
+    n5_swim) rom_name=swimming ;;
+    n5_bumpers) rom_name=bumpers ;;
+    *) echo "Unsupported component ROM: $component" >&2; exit 1 ;;
+esac
 out="$mr64_repo/build/n64/level-runs/$label"
 [[ ! -e $out ]] || { echo "Choose a fresh run label: $out" >&2; exit 1; }
 mkdir -p "$out/fs/t1"
@@ -37,13 +43,13 @@ mkdir -p "$out/fs/t1/tex"
 for png in "$out/assets/tex/"*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$out/fs/t1/tex" "$png" >/dev/null
 done
-make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n5_swim.z64 > "$out/build.log" 2>&1
-mv n64/engine/n5_swim.z64 "$out/swimming.z64"
-shasum -a 256 "$out/temple.bin" "$out/swimming.z64" "$out/assets/"*.bin > "$out/hashes.txt"
-python3 scripts/n64/run_ares.py "$out/swimming.z64" "$out/ares" --timeout 900 > "$out/ares.json"
+make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" "$component.z64" > "$out/build.log" 2>&1
+mv "n64/engine/$component.z64" "$out/$rom_name.z64"
+shasum -a 256 "$out/temple.bin" "$out/$rom_name.z64" "$out/assets/"*.bin > "$out/hashes.txt"
+python3 scripts/n64/run_ares.py "$out/$rom_name.z64" "$out/ares" --timeout 900 > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv" > "$out/extract.log"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
 python3 n64/tools/check_swimming.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" \
     --destination "$destination" > "$out/swimming.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio.json"
-echo "ok      normal T2 swimming component: $out"
+echo "ok      normal T2 $component component: $out"

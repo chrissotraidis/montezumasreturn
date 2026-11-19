@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
+#include <limits.h>
 
 _Static_assert(sizeof(event_object_t) == 80, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
@@ -50,6 +51,73 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     return true;
 }
 
+static uint16_t bumper_u16(const uint8_t *p) { return (uint16_t)((uint16_t)p[0]<<8 | p[1]); }
+static float bumper_f32(const uint8_t *p) {
+    const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+    float value;memcpy(&value,&bits,4);return value;
+}
+static bool bumper_refresh(const events_t *e,event_bumper_t *out,float dt) {
+    const body_t *body=&e->bodies->list[e->objects[out->event].instance];
+    if (!body->inst || (body->inst->flags&0xfcu)) return false;
+    if (out->cached && (!body->moving || out->epoch==e->bodies->pose_epoch)) return true;
+    const float parent_scale=body->parent && body->parent->scale>1e-6f ? body->parent->scale : 1;
+    float center[3]={0};
+    for (int v=0;v<3;++v) for (int k=0;k<3;++k) {
+        center[k]+=out->local[v][k]*(1.0f/3);
+        float position=body->now.t[k];
+        for (int j=0;j<3;++j) position+=body->now.r[3*k+j]/parent_scale*out->local[v][j];
+        if (!isfinite(position)) return false;
+        out->triangle.v[v][k]=position;
+        if (!v) out->min[k]=out->max[k]=position;
+        else { out->min[k]=fminf(out->min[k],position);out->max[k]=fmaxf(out->max[k],position); }
+    }
+    float a[3],b[3];
+    for (int k=0;k<3;++k) { a[k]=out->triangle.v[1][k]-out->triangle.v[0][k];b[k]=out->triangle.v[2][k]-out->triangle.v[0][k]; }
+    float *normal=out->triangle.n;
+    normal[0]=a[1]*b[2]-a[2]*b[1];normal[1]=a[2]*b[0]-a[0]*b[2];normal[2]=a[0]*b[1]-a[1]*b[0];
+    const float length=sqrtf(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2]);
+    if (!isfinite(length) || length<=0) return false;
+    for (int k=0;k<3;++k) normal[k]/=length;
+    out->triangle.d=normal[0]*out->triangle.v[0][0]+normal[1]*out->triangle.v[0][1]+normal[2]*out->triangle.v[0][2];
+    for (int k=0;k<3;++k) {
+        float displacement=body->now.t[k]-body->before.t[k];
+        for (int j=0;j<3;++j) displacement+=(body->now.r[3*k+j]-body->before.r[3*k+j])/parent_scale*center[j];
+        out->velocity[k]=body->moving && dt>0 ? displacement/dt : 0;
+    }
+    out->cached=true;out->epoch=e->bodies->pose_epoch;return true;
+}
+bool events_bumpers(events_t *e,const uint8_t *data,int size) {
+    int expected=0;
+    for (int i=0;i<e->object_count;++i) expected+=e->objects[i].kind==EV_BUMPER;
+    if (!data) return !expected && !size;
+    if (size<16 || memcmp(data,"MR64BP01",8) || bumper_u16(data+10)) return false;
+    const int count=bumper_u16(data+8);
+    const float threshold=bumper_f32(data+12);
+    if (count!=expected || size!=16+44*count || !isfinite(threshold) || threshold<0) return false;
+    event_bumper_t *list=calloc((size_t)(count ? count : 1),sizeof *list);
+    bool *seen=calloc((size_t)(e->object_count ? e->object_count : 1),sizeof *seen);
+    if (!list || !seen) { free(list);free(seen);return false; }
+    bool good=true;
+    for (int i=0;i<count && good;++i) {
+        const uint8_t *record=data+16+44*i;
+        event_bumper_t *out=&list[i];
+        out->event=bumper_u16(record);out->mode=bumper_u16(record+2);out->value=bumper_f32(record+4);
+        if (out->event>=e->object_count || seen[out->event] || out->mode>1 || !isfinite(out->value)) { good=false;break; }
+        seen[out->event]=true;
+        const event_object_t *o=&e->objects[out->event];
+        if (o->kind!=EV_BUMPER || !e->bodies || o->instance<0 || o->instance>=e->bodies->count) { good=false;break; }
+        for (int v=0;v<3;++v) for (int k=0;k<3;++k) {
+            out->local[v][k]=bumper_f32(record+8+12*v+4*k);
+            good&=isfinite(out->local[v][k]);
+        }
+        good=good && bumper_refresh(e,out,0);
+    }
+    free(seen);
+    if (!good) { free(list);return false; }
+    free(e->bumpers);e->bumpers=list;e->bumper_count=count;e->bumper_threshold=threshold;
+    return true;
+}
+
 void events_reset(events_t *e) {
     e->points = 0; e->checkpoint = false; e->complete = false;
     e->pending_count = 0; e->fired = 0;
@@ -65,10 +133,12 @@ void events_reset(events_t *e) {
 
 static bool water_at(void *ctx,const float p[3],float band,float *surface);
 static void water_sample(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
+static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt);
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
     if (e->water_count) { world->water_at=water_at;world->water_sample=water_sample;world->water_ctx=e; }
+    world->bumper_at=e->bumper_count ? bumper_at : NULL;world->bumper_ctx=e;
 }
 
 static bool zone_local(const events_t *e,int index,const float p[3],float local[3]) {
@@ -346,5 +416,33 @@ void events_tree(events_t *e,int root,bool reset) {
             b->on[k]=b->inst->path[k].flags&PATH_ON;
             b->dir[k]=1;
         }
+    }
+}
+
+static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt) {
+    events_t *e=ctx;
+    for (int i=0;i<e->bumper_count;++i) {
+        event_bumper_t *b=&e->bumpers[i];
+        if (!bumper_refresh(e,b,dt)) continue;
+        bool inside=true;
+        for (int k=0;k<3;++k) inside&=p[k]>=b->min[k]-radius && p[k]<=b->max[k]+radius;
+        for (int parent=b->event;inside && parent>=0;parent=e->objects[parent].parent) inside=e->enabled[parent];
+        if (!inside) continue;
+        const level_tri_t *t=&b->triangle;const float *n=t->n;
+        const float distance=n[0]*p[0]+n[1]*p[1]+n[2]*p[2]-t->d;
+        if (distance<0 || distance>radius) continue;
+        const float along=n[0]*v[0]+n[1]*v[1]+n[2]*v[2];
+        const float surface=n[0]*b->velocity[0]+n[1]*b->velocity[1]+n[2]*b->velocity[2];
+        const float relative=along-surface;
+        if (relative>=e->bumper_threshold) continue;
+        float nearest[3];world_closest_on_tri(p,t->v[0],t->v[1],t->v[2],nearest);
+        float d2=0;
+        for (int k=0;k<3;++k) { const float delta=p[k]-nearest[k];d2+=delta*delta; }
+        if (d2>radius*radius) continue;
+        const float target=b->mode ? surface-b->value : fminf(relative,0)*b->value;
+        for (int k=0;k<3;++k) v[k]+=n[k]*(target-along);
+        int32_t *serial=&e->counter[b->event];
+        *serial=*serial==INT32_MAX ? INT32_MIN : *serial+1;
+        queue_list(e,b->event,EV_ENTER,-1);
     }
 }

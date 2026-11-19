@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 reaches BALL through T2 swimming, dry BEACH and its platform; a direct T2X factory/exit component also passes.**
+N5 reaches LILINK through T2 swimming, BEACH and all four BOPPER pads; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -58,7 +58,14 @@ windows within 0.001 units. Normal T2 now reaches BALL through the dry beach
 and moving platform in ares: 5,207 matching portable states/swimming rows,
 six host restores and fourteen inspected captures. A fresh native route passes
 the same room/score/life order. Later held-jump underwater re-entry still differs;
-BOPPER's unsupported `bumper` class is the next normal-progression requirement.
+The [bumper slice](evidence/N5/bumpers/RESULT.md) now passes BALL/BOPPER to
+LILINK: 6,123 exact portable states, four pad launches, eight matching bounce
+cues, six host restores and an actual in-ROM restore, plus 21 inspected frames.
+Four native bounce windows stay within 0.000080 units. Moving BOOJUMP gameplay
+and bumper texture-animation triggers remain open. A longer host route passes
+the hammers/crusher, then its SKEY check fails in ENDOR. A trace confirms collection at tick 7,351;
+rotating-body telemetry is stale. Correct that and add inventory-conditioned
+locks next. Complete T2 and full-game gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

@@ -196,3 +196,10 @@ The SW02 surface-force bundle leaves the snapshot appendix unchanged. Its new
 static parameters/event flags change the asset ID. Current T2 opening-to-BALL
 host snapshots use 16,864–16,870 bytes and retain the explicit Pak-too-large
 result; source snapshots from different asset exports are not interchangeable.
+
+The bumper slice stores activation serials in existing event counters, so SV05
+layout remains unchanged. Bumper geometry is derived on load; audio caches
+resynchronize to avoid replaying old cues. Normal-start LILINK host snapshots
+use 17,568–17,574 bytes. An actual ROM 17,568-byte reset/load/rewrite at the first
+BOPPER hit passes and the remaining pads finish. This memory-codec component
+does not prove T2 Controller Pak storage; its write ceiling is unchanged.

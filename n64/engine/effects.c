@@ -8,7 +8,7 @@
 #include <string.h>
 
 enum { FX_NON_SOURCED=1, FX_OVERRIDE=2, FX_LOOP=4, FX_TRIGGER=8, FX_AUTODISABLE=16 };
-enum { FX_PICKUP=1, FX_POINT=2, FX_TOUCH=3, VOICES=14, FIRST_CHANNEL=2 };
+enum { FX_PICKUP=1, FX_POINT=2, FX_TOUCH=3, FX_BUMPER=4, VOICES=14, FIRST_CHANNEL=2 };
 enum { JUMP, LAND_SOFT, LAND_MEDIUM, LAND_HARD, PUNCH, KICK, PUNCH_HIT, KICK_HIT,
        BITE, HURT, STEP_LEFT, STEP_RIGHT, DEATH_WARP, DEATH_PIC, ROPE1, ROPE2,
        SWIM, DIZZY, GASP, EXTRA_LIFE, ALL_TREASURE, PLAYER_CUES };
@@ -28,6 +28,8 @@ static bool *object_active, *object_rearmed, *taken;
 static int16_t *pickup_index;
 static float *actor_health;
 static uint32_t *actor_generation;
+static uint32_t *object_serial;
+static const events_t *source_events;
 static factory_clock_t *factory_clocks;
 static bool *factory_active;
 static bool audit_factories;
@@ -70,9 +72,15 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     }
     for (int i=0;i<player_count;++i)
         if (u16(players+4*i)>=PLAYER_CUES || u16(players+4*i+2)>=cue_count) return false;
-    for (int i=0;i<object_count;++i)
+    bool has_bumper=false;
+    for (int i=0;i<object_count;++i) {
         if (u16(objects+8*i)>=e->object_count || u16(objects+8*i+2)>=cue_count ||
-            u16(objects+8*i+4)<FX_PICKUP || u16(objects+8*i+4)>FX_TOUCH) return false;
+            u16(objects+8*i+4)<FX_PICKUP || u16(objects+8*i+4)>FX_BUMPER) return false;
+        if (u16(objects+8*i+4)==FX_BUMPER) {
+            if (e->objects[u16(objects+8*i)].kind!=EV_BUMPER) return false;
+            has_bumper=true;
+        }
+    }
     for (int i=0;i<animation_count;++i)
         if (u16(animations+8*i)>=o->animations.program_definitions ||
             u16(animations+8*i+2)>=cue_count || !isfinite(f32(animations+8*i+4)) || f32(animations+8*i+4)<0) return false;
@@ -84,6 +92,8 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     }
     object_active=calloc((size_t)object_count+1, sizeof(bool));
     object_rearmed=calloc((size_t)object_count+1,sizeof(bool));
+    object_serial=has_bumper ? calloc((size_t)object_count+1,sizeof(uint32_t)) : NULL;
+    source_events=e;
     pickup_index=malloc(((size_t)object_count+1)*sizeof *pickup_index);
     taken=calloc((size_t)o->actors->pickup_count+1, sizeof(bool));
     actor_health=calloc((size_t)o->actors->count+1, sizeof(float));
@@ -92,7 +102,7 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     factory_active=calloc((size_t)factory_count+1,sizeof(bool));
     previous_animation=calloc((size_t)o->animations.binding_count+1,sizeof(animation_cursor_t));
     animation_bindings=o->animations.binding_count;
-    if (!object_active || !object_rearmed || !pickup_index || !taken || !actor_health || !factory_clocks || !factory_active || !actor_generation || !previous_animation) return false;
+    if (!object_active || !object_rearmed || (has_bumper && !object_serial) || !pickup_index || !taken || !actor_health || !factory_clocks || !factory_active || !actor_generation || !previous_animation) return false;
     for (int i=0;i<object_count;++i) {
         pickup_index[i]=-1;
         if (u16(objects+8*i+4)!=FX_PICKUP) continue;
@@ -214,6 +224,8 @@ void effects_reset(const player_t *p,const actors_t *a) {
     for (int i=0;i<VOICES;++i) close_voice(i);
     memset(object_active,0,(size_t)object_count*sizeof(bool));
     memset(object_rearmed,0,(size_t)object_count*sizeof(bool));
+    if (object_serial) for (int i=0;i<object_count;++i)
+        object_serial[i]=(uint32_t)source_events->counter[u16(objects+8*i)];
     memset(previous_animation,0,(size_t)animation_bindings*sizeof(animation_cursor_t));
     previous=*p; step_phase=0; rope_phase=0; foot_right=false; deaths=0; lineage_resets=0;
     previous_treasure=a->treasure; previous_lives=-1;
@@ -255,7 +267,11 @@ static void reset_lineage(const objects_t *o,const events_t *e,const actors_t *a
         const int event=owner>=10000 ? event_of_instance(e,owner-10000) : owner;
         if (descendant(e,event,root)) { close_voice(i); ++closed; }
     }
-    for (int i=0;i<object_count;++i) if (descendant(e,u16(objects+8*i),root)) { object_active[i]=false; object_rearmed[i]=true; ++reset_objects; }
+    for (int i=0;i<object_count;++i) if (descendant(e,u16(objects+8*i),root)) {
+        object_active[i]=false;object_rearmed[i]=true;
+        if (object_serial) object_serial[i]=(uint32_t)e->counter[u16(objects+8*i)];
+        ++reset_objects;
+    }
     for (int i=0;i<a->pickup_count;++i) if (descendant(e,a->pickups[i].event,root)) taken[i]=a->taken[i];
     for (int i=0;i<factory_count;++i) if (descendant(e,u16(factories+20*i),root)) {
         factory_clock_reset(&factory_clocks[i],f32(factories+20*i+12),(uint32_t)i+1); factory_active[i]=false;
@@ -322,6 +338,12 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
                 float position[3]; events_position(e,event,position);
                 play(cue,event,3,position,p,"pickup");
             }
+        } else if (kind==FX_BUMPER) {
+            const uint32_t serial=(uint32_t)e->counter[event];
+            uint32_t count=serial-object_serial[i];
+            if (count>PLAYER_SUBSTEPS) { ++rejected;count=PLAYER_SUBSTEPS; }
+            for (uint32_t hit=0;hit<count;++hit) play(cue,event,2,p->p,p,"bumper");
+            object_serial[i]=serial;latched=false;
         } else {
             if (kind==FX_TOUCH) active=active && e->inside[event];
             float position[3]; events_position(e,event,position);
