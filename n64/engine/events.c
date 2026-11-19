@@ -94,7 +94,8 @@ bool events_bumpers(events_t *e,const uint8_t *data,int size) {
     const int count=bumper_u16(data+8);
     const float threshold=bumper_f32(data+12);
     if (count!=expected || size!=16+44*count || !isfinite(threshold) || threshold<0) return false;
-    event_bumper_t *list=calloc((size_t)(count ? count : 1),sizeof *list);
+    // The trailing candidate vector shares the bumper allocation/lifetime.
+    event_bumper_t *list=calloc((size_t)(count ? count : 1),sizeof *list+sizeof(uint16_t));
     bool *seen=calloc((size_t)(e->object_count ? e->object_count : 1),sizeof *seen);
     if (!list || !seen) { free(list);free(seen);return false; }
     bool good=true;
@@ -115,6 +116,7 @@ bool events_bumpers(events_t *e,const uint8_t *data,int size) {
     free(seen);
     if (!good) { free(list);return false; }
     free(e->bumpers);e->bumpers=list;e->bumper_count=count;e->bumper_threshold=threshold;
+    e->bumper_candidates=(uint16_t *)(list+count);e->bumper_query_valid=false;
     return true;
 }
 
@@ -173,6 +175,7 @@ static bool inventory_enter(events_t *e,int event) {
 }
 
 void events_reset(events_t *e) {
+    e->bumper_query_valid=false;
     if (e->inventory_counts) memset(e->inventory_counts,0,(size_t)e->inventory_items*sizeof *e->inventory_counts);
     e->points = 0; e->checkpoint = false; e->complete = false;
     e->pending_count = 0; e->fired = 0;
@@ -478,9 +481,27 @@ void events_tree(events_t *e,int root,bool reset) {
 
 static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt) {
     events_t *e=ctx;
-    for (int i=0;i<e->bumper_count;++i) {
+    bool fits=e->bumper_query_valid && e->bumper_query_epoch==e->bodies->pose_epoch;
+    for (int k=0;fits && k<3;++k)
+        fits=fabsf(p[k]-e->bumper_query_center[k])+radius<=e->bumper_query_reach;
+    if (!fits) {
+        memcpy(e->bumper_query_center,p,sizeof e->bumper_query_center);
+        e->bumper_query_reach=radius+.25f;
+        e->bumper_candidates_count=0;
+        for (int i=0;i<e->bumper_count;++i) {
+            event_bumper_t *b=&e->bumpers[i];
+            if (!bumper_refresh(e,b,dt)) continue;
+            bool near=true;
+            const float reach=e->bumper_query_reach+.001f;
+            for (int k=0;near && k<3;++k)
+                near=p[k]>=b->min[k]-reach && p[k]<=b->max[k]+reach;
+            if (near) e->bumper_candidates[e->bumper_candidates_count++]=(uint16_t)i;
+        }
+        e->bumper_query_epoch=e->bodies->pose_epoch;e->bumper_query_valid=true;
+    }
+    for (int candidate=0;candidate<e->bumper_candidates_count;++candidate) {
+        const int i=e->bumper_candidates[candidate];
         event_bumper_t *b=&e->bumpers[i];
-        if (!bumper_refresh(e,b,dt)) continue;
         bool inside=true;
         for (int k=0;k<3;++k) inside&=p[k]>=b->min[k]-radius && p[k]<=b->max[k]+radius;
         for (int parent=b->event;inside && parent>=0;parent=e->objects[parent].parent) inside=e->enabled[parent];

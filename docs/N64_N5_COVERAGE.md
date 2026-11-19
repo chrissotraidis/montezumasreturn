@@ -18,13 +18,13 @@ is corroborated by each native trace's `level` column.
 
 | Campaign stage | Archive and records | Current N64 evidence / next requirement |
 | --- | --- | --- |
-| Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); T1X normal entry/progression not verified |
+| Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); [authored drums/current-asset Pak regression](evidence/N5/wrapped-bumpers/RESULT.md) passes; T1X normal entry/progression not verified |
 | Cat Caves | rec: REC, RECX | Records parse; conversion/gameplay NOT RUN |
 | Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
-| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); FUNNEL return and complete T2 remain open |
+| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); [wrapped FUNNEL bumpers/return to MCEAST passes](evidence/N5/wrapped-bumpers/RESULT.md); maze recovery and complete T2 remain open |
 | Rat Race | christ: CHRIST, CHRISTX | Records parse; conversion/gameplay NOT RUN |
 | Halls of Montezuma | wood: WOOD, WOODX | WOOD parses; WOODX has invalid FLM reference; conversion/gameplay NOT RUN |
 | Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; strict parser rejects TIMER; conversion/gameplay NOT RUN. Source filename `Bonus5.wpr` has mixed case. |
@@ -41,9 +41,9 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
 | Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
-| Controller Pak earned saves and failures | PARTIAL — N4 SV05 evidence only; campaign/bonus continuation, incompatible assembled assets and media cases pending |
-| Representative framebuffers and audio | PARTIAL — Temple N4 and static T2 frames only; later gameplay/transitions and measured audio pending |
-| 8 MiB / 30 completed fps | PARTIAL — Temple N4 only; later levels, streaming peaks and hitches pending |
+| Controller Pak earned saves and failures | PARTIAL — current-asset Temple earned Pak/reboot and media controls pass; T2 airborne component restore passes, but its snapshot exceeds Pak capacity; assembled campaign/bonus continuation remains open |
+| Representative framebuffers and audio | PARTIAL — Temple and normal-start T2 through MCEAST have inspected gameplay captures and measured audio; remaining campaign/transitions are open |
+| 8 MiB / 30 completed fps | PARTIAL — current authored-drum Temple passes 30.3627056 completed fps / 5,629,952 bytes with four inspected AV windows; later levels, streaming peaks and hitches remain open |
 | Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
 | Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |

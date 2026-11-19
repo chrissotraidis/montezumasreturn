@@ -74,6 +74,12 @@ typedef struct {
     event_bumper_t *bumpers;
     int bumper_count;
     float bumper_threshold;
+    // Derived broadphase only: candidates retain authored processing order.
+    uint16_t *bumper_candidates;
+    int bumper_candidates_count;
+    float bumper_query_center[3],bumper_query_reach;
+    uint32_t bumper_query_epoch;
+    bool bumper_query_valid;
     int inventory_items,inventory_pickups,inventory_gates;
     uint32_t *inventory_names,*inventory_counts;
     event_inventory_pickup_t *inventory_pickup;

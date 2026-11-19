@@ -237,10 +237,7 @@ class Converter:
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
         out = bytearray()
         for face in mesh.faces:
-            # The existing drum adapter uses these contact triangles as its
-            # launch primitive even though retail marks the visual skin nonsolid.
-            drum=(face.surface.texture or "").upper().startswith("NEWDRUM")
-            if not face.collide and not drum:
+            if not face.collide:
                 continue
             p = [tuple(v + t for v, t in zip(mesh.vertices[i].xyz, room.translation))
                  for i in face.indices]
@@ -254,8 +251,9 @@ class Converter:
             n = [v / length for v in n]
             d = sum(a * b for a, b in zip(n, p[0]))
             tex = self.textures.get(face.surface.texture or "", NO_TEXTURE)
-            # Surface flags: 1 = drum skin (DRUM's NEWDRUM textures bounce Max).
-            flags = int((face.surface.texture or "").upper().startswith("NEWDRUM"))
+            # Authored bumper objects supply bounce response. TRI_DRUM remains
+            # a runtime compatibility path for earlier converted assets only.
+            flags = 0
             out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, flags)
         return bytes(out)
 

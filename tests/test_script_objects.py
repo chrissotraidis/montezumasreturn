@@ -4,6 +4,37 @@ from src.formats import script
 
 
 class RoomObjectTests(unittest.TestCase):
+    def test_wrapped_attributes_resolve_inheritance_and_keep_outer_placement(self):
+        class Archive:
+            def read(self, name):
+                if name != "BASE.OAT":
+                    raise KeyError(name)
+                return b"OBJECT_TYPE bumper\nOBJSTR OBJECT 9 9 9\nBUMPER_VELOCITY -6\n"
+        raw = script.parse("""
+OBJSTR OBJECT 1 2 3
+OBJATTRIBS {
+ BASEFILE BASE
+ BUMPER_VELOCITY -12
+ SHAPE TRIANGLE ( 0 0 0 1 0 0 0 0 1 )
+}
+""")
+        library = script.Library(Archive())
+        props = library.resolve(raw)
+        tree = script.merge_tree(library, raw)
+        self.assertEqual(props["object_type"], ["bumper"])
+        self.assertEqual(props["bumper_velocity"], ["-12"])
+        self.assertEqual(script.object_frame(tree)[0], (1., 2., 3.))
+        self.assertEqual(tree.find("shape").args[0], "TRIANGLE")
+        self.assertEqual(tree.find("object_type").args, ["bumper"])
+        self.assertIsNotNone(raw.find("objattribs"))
+        self.assertEqual(script.object_frame(library.oat_tree("BASE"))[0], (9., 9., 9.))
+
+    def test_ambiguous_wrappers_fail(self):
+        for text in ("OBJATTRIBS plain", "OBJATTRIBS {\n}\nOBJATTRIBS {\n}",
+                     "OBJECT_TYPE bumper\nOBJATTRIBS {\n}"):
+            with self.assertRaisesRegex(ValueError, "OBJATTRIBS"):
+                script.merge_tree(script.Library(), script.parse(text))
+
     def test_named_and_anonymous_entries_keep_order(self):
         root=script.parse("""
 RAT_COMMANDS {

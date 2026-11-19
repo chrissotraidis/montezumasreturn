@@ -21,10 +21,15 @@ class TempleFormatTests(unittest.TestCase):
         conv.archive=SimpleNamespace(read=lambda name:data)
         conv.textures={}
         room=SimpleNamespace(name='ROOM',translation=(0,0,0))
-        self.assertEqual(len(conv.collision(room)),2*56)
+        collision = conv.collision(room)
+        self.assertEqual(len(collision),2*56)
         drum=data.replace(b"##NOCOLLIDE\n",b"##NOCOLLIDE\nTexture NEWDRUM1\n")
         conv.archive=SimpleNamespace(read=lambda name:drum)
-        self.assertEqual(len(conv.collision(room)),3*56)
+        # Visual drum skins remain nonsolid; authored bumper objects provide
+        # their response rather than a texture-name collision exception.
+        collision = conv.collision(room)
+        self.assertEqual(len(collision),2*56)
+        self.assertEqual([collision[i + 54:i + 56] for i in range(0, len(collision), 56)], [b'\0\0'] * 2)
 
     def test_model_collision_directives_can_change_within_one_part(self):
         from types import SimpleNamespace

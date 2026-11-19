@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 defeats the HDKEE guard, earns both hidden keys and returns through its bars in a normal-start T2 component; a direct T2X factory/exit component also passes.**
+N5 earns both hidden keys and returns over the FUNNEL bumpers to MCEAST in a normal-start T2 component; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -108,10 +108,29 @@ also defeats the guard on the upper floor; fight paths and damage differ.
 Temple again passes 26,321 exact states, native event order and regeneration;
 64 tests pass. Navigation remains an approximation, not full Land AI 2.6.
 
-The next host blocker is the FUNNEL-to-ELBOW return. Native launches upward
-there; two source bumpers use OBJATTRIBS wrappers that the converter currently
-misses. FUNNEL's axis-radial field remains a separate warning. Moving bumper
-activation, complete T2 and all full N5 gates remain open.
+The [wrapped-bumper slice](evidence/N5/wrapped-bumpers/RESULT.md) resolves
+legacy OBJATTRIBS roots, restoring both FUNNEL return bumpers and Temple's
+twelve authored drums. New drum skins remain rendered and nonsolid; the
+texture bounce adapter is retained for older converted assets only. T2 now
+reaches MCEAST through an actual post-impact restore: 16,557 exact player
+states, 115,899 inventory counts, 87,621 bumper rows/nine cues and 57 inspected
+captures. Native also reaches MCEAST, with different timing/score/damage.
+
+Temple's changed assets pass 26,529 exact writer states, native event order,
+regeneration and a 13,852-byte earned Pak save; a fresh process continues
+2,529 exact states. Baseline and synthetic controls/media pass; 66 tests pass.
+T1/T2 save IDs change deliberately. T2X's fourteen bundles remain identical.
+The final kernel passes 30.3627056 completed fps / 5,629,952-byte footprint
+in the full Temple AV pipeline; all four AV windows were inspected.
+
+The unchanged full fixture next dies in the maze: at tick 18,220
+MZRIGHT damage regenerates Max in BEACH with score/keys retained; the fixture
+continues its old waypoints. A private timing probe waits on observed skull
+phases, clears the maze without additional damage, collects the brass ring,
+uses ordinary BEACH recovery, earns WATKEY and next fails at TANK. That later
+progress is host-only; add the portable hook and prove maze/ring in the ROM.
+FUNNEL radial force, texture animation, moving
+bumper activation, complete T2 and all full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

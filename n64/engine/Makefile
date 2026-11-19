@@ -193,3 +193,7 @@ $(BUILD_DIR)/n5_boojump.elf: $(BUILD_DIR)/tests/n5_boojump.o $(ENGINE)
 n5_guard.z64: N64_ROM_TITLE = "MR64 Walker support"
 n5_guard.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_guard.elf: $(BUILD_DIR)/tests/n5_guard.o $(ENGINE)
+
+n5_funnel.z64: N64_ROM_TITLE = "MR64 Wrapped bumpers"
+n5_funnel.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_funnel.elf: $(BUILD_DIR)/tests/n5_funnel.o $(ENGINE)

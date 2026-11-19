@@ -103,7 +103,7 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
                x->p[0],x->p[1],x->p[2],x->health,x->awake,x->alive);
     }
 #endif
-#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE)
+#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE) || defined(MR64_WRAPPED_BUMPER_PROBE)
     for (int i=0;i<e->inventory_items;++i)
         debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
 #endif
@@ -738,9 +738,12 @@ int main(void) {
         }
 #endif
 #ifdef MR64_BUMPER_PROBE
+#ifndef MR64_BUMPER_ROOM
+#define MR64_BUMPER_ROOM "BOPPER"
+#endif
         if (!bumper_restored) for (int i=0;i<events.bumper_count;++i) {
             const int event=events.bumpers[i].event;
-            if (!events.counter[event] || strcmp(level.world.rooms[events.objects[event].room].name,"BOPPER")) continue;
+            if (!events.counter[event] || strcmp(level.world.rooms[events.objects[event].room].name,MR64_BUMPER_ROOM)) continue;
             music_io_hold(true);
             uint8_t *saved=malloc(SNAPSHOT_MAX),*restored=malloc(SNAPSHOT_MAX);
             if (!saved || !restored) harness_done("fail bumper snapshot memory");
@@ -834,7 +837,9 @@ int main(void) {
 #ifdef MR64_INVENTORY_PROBE
         capture|=replay.next==7355 || replay.next==8900 || replay.next==10000 || replay.next==10250;
 #endif
-#ifdef MR64_BUMPER_PROBE
+#ifdef MR64_WRAPPED_BUMPER_PROBE
+        capture|=!strcmp(level.world.rooms[player.room].name,"FUNNEL") && replay.next%25==0;
+#elif defined(MR64_BUMPER_PROBE)
         capture|=replay.next>=5500 && replay.next%100==0;
 #endif
 #ifdef MR64_FIRE_PROBE

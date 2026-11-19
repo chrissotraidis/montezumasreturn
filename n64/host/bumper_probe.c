@@ -54,5 +54,25 @@ int main(void) {
     check(e.counter[1]==1 && e.points==7,"restart retains static definition");
     e.counter[1]=INT32_MAX;v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
     check(e.counter[1]==INT32_MIN,"activation serial wraps without overflow");
+    // An empty nearby selection must not hide motion into a stationary query.
+    events_reset(&e);body.moving=true;body.before=body.now;body.now.t[0]=10;++bodies.pose_epoch;
+    v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[1]==-3 && e.counter[1]==0,"far moving bumper excluded");
+    body.before=body.now;body.now.t[0]=0;++bodies.pose_epoch;
+    v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[1]==6 && e.counter[1]==1,"new pose enters stationary query");
+    body.before=body.now;body.now.t[0]=10;++bodies.pose_epoch;
+    v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[1]==-3 && e.counter[1]==1,"new pose leaves stationary query");
+    body.now.t[0]=0;body.before=body.now;++bodies.pose_epoch;
+    const float high[3]={0,1,0};
+    v[1]=-3;world.bumper_at(world.bumper_ctx,high,v,.25f,.1f);
+    check(v[1]==-3 && e.counter[1]==1,"small radius excludes surface");
+    v[1]=-3;world.bumper_at(world.bumper_ctx,high,v,1.05f,.1f);
+    check(v[1]==6 && e.counter[1]==2,"larger query radius rebuilds selection");
+    v[1]=-3;world.bumper_at(world.bumper_ctx,(float[]){20,.49f,0},v,.5f,.1f);
+    check(v[1]==-3 && e.counter[1]==2,"far player query excluded");
+    v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
+    check(v[1]==6 && e.counter[1]==3,"player motion rebuilds selection in same pose");
     printf("{\"passed\":%s,\"synthetic\":true}\n",failures ? "false":"true");return failures ? 1:0;
 }
