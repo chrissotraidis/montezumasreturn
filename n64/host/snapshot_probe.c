@@ -100,6 +100,21 @@ int main(void) {
     world.swim[SWIM_PERIOD]=0;
     failed+=check(!snapshot_read(&state,again,wet_length,NULL),"wet save requires swimming assets");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"dry save layout unchanged");
+    uint32_t stock[2]={1,37};events.inventory_items=2;events.inventory_counts=stock;
+    const size_t inv_length=snapshot_write(&state,21,again,sizeof again);
+    failed+=check(inv_length==length+10 && again[39]==2,"inventory-only extension");
+    stock[0]=0;stock[1]=0;
+    failed+=check(snapshot_read(&state,again,inv_length,NULL) && stock[0]==1 && stock[1]==37,"inventory round trip");
+    failed+=check(snapshot_read(&state,data,length,NULL) && !stock[0] && !stock[1],"legacy inventory defaults");
+    world.swim[SWIM_PERIOD]=1;stock[0]=3;
+    const size_t both_length=snapshot_write(&state,22,again,sizeof again);
+    failed+=check(both_length==length+23 && again[39]==3,"combined feature flags");
+    stock[0]=0;player.air=.1f;
+    failed+=check(snapshot_read(&state,again,both_length,NULL) && stock[0]==3 && player.air==1,"combined round trip");
+    events.inventory_items=1;
+    failed+=check(!snapshot_read(&state,again,both_length,NULL) && stock[0]==3,"inventory count mismatch rejected atomically");
+    events.inventory_items=0;
+    failed+=check(!snapshot_read(&state,again,both_length,NULL),"inventory feature requires configured items");
     printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
     return failed ? 1 : 0;
 }

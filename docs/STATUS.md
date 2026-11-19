@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 reaches LILINK through T2 swimming, BEACH and all four BOPPER pads; a direct T2X factory/exit component also passes.**
+N5 collects SKEY and opens the MZENTER lock after a normal T2 start; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -66,6 +66,16 @@ and bumper texture-animation triggers remain open. A longer host route passes
 the hammers/crusher, then its SKEY check fails in ENDOR. A trace confirms collection at tick 7,351;
 rotating-body telemetry is stale. Correct that and add inventory-conditioned
 locks next. Complete T2 and full-game gates remain open.
+
+The [inventory slice](evidence/N5/inventory/RESULT.md) corrects rotating pickup
+feedback and adds named stock/entry conditions. Normal start through SKEY,
+reverse BOPPER and return BEACH to the MZENTER lock passes in ares: 10,404 exact
+portable states, 72,828 exact inventory rows, six host restores, an actual
+earned-key ROM restore and 19 inspected captures. SKEY is consumed once and the
+actual door rises. A fresh native route passes the same progression outcome.
+Inventory icons and inserted-key BODY_FADEAWAY remain open. The longer host
+route's next blocker is swimming upward from CROSS into WELL, near
+(86.19, -6.97, 41.01); complete T2/full-game gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

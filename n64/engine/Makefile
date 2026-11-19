@@ -177,3 +177,7 @@ n4_av_pipeline.z64: N64_ROM_TITLE = "MR64 Pipelined AV proof"
 n4_av_pipeline.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n4_av_pipeline.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_av_pipeline.elf: $(BUILD_DIR)/tests/n4_av_pipeline.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_inventory.z64: N64_ROM_TITLE = "MR64 Inventory probe"
+n5_inventory.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_inventory.elf: $(BUILD_DIR)/tests/n5_inventory.o $(ENGINE)

@@ -118,7 +118,62 @@ bool events_bumpers(events_t *e,const uint8_t *data,int size) {
     return true;
 }
 
+bool events_inventory(events_t *e,const uint8_t *data,int size) {
+    int expected=0;
+    for (int i=0;i<e->object_count;++i) if ((e->objects[i].kind==EV_ZONE || e->objects[i].kind==EV_TOUCH) &&
+        (e->objects[i].flags&EV_INVENTORY)) ++expected;
+    if (!data) return !expected && !size;
+    if (size<16 || memcmp(data,"MR64IV01",8) || bumper_u16(data+14)) return false;
+    const int items=bumper_u16(data+8),pickups=bumper_u16(data+10),gates=bumper_u16(data+12);
+    if (!items || items>10 || gates!=expected || size!=16+4*items+4*pickups+8*gates) return false;
+    uint32_t *names=calloc((size_t)items,sizeof *names),*counts=calloc((size_t)items,sizeof *counts);
+    event_inventory_pickup_t *p=calloc((size_t)pickups+1,sizeof *p);
+    event_inventory_gate_t *g=calloc((size_t)gates+1,sizeof *g);
+    if (!names || !counts || !p || !g) { free(names);free(counts);free(p);free(g);return false; }
+    bool good=true;
+    for (int i=0;i<items;++i) {
+        const uint8_t *raw=data+16+4*i;
+        names[i]=(uint32_t)bumper_u16(raw)<<16|bumper_u16(raw+2);
+        for (int j=0;j<i;++j) if (names[i]==names[j]) good=false;
+    }
+    for (int i=0;i<pickups;++i) {
+        const uint8_t *raw=data+16+4*items+4*i;
+        p[i]=(event_inventory_pickup_t){bumper_u16(raw),bumper_u16(raw+2)};
+        if (p[i].event>=e->object_count || p[i].item>=items) good=false;
+        for (int j=0;j<i;++j) if (p[i].event==p[j].event) good=false;
+    }
+    for (int i=0;i<gates;++i) {
+        const uint8_t *raw=data+16+4*items+4*pickups+8*i;
+        g[i]=(event_inventory_gate_t){bumper_u16(raw),bumper_u16(raw+2),bumper_u16(raw+4),bumper_u16(raw+6)};
+        if (g[i].event>=e->object_count || g[i].item>=items || !g[i].required || g[i].consume>1) good=false;
+        else if (!(e->objects[g[i].event].flags&EV_INVENTORY) ||
+                 (e->objects[g[i].event].kind!=EV_ZONE && e->objects[g[i].event].kind!=EV_TOUCH)) good=false;
+        for (int j=0;j<i;++j) if (g[i].event==g[j].event) good=false;
+    }
+    if (!good) { free(names);free(counts);free(p);free(g);return false; }
+    free(e->inventory_names);free(e->inventory_counts);free(e->inventory_pickup);free(e->inventory_gate);
+    e->inventory_items=items;e->inventory_pickups=pickups;e->inventory_gates=gates;
+    e->inventory_names=names;e->inventory_counts=counts;e->inventory_pickup=p;e->inventory_gate=g;
+    return true;
+}
+void events_inventory_collect(events_t *e,int event) {
+    for (int i=0;i<e->inventory_pickups;++i) if (e->inventory_pickup[i].event==event) {
+        uint32_t *count=&e->inventory_counts[e->inventory_pickup[i].item];
+        if (*count<UINT32_MAX) ++*count;
+    }
+}
+static bool inventory_enter(events_t *e,int event) {
+    for (int i=0;i<e->inventory_gates;++i) if (e->inventory_gate[i].event==event) {
+        const event_inventory_gate_t *gate=&e->inventory_gate[i];
+        uint32_t *count=&e->inventory_counts[gate->item];
+        if (*count<gate->required) return false;
+        if (gate->consume) --*count;
+    }
+    return true;
+}
+
 void events_reset(events_t *e) {
+    if (e->inventory_counts) memset(e->inventory_counts,0,(size_t)e->inventory_items*sizeof *e->inventory_counts);
     e->points = 0; e->checkpoint = false; e->complete = false;
     e->pending_count = 0; e->fired = 0;
     e->damage_samples=0; e->damage_integral=0;
@@ -370,8 +425,10 @@ void events_tick(events_t *e, float dt, const float p[3]) {
                   local[1] >= lo[1] && local[1] <= hi[1] && local[2] >= lo[2] && local[2] <= hi[2];
         }
         if (now && !e->inside[i]) {
-            queue_list(e, i, EV_ENTER, -1);
-            queue_list(e, i, EV_TRIGGER, -1);
+            if (inventory_enter(e,i)) {
+                queue_list(e, i, EV_ENTER, -1);
+                queue_list(e, i, EV_TRIGGER, -1);
+            }
         } else if (!now && e->inside[i]) {
             queue_list(e, i, EV_EXIT, -1);
         }

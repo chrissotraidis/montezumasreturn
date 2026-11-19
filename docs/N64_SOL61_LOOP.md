@@ -71,15 +71,15 @@ The [swimming opening](evidence/N5/swimming/RESULT.md) and
 The [surface-force slice](evidence/N5/surface-buoyancy/RESULT.md) now reaches
 BALL through dry BEACH and its platform, with bounded native force/jump checks.
 The [bumper slice](evidence/N5/bumpers/RESULT.md) now reaches LILINK through
-all four BOPPER pads with bounce cues and an actual ROM restore. Continue on
-`codex/n64-t2-bumpers`: the longer host route in
-`build/n64/diagnostics/t2-after-bumpers-20261119-1` passes hammers/crusher, then
-fails its SKEY check in ENDOR at tick 7,381. Event telemetry confirms collection
-at tick 7,351: rotating-body feedback is stale. Fix that and implement missing
-inventory-conditioned locks next, then
-normal T2 progression, CONVOY/FUNNEL, remaining messages/textures and campaign
-gates. Moving BOOJUMP gameplay, bumper texture animation, later underwater
-re-entry fidelity and T2 Pak capacity remain open.
+all four BOPPER pads with bounce cues and an actual ROM restore. The [inventory slice](evidence/N5/inventory/RESULT.md) now passes SKEY collection,
+return BOPPER/BEACH, a saved-key ROM restore and actual MZENTER door opening.
+Continue on `codex/n64-t2-inventory`: the longer host route in
+`build/n64/diagnostics/t2-after-inventory-20261119-1` takes SKALLEY/DUH/DIVER and
+stops at tick 10,399 in CROSS near (86.19, -6.97, 41.01), trying to surface
+through WELL. Diagnose water state, input edges and shaft contacts next.
+Inventory icons, BODY_FADEAWAY, moving BOOJUMP gameplay, bumper texture
+animation, CONVOY/FUNNEL, remaining actions/textures, underwater reentry,
+T2 Pak capacity and campaign/full-game gates remain open.
 
 ## Environment and source handling
 

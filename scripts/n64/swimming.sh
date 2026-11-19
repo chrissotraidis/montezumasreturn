@@ -11,6 +11,7 @@ component="${MR64_COMPONENT_ROM:-n5_swim}"
 case "$component" in
     n5_swim) rom_name=swimming ;;
     n5_bumpers) rom_name=bumpers ;;
+    n5_inventory) rom_name=inventory ;;
     *) echo "Unsupported component ROM: $component" >&2; exit 1 ;;
 esac
 out="$mr64_repo/build/n64/level-runs/$label"
@@ -23,11 +24,11 @@ python3 n64/tools/mr64conv.py --level T2.LEV local/retail-us/DATA/t2.wpr "$out/a
 bash scripts/n64/sim.sh "$out/sim-build.log" > "$out/sim-build-path.txt"
 MR64_START_FIRST=1 MR64_LEVEL_NAME=t2 MR64_SWIM_TRACE=1 \
 MR64_SNAPSHOT_TICKS="${MR64_SNAPSHOT_TICKS:-1200,1350,1450,1700,2050,2350}" \
-MR64_ENTITY_NAMES=FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS \
+MR64_ENTITY_NAMES=FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS,SKIN,SKINKEY \
     python3 n64/tools/sim_feedback.py "$fixture" "$out/temple.bin" \
     --assets "$out/assets" --recording build/n64/fs/t1/t1rec.bin \
     --trace "$out/host.csv" --entities "$out/host-entities.csv" \
-    --dt-from build/native/spikes-earned-01/campaign.csv --max-ticks 8000 > "$out/host.log" 2>&1
+    --dt-from build/native/spikes-earned-01/campaign.csv --max-ticks "${MR64_MAX_TICKS:-8000}" > "$out/host.log" 2>&1
 grep -q '^fixture finished ' "$out/host.log"
 cp "$out/assets/"*.bin "$out/fs/t1/"
 cp "$out/temple.bin" "$out/fs/t1/temple.bin"
