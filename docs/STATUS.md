@@ -123,14 +123,22 @@ T1/T2 save IDs change deliberately. T2X's fourteen bundles remain identical.
 The final kernel passes 30.3627056 completed fps / 5,629,952-byte footprint
 in the full Temple AV pipeline; all four AV windows were inspected.
 
-The unchanged full fixture next dies in the maze: at tick 18,220
-MZRIGHT damage regenerates Max in BEACH with score/keys retained; the fixture
-continues its old waypoints. A private timing probe waits on observed skull
-phases, clears the maze without additional damage, collects the brass ring,
-uses ordinary BEACH recovery, earns WATKEY and next fails at TANK. That later
-progress is host-only; add the portable hook and prove maze/ring in the ROM.
-FUNNEL radial force, texture animation, moving
-bumper activation, complete T2 and all full N5 gates remain open.
+The [maze/ring slice](evidence/N5/maze-ring/RESULT.md) observes skull phases
+before the narrow MZRIGHT crossings and reaches both hidden-key locks and
+the brass ring through normal inputs. The ROM passes 19,278 exact player/
+swimming states, 134,946 inventory counts and 6,156 target rows, with an actual
+17,668-byte restore inside the first consuming lock. Both keys are spent once;
+RING is collected, health stays 0.0808 through the maze, and all 61 captures
+are inspected. Native reaches the same outcome; score, timing and damage differ.
+
+The longer public host route uses ordinary BEACH recovery after a return-maze
+death, collects WATKEY and next fails at the TANK wheel dive after 25,545
+fixture ticks. That later progress is host-only. Investigate native surface/
+dive command transitions; native pitch changes during reported surface mode 3,
+while corresponding portable surface rows retain zero pitch. Inventory UI/
+BODY_FADEAWAY, texture triggers, fluid fidelity, moving bumper activation,
+FUNNEL/CONVOY forces, surfaces, T2 Pak capacity, complete T2 and all full N5
+gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

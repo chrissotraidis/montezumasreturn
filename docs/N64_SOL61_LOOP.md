@@ -82,7 +82,7 @@ then defeats SKG_GUARD, earns the second hidden key and returns through its bars
 The [wrapped-bumper slice](evidence/N5/wrapped-bumpers/RESULT.md) resolves
 OBJATTRIBS roots, restores both FUNNEL return bumpers and Temple's twelve
 authored drums, and reaches MCEAST with an actual airborne impact restore.
-Continue on `codex/n64-t2-wrapped-bumpers`. Its private component is
+The wrapped-bumper component is
 `build/n64/level-runs/t2-wrapped-final-20261119-2`: 16,557 exact player states,
 115,899 inventory counts, 87,621 bumper rows/nine cues and 57 inspected frames.
 
@@ -91,9 +91,19 @@ T1/T2 save IDs change with these assets. Temple's current-asset Pak proof
 fresh-process continuation states; baseline and controls/media pass, with
 66 tests. T2X's fourteen binary bundles/save ID remain identical. Track the
 current-asset full performance capture in the wrapped-bumper evidence.
-The longer host `t2-wrapped-profile-20261119-1` next loses a hat from damage in
-MZRIGHT at tick 18,220 and regenerates in BEACH; the fixture continues stale
-waypoints. Investigate maze hazard timing and ordinary checkpoint recovery.
+The [timed maze/ring slice](evidence/N5/maze-ring/RESULT.md) now passes normal
+start through both hidden-key locks and ring pickup: 19,278 exact player states,
+134,946 inventory counts, 6,156 target rows, actual first-consumption restore
+and 61 inspected captures. Continue on `codex/n64-t2-maze-timing`; reproduce
+`bash scripts/n64/ring.sh <fresh-label>`. Its final private run is
+`build/n64/level-runs/t2-ring-final-20261119-2`. Assets/core physics/save format
+are unchanged from wrapped merge `1593ba8`, so the Temple proofs are reused.
+
+The public full host route `t2-maze-public-full-20261119-1` next takes ordinary
+BEACH recovery after a return-maze death, collects WATKEY, then fails the TANK
+wheel dive after 25,545 fixture ticks. That later route remains host-only.
+Inspect native/portable surface-mode pitch and control transitions at TANK
+before changing fluid behavior; see the new evidence/resume notes.
 Moving bumper activation, texture triggers, inventory UI/BODY_FADEAWAY,
 surface mappings, CONVOY/FUNNEL radial force, fluid fidelity, T2 Pak capacity
 and all full-game gates stay open.

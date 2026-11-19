@@ -16,6 +16,7 @@ case "$component" in
     n5_boojump) rom_name=boojump ;;
     n5_guard) rom_name=guard ;;
     n5_funnel) rom_name=funnel ;;
+    n5_ring) rom_name=ring ;;
     *) echo "Unsupported component ROM: $component" >&2; exit 1 ;;
 esac
 out="$mr64_repo/build/n64/level-runs/$label"

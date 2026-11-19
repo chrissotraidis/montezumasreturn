@@ -48,10 +48,11 @@ class SpikesMaze(SpikesReturn):
         yield from self.steer((59.73, -26.83), .68)
         yield from self.steer((63.26, -26.90), 1.36)
         self.checkpoint("entered MZRIGHT", ("MZRIGHT",))
-        for x, z, seconds in ((63.56, -28.06, .70), (64.32, -29.04, .67),
-                              (66.12, -29.30, .78), (67.67, -29.76, .75),
-                              (67.69, -31.87, .96)):
-            yield from self.steer((x, z), seconds)
+        turns = ((63.56, -28.06, .70), (64.32, -29.04, .67),
+                 (66.12, -29.30, .78), (67.67, -29.76, .75),
+                 (67.69, -31.87, .96))
+        for index, (x, z, seconds) in enumerate(turns):
+            yield from self.maze_turn(index, (x, z), seconds)
         self.checkpoint("entered MZT", ("MZT",))
         yield from self.steer((67.69, -32.69), .58)
         yield from self.steer((66.40, -33.14), .74)
@@ -78,6 +79,9 @@ class SpikesMaze(SpikesReturn):
         yield from self.hold(.10, "ctrl")
         yield from self.steer((51.99, -48.27), .98, jump=True)
         self.checkpoint("climbed to the north MAZER ramp")
+
+    def maze_turn(self, index, target, seconds):
+        yield from self.steer(target, seconds)
 
 
 control = SpikesMaze().control

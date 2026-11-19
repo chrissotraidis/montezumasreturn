@@ -59,6 +59,13 @@ static void trace_dump(const world_t *w) {
     }
 }
 #endif
+#ifdef MR64_RING_PROBE
+static uint32_t inventory_stock(const events_t *events,uint32_t name) {
+    for (int i=0;i<events->inventory_items;++i)
+        if (events->inventory_names[i]==name) return events->inventory_counts[i];
+    return 0;
+}
+#endif
 static void trace(uint32_t tick, float stage, const player_t *p, const world_t *w,
                   const events_t *e, const actors_t *a, const campaign_t *c) {
 #ifdef MR64_PROFILE
@@ -110,6 +117,9 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
 #ifdef MR64_INVENTORY_PROBE
     for (int i=0;i<e->inventory_gates;++i) {
         const int event=e->inventory_gate[i].event;
+#ifdef MR64_RING_PROBE
+        if (!e->inside[event]) continue;
+#endif
         debugf("MR64G %lu %u %u\n",(unsigned long)tick,event,e->inside[event]);
         if (!e->inside[event]) continue;
         const event_object_t *gate=&e->objects[event];
@@ -121,6 +131,16 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
                     (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
             }
         }
+    }
+#endif
+#ifdef MR64_RING_PROBE
+    if (!strcmp(w->rooms[p->room].name,"MAZER")) for (int i=0;i<e->object_count;++i) {
+        const event_object_t *object=&e->objects[i];
+        if (!object->id || object->instance<0 || object->room<0 ||
+            strcmp(w->rooms[object->room].name,"MAZER")) continue;
+        float position[3];events_position(e,i,position);
+        debugf("MR64R %lu %08lx %u %.6f %.6f %.6f\n",(unsigned long)tick,
+               (unsigned long)object->id,e->enabled[i],position[0],position[1],position[2]);
     }
 #endif
 #ifdef MR64_BUMPER_PROBE
@@ -432,6 +452,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_RING_PROBE)
+    harness_init("n5_ring");
 #elif defined(MR64_GUARD_PROBE)
     harness_init("n5_guard");
 #elif defined(MR64_MODEL_FACE_PROBE)
@@ -718,10 +740,17 @@ int main(void) {
         }
 #endif
 #ifdef MR64_INVENTORY_PROBE
+#ifdef MR64_RING_PROBE
+        if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"MAZER")) {
+            // FNV ID of HDKEY1: restore inside the first consuming lock,
+            // before the second key is spent or the brass ring is collected.
+            const bool has_key=inventory_stock(&events,0x43113323u)==1;
+#else
         if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"ENDOR")) {
             bool has_key=false;
             for (int i=0;i<actors.pickup_count;++i) if (actors.taken[i] && actors.pickups[i].points==0 &&
                 !strcmp(level.world.rooms[actors.pickups[i].room].name,"ENDOR")) has_key=true;
+#endif
             if (has_key) {
                 music_io_hold(true);
                 uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
@@ -836,6 +865,10 @@ int main(void) {
 #endif
 #ifdef MR64_INVENTORY_PROBE
         capture|=replay.next==7355 || replay.next==8900 || replay.next==10000 || replay.next==10250;
+#endif
+#ifdef MR64_RING_PROBE
+        capture|=(!strcmp(level.world.rooms[player.room].name,"MZRIGHT") ||
+                   !strcmp(level.world.rooms[player.room].name,"MAZER")) && replay.next%25==0;
 #endif
 #ifdef MR64_WRAPPED_BUMPER_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"FUNNEL") && replay.next%25==0;
@@ -1007,6 +1040,9 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_RING_PROBE)
+    harness_done(inventory_restored && inventory_stock(&events,0xf54c2f6bu)==1 && campaign.lives==3 ?
+                 "ok ring component" : "fail ring component");
 #elif defined(MR64_GUARD_PROBE)
     bool guard_dead=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"SKG_GUARD"))

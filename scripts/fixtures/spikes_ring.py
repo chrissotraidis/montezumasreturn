@@ -11,6 +11,7 @@ class SpikesRing(SpikesGuardKey):
     open_maze = SpikesMaze.open_maze
     maze_skull = SpikesMaze.maze_skull
     reach_mazer = SpikesMaze.reach_mazer
+    maze_turn = SpikesMaze.maze_turn
 
     def play(self):
         yield from super().play()

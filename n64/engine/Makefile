@@ -197,3 +197,7 @@ $(BUILD_DIR)/n5_guard.elf: $(BUILD_DIR)/tests/n5_guard.o $(ENGINE)
 n5_funnel.z64: N64_ROM_TITLE = "MR64 Wrapped bumpers"
 n5_funnel.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_funnel.elf: $(BUILD_DIR)/tests/n5_funnel.o $(ENGINE)
+
+n5_ring.z64: N64_ROM_TITLE = "MR64 Maze ring"
+n5_ring.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_ring.elf: $(BUILD_DIR)/tests/n5_ring.o $(ENGINE)

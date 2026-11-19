@@ -391,6 +391,40 @@ Implement a reproducible portable timing hook and actual maze/ring ROM/save
 proof first; this later probe is host-only. See
 `build/n64/inventory/t2-maze-timing-20261119-1.json`.
 
+### N5 timed maze and brass-ring locks
+
+[Evidence](evidence/N5/maze-ring/RESULT.md) supersedes the preceding private
+maze-timing lead. Current branch: `codex/n64-t2-maze-timing`, based on wrapped-
+bumper merge `1593ba8` (PR #52). Reproduce
+`bash scripts/n64/ring.sh <fresh-label>`. Private actual-ROM proof:
+`build/n64/level-runs/t2-ring-final-20261119-2`.
+
+The component passes 19,278 exact player/swimming states, 134,946 exact inventory
+counts and 6,156 target rows within 0.000051. HDKEY1 stock 2→1 at tick 18,807
+triggers an actual 17,668-byte snapshot/reset/load/rewrite inside that lock;
+stock 1→0 at 18,986 and RING 0→1 at 19,197 follow without double consumption.
+Six host restores include states between and after the lock activations.
+All 61 captures were inspected, including an ordinary final turn toward a
+raised keyhole. Ending: MAZER, 11,000 points/twelve treasures/three lives/
+zero deaths/health 0.0808. Native lock/ring outcomes match; score, paths,
+timing and damage differ. The snapshot still exceeds the Pak limit.
+
+All seventeen T2 binary bundles/save ID match PR #52. Core physics, conversion
+and save format are unchanged; the accepted Temple AV/Pak/baseline/control
+proofs are reused explicitly. All 66 tests pass. The first ring run retains
+its passing state/save proof but late wall-facing captures; the second adds
+ordinary controller look-back input for usable final visual evidence.
+
+Next: `build/n64/diagnostics/t2-maze-public-full-20261119-1` reproduces the
+private full timing probe byte-for-byte through ordinary BEACH recovery,
+WATKEY and a TANK wheel-dive failure after 25,545 fixture ticks (final trace row
+25,546), score 13,500/two lives/one death. Those later outcomes remain host-only.
+Compare native TANK rows 26,438–26,450 with portable 25,277–25,291: native pitch
+changes under Ctrl+Up while reported locomotion remains surface mode 3;
+portable surface rows keep pitch zero. Audit the volume/control bands and
+native command transition before changing fluid behavior. Keep all remaining
+N5 requirements in the coverage ledger open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion
