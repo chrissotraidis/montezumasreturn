@@ -27,7 +27,7 @@ class SpikesSouth(SpikesWell):
         self.checkpoint("at the first SKALLEY2 gap")
         yield from self.aim(-math.pi / 2)
         # All three wedges keep running while Max waits on the safe approach.
-        yield from self.hold(2.30)
+        yield from self.wait_south_wedges()
         for index, (start, target) in enumerate(
             ((95.57, 92.02), (90.61, 87.06), (85.65, 82.10), (80.68, 77.16)), start=1
         ):
@@ -39,6 +39,9 @@ class SpikesSouth(SpikesWell):
             if self.f("player_y") < -2.55:
                 raise ValueError("missed an original SKALLEY2 landing")
         self.checkpoint("entered BOOJUMP from the east", ("BOOJUMP",))
+
+    def wait_south_wedges(self):
+        yield from self.hold(2.30)
 
 control = SpikesSouth().control
 

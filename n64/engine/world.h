@@ -113,6 +113,8 @@ static inline const level_zone_t *world_zones(const world_t *world, int room) {
 // linked room, else any ordinary room. Returns current if none contain p.
 int world_locate(const world_t *world, int current, const float p[3]);
 void world_closest_on_tri(const float p[3],const float a[3],const float b[3],const float c[3],float out[3]);
+// Downward segment support, with up expressed in the triangle's coordinates.
+bool world_tri_support(const level_tri_t *tri,const float from[3],const float to[3],const float up[3]);
 
 // Rooms seen from an eye at (yaw, pitch) through the portals between linked
 // rooms (the shared faces of their bounds), with the original 90 x 73.74

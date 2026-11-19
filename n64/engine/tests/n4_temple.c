@@ -95,9 +95,19 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
         debugf("\n");
     }
 #endif
-#ifdef MR64_INVENTORY_PROBE
+#ifdef MR64_GUARD_PROBE
+    for (int i=0;i<a->count;++i) {
+        const actor_t *x=&a->list[i];
+        if (strcmp(x->def->name,"SKG_GUARD")) continue;
+        debugf("MR64GUARD %lu %.6f %.6f %.6f %.6f %u %u\n",(unsigned long)tick,
+               x->p[0],x->p[1],x->p[2],x->health,x->awake,x->alive);
+    }
+#endif
+#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE)
     for (int i=0;i<e->inventory_items;++i)
         debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
+#endif
+#ifdef MR64_INVENTORY_PROBE
     for (int i=0;i<e->inventory_gates;++i) {
         const int event=e->inventory_gate[i].event;
         debugf("MR64G %lu %u %u\n",(unsigned long)tick,event,e->inside[event]);
@@ -422,6 +432,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_GUARD_PROBE)
+    harness_init("n5_guard");
 #elif defined(MR64_MODEL_FACE_PROBE)
     harness_init("n5_boojump");
 #elif defined(MR64_WELL_PROBE)
@@ -567,6 +579,9 @@ int main(void) {
 #ifdef MR64_MODEL_FACE_PROBE
     bool model_restored=false;
 #endif
+#ifdef MR64_GUARD_PROBE
+    bool guard_restored=false;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -665,6 +680,27 @@ int main(void) {
         particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+#ifdef MR64_GUARD_PROBE
+        bool guard_hurt=false;
+        for (int i=0;i<actors.count;++i) {
+            const actor_t *a=&actors.list[i];
+            if (!strcmp(a->def->name,"SKG_GUARD") && a->alive && a->health>0 && a->health<a->def->health-1)
+                guard_hurt=true;
+        }
+        if (!guard_restored && guard_hurt) {
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail guard snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail guard snapshot restore");
+            free(saved);free(again);guard_restored=true;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            debugf("MR64 guard snapshot tick=%lu bytes=%lu\n",(unsigned long)(replay.next+1),(unsigned long)bytes);
+        }
+#endif
 #ifdef MR64_MODEL_FACE_PROBE
         if (!model_restored && !strcmp(level.world.rooms[player.room].name,"BOOJUMP") &&
             player.p[1]>-3.1f && player.p[2]>45.15f && player.p[2]<45.55f) {
@@ -791,6 +827,9 @@ int main(void) {
 #endif
 #ifdef MR64_MODEL_FACE_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"BOOJUMP") && replay.next%25==0;
+#endif
+#ifdef MR64_GUARD_PROBE
+        capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
 #endif
 #ifdef MR64_INVENTORY_PROBE
         capture|=replay.next==7355 || replay.next==8900 || replay.next==10000 || replay.next==10250;
@@ -963,6 +1002,11 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_GUARD_PROBE)
+    bool guard_dead=false;
+    for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"SKG_GUARD"))
+        guard_dead=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(guard_restored && guard_dead && campaign.lives==3 ? "ok guard component" : "fail guard component");
 #elif defined(MR64_MODEL_FACE_PROBE)
     harness_done(model_restored && campaign.lives==3 ? "ok model-face component" : "fail model-face component");
 #elif defined(MR64_WELL_PROBE)

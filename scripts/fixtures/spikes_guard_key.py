@@ -28,6 +28,11 @@ class SpikesGuardKey(SpikesGuardReturn):
                               (101.31, 30.72, .92), (102.79, 28.58, 1.06),
                               (103.59, 25.70, 1.17), (103.58, 17.64, 2.48)):
             yield from self.steer((x, z), seconds)
+        if self.room != "SKALLEY":
+            for keys in self.steer((103.58, 17.64), .8):
+                if self.room == "SKALLEY":
+                    break
+                yield keys
         self.checkpoint("returned to the north SKALLEY corridor", ("SKALLEY",))
         yield from self.steer((103.46, 14.49), 1.13)
         yield from self.steer((99.60, 14.62), 1.40)
@@ -79,7 +84,8 @@ class SpikesGuardKey(SpikesGuardReturn):
         yield from self.steer((71.82, 30.98), .96)
         self.checkpoint("approached the hidden-key guard")
         yield from self.fight_guard()
-        yield from self.steer((64.30, 30.97), 2.48)
+        approach = math.hypot(self.f("player_x") - 64.30, self.f("player_z") - 30.97)
+        yield from self.steer((64.30, 30.97), max(2.48, approach / 3.8 + .8))
         key = next((e["object"] for e in self.frame.entities.get("", ())
                     if is_hidden_key(e, "HDKEE")), None)
         if key is None:

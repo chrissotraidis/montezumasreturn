@@ -14,6 +14,7 @@ case "$component" in
     n5_inventory) rom_name=inventory ;;
     n5_well) rom_name=well ;;
     n5_boojump) rom_name=boojump ;;
+    n5_guard) rom_name=guard ;;
     *) echo "Unsupported component ROM: $component" >&2; exit 1 ;;
 esac
 out="$mr64_repo/build/n64/level-runs/$label"
@@ -26,7 +27,7 @@ python3 n64/tools/mr64conv.py --level T2.LEV local/retail-us/DATA/t2.wpr "$out/a
 bash scripts/n64/sim.sh "$out/sim-build.log" > "$out/sim-build-path.txt"
 MR64_START_FIRST=1 MR64_LEVEL_NAME=t2 MR64_SWIM_TRACE=1 \
 MR64_SNAPSHOT_TICKS="${MR64_SNAPSHOT_TICKS:-1200,1350,1450,1700,2050,2350}" \
-MR64_ENTITY_NAMES=FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS,SKIN,SKINKEY \
+MR64_ENTITY_NAMES="${MR64_ENTITY_NAMES:-FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS,SKIN,SKINKEY}" \
     python3 n64/tools/sim_feedback.py "$fixture" "$out/temple.bin" \
     --assets "$out/assets" --recording build/n64/fs/t1/t1rec.bin \
     --trace "$out/host.csv" --entities "$out/host-entities.csv" \
