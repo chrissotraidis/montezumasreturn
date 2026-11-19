@@ -464,6 +464,16 @@ int main(int argc, char **argv) {
                     for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->now.t[k]);
                     fputc('\n',stderr);
                 }
+            const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
+            if (path_room) for (int i=0;i<bodies.count;++i) {
+                const body_t *b=&bodies.list[i];
+                if (!b->path_moving || strcmp(path_room,world.rooms[b->inst->room].name)) continue;
+                fprintf(stderr,"MR64PATH %u %d %u %d",t,i,b->enabled,b->awake);
+                for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->theta[k]);
+                for (int k=0;k<9;++k) fprintf(stderr," %.9g",b->now.r[k]);
+                for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->now.t[k]);
+                fputc('\n',stderr);
+            }
             if (getenv("MR64_POSE_TRACE") && (t==601 || t==1201 || t==1251))
                 for (int i=0;i<bodies.count;++i) if (bodies.list[i].inst->flags & 0xfcu) {
                     const xform_t *x=&bodies.list[i].now;

@@ -3,8 +3,8 @@
 A model is a set of named parts, each with its own vertices (1-based
 triangle indices), surface settings and BSP planes, and a clump hierarchy
 that places parts with 3x3 + translation transforms relative to their
-parent. `##NOCOLLIDE` / `##COLLIDE` switch collision for the parts that
-follow. Directives are case-insensitive.
+parent. `##NOCOLLIDE` / `##COLLIDE` switch collision for subsequent faces,
+including changes within one part. Directives are case-insensitive.
 """
 from __future__ import annotations
 
@@ -66,8 +66,6 @@ def parse_model(data: bytes) -> Model:
         try:
             if up == "##NOCOLLIDE":
                 collide = False
-                if part is not None:
-                    part.collide = False
             elif up == "##COLLIDE":
                 collide = True
             elif op.startswith("#"):
@@ -86,7 +84,7 @@ def parse_model(data: bytes) -> Model:
                 idx = tuple(int(i) - 1 for i in args[:3])
                 if not all(0 <= i < len(part.vertices) for i in idx):
                     raise ResourceError("triangle has an out-of-range vertex index")
-                part.faces.append(Face(idx, int(args[3]) if len(args) > 3 else 0, surface))
+                part.faces.append(Face(idx, int(args[3]) if len(args) > 3 else 0, surface, collide))
             elif up == "PLANE" and part is not None and len(args) >= 10:
                 part.planes.append(Plane(_floats(args[:3]), _floats(args[3:6]),
                                          tuple(int(a) for a in args[6:8]),
@@ -127,6 +125,9 @@ def parse_model(data: bytes) -> Model:
                 raise ResourceError(f"unsupported model directive {op!r}")
         except ValueError as exc:
             raise ResourceError(f"model line {line_no}: {exc}") from exc
+    for part in parts.values():
+        if part.faces:
+            part.collide = any(face.collide for face in part.faces)
     for node in nodes:
         if node.part is not None and node.part not in parts:
             raise ResourceError(f"clump references absent part {node.part}")

@@ -500,6 +500,8 @@ class Converter:
             pts = [tuple(sum(r[3 * i + k] * v.xyz[k] for k in range(3)) + t[i] for i in range(3))
                    for v in part.vertices]
             for face in part.faces:
+                if not face.collide:
+                    continue
                 p = [pts[i] for i in face.indices]
                 e1 = [b - a for a, b in zip(p[0], p[1])]
                 e2 = [c - a for a, c in zip(p[0], p[2])]
