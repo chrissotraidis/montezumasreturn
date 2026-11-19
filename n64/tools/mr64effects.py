@@ -30,7 +30,7 @@ PLAYER_KEYS = ("jump_sound", "jump_land_soft_sound", "jump_land_medium_sound",
                "deathwarp_sound", "deathpic_sound", "rope_climb_sound1", "rope_climb_sound2",
                "swim_sound", "dizzy_sound", "gasp_sound", "bonus_life_sound", "all_treasures_sound")
 NON_SOURCED, OVERRIDE, LOOP, TRIGGER, AUTODISABLE = 1, 2, 4, 8, 16
-PICKUP, POINT, TOUCH = 1, 2, 3
+PICKUP, POINT, TOUCH, BUMPER = 1, 2, 3, 4
 
 
 def sha(data):
@@ -138,7 +138,7 @@ def compile_effects(conv, dest):
                 continue
             ident = cue(tree, pickup)
             if ident is not None:
-                objects.append((event, ident, PICKUP if pickup else POINT if kind == "point_sound" else TOUCH, 0))
+                objects.append((event, ident, PICKUP if pickup else POINT if kind == "point_sound" else BUMPER if kind == "bumper" else TOUCH, 0))
         if kind == "factory":
             product = tree.find("factory_product_attribs")
             if product and value(product, "object_type").lower() == "point_sound":

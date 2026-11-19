@@ -22,6 +22,7 @@ cp "$conv/animations.bin" "$fs/animations.bin"
 cp "$conv/animprog.bin" "$fs/animprog.bin"
 cp "$conv/gameplay.bin" "$fs/gameplay.bin"
 if [[ -f "$conv/swimming.bin" ]]; then cp "$conv/swimming.bin" "$fs/swimming.bin"; fi
+if [[ -f "$conv/bumpers.bin" ]]; then cp "$conv/bumpers.bin" "$fs/bumpers.bin"; fi
 cp "$conv/music.bin" "$fs/music.bin"
 cp "$conv"/music/*.wav64 "$fs/music/"
 cp "$conv/effects.bin" "$fs/effects.bin"

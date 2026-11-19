@@ -83,6 +83,8 @@ typedef struct {
     bool (*water_at)(void *ctx,const float p[3],float band,float *surface);
     void *water_ctx;
     void (*water_sample)(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
+    void (*bumper_at)(void *ctx,const float p[3],float v[3],float radius,float dt);
+    void *bumper_ctx;
     float swim[SWIM_PARAMS];
 } world_t;
 
@@ -110,6 +112,7 @@ static inline const level_zone_t *world_zones(const world_t *world, int room) {
 // The room holding p: the current room if p is inside its bounds, else a
 // linked room, else any ordinary room. Returns current if none contain p.
 int world_locate(const world_t *world, int current, const float p[3]);
+void world_closest_on_tri(const float p[3],const float a[3],const float b[3],const float c[3],float out[3]);
 
 // Rooms seen from an eye at (yaw, pitch) through the portals between linked
 // rooms (the shared faces of their bounds), with the original 90 x 73.74

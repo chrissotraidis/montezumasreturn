@@ -3,10 +3,9 @@
 The measured breath duration stays separate from directly extracted defaults.
 Native force/contact parity remains a verification requirement.
 """
-import hashlib
 import struct
 
-from scripts.audit_binary import Binary, pe_report
+from n64.tools.mr64defaults import retail_numbers
 
 
 def validate_water_frame(instances,index):
@@ -27,21 +26,7 @@ def compile_swim(conv):
             t.find("object_type").args[0].lower() in ("normal_water_zone", "water_zone")]
     if not waters:
         return None, dict(zones=0)
-    executable=getattr(conv,"executable",None)
-    if executable is None:
-        raise ValueError("swimming conversion requires the retail executable beside the archive")
-    data=executable.read_bytes()
-    digest=hashlib.sha256(data).hexdigest()
-    if digest!="14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b":
-        raise ValueError("unsupported executable for swimming defaults")
-    binary=Binary(data)
-    pe=pe_report(binary,binary.u32(60))
-    def number(va,fmt="f"):
-        for section in pe["sections"]:
-            delta=va-pe["image_base"]-section["rva"]
-            if 0<=delta and delta+struct.calcsize("<"+fmt)<=section["raw_size"]:
-                return binary.unpack(fmt,section["raw_offset"]+delta)[0]
-        raise ValueError("swimming default is outside file-backed executable data")
+    digest,number=retail_numbers(conv)
     period=number(0x454e1c)
     turn=number(0x4e3dbe)
     values=[-number(0x4e1c20,"d"),number(0x447a39)/100,number(0x454e79)*period,number(0x454e7e)*period,

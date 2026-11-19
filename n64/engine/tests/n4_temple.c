@@ -83,6 +83,13 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
             (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
     }
 #endif
+#ifdef MR64_BUMPER_PROBE
+    for (int i=0;i<e->bumper_count;++i) {
+        const int event=e->bumpers[i].event;
+        if (e->counter[event]) debugf("MR64BP %lu %d %ld %.6f %.6f %.6f %.6f %.6f %.6f\n",
+            (unsigned long)tick,event,(long)e->counter[event],p->p[0],p->p[1],p->p[2],p->v[0],p->v[1],p->v[2]);
+    }
+#endif
 #endif
 }
 #endif
@@ -385,6 +392,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_BUMPER_PROBE)
+    harness_init("n5_bumpers");
 #elif defined(MR64_SWIM_PROBE)
     harness_init("n5_swim");
 #elif defined(MR64_LEVEL_PROBE)
@@ -423,6 +432,11 @@ int main(void) {
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
     data = asset_load("rom:/events.bin", &size);
     if (!events_init(&events, data, size, objects.bodies)) harness_done("fail events");
+    const int bumper_file=dfs_open("/bumpers.bin");
+    uint8_t *bumper_data=NULL;int bumper_size=0;
+    if (bumper_file>=0) { dfs_close(bumper_file);bumper_data=asset_load("rom:/bumpers.bin",&bumper_size); }
+    const bool bumpers_loaded=events_bumpers(&events,bumper_data,bumper_size);free(bumper_data);
+    if (!bumpers_loaded) harness_done("fail bumper config");
     events_bind_world(&events,&level.world);
     data = asset_load("rom:/actors.bin", &size);
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
@@ -503,6 +517,9 @@ int main(void) {
     float *last_health = malloc((size_t)actors.count * sizeof(float));
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
+#ifdef MR64_BUMPER_PROBE
+    bool bumper_restored=false;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -601,6 +618,26 @@ int main(void) {
         particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+#ifdef MR64_BUMPER_PROBE
+        if (!bumper_restored) for (int i=0;i<events.bumper_count;++i) {
+            const int event=events.bumpers[i].event;
+            if (!events.counter[event] || strcmp(level.world.rooms[events.objects[event].room].name,"BOPPER")) continue;
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*restored=malloc(SNAPSHOT_MAX);
+            if (!saved || !restored) harness_done("fail bumper snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,restored,SNAPSHOT_MAX)!=bytes || memcmp(saved,restored,bytes))
+                harness_done("fail bumper snapshot restore");
+            free(saved);free(restored);
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            bumper_restored=true;
+            debugf("MR64 bumper snapshot tick=%lu bytes=%lu event=%d serial=%ld\n",
+                (unsigned long)(replay.next+1),(unsigned long)bytes,event,(long)events.counter[event]);
+            break;
+        }
+#endif
         TIMED(PROF_MUSIC,music_room(player.room); music_pump());
         stage += in.dt;
         const uint32_t logic_us = (uint32_t)get_ticks_us() - t0;
@@ -668,6 +705,9 @@ int main(void) {
         capture|=replay.next==1350 || replay.next==1450 || replay.next==1700 || replay.next==2050 || replay.next==replay.ticks;
         capture|=replay.next==3000 || replay.next==3300 || replay.next==3600;
         capture|=replay.next==4800 || replay.next==5000 || replay.next==5200;
+#endif
+#ifdef MR64_BUMPER_PROBE
+        capture|=replay.next>=5500 && replay.next%100==0;
 #endif
 #ifdef MR64_FIRE_PROBE
         capture|=events.damage_samples>0 && previous_zone_samples==0;
@@ -834,6 +874,8 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_BUMPER_PROBE)
+    harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
 #elif defined(MR64_SWIM_PROBE)
     debugf("MR64 swimming modes=%u min_air=%.6f final_air=%.6f\n",swim_modes,swim_min_air,player.air);
     harness_done((swim_modes&(1u<<2)) && (swim_modes&(1u<<3)) && swim_min_air<1 && campaign.lives>0 ?

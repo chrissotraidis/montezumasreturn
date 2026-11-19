@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare bounded native coast/jump windows from their initial position/velocity.
 
-Only zero steering and jump inputs are supported. Water bodies must be static;
-this probe does not initialize the complete native world or prove route parity.
+Movement input is opt-in. Interacting geometry must be static; this probe does
+not initialize the complete native world or prove route parity.
 """
 import argparse
 import csv
@@ -13,8 +13,9 @@ from pathlib import Path
 import struct
 import subprocess
 ROOT=Path(__file__).resolve().parents[2]
+from mr64rec import ACTIONS
 
-def check(reference,assets,out,windows,tolerance):
+def check(reference,assets,out,windows,tolerance,movement=False):
     rows={int(r['tick']):r for r in csv.DictReader((reference/'campaign.csv').open())}
     entities={int(r['tick']):r for r in csv.DictReader((reference/'entities.csv').open()) if r['id']=='PLAYER' and r['vy']}
     out.mkdir(parents=True,exist_ok=False)
@@ -26,9 +27,11 @@ def check(reference,assets,out,windows,tolerance):
         expected=[rows[t] for t in range(first+1,last+1)]
         recording=bytearray(b'MR64RP01'+struct.pack('>I',len(expected)))
         for r in expected:
-            scans=set(filter(None,r['active_scans'].split(':')))
-            if scans-{'1d'}:raise ValueError('probe only supports coast and jump')
-            recording+=struct.pack('>fH',float(r['sim_dt']),16 if '1d' in scans else 0)
+            scans={scan.lower() for scan in filter(None,r['active_scans'].split(':'))}
+            if not movement and scans-{'1d'}:raise ValueError('probe only supports coast and jump without --movement')
+            if any(int(scan,16) not in ACTIONS for scan in scans):raise ValueError('unknown native input scan')
+            held=sum(1<<ACTIONS[int(scan,16)] for scan in scans)
+            recording+=struct.pack('>fH',float(r['sim_dt']),held)
         replay=out/(name+'.bin');replay.write_bytes(recording)
         camera=out/(name+'-camera.txt')
         camera.write_text('0 '+' '.join(initial[k] for k in ('player_x','player_y','player_z','yaw','pitch'))+'\n')
@@ -45,14 +48,16 @@ def check(reference,assets,out,windows,tolerance):
                             max_position_error=maximum,final_position_error=errors[-1] if errors else None,
                             initial_position=[float(initial[k]) for k in ('player_x','player_y','player_z')],
                             initial_velocity=[float(entity[k]) for k in ('vx','vy','vz')],
-                            passed=len(actual)==len(expected) and maximum<=tolerance))
+                            passed=len(actual)==len(expected) and all(math.isfinite(e) and e<=tolerance for e in errors)))
     return dict(passed=bool(results) and all(r['passed'] for r in results),tolerance=tolerance,
-                initialization='native position/velocity/yaw/pitch; zero yaw-rate; fresh stroke clock; static water',windows=results)
+                initialization='native position/velocity/yaw/pitch; zero yaw-rate; fresh stroke clock; static geometry',
+                movement_inputs=movement,windows=results)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('reference','assets','out'):p.add_argument(name,type=Path)
     p.add_argument('--window',action='append',required=True,help='NAME:INITIAL_TICK:LAST_TICK')
     p.add_argument('--tolerance',type=float,default=.001)
-    a=p.parse_args();report=check(a.reference,a.assets,a.out,a.window,a.tolerance)
+    p.add_argument('--movement',action='store_true',help='also replay native movement/attack scans')
+    a=p.parse_args();report=check(a.reference,a.assets,a.out,a.window,a.tolerance,a.movement)
     (a.out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

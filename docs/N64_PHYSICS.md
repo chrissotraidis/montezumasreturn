@@ -257,3 +257,12 @@ A native-initialized passive coast, pulse/return and early held surface/air jump
 pass within 0.001 world units. Later held-jump underwater re-entry still differs.
 Normal T2 reaches BALL via swimming, dry BEACH and its moving platform in ares;
 this is scoped evidence, not full native water-controller parity.
+
+### Triangular bumpers
+
+The [bumper slice](evidence/N5/bumpers/RESULT.md) adds one-sided sphere/triangle
+activation with face normals at edges, relative centroid velocity, authored
+velocity/factor response and ENTER actions. It preserves tangent velocity.
+Four static BOPPER native windows match within 0.000080 units; normal-start
+BALL/BOPPER to LILINK passes in ares. Moving geometry/factor response have
+synthetic coverage; actual BOOJUMP gameplay and texture animation remain open.

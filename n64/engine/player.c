@@ -87,7 +87,7 @@ void player_look(player_t *pl, const world_t *level) {
 }
 
 // Closest point on a triangle (Ericson, Real-Time Collision Detection 5.1.5).
-static void closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
+void world_closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
                            float out[3]) {
     float ab[3], ac[3], ap[3], bp[3], cp[3];
     for (int i = 0; i < 3; ++i) ab[i] = b[i] - a[i], ac[i] = c[i] - a[i], ap[i] = p[i] - a[i];
@@ -135,7 +135,7 @@ void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uin
         const float plane = dot3(tri->n, p) - tri->d;
         if (plane > reach || plane < -reach) continue;
         float q[3], delta[3];
-        closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
+        world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
         for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
         const float dist = sqrtf(dot3(delta, delta));
         if (dist >= reach) continue;
@@ -544,6 +544,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         pl->p[i] += v[i] * h + out;
         pl->v[i] = v[i];
     }
+    if (level->bumper_at) level->bumper_at(level->bumper_ctx,pl->p,pl->v,PLAYER_RADIUS,tick_dt);
     pl->room = world_locate(level, pl->room, pl->p);
     pl->health -= pl->surface_rate * h;
     if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;

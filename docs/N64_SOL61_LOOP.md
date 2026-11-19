@@ -70,11 +70,16 @@ The [swimming opening](evidence/N5/swimming/RESULT.md) and
 [submerged passage](evidence/N5/submerged-passages/RESULT.md) reach BEACH.
 The [surface-force slice](evidence/N5/surface-buoyancy/RESULT.md) now reaches
 BALL through dry BEACH and its platform, with bounded native force/jump checks.
-Continue on `codex/n64-t2-surface`: inspect the BOPPER failure in
-`build/n64/diagnostics/t2-after-surface-final-20261118-1` and implement the
-unsupported `bumper` class, then normal T2 progression, CONVOY/FUNNEL, remaining
-messages/textures and campaign gates. Later underwater re-entry fidelity and
-T2 Pak capacity remain open.
+The [bumper slice](evidence/N5/bumpers/RESULT.md) now reaches LILINK through
+all four BOPPER pads with bounce cues and an actual ROM restore. Continue on
+`codex/n64-t2-bumpers`: the longer host route in
+`build/n64/diagnostics/t2-after-bumpers-20261119-1` passes hammers/crusher, then
+fails its SKEY check in ENDOR at tick 7,381. Event telemetry confirms collection
+at tick 7,351: rotating-body feedback is stale. Fix that and implement missing
+inventory-conditioned locks next, then
+normal T2 progression, CONVOY/FUNNEL, remaining messages/textures and campaign
+gates. Moving BOOJUMP gameplay, bumper texture animation, later underwater
+re-entry fidelity and T2 Pak capacity remain open.
 
 ## Environment and source handling
 
