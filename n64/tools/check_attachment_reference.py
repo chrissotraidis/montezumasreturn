@@ -32,9 +32,9 @@ def check(native, assets, tolerance=1e-4):
     objects = (assets/"objects.bin").read_bytes()
     events = (assets/"events.bin").read_bytes()
     actors = (assets/"actors.bin").read_bytes()
-    if objects[:8] not in (b"MR64OB05",b"MR64OB06") or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05") or events[:8] not in (b"MR64EV01",b"MR64EV02",b"MR64EV03"):
+    if objects[:8] not in (b"MR64OB05",b"MR64OB06") or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05",b"MR64AC06") or events[:8] not in (b"MR64EV01",b"MR64EV02",b"MR64EV03"):
         raise ValueError("unsupported attachment reference format")
-    actor_stride=124 if actors[:8] in (b"MR64AC04",b"MR64AC05") else 92
+    actor_stride=124 if actors[:8] in (b"MR64AC04",b"MR64AC05",b"MR64AC06") else 92
     event_stride={b"MR64EV01":72,b"MR64EV02":76,b"MR64EV03":80}[events[:8]]
     models, count = struct.unpack_from(">HH", objects, 8)
     with native.open() as source:

@@ -151,6 +151,10 @@ n5_appearance.z64: N64_ROM_TITLE = "MR64 Body appearance"
 n5_appearance.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_appearance.elf: $(BUILD_DIR)/tests/n5_appearance.o $(ENGINE)
 
+n5_rope.z64: N64_ROM_TITLE = "MR64 Bull rope"
+n5_rope.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_rope.elf: $(BUILD_DIR)/tests/n5_rope.o $(ENGINE)
+
 n5_bumpers.z64: N64_ROM_TITLE = "MR64 Bumper probe"
 n5_bumpers.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_bumpers.elf: $(BUILD_DIR)/tests/n5_bumpers.o $(ENGINE)

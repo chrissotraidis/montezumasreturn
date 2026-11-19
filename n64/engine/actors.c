@@ -27,16 +27,26 @@ static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1
 
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
-    if (!data || size < 16 || memcmp(data, "MR64AC05", 8)) return false;
+    if (!data || size < 16) return false;
+    const bool extended=!memcmp(data,"MR64AC06",8);
+    if (!extended && memcmp(data,"MR64AC05",8)) return false;
     a->count = data[8] << 8 | data[9];
     a->pickup_count = data[10] << 8 | data[11];
     a->rope_count = data[12] << 8 | data[13];
     const size_t pickups_at = 16 + sizeof(actor_def_t) * (size_t)a->count;
     const size_t ropes_at = pickups_at + sizeof(pickup_def_t) * (size_t)a->pickup_count;
-    if (ropes_at + sizeof(level_rope_t) * (size_t)a->rope_count > (size_t)size) return false;
+    const size_t rope_stride=extended ? 48 : sizeof(level_rope_t);
+    if (ropes_at + rope_stride * (size_t)a->rope_count > (size_t)size) return false;
     const actor_def_t *defs = (const actor_def_t *)(data + 16);
     a->pickups = (const pickup_def_t *)(data + pickups_at);
-    a->ropes = (const level_rope_t *)(data + ropes_at);
+    if (extended) {
+        a->rope_records=data+ropes_at;
+        a->owned_ropes=calloc((size_t)(a->rope_count ? a->rope_count : 1),sizeof(level_rope_t));
+        if (!a->owned_ropes) return false;
+        for (int i=0;i<a->rope_count;++i)
+            memcpy(&a->owned_ropes[i],a->rope_records+48*i,sizeof(level_rope_t));
+        a->ropes=a->owned_ropes;
+    } else a->ropes = (const level_rope_t *)(data + ropes_at);
     a->taken = calloc((size_t)(a->pickup_count ? a->pickup_count : 1), sizeof(bool));
     for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += (a->pickups[i].flags & PICKUP_TEMPLATE) ? 0 : (a->pickups[i].flags & PICKUP_TREASURE);
     a->list = calloc((size_t)(a->count ? a->count : 1), sizeof(actor_t));
@@ -310,6 +320,72 @@ void actors_bind_events(actors_t *a,events_t *events) {
     a->events=events;
     events->wake=actors_wake;events->wake_ctx=a;
     events->die=scripted_death;events->die_ctx=a;
+}
+
+static int rope_event(const actors_t *a,int rope) {
+    int16_t event;memcpy(&event,a->rope_records+48*rope+36,2);return event;
+}
+static bool sample_rope(void *ctx,int rope,float fraction,float dt,rope_sample_t *out) {
+    const actors_t *a=ctx;
+    if (rope<0 || rope>=a->rope_count || !isfinite(fraction) || fraction<0 || fraction>1) return false;
+    const int event=rope_event(a,rope);
+    for (int parent=event;parent>=0;parent=a->events->objects[parent].parent)
+        if (parent>=a->events->object_count || !a->events->enabled[parent]) return false;
+    const uint8_t *record=a->rope_records+48*rope;
+    uint16_t flags;memcpy(&flags,record+38,2);
+    *out=(rope_sample_t){.line=a->ropes[rope],.flags=flags};
+    memcpy(&out->across_damping,record+40,4);memcpy(&out->along_damping,record+44,4);
+    const int parent=a->events->objects[event].parent;
+    if (parent<0) return true;
+    const int instance=a->events->objects[parent].instance;
+    if (instance<0 || !a->rope_world->bodies || instance>=a->rope_world->bodies->count) return false;
+    const body_t *body=&a->rope_world->bodies->list[instance];
+    const float scale=body->scale>1e-6f ? body->scale : 1;
+    float *ends[2]={out->line.a,out->line.b};
+    for (int end=0;end<2;++end) {
+        float local[3];memcpy(local,ends[end],sizeof local);
+        for (int k=0;k<3;++k) {
+            float before=body->before.t[k],now=body->now.t[k];
+            for (int j=0;j<3;++j) {
+                before+=body->before.r[3*k+j]/scale*local[j];
+                now+=body->now.r[3*k+j]/scale*local[j];
+            }
+            ends[end][k]=before+(now-before)*fraction;
+            if (dt>0) out->velocity[k]+=.5f*(now-before)/dt;
+        }
+    }
+    return true;
+}
+static void transition_rope(void *ctx,int rope,bool attached) {
+    actors_t *a=ctx;
+    if (rope<0 || rope>=a->rope_count) return;
+    const int event=rope_event(a,rope);
+    a->events->inside[event]=attached;
+    events_fire(a->events,event,attached ? EV_ENTER : EV_EXIT,false);
+}
+bool actors_bind_ropes(actors_t *a,world_t *world) {
+    world->rope_ctx=NULL;world->rope_sample=NULL;world->rope_transition=NULL;
+    if (!a->rope_records) return true;
+    if (!a->events) return false;
+    for (int i=0;i<a->rope_count;++i) {
+        const uint8_t *record=a->rope_records+48*i;
+        const int event=rope_event(a,i);uint16_t flags;memcpy(&flags,record+38,2);
+        float across,along;memcpy(&across,record+40,4);memcpy(&along,record+44,4);
+        const level_rope_t *r=&a->ropes[i];
+        if (event<0 || event>=a->events->object_count || (flags&~3u) ||
+            r->room<0 || r->room>=world->room_count || !isfinite(across) || !isfinite(along) || across<0 || along<0 ||
+            !isfinite(r->capture) || !isfinite(r->orbit) || r->capture<=0 || r->orbit<=0) return false;
+        float length=0;
+        for (int k=0;k<3;++k) {
+            if (!isfinite(r->a[k]) || !isfinite(r->b[k])) return false;
+            const float d=r->b[k]-r->a[k];length+=d*d;
+        }
+        if (length<1e-12f) return false;
+        const int parent=a->events->objects[event].parent;
+        if (parent>=event || (parent>=0 && a->events->objects[parent].instance<0)) return false;
+    }
+    a->rope_world=world;world->rope_ctx=a;world->rope_sample=sample_rope;world->rope_transition=transition_rope;
+    return true;
 }
 
 static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to[3], float clock) {

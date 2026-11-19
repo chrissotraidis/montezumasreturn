@@ -10,6 +10,7 @@ static const char *anonymous_rooms;
 static int include_path_matrix;
 static int include_ai_state;
 static int include_object_audit;
+static uint32_t object_audit_from_tick;
 static int include_body_state;
 static int include_world_frame;
 static int include_orientation;
@@ -71,6 +72,8 @@ int montezuma_entity_trace_enabled(void) {
         include_ai_state = ai_state && *ai_state && strcmp(ai_state, "0");
         const char *audit = getenv("MONTE_ENTITY_OBJECT_AUDIT");
         include_object_audit = audit && *audit && strcmp(audit, "0");
+        const char *audit_from=getenv("MONTE_ENTITY_AUDIT_FROM_TICK");
+        object_audit_from_tick=audit_from ? (uint32_t)strtoul(audit_from,NULL,10) : 0;
         const char *body_state = getenv("MONTE_ENTITY_BODY_STATE");
         include_body_state = body_state && *body_state && strcmp(body_state, "0");
         const char *world_frame = getenv("MONTE_ENTITY_WORLD_FRAME");
@@ -199,6 +202,7 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
     char level[9], room[9];
     guest_name(0x00794b04u, 8, level);
     guest_name(rd32(0x00714de0u), 8, room);
+    const int audit_census=include_object_audit && tick>=object_audit_from_tick;
     // The original object-ID lookup walks the same list. Read only; never
     // call guest callbacks. A bounded walk also handles a corrupt list.
     uint32_t node = rd32(0x007152a8u);
@@ -209,7 +213,7 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         char id[16], home[9];
         guest_name(object + 0x10u, 15, id);
         const unsigned active = rd32(object + 0x38u) != 0;
-        if (include_object_audit) {
+        if (audit_census) {
             // Read-only census, including dormant/anonymous room objects.
         } else if (*id) {
             if (id_filter ? !matches_list(id_filter, id, 1) : !active)
@@ -224,9 +228,9 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         // The path-driven model class supplies its matrix translation to
         // the engine at 004a7e1d. It has no physics getter or velocity slot.
         const uint32_t transform = physics ? physics : vtable == 0x004a78d0u ? 0x14cu :
-                                   include_object_audit ? 0x44u : 0;
+                                   audit_census ? 0x44u : 0;
         guest_name(rd32(object + 0x50u), 8, home);
-        if (!include_object_audit && !*id && ((!transform && !(include_factory_state && vtable==0x004603fcu)) || !matches_list(anonymous_rooms, home, 0)))
+        if (!audit_census && !*id && ((!transform && !(include_factory_state && vtable==0x004603fcu)) || !matches_list(anonymous_rooms, home, 0)))
             continue;
         fprintf(output, "%u,%llu,%s,%s,%s,%08x,%s,%u,%08x", tick,
                 (unsigned long long)elapsed_ms, level, room, id, object, home, active, getter);
@@ -365,10 +369,43 @@ void montezuma_observe_physics_init(X86 *c) {
 void fn_0044f3b4(X86 *c);
 void montezuma_observe_physics_sweep(X86 *c) {
     const uint32_t stack=c->r[R_ESP],output_velocity=rd32(stack+4u),target=rd32(stack+8u),physics=rd32(stack+12u);
+    // Optional bounded vector observation of the existing sweep. Capture the
+    // requested velocity before forwarding, since the guest may reuse buffers.
+    static int vector_tried;
+    static FILE *vectors;
+    static uint32_t first_tick,last_tick;
+    if (!vector_tried) {
+        vector_tried=1;
+        const char *path=getenv("MONTE_PLAYER_PHYS_VECTOR_TRACE");
+        const char *first=getenv("MONTE_PLAYER_PHYS_FIRST_TICK"),*last=getenv("MONTE_PLAYER_PHYS_LAST_TICK");
+        if (path && *path && first && last) {
+            first_tick=(uint32_t)strtoul(first,NULL,10);last_tick=(uint32_t)strtoul(last,NULL,10);
+            if (first_tick<=last_tick) vectors=fopen(path,"w");
+            if (vectors) {
+                setvbuf(vectors,NULL,_IOLBF,0);
+                fputs("tick,physics,h,x,y,z,vx,vy,vz,target_vx,target_vy,target_vz,reached_vx,reached_vy,reached_vz,contacts\n",vectors);
+            }
+        }
+    }
+    const uint32_t vector_tick=rd32(0x00714b58u);
+    const int vector_observe=vectors && vector_tick>=first_tick && vector_tick<=last_tick &&
+        guest_span(physics,0x96u) && read_float(physics+24u)==100 && guest_span(target,12u);
+    float vector_before[9]={0};
+    if (vector_observe) for (unsigned k=0;k<3;++k) {
+        vector_before[k]=read_float(physics+4u*k);
+        vector_before[3+k]=read_float(physics+12u+4u*k);
+        vector_before[6+k]=read_float(target+4u*k);
+    }
     const int treasure=guest_span(physics,0x96u) && read_float(physics+24u)==75;
     float p=0,v=0,want=0;
     if (treasure) { p=read_float(physics+4u); v=read_float(physics+16u); want=read_float(target+4u); }
     fn_0044f3b4(c);
+    if (vector_observe && guest_span(output_velocity,12u)) {
+        fprintf(vectors,"%u,%08x,%.9g",vector_tick,physics,read_float(0x007152a0u));
+        for (unsigned k=0;k<9;++k) fprintf(vectors,",%.9g",vector_before[k]);
+        for (unsigned k=0;k<3;++k) fprintf(vectors,",%.9g",read_float(output_velocity+4u*k));
+        fprintf(vectors,",%u\n",rd32(physics+0x92u));
+    }
     static int tried; static FILE *steps;
     if (!tried) {
         tried=1;

@@ -10,7 +10,7 @@ import struct
 def check(assets,log):
     text=log.read_text();events=(assets/'events.bin').read_bytes();actors=(assets/'actors.bin').read_bytes()
     animation=(assets/'animations.bin').read_bytes();fx=(assets/'effects.bin').read_bytes()
-    if events[:8]!=b'MR64EV03' or actors[:8]!=b'MR64AC05' or fx[:8]!=b'MR64FX02':raise ValueError('unsupported lineage metadata')
+    if events[:8]!=b'MR64EV03' or actors[:8] not in (b'MR64AC05',b'MR64AC06') or fx[:8]!=b'MR64FX02':raise ValueError('unsupported lineage metadata')
     n=struct.unpack_from('>H',events,8)[0];parents=[struct.unpack_from('>h',events,16+80*i+8)[0] for i in range(n)]
     instances=[struct.unpack_from('>h',events,16+80*i+10)[0] for i in range(n)]
     def below(event,root):

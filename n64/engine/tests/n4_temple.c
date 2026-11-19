@@ -95,6 +95,9 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
             (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
     }
 #endif
+#ifdef MR64_ROPE_PROBE
+    debugf("MR64H %lu %d %.9g %.9g %.9g %.9g\n",(unsigned long)tick,p->rope,p->v[0],p->v[1],p->v[2],p->rope_cooldown);
+#endif
 #ifdef MR64_MODEL_FACE_PROBE
     for (int i=0;i<w->bodies->count;++i) {
         const body_t *b=&w->bodies->list[i];
@@ -526,6 +529,7 @@ int main(void) {
     level.world.ropes = actors.ropes;
     level.world.rope_count = actors.rope_count;
     actors_bind_events(&actors,&events);
+    if (!actors_bind_ropes(&actors,&level.world)) harness_done("fail rope bindings");
 #ifdef MR64_SWIM_PROBE
     data=asset_load("rom:/swim-targets.bin",&size);
     if (!data || size<=0 || size>64 || size%4) harness_done("fail swimming targets");
@@ -617,6 +621,11 @@ int main(void) {
 #endif
 #ifdef MR64_APPEARANCE_PROBE
     unsigned appearance_restored=0;
+#endif
+#ifdef MR64_ROPE_PROBE
+    unsigned rope_attached_ticks=0;
+    bool rope_restored=false,rope_was_attached=false;
+    uint32_t rope_release_tick=0,rope_restore_tick=0;
 #endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
@@ -787,6 +796,26 @@ int main(void) {
             debugf("MR64 model snapshot tick=%lu bytes=%lu\n",(unsigned long)(replay.next+1),(unsigned long)bytes);
         }
 #endif
+#ifdef MR64_ROPE_PROBE
+        if (player.rope>=0) {
+            rope_was_attached=true;++rope_attached_ticks;
+            if (!rope_restored && rope_attached_ticks==30) {
+                const int rope=player.rope;
+                music_io_hold(true);
+                uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+                if (!saved || !again) harness_done("fail rope snapshot memory");
+                const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+                session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+                if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) || player.rope!=rope ||
+                    snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                    harness_done("fail attached rope snapshot restore");
+                free(saved);free(again);rope_restored=true;rope_restore_tick=replay.next+1;
+                music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+                debugf("MR64 rope snapshot tick=%lu bytes=%lu rope=%d\n",
+                    (unsigned long)(replay.next+1),(unsigned long)bytes,rope);
+            }
+        } else if (rope_was_attached && !rope_release_tick) rope_release_tick=replay.next+1;
+#endif
 #ifdef MR64_APPEARANCE_PROBE
         for (int k=0;k<2;++k) {
             const uint32_t id=k ? 0x5a9d7b22u : 0xf6dce3c7u;
@@ -938,6 +967,9 @@ int main(void) {
         capture|=(!strcmp(level.world.rooms[player.room].name,"MZENTER") ||
                   !strcmp(level.world.rooms[player.room].name,"MCWEST")) && replay.next%100==0;
         capture|=!strcmp(level.world.rooms[player.room].name,"ENDOR") && replay.next>26000 && replay.next%50==0;
+#endif
+#ifdef MR64_ROPE_PROBE
+        capture|=(player.rope>=0 && replay.next%10==0) || replay.next+1==rope_release_tick || replay.next+1==rope_restore_tick;
 #endif
 #ifdef MR64_GUARD_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
@@ -1135,6 +1167,10 @@ int main(void) {
     harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
+#elif defined(MR64_ROPE_PROBE)
+    harness_done(rope_restored && rope_release_tick && appearance_restored==3 && events.checkpoint &&
+                 !strcmp(level.world.rooms[player.room].name,"SLIDE") && campaign.lives>0 ?
+                 "ok rope component" : "fail rope component");
 #elif defined(MR64_APPEARANCE_PROBE)
     harness_done(appearance_restored==3 && events.checkpoint && campaign.lives>0 ?
                  "ok appearance component" : "fail appearance component");

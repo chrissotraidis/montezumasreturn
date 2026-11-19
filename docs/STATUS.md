@@ -159,13 +159,24 @@ T2 save ID is now **`672c3cfd`**; only two action bytes and the save ID change.
 Fresh Temple/T2X bundles are identical, so the accepted Temple AV/Pak/media
 proofs above are reused; **68 tests pass**.
 
-Continue the horizontal, parented bull-ring rope. The full host continuation
-now reaches its nose but misses capture: the existing fixed vertical rope
-representation lacks its parent transform, gravity and damping behavior.
-Native capture `t2-native-body-fade-20261119-2` passes capture and door opening.
-Complete T2, inventory UI, other fades, texture triggers, fluid/contact fidelity,
-moving bumper activation, FUNNEL/CONVOY forces, surfaces and all full N5 gates
-remain open.
+The [bound bull-ring rope slice](evidence/N5/bull-rope/RESULT.md) now passes
+normal start through capture, attached save/reset/load, release and the bull
+door to SLIDE: **27,105 exact player/attachment states**, **162,630 target
+rows**, **189,735 inventory counts** and 66 verified captures/audio. Two bounded
+native C windows measure horizontal dynamics; other rope fidelity remains
+explicit. AC06 binds rope events/parent frames. Current IDs: T2 **`eac5ae5d`**,
+T1 **`ddb9f046`**, T2X unchanged. Final Temple AV passes **30.3648432 completed
+fps / 5,642,240-byte footprint** and all 26,529 states. Earned Pak writer/reboot
+and a fresh final reader pass; controls/media, baseline and 71 tests pass at
+the exact scope recorded in the evidence. T2 Pak capacity remains open.
+
+The complete host fixture shares the component prefix, then passes ESCAPE/
+LEAVE and reaches CONVOY. It stops because the twelve simple-conveyor paths
+are still absent. Fresh native capture `t2-native-conveyor-20261119-2` boards
+and rides a plate; its translation/rotation prototype fits 11,496 samples.
+Implement that normal platform motion next. Complete T2, inventory UI, other
+fades, texture triggers, fluid/contact/rope fidelity, moving bumper activation,
+FUNNEL/CONVOY, surfaces and all full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

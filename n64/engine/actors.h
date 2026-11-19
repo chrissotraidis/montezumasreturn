@@ -76,8 +76,15 @@ typedef struct {
     int pickup_count, treasure, treasure_total;
     const level_rope_t *ropes;
     int rope_count;
+    const uint8_t *rope_records; // optional AC06: local geometry and event binding
+    level_rope_t *owned_ropes;  // unpacked AC06 geometry; same lifetime as actors
+    world_t *rope_world;
     events_t *events;
 } actors_t;
+
+// Bind AC06 geometry/actions after the event scene is available. AC05 keeps
+// the accepted fixed Temple rope controller and wire representation.
+bool actors_bind_ropes(actors_t *actors,world_t *world);
 
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
 void actors_reset(actors_t *actors, const world_t *level);

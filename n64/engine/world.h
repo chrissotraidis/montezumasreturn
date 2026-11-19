@@ -53,6 +53,14 @@ typedef struct {
     float capture, orbit;   // ROPE_CAPTURE_RADIUS, ROPE_ORBIT_RADIUS
 } level_rope_t;
 
+enum { ROPE_VERTICAL=1, ROPE_NO_GRAVITY=2 };
+typedef struct {
+    level_rope_t line;
+    float velocity[3];
+    float across_damping,along_damping;
+    unsigned flags;
+} rope_sample_t;
+
 typedef struct level_s level_t;
 struct bodies_s;
 struct particles_s;
@@ -80,6 +88,9 @@ typedef struct {
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
+    void *rope_ctx;
+    bool (*rope_sample)(void *ctx,int rope,float fraction,float dt,rope_sample_t *sample);
+    void (*rope_transition)(void *ctx,int rope,bool attached);
     float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
     float (*zone_damage)(void *ctx, const float p[3], float dt);
     void *zone_damage_ctx;

@@ -368,3 +368,40 @@ jumps, route search or dodge decisions. Native and portable guard fights have
 different paths and damage. The measured claim is avoiding the unsupported
 walk into HDKEE's pit while retaining ordinary combat, key collection and the
 Temple regression. Full-game performance remains open.
+
+## Bound horizontal ropes (N5)
+
+AC06 retains AC05's actor/pickup definitions and adds twelve bytes to each
+rope record: event index (signed 16-bit), flags (vertical=1, no-gravity=2),
+across damping and along damping (two floats). Full rope records are 48
+bytes, big endian. Endpoints are in the direct body's unscaled parent frame,
+with the rope's own placement baked into them; root ropes use world space.
+The converter emits AC06 when any rope is parented or horizontal. AC05 and
+its fixed vertical controller remain supported. Indirect nonbody parents
+fail conversion explicitly. The scene bindings validate the source geometry
+and check every enabled ancestor before offering a rope for capture.
+
+The bull-ring's native horizontal controller is independently measured from
+no-input physics substeps. Along-axis damping is the authored value divided
+by mass; tangential damping uses the across value divided by mass. Radial
+feedback uses 1500 per second squared toward the authored orbit, damping 30
+per second and a centripetal term twice tangential speed squared over radius.
+It cancels the radial component of passive gravity/air drag. Endpoints are
+trimmed inward by the player's radius. Capture is checked after free physics
+substeps while moving toward the segment. Enter/exit actions use the bound
+event; disabled parents exclude capture.
+
+After a fresh jump's first attached substep, horizontal release adds one
+unit/second away from the rope and starts the existing recapture cooldown.
+The fixed vertical controller retains its accepted climbing and forward push.
+Attached player position/velocity/index and event/path state already fit
+SV05; no snapshot extension is needed. Asset IDs distinguish new bindings.
+
+`check_rope_segments.py` seeds one native player state and supplies external
+native parent samples. It isolates the C dynamics from scripted-path fidelity;
+it is not a normal-controller or complete-scene proof. Normal progression and
+attached ROM restoration are checked separately by `bull_rope.sh`.
+The production scene samples parent geometry between its once-per-tick body
+poses. Its existing bounce-path sine approximation is retained; native's
+parabolic descent and complete input/contact/camera/end-cap fidelity remain separate
+requirements. The measured no-input windows do not establish all rope states.

@@ -15,7 +15,7 @@ def read(path):
 
 def models(assets):
     actors=(assets/'actors.bin').read_bytes();events=(assets/'events.bin').read_bytes();objects=(assets/'objects.bin').read_bytes()
-    if actors[:8]!=b'MR64AC05' or events[:8]!=b'MR64EV03' or objects[:8]!=b'MR64OB06':raise ValueError('requires current depth metadata')
+    if actors[:8] not in (b'MR64AC05',b'MR64AC06') or events[:8]!=b'MR64EV03' or objects[:8]!=b'MR64OB06':raise ValueError('requires current depth metadata')
     count=struct.unpack_from('>H',actors,8)[0];model_count=struct.unpack_from('>H',objects,8)[0]
     result={}
     for i in range(count):
