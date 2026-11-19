@@ -8,6 +8,7 @@ from fixtures.spikes_opening import verify_opening_trace
 
 class SpikesN64Ball(SpikesBoppers):
     swim_to=SpikesN64Beach.swim_to
+    water_button=SpikesN64Beach.water_button
     def beach_ramp(self):
         self.phase="steer toward the dry BEACH"
         until=self.t+12

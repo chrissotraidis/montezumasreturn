@@ -342,3 +342,29 @@ including a live scripted timer. Native constructors agree within 0.000004;
 later AI/contact trajectories and score remain different. Normal T2 and the
 full-game gates remain open. This supersedes the earlier single-slot,
 death-produced-only gameplay restriction, not the N4 fidelity limits above.
+
+## Ground support during walking
+
+The [T2 guard support slice](evidence/N5/walker-support/RESULT.md) adds a
+bounded navigation approximation to the existing direct steering. Grounded,
+unhurt walkers check a vertical segment at the proposed foot position ahead
+of them. Lookahead includes their radius, next desired step and braking
+distance from MAX_FORCE/MASS. The segment accepts half a radius of rise and
+one diameter of drop; the latter permits Gog's existing downward step.
+If the diagonal has no walkable support, a supported X or Z component can
+remain; otherwise steering brakes through the existing force limit.
+
+Support uses the current/linked room triangles and enabled placed-body
+triangles or spheres, including streamed model payloads and live model frames.
+It follows the sphere collider's two-sided triangles and rejects slopes whose
+absolute up-normal component is at most 0.5. The grid broadphase includes the
+segment's vertical extent, not just the foot point. No state or asset/save
+layout is added. Stunned/hit actors, airborne motion, corpses, movable products
+and flyers retain their physical motion. Bite/lurk recoil still follows the
+existing controller approximation.
+
+This is not a reconstruction of Land AI 2.6, its AREA_PLANE behavior, authored
+jumps, route search or dodge decisions. Native and portable guard fights have
+different paths and damage. The measured claim is avoiding the unsupported
+walk into HDKEE's pit while retaining ordinary combat, key collection and the
+Temple regression. Full-game performance remains open.

@@ -316,6 +316,32 @@ before changing physics. The portable BOOJUMP bumper counters remain zero;
 this contact slice does not prove moving-bumper activation. All full-game gates
 remain open.
 
+### N5 grounded walker support and guarded hidden key
+
+[Guard evidence](evidence/N5/walker-support/RESULT.md) supersedes the guard
+blocker above. Grounded walkers probe support before steering; no position
+clamp or new save/asset format is used. Native AI and strike contacts remain
+approximate. `bash scripts/n64/guard.sh <fresh-label>` reproduces normal T2
+entry through the HDKEE fight, HDKEY1 stock 0→1→2 and return through the bars.
+
+Current branch: `codex/n64-t2-guard-support`, based on merged model-face slice
+`fb9da2c`. Final run: `build/n64/level-runs/t2-guard-final-20261119-2`:
+16,322 exact player states and matching guard rows, 114,254 exact inventory counts, six host
+restores, actual 17,598-byte damaged-guard reset/load/rewrite and 38 inspected
+captures. It ends in FUNNEL with 10,500 points/eleven treasures/three lives,
+no deaths and 0.1 health. Native guard paths/damage differ. Temple regression
+`t2-guard-temple-20261119-2` passes 26,321 states/native event order/regeneration;
+64 tests pass. The support query's vertical grid extent has a regression test.
+
+Next: the longer host `t2-guard-support-20261119-12` stalls at the FUNNEL return
+near (79.505, 0.129, 22.733), tick 16,494. Native launches near X=76.19 and
+reaches ELBOW. `build/n64/inventory/t2-funnel-all-objects-20261119-1.json`
+finds two bumper definitions inside OBJATTRIBS wrappers; the converter misses
+their type/shape/response. Inspect script object normalization and validate
+those through the normal FUNNEL return next. The axis-radial field warning is
+separate. Moving-bumper activation and all full-game/Pak/performance gates
+remain open. Keep the retained failed trials and their documented causes.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

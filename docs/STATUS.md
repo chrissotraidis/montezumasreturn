@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 opens the MZENTER lock and reaches HDKEE over BOOJUMP in normal-start T2 components; a direct T2X factory/exit component also passes.**
+N5 defeats the HDKEE guard, earns both hidden keys and returns through its bars in a normal-start T2 component; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -99,10 +99,19 @@ actual airborne pad-approach restore, plus 37 inspected captures. Native also
 reaches HDKEE; portable has one extra 500-point pearl. T1/T2X exports retain all
 fourteen binary bundles and save IDs exactly; 63 tests pass.
 
-The longer host route now passes the bars/reverse pads and returns to the
-northern HDKEE guard, but SKG_GUARD has moved into the stair region and fallen
-far below the level before combat. Native guard navigation/support is the
-next investigation. Moving bumper activation and full T2/N5 remain open.
+The [walker-support slice](evidence/N5/walker-support/RESULT.md) prevents the
+HDKEE guard's unsupported pursuit into the pit. Its normal-start component
+defeats the guard, raises HDKEY1 stock from one to two and returns through the
+bars: 16,322 exact player states and matching guard rows, 114,254 exact inventory counts, an
+actual mid-fight restore, six host restores and 38 inspected captures. Native
+also defeats the guard on the upper floor; fight paths and damage differ.
+Temple again passes 26,321 exact states, native event order and regeneration;
+64 tests pass. Navigation remains an approximation, not full Land AI 2.6.
+
+The next host blocker is the FUNNEL-to-ELBOW return. Native launches upward
+there; two source bumpers use OBJATTRIBS wrappers that the converter currently
+misses. FUNNEL's axis-radial field remains a separate warning. Moving bumper
+activation, complete T2 and all full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

@@ -63,6 +63,9 @@ void player_look(player_t *player, const world_t *level);
 // rooms (for actors; Max's own queries use a per-tick cache).
 void scene_query(const world_t *level, int room, const float p[3], float reach,
                  void (*touch)(void *ctx, const float n[3], float distance), void *ctx);
+// Walkable surface within rise/drop of a proposed foot position.
+bool scene_support(const world_t *world,int room,const float foot[3],float rise,float drop,
+                   bool environment,bool objects);
 
 // Optional timing hooks (microsecond clock and counters), for profiling.
 extern uint32_t (*player_clock)(void);

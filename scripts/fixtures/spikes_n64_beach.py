@@ -3,6 +3,28 @@ import math
 from fixtures.spikes_beach import SpikesBeach, verify
 
 class SpikesN64Beach(SpikesBeach):
+    def water_button(self):
+        self.phase = "step off the south side of the WORKS ledge"
+        for keys in self.steer((27.8, 3.72), 1.9):
+            if self.row["locomotion"] in ("2", "3"):
+                break
+            yield keys
+        yield from self.wait_for(lambda: self.row["locomotion"] in ("2", "3"), 2.2)
+        self.checkpoint("splashed into WORKS")
+        # Dive near the middle before approaching the east button; entering
+        # diagonally after a different fight can pin Max against the rim.
+        self.phase = "dive below the WORKS rim"
+        until = self.t + 6
+        while self.t < until and self.f("player_y") > 2.8:
+            yield from self.swim_to(27.0, 2.4, 3.6, .026)
+        self.phase = "press the original underwater button"
+        until = self.t + 14
+        while self.t < until and self.height("WATWORKS") < 3.85:
+            yield from self.swim_to(30.96, 1.88, 2.67, .026)
+        self.checkpoint("underwater button and rising WORKS pool")
+        if self.height("WATWORKS") < 3.85:
+            raise ValueError("failed to press the original submerged button")
+
     def swim_to(self,tx,ty,tz,duration):
         end=self.t+duration
         while self.t<end:

@@ -381,6 +381,37 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
     }
 }
 
+bool bodies_support(const bodies_t *bs,const int *rooms,int room_count,const float from[3],const float to[3]) {
+    if (!bs) return false;
+    for (int r=0;r<room_count;++r)
+    for (int k=bs->room_first[rooms[r]];k<bs->room_first[rooms[r]+1];++k) {
+        body_t *b=&bs->list[bs->by_room[k]];
+        if (!b->enabled || b->scale<=0) continue;
+        const float dx=from[0]-b->now.t[0],dz=from[2]-b->now.t[2];
+        if (dx*dx+dz*dz>b->radius*b->radius || from[1]<b->now.t[1]-b->radius || to[1]>b->now.t[1]+b->radius) continue;
+        if (b->sphere>0) {
+            const float h2=b->sphere*b->sphere-dx*dx-dz*dz;
+            if (h2<0) continue;
+            const float h=sqrtf(h2),y=b->now.t[1]+h;
+            if (h/b->sphere>.5f && y<=from[1] && y>=to[1]) return true;
+            continue;
+        }
+        const xform_t x=bodies_model_frame(b,&b->now);
+        const float s2=b->scale*b->scale;
+        float a[3],z[3],up[3];
+        for (int j=0;j<3;++j) {
+            a[j]=z[j]=0;up[j]=x.r[3+j]/b->scale;
+            for (int i=0;i<3;++i) {
+                a[j]+=x.r[3*i+j]*(from[i]-x.t[i])/s2;
+                z[j]+=x.r[3*i+j]*(to[i]-x.t[i])/s2;
+            }
+        }
+        const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
+        for (uint32_t t=0;t<b->tri_count;++t) if (world_tri_support(&tris[t],a,z,up)) return true;
+    }
+    return false;
+}
+
 void bodies_query_stats(const bodies_t *bs,uint32_t *requests,uint32_t *builds) {
     *requests=*builds=0;
     if (bs) for (int i=0;i<bs->count;++i) {

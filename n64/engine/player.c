@@ -230,6 +230,40 @@ void scene_query(const world_t *level, int room, const float p[3], float reach,
     scene_query_parts(level,room,p,reach,true,true,touch,ctx);
 }
 
+bool world_tri_support(const level_tri_t *tri,const float from[3],const float to[3],const float up[3]) {
+    // Match the sphere collider's two-sided room/model triangles.
+    if (fabsf(dot3(tri->n,up))<=.5f) return false;
+    const float a=dot3(tri->n,from)-tri->d, b=dot3(tri->n,to)-tri->d;
+    if ((a<0 && b<0) || (a>0 && b>0) || fabsf(a-b)<1e-7f) return false;
+    float p[3],q[3],delta[3];
+    for (int k=0;k<3;++k) p[k]=from[k]+(to[k]-from[k])*(a/(a-b));
+    world_closest_on_tri(p,tri->v[0],tri->v[1],tri->v[2],q);
+    for (int k=0;k<3;++k) delta[k]=p[k]-q[k];
+    return dot3(delta,delta)<1e-8f;
+}
+
+typedef struct { float from[3],to[3]; bool found; } support_t;
+static void support_visit(void *ctx,const level_tri_t *tri) {
+    support_t *s=ctx;
+    const float up[3]={0,1,0};
+    if (!s->found) s->found=world_tri_support(tri,s->from,s->to,up);
+}
+
+bool scene_support(const world_t *world,int room,const float foot[3],float rise,float drop,
+                   bool environment,bool objects) {
+    int rooms[7]={room},count=1;
+    for (int l=0;l<6;++l) if (world->rooms[room].links[l]>=0) rooms[count++]=world->rooms[room].links[l];
+    support_t s={.from={foot[0],foot[1]+rise,foot[2]},.to={foot[0],foot[1]-drop,foot[2]}};
+    for (int k=0;environment && k<count && !s.found;++k) {
+        if (world->grids) world_room_tris_near((world_t *)world,rooms[k],foot,fmaxf(rise,drop)+.001f,support_visit,&s);
+        else {
+            const level_tri_t *tris=world_tris(world,rooms[k]);
+            for (uint32_t t=0;t<world->rooms[rooms[k]].collision_count && !s.found;++t) support_visit(&s,&tris[t]);
+        }
+    }
+    return s.found || (objects && bodies_support(world->bodies,rooms,count,s.from,s.to));
+}
+
 void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
                        bool environment,bool objects,
                        void (*touch)(void *ctx,const float n[3],float distance),void *ctx) {

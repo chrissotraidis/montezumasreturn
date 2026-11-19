@@ -333,7 +333,20 @@ static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to
     (void)pl;
 }
 
-static void walker(actor_t *x, player_t *pl, float dt, float dist, const float to[3]) {
+// Navigation approximation: keep self-propelled grounded motion on nearby
+// support. No position clamp; airborne motion and strike recoil remain physical.
+static bool walk_support(const actor_t *x,const world_t *world,float vx,float vz,float dt) {
+    const float speed=sqrtf(vx*vx+vz*vz);
+    if (speed<1e-6f) return true;
+    const float acceleration=x->def->force/x->def->mass;
+    const float current=sqrtf(x->v[0]*x->v[0]+x->v[2]*x->v[2]);
+    const float ahead=x->def->radius+speed*dt+(acceleration>0 ? current*current/(2*acceleration) : 0);
+    const float foot[3]={x->p[0]+vx/speed*ahead,x->p[1]-x->def->radius,x->p[2]+vz/speed*ahead};
+    return scene_support(world,x->room,foot,x->def->radius*.5f,x->def->radius*2,
+                         x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE);
+}
+
+static void walker(actor_t *x, const world_t *world, player_t *pl, float dt, float dist, const float to[3]) {
     x->v[1] -= ACTOR_GRAVITY * dt;
     if (x->stun > 0 || x->hit_active) return;
     const bool scared=x->def->flags & ACTOR_SCARED;
@@ -345,7 +358,14 @@ static void walker(actor_t *x, player_t *pl, float dt, float dist, const float t
     float speed = dist > 5.5f ? x->def->speed : fminf(x->def->walk_speed, x->def->speed);
     if (scared) speed=dist<x->def->scared_retreat ? x->def->speed : x->def->walk_speed;
     if ((!scared && dist < x->def->reach) || (scared && dist>=x->def->attack_dist) || fabsf(turn)>1.2f) speed=0;
-    const float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
+    float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
+    if (x->grounded && !walk_support(x,world,tx,tz,dt)) {
+        // Retain the supported component closest to the desired direction.
+        const bool along_x=walk_support(x,world,tx,0,dt),along_z=walk_support(x,world,0,tz,dt);
+        if (along_x && (!along_z || fabsf(tx)>=fabsf(tz))) tz=0;
+        else if (along_z) tx=0;
+        else tx=tz=0;
+    }
     const float limit = x->def->force / x->def->mass * dt;
     const float ex = tx - x->v[0], ez = tz - x->v[2], e = sqrtf(ex * ex + ez * ez);
     const float k = e > limit ? limit / e : 1;
@@ -418,7 +438,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         if (x->awake && !asleep) {
             x->clock += dt;
             if (x->def->kind == ACTOR_FLYER) flyer(x, pl, dt, dist, to, x->clock);
-            else walker(x, pl, dt, dist, to);
+            else walker(x, level, pl, dt, dist, to);
         } else if (x->def->kind == ACTOR_WALKER) {
             x->v[0] = x->v[2] = 0;
             x->v[1] -= ACTOR_GRAVITY * dt;
