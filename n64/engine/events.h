@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "bodies.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 

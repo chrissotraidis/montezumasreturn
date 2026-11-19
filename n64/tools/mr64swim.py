@@ -24,7 +24,7 @@ def validate_water_frame(instances,index):
 
 def compile_swim(conv):
     waters=[t for t in conv.event_trees if t.find("object_type") and
-            t.find("object_type").args[0].lower()=="normal_water_zone"]
+            t.find("object_type").args[0].lower() in ("normal_water_zone", "water_zone")]
     if not waters:
         return None, dict(zones=0)
     executable=getattr(conv,"executable",None)
@@ -50,6 +50,7 @@ def compile_swim(conv):
     names=("surface_band","linear_drag","impulse","strong_impulse","boost_acceleration",
            "period","surface_impulse","turn_rate","pitch_limit","breath_seconds","refill_rate")
     return b"MR64SW01"+struct.pack(">11f",*values),dict(zones=len(waters),
+        submerged_zones=sum(t.find("object_type").args[0].lower()=="water_zone" for t in waters),
         executable_sha256=digest,parameters=dict(zip(names,values)),
         measured_fit=["surface_band","linear_drag","breath_seconds"],
         source_addresses=["454e1c","454e79","454e7e","454e3c","4e3db6","454eaa","4e3dbe","4e5c38"])

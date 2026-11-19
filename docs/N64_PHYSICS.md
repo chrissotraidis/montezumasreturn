@@ -234,5 +234,11 @@ the manifest identifies executable provenance and separately labels measured
 surface-band/linear-drag/breath parameters. The neutral-gravity, linear-drag
 medium is an approximation of native observations. It is not a complete
 native force/contact derivation. Tilted/reflected/attached water volumes fail
-conversion, and other water classes remain unaudited. See the
+conversion, and other water classes initially remained unaudited. See the
 [actual opening evidence and BENDER descent blocker](evidence/N5/swimming/RESULT.md).
+
+WATER_ZONE now models fully submerged boxes: containment uses the player point,
+and it exposes no surface transition inside the volume. BENDER reaches BEACH
+in ares with all 428 passage rows in mode 2; a fresh native run has 361 passage
+rows, also all mode 2. [Passage evidence](evidence/N5/submerged-passages/RESULT.md)
+retains remaining surface/air discrepancies and the next BEACH-shallows failure.

@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 now converts T2/T2X gameplay and passes a direct T2X factory/exit component.**
+N5 passes T2 swimming through BENDER to BEACH and a direct T2X factory/exit component.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -44,6 +44,13 @@ normal T2 start through both WORKS buttons: 2,371 portable states/swimming rows,
 fluid/contact fidelity remains open. The longer route stalls descending toward
 BENDER. T2 snapshots exceed the preserved two-copy Pak limit, so T2 Pak support
 also remains open.
+
+The [submerged-passage slice](evidence/N5/submerged-passages/RESULT.md) adds
+BENDER's distinct WATER_ZONE behavior. Normal T2 now reaches BEACH in ares:
+3,704 matching portable states/swimming rows, all 428 BENDER rows submerged,
+six host restores and eleven inspected captures. Native also stays submerged
+in BENDER, but surface mode/position and air differ. The next longer-route
+failure is entry to the BEACH shallows; full T2 and N5 remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

@@ -66,11 +66,13 @@ earlier `T1.LEV` default: the converter infers the archive's own record and
 The [coverage ledger](N64_N5_COVERAGE.md) inventories all 28 level records
 and retains each remaining gameplay requirement. Factory component evidence remains in
 `build/n64/level-runs/t2x-factory-pool-final-20261118-3`.
-The [swimming opening](evidence/N5/swimming/RESULT.md) now passes both WORKS
-buttons from the normal T2 start. Continue on `codex/n64-t2-water`: first resolve
-the descent toward BENDER recorded in `build/n64/diagnostics/t2-after-water-20261118-1`,
-then CONVOY paths, FUNNEL radial force, remaining messages/textures and campaign
-gates. Swimming force parity and T2 Pak capacity remain open.
+The [swimming opening](evidence/N5/swimming/RESULT.md) passes both WORKS
+buttons. The [submerged passage](evidence/N5/submerged-passages/RESULT.md) adds
+BENDER's WATER_ZONE and reaches BEACH in ares. Continue on
+`codex/n64-t2-submerged`: inspect the surface/shallows failure recorded in
+`build/n64/diagnostics/t2-after-submerged-20261118-1`, then normal T2 progression,
+CONVOY paths, FUNNEL radial force, remaining messages/textures and campaign
+gates. Swimming force/surface fidelity and T2 Pak capacity remain open.
 
 ## Environment and source handling
 

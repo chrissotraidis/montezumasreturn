@@ -31,3 +31,20 @@ class SwimmingTests(unittest.TestCase):
         child=list(frame);child[6]=1<<16
         with self.assertRaisesRegex(ValueError,'unsupported'):
             validate_water_frame([tuple(parent),tuple(child)],1)
+
+    def test_vertical_target_keeps_stroking_without_horizontal_turn(self):
+        import math
+        import sys
+        from types import SimpleNamespace
+        sys.path.insert(0,str(ROOT/'scripts'))
+        from fixtures.spikes_n64_beach import SpikesN64Beach
+        route=SpikesN64Beach()
+        route.frame=SimpleNamespace(campaign=dict(stage_seconds='0',player_x='0',player_y='4',
+                                                  player_z='0',yaw=str(math.pi),pitch='-1.54'))
+        keys=next(route.swim_to(.02,0,.02,.016))
+        self.assertIn('ctrl',keys)
+        self.assertNotIn('left',keys)
+        self.assertNotIn('right',keys)
+        keys=next(route.swim_to(5,4,0,.016))
+        self.assertNotIn('ctrl',keys)
+        self.assertTrue(any(key in keys for key in ('left','right')))

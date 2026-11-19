@@ -55,5 +55,10 @@ int main(void) {
     check(w.water_at(w.water_ctx,point,.25f,&surface) && surface==5,"moving water frame");
     body.now.t[1]=6;check(w.water_at(w.water_ctx,point,.25f,&surface) && surface==6,"rising water surface");
     enabled[0]=false;check(!w.water_at(w.water_ctx,point,.25f,&surface),"disabled water excluded");
+    enabled[0]=true;objects[0].kind=EV_SUBMERGED;
+    const float near_ceiling[3]={0,5.99f,0};
+    check(w.water_at(w.water_ctx,near_ceiling,.25f,&surface) && surface>1e20f,"passage remains fully submerged near ceiling");
+    const float above_ceiling[3]={0,6.01f,0};
+    check(!w.water_at(w.water_ctx,above_ceiling,.25f,&surface),"passage uses player point without surface band");
     printf("{\"passed\":%s,\"synthetic\":true}\n",failed ? "false":"true");return failed ? 1:0;
 }
