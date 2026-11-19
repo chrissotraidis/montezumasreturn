@@ -10,6 +10,7 @@
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
+_Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
 typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; } note_t;
 
 static pak_result_t mount_pak(void) {

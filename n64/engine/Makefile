@@ -234,3 +234,12 @@ $(BUILD_DIR)/n5_funnel.elf: $(BUILD_DIR)/tests/n5_funnel.o $(ENGINE)
 n5_ring.z64: N64_ROM_TITLE = "MR64 Maze ring"
 n5_ring.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_ring.elf: $(BUILD_DIR)/tests/n5_ring.o $(ENGINE)
+
+n5_t2_pak.z64: N64_ROM_TITLE = "MR64 Spikes Pak"
+n5_t2_pak.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2_pak.elf: $(BUILD_DIR)/tests/n5_t2_pak.o $(ENGINE)
+
+n5_t2_pak_av.z64: N64_ROM_TITLE = "MR64 Spikes Pak AV"
+n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)

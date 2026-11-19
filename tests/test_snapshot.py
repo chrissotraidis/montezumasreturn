@@ -20,6 +20,19 @@ class SnapshotTests(unittest.TestCase):
             self.assertTrue(report["passed"])
             self.assertEqual(report["faults"],report["bytes"])
 
+    def test_sparse_large_state_and_legacy_dense_compatibility(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary=Path(directory)/"sparse_snapshot_probe"
+            subprocess.run(["clang","-std=c11","-O2","-Wall","-Wextra","-Werror","-ffp-contract=off",
+                            "-I"+str(ROOT/"n64/engine"),str(ROOT/"n64/host/sparse_snapshot_probe.c"),
+                            str(ROOT/"n64/engine/snapshot.c"),"-o",str(binary)],check=True)
+            result=subprocess.run([str(binary)],text=True,capture_output=True,check=True)
+            report=json.loads(result.stdout)
+            self.assertTrue(report["passed"])
+            self.assertLessEqual(report["compact_bytes"],14336)
+            self.assertGreater(report["dense_bytes"],14336)
+            self.assertEqual(report["saved_bytes"],6144)
+
 
 if __name__=="__main__":
     unittest.main()
