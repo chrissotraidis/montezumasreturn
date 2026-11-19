@@ -24,7 +24,7 @@ is corroborated by each native trace's `level` column.
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
-| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; normal T2 progression NOT RUN |
+| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); BENDER descent and complete T2 remain open |
 | Rat Race | christ: CHRIST, CHRISTX | Records parse; conversion/gameplay NOT RUN |
 | Halls of Montezuma | wood: WOOD, WOODX | WOOD parses; WOODX has invalid FLM reference; conversion/gameplay NOT RUN |
 | Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; strict parser rejects TIMER; conversion/gameplay NOT RUN. Source filename `Bonus5.wpr` has mixed case. |
@@ -66,7 +66,7 @@ previous death-only restriction for non-replacement gameplay products:
   3,223 portable states and 18,541 lifecycle rows pass. Native later trajectories
   and the collected-gem outcome differ; normal T2 progression remains open.
 
-Next: normal T2 progression, CONVOY conveyor paths, FUNNEL radial force,
+Next: [WORKS-to-BENDER descent after the swimming opening](evidence/N5/swimming/RESULT.md), then normal T2 progression, CONVOY conveyor paths, FUNNEL radial force,
 remaining body_fadeaway/light/path-reset actions, missing texture references
 and native motion/contact fidelity. The conveyor data has two endpoints and
 return radii; FUNNEL specifies axis-radial acceleration, a negative magnitude

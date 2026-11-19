@@ -34,6 +34,8 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
     rdpq_text_printf(NULL,1,185,27,"TREASURE %d/%d",a->treasure,a->treasure_total);
     rdpq_text_printf(NULL,1,8,234,"%.8s",room);
     if (e->checkpoint) rdpq_text_print(NULL,1,90,234,"BOSS CHECKPOINT");
+    else if (p->water_mode || p->air<1)
+        rdpq_text_printf(NULL,1,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
     if (live) rdpq_text_print(NULL,1,235,234,"START: PAUSE");
     if (paused || e->complete || c->game_over) {
         const int bottom=paused && live ? 204 : 173;

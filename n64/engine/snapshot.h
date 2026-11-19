@@ -5,7 +5,7 @@
 
 #define SNAPSHOT_MAGIC "MR64SV05"
 #define SNAPSHOT_HEADER 40
-#define SNAPSHOT_MAX 14336
+#define SNAPSHOT_MAX 32768
 typedef struct {
     world_t *world;
     events_t *events;

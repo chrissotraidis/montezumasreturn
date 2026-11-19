@@ -5,6 +5,12 @@
 #include "../actors.h"
 #include "../factories.h"
 static factories_t factories;
+#ifdef MR64_SWIM_PROBE
+static uint16_t swim_targets[16];
+static int swim_target_count;
+static unsigned swim_modes;
+static float swim_min_air=1;
+#endif
 #include "../particles.h"
 static particles_t particles;
 #include "../camera.h"
@@ -66,6 +72,17 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
            (unsigned long)tick, p->p[0], p->p[1], p->p[2], p->yaw, p->pitch,
            w->rooms[p->room].name, e->points, e->complete ? 4 : 3,
            e->checkpoint, p->health, a->treasure, stage, c->lives, c->deaths);
+    if (w->swim[SWIM_PERIOD]>0)
+        debugf("MR64W %lu %.6f %.6f %.6f %u\n",(unsigned long)tick,p->air,p->swim_clock,p->pitch_rate,p->water_mode);
+#ifdef MR64_SWIM_PROBE
+    swim_modes|=1u<<p->water_mode;
+    if (p->air<swim_min_air) swim_min_air=p->air;
+    for (int i=0;i<swim_target_count;++i) {
+        const int index=swim_targets[i];float position[3];events_position(e,index,position);
+        debugf("MR64Z %lu %08lx %u %.6f %.6f %.6f\n",(unsigned long)tick,
+            (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
+    }
+#endif
 #endif
 }
 #endif
@@ -368,6 +385,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_SWIM_PROBE)
+    harness_init("n5_swim");
 #elif defined(MR64_LEVEL_PROBE)
     harness_init("n5_level");
 #elif defined(MR64_FACTORY_PROBE)
@@ -413,6 +432,21 @@ int main(void) {
     level.world.ropes = actors.ropes;
     level.world.rope_count = actors.rope_count;
     actors_bind_events(&actors,&events);
+#ifdef MR64_SWIM_PROBE
+    data=asset_load("rom:/swim-targets.bin",&size);
+    if (!data || size<=0 || size>64 || size%4) harness_done("fail swimming targets");
+    swim_target_count=size/4;
+    for (int i=0;i<swim_target_count;++i) {
+        const uint32_t id=((const uint32_t *)data)[i];int found=-1;
+        for (int j=0;j<events.object_count;++j) if (events.objects[j].id==id) {
+            if (found>=0) harness_done("fail ambiguous swimming target");
+            found=j;
+        }
+        if (found<0) harness_done("fail missing swimming target");
+        swim_targets[i]=(uint16_t)found;
+    }
+    free(data);
+#endif
     objects_bind_actors(&objects, &actors, &events);
     if (!objects_load_animations(&objects, "rom:/animations.bin")) harness_done("fail animations");
     debugf("MR64 animations clips=%d bindings=%d\n", objects.animations.clip_count,
@@ -427,6 +461,14 @@ int main(void) {
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
+    const int swim_file=dfs_open("/swimming.bin");
+    if (swim_file>=0) {
+        dfs_close(swim_file);
+        data=asset_load("rom:/swimming.bin",&size);
+        if (!player_swim_config(&level.world,data,size)) harness_done("fail swimming config");
+        free(data);
+    }
+    if (events.water_count && level.world.swim[SWIM_PERIOD]<=0) harness_done("fail missing swimming config");
 #ifdef MR64_LEVEL_PROBE
     const level_room_t *start = &level.world.rooms[0];
 #else
@@ -622,6 +664,9 @@ int main(void) {
         }
         trace(replay.next + 1, stage, &player, &level.world, &events, &actors, &campaign);
         bool capture = replay.next == 1 || events.complete || campaign.deaths != last_deaths;
+#ifdef MR64_SWIM_PROBE
+        capture|=replay.next==1350 || replay.next==1450 || replay.next==1700 || replay.next==2050 || replay.next==replay.ticks;
+#endif
 #ifdef MR64_FIRE_PROBE
         capture|=events.damage_samples>0 && previous_zone_samples==0;
         previous_zone_samples=events.damage_samples;
@@ -787,6 +832,10 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_SWIM_PROBE)
+    debugf("MR64 swimming modes=%u min_air=%.6f final_air=%.6f\n",swim_modes,swim_min_air,player.air);
+    harness_done((swim_modes&(1u<<2)) && (swim_modes&(1u<<3)) && swim_min_air<1 && campaign.lives>0 ?
+                 "ok swimming component" : "fail swimming component");
 #elif defined(MR64_LEVEL_PROBE)
     harness_done(events.complete && campaign.lives>0 && factories.produced>0 && !factories.rejected ?
                  "ok direct level factory exit" : "fail direct level factory exit");

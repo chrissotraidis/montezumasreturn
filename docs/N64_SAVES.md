@@ -176,3 +176,18 @@ above the 13,462-byte host checkpoints. Both use 53 pages per rotating slot.
 Final-asset menu/missing/full/corrupt-generation/unrelated-note/incompatible
 fixtures pass on explicitly fresh private media. Physical accessories and
 arbitrary electrical/filesystem failures remain unverified.
+
+## N5 optional swimming state and codec capacity
+
+The swimming slice retains SV05's dry record layout byte for byte. Header
+bytes 38–39 now hold feature flags: 0 for the legacy layout, 1 for a 13-byte
+appendix (air, stroke clock, pitch rate and mode). Unknown flags and wet
+records without swimming configuration fail validation. Old layouts reset
+these fields to dry defaults. The wet bundle participates in the asset ID.
+
+The portable codec now allows 32,768 bytes. Controller Pak writes separately
+retain the 14,336-byte two-generation ceiling and return SAVE TOO LARGE before
+opening a target note. Normal T2 needs 16,736–16,742 bytes in the opening;
+its six host restores pass, but **T2 Pak integration remains open**. Compact
+campaign serialization or another explicitly tested storage policy is needed.
+This supersedes the earlier statement that the codec itself enforces 14,336.

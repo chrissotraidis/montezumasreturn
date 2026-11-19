@@ -39,12 +39,26 @@ uint32_t (*player_clock)(void);
 uint32_t player_time_bodies, player_time_sweep, player_time_jump, player_time_rest;
 #define CLOCK() (player_clock ? player_clock() : 0u)
 
+bool player_swim_config(world_t *world,const uint8_t *data,int size) {
+    if (!data || size!=8+4*SWIM_PARAMS || memcmp(data,"MR64SW01",8)) return false;
+    float values[SWIM_PARAMS];
+    for (int i=0;i<SWIM_PARAMS;++i) {
+        const uint8_t *p=data+8+4*i;
+        uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+        memcpy(&values[i],&bits,4);
+        if (!isfinite(values[i]) || values[i]<=0) return false;
+    }
+    memcpy(world->swim,values,sizeof values);
+    return true;
+}
+
 void player_spawn(player_t *pl, const world_t *level, const float p[3], float yaw, float pitch) {
     memset(pl, 0, sizeof *pl);
     memcpy(pl->p, p, sizeof pl->p);
     pl->yaw = yaw;
     pl->pitch = pitch;
     pl->health = 1;
+    pl->air = 1;
     pl->rope = -1;
     pl->room = world_locate(level, -1, pl->p);
     player_look(pl, level);
@@ -323,23 +337,41 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (in->held & ACT_SLIDE_RIGHT) side += 1;
     if (in->held & ACT_SLIDE_LEFT) side -= 1;
     const bool jump = (in->held & ACT_JUMP) != 0;
+    const float *swim=level->swim;
+    float surface=0;
+    const bool wet=swim[SWIM_PERIOD]>0 && level->water_at &&
+        level->water_at(level->water_ctx,pl->p,swim[SWIM_BAND],&surface);
+    pl->water_mode=wet ? (pl->p[1]<surface-swim[SWIM_BAND] ? 2 : 3) : 0;
+    if (!wet) { pl->swim_clock=0;pl->pitch_rate=0; }
+    else {
+        pl->swim_clock=fmaxf(0,pl->swim_clock-h);
+        if (pl->water_mode==2) {
+            const float desired=-in->move*swim[SWIM_TURN];
+            float acceleration=fmaxf(-1,fminf(1,(desired-pl->pitch_rate)/swim[SWIM_TURN]))*TURN_ACCEL;
+            pl->pitch_rate=fmaxf(-swim[SWIM_TURN],fminf(swim[SWIM_TURN],pl->pitch_rate+acceleration*h));
+            pl->pitch=fmaxf(-swim[SWIM_PITCH_LIMIT],fminf(swim[SWIM_PITCH_LIMIT],pl->pitch+pl->pitch_rate*h));
+            pl->air=fmaxf(0,pl->air-h/swim[SWIM_BREATH]);
+            if (pl->air<=0) pl->health=0;
+        }
+    }
+    if (pl->water_mode!=2 && swim[SWIM_REFILL]>0) pl->air=fminf(1,pl->air+h*swim[SWIM_REFILL]);
     turn_step(pl, turn, h);
-    if (!pl->grounded) move *= AIR_MOVE, side *= AIR_SIDE;
+    if (!wet && !pl->grounded) move *= AIR_MOVE, side *= AIR_SIDE;
 
     // The original walks along (sin yaw, 0, -cos yaw); turning right raises yaw.
     const float fwd[3] = {sinf(pl->yaw), 0, -cosf(pl->yaw)};
     const float right[3] = {cosf(pl->yaw), 0, sinf(pl->yaw)};
-    float force[3] = {0, -GRAVITY * MASS, 0};
+    float force[3] = {0, wet ? 0 : -GRAVITY * MASS, 0};
     // Gravity and drag only: the original's friction normal force (walking
     // into a wall does not make it grip).
-    float passive[3] = {0, -GRAVITY * MASS, 0};
+    float passive[3] = {0, wet ? 0 : -GRAVITY * MASS, 0};
     float friction_factor = 1.0f;
 
     // Walking: aim along the input direction at the largest input's strength.
     float target[3];
     for (int i = 0; i < 3; ++i) target[i] = fwd[i] * move + right[i] * side;
     const float length = sqrtf(dot3(target, target));
-    if (length > 1e-4f) {
+    if (pl->water_mode!=2 && length > 1e-4f) {
         const float strength = fmaxf(fabsf(move), fabsf(side)) / length;
         for (int i = 0; i < 3; ++i) target[i] *= strength;
         float rel[3];
@@ -356,11 +388,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // Jumping: an impulse, then a float that cancels part of gravity while held.
     bool floating = false;
     float impulse_up = 0;
+    float swim_impulse[3]={0,0,0};
     pl->jump_timer -= h;
-    if (pl->jump_timer >= 0) floating = jump;
+    if (pl->jump_timer >= 0) floating = jump && !wet;
     else pl->jump_timer = 0;
     if (!jump) pl->jump_spent = false;
-    if (pl->jump_timer == 0 && jump && !pl->jump_spent) {
+    if (!wet && pl->jump_timer == 0 && jump && !pl->jump_spent) {
         launch_t launch = {0};
         const uint32_t tj = CLOCK();
         query(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH, can_jump_touch, &launch);
@@ -380,6 +413,22 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         }
     }
     if (floating) force[1] += GRAVITY * MASS * JUMP_FLOAT_FRACTION;
+    if (wet) {
+        const bool stroke=(in->held&(ACT_JUMP|ACT_KICK))!=0;
+        const float facing[3]={sinf(pl->yaw)*cosf(pl->pitch),sinf(pl->pitch),-cosf(pl->yaw)*cosf(pl->pitch)};
+        if (stroke && pl->swim_clock<=0) {
+            pl->swim_clock=swim[SWIM_PERIOD];pl->jump_spent=true;
+            if (pl->water_mode==3) impulse_up=swim[SWIM_SURFACE_IMPULSE];
+            else for (int i=0;i<3;++i)
+                swim_impulse[i]=facing[i]*swim[(in->held&ACT_KICK) ? SWIM_STRONG_IMPULSE : SWIM_IMPULSE];
+        }
+        for (int i=0;i<3;++i) {
+            const float drag=-MASS*swim[SWIM_DRAG]*pl->v[i];
+            force[i]+=drag;passive[i]+=drag;
+            if (pl->water_mode==2 && stroke && pl->swim_clock>0)
+                force[i]+=MASS*swim[SWIM_BOOST]*facing[i];
+        }
+    }
 
     // Force zones in the current room (FORCE.OAT velocity fields).
     const level_zone_t *zones = world_zones(level, pl->room);
@@ -415,7 +464,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     float v[3], next[3];
     float v_before[3];
     memcpy(v_before, pl->v, sizeof v_before);
-    for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / MASS * h;
+    for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / MASS * h + swim_impulse[i]/MASS;
     v[1] += impulse_up / MASS;
     if (impulse_up > 0)
         // Jumping off a moving body keeps its motion (NGCAVE's rocking slab).
@@ -486,9 +535,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
     // The view tips down at pi rad/s while Max falls faster than 5 units/s
     // in the air, and levels out at the same rate otherwise.
-    const float look = (!pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;
+    const float look = (!wet && !pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;
     const float step = PITCH_RATE * h;
-    pl->pitch = look < pl->pitch ? fmaxf(look, pl->pitch - step) : fminf(look, pl->pitch + step);
+    if (pl->water_mode!=2)
+        pl->pitch = look < pl->pitch ? fmaxf(look, pl->pitch - step) : fminf(look, pl->pitch + step);
 }
 
 

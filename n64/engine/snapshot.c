@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-typedef struct { uint8_t *data; size_t size, offset; int mode; bool good; } io_t;
+typedef struct { uint8_t *data; size_t size, offset; int mode; bool good, swimming; } io_t;
 static uint32_t number(io_t *io, uint32_t value, int bytes) {
     if (io->offset+(size_t)bytes>io->size) { io->good=false; return 0; }
     if (io->mode==0) {
@@ -185,6 +185,16 @@ static void particle_fields(io_t *io,snapshot_state_t *state) {
 static bool fields(io_t *io,snapshot_state_t *state) {
     player_fields(io,state); campaign_fields(io,state); body_fields(io,state);
     event_fields(io,state); actor_fields(io,state); animation_fields(io,state); particle_fields(io,state);
+    if (io->swimming) {
+        player_t *p=state->player;
+        const float air=real(io,p->air),clock=real(io,p->swim_clock),rate=real(io,p->pitch_rate);
+        const uint32_t mode=number(io,p->water_mode,1);
+        if (air<0 || air>1 || clock<0 || (mode!=0 && mode!=2 && mode!=3)) io->good=false;
+        if (io->mode==1) { p->air=air;p->swim_clock=clock;p->pitch_rate=rate;p->water_mode=(uint8_t)mode; }
+    } else if (io->mode==1) {
+        state->player->air=1;state->player->swim_clock=0;
+        state->player->pitch_rate=0;state->player->water_mode=0;
+    }
     return io->good;
 }
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
@@ -197,12 +207,14 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
                         s->actors->pickup_count,s->animations->binding_count,s->world->room_count,
                         s->world->particles ? s->world->particles->count : 0};
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
-    if (number(io,0,2)!=0) io->good=false;
+    const uint32_t features=number(io,io->swimming ? 1 : 0,2);
+    if (features>1 || (features && s->world->swim[SWIM_PERIOD]<=0)) io->good=false;
+    io->swimming=features!=0;
     return io->good;
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {
     if (!data || capacity<SNAPSHOT_HEADER || capacity>SNAPSHOT_MAX) return 0;
-    io_t io={data,capacity,SNAPSHOT_HEADER,0,true};
+    io_t io={data,capacity,SNAPSHOT_HEADER,0,true,s->world->swim[SWIM_PERIOD]>0};
     snapshot_state_t copy=*s;
     if (!fields(&io,&copy)) return 0;
     uint32_t size=(uint32_t)io.offset,crc=0;
@@ -213,7 +225,7 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
 }
 bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
     if (!data || size<SNAPSHOT_HEADER || size>SNAPSHOT_MAX) return false;
-    io_t io={(uint8_t *)data,size,0,-1,true};
+    io_t io={(uint8_t *)data,size,0,-1,true,false};
     uint32_t length=0,crc=0,gen=0;
     if (!header(&io,s,&length,&crc,&gen) || length!=size || crc!=record_crc(data,size)) return false;
     snapshot_state_t copy=*s;
@@ -223,7 +235,7 @@ bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,ui
 }
 bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
     if (!snapshot_validate(s,data,size,generation)) return false;
-    io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true};
+    io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true,((const uint8_t *)data)[39]!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) { memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; }

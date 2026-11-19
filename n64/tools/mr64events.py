@@ -16,7 +16,8 @@ from n64.tools.mr64factory import body_depth, death_parameters, is_template, com
 
 MAGIC = b"MR64EV03"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
-         "flag_zone": 5, "damage_zone": 6, "flic_zone": 7, "factory": 8}
+         "flag_zone": 5, "damage_zone": 6, "flic_zone": 7, "factory": 8,
+         "normal_water_zone": 9}
 LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions", "predeath_actions")
 ACTION = {"message": 1, "enable": 2, "disable": 3}
 GAME = {"": 0, "points": 1, "boss_save": 2}

@@ -220,3 +220,19 @@ which are pruned after GPU completion at the frame boundary; this does not
 shorten the logical activity graph. Checkpoint regeneration preserves score,
 inventory and enemy damage; full session restart resets them. Final actual
 SV05/load/restart checks are in [the Pak evidence](evidence/N4/final-pak-controls/RESULT.md).
+
+## Swimming (N5 opening component)
+
+NORMAL_WATER_ZONE is a moving, enabled box queried at physics substeps.
+Upright frames support the T2 WORKS pool's ordinary rise. Below the surface
+band the player controls pitch and strokes along the view direction; at the
+surface the stroke jumps upward. Air drains underwater, refills outside it,
+and exhaustion sets health to zero. The HUD exposes remaining air.
+
+`mr64swim.py` extracts constructor defaults into an ignored `swimming.bin`;
+the manifest identifies executable provenance and separately labels measured
+surface-band/linear-drag/breath parameters. The neutral-gravity, linear-drag
+medium is an approximation of native observations. It is not a complete
+native force/contact derivation. Tilted/reflected/attached water volumes fail
+conversion, and other water classes remain unaudited. See the
+[actual opening evidence and BENDER descent blocker](evidence/N5/swimming/RESULT.md).

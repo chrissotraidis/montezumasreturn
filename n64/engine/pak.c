@@ -8,6 +8,8 @@
 #include <sys/stat.h>
 
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
+// Preserve enough space for two owned generations on a blank 32 KiB Pak.
+#define PAK_SNAPSHOT_MAX 14336
 typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; } note_t;
 
 static pak_result_t mount_pak(void) {
@@ -65,7 +67,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     if (notes[target].exists && !notes[target].owned) { result=PAK_BAD_SAVE; goto done; }
     const uint32_t next=latest<0 ? 1 : notes[latest].generation+1;
     const size_t size=snapshot_write(state,next,data,SNAPSHOT_MAX);
-    if (!size) { result=PAK_TOO_LARGE; goto done; }
+    if (!size || size>PAK_SNAPSHOT_MAX) { result=PAK_TOO_LARGE; goto done; }
     cpakfs_stats_t stats;
     if (cpakfs_get_stats(JOYPAD_PORT_1,&stats)<0) { result=PAK_IO; goto done; }
     const size_t pages=(size+255)/256;

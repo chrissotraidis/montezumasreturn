@@ -163,10 +163,29 @@ MR64_SNAPSHOT_TICKS=429,700,1900,2100,2400,3000 \
 bash scripts/n64/level_factory.sh <fresh-label> t2 T2X.LEV fixtures.spikes_n64_boss
 ```
 
-Current work is on `codex/n64-factory-pools`. Next implement/measure CONVOY
-simple_conveyor paths and FUNNEL axis-radial acceleration, then prove normal T2
-progression while resolving body_fadeaway/light/path-reset actions and missing
-textures. Keep native fidelity, portable parity and budget/AV proofs separate.
+### N5 normal-start swimming
+
+[Swimming evidence](evidence/N5/swimming/RESULT.md) records both WORKS buttons,
+a 16-unit pool rise, 2,371 matching portable player/swimming states, 11,855
+target rows, six host restores and eight frames. Final private run:
+`build/n64/level-runs/t2-water-final-20261118-3`. Reproduce with
+`bash scripts/n64/swimming.sh <fresh-label>`. Native water interval differs by
+0.320365 seconds; fluid/contact fidelity remains open. Optional swimming saves
+preserve dry SV05 bytes; T2's 16,736–16,742-byte snapshots exceed the retained
+14,336-byte two-copy Pak limit. T2 Pak integration remains open.
+
+Current work is on `codex/n64-t2-water`. Next investigate the WORKS-to-BENDER
+descent at `build/n64/diagnostics/t2-after-water-20261118-1`, tick 3,044 near
+(26.490, 3.322, 3.752). It passes the opening then stops issuing strokes near a vertical target;
+`build/n64/diagnostics/t2-water-contacts-20261118-1` shows no collision. A private
+controller correction enters BENDER, then stops in the dogleg at tick 3,420:
+`build/n64/diagnostics/t2-after-water-route-20261118-1/host-3.log`. Investigate
+controller robustness and BENDER's WATER_ZONE class next: it is distinct from
+NORMAL_WATER_ZONE, and the portable trace alternates dry/submerged at the
+WORKS boundary.
+Continue normal T2 progression, CONVOY simple_conveyor paths and FUNNEL radial
+acceleration, while resolving remaining actions/textures. Keep native fidelity,
+portable parity and budget/AV proofs separate.
 
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
