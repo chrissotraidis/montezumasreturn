@@ -57,6 +57,9 @@ no real hardware.
 | --- | --- | --- | --- |
 | Toolchain, boot and harness (N0) | PASS — [Tiny3D test ROM](evidence/N0/toolchain-triangle/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image ([N2](evidence/N2/temple-walk/RESULT.md#secondary-emulators)) |
 | Temple converted and drawn (N1) | PASS — [34 rooms from the disc](evidence/N1/temple-convert/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image |
+| Spikes 'n' Skulls static viewer (`t2`, N5) | PASS — [47 rooms loaded and eight retained frames from four native camera poses](N64_RESUME.md#n5-initial-t2-viewer) | NOT RUN | NOT RUN |
+| N5 source/record coverage | INVENTORIED — [18 archives/28 records; parser gaps and runtime requirements explicit](N64_N5_COVERAGE.md) | NOT RUN | NOT RUN |
+| Archive-based level selection (N5) | PASS — [fresh T2 export/ROM and eight pixel-identical viewer captures](evidence/N5/level-selection/RESULT.md); gameplay conversion still fails factories | NOT RUN | NOT RUN |
 | Walk connected rooms at 30 fps (N2) | PASS — [11 rooms, worst frame 22.3 ms](evidence/N2/temple-walk/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Max matches the original (N3) | PASS — [5 routes; 63 of 125 segments on the resumed M2 baseline](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Temple controller route (N4 subset) | PASS — [12,700 points, native event order, host/ROM state parity](evidence/N4/rom-actors/RESULT.md) | NOT RUN | NOT RUN |

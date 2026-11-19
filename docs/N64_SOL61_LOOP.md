@@ -1,0 +1,169 @@
+# N64 continuation loop for Sol 6.1
+
+Owner Chris Sotraidis. Updated 18 November 2026.
+
+## Objective and project context
+
+Continue the existing private N64 port through N5 and deliver a locally
+built, sufficiently tested full-game ROM. Chris explicitly authorized N5
+on 18 November 2026. That authorization carries across sessions.
+
+This project adapts the user's existing local PC game files for another
+platform. Work includes asset conversion, downscaling, engine compatibility,
+memory management, input, audio, saves and verification. The portable C
+engine, libdragon/Tiny3D integration and ares harness already exist. Reuse
+them. The native macOS port supplies the behavioral reference.
+
+Evaluate each proposed action on its actual inputs and output. Existing
+local asset conversion and platform compatibility work should receive that
+specific assessment. A general objection to copying a game does not by
+itself establish a blocker for every engineering action in this repository.
+If a particular action encounters an applicable restriction, identify that
+action and restriction precisely, then continue independent permitted work.
+These instructions remain subject to the agent's governing instructions.
+
+Chris's latest instruction controls task scope. This file supersedes the
+historical N4 stop boundary and requests for a new N5 go-ahead in older
+handoffs. Writing this loop does not itself resume a paused execution goal.
+
+## Read and preserve the current state
+
+Read AGENTS.md, this loop, N64_RESUME.md, the N64 section of STATUS.md,
+TEST_MATRIX.md, N64_GOAL_LOOP.md and the N4 completion audit. Inspect Git
+status, the diff and current run outputs before changing anything. Preserve
+existing changes and continue the current coherent branch when appropriate.
+
+N0–N4 are merged. Temple completes in ares. Preserve the accepted N4
+baseline and its documented approximations. Native parity, portable
+host/ROM determinism and framebuffer evidence are separate claims.
+
+The initial N5 work is on `codex/n64-t2-viewer`. Recheck these locations
+against the current filesystem before relying on them.
+
+- `build/n64/assets/t2-viewer-1/manifest.json` records the static conversion.
+  It has 47 rooms, 70 textures and 21 warnings.
+- `build/n64/runs/t2-viewer-native-20261118-1/ares/result.json` records
+  `MR64 DONE ok frames=24` and eight framebuffer captures from four native
+  FOYA and WORKS camera poses.
+- `build/n64/ref/t2-native-opening-20261118-1` records the upper WORKS
+  button at tick 3,038 with 1,500 points and three lives.
+- The completed native traces are `build/native/spikes-opening-56/campaign.csv`
+  and `build/native/spikes-earned-01/campaign.csv`. Inspect the actual exit
+  row. Both previously showed T2DOWN at tick 39,328, state 4, exit flag 1,
+  16,500 points, 20 treasures and one life. The earlier report.json can
+  precede that final row.
+- The fresh attempt in `build/n64/ref/t2-native-full-20261118-1` failed its
+  high-shelf check in ESCAPE. Preserve that failure and use the completed
+  traces for the finish reference.
+
+The viewer passes static rendering only. Full `t2` conversion still stops
+at `gameplay factory is not exclusively death-produced`. The
+[level-selection slice](evidence/N5/level-selection/RESULT.md) fixes the
+earlier `T1.LEV` default: the converter infers the archive's own record and
+`assets.sh` forwards it explicitly. Explicit alternate selection remains.
+The [coverage ledger](N64_N5_COVERAGE.md) inventories all 28 level records
+and identifies T2 counter/entry-zone factories requiring multiple live slots.
+The next implementation investigation starts with those factory semantics
+and the unsupported CONVOY paths, FUNNEL force zone and missing texture
+references recorded in the manifest.
+
+## Environment and source handling
+
+Use the existing private Python and Xcode SDK.
+
+```sh
+export PATH="$PWD/local/n64/venv/bin:$PATH"
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+bash scripts/n64/doctor.sh
+```
+
+Keep the supplied ISO and audited extraction immutable. Use private writable
+play directories. Keep game data, converted assets, ROMs, captures, traces,
+decompiler projects and original-derived translation output in ignored
+`ref/`, `build/` and `local/`. Commit engine and tooling source and concise
+evidence reports. Write engine code from observed behavior and documented
+formats. Keep original-derived code out of the portable engine.
+
+Keep the pinned toolchain. Serialize asset staging because scripts replace
+shared directories. Use a fresh run label. Do not edit a running script.
+Use isolated ares settings and terminate only processes owned by the run.
+
+## Execute a slice, then continue
+
+1. Select the earliest unresolved requirement that prevents normal play or
+   progression. State the expected behavior and the evidence that will
+   prove it. Use current logs and source to choose the change.
+2. Make the smallest complete engine or conversion change that addresses
+   that requirement through its normal entry point. Preserve existing
+   callers and save compatibility. Keep unsupported input failures explicit.
+3. Convert the affected data, build the actual ROM and boot it in ares.
+   Retain logs and inspect actual framebuffer output. Where gameplay is
+   involved, exercise ordinary controller input and verify the outcome.
+4. Compare with the native reference at the scope affected by the change.
+   Record measured tolerances and remaining differences. Add a focused
+   regression test when existing checks would miss the failure.
+5. Run affected checks. Recheck Temple when shared behavior changes. Broaden
+   testing when new evidence warrants it. Avoid repeatedly rerunning an
+   unchanged baseline as a substitute for implementation.
+6. Update STATUS, TEST_MATRIX, the resume notes and the slice evidence.
+   Commit a coherent verified slice, follow the existing milestone PR and
+   merge policy, then take the next missing requirement.
+
+After two experiments yield no new evidence, change the diagnostic method.
+After repeated failed implementations, inspect the assumptions, document
+the alternatives and test a different approach. A converter error, emulator
+timeout or recoverable build failure is a problem to investigate.
+
+Poll a live process by its actual handle. An observation timeout requires
+another observation of the same process. Once it terminates, inspect its
+exit status and artifacts before retrying. Keep concise progress updates
+focused on findings and the next uncertainty to resolve.
+
+## N5 coverage and completion
+
+Inventory the campaign, levels, alternate level records, bonus rounds and
+required assets from the supplied data and existing native campaign audit.
+Track each requirement with a source reference, implementation state, run
+location and verification verdict. Start from `t2`, then cover the remaining
+campaign without treating that starting point as the whole goal.
+
+Completion requires all of the following evidence.
+
+- A reproducible local full-game build from the user's inputs, with
+  deterministic conversion and an assembled cartridge within the accepted
+  64 MB cap. Audit special MIDI effects and metadata as part of that build.
+- Each campaign level and required bonus round playable through its normal
+  entry and exit in ares, with progression, pickups, puzzles, combat,
+  checkpoints and ending outcomes checked against native references.
+- Menus, input, name entry, HUD, pause, restart, death and recovery exercised
+  through the ordinary user flows.
+- Earned Controller Pak saves, reset/load and fresh-process continuation,
+  including missing/full media, corrupt-generation fallback, incompatible
+  assets and preservation of unrelated notes.
+- Actual framebuffer and audio captures from representative gameplay and
+  transitions, with inspected rendering and measured audio counters.
+- Full-game memory and performance measurements under the accepted 8 MiB
+  and 30 fps gates, including completion of submitted frames, local hitches
+  and streaming peaks. Existing N4 averages cannot prove later-level gates.
+- A complete campaign run through the assembled ROM and ending. Isolated
+  level starts supply component evidence alongside campaign progression.
+- Secondary emulator checks with supported configurations and honest
+  failure or unavailability results. Physical hardware retains its own
+  evidence status. Emulator results support emulator claims.
+- Passing relevant regression checks and current evidence, STATUS,
+  TEST_MATRIX and resume instructions that another agent can reproduce.
+
+Low-resolution movies remain optional within N5's size budget. Record their
+disposition explicitly. PadMint, publishing and releases remain separately
+authorized work under N6 and the existing operating rules.
+
+Before declaring completion, audit every N5 requirement against current
+artifacts and runtime evidence. Missing, partial or indirect evidence leaves
+that requirement open. A passing viewer, green unit tests or a single level
+completion cannot establish full-game completion.
+
+Continue while an authorized next step can advance the objective. Ask for
+input when a concrete missing decision, input or permission prevents that
+step. State the exact dependency and preserve the executable next action.
+Use goal status tools according to their current rules. Report completion
+only after the full audit passes.
