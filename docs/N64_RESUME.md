@@ -293,6 +293,29 @@ The four-sample native return diagnostic's 0.0162935 error under a 0.05 gate
 does not establish fluid parity. T2.TSM surface mapping is another open audit.
 Full T2, Pak capacity and all remaining full-game gates stay open.
 
+### N5 mixed model faces and rotating-pad contacts
+
+[Model-face evidence](evidence/N5/mixed-model-faces/RESULT.md) restores the
+26 solid SPIFLIP faces; its two nonsolid decorative faces remain rendered.
+Normal start through WELL return/BOOJUMP to HDKEE passes 12,151 exact states,
+3,288 path poses, six host restores, an actual airborne pad-approach restore
+and 37 inspected captures. Native passes the pad route; its score is 500 lower.
+
+Current branch: `codex/n64-t2-boojump`, based on merged WELL slice. Reproduce
+`bash scripts/n64/boojump.sh <fresh-label>`. Final private run:
+`build/n64/level-runs/t2-boojump-final-20261119-1`. T1/T2X each retain all
+fourteen binary bundles/save IDs, so their existing regression proofs remain
+separate; 63 current tests pass. T2's save ID changes with its model contacts.
+
+Next inspect `build/n64/diagnostics/t2-after-boojump-profile-20261119-1`:
+HDBAR telemetry resolves the earlier switch-wait diagnostic; the route passes
+reverse pads and returns to northern HDKEE. SKG_GUARD first falls below -10
+at tick 12,197 near (73.7462, -10.3380, 35.7893); by combat timeout tick 18,525
+it is below -62,000 with twelve health. Study native guard navigation/support
+before changing physics. The portable BOOJUMP bumper counters remain zero;
+this contact slice does not prove moving-bumper activation. All full-game gates
+remain open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

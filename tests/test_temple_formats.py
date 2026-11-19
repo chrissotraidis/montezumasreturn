@@ -26,6 +26,25 @@ class TempleFormatTests(unittest.TestCase):
         conv.archive=SimpleNamespace(read=lambda name:drum)
         self.assertEqual(len(conv.collision(room)),3*56)
 
+    def test_model_collision_directives_can_change_within_one_part(self):
+        from types import SimpleNamespace
+        from src.formats.model import parse_model
+        from n64.tools.mr64conv import Converter
+        data=(b"ObjectBegin pad 0 0 0 2\nVertex 0 0 0 UV 0 0\n"
+              b"Vertex 1 0 0 UV 1 0\nVertex 0 0 1 UV 0 1\n"
+              b"Triangle 1 2 3 0\n##NOCOLLIDE\nTriangle 1 2 3 0\n"
+              b"##COLLIDE\nTriangle 1 2 3 0\nObjectEnd\n"
+              b"ClumpBegin\nObject pad\nClumpEnd\nModelEnd\n")
+        model=parse_model(data);part=model.parts['PAD']
+        self.assertTrue(part.collide)
+        self.assertEqual([face.collide for face in part.faces],[True,False,True])
+        conv=Converter.__new__(Converter);conv.texture=lambda name:65535
+        self.assertEqual(len(conv.model_collision(model)),2*56)
+        hidden=parse_model(data.replace(b"Triangle 1 2 3 0\n##NOCOLLIDE",b"##NOCOLLIDE\nTriangle 1 2 3 0\n##NOCOLLIDE").replace(b"##COLLIDE\n",b"##NOCOLLIDE\n"))
+        self.assertFalse(hidden.parts['PAD'].collide)
+        self.assertEqual(len(conv.model_collision(hidden)),0)
+        self.assertEqual(len(hidden.parts['PAD'].faces),3)
+
     def test_rooms_and_links_preserve_world_coordinates(self):
         level = parse_level(b"ROOM first 1 2 3 NULL second NULL NULL NULL NULL\r\n"
                             b"ROOM second 2.5 -4 6 first NULL NULL NULL NULL NULL\r\n\x1a")

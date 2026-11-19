@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 opens the MZENTER lock and returns from the WELL hidden key in normal-start T2 components; a direct T2X factory/exit component also passes.**
+N5 opens the MZENTER lock and reaches HDKEE over BOOJUMP in normal-start T2 components; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -90,6 +90,19 @@ jumps from the dry shelf, returns through DIVER/DUH and reaches BOOJUMP, then
 misses its first rotating pad. The shelf-jump return now passes in native and ROM components; investigate
 BOOJUMP moving pads next. T2.TSM surface mappings, inventory
 UI/BODY_FADEAWAY and all full T2/full-game gates remain open.
+
+The [mixed-model-face slice](evidence/N5/mixed-model-faces/RESULT.md) restores
+SPIFLIP's 26 solid faces while retaining its two nonsolid decorative faces for
+rendering. Normal start over the rotating pad to HDKEE passes in ares: 12,151
+exact portable states, 3,288 matching path poses, six host restores and an
+actual airborne pad-approach restore, plus 37 inspected captures. Native also
+reaches HDKEE; portable has one extra 500-point pearl. T1/T2X exports retain all
+fourteen binary bundles and save IDs exactly; 63 tests pass.
+
+The longer host route now passes the bars/reverse pads and returns to the
+northern HDKEE guard, but SKG_GUARD has moved into the stair region and fallen
+far below the level before combat. Native guard navigation/support is the
+next investigation. Moving bumper activation and full T2/N5 remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

@@ -126,3 +126,9 @@ A subsequent Temple capture with PCM effects disabled isolated audible MIDI.
 The XMIDI layout was checked against the original
 [Miles AIL2 source release](https://www.ke5fx.com/ail2.html) and the supplied
 retail archives.
+
+Mixed model parts preserve the same per-face collision directives. A part can
+contain solid and nonsolid sections; its summary collision flag is true when
+any face is solid. SPIFLIP has 26 solid faces and two nonsolid decorative faces,
+not an entirely nonsolid part. Rendering retains both sections. See
+[rotating-pad evidence](evidence/N5/mixed-model-faces/RESULT.md).

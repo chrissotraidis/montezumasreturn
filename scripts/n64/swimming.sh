@@ -13,6 +13,7 @@ case "$component" in
     n5_bumpers) rom_name=bumpers ;;
     n5_inventory) rom_name=inventory ;;
     n5_well) rom_name=well ;;
+    n5_boojump) rom_name=boojump ;;
     *) echo "Unsupported component ROM: $component" >&2; exit 1 ;;
 esac
 out="$mr64_repo/build/n64/level-runs/$label"

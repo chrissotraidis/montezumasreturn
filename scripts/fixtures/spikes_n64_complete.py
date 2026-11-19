@@ -3,8 +3,9 @@ from fixtures.spikes_complete import SpikesComplete
 from fixtures.spikes_n64_beach import SpikesN64Beach
 from fixtures.spikes_n64_ball import SpikesN64Ball
 from fixtures.spikes_n64_return import SpikesN64Return
+from fixtures.spikes_n64_well import SpikesN64Well
 
-class SpikesN64Complete(SpikesComplete):
+class SpikesN64Complete(SpikesComplete,SpikesN64Well):
     swim_to=SpikesN64Beach.swim_to
     beach_ramp=SpikesN64Ball.beach_ramp
     maze_unlocked=SpikesN64Return.maze_unlocked

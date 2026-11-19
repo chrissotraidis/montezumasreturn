@@ -83,6 +83,18 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
             (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
     }
 #endif
+#ifdef MR64_MODEL_FACE_PROBE
+    for (int i=0;i<w->bodies->count;++i) {
+        const body_t *b=&w->bodies->list[i];
+        if (!b->path_moving || !b->inst->path_count || b->theta[0]==0 ||
+            strcmp(w->rooms[b->inst->room].name,"BOOJUMP")) continue;
+        debugf("MR64PATH %lu %d %u %d",(unsigned long)tick,i,b->enabled,b->awake);
+        for (int k=0;k<3;++k) debugf(" %.6f",b->theta[k]);
+        for (int k=0;k<9;++k) debugf(" %.6f",b->now.r[k]);
+        for (int k=0;k<3;++k) debugf(" %.6f",b->now.t[k]);
+        debugf("\n");
+    }
+#endif
 #ifdef MR64_INVENTORY_PROBE
     for (int i=0;i<e->inventory_items;++i)
         debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
@@ -410,6 +422,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_MODEL_FACE_PROBE)
+    harness_init("n5_boojump");
 #elif defined(MR64_WELL_PROBE)
     harness_init("n5_well");
 #elif defined(MR64_INVENTORY_PROBE)
@@ -550,6 +564,9 @@ int main(void) {
 #ifdef MR64_INVENTORY_PROBE
     bool inventory_restored=false;
 #endif
+#ifdef MR64_MODEL_FACE_PROBE
+    bool model_restored=false;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -648,6 +665,22 @@ int main(void) {
         particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+#ifdef MR64_MODEL_FACE_PROBE
+        if (!model_restored && !strcmp(level.world.rooms[player.room].name,"BOOJUMP") &&
+            player.p[1]>-3.1f && player.p[2]>45.15f && player.p[2]<45.55f) {
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail model snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail model snapshot restore");
+            free(saved);free(again);model_restored=true;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            debugf("MR64 model snapshot tick=%lu bytes=%lu\n",(unsigned long)(replay.next+1),(unsigned long)bytes);
+        }
+#endif
 #ifdef MR64_INVENTORY_PROBE
         if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"ENDOR")) {
             bool has_key=false;
@@ -755,6 +788,9 @@ int main(void) {
         capture|=replay.next==1350 || replay.next==1450 || replay.next==1700 || replay.next==2050 || replay.next==replay.ticks;
         capture|=replay.next==3000 || replay.next==3300 || replay.next==3600;
         capture|=replay.next==4800 || replay.next==5000 || replay.next==5200;
+#endif
+#ifdef MR64_MODEL_FACE_PROBE
+        capture|=!strcmp(level.world.rooms[player.room].name,"BOOJUMP") && replay.next%25==0;
 #endif
 #ifdef MR64_INVENTORY_PROBE
         capture|=replay.next==7355 || replay.next==8900 || replay.next==10000 || replay.next==10250;
@@ -927,6 +963,8 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_MODEL_FACE_PROBE)
+    harness_done(model_restored && campaign.lives==3 ? "ok model-face component" : "fail model-face component");
 #elif defined(MR64_WELL_PROBE)
     harness_done(inventory_restored && campaign.lives==3 ? "ok well component" : "fail well component");
 #elif defined(MR64_INVENTORY_PROBE)

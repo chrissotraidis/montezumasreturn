@@ -75,15 +75,16 @@ all four BOPPER pads with bounce cues and an actual ROM restore. The [inventory 
 return BOPPER/BEACH, a saved-key ROM restore and actual MZENTER door opening.
 The [WELL passage slice](evidence/N5/well-passage/RESULT.md) now passes the
 normal-start ascent/HDKEY1/return component by honoring static collision directives.
-Continue on `codex/n64-t2-well`. Passive WELL reentry stalls at the surface;
-`build/n64/diagnostics/t2-well-return-jump-20261119-1` instead jumps from the
-shelf and reaches BOOJUMP, then misses the first rotating pad at tick 11,975.
-The shelf-jump return now passes in native and ROM components; investigate
-actual BOOJUMP moving-pad behavior next. Preserve the native fluid/score differences and the failed broad
-filter's Temple-drum regression. Corrected Temple/Pak proofs pass with the
-new asset ID and 26,321/2,321 states. T2.TSM mappings, inventory UI,
-BODY_FADEAWAY, bumper texture triggers, CONVOY/FUNNEL, Pak capacity and all
-remaining full-game gates stay open.
+The [mixed-model-face slice](evidence/N5/mixed-model-faces/RESULT.md) now passes
+normal start over BOOJUMP to HDKEE, with 26 solid SPIFLIP faces and actual ROM
+path/save evidence. Continue on `codex/n64-t2-boojump`. The longer host route
+in `build/n64/diagnostics/t2-after-boojump-profile-20261119-1` passes the bars,
+reverse pads and return corridors, then times out fighting SKG_GUARD because
+it has fallen far below the level. Its first drop below -10 is tick 12,197 near
+(73.7462, -10.3380, 35.7893); study native guard navigation/support next.
+T1/T2X binary bundles/save IDs remain identical; 63 tests pass. Moving bumper
+activation, texture triggers, inventory UI/BODY_FADEAWAY, surface mappings,
+CONVOY/FUNNEL, fluid fidelity, T2 Pak capacity and all full-game gates stay open.
 
 ## Environment and source handling
 

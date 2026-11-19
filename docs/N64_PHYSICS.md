@@ -278,3 +278,10 @@ This preserves the accepted drum approximation; native drum handling is not
 recast as ordinary solid contact. WELL ascent/key collection and a shelf-jump
 return pass in native/ROM components. Passive surface reentry, refill timing
 and complete native fluid parity remain open.
+
+Mixed model sections now retain per-face collision flags too. SPIFLIP's two
+nonsolid decorative faces no longer disable its 26 solid frame faces. The
+normal rotating-pad route to HDKEE passes in native and ROM components; all
+3,288 portable path-pose rows match, including the airborne approach restore.
+This route does not activate the portable moving bumper children. See
+[mixed-model evidence](evidence/N5/mixed-model-faces/RESULT.md).
