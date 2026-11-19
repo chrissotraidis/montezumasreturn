@@ -53,6 +53,8 @@ typedef struct {
     bool complete;                // bare TYPE GAME action: level complete
     void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object
     void *wake_ctx;
+    void (*die)(void *ctx,int object);
+    void *die_ctx;
     void (*factory_message)(void *ctx,int object,int message);
     void *factory_ctx;
     uint32_t fired;               // actions run (diagnostic)

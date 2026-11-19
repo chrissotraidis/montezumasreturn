@@ -160,12 +160,12 @@ float poses_depth_pulse(float depth,float threshold) {
 float poses_depth_value(const actor_t *actor) {
     if (!actor) return 0;
     const actor_def_t *d=actor->def;
-    if (actor->alive) return d->depth_start;
+    if (actor->alive && actor->death_remaining<=0) return d->depth_start;
     const float fraction=d->depth_period>0 ? fminf(1,actor->death_elapsed/d->depth_period) : 1;
     return d->depth_start+(d->depth_target-d->depth_start)*fraction;
 }
 float poses_render_scale(const actor_t *actor,const object_node_t *node) {
-    if (!actor || actor->alive || node->depth==255) return 1;
+    if (!actor || (actor->alive && actor->death_remaining<=0) || node->depth==255) return 1;
     return poses_depth_pulse(node->depth,poses_depth_value(actor));
 }
 
@@ -176,7 +176,7 @@ void poses_draw_nodes(const poses_t *p,int instance,xform_t *draw) {
     const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     const int actor=p->actor_of ? p->actor_of[instance] : -1;
     const actor_t *a=actor>=0 ? &p->actors->list[actor] : NULL;
-    const bool dying=a && !a->alive;
+    const bool dying=a && (!a->alive || a->death_remaining>0);
     const float threshold=dying ? poses_depth_value(a) : 0;
     for (int n=0;n<m->node_count;++n) {
         const float pulse=dying && nodes[n].depth!=255 ? poses_depth_pulse(nodes[n].depth,threshold) : 1;

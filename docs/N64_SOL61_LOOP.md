@@ -56,16 +56,19 @@ against the current filesystem before relying on them.
   high-shelf check in ESCAPE. Preserve that failure and use the completed
   traces for the finish reference.
 
-The viewer passes static rendering only. Full `t2` conversion still stops
-at `gameplay factory is not exclusively death-produced`. The
+The viewer passes static rendering only. The [bounded factory slice](evidence/N5/factory-pools/RESULT.md)
+now converts full T2/T2X gameplay and passes a direct T2X factory/exit component.
+Fourteen products, scripted cleanup and six host restores pass; later native
+trajectories/score differ and normal T2 progression is still open. The
 [level-selection slice](evidence/N5/level-selection/RESULT.md) fixes the
 earlier `T1.LEV` default: the converter infers the archive's own record and
 `assets.sh` forwards it explicitly. Explicit alternate selection remains.
 The [coverage ledger](N64_N5_COVERAGE.md) inventories all 28 level records
-and identifies T2 counter/entry-zone factories requiring multiple live slots.
-The next implementation investigation starts with those factory semantics
-and the unsupported CONVOY paths, FUNNEL force zone and missing texture
-references recorded in the manifest.
+and retains each remaining gameplay requirement. Continue from
+`codex/n64-factory-pools`, with final component evidence in
+`build/n64/level-runs/t2x-factory-pool-final-20261118-3`.
+The next implementation investigation starts with CONVOY conveyor paths,
+FUNNEL radial force, remaining action messages and missing texture references.
 
 ## Environment and source handling
 

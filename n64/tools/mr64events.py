@@ -22,7 +22,7 @@ ACTION = {"message": 1, "enable": 2, "disable": 3}
 GAME = {"": 0, "points": 1, "boss_save": 2}
 TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5, "controller": 6}
 CONTENTS = {"turn_on": 1, "turn_off": 2, "dir_forward": 3, "dir_backward": 4, "dir_reverse": 4,
-            "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9, "wake_up": 10}
+            "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9, "wake_up": 10, "die": 11}
 NONE = 0xFFFF
 
 
@@ -178,6 +178,16 @@ def compile_events(conv, rooms):
             else:
                 missing.add(name.upper())
         actions[a]["target"] = (first, len(targets) - first)
+
+    actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
+    for action in actions:
+        if (2, 11) in action["messages"]:
+            first, count = action["target"]
+            if any(t not in actor_events for t in targets[first:first + count]):
+                raise ValueError("OBJECT/DIE currently requires actor targets")
+            if any(struct.unpack_from(">f", actor_events[t], 96)[0] <= 0
+                   for t in targets[first:first + count]):
+                raise ValueError("OBJECT/DIE currently requires an authored positive lifetime")
 
     header = MAGIC + struct.pack(">HHHH", len(objects), len(actions), len(targets), 0)
     out = bytearray(header)

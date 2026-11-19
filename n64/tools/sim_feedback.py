@@ -29,6 +29,9 @@ def main() -> int:
     parser.add_argument("replay", type=Path, help="write the applied keys here")
     parser.add_argument("--dt", type=float, default=0.016)
     parser.add_argument("--max-ticks", type=int, default=40000)
+    parser.add_argument("--assets", type=Path, default=ROOT / "build/n64/fs/t1",
+                        help="converted level directory (default: staged Temple)")
+    parser.add_argument("--recording", type=Path, help="initial replay header; feedback supplies actual input")
     parser.add_argument("--trace", type=Path, help="also save the simulator's rows")
     parser.add_argument("--entities", type=Path, help="also save the enemy rows (tick,id,x,y,z,health,active)")
     parser.add_argument("--dt-from", type=Path,
@@ -47,8 +50,8 @@ def main() -> int:
     if args.dt_from:
         with args.dt_from.open(newline="") as f:
             dts = [float(r["sim_dt"]) for r in csv.DictReader(f)]
-    sim = subprocess.Popen([str(ROOT / "build/n64/sim"), str(ROOT / "build/n64/fs/t1/level.bin"),
-                            str(ROOT / "build/n64/fs/t1/t1rec.bin"), "feedback"],
+    sim = subprocess.Popen([str(ROOT / "build/n64/sim"), str(args.assets / "level.bin"),
+                            str(args.recording or args.assets / "t1rec.bin"), "feedback"],
                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
     header = sim.stdout.readline().strip().split(",")
     trace = args.trace.open("w") if args.trace else None

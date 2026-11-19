@@ -318,3 +318,27 @@ collision. The full host/ROM state equality is portable determinism; native
 room/score/kill/life ordering and the cited native response/joint checks are
 separate comparisons. Neither implies native-exact trajectories, pixels or
 random audio choices.
+
+## N5 bounded products and scripted lifetimes
+
+The [T2 factory slice](evidence/N5/factory-pools/RESULT.md) extends MR64FC02
+without changing its record layout. Multiple records with the same factory
+event reserve independent dormant lineages. Non-replacement capacity follows
+authored production sites; it is not a proof of bounded arbitrary loops.
+Exhaustion fails explicitly. Replacement lineages retain the N4 death-only
+producer validation. Product-root keys cannot prefix another slot's root.
+
+`actors_bind_events` supplies controller wake and OBJECT/DIE dispatch.
+Supported DIE targets have authored positive lifetimes. This message applies
+the authored depth curve/lifetime without damage; the controller continues
+until expiration. Existing SV05 death fields encode this as positive
+`death_remaining` with `alive=true`, so health death remains distinguishable
+without changing save layout. Body depth rendering recognizes both states;
+combat death animation remains tied to the controller's alive flag.
+
+T2X's controller-driven alternate exit exercises fourteen products, seven
+simultaneous skulls, delayed cleanup and gem collection, with six host restores
+including a live scripted timer. Native constructors agree within 0.000004;
+later AI/contact trajectories and score remain different. Normal T2 and the
+full-game gates remain open. This supersedes the earlier single-slot,
+death-produced-only gameplay restriction, not the N4 fidelity limits above.

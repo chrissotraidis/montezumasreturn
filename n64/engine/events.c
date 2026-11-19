@@ -12,7 +12,7 @@ enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_CONTROLLER
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
-       MSG_ADD = 7, MSG_WAKE = 10 };
+       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
@@ -134,6 +134,8 @@ static void run(events_t *e, const event_action_t *a) {
                 if (e->factory_message) e->factory_message(e->factory_ctx,target,what);
             } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
                 if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)
+            } else if (to == TO_OBJECT && what == MSG_DIE) {
+                if (e->die) e->die(e->die_ctx,target);
             } else if (to == TO_COUNTER && what == MSG_ADD) {
                 queue_list(e, target, EV_ACTIONS, ++e->counter[target]);
             }
