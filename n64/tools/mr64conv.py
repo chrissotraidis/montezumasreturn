@@ -376,12 +376,12 @@ class Converter:
             subs = tree.find("body_subobjects")
             children = [s for s in (subs.children or []) if s.children is not None] if subs else []
             damage=tree.find("object_type")
-            keep_zone=damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone")
+            keep_zone=damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone", "water_zone")
             index = add(script.flatten(tree), tree, room, parent,
                         bool(children) or attachment>=0 or keep_zone or (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
                 self.instance_of[key] = index
-                if damage and damage.args and damage.args[0].lower()=="normal_water_zone":
+                if damage and damage.args and damage.args[0].lower() in ("normal_water_zone", "water_zone"):
                     from mr64swim import validate_water_frame
                     validate_water_frame(instances,index)
             part=tree.find("body_subobject_body_part")

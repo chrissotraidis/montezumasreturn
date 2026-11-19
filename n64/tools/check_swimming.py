@@ -19,7 +19,7 @@ def water(path):
             rows[tick]=(float(air),float(clock),float(rate),int(mode))
     return rows
 
-def check(host,rom,entities):
+def check(host,rom,entities,destination='WORKS'):
     expected,actual=water(host),water(rom)
     mismatches=[]
     for tick in expected.keys()|actual.keys():
@@ -57,13 +57,21 @@ def check(host,rom,entities):
     puzzle=outcomes==dict(FOYAMASK=0,WORKSMASK=0,EXITUP=0,EXITDOWN=1) and all(v==[0,1] for v in transitions.values())
     restored=sum(l.startswith('MR64 snapshot restored') for l in host.read_text().splitlines())
     finished='fixture finished after ' in host.read_text() and 'MR64 DONE ok swimming component ' in rom.read_text()
-    passed=finished and bool(actual) and not mismatches and bool(rom_z) and not z_mismatch and puzzle and rise>15.9 and 2 in modes and 3 in modes and min_air<.99 and restored==6
+    campaign=[l.split() for l in rom.read_text().splitlines() if l.startswith('MR64C ')]
+    ending=bool(campaign) and campaign[-1][7]==destination and int(campaign[-1][8])==1500 and int(campaign[-1][14])==3
+    passage=[int(r[1]) for r in campaign if r[7]=='BENDER']
+    submerged=bool(passage) and all(actual[t][3]==2 for t in passage)
+    if destination=='BEACH':
+        ending&=submerged and actual[last][0]>.98 and float(campaign[-1][3])>9.45
+    passed=finished and ending and bool(actual) and not mismatches and bool(rom_z) and not z_mismatch and puzzle and rise>15.9 and 2 in modes and 3 in modes and min_air<.99 and restored==6
     return dict(passed=passed,water_rows=len(actual),target_rows=len(rom_z),tolerance=2e-6,
                 target_position_tolerance=.000051,modes=modes,min_air=min_air,pool_rise=rise,final_puzzle=outcomes,
-                puzzle_transitions=transitions,host_restores=restored,
+                puzzle_transitions=transitions,host_restores=restored,destination=destination,
+                destination_reached=ending,submerged_passage_rows=len(passage),passage_fully_submerged=submerged,
                 first_water_mismatches=sorted(mismatches)[:5],first_target_mismatches=sorted(z_mismatch)[:5])
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('host','rom','entities'):p.add_argument(name,type=Path)
-    a=p.parse_args();report=check(a.host,a.rom,a.entities)
+    p.add_argument('--destination',choices=('WORKS','BEACH'),default='WORKS')
+    a=p.parse_args();report=check(a.host,a.rom,a.entities,a.destination)
     print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

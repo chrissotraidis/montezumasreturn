@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <float.h>
 
 _Static_assert(sizeof(event_object_t) == 80, "event object layout");
 _Static_assert(sizeof(event_action_t) == 28, "event action layout");
@@ -36,13 +37,14 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     for (int i=0;i<e->object_count;++i)
         if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0)
             e->damage_objects[damage++]=i;
-    for (int i=0;i<e->object_count;++i) e->water_count+=e->objects[i].kind==EV_WATER;
+    for (int i=0;i<e->object_count;++i)
+        e->water_count+=e->objects[i].kind==EV_WATER || e->objects[i].kind==EV_SUBMERGED;
     if (e->water_count) {
         e->water_objects=malloc((size_t)e->water_count*sizeof(int));
         if (!e->water_objects) return false;
         int water=0;
         for (int i=0;i<e->object_count;++i)
-            if (e->objects[i].kind==EV_WATER) e->water_objects[water++]=i;
+            if (e->objects[i].kind==EV_WATER || e->objects[i].kind==EV_SUBMERGED) e->water_objects[water++]=i;
     }
     events_reset(e);
     return true;
@@ -107,10 +109,12 @@ static bool water_at(void *ctx,const float p[3],float band,float *surface) {
     const float feet[3]={p[0],p[1]-band,p[2]};
     for (int n=0;n<e->water_count;++n) {
         const int index=e->water_objects[n];
+        const event_object_t *o=&e->objects[index];
         bool enabled=true;
         for (int i=index;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
-        if (!enabled || !damage_contains(e,index,feet)) continue;
-        const event_object_t *o=&e->objects[index];
+        if (!enabled || !damage_contains(e,index,o->kind==EV_SUBMERGED ? p : feet)) continue;
+        // Fully submerged passage volumes have no exposed water surface.
+        if (o->kind==EV_SUBMERGED) { *surface=FLT_MAX;return true; }
         if (!e->bodies || o->instance<0) continue;
         const body_t *b=&e->bodies->list[o->instance];
         const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;

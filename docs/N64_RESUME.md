@@ -187,6 +187,24 @@ Continue normal T2 progression, CONVOY simple_conveyor paths and FUNNEL radial
 acceleration, while resolving remaining actions/textures. Keep native fidelity,
 portable parity and budget/AV proofs separate.
 
+### N5 submerged BENDER passage
+
+[Passage evidence](evidence/N5/submerged-passages/RESULT.md) supersedes the
+BENDER blocker above. WATER_ZONE now keeps passage interiors submerged, and
+a robust vertical-stroke fixture reaches BEACH from the normal T2 start in
+both host and ares. Final ROM run:
+`build/n64/level-runs/t2-submerged-beach-20261118-2`; native reference:
+`build/n64/ref/t2-native-submerged-beach-20261118-2`. All 3,704 portable states,
+428 submerged BENDER rows, six restores and eleven captures pass.
+
+Current branch: `codex/n64-t2-submerged`. Reproduce with
+`MR64_SNAPSHOT_TICKS=1200,1450,1700,3000,3300,3650 bash scripts/n64/swimming.sh <fresh-label> fixtures.spikes_n64_beach BEACH`.
+Next inspect `build/n64/diagnostics/t2-after-submerged-20261118-1`, tick 4,057:
+the longer `fixtures.spikes_n64_complete` route times out entering BEACH shallows.
+Native ends the component in surface mode 3 at Y=9.564926; portable ends dry
+at Y=11.238924, then struggles to regain the surface. Fluid/surface fidelity,
+T2 Pak capacity and complete T2 remain open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion
