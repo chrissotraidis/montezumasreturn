@@ -667,6 +667,7 @@ int main(void) {
 #ifdef MR64_SWIM_PROBE
         capture|=replay.next==1350 || replay.next==1450 || replay.next==1700 || replay.next==2050 || replay.next==replay.ticks;
         capture|=replay.next==3000 || replay.next==3300 || replay.next==3600;
+        capture|=replay.next==4800 || replay.next==5000 || replay.next==5200;
 #endif
 #ifdef MR64_FIRE_PROBE
         capture|=events.damage_samples>0 && previous_zone_samples==0;

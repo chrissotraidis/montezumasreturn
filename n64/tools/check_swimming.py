@@ -63,6 +63,8 @@ def check(host,rom,entities,destination='WORKS'):
     submerged=bool(passage) and all(actual[t][3]==2 for t in passage)
     if destination=='BEACH':
         ending&=submerged and actual[last][0]>.98 and float(campaign[-1][3])>9.45
+    if destination=='BALL':
+        ending&=submerged and float(campaign[-1][3])>13.88 and actual[last][3]==0
     passed=finished and ending and bool(actual) and not mismatches and bool(rom_z) and not z_mismatch and puzzle and rise>15.9 and 2 in modes and 3 in modes and min_air<.99 and restored==6
     return dict(passed=passed,water_rows=len(actual),target_rows=len(rom_z),tolerance=2e-6,
                 target_position_tolerance=.000051,modes=modes,min_air=min_air,pool_rise=rise,final_puzzle=outcomes,
@@ -72,6 +74,6 @@ def check(host,rom,entities,destination='WORKS'):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('host','rom','entities'):p.add_argument(name,type=Path)
-    p.add_argument('--destination',choices=('WORKS','BEACH'),default='WORKS')
+    p.add_argument('--destination',choices=('WORKS','BEACH','BALL'),default='WORKS')
     a=p.parse_args();report=check(a.host,a.rom,a.entities,a.destination)
     print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

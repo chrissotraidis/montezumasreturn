@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Normal T2 entry, isolated host/ROM swimming component evidence.
-# Usage: swimming.sh LABEL [FIXTURE [WORKS|BEACH]]
+# Usage: swimming.sh LABEL [FIXTURE [WORKS|BEACH|BALL]]
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"

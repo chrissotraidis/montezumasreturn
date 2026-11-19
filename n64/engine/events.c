@@ -64,10 +64,11 @@ void events_reset(events_t *e) {
 }
 
 static bool water_at(void *ctx,const float p[3],float band,float *surface);
+static void water_sample(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
-    if (e->water_count) { world->water_at=water_at;world->water_ctx=e; }
+    if (e->water_count) { world->water_at=water_at;world->water_sample=water_sample;world->water_ctx=e; }
 }
 
 static bool zone_local(const events_t *e,int index,const float p[3],float local[3]) {
@@ -122,6 +123,48 @@ static bool water_at(void *ctx,const float p[3],float band,float *surface) {
         return true;
     }
     return false;
+}
+
+// Normal water has independent underwater, surface and restoring-force bands.
+// Accumulate forces so overlapping authored volumes retain their effects.
+static void water_sample(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample) {
+    const events_t *e=ctx;
+    *sample=(water_sample_t){.gravity=1};
+    for (int n=0;n<e->water_count;++n) {
+        const int index=e->water_objects[n];
+        const event_object_t *o=&e->objects[index];
+        if (!(o->flags&EV_WATER_PLAYER)) continue;
+        bool enabled=true;
+        for (int i=index;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
+        if (!enabled) continue;
+        if (o->kind==EV_SUBMERGED) {
+            if (damage_contains(e,index,p)) {
+                if (!sample->mode) sample->mode=2;
+                sample->gravity-=1;sample->drag+=params[SWIM_DRAG];
+            }
+            continue;
+        }
+        if (!e->bodies || o->instance<0 || o->instance>=e->bodies->count) continue;
+        float local[3];
+        if (!zone_local(e,index,p,local)) continue;
+        const float lo[3]={fminf(o->box[0],o->box[3]),fminf(o->box[1],o->box[4]),fminf(o->box[2],o->box[5])};
+        const float hi[3]={fmaxf(o->box[0],o->box[3]),fmaxf(o->box[1],o->box[4]),fmaxf(o->box[2],o->box[5])};
+        if (local[0]<lo[0] || local[0]>hi[0] || local[2]<lo[2] || local[2]>hi[2] || local[1]<lo[1]) continue;
+        const float depth=hi[1]-local[1],band=params[SWIM_BAND];
+        if ((o->flags&EV_WATER_UNDER) && depth>=band) {
+            if (!sample->mode) sample->mode=2;
+            sample->gravity-=1;sample->drag+=params[SWIM_DRAG];
+        }
+        if ((o->flags&EV_WATER_SURFACE) && depth>=-band && depth<=band) {
+            sample->mode=3;sample->drag+=params[SWIM_DRAG];
+        }
+        if ((o->flags&EV_WATER_BUOYANCY) && depth>=-params[SWIM_BUOYANCY_TOP] && depth<=band) {
+            const body_t *b=&e->bodies->list[o->instance];
+            const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
+            const float vertical_scale=b->now.r[4]/parent_scale;
+            sample->gravity-=1+params[SWIM_BUOYANCY]*(depth+params[SWIM_BUOYANCY_TOP])*vertical_scale;
+        }
+    }
 }
 
 float events_damage_rate(void *ctx,const float p[3],float dt) {

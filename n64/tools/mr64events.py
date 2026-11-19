@@ -88,7 +88,9 @@ def compile_events(conv, rooms):
                             pos=tuple(p + (t if parent < 0 else 0.) for p, t in zip(pos, translation)),
                             counter=(int(_value(tree,"on","true").lower()!="false") if kind==8 else int(float(_value(tree, "counter", "0")))), lists=lists,
                             damage=max(0.,float(_value(tree,"health_penalty","0"))) if kind==6 else 0.,
-                            player_damage=player_activator(tree),template=is_template(conv,key)))
+                            player_damage=player_activator(tree),template=is_template(conv,key),
+                            water_flags=(sum(bit for name,bit in (("use_underwater",16),("use_surface",32),("use_boyancy",64))
+                                             if _value(tree,name,"true").lower()!="false") if kind==9 else 0)))
         actor_count = len(actors)
         controller = _value(tree, "controller_type", "").lower()
         if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
@@ -197,6 +199,8 @@ def compile_events(conv, rooms):
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
         flags |= 8 if o["template"] else 0
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
+        if o["kind"] in (9,10):
+            flags |= o["water_flags"] | (128 if o["player_damage"] else 0)
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],
                            o["instance"], *o["pos"], *box, o["counter"])
         for first, count in o["lists"]:
