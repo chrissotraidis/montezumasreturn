@@ -111,16 +111,21 @@ Final-kernel Temple AV passes 30.3650486 completed fps / 5,638,144-byte footprin
 its fresh Pak reader passes 2,529 exact continuation states. T1/T2X assets stay
 unchanged and the unaffected baseline/media checks are reused explicitly.
 
-The current public `fixtures.spikes_n64_complete` shares the verified route
-hooks. `t2-water-wheel-public-full-20261119-1` has an identical 25,913-state
-prefix, then reaches UPTO/lower ENDOR. RING is consumed at tick 26,576 and the
-boss checkpoint/APPROACH activate, but BULLRING stays disabled. Its gate's
-action 45 is the still-unimplemented BODY_FADEAWAY. Continue with that normal
-fade/rope effect rather than extending controller waits. The public full run
-times out after 26,787 fixture ticks; later outcomes remain host-only.
-Moving bumper activation, texture triggers, inventory UI/BODY_FADEAWAY,
-surface mappings, CONVOY/FUNNEL radial force, fluid fidelity, T2 Pak capacity
-and all full-game gates stay open.
+The [earned body-appearance slice](evidence/N5/body-appearance/RESULT.md)
+now passes both observed T2 profiles through ENABLE, with 26,624 exact states,
+159,744 target rows, both ROM activation restores, 45 inspected captures and
+68 tests. Reproduce `bash scripts/n64/appearance.sh <fresh-label>`; T2 ID is
+`672c3cfd`. Temple/T2X bundles and production C/save code stay unchanged;
+accepted Temple AV/Pak/media proofs are reused explicitly.
+
+Continue `fixtures.spikes_n64_complete` on `codex/n64-t2-body-fade`. The next
+normal blocker is BULLRING's parented horizontal rope: the full host reaches
+its nose but cannot capture the fixed/local representation. Native
+`t2-native-body-fade-20261119-2` captures and opens the door. Observe parent
+transforms, enable state, gravity/damping and enter/exit actions; verify an
+actual saved attachment. Keep other fades, moving bumper activation, texture
+triggers, inventory UI, surface mappings, CONVOY/FUNNEL radial force, fluid
+fidelity, T2 Pak capacity and all full-game gates open.
 
 ## Environment and source handling
 

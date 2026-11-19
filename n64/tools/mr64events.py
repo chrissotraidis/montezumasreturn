@@ -45,6 +45,23 @@ def player_activator(tree):
     return any((n.args[0] if n.args else n.key).upper()=="PLAYER" for n in block.children)
 
 
+def immediate_body_appearance(action):
+    """The two native-observed T2 appearance profiles need only ENABLE.
+
+    FADE_ATTRIBUTES is delay, speed, unused. Native BULLRING/SKINKEY
+    enable immediately and retain their draw scale; no tween state is needed
+    for these profiles. Other fades remain explicitly unhandled.
+    """
+    attrs = action.find("fade_attributes")
+    if attrs is None or len(attrs.args) != 3:
+        return False
+    try:
+        delay, speed, unused = map(float, attrs.args)
+    except ValueError:
+        return False
+    return delay == 0 and speed in (-.5, -.15) and unused == 0
+
+
 def compile_events(conv, rooms):
     conv.combat_trees=[]
     objects, actions, targets, unknown = [], [], [], {}
@@ -140,6 +157,8 @@ def compile_events(conv, rooms):
             action = item.find("action")
             word = _value(action, "type", "").lower() if action is not None else ""
             record["kind"] = ACTION.get(word, 0)
+            if word == "body_fadeaway" and immediate_body_appearance(action):
+                record["kind"] = ACTION["enable"]
             if word == "message":
                 msgs = action.find("message_list")
                 for msg in (msgs.children or []) if msgs else []:
@@ -149,7 +168,7 @@ def compile_events(conv, rooms):
                         record["messages"].append((TARGET[t], CONTENTS[c]))
                     else:
                         unknown[f"{t}/{c}"] = unknown.get(f"{t}/{c}", 0) + 1
-            elif word not in ACTION:
+            elif word not in ACTION and not record["kind"]:
                 unknown[f"action {word}"] = unknown.get(f"action {word}", 0) + 1
         names = []
         tgt = item.find("targets")

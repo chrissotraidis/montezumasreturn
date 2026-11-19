@@ -8,6 +8,7 @@ from fixtures.spikes_water_key import SpikesWaterKey, verify_water_key_trace
 
 
 class SpikesEndor(SpikesWaterKey):
+    rope_locomotion = "5"
     def after_boppers(self):
         yield from super().after_boppers()
         yield from self.reach_lower_key_room()
@@ -112,10 +113,10 @@ class SpikesEndor(SpikesWaterKey):
         self.checkpoint("at the south edge of the moving platform")
         self.phase = "jump to the original bull ring"
         deadline = self.t + 1.48
-        while self.t < deadline and self.row["locomotion"] != "5":
+        while self.t < deadline and self.row["locomotion"] != self.rope_locomotion:
             yield from self.steer((89.04,39.78),.026,jump=True,maximum=4.25)
         self.checkpoint("tried the original bull nose ring")
-        if self.row["locomotion"] != "5" or self.active("BULLMASK"):
+        if self.row["locomotion"] != self.rope_locomotion or self.active("BULLMASK"):
             raise ValueError("missed the original bull nose ring")
         self.phase = "hold the original bull ring as the exit rises"
         yield from self.wait_for(lambda: self.position("BULLDOOR","y") > 3.78, 9)

@@ -66,12 +66,16 @@ previous death-only restriction for non-replacement gameplay products:
   3,223 portable states and 18,541 lifecycle rows pass. Native later trajectories
   and the collected-gem outcome differ; normal T2 progression remains open.
 
-Next: ENDOR BODY_FADEAWAY/rope activation after the [earned water wheel](evidence/N5/swim-orientation/RESULT.md).
-The public full host route consumes RING and moves APPROACH, but its
-BODY_FADEAWAY action targeting BULLRING is still dropped. Continue normal T2
-progression, CONVOY conveyor paths, FUNNEL radial force,
-remaining body_fadeaway/light/path-reset actions, missing texture references
-and native motion/contact fidelity. The conveyor data has two endpoints and
+The [earned body-appearance component](evidence/N5/body-appearance/RESULT.md)
+passes both observed zero-delay T2 profiles, 26,624 exact player states,
+159,744 target rows, both ROM activation restores and 45 inspected captures.
+T2 save ID is `672c3cfd`. Positive/delayed/unobserved fades stay unhandled.
+Next: the bull-ring's horizontal, parented rope and its normal door-opening
+outcome. The public full host route now enables BULLRING but cannot capture
+its incorrectly represented rope. Continue normal T2 progression, CONVOY
+conveyor paths, FUNNEL radial force, remaining body_fadeaway/light/path-reset
+actions, missing texture references and native motion/contact fidelity.
+The conveyor data has two endpoints and
 return radii; FUNNEL specifies axis-radial acceleration, a negative magnitude
 and a vertical direction component. Audit the native formulas before implementing.
 Both are authored data requirements, not static-rendering warnings to ignore.
