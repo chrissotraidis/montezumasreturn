@@ -6,17 +6,26 @@
 #include <stdint.h>
 #include "world.h"
 
-enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET };
-enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4 };
+enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET, PATH_CONVEYOR };
+enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4, PATH_ROTATE = 8 };
 
 typedef struct {
     uint32_t kind, flags;
-    float amplitude, omega, theta0, center;
-    float axis[3];
-    float range_low, range_high;
-    float position[3];
-    float velocity;
-    uint32_t pad;
+    union {
+        struct {
+            float amplitude, omega, theta0, center;
+            float axis[3];
+            float range_low, range_high;
+            float position[3];
+            float velocity;
+            uint32_t pad;
+        };
+        struct {
+            float rotate_radius, move_radius, start, speed;
+            float axis[3], a[3], b[3];
+            uint32_t pad;
+        } conveyor;
+    };
 } path_level_t;
 
 typedef struct {

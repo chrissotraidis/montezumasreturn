@@ -481,6 +481,16 @@ int main(int argc, char **argv) {
                     fputc('\n',stderr);
                 }
             const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
+            if (getenv("MR64_CONVEYOR_TRACE") && !strcmp(world.rooms[pl.room].name,"CONVOY"))
+                for (int i=0;i<bodies.count;++i) {
+                    const body_t *b=&bodies.list[i];
+                    if (b->inst->path[0].kind!=PATH_CONVEYOR) continue;
+                    const xform_t frame=bodies_model_frame(b,&b->now);
+                    fprintf(stderr,"MR64CV %u %d %u %.9g",t,i,b->enabled,b->linear[0]);
+                    for (int k=0;k<9;++k) fprintf(stderr," %.9g",frame.r[k]);
+                    for (int k=0;k<3;++k) fprintf(stderr," %.9g",frame.t[k]);
+                    fputc('\n',stderr);
+                }
             if (path_room) for (int i=0;i<bodies.count;++i) {
                 const body_t *b=&bodies.list[i];
                 if (!b->path_moving || strcmp(path_room,world.rooms[b->inst->room].name)) continue;
@@ -521,7 +531,10 @@ int main(int argc, char **argv) {
                     fprintf(stderr,"FAIL progress snapshot tick=%u bytes=%zu\n",t,length); return 2;
                 }
                 for (int i=0;i<bodies.count;++i) if (memcmp(&saved_frames[i],&bodies.list[i].now,sizeof(xform_t))) {
-                    fprintf(stderr,"FAIL progress snapshot transform tick=%u body=%d\n",t,i); return 2;
+                    fprintf(stderr,"FAIL progress snapshot transform tick=%u body=%d\n",t,i);
+                    const float *before=(const float *)&saved_frames[i],*after=(const float *)&bodies.list[i].now;
+                    for (int k=0;k<12;++k) fprintf(stderr,"MR64 snapshot frame %d %.9g %.9g\n",k,before[k],after[k]);
+                    return 2;
                 }
                 draw_offset=0;
                 for (int i=0;i<actors.count;++i) {
@@ -596,6 +609,17 @@ int main(int argc, char **argv) {
                 fprintf(stderr,"MR64I %u %08x %u\n",t,events.inventory_names[i],events.inventory_counts[i]);
             if (getenv("MR64_ROPE_TRACE")) fprintf(stderr,"MR64H %u %d %.9g %.9g %.9g %.9g\n",
                 t,pl.rope,pl.v[0],pl.v[1],pl.v[2],pl.rope_cooldown);
+            const char *contact_first=getenv("MR64_CONTACT_FIRST"), *contact_last=getenv("MR64_CONTACT_LAST");
+            if (contact_first && contact_last && t>=(unsigned)atoi(contact_first) && t<=(unsigned)atoi(contact_last)) {
+                fprintf(stderr,"MR64CONTACT %u %u %d %.9g %.9g %.9g",t,pl.grounded,pl.contact_count,
+                        pl.ground_v[0],pl.ground_v[1],pl.ground_v[2]);
+                for (int c=0;c<pl.contact_count;++c) {
+                    const contact_t *x=&pl.contacts[c];
+                    fprintf(stderr," %.9g %.9g %.9g %.9g %.9g %.9g %.9g",x->n[0],x->n[1],x->n[2],
+                            x->depth,x->v[0],x->v[1],x->v[2]);
+                }
+                fputc('\n',stderr);
+            }
             if (getenv("MR64_SWIM_ORIENTATION_TRACE"))
                 fprintf(stderr,"MR64A %u %.9g %.9g %.9g %.9g %u\n",t,pl.pitch,pl.swim_pitch,pl.yaw_rate,pl.pitch_rate,pl.water_mode);
             if (getenv("MR64_SWIM_ORIENTATION_TRACE")) fprintf(stderr,"MR64V %u %.9g %.9g\n",t,pl.air,pl.health);

@@ -1,6 +1,6 @@
 # N5 coverage ledger
 
-Updated 18 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
+Updated 19 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
 defines completion; this ledger keeps the initial `t2` work in full-game context.
 
 ## Source inventory
@@ -24,7 +24,7 @@ is corroborated by each native trace's `level` column.
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
-| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); [wrapped FUNNEL bumpers/return to MCEAST passes](evidence/N5/wrapped-bumpers/RESULT.md); [timed maze/two hidden-key locks/brass ring pass](evidence/N5/maze-ring/RESULT.md); [SW03 steering/air, post-ring recovery, earned WATKEY/TANK wheel, two actual ROM restores and 91 captures pass](evidence/N5/swim-orientation/RESULT.md); ENDOR fade/rope and complete T2 remain open |
+| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); [wrapped FUNNEL bumpers/return to MCEAST passes](evidence/N5/wrapped-bumpers/RESULT.md); [timed maze/two hidden-key locks/brass ring pass](evidence/N5/maze-ring/RESULT.md); [SW03 steering/air, post-ring recovery, earned WATKEY/TANK wheel, two actual ROM restores and 91 captures pass](evidence/N5/swim-orientation/RESULT.md); [earned appearances/rope pass](evidence/N5/bull-rope/RESULT.md); [CONVOY boarding/ride/moving restore/SWITCHD pass](evidence/N5/conveyors/RESULT.md); complete T2 ROM/exit remains open |
 | Rat Race | christ: CHRIST, CHRISTX | Records parse; conversion/gameplay NOT RUN |
 | Halls of Montezuma | wood: WOOD, WOODX | WOOD parses; WOODX has invalid FLM reference; conversion/gameplay NOT RUN |
 | Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; strict parser rejects TIMER; conversion/gameplay NOT RUN. Source filename `Bonus5.wpr` has mixed case. |
@@ -43,7 +43,7 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-asset Temple earned Pak/reboot and media controls pass; T2 airborne component restore passes, but its snapshot exceeds Pak capacity; assembled campaign/bonus continuation remains open |
 | Representative framebuffers and audio | PARTIAL — Temple and normal-start T2 through MCEAST have inspected gameplay captures and measured audio; remaining campaign/transitions are open |
-| 8 MiB / 30 completed fps | PARTIAL — current authored-drum Temple passes 30.3627056 completed fps / 5,629,952 bytes with four inspected AV windows; later levels, streaming peaks and hitches remain open |
+| 8 MiB / 30 completed fps | PARTIAL — current conveyor-kernel Temple passes 30.3508619 completed fps / 5,646,336 bytes with four inspected AV windows; later levels, streaming peaks and hitches remain open |
 | Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
 | Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
@@ -75,21 +75,25 @@ capture/descent/attached ROM restore/release/door exit to SLIDE: 27,105 exact
 states, 162,630 target rows, 66 verified captures/audio. T2 ID `eac5ae5d`, T1
 `ddb9f046`; final Temple AV/Pak continuation and scoped controls/media/baseline
 checks pass, with 71 tests. Other rope input/contact/camera configurations
-remain unverified. The full host reaches CONVOY after ESCAPE/LEAVE, then
-fails to find approaching plates.
+remain unverified.
 
-Next: implement CONVOY simple-conveyor paths. Fresh original native
-`t2-native-conveyor-20261119-2` boards/rides a plate; an independent prototype
-fits 11,496 translation/matrix rows with float32 substep updates and authored
-BODY_ROTATION 0.25. Runtime orientation/visibility clocks/boarding/ride/exit
-and actual ROM evidence are still required. Continue FUNNEL radial force,
-remaining body_fadeaway/light/path-reset actions, missing texture references
-and native motion/contact fidelity.
-The conveyor data has two endpoints and
-return radii; FUNNEL specifies axis-radial acceleration, a negative magnitude
-and a vertical direction component. Audit the native formulas before implementing.
-Both are authored data requirements, not static-rendering warnings to ignore.
-The inherited completion banner and campaign/menu/Pak integration remain open.
+The [CONVOY component](evidence/N5/conveyors/RESULT.md) now passes ordinary
+boarding/ride/moving ROM restore/exit into SWITCHD: 31,057 exact states,
+14,820 platform poses, 118 verified captures/audio. Native/C comparison passes
+13,776 poses within 0.000023 units / 0.000007639 matrix error. T2 ID `78d03c25`;
+T1/T2X and SV05 unchanged. 74 tests, current Temple AV (30.3508619 completed
+fps / 5,646,336 bytes), fresh 2,529-state Pak reader and all seven baseline
+ROMs/N3 5/5 pass. Unequal/zero-radius and orientation variants remain
+unsupported. General contact parity stays open; portable landing uses an
+easterly controller waypoint on the inverted plate's tip. Inactive descendants
+now follow awake moving parents without advancing their paused local clocks.
+
+Next: normal full T2 ROM/exit verification. The longer ordinary host passes the
+skull boss and reaches T2DOWN state 4, score 18,500, two lives/about 0.02 health;
+that onward evidence is host-only. Continue FUNNEL axis-radial force, remaining
+body_fadeaway/light/path-reset actions, missing texture references, inventory
+UI and native motion/contact fidelity. The inherited completion banner and
+campaign/menu/Pak integration remain open.
 
 Both completed native traces independently show seven distinct SKFELLA0 objects,
 with a peak of seven simultaneously active. First-observed ticks are 37,372,

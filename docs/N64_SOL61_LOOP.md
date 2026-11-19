@@ -126,13 +126,16 @@ Reproduce `bash scripts/n64/bull_rope.sh <fresh-label>`; T2 ID `eac5ae5d`, T1
 current-asset Pak/reboot/final reader, controls/media, baseline and 71 tests
 pass with explicit reuse scope after horizontal-only edge refinements.
 
-Continue `fixtures.spikes_n64_complete` from this milestone. Its full host
-passes ESCAPE/LEAVE, then stops at the twelve missing CONVOY simple-conveyor
-paths. Fresh native `t2-native-conveyor-20261119-2` boards and rides a plate;
-the independent translation/rotation prototype fits 11,496 rows with float32
-substep distance updates and the authored BODY_ROTATION Z=0.25. It is not a
-runtime/ROM proof. Implement normal conveyor motion and test its actual input
-route next. Keep other fades, moving bumper activation, texture triggers,
+The [CONVOY slice](evidence/N5/conveyors/RESULT.md) passes ordinary normal-start
+boarding/ride/moving ROM restore/exit into SWITCHD: 31,057 exact player states,
+14,820 platform rows and 118 verified captures/audio. Reproduce
+`bash scripts/n64/conveyor.sh <fresh-label>`; final private component
+`build/n64/level-runs/t2-conveyor-final-20261119-3`. Native/C comparison passes
+13,776 poses; T2 ID `78d03c25`, unchanged T1/T2X assets and SV05. 74 tests, current Temple AV
+(30.3508619 completed fps / 5,646,336 bytes), fresh 2,529-state Pak reader and
+all seven baseline ROMs/N3 5/5 pass. The full host now
+reaches the authored T2DOWN completion state; continue normal T2 ROM/exit proof
+next, keeping other fades, moving bumper activation, texture triggers,
 inventory UI, surface mappings, FUNNEL radial force, full rope/fluid/contact
 fidelity, T2 Pak capacity and all full-game gates open.
 

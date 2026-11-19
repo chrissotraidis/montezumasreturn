@@ -488,31 +488,42 @@ horizontal-only analog/speed-limit refinements is recorded in the evidence.
 Do not reuse the initial global-scan performance result: AV1 fails 21.3366 fps;
 room/linked-room candidates restore the gate without changing trajectories.
 
-Continue public `fixtures.spikes_n64_complete` from the rope milestone. Its
-full host `t2-bull-rope-public-full-20261119-3` has the component prefix, passes
-ESCAPE/LEAVE and stops at CONVOY after 30,940 fixture ticks because no plate
-approaches. Implement the twelve `simple_conveyor` paths next, preserving
-ordinary controller boarding/ride/exit proof. The new original native
-`build/n64/ref/t2-native-conveyor-20261119-2` successfully boards and rides a
-plate above the final rail; run 1 retains its premature shelf-check failure.
-The private capsule prototype now fits all 11,496 translation/matrix rows
-within 0.0000193 / 0.00000742 using float32 distance additions ten times per
-game tick. BODY_ROTATION Z=0.25 is authored; transpose native MATRIX data for
-portable comparison. Initial/off-room activation and runtime implementation
-must still be checked. Do not promote the prototype to a passed ROM claim.
+The [CONVOY slice](evidence/N5/conveyors/RESULT.md) supersedes the missing-path
+blocker. Branch `codex/n64-t2-conveyor`; reproduce with
+`bash scripts/n64/conveyor.sh <fresh-label>`. Final private component
+`build/n64/level-runs/t2-conveyor-final-20261119-3` passes 31,057 exact states,
+14,820 platform poses, both earlier appearance/rope restores and an actual
+17,666-byte moving ROM restore at tick 30,569, continuing through the last rail
+and into SWITCHD. All 118 final images match the inspected preceding run;
+audio counters and 74 tests pass. T2 ID is `78d03c25`; T1/T2X bundles and SV05
+stay unchanged. Current Temple AV `t1-conveyor-av-20261119-1` passes 26,529
+exact states, 30.3508619 completed fps / 5,646,336 bytes and four inspected
+AV images. Fresh `t1-conveyor-pak-reader-20261119-1` passes 2,529 exact states
+and four inspected images with an unchanged earned Pak. Baseline
+`t1-conveyor-baseline-20261119-1` passes all seven ROMs/N3 5/5; prior media/
+writer reuse scope and current audio counters are recorded in the evidence.
 
-T2 completion, Controller Pak capacity, full-game performance/campaign,
-secondary emulator/hardware and all other coverage-ledger requirements remain
-open. The current ROM is a component build, not the full-game deliverable.
+Fresh native `build/n64/ref/t2-native-conveyor-exit-20261119-1` boards/rides/
+exits into SWITCHD through ordinary input. Reproduce
+`bash scripts/n64/native_conveyor.sh <fresh-native-label>`; compare via
+`n64/tools/check_conveyor_reference.py <native> <assets> <fresh-output>`.
+Production C matches 13,776 poses within 0.000023 units / 0.000007639 matrix
+error. The equal-radius capsule uses ten float32 additions per tick and the
+authored BODY_ROTATION; unsupported profiles fail explicitly. Inactive path
+clocks pause. Inactive descendants now recompose when a messaged parent moves,
+fixing a late earned restore without changing the ordinary player trajectory.
 
-A private independent conveyor prototype now fits 1,536 native translation
-samples over ticks 35,506–35,633 within 0.002011 world units:
-`build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion
-`t2-conveyor-initial-20261118-1.json` retains twelve authored starting
-distances and their native object mapping. It describes a half-circle at A,
-straight A→B, half-circle at B and straight return, advancing by velocity×dt.
-This supports the translation hypothesis only; audit orientation and
-visibility/activation clocks before calling the conveyor implemented.
+Continue `fixtures.spikes_n64_complete` toward full T2 verification. Its full
+host now defeats the skulls, raises the exit and reaches T2DOWN. Private
+`build/n64/diagnostics/t2-conveyor-host-exit-20261119-2` adds an ordinary wait
+for the authored completion after `finish_skulls()` and reaches state 4 at
+row 34,052, score 18,500, two lives and about 0.02 health. Override
+`finish_skulls`, not `play`: the earned death replaces the plan with the BEACH
+respawn continuation. That onward success is host-only; make the actual
+full T2/exit ROM proof next. Other conveyor profiles, Controller Pak capacity,
+full-game performance/campaign, secondary emulator/hardware and all other
+coverage-ledger requirements remain open. This component ROM is not the
+full-game deliverable.
 
 The slice history below preserves prior measurements; the final completion
 audit supersedes earlier pending-final-integration notes.
