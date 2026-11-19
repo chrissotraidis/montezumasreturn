@@ -553,12 +553,35 @@ original engine stops requesting gameplay packets; it does not invent a STOP.
 All campaign fields except wall elapsed_ms match the preceding native trace.
 Combat/trajectory/collected-factory-reward and timing differences stay explicit.
 
-Next: implement T2 Controller Pak capacity and earned reset/reboot continuation.
-The two-copy cap stays 14,336 bytes; dense state is 17,666 bytes. A private
-inventory finds 745 unused path slots / 5,960 zero float bytes in T2. Investigate
-bounded sparse path-state encoding while preserving existing Temple saves;
-this is a hypothesis, not implemented capacity. Do not mutate an active run's
-source or staging. T2's ID stays `78d03c25`, T1 `ddb9f046`, T2X `6fd90909`.
+The [compact earned-Pak slice](evidence/N5/sparse-pak/RESULT.md) now passes.
+SV05 feature bit 8 omits positive-zero unused path clocks only for dense states
+above the preserved 14,336-byte cap. T2 uses 11,706 bytes; small old dense
+saves keep their bytes and old dense records remain readable. Reproduce:
+
+```sh
+bash scripts/n64/t2_pak.sh <full-component-label> <fresh-pak-label>
+bash scripts/n64/t2_pak_av.sh <full-component-label> <fresh-av-label>
+```
+
+Final runs: `t2-sparse-pak-20261119-1` and `t2-sparse-pak-av-20261119-1`
+under `build/n64/level-runs/`. The writer saves two generations while attached
+to ENDOR rope 0 at input 26,847 and preserves 34,052 exact states. Newest and
+corrupt-newest fallback fresh processes each preserve 7,205 exact states and
+their Pak images; a 512-byte unrelated note survives every mode. All 38 PNGs
+are verified. Save-inclusive AV completes all 24,002 frames at 30.4281368 fps /
+5,634,048 bytes, with four inspected windows and clean audio. Synchronous
+save pause (~2.82 seconds), local hitches and late combat backlog are explicit.
+80 tests, a fresh current-code 2,529-state old Temple reader and four current
+controller/media ROMs pass; all 23 Temple/UI images match inspected contents.
+This is earned production-Pak-API proof; live T2 menu-earned saving retains
+its separate pending status. Assets/IDs stay `78d03c25` / `ddb9f046` / `6fd90909`.
+
+Continue FUNNEL axis-radial force next. Private authored-force inventory is
+`build/n64/inventory/force-zones-campaign-20261119-1.json` (all RAT resources,
+not verified level participation): 58 objects; three axis-radial acceleration
+fields, two constant profiles and one falloff profile. The FUNNEL field is
+still explicitly unsupported. Preserve native motion/fidelity differences.
+Do not mutate an active run's source or staging.
 Other authored requirements, all remaining campaign/alternate/bonus records,
 assembled cartridge/progression/ending, secondary emulator/hardware and the
 full N5 completion audit remain open.

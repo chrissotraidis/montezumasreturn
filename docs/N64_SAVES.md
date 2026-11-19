@@ -243,3 +243,28 @@ Current Temple's checkpoint is 13,852 bytes, with asset ID `73e7bfc3`. Its
 earned writer/reset/load proof is `t1-surface-dive-pak-20261119-1`. A fresh
 final-kernel reader in `t1-surface-dive-pak-final-reader-20261119-1` resumes
 2,529 exact states and completes Temple without changing the Pak image.
+
+## N5 compact path clocks
+
+[Compact-save evidence](evidence/N5/sparse-pak/RESULT.md) introduces SV05
+feature bit 8. Each body retains its eight flag/direction bytes, followed by
+`path_count` f32 angular clocks and `path_count` f32 linear clocks, rather
+than three of each. The loaded, asset-bound body instance provides the count
+(0–3); it is not duplicated in the record. Omitted slots restore to positive
+zero. All other fields and appendices retain their existing order.
+
+The writer validates and measures the dense form first. Dense records at or
+below 14,336 bytes retain their existing bytes. Larger records use bit 8 only
+if every omitted slot contains positive-zero bits and metadata is valid.
+Signed zero or nonzero unused state preserves dense serialization; nonfinite
+state is rejected. Selection does not depend on caller buffer capacity. New
+readers accept both forms; older executables reject unknown bit 8. This does
+not raise the two-generation Pak limit or guarantee every future state fits.
+
+Current T2 (`78d03c25`) saves 5,960 unused clock bytes, producing 11,706-byte
+records. Current Temple (`ddb9f046`) retains its dense 13,852-byte checkpoint.
+Host full-T2 and all 80 synthetic/host tests pass. Actual two-generation T2
+Pak/reboot/corrupt-newest fallback and the old Temple reader pass; the full
+save-inclusive AV run completes 24,002 frames at 30.4281368 fps with a
+5,634,048-byte peak. The linked evidence records synchronous save pauses,
+local hitches, native/UI scope and remaining full-game requirements.

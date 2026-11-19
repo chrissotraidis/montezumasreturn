@@ -194,10 +194,16 @@ covered by the live smoke test; exact AV reuse scope is in the evidence.
 Fresh native T2 also reaches its authored exit; its explicit terminal observer
 preserves the distinction from a controller STOP. Native combat paths, score,
 collected factory treasure, health and timing still differ from the portable
-run. Next: T2 earned Controller Pak capacity/reboot. Dense 17,666-byte saves
-exceed the 14,336-byte payload cap; unused path-state floats offer a measured
-compression opportunity, not implemented support. Other conveyor profiles,
-FUNNEL radial force, inventory UI/other fades, texture triggers, moving bumper
+run. The [compact earned-Pak slice](evidence/N5/sparse-pak/RESULT.md) now
+saves T2 in **11,706 bytes**, preserving the 14,336-byte two-copy cap and old
+Temple records. Actual two-generation writer/reset/load, fresh generation-2
+reader and corrupt-newest generation-1 fallback pass: **34,052 / 7,205 /
+7,205 exact states**, unchanged reader Pak images and an unrelated note.
+Save-inclusive full T2 completes all **24,002 frames at 30.4281368 fps /
+5,634,048 bytes**; synchronous save pause/local hitches remain explicit.
+**80 tests**, current legacy Temple reader and controller/media checks pass.
+Next: FUNNEL radial force and native fidelity. Other conveyor profiles,
+inventory UI/other fades, texture triggers, moving bumper
 activation, surfaces, broader native fidelity and full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit

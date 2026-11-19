@@ -39,6 +39,9 @@ static particles_t particles;
 #ifdef MR64_PAK_FS_PROBE
 #include "pak_fs_probe.h"
 #endif
+#ifdef MR64_PAK_SENTINEL
+#include "pak_sentinel.h"
+#endif
 
 #ifndef MR64_LIVE
 #ifdef MR64_PROFILE
@@ -680,25 +683,43 @@ int main(void) {
 #ifdef MR64_PAK_PROBE
     joypad_init();
     for (int i=0;i<120;++i) { joypad_poll(); wait_ms(16); }
-    uint32_t pak_mode=1;
+    // Four-byte legacy mode keeps the Temple fixture unchanged. An optional
+    // five-word record supplies mode/input cursor/score/treasure/copy count.
+    uint32_t pak_settings[5]={1,24000,6700,7,1};
+    bool custom_pak_checkpoint=false;
     const int pak_config=dfs_open("pak-probe.bin");
     if (pak_config>=0) {
-        if (dfs_read(&pak_mode,sizeof pak_mode,1,pak_config)!=sizeof pak_mode)
+        const int config_size=dfs_size(pak_config);
+        if (config_size!=4 && config_size!=(int)sizeof pak_settings)
+            harness_done("fail Pak probe configuration size");
+        custom_pak_checkpoint=config_size==(int)sizeof pak_settings;
+        if (dfs_read(pak_settings,1,config_size,pak_config)!=config_size)
             harness_done("fail Pak probe configuration");
         dfs_close(pak_config);
     }
-    if (pak_mode<1 || pak_mode>2) harness_done("fail Pak probe mode");
+    const uint32_t pak_mode=pak_settings[0],pak_tick=pak_settings[1],pak_copies=pak_settings[4];
+    if (pak_mode<1 || pak_mode>2 || !pak_tick || pak_tick>=replay.ticks ||
+        pak_settings[2]>INT32_MAX || pak_settings[3]>(uint32_t)actors.treasure_total ||
+        !pak_copies || pak_copies>2) harness_done("fail Pak probe settings");
+    #ifdef MR64_PAK_SENTINEL
+    music_io_hold(true); pak_sentinel(pak_mode==1); music_io_hold(false);
+    #endif
     if (pak_mode==2) {
         uint32_t generation;
         music_io_hold(true);
         const pak_result_t result=pak_load(&save_state,&generation);
-        if (result!=PAK_OK || events.points!=6700 || !events.checkpoint || actors.treasure!=7)
+        if (result!=PAK_OK || events.points!=(int)pak_settings[2] || !events.checkpoint ||
+            actors.treasure!=(int)pak_settings[3] || (custom_pak_checkpoint && generation!=pak_copies))
             harness_done("fail reboot Pak load");
+        #ifdef MR64_PAK_SENTINEL
+        pak_sentinel(false);
+        #endif
         music_reset(); effects_loaded(&player,&actors,&campaign);
         music_room(player.room); music_io_hold(false);
-        replay.next=24000; stage=campaign.seconds;
+        replay.next=pak_tick; stage=campaign.seconds;
         debugf("MR64 pak reboot generation=%lu input_tick=%lu score=%d hats=%d stage=%.6f\n",
                (unsigned long)generation,(unsigned long)replay.next,events.points,campaign.lives,stage);
+        if (custom_pak_checkpoint) debugf("MR64 pak checkpoint rope=%d copies=%lu\n",player.rope,(unsigned long)pak_copies);
     }
 #endif
 #ifdef MR64_RESTART_PROBE
@@ -961,11 +982,12 @@ int main(void) {
         ++logic_ticks;
         if (logic_us > logic_worst) logic_worst = logic_us;
 #ifdef MR64_PAK_PROBE
-        if (pak_mode==1 && replay.next==24000) {
+        if (pak_mode==1 && replay.next==pak_tick) {
             const uint32_t io_start=(uint32_t)get_ticks_us();
             uint32_t generation=0,loaded=0;
             music_io_hold(true);
-            if (pak_save(&save_state,&generation)!=PAK_OK) harness_done("fail checkpoint Pak save");
+            for (uint32_t copy=0;copy<pak_copies;++copy)
+                if (pak_save(&save_state,&generation)!=PAK_OK) harness_done("fail checkpoint Pak save");
             uint8_t *saved=malloc(SNAPSHOT_MAX),*restored=malloc(SNAPSHOT_MAX);
             const size_t bytes=snapshot_write(&save_state,generation,saved,SNAPSHOT_MAX);
             xform_t *poses=malloc((size_t)objects.bodies->count*sizeof(xform_t));
@@ -978,6 +1000,9 @@ int main(void) {
                 if (memcmp(&poses[i],&objects.bodies->list[i].now,sizeof(xform_t)))
                     harness_done("fail checkpoint Pak transforms");
             free(saved); free(restored); free(poses);
+            #ifdef MR64_PAK_SENTINEL
+            pak_sentinel(false);
+            #endif
             music_reset(); effects_loaded(&player,&actors,&campaign);
             music_room(player.room); music_io_hold(false);
             debugf("MR64 pak roundtrip generation=%lu bytes=%lu score=%d treasure=%d hats=%d io_us=%lu\n",

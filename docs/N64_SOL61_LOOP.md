@@ -147,10 +147,17 @@ completes 13,483 at 30.5160289 fps / 5,666,816 bytes. 79 tests, current
 controller/media checks, fresh native authored exit and live T2 menu/restart
 pass with explicit fidelity and AV/last paused-label reuse limits.
 
-Continue T2 earned Pak capacity/reboot next. Its 17,666-byte dense state is too
-large for the preserved 14,336-byte two-copy cap; 745 unused path slots contain
-5,960 zero float bytes, offering a bounded encoding opportunity. Preserve old
-Temple compatibility. Keep other fades, moving bumper activation, texture
+The [compact earned-Pak slice](evidence/N5/sparse-pak/RESULT.md) now passes:
+11,706-byte T2 records, two actual generations/reset/load, fresh newest and
+corrupt-newest fallback, unrelated-note preservation, 34,052 / 7,205 / 7,205
+exact states, 38 verified PNGs and clean audio. Reproduce `t2_pak.sh` and
+`t2_pak_av.sh` with a full-T2 component label and fresh run labels. Final runs
+`t2-sparse-pak-20261119-1` / `t2-sparse-pak-av-20261119-1` remain private.
+Save-inclusive full T2 completes all 24,002 frames at 30.4281368 fps /
+5,634,048 bytes. Old dense Temple compatibility, 80 tests and current media
+fixtures pass; synchronous save pause/local hitches and live-menu scope stay
+explicit. Continue FUNNEL radial-force/native evidence next. Keep other fades,
+moving bumper activation, texture
 triggers, inventory UI, surface mappings, FUNNEL radial force, other conveyors,
 fuller native rope/fluid/contact/AI fidelity and all full-game gates open.
 
