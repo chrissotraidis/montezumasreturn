@@ -3,9 +3,13 @@
 #include <math.h>
 
 static const char *notice;
+static const char *complete_title, *play_again, *restart_label;
 void hud_notice(const char *message) { notice=message; }
 
-void hud_init(void) {
+void hud_init(bool generic_level) {
+    complete_title=generic_level ? "LEVEL COMPLETE" : "TEMPLE COMPLETE";
+    play_again=generic_level ? "A  PLAY LEVEL AGAIN" : "A  PLAY TEMPLE AGAIN";
+    restart_label=generic_level ? "B      RESTART LEVEL" : "B      RESTART TEMPLE";
     rdpq_font_t *font = rdpq_font_load_builtin(FONT_BUILTIN_DEBUG_VAR);
     rdpq_font_style(font, 0, &(rdpq_fontstyle_t){.color=RGBA32(255,225,158,255)});
     rdpq_text_register_font(1, font);
@@ -40,11 +44,11 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
     if (paused || e->complete || c->game_over) {
         const int bottom=paused && live ? 204 : 173;
         box(35,65,285,bottom,gold); box(38,68,282,bottom-3,dark);
-        const char *title = e->complete ? "TEMPLE COMPLETE" : c->game_over ? "NO HATS LEFT" : "PAUSED";
+        const char *title = e->complete ? complete_title : c->game_over ? "NO HATS LEFT" : "PAUSED";
         rdpq_text_print(NULL,1,86,96,title);
         if (live) {
-            rdpq_text_print(NULL,1,60,116,paused ? "START  RESUME" : "A  PLAY TEMPLE AGAIN");
-            rdpq_text_print(NULL,1,60,134,paused ? "B      RESTART TEMPLE" : "");
+            rdpq_text_print(NULL,1,60,116,paused ? "START  RESUME" : play_again);
+            rdpq_text_print(NULL,1,60,134,paused ? restart_label : "");
             if (paused) {
                 rdpq_text_print(NULL,1,60,152,"L      SAVE TO PAK");
                 rdpq_text_print(NULL,1,60,170,"R      LOAD FROM PAK");

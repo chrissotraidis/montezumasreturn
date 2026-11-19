@@ -24,8 +24,8 @@ def attachment(path):
     return result
 
 
-def check(host, rom, entities, campaign, destination='SLIDE', component='rope'):
-    base = appearances(host, rom, entities, campaign, destination=destination, component=component)
+def check(host, rom, entities, campaign, destination='SLIDE', component='rope', state='3'):
+    base = appearances(host, rom, entities, campaign, destination=destination, component=component, state=state)
     ticks = set(range(1, base['player_rows'] + 1))
     expected, actual = attachment(host), attachment(rom)
     complete = set(expected) == ticks and set(actual) == ticks

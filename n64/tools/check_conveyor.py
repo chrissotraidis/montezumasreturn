@@ -25,8 +25,8 @@ def paths(path):
     return result
 
 
-def check(host, rom, entities, campaign):
-    base = rope(host, rom, entities, campaign, destination='SWITCHD', component='conveyor')
+def check(host, rom, entities, campaign, destination='SWITCHD', component='conveyor', state='3'):
+    base = rope(host, rom, entities, campaign, destination=destination, component=component, state=state)
     rows = list(csv.DictReader(campaign.open()))
     by_tick = {int(r['tick']): r for r in rows}
     ticks = {t for t, r in by_tick.items() if r['room'] == 'CONVOY'}

@@ -25,6 +25,7 @@ static particles_t particles;
 #include "../music.h"
 #include "../effects.h"
 #include "../pak.h"
+#include "../render_clock.h"
 #ifdef MR64_AV
 #include "../av_capture.h"
 #endif
@@ -268,6 +269,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                       snapshot_state_t *save_state) {
     joypad_init();
     uint32_t due = (uint32_t)get_ticks_us(), window = due, ticks = 0, drawn = 0;
+    render_clock_t draw_clock={0};
     uint16_t last_held = 0;
     joypad_buttons_t last_buttons = {};
     bool paused = false;
@@ -430,7 +432,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    input.held, player->p[0], player->p[1], player->p[2], player->yaw, campaign->seconds);
             last_held = input.held;
         }
-        if (!(++ticks & 1) || changed) {
+        ++ticks;
+        if (render_clock_step(&draw_clock,input.dt) || changed) {
 #ifdef MR64_CONTROL_PROBE
             if (changed) harness_dump_at(harness_frame_number());
 #endif
@@ -588,7 +591,11 @@ int main(void) {
     data = asset_load("rom:/gameplay.bin", &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     T3DViewport viewport = t3d_viewport_create_buffered(3);
-    hud_init();
+#ifdef MR64_LEVEL_PROBE
+    hud_init(true);
+#else
+    hud_init(false);
+#endif
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
     effects_reset(&player,&actors);
@@ -641,6 +648,9 @@ int main(void) {
 #ifdef MR64_CONVEYOR_PROBE
     uint32_t conveyor_restore_tick=0;
 #endif
+#ifdef MR64_T2_PROBE
+    uint32_t skull_restore_tick=0;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -665,6 +675,7 @@ int main(void) {
     int last_score = -1;
     int last_deaths = 0;
     float stage = 0;
+    render_clock_t draw_clock={0};
     input_t in;
 #ifdef MR64_PAK_PROBE
     joypad_init();
@@ -869,6 +880,30 @@ int main(void) {
                    (unsigned long)(replay.next+1),(unsigned long)bytes,(unsigned long)id);
         }
 #endif
+#ifdef MR64_T2_PROBE
+        if (!skull_restore_tick && !strcmp(level.world.rooms[player.room].name,"SKBROOM")) {
+            int alive=0,dead=0;
+            for (int i=0;i<actors.count;++i) {
+                const actor_t *a=&actors.list[i];
+                if (strcmp(a->def->name,"SKB0") && strcmp(a->def->name,"SKB1") && strcmp(a->def->name,"SKB2")) continue;
+                if (a->alive) ++alive; else ++dead;
+            }
+            if (alive && dead) {
+                music_io_hold(true);
+                uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+                if (!saved || !again) harness_done("fail skull snapshot memory");
+                const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+                session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+                if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                    snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                    harness_done("fail skull snapshot restore");
+                free(saved);free(again);skull_restore_tick=replay.next+1;
+                music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+                debugf("MR64 skull snapshot tick=%lu bytes=%lu alive=%d dead=%d\n",
+                       (unsigned long)(replay.next+1),(unsigned long)bytes,alive,dead);
+            }
+        }
+#endif
 #ifdef MR64_INVENTORY_PROBE
 #ifdef MR64_RING_PROBE
         if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"MAZER")) {
@@ -1006,6 +1041,10 @@ int main(void) {
         capture|=(!strcmp(level.world.rooms[player.room].name,"CONVOY") && replay.next%25==0) ||
                   replay.next+1==conveyor_restore_tick;
 #endif
+#ifdef MR64_T2_PROBE
+        capture|=replay.next+1==skull_restore_tick ||
+                  (!strcmp(level.world.rooms[player.room].name,"SKBROOM") && replay.next%100==0);
+#endif
 #ifdef MR64_GUARD_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
 #endif
@@ -1044,8 +1083,14 @@ int main(void) {
                 capture = true;
                 hit_captured[i] = true;
 #ifdef MR64_AV
+#ifdef MR64_T2_AV
+                if (!strcmp(a->def->name,"SKB0") || !strcmp(a->def->name,"SKB1") || !strcmp(a->def->name,"SKB2"))
+                    av_request(2,replay.next+1,stage);
+                else av_request(1,replay.next+1,stage);
+#else
                 if (!memcmp(a->def->name,"GOG",4)) av_request(2,replay.next+1,stage);
                 else av_request(1,replay.next+1,stage);
+#endif
 #endif
             }
         }
@@ -1117,8 +1162,9 @@ int main(void) {
             objects_audit_depth(&objects,-1,0); ++depth_captures[i];
         }
 #endif
-        // Logic runs near 60 Hz; draw every other tick for the 30 fps target.
-        if (!(replay.next & 1) || capture) {
+        // Keep draw cadence when recorded logic dt is 24/32 ms as well as 16.
+        const bool draw_due=render_clock_step(&draw_clock,in.dt);
+        if (draw_due || capture) {
 #ifndef MR64_PROFILE
             if (capture) harness_dump_at(harness_frame_number());
 #endif
@@ -1202,6 +1248,10 @@ int main(void) {
     harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
+#elif defined(MR64_T2_PROBE)
+    harness_done(events.complete && skull_restore_tick && conveyor_restore_tick && rope_restored &&
+                 appearance_restored==3 && campaign.lives>0 && factories.produced>0 && !factories.rejected ?
+                 "ok t2 component" : "fail t2 component");
 #elif defined(MR64_CONVEYOR_PROBE)
     harness_done(conveyor_restore_tick && rope_restored && rope_release_tick && appearance_restored==3 &&
                  events.checkpoint && !strcmp(level.world.rooms[player.room].name,"SWITCHD") && campaign.lives>0 ?

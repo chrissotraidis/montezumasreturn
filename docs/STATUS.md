@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 reaches SWITCHD through the earned CONVOY platform ride in a normal-start T2 component; a direct T2X factory/exit component also passes.**
+N5 completes the normal-start T2 component through its authored T2DOWN exit; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -179,11 +179,26 @@ assets and SV05 stay unchanged. An earned restore also fixes stale placement
 of inactive children under an awake moving parent. **74 tests, current Temple
 AV (30.3508619 completed fps / 5,646,336 bytes), fresh 2,529-state Pak reader
 and all seven baseline ROMs/N3 5/5 pass.**
-The longer host reaches T2DOWN state 4 at tick 34,052 with 18,500 points;
-that onward progress remains host-only. Next: complete normal T2 ROM/exit
-verification. Other conveyor profiles, inventory UI, other fades, texture
-triggers, fluid/contact/rope fidelity, moving bumper activation, FUNNEL radial
-force, surfaces, T2 Pak capacity and full N5 gates remain open.
+The [normal T2 completion slice](evidence/N5/t2-completion/RESULT.md) now
+passes **34,052 exact states**, **18,924 lifecycle rows**, fourteen factory
+products, actual mixed living/dead boss restore and the authored T2DOWN exit.
+All **162 captures** are verified. Elapsed-time rendering fixes the variable-dt
+tape's every-other-tick limit: full T2 completes **24,002 submitted frames** at
+**30.5443354 fps / 5,531,648 bytes**. Current Temple completes all **13,483
+frames** at **30.5160289 fps / 5,666,816 bytes**, with native event order and
+26,529 exact states. Four AV windows per level are inspected; audio is clean.
+**79 tests**, controller/Pak/media fixtures, the T2 live menu/restart path and
+scoped earned-Pak/baseline reuse pass. The final paused-label-only fix is
+covered by the live smoke test; exact AV reuse scope is in the evidence.
+
+Fresh native T2 also reaches its authored exit; its explicit terminal observer
+preserves the distinction from a controller STOP. Native combat paths, score,
+collected factory treasure, health and timing still differ from the portable
+run. Next: T2 earned Controller Pak capacity/reboot. Dense 17,666-byte saves
+exceed the 14,336-byte payload cap; unused path-state floats offer a measured
+compression opportunity, not implemented support. Other conveyor profiles,
+FUNNEL radial force, inventory UI/other fades, texture triggers, moving bumper
+activation, surfaces, broader native fidelity and full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

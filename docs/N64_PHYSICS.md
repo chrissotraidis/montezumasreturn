@@ -344,3 +344,16 @@ contact parity. An earned moving save exposed stale inactive child placement:
 children now recompose when an awake parent moves, keeping their own path
 clocks paused. The three-generation regression and the unchanged ordinary
 31,057-state route distinguish placement correction from local clock changes.
+
+### Elapsed-time draw cadence
+
+The [normal T2 slice](evidence/N5/t2-completion/RESULT.md) replaces replay tick
+parity with a shared elapsed-time render clock. Rendering targets one fresh
+state per 32 ms, keeping the established fixed 16 ms live cadence. T2's many
+24/32 ms input steps otherwise cap an every-second-tick replay near 22 fps.
+Long ticks retain draw debt for later fresh states; forced inspection draws
+still advance the time accumulator. Physics, input samples, actor/path clocks
+and save fields are unchanged. Full T2 retains all 34,052 state rows exactly
+and now completes 24,002 frames at 30.5443354 fps. Current Temple's 26,529 state
+rows/native event order also pass, with 13,483 completed frames at 30.5160289
+fps. Local hitches and whole-scene native fidelity remain separate limits.

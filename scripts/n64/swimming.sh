@@ -14,6 +14,7 @@ case "$component" in
     n5_appearance) rom_name=appearance ;;
     n5_rope) rom_name=bull-rope ;;
     n5_conveyor) rom_name=conveyor ;;
+    n5_t2) rom_name=t2 ;;
     n5_bumpers) rom_name=bumpers ;;
     n5_inventory) rom_name=inventory ;;
     n5_well) rom_name=well ;;
@@ -62,7 +63,9 @@ shasum -a 256 "$out/temple.bin" "$out/$rom_name.z64" "$out/assets/"*.bin > "$out
 python3 scripts/n64/run_ares.py "$out/$rom_name.z64" "$out/ares" --timeout 900 > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv" > "$out/extract.log"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
-if [[ $component == n5_conveyor ]]; then
+if [[ $component == n5_t2 ]]; then
+    python3 n64/tools/check_t2.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" "$out/rom-entities.csv" > "$out/t2.json"
+elif [[ $component == n5_conveyor ]]; then
     python3 n64/tools/check_conveyor.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" > "$out/conveyor.json"
 elif [[ $component == n5_rope ]]; then
     python3 n64/tools/check_bull_rope.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" > "$out/bull-rope.json"

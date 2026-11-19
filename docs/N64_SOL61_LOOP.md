@@ -133,11 +133,26 @@ boarding/ride/moving ROM restore/exit into SWITCHD: 31,057 exact player states,
 `build/n64/level-runs/t2-conveyor-final-20261119-3`. Native/C comparison passes
 13,776 poses; T2 ID `78d03c25`, unchanged T1/T2X assets and SV05. 74 tests, current Temple AV
 (30.3508619 completed fps / 5,646,336 bytes), fresh 2,529-state Pak reader and
-all seven baseline ROMs/N3 5/5 pass. The full host now
-reaches the authored T2DOWN completion state; continue normal T2 ROM/exit proof
-next, keeping other fades, moving bumper activation, texture triggers,
-inventory UI, surface mappings, FUNNEL radial force, full rope/fluid/contact
-fidelity, T2 Pak capacity and all full-game gates open.
+all seven baseline ROMs/N3 5/5 pass.
+
+The [normal T2 completion slice](evidence/N5/t2-completion/RESULT.md) now
+passes the source-authored T2DOWN exit: 34,052 exact states, 18,924 lifecycle
+rows, all fourteen products, actual mixed living/dead boss restore and 162
+verified capture contents. Reproduce `bash scripts/n64/t2.sh <fresh-label>`;
+then `t2_av.sh <component-label> <fresh-av-label>` measures the full level.
+Final normal component `t2-complete-cadence-20261119-2` and AV
+`t2-complete-av-20261119-3` are under `build/n64/level-runs/`.
+T2 completes 24,002 frames at 30.5443354 fps / 5,531,648 bytes; current Temple
+completes 13,483 at 30.5160289 fps / 5,666,816 bytes. 79 tests, current
+controller/media checks, fresh native authored exit and live T2 menu/restart
+pass with explicit fidelity and AV/last paused-label reuse limits.
+
+Continue T2 earned Pak capacity/reboot next. Its 17,666-byte dense state is too
+large for the preserved 14,336-byte two-copy cap; 745 unused path slots contain
+5,960 zero float bytes, offering a bounded encoding opportunity. Preserve old
+Temple compatibility. Keep other fades, moving bumper activation, texture
+triggers, inventory UI, surface mappings, FUNNEL radial force, other conveyors,
+fuller native rope/fluid/contact/AI fidelity and all full-game gates open.
 
 ## Environment and source handling
 

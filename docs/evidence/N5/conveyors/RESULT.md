@@ -134,7 +134,7 @@ Retain `build/n64/diagnostics/t2-conveyor-checker-faults-20261119-1/report.json`
 The longer ordinary host run
 `build/n64/diagnostics/t2-conveyor-host-exit-20261119-2` also defeats all three
 SKBROOM skulls, raises SKDEND and reaches the authored T2DOWN completion state
-at tick 34,052, with 18,500 points, two lives and about 0.02 health. That is
+at tick 34,052, with 18,500 points, one life/two deaths and about 0.02 health. That is
 host-only onward evidence. Its extra score/treasure relative to older native
 full runs remains visible. Complete T2 ROM/campaign verification is still open.
 
