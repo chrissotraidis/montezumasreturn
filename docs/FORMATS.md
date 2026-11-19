@@ -39,7 +39,8 @@ Qt code.
 - Static room VRX data is a single textual clump with local XYZ/UV vertices,
   1-based triangle indices and stateful surface settings (texture, color,
   ambient, diffuse, opacity, specular and refraction toggle). Text may use a
-  DOS EOF byte. CANNY.VRX lines 506 and 635 contain the two bytes `9e 01` as
+  DOS EOF byte. Stateful `##NOCOLLIDE`/`##COLLIDE` directives mark per-face
+  collision eligibility without removing render faces. CANNY.VRX lines 506 and 635 contain the two bytes `9e 01` as
   unused texture tokens. Both are followed by a valid Texture directive
   before any face. The unmodified reference and AOT run report the same
   two warnings byte for byte; every actual face texture resolves.

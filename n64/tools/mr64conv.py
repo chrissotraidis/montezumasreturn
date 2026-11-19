@@ -237,6 +237,11 @@ class Converter:
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
         out = bytearray()
         for face in mesh.faces:
+            # The existing drum adapter uses these contact triangles as its
+            # launch primitive even though retail marks the visual skin nonsolid.
+            drum=(face.surface.texture or "").upper().startswith("NEWDRUM")
+            if not face.collide and not drum:
+                continue
             p = [tuple(v + t for v, t in zip(mesh.vertices[i].xyz, room.translation))
                  for i in face.indices]
             e1 = [b - a for a, b in zip(p[0], p[1])]

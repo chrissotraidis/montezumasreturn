@@ -73,13 +73,17 @@ BALL through dry BEACH and its platform, with bounded native force/jump checks.
 The [bumper slice](evidence/N5/bumpers/RESULT.md) now reaches LILINK through
 all four BOPPER pads with bounce cues and an actual ROM restore. The [inventory slice](evidence/N5/inventory/RESULT.md) now passes SKEY collection,
 return BOPPER/BEACH, a saved-key ROM restore and actual MZENTER door opening.
-Continue on `codex/n64-t2-inventory`: the longer host route in
-`build/n64/diagnostics/t2-after-inventory-20261119-1` takes SKALLEY/DUH/DIVER and
-stops at tick 10,399 in CROSS near (86.19, -6.97, 41.01), trying to surface
-through WELL. Diagnose water state, input edges and shaft contacts next.
-Inventory icons, BODY_FADEAWAY, moving BOOJUMP gameplay, bumper texture
-animation, CONVOY/FUNNEL, remaining actions/textures, underwater reentry,
-T2 Pak capacity and campaign/full-game gates remain open.
+The [WELL passage slice](evidence/N5/well-passage/RESULT.md) now passes the
+normal-start ascent/HDKEY1/return component by honoring static collision directives.
+Continue on `codex/n64-t2-well`. Passive WELL reentry stalls at the surface;
+`build/n64/diagnostics/t2-well-return-jump-20261119-1` instead jumps from the
+shelf and reaches BOOJUMP, then misses the first rotating pad at tick 11,975.
+The shelf-jump return now passes in native and ROM components; investigate
+actual BOOJUMP moving-pad behavior next. Preserve the native fluid/score differences and the failed broad
+filter's Temple-drum regression. Corrected Temple/Pak proofs pass with the
+new asset ID and 26,321/2,321 states. T2.TSM mappings, inventory UI,
+BODY_FADEAWAY, bumper texture triggers, CONVOY/FUNNEL, Pak capacity and all
+remaining full-game gates stay open.
 
 ## Environment and source handling
 

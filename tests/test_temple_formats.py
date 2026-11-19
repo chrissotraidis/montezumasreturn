@@ -8,6 +8,24 @@ from src.formats.temple import (
 
 
 class TempleFormatTests(unittest.TestCase):
+    def test_room_collision_directives_preserve_render_faces(self):
+        from types import SimpleNamespace
+        from n64.tools.mr64conv import Converter
+        data=(b"ClumpBegin\nVertex 0 0 0 UV 0 0\nVertex 1 0 0 UV 1 0\n"
+              b"Vertex 0 0 1 UV 0 1\nTriangle 1 2 3 0\n##NOCOLLIDE\n"
+              b"Triangle 1 2 3 0\n##COLLIDE\nTriangle 1 2 3 0\nClumpEnd\nModelEnd\n")
+        mesh=parse_static_vrx(data)
+        self.assertEqual([face.collide for face in mesh.faces],[True,False,True])
+        self.assertEqual(len(mesh.faces),3)
+        conv=Converter.__new__(Converter)
+        conv.archive=SimpleNamespace(read=lambda name:data)
+        conv.textures={}
+        room=SimpleNamespace(name='ROOM',translation=(0,0,0))
+        self.assertEqual(len(conv.collision(room)),2*56)
+        drum=data.replace(b"##NOCOLLIDE\n",b"##NOCOLLIDE\nTexture NEWDRUM1\n")
+        conv.archive=SimpleNamespace(read=lambda name:drum)
+        self.assertEqual(len(conv.collision(room)),3*56)
+
     def test_rooms_and_links_preserve_world_coordinates(self):
         level = parse_level(b"ROOM first 1 2 3 NULL second NULL NULL NULL NULL\r\n"
                             b"ROOM second 2.5 -4 6 first NULL NULL NULL NULL NULL\r\n\x1a")
