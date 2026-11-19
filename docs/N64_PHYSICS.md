@@ -266,3 +266,15 @@ velocity/factor response and ENTER actions. It preserves tangent velocity.
 Four static BOPPER native windows match within 0.000080 units; normal-start
 BALL/BOPPER to LILINK passes in ares. Moving geometry/factor response have
 synthetic coverage; actual BOOJUMP gameplay and texture animation remain open.
+
+### Authored nonsolid static faces
+
+[WELL passage evidence](evidence/N5/well-passage/RESULT.md) establishes that
+`##NOCOLLIDE`/`##COLLIDE` applies to static room faces as well as model parts.
+The static parser retains that flag; N64 ordinary collision omits marked faces
+while rendering retains them. The existing NEWDRUM launch adapter explicitly
+keeps its special contact triangles despite the visual skin's nonsolid flag.
+This preserves the accepted drum approximation; native drum handling is not
+recast as ordinary solid contact. WELL ascent/key collection and a shelf-jump
+return pass in native/ROM components. Passive surface reentry, refill timing
+and complete native fluid parity remain open.

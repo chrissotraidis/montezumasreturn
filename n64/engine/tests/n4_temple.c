@@ -410,6 +410,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_WELL_PROBE)
+    harness_init("n5_well");
 #elif defined(MR64_INVENTORY_PROBE)
     harness_init("n5_inventory");
 #elif defined(MR64_BUMPER_PROBE)
@@ -925,6 +927,8 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_WELL_PROBE)
+    harness_done(inventory_restored && campaign.lives==3 ? "ok well component" : "fail well component");
 #elif defined(MR64_INVENTORY_PROBE)
     harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)

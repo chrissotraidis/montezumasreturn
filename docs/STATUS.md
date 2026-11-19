@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 collects SKEY and opens the MZENTER lock after a normal T2 start; a direct T2X factory/exit component also passes.**
+N5 opens the MZENTER lock and returns from the WELL hidden key in normal-start T2 components; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -76,6 +76,20 @@ actual door rises. A fresh native route passes the same progression outcome.
 Inventory icons and inserted-key BODY_FADEAWAY remain open. The longer host
 route's next blocker is swimming upward from CROSS into WELL, near
 (86.19, -6.97, 41.01); complete T2/full-game gates remain open.
+
+The [WELL passage slice](evidence/N5/well-passage/RESULT.md) preserves static
+`##NOCOLLIDE`/`##COLLIDE` face flags. Marked room geometry remains rendered;
+ordinary contact is omitted, with the accepted drum launch adapter preserved.
+Normal start through WELL/HDKEY1 and back to dry DUH passes 10,919 exact portable states, 76,433 exact
+inventory rows and 22 inspected captures. Native also collects HDKEY1, with
+explicit timing/treasure differences. Corrected Temple/Pak regression passes
+26,321 exact writer states and a 2,321-row fresh-process continuation.
+
+The passive WELL return still stalls at the surface. A private host experiment
+jumps from the dry shelf, returns through DIVER/DUH and reaches BOOJUMP, then
+misses its first rotating pad. The shelf-jump return now passes in native and ROM components; investigate
+BOOJUMP moving pads next. T2.TSM surface mappings, inventory
+UI/BODY_FADEAWAY and all full T2/full-game gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

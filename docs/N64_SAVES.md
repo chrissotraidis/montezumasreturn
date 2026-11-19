@@ -214,3 +214,10 @@ legacy layouts reset stock to empty. The static bundle affects the asset ID.
 T2 adds 30 bytes: six 17,598–17,604-byte host restores and the actual ROM's
 17,598-byte earned-SKEY reset/load/rewrite pass, followed by ordinary lock
 consumption. T2 still exceeds the unchanged 14,336-byte Controller Pak ceiling.
+
+The static-face collision correction changes `level.bin` and therefore its
+save asset ID. Current Temple proof `t2-well-pak-20261119-1` retains the
+13,468-byte earned checkpoint, exact 26,321-state writer and 2,321-state
+fresh-process continuation with unchanged Pak bytes on read. Prior exports
+remain intentionally incompatible; no snapshot layout or Pak capacity change
+is introduced by that correction.

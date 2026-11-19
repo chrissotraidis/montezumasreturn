@@ -268,6 +268,31 @@ host route takes SKALLEY/DUH/DIVER and stops at tick 10,399 in CROSS near
 input edge handling and shaft contacts against native before changing physics.
 T2 Pak capacity and all full-game/other-level/bonus gates remain open.
 
+### N5 static collision directives and WELL ascent
+
+[WELL evidence](evidence/N5/well-passage/RESULT.md) supersedes the CROSS ascent
+blocker. The static parser now retains authored collision directives; the N64
+converter omits marked ordinary contacts while keeping their render geometry
+and the existing special drum launch contacts. First broad filtering broke
+Temple's drum adapter; the corrected Temple/Pak checks pass (26,321 portable
+states/2,321 fresh-process continuation rows). Prior asset IDs differ.
+
+Current branch: `codex/n64-t2-well`, based on merged inventory slice. Reproduce
+`bash scripts/n64/well.sh <fresh-label>`. Final private component is
+`build/n64/level-runs/t2-well-return-final-20261119-2`: 10,919 exact states, HDKEY1 at
+tick 10,382, 22 inspected frames. The native WELL key run also passes; portable
+collects one extra 500-point treasure, so no score/trajectory parity is claimed.
+
+Next: `build/n64/diagnostics/t2-after-well-20261119-1` stalls on passive reentry
+at the WELL surface, tick 10,699. The ignored `t2-well-return-jump-20261119-1`
+experiment jumps from the shelf, returns through CROSS/DIVER/DUH, then stops
+at tick 11,975 in BOOJUMP, `fell below the first rotating pad` near
+(73.77, -7.40, 45.38), 7,500 points. It is a host experiment only. The shelf-jump return now passes in native and ROM components. Investigate
+actual BOOJUMP moving-pad behavior next.
+The four-sample native return diagnostic's 0.0162935 error under a 0.05 gate
+does not establish fluid parity. T2.TSM surface mapping is another open audit.
+Full T2, Pak capacity and all remaining full-game gates stay open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

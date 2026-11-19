@@ -54,6 +54,7 @@ class Face:
     indices: tuple[int, int, int]
     next_coplanar_face: int
     surface: Surface
+    collide: bool = True
 
 
 @dataclass(frozen=True)
@@ -142,6 +143,7 @@ def parse_static_vrx(data: bytes) -> Mesh:
     planes = []
     camera = None
     surface = Surface()
+    collide = True
     in_clump = False
     ended = False
 
@@ -153,6 +155,10 @@ def parse_static_vrx(data: bytes) -> Mesh:
         op = op.upper()
         try:
             if op.startswith("#"):
+                if op == "##NOCOLLIDE" and not args:
+                    collide = False
+                elif op == "##COLLIDE" and not args:
+                    collide = True
                 if op == "##" and len(args) in (5, 6) and args[0].upper() == "CAMERA":
                     camera = _floats(args[1:])
                 continue
@@ -181,7 +187,7 @@ def parse_static_vrx(data: bytes) -> Mesh:
                 next_face = int(args[3])
                 if next_face < 0:
                     raise ResourceError("negative coplanar face reference")
-                faces.append(Face(indices, next_face, surface))
+                faces.append(Face(indices, next_face, surface, collide))
             elif op == "PLANE" and (len(args) == 10 or
                                      (len(args) == 11 and args[-1].lower() == "root")):
                 planes.append(Plane(

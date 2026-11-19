@@ -181,3 +181,7 @@ $(BUILD_DIR)/n4_av_pipeline.elf: $(BUILD_DIR)/tests/n4_av_pipeline.o $(BUILD_DIR
 n5_inventory.z64: N64_ROM_TITLE = "MR64 Inventory probe"
 n5_inventory.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_inventory.elf: $(BUILD_DIR)/tests/n5_inventory.o $(ENGINE)
+
+n5_well.z64: N64_ROM_TITLE = "MR64 WELL probe"
+n5_well.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_well.elf: $(BUILD_DIR)/tests/n5_well.o $(ENGINE)
