@@ -1,5 +1,7 @@
 # N64 resume plan
 
+For a compact transfer to another coding agent, read [N64_HANDOFF](N64_HANDOFF.md).
+
 **Start here. N0–N4 are complete in ares; stop before N5.** The authorized
 run ends at Temple completion under [the goal loop](N64_GOAL_LOOP.md). The
 [completion audit](evidence/N4/completion/RESULT.md), [STATUS](STATUS.md) and
