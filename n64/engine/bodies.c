@@ -51,6 +51,51 @@ static void placement(xform_t *x, const object_instance_t *in) {
     memcpy(x->t, in->position, sizeof x->t);
 }
 
+// Capsule path: A half-turn, outbound straight, B half-turn, return straight.
+// The converter admits the measured equal-radius, perpendicular-axis profile.
+static float conveyor_length(const path_level_t *l, float tangent[3]) {
+    float length2=0;
+    for (int i=0;i<3;++i) {
+        tangent[i]=l->conveyor.b[i]-l->conveyor.a[i];
+        length2+=tangent[i]*tangent[i];
+    }
+    const float length=sqrtf(length2);
+    for (int i=0;i<3;++i) tangent[i]/=length;
+    return length;
+}
+
+static void conveyor_pose(const path_level_t *l,float distance,float r[9],float t[3]) {
+    const float pi=3.14159265358979323846f, radius=l->conveyor.move_radius;
+    float tangent[3], normal[3];
+    const float length=conveyor_length(l,tangent), arc=pi*l->conveyor.rotate_radius;
+    const float *axis=l->conveyor.axis;
+    for (int i=0;i<3;++i)
+        normal[i]=axis[(i+1)%3]*tangent[(i+2)%3]-axis[(i+2)%3]*tangent[(i+1)%3];
+    const float period=2*(arc+length);
+    distance=fmodf(distance,period);
+    if (distance<0) distance+=period;
+    float angle,along,across;
+    const float *center;
+    if (distance<arc) {
+        angle=distance/l->conveyor.rotate_radius; center=l->conveyor.a;
+        across=radius*cosf(angle); along=-radius*sinf(angle);
+    } else if (distance<arc+length) {
+        angle=pi;center=l->conveyor.a;across=-radius;along=distance-arc;
+    } else if (distance<2*arc+length) {
+        const float phase=(distance-arc-length)/l->conveyor.rotate_radius;
+        angle=pi+phase;center=l->conveyor.b;
+        across=-radius*cosf(phase);along=radius*sinf(phase);
+    } else {
+        angle=2*pi;center=l->conveyor.b;across=radius;along=-(distance-2*arc-length);
+    }
+    for (int i=0;i<3;++i) t[i]=center[i]+normal[i]*across+tangent[i]*along;
+    if (l->flags&PATH_ROTATE) axis_angle(r,axis,angle);
+}
+
+static float initial_linear(const path_level_t *l) {
+    return l->kind==PATH_CONVEYOR ? l->conveyor.start : l->position[0];
+}
+
 // Appends one path level to x (x = x * level). Path offsets are in world
 // units: the original moves a 0.75-scale skull the full 5-unit bounce
 // (FALL), so they skip the body's scale (unscale = 1 / scale).
@@ -70,6 +115,7 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * linear;
         break;
     case PATH_OFFSET: memcpy(t, l->position, sizeof t); break;
+    case PATH_CONVEYOR: conveyor_pose(l,linear,r,t); break;
     }
     for (int i = 0; i < 3; ++i)
         x->t[i] += (x->r[3 * i] * t[0] + x->r[3 * i + 1] * t[1] + x->r[3 * i + 2] * t[2]) * unscale;
@@ -146,8 +192,8 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
         b->radius+=sqrtf(offset2)*b->scale;
         b->enabled = true;
         for (uint32_t k = 0; k < inst[i].path_count; ++k) {
-            b->theta[k] = inst[i].path[k].theta0;
-            b->linear[k] = inst[i].path[k].position[0];
+            b->theta[k] = inst[i].path[k].kind==PATH_CONVEYOR ? 0 : inst[i].path[k].theta0;
+            b->linear[k] = initial_linear(&inst[i].path[k]);
             b->on[k] = inst[i].path[k].flags & PATH_ON;
             b->dir[k] = 1;
             const path_level_t *l = &inst[i].path[k];
@@ -156,6 +202,11 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
             if (l->kind == PATH_OFFSET) b->radius += sqrtf(l->position[0] * l->position[0] +
                                                           l->position[1] * l->position[1] +
                                                           l->position[2] * l->position[2]);
+            if (l->kind == PATH_CONVEYOR) {
+                float a2=0,b2=0;
+                for (int j=0;j<3;++j) { a2+=l->conveyor.a[j]*l->conveyor.a[j];b2+=l->conveyor.b[j]*l->conveyor.b[j]; }
+                b->radius+=sqrtf(fmaxf(a2,b2))+l->conveyor.move_radius;
+            }
         }
         if (b->sphere > 0) b->radius = b->sphere;
         placement(&b->place, &inst[i]);
@@ -195,8 +246,8 @@ void bodies_reset(bodies_t *bs) {
         b->awake = false;
         b->enabled = true;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
-            b->theta[k] = b->inst->path[k].theta0;
-            b->linear[k] = b->inst->path[k].position[0];
+            b->theta[k] = b->inst->path[k].kind==PATH_CONVEYOR ? 0 : b->inst->path[k].theta0;
+            b->linear[k] = initial_linear(&b->inst->path[k]);
             b->on[k] = b->inst->path[k].flags & PATH_ON;
             b->dir[k] = 1;
         }
@@ -234,10 +285,26 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
         bool active = false;
         for (int r = 0; r < room_count; ++r)
             active |= b->inst->room == rooms[r] || (rooms[r] < 64 && (b->also >> rooms[r] & 1));
-        if (!active && !b->awake) continue;
+        if (!active && !b->awake) {
+            // A messaged parent can move outside visible rooms. Descendant
+            // path clocks remain paused, but their placement follows it.
+            // Otherwise a save/load's derived-frame rebuild moves them.
+            if (b->parent && !b->parent->before_current) pose(bs,b);
+            continue;
+        }
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];
             if (!b->on[k]) continue;
+            if (l->kind == PATH_CONVEYOR) {
+                float tangent[3];
+                const float period=2*(3.14159265358979323846f*l->conveyor.rotate_radius+
+                                      conveyor_length(l,tangent));
+                const float step=b->dir[k]*l->conveyor.speed*(dt/10);
+                for (int sub=0;sub<10;++sub) b->linear[k]+=step;
+                b->linear[k]=fmodf(b->linear[k],period);
+                if (b->linear[k]<0) b->linear[k]+=period;
+                continue;
+            }
             if (l->kind == PATH_LINEAR) {
                 b->linear[k] += b->dir[k] * l->velocity * dt;
                 if (l->range_high > l->range_low)

@@ -98,6 +98,17 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
 #ifdef MR64_ROPE_PROBE
     debugf("MR64H %lu %d %.9g %.9g %.9g %.9g\n",(unsigned long)tick,p->rope,p->v[0],p->v[1],p->v[2],p->rope_cooldown);
 #endif
+#ifdef MR64_CONVEYOR_PROBE
+    if (!strcmp(w->rooms[p->room].name,"CONVOY")) for (int i=0;i<w->bodies->count;++i) {
+        const body_t *b=&w->bodies->list[i];
+        if (b->inst->path[0].kind!=PATH_CONVEYOR) continue;
+        const xform_t frame=bodies_model_frame(b,&b->now);
+        debugf("MR64CV %lu %d %u %.9g",(unsigned long)tick,i,b->enabled,b->linear[0]);
+        for (int k=0;k<9;++k) debugf(" %.9g",frame.r[k]);
+        for (int k=0;k<3;++k) debugf(" %.9g",frame.t[k]);
+        debugf("\n");
+    }
+#endif
 #ifdef MR64_MODEL_FACE_PROBE
     for (int i=0;i<w->bodies->count;++i) {
         const body_t *b=&w->bodies->list[i];
@@ -627,6 +638,9 @@ int main(void) {
     bool rope_restored=false,rope_was_attached=false;
     uint32_t rope_release_tick=0,rope_restore_tick=0;
 #endif
+#ifdef MR64_CONVEYOR_PROBE
+    uint32_t conveyor_restore_tick=0;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -816,6 +830,23 @@ int main(void) {
             }
         } else if (rope_was_attached && !rope_release_tick) rope_release_tick=replay.next+1;
 #endif
+#ifdef MR64_CONVEYOR_PROBE
+        if (!conveyor_restore_tick && !strcmp(level.world.rooms[player.room].name,"CONVOY") &&
+            player.p[0]>125 && player.p[0]<128 && player.p[1]>35) {
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail conveyor snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail conveyor snapshot restore");
+            free(saved);free(again);conveyor_restore_tick=replay.next+1;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            debugf("MR64 conveyor snapshot tick=%lu bytes=%lu\n",
+                   (unsigned long)(replay.next+1),(unsigned long)bytes);
+        }
+#endif
 #ifdef MR64_APPEARANCE_PROBE
         for (int k=0;k<2;++k) {
             const uint32_t id=k ? 0x5a9d7b22u : 0xf6dce3c7u;
@@ -970,6 +1001,10 @@ int main(void) {
 #endif
 #ifdef MR64_ROPE_PROBE
         capture|=(player.rope>=0 && replay.next%10==0) || replay.next+1==rope_release_tick || replay.next+1==rope_restore_tick;
+#endif
+#ifdef MR64_CONVEYOR_PROBE
+        capture|=(!strcmp(level.world.rooms[player.room].name,"CONVOY") && replay.next%25==0) ||
+                  replay.next+1==conveyor_restore_tick;
 #endif
 #ifdef MR64_GUARD_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
@@ -1167,6 +1202,10 @@ int main(void) {
     harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
+#elif defined(MR64_CONVEYOR_PROBE)
+    harness_done(conveyor_restore_tick && rope_restored && rope_release_tick && appearance_restored==3 &&
+                 events.checkpoint && !strcmp(level.world.rooms[player.room].name,"SWITCHD") && campaign.lives>0 ?
+                 "ok conveyor component" : "fail conveyor component");
 #elif defined(MR64_ROPE_PROBE)
     harness_done(rope_restored && rope_release_tick && appearance_restored==3 && events.checkpoint &&
                  !strcmp(level.world.rooms[player.room].name,"SLIDE") && campaign.lives>0 ?

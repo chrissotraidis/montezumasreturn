@@ -323,3 +323,24 @@ normal rotating-pad route to HDKEE passes in native and ROM components; all
 3,288 portable path-pose rows match, including the airborne approach restore.
 This route does not activate the portable moving bumper children. See
 [mixed-model evidence](evidence/N5/mixed-model-faces/RESULT.md).
+
+### Capsule conveyor paths
+
+The [CONVOY slice](evidence/N5/conveyors/RESULT.md) adds path kind 7 in the
+existing 64-byte slot. Its typed payload contains two equal positive radii,
+start distance, speed, perpendicular unit axis and A/B centers. Two half-circle
+turns and two straights form the capsule. Ten float32 distance additions per
+tick preserve the observed clock rounding; inactive clocks pause. Arc rotation
+composes with authored body rotation. Existing `linear[]` state saves the
+distance without extending SV05; initialization/restart/factory reset use the
+conveyor start field. Unsupported unequal/zero radii and orientation variants
+fail conversion explicitly. Other levels retain separate verification gates.
+
+Native/C comparison passes 13,776 composed poses within 0.000023 units and
+0.000007639 matrix error. Ordinary portable boarding/ride/exit uses a landing
+waypoint 0.35 units east of the moving center; the native central landing slides
+away in the portable contact model. Path parity does not establish general
+contact parity. An earned moving save exposed stale inactive child placement:
+children now recompose when an awake parent moves, keeping their own path
+clocks paused. The three-generation regression and the unchanged ordinary
+31,057-state route distinguish placement correction from local clock changes.

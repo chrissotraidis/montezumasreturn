@@ -471,8 +471,9 @@ void events_tree(events_t *e,int root,bool reset) {
         body_t *b=&e->bodies->list[instance];
         b->awake=false;
         for (int k=0;k<3;++k) {
-            b->theta[k]=b->inst->path[k].theta0;
-            b->linear[k]=b->inst->path[k].position[0];
+            const path_level_t *l=&b->inst->path[k];
+            b->theta[k]=l->kind==PATH_CONVEYOR ? 0 : l->theta0;
+            b->linear[k]=l->kind==PATH_CONVEYOR ? l->conveyor.start : l->position[0];
             b->on[k]=b->inst->path[k].flags&PATH_ON;
             b->dir[k]=1;
         }

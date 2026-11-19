@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 earns both hidden keys and returns over the FUNNEL bumpers to MCEAST in a normal-start T2 component; a direct T2X factory/exit component also passes.**
+N5 reaches SWITCHD through the earned CONVOY platform ride in a normal-start T2 component; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -170,13 +170,20 @@ fps / 5,642,240-byte footprint** and all 26,529 states. Earned Pak writer/reboot
 and a fresh final reader pass; controls/media, baseline and 71 tests pass at
 the exact scope recorded in the evidence. T2 Pak capacity remains open.
 
-The complete host fixture shares the component prefix, then passes ESCAPE/
-LEAVE and reaches CONVOY. It stops because the twelve simple-conveyor paths
-are still absent. Fresh native capture `t2-native-conveyor-20261119-2` boards
-and rides a plate; its translation/rotation prototype fits 11,496 samples.
-Implement that normal platform motion next. Complete T2, inventory UI, other
-fades, texture triggers, fluid/contact/rope fidelity, moving bumper activation,
-FUNNEL/CONVOY, surfaces and all full N5 gates remain open.
+The [CONVOY slice](evidence/N5/conveyors/RESULT.md) now passes normal start,
+boarding, ride, actual moving reset/load and exit into SWITCHD in ares:
+**31,057 exact states**, **14,820 platform rows**, **118 verified captures**
+and clean audio. Native/C comparison passes **13,776 poses** within 0.000023
+units and 0.000007639 matrix error. T2 ID becomes **`78d03c25`**; T1/T2X
+assets and SV05 stay unchanged. An earned restore also fixes stale placement
+of inactive children under an awake moving parent. **74 tests, current Temple
+AV (30.3508619 completed fps / 5,646,336 bytes), fresh 2,529-state Pak reader
+and all seven baseline ROMs/N3 5/5 pass.**
+The longer host reaches T2DOWN state 4 at tick 34,052 with 18,500 points;
+that onward progress remains host-only. Next: complete normal T2 ROM/exit
+verification. Other conveyor profiles, inventory UI, other fades, texture
+triggers, fluid/contact/rope fidelity, moving bumper activation, FUNNEL radial
+force, surfaces, T2 Pak capacity and full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

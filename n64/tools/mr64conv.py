@@ -444,8 +444,11 @@ class Converter:
         for model, room, world, rot, scale, path, flags, _, intrinsic in instances:
             inst += struct.pack(">hhI3f3f3fI", model, room, flags, *world, *rot, *scale, len(path))
             empty = (0, 0, 0., 0., 0., 0., (0., 0., 0.), 0., 0., (0., 0., 0.), 0.)
-            for kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel in \
-                    list(path) + [empty] * (3 - len(path)):
+            for record in list(path) + [empty] * (3 - len(path)):
+                if isinstance(record, bytes):
+                    inst += record
+                    continue
+                kind, flags, amp, omega, theta, center, axis, lo, hi, pos, vel = record
                 inst += struct.pack(">II4f3f2f3ffI", kind, flags, amp, omega, theta, center, *axis,
                                     lo, hi, *pos, vel, 0)
             inst += struct.pack(">12f",*intrinsic)
@@ -466,6 +469,10 @@ class Converter:
         while (props.get(prefix + "type") or [""])[0] and len(levels) < 3:
             get = lambda key, default="0": float((props.get(prefix + key) or [default])[0])
             kind = props[prefix + "type"][0].lower()
+            if kind == "simple_conveyor":
+                levels.append(self.conveyor_path(props, prefix, room_name))
+                prefix += "child:"
+                continue
             if kind not in self.PATH_KINDS:
                 self.warnings.append(f"{room_name}: path type {kind} not supported")
                 break
@@ -479,6 +486,35 @@ class Converter:
                            get("range_low"), get("range_high"), tuple(position), get("velocity")))
             prefix += "child:"
         return levels
+
+    @staticmethod
+    def conveyor_path(props, prefix, room_name):
+        """Kind 7 uses the same 64-byte slot, with a typed capsule payload."""
+        def values(key, count):
+            result = [float(v) for v in props.get(prefix + key, [])]
+            if len(result) != count or not all(math.isfinite(v) for v in result):
+                raise ValueError(f"{room_name}: invalid conveyor {key}")
+            return result
+        def boolean(key, default):
+            value = props.get(prefix + key, [default])
+            if len(value) != 1 or value[0].lower() not in ("true", "false"):
+                raise ValueError(f"{room_name}: invalid conveyor {key}")
+            return value[0].lower() == "true"
+        rotate, move, start, speed = [values(key, 1)[0] for key in
+                                      ("rotate_radius", "move_radius", "position", "velocity")]
+        a, b, axis = [values(key, 3) for key in ("center_a", "center_b", "axis")]
+        norm = math.sqrt(sum(v*v for v in axis))
+        length = math.sqrt(sum((y-x)**2 for x, y in zip(a, b)))
+        if rotate <= 0 or move != rotate or norm < 1e-6 or length < 1e-6:
+            raise ValueError(f"{room_name}: unsupported conveyor radii/axis/length")
+        axis = [v/norm for v in axis]
+        if abs(sum(v*(y-x) for v, x, y in zip(axis, a, b))) > 1e-6*length:
+            raise ValueError(f"{room_name}: conveyor axis must be perpendicular to length")
+        if boolean("orient_along_length", "false") or boolean("end_stop", "false"):
+            raise ValueError(f"{room_name}: unsupported conveyor orientation/end stop")
+        flags = int(boolean("on", "true")) | (int(boolean("rotate", "true")) << 3)
+        start %= 2*(math.pi*rotate + length)
+        return struct.pack(">II13fI", 7, flags, rotate, move, start, speed, *axis, *a, *b, 0)
 
     def model_collision(self, model) -> bytes:
         """Triangles of colliding parts in model space (rest pose), 56 bytes each."""
