@@ -513,17 +513,55 @@ authored BODY_ROTATION; unsupported profiles fail explicitly. Inactive path
 clocks pause. Inactive descendants now recompose when a messaged parent moves,
 fixing a late earned restore without changing the ordinary player trajectory.
 
-Continue `fixtures.spikes_n64_complete` toward full T2 verification. Its full
-host now defeats the skulls, raises the exit and reaches T2DOWN. Private
-`build/n64/diagnostics/t2-conveyor-host-exit-20261119-2` adds an ordinary wait
-for the authored completion after `finish_skulls()` and reaches state 4 at
-row 34,052, score 18,500, two lives and about 0.02 health. Override
-`finish_skulls`, not `play`: the earned death replaces the plan with the BEACH
-respawn continuation. That onward success is host-only; make the actual
-full T2/exit ROM proof next. Other conveyor profiles, Controller Pak capacity,
-full-game performance/campaign, secondary emulator/hardware and all other
-coverage-ledger requirements remain open. This component ROM is not the
-full-game deliverable.
+The [normal T2 completion slice](evidence/N5/t2-completion/RESULT.md) now
+passes the full fixture and source-authored T2DOWN exit in ares. Branch
+`codex/n64-t2-completion`; reproduce:
+
+```sh
+bash scripts/n64/t2.sh <fresh-component-label>
+bash scripts/n64/t2_av.sh <component-label> <fresh-av-label>
+bash scripts/n64/t2_controls.sh <component-label> <fresh-controls-label>
+bash scripts/n64/native_t2.sh <fresh-native-label>
+```
+
+Final component `build/n64/level-runs/t2-complete-cadence-20261119-2` passes
+34,052 exact states, 18,924 lifecycle rows/all fourteen products, all earlier
+earned states and a 17,666-byte mixed living/dead skull ROM restore at tick
+31,888. All 162 capture contents match inspected images. The normal exit ends
+with 18,500 points, 22 treasures, one life/two deaths and 0.0227 health.
+
+Full `t2-complete-av-20261119-3` under the same level-runs directory completes
+24,002 submitted frames at 30.5443354 fps / 5,531,648 bytes. The renderer now
+accumulates dt toward the established 32 ms draw period, preserving 16 ms live
+cadence while supporting T2's many 24/32 ms logic updates. Physics/input are
+unchanged. The deliberately stopped old every-other-tick AV and initial linker
+failure remain retained. The public workflow's fresh cadence run passes all
+checkers after correcting printed-health precision/repeated-observation handling.
+
+Current Temple `t1-t2-cadence-av-20261119-1` completes all 13,483 frames at
+30.5160289 fps / 5,666,816 bytes, with 26,529 exact states. Both levels' four AV
+windows are inspected. 79 tests and current controller/Pak/media checks pass.
+Final T2 live menus/restart and the private interactive `t2-play.z64` are under
+`build/n64/level-runs/t2-complete-controls-final-20261119-2`. The latest paused
+wording fix does not run in AV replays; its exact reuse scope and baseline/
+earned-Pak scope are recorded in the evidence.
+
+Native `build/n64/ref/t2-native-complete-20261119-2` cleanly observes the
+original exit at row 34,686, 17,500 points/21 treasures/one life and about 0.9065
+health. `--accept-level-exit t2` explicitly reports a terminal trace after the
+original engine stops requesting gameplay packets; it does not invent a STOP.
+All campaign fields except wall elapsed_ms match the preceding native trace.
+Combat/trajectory/collected-factory-reward and timing differences stay explicit.
+
+Next: implement T2 Controller Pak capacity and earned reset/reboot continuation.
+The two-copy cap stays 14,336 bytes; dense state is 17,666 bytes. A private
+inventory finds 745 unused path slots / 5,960 zero float bytes in T2. Investigate
+bounded sparse path-state encoding while preserving existing Temple saves;
+this is a hypothesis, not implemented capacity. Do not mutate an active run's
+source or staging. T2's ID stays `78d03c25`, T1 `ddb9f046`, T2X `6fd90909`.
+Other authored requirements, all remaining campaign/alternate/bonus records,
+assembled cartridge/progression/ending, secondary emulator/hardware and the
+full N5 completion audit remain open.
 
 The slice history below preserves prior measurements; the final completion
 audit supersedes earlier pending-final-integration notes.

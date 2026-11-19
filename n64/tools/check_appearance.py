@@ -12,7 +12,7 @@ from check_swimming import orientation, vitals
 from mr64events import fnv
 
 
-def check(host, rom, entities, campaign, destination='ENDOR', component='appearance'):
+def check(host, rom, entities, campaign, destination='ENDOR', component='appearance', state='3'):
     text = rom.read_text()
     expected, actual = stock(host), stock(rom)
     rows = list(csv.DictReader(campaign.open()))
@@ -72,7 +72,7 @@ def check(host, rom, entities, campaign, destination='ENDOR', component='appeara
     inventory = expected == actual and len(actual) == 7 * len(rows) and {t for t, _ in actual} == ticks
     final = rows[-1] if rows else {}
     finished = ('fixture finished after ' in host.read_text() and f'MR64 DONE ok {component} component' in text and
-                final.get('room') == destination and final.get('checkpoint') == '1' and final.get('state') == '3')
+                final.get('room') == destination and final.get('checkpoint') == '1' and final.get('state') == state)
     passed = complete and not pose_bad and earned and restored and telemetry and inventory and finished
     return dict(passed=passed, player_rows=len(rows), target_rows=len(target), inventory_rows=len(actual),
                 complete=complete, inventory_parity=inventory, angular_vitals_parity=telemetry,

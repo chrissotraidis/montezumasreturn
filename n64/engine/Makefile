@@ -159,6 +159,23 @@ n5_conveyor.z64: N64_ROM_TITLE = "MR64 Conveyor"
 n5_conveyor.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_conveyor.elf: $(BUILD_DIR)/tests/n5_conveyor.o $(ENGINE)
 
+n5_t2.z64: N64_ROM_TITLE = "MR64 Spikes full level"
+n5_t2.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2.elf: $(BUILD_DIR)/tests/n5_t2.o $(ENGINE)
+
+n5_t2_av.z64: N64_ROM_TITLE = "MR64 Spikes AV"
+n5_t2_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_t2_av.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2_av.elf: $(BUILD_DIR)/tests/n5_t2_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_t2_play.z64: N64_ROM_TITLE = "MR64 Spikes live"
+n5_t2_play.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2_play.elf: $(BUILD_DIR)/tests/n5_t2_play.o $(ENGINE)
+
+n5_t2_controls.z64: N64_ROM_TITLE = "MR64 Spikes controls"
+n5_t2_controls.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_t2_controls.elf: $(BUILD_DIR)/tests/n5_t2_controls.o $(ENGINE)
+
 n5_bumpers.z64: N64_ROM_TITLE = "MR64 Bumper probe"
 n5_bumpers.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_bumpers.elf: $(BUILD_DIR)/tests/n5_bumpers.o $(ENGINE)

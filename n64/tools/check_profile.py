@@ -14,7 +14,7 @@ def numbers(line):
     return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", line)}
 
 
-def check(path):
+def check(path, completion='ok Temple complete'):
     log=path.read_text()
     sections={}
     for name, fields in re.findall(r"MR64 profile section=(\w+) (.+)",log):
@@ -34,7 +34,7 @@ def check(path):
     timing["sampling_resolution_us"]=1000
     # A counter that switches 0/1 cannot be reported as cumulative busy time.
     timing["rdp_busy_time_us"]=(timing["dp_busy"]/62.5 if timing["rdp_busy_counter_valid"] else None)
-    checks=dict(complete="MR64 DONE ok Temple complete" in log,
+    checks=dict(complete=f"MR64 DONE {completion}" in log,
                 frames=timing["frames"]>12000,
                 frame_rate=timing["fps"]>=30,
                 sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
@@ -55,6 +55,8 @@ def check(path):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log",type=Path)
-    result=check(parser.parse_args().log)
+    parser.add_argument('--completion',default='ok Temple complete')
+    args=parser.parse_args()
+    result=check(args.log,args.completion)
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result["passed"] else 1)

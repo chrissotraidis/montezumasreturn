@@ -14,6 +14,7 @@ import csv
 from dataclasses import dataclass
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import shlex
@@ -167,9 +168,34 @@ def control_game(listener, process, output, controller, deadline):
         objects.close()
 
 
+def authored_exit_frame(output, expected_level):
+    """Observe a direct-level exit after gameplay stops requesting key input."""
+    path = output / "campaign.csv"
+    if not path.exists():
+        return None
+    last = None
+    with path.open(newline="") as stream:
+        for last in csv.DictReader(stream):
+            pass
+    if not last or any(last.get(key) != value for key, value in
+                       (("level", expected_level.lower()), ("state", "4"), ("exit_flag", "1"),
+                        ("replay", "0"), ("campaign_enabled", "0"))):
+        return None
+    try:
+        tick, lives, health = int(last["tick"]), int(last["lives"]), float(last["health"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if tick <= 0 or lives <= 0 or not math.isfinite(health) or health <= 0:
+        return None
+    # Sequence zero explicitly denotes a terminal trace observation, not a
+    # controller packet. Preserve all actual key packets in keys.csv.
+    return Frame(0, tick, last, {})
+
+
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
-                 guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300):
+                 guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300,
+                 terminal_level=None):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1 or frame_every < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -232,6 +258,14 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
     guest_close = process.returncode == 3 and "guest exit code:    2" in log
     if (process.returncode != 0 and not guest_close) or "undeliverable calls: none" not in log:
         raise ValueError(f"native host did not shut down cleanly; see {output / 'run.log'}")
+    if terminal_level:
+        observed = authored_exit_frame(output, terminal_level)
+        if observed is None:
+            raise ValueError(f"expected authored {terminal_level} exit was not observed; see {output}")
+        (output / "terminal-exit.json").write_text(json.dumps(dict(
+            method="authored exit observed after gameplay feedback", expected_level=terminal_level.lower(),
+            tick=observed.tick, controller_returned_stop=final is not None, clean_native_close=True), indent=2) + "\n")
+        final = observed
     if final is None:
         raise ValueError(f"controller did not finish before native close; see {output}")
     (output / "report.json").write_text(json.dumps(final.campaign, indent=2) + "\n")
@@ -299,6 +333,8 @@ def main():
     parser.add_argument("--guest-args", help="explicit original command line for a separate diagnostic")
     parser.add_argument("--close-on-stop", action="store_true",
                         help="close through the original message loop as soon as the route stops")
+    parser.add_argument("--accept-level-exit", metavar="LEVEL",
+                        help="require and report the authored direct-level exit after gameplay feedback ends")
     parser.add_argument("--fmv", action="store_true",
                         help="retain the retail configuration for movie playback")
     args = parser.parse_args()
@@ -327,6 +363,7 @@ def main():
                              guest_args=args.guest_args,
                              resume_profile=args.resume_profile,
                              close_on_stop=args.close_on_stop,
+                             terminal_level=args.accept_level_exit,
                              fmv=args.fmv, frame_every=args.frame_every,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
@@ -334,7 +371,8 @@ def main():
             verify(args.output.resolve())
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"native feedback diagnostic: {exc}\n")
-    print(f"Controller finished at original tick {frame.tick}; evidence: {args.output}")
+    outcome = "Observed authored level exit" if args.accept_level_exit else "Controller finished"
+    print(f"{outcome} at original tick {frame.tick}; evidence: {args.output}")
 
 
 if __name__ == "__main__":
