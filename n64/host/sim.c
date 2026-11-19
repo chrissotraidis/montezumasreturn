@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
             uint8_t *raw=read_file(path,&bytes);actors.combat=combat_load(raw,bytes,actors.count);free(raw);
             if (!actors.combat) { fputs("invalid combat recipes\n",stderr);return 2; }
             world.ropes = actors.ropes, world.rope_count = actors.rope_count;
-            events.wake = actors_wake, events.wake_ctx = &actors;
+            actors_bind_events(&actors,&events);
         }
     }
     // Explicit response fixture: native constructor state plus substep sizes.
@@ -246,7 +246,9 @@ int main(int argc, char **argv) {
                 body_names[events.objects[i].instance] = name;
         s = end ? end + 1 : NULL;
     }
-    const level_room_t *room = &world.rooms[world_find_room(&world, "CANNY")];
+    const int start_room=getenv("MR64_START_FIRST") ? 0 : world_find_room(&world, "CANNY");
+    if (start_room<0 || start_room>=world.room_count) { fprintf(stderr,"invalid starting room\n"); return 2; }
+    const level_room_t *room = &world.rooms[start_room];
     // vis: reads "tick x y z yaw pitch" camera rows on stdin and prints the
     // rooms seen from each (compare with when the original updates objects).
     if (argc >= 4 && !strcmp(argv[3], "vis")) {
@@ -499,7 +501,7 @@ int main(int argc, char **argv) {
             for (int k = 0; have_actors && k < actors.count; ++k) {
                 const actor_t *x = &actors.list[k];
                 if (!x->generation) continue;
-                if (getenv("MR64_FACTORY_TRACE") && (x->death_remaining>0 || x->generation>1 || x->def->kind==ACTOR_MOVABLE))
+                if (getenv("MR64_FACTORY_TRACE") && (x->death_remaining>0 || x->generation>1 || x->def->kind==ACTOR_MOVABLE || (x->def->flags&ACTOR_TEMPLATE)))
                     fprintf(stderr,"MR64L %u %d %u %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                             t,k,x->generation,x->alive,events.enabled[x->def->event],
                             actors_children_enabled(&events,x->def->event),x->death_remaining,x->death_elapsed,
@@ -526,8 +528,8 @@ int main(int argc, char **argv) {
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,t1,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d\n", t, pl.p[0],
-                   pl.p[1], pl.p[2], pl.yaw, pl.pitch, world.rooms[pl.room].name, have_events && events.checkpoint,
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d\n", t, pl.p[0],
+                   pl.p[1], pl.p[2], pl.yaw, pl.pitch, getenv("MR64_LEVEL_NAME") ? getenv("MR64_LEVEL_NAME") : "t1", world.rooms[pl.room].name, have_events && events.checkpoint,
                    campaign.lives,
                    have_events ? events.points : 0,
                    have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : 3,
@@ -554,6 +556,8 @@ int main(int argc, char **argv) {
             if (!factories_tick(&factories)) { fprintf(stderr,"FAIL factory slot occupied\n"); return 2; }
             stage += dt;
         }
+        if (getenv("MR64_FACTORY_TRACE"))
+            fprintf(stderr,"MR64 factories produced=%u rejected=%u\n",factories.produced,factories.rejected);
         if (getenv("MR64_DAMAGE_TRACE"))
             fprintf(stderr,"MR64 zones samples=%u health_loss=%.7f\n",events.damage_samples,events.damage_integral);
         if (getenv("MR64_COLLISION_STATS")) for (int model=0;model<bodies.model_count;++model) {

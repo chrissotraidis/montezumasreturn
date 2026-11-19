@@ -368,6 +368,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_LEVEL_PROBE)
+    harness_init("n5_level");
 #elif defined(MR64_FACTORY_PROBE)
     harness_init("n4_factory");
 #elif defined(MR64_FIRE_PROBE)
@@ -410,8 +412,7 @@ int main(void) {
     if (!actors.combat) harness_done("fail combat recipes");
     level.world.ropes = actors.ropes;
     level.world.rope_count = actors.rope_count;
-    events.wake = actors_wake;
-    events.wake_ctx = &actors;
+    actors_bind_events(&actors,&events);
     objects_bind_actors(&objects, &actors, &events);
     if (!objects_load_animations(&objects, "rom:/animations.bin")) harness_done("fail animations");
     debugf("MR64 animations clips=%d bindings=%d\n", objects.animations.clip_count,
@@ -426,7 +427,11 @@ int main(void) {
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
+#ifdef MR64_LEVEL_PROBE
+    const level_room_t *start = &level.world.rooms[0];
+#else
     const level_room_t *start = &level.world.rooms[world_find_room(&level.world, "CANNY")];
+#endif
     player_spawn(&player, &level.world, start->camera, start->camera[3], start->camera[4]);
     campaign_t campaign;
     data = asset_load("rom:/gameplay.bin", &size);
@@ -543,7 +548,7 @@ int main(void) {
 #ifdef MR64_FACTORY_PROBE
         for (int i=0;i<actors.count;++i) {
             const actor_t *a=&actors.list[i];
-            if (!a->generation || (a->death_remaining<=0 && a->generation<=1 && a->def->kind!=ACTOR_MOVABLE)) continue;
+            if (!a->generation || (a->death_remaining<=0 && a->generation<=1 && a->def->kind!=ACTOR_MOVABLE && !(a->def->flags&ACTOR_TEMPLATE))) continue;
             debugf("MR64L %lu %d %lu %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                    (unsigned long)(replay.next+1),i,(unsigned long)a->generation,a->alive,events.enabled[a->def->event],
                    actors_children_enabled(&events,a->def->event),a->death_remaining,a->death_elapsed,
@@ -659,7 +664,7 @@ int main(void) {
             // Inspection camera only: the simulated player/seen rooms stay intact.
             for (int i=0;i<actors.count;++i) {
                 const actor_t *a=&actors.list[i];
-                if (!a->alive || (a->generation<=1 && a->def->kind!=ACTOR_MOVABLE)) continue;
+                if (!a->alive || (a->generation<=1 && a->def->kind!=ACTOR_MOVABLE && !(a->def->flags&ACTOR_TEMPLATE))) continue;
                 player_t camera=player;
                 memcpy(camera.p,a->p,sizeof camera.p);
                 camera.p[1]+=.3f;
@@ -782,6 +787,9 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_LEVEL_PROBE)
+    harness_done(events.complete && campaign.lives>0 && factories.produced>0 && !factories.rejected ?
+                 "ok direct level factory exit" : "fail direct level factory exit");
 #elif defined(MR64_FACTORY_PROBE)
     harness_done(factories.produced>0 && !factories.rejected ? "ok authored factory production" : "fail factory production");
 #elif defined(MR64_FIRE_PROBE)

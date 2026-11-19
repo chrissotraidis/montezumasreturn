@@ -1,7 +1,8 @@
-"""Discover death-produced gameplay objects in the player's Temple scripts.
+"""Discover bounded gameplay products in the player's level scripts.
 
 Point-sound factories remain in the effects converter. Feather emitters are
-reported separately; this stage compiles the guards and physical gem.
+reported separately. Replacements reuse their proven slot; other products
+reserve dormant slots from their authored production sites.
 """
 import copy
 import struct
@@ -82,9 +83,30 @@ def discover(conv):
                     _, new_angles, new_scale = script.object_frame(product)
                     if scale == new_scale and angles[0::2] == new_angles[0::2]:
                         reuse = candidate_key
-        specs.append(dict(room=room, key=key, tree=tree, product=product,
-                          product_key=(*key, "product"), reuse_key=reuse,
-                          physical=controller not in ("land", "bat2")))
+        # Reserve one dormant lineage per authored production site. This is
+        # a storage bound, not permission to overwrite a live product. The
+        # runtime reports exhaustion when repeated sites exceed this pool.
+        ident = value(tree, "id").upper()
+        sites = 0
+        for _, _, source in trees:
+            for list_name in ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions", "predeath_actions"):
+                block = source.find(list_name)
+                for entry in block.children or () if block else ():
+                    action = entry.find("action")
+                    messages = action.find("message_list") if action else None
+                    produces = sum(value(m, "target").lower() == "factory" and
+                                   value(m, "contents").lower() == "produce"
+                                   for m in messages.children or ()) if messages else 0
+                    targets = entry.find("targets")
+                    matches = sum((n.args[0] if n.args else n.key).upper() == ident
+                                  for n in targets.children or ()) if targets else 0
+                    sites += produces * matches
+        slots = 1 if reuse else max(1, sites)
+        for slot in range(slots):
+            product_key = (*key, "product") if slots == 1 else (*key, "product", slot)
+            specs.append(dict(room=room, key=key, tree=tree, product=product,
+                              product_key=product_key, reuse_key=reuse,
+                              physical=controller not in ("land", "bat2")))
     conv.factory_specs = specs
     conv.factory_deferred = deferred
     conv.template_keys = {s["product_key"] for s in specs if s["reuse_key"] is None}
@@ -142,7 +164,7 @@ def compile_factories(conv, actors, objects, actions, targets):
                 for action in actions[first:first+count]:
                     start, number = action["target"]
                     if factory in targets[start:start+number] and (4, 8) in action["messages"]:
-                        if event_list != 4 or owner not in actor_of:
+                        if spec["reuse_key"] and (event_list != 4 or owner not in actor_of):
                             raise ValueError("gameplay factory is not exclusively death-produced")
                         if spec["reuse_key"] and owner != root:
                             raise ValueError("replacement slot has another producer")

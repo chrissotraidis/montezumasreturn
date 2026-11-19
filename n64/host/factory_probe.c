@@ -2,6 +2,7 @@
 #include "factories.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 static int failures;
 #define CHECK(test) do { if (!(test)) { fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#test); ++failures; } } while (0)
@@ -57,6 +58,46 @@ int main(void) {
     events.factory_message(events.factory_ctx,3,2);
     events.factory_message(events.factory_ctx,3,8);
     CHECK(!factories.list[0].pending);
+    free(factories.list);
+    // Two authored slots share a factory. Simultaneous messages reserve
+    // separate lineages; saturation never overwrites a live sibling.
+    actor_def_t pool_defs[2]={definition,definition};
+    actor_t pool[2]={{.def=&pool_defs[0]},{.def=&pool_defs[1]}};
+    for (int i=0;i<2;++i) {
+        pool_defs[i].event=i; pool_defs[i].flags=ACTOR_TEMPLATE;
+        objects[i].parent=-1;
+        events_tree(&events,i,false);
+    }
+    actors=(actors_t){.list=pool,.count=2};
+    actors_reset(&actors,&world);
+    uint8_t pool_data[120]={0};
+    memcpy(pool_data,"MR64FC02",8); pool_data[9]=2;
+    pool_data[17]=3; pool_data[69]=3; pool_data[71]=1;
+    events.counter[3]=1;
+    CHECK(factories_init(&factories,pool_data,sizeof pool_data,&world,&events,&actors,&animations));
+    events.factory_message(events.factory_ctx,3,8);
+    events.factory_message(events.factory_ctx,3,8);
+    CHECK(factories.list[0].pending && factories.list[1].pending);
+    CHECK(factories_tick(&factories));
+    CHECK(factories.produced==2 && pool[0].alive && pool[1].alive);
+    events.factory_message(events.factory_ctx,3,8);
+    CHECK(!factories_tick(&factories) && factories.rejected==1);
+    CHECK(pool[0].generation==1 && pool[1].generation==1);
+    events_tree(&events,0,false); pool[0].alive=false;
+    events.factory_message(events.factory_ctx,3,8);
+    CHECK(factories_tick(&factories));
+    CHECK(pool[0].generation==2 && pool[1].generation==1 && factories.produced==3);
+    actors_bind_events(&actors,&events);
+    events.die(events.die_ctx,0);
+    CHECK(pool[0].alive && pool[0].health==pool_defs[0].health);
+    CHECK(pool[0].death_remaining==pool_defs[0].death_lifetime);
+    CHECK(pool[1].alive && events.enabled[0]);
+    events.die(events.die_ctx,0); // Duplicate targets at the same action time.
+    CHECK(pool[0].death_remaining==pool_defs[0].death_lifetime);
+    objects[0].lists[EV_DEATH][1]=0;
+    actors_tick(&actors,&world,&player,&events,pool_defs[0].death_lifetime);
+    CHECK(!pool[0].alive && !events.enabled[0] && pool[1].alive);
+    free(factories.list);
     puts(failures ? "FAIL synthetic factories" : "ok synthetic factories");
     return failures ? 1 : 0;
 }

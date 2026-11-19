@@ -134,19 +134,48 @@ python3 n64/tools/mr64conv.py --viewer-only --level T2.LEV \
 ```
 
 The viewer export reports eight missing texture references, twelve unsupported
-CONVOY paths and one unsupported FUNNEL force zone. The full conversion with
-`--level T2.LEV` stops with `gameplay factory is not exclusively death-produced`.
-The viewer checks cover static rendering. N64 gameplay and progression remain
-unverified. Movies and PadMint remain deferred and separately authorized.
+CONVOY paths and one unsupported FUNNEL force zone. Full gameplay conversion
+initially stopped at the death-only factory restriction; the newer slice below
+resolves it. The viewer checks cover static rendering. Movies and PadMint remain
+deferred and separately authorized.
 
 The [level-selection slice](evidence/N5/level-selection/RESULT.md) now infers
 `T2.LEV` from `t2.wpr`; explicit `--level` still selects alternates, and
 `assets.sh t2` forwards `T2.LEV`. The new-export viewer run is
 `build/n64/runs/t2-selection-20261118-1`, with eight pixel-identical images.
-See [N5 coverage](N64_N5_COVERAGE.md) for all 28 records and the specific
-SKCOUNT/WAKEZONE producers behind the factory failure. Next establish native
-simultaneous factory-product counts/lifetimes before implementing bounded slots;
-preserve Temple's existing replacement-slot behavior and SV05 restoration.
+See [N5 coverage](N64_N5_COVERAGE.md) for all 28 records.
+
+### N5 bounded T2 factories
+
+[Factory evidence](evidence/N5/factory-pools/RESULT.md) records successful full
+T2/T2X conversion and a direct T2X controller route through the authored exit.
+Final run: `build/n64/level-runs/t2x-factory-pool-final-20261118-3`. It produces
+fourteen products with zero rejection, matches 3,223 portable states/18,541
+lifecycle rows, restores six host snapshots and retains 22 frames. Native
+constructor position/velocity error is at most 0.000004; later AI/contact
+trajectories and score differ. This does not prove normal T2 campaign progress.
+
+Reproduce with the private Python/SDK environment and a fresh label:
+
+```sh
+MR64_ENTITY_NAMES=SKB0,SKB1,SKB2,SKCOUNT,SKDEND,SKFELLA0 \
+MR64_SNAPSHOT_TICKS=429,700,1900,2100,2400,3000 \
+bash scripts/n64/level_factory.sh <fresh-label> t2 T2X.LEV fixtures.spikes_n64_boss
+```
+
+Current work is on `codex/n64-factory-pools`. Next implement/measure CONVOY
+simple_conveyor paths and FUNNEL axis-radial acceleration, then prove normal T2
+progression while resolving body_fadeaway/light/path-reset actions and missing
+textures. Keep native fidelity, portable parity and budget/AV proofs separate.
+
+A private independent conveyor prototype now fits 1,536 native translation
+samples over ticks 35,506–35,633 within 0.002011 world units:
+`build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion
+`t2-conveyor-initial-20261118-1.json` retains twelve authored starting
+distances and their native object mapping. It describes a half-circle at A,
+straight A→B, half-circle at B and straight return, advancing by velocity×dt.
+This supports the translation hypothesis only; audit orientation and
+visibility/activation clocks before calling the conveyor implemented.
 
 The slice history below preserves prior measurements; the final completion
 audit supersedes earlier pending-final-integration notes.

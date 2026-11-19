@@ -11,6 +11,7 @@ static float f32(const uint8_t *p) {
 }
 static void message(void *ctx,int object,int command) {
     factories_t *f=ctx;
+    bool matched=false;
     for (int i=0;i<f->count;++i) {
         factory_t *factory=&f->list[i];
         if (factory->event!=object) continue;
@@ -19,8 +20,17 @@ static void message(void *ctx,int object,int command) {
         bool enabled=true;
         for (int parent=object;parent>=0;parent=f->events->objects[parent].parent)
             enabled &= f->events->enabled[parent];
-        if (enabled) factory->pending=true;
+        if (!enabled) return;
+        matched=true;
+        const actor_t *actor=&f->actors->list[factory->actor];
+        // Death messages run before recursive removal. Reserve that dead
+        // lineage now; the drain still requires removal to have completed.
+        if (!factory->pending && !actor->alive && actor->death_remaining<=0) {
+            factory->pending=true;
+            return;
+        }
     }
+    if (matched) { ++f->rejected; f->overflow=true; }
 }
 bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
                     events_t *events,actors_t *actors,animations_t *animations) {
@@ -48,6 +58,7 @@ bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
     return true;
 }
 bool factories_tick(factories_t *f) {
+    if (f->overflow) { f->overflow=false; return false; }
     bool changed=false;
     for (int i=0;i<f->count;++i) {
         factory_t *factory=&f->list[i];

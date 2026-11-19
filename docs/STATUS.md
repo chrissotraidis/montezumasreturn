@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-The initial N5 `t2` static viewer also passes in ares.**
+N5 now converts T2/T2X gameplay and passes a direct T2X factory/exit component.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -20,16 +20,22 @@ secondary failures/unavailability and untested physical hardware remain explicit
 
 The `t2` viewer loaded 47 rooms, 70 textures, 54 object models and 268
 instances. It completed 24 frames in ares and retained eight framebuffer
-captures from native FOYA and WORKS camera poses. Full `t2` conversion stops
-at the gameplay factory check. See the [resume plan](N64_RESUME.md#n5-initial-t2-viewer)
+captures from native FOYA and WORKS camera poses. The initial gameplay-factory
+conversion restriction is resolved by the newer slice below. See the [resume plan](N64_RESUME.md#n5-initial-t2-viewer)
 for the private results and conversion limits.
 
 The [N5 level-selection slice](evidence/N5/level-selection/RESULT.md) selects
 the archive's own LEV by default and preserves explicit alternate records.
 Its rebuilt T2 viewer retains eight pixel-identical images. The
 [coverage ledger](N64_N5_COVERAGE.md) tracks all 18 archives/28 level records,
-including nine bonuses and parser gaps. T2 counter/entry-zone factories need
-bounded product slots before full gameplay conversion can pass.
+including nine bonuses and parser gaps.
+
+The [bounded-factory slice](evidence/N5/factory-pools/RESULT.md) produces all
+fourteen T2X products and reaches its authored exit in ares: 3,223 exact portable
+states, 18,541 lifecycle rows, six host save/restores, 22 framebuffer captures
+and zero pool/audio rejections. Native constructor error is at most 0.000004;
+later trajectories and score differ. Normal T2 progression, conveyors/radial
+force, remaining actions/textures, UI and full-game gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

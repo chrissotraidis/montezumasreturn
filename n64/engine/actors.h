@@ -55,6 +55,8 @@ typedef struct {
     int bitten;                // bites since the last lurk
     uint32_t hit_serial;       // Max's strike that last hit it
     uint32_t generation;       // fresh factory identity when a fixed lineage slot is reused
+    // Positive remaining time with alive=true is an authored OBJECT/DIE
+    // lifetime; the controller continues while the body shrinks.
     float death_remaining, death_elapsed;
     bool hit_active;
     float pending_damage;
@@ -74,6 +76,7 @@ typedef struct {
     int pickup_count, treasure, treasure_total;
     const level_rope_t *ropes;
     int rope_count;
+    events_t *events;
 } actors_t;
 
 bool actors_init(actors_t *actors, const uint8_t *data, int size, const world_t *level);
@@ -89,6 +92,7 @@ void actors_passive_step(actor_t *actor,const world_t *world,float dt);
 void actors_tick(actors_t *actors, const world_t *level, player_t *pl, events_t *events, float dt);
 // WAKE_UP messages (Gog): by event object. Matches events_t's wake hook.
 void actors_wake(void *actors, int event_object);
+void actors_bind_events(actors_t *actors,events_t *events);
 
 // Compact, read-only lifecycle diagnostics for independent host/ROM proofs.
 int actors_children_enabled(const events_t *events,int root);

@@ -293,6 +293,25 @@ static void begin_death(actor_t *x,events_t *events,float dt) {
     if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);
 }
 
+static void scripted_death(void *ctx,int event) {
+    actors_t *a=ctx;
+    for (int i=0;i<a->count;++i) {
+        actor_t *x=&a->list[i];
+        if (x->def->event==event && x->alive && a->events->enabled[event]) {
+            // OBJECT/DIE runs authored body shrink/lifetime actions. It
+            // does not kill the controller or apply combat damage.
+            x->death_elapsed=0;
+            x->death_remaining=x->def->death_lifetime;
+        }
+    }
+}
+
+void actors_bind_events(actors_t *a,events_t *events) {
+    a->events=events;
+    events->wake=actors_wake;events->wake_ctx=a;
+    events->die=scripted_death;events->die_ctx=a;
+}
+
 static void flyer(actor_t *x, player_t *pl, float dt, float dist, const float to[3], float clock) {
     // Circle Max at about ORBIT units (the traced eagles hover 1 to 3 units
     // away and pass in front of him), swooping in every few seconds.
@@ -364,6 +383,15 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         // Like objects, actors only run while their room is seen (the JEFFER
         // rat stays home).
         if (!seen) continue;
+        if (x->alive && x->death_remaining>0) {
+            x->death_elapsed+=dt;
+            x->death_remaining=fmaxf(0,x->death_remaining-dt);
+            if (x->death_remaining<=0) {
+                x->alive=false;
+                if (events) events_fire(events,x->def->event,EV_DEATH,true);
+                continue;
+            }
+        }
         if (x->alive && x->hit_active && a->hit_complete && a->hit_complete(a->hit_ctx,i,dt)) {
             const float amount=x->pending_damage;
             x->health-=amount;x->pending_damage=0;x->hit_active=false;

@@ -24,7 +24,7 @@ is corroborated by each native trace's `level` column.
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
-| Spikes 'n' Skulls | t2: T2, T2X | T2 static viewer passes; full conversion fails gameplay-factory restriction; T2X parses but gameplay NOT RUN |
+| Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; normal T2 progression NOT RUN |
 | Rat Race | christ: CHRIST, CHRISTX | Records parse; conversion/gameplay NOT RUN |
 | Halls of Montezuma | wood: WOOD, WOODX | WOOD parses; WOODX has invalid FLM reference; conversion/gameplay NOT RUN |
 | Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; strict parser rejects TIMER; conversion/gameplay NOT RUN. Source filename `Bonus5.wpr` has mixed case. |
@@ -48,24 +48,31 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
 
-## Immediate T2 dependencies
+## T2 factory slice and immediate dependencies
 
 The [level-selection slice](evidence/N5/level-selection/RESULT.md) fixes the
 default `T1.LEV` routing error without changing T1 assets or the T2 viewer.
-The remaining gameplay-factory restriction is substantive:
+The [bounded-factory slice](evidence/N5/factory-pools/RESULT.md) resolves the
+previous death-only restriction for non-replacement gameplay products:
 
 - SKGEMS receives seven delayed PRODUCE actions from SKCOUNT's counter-3
   action list, at delays 3 through 9 seconds. Multiple live gem slots are needed.
 - SKFACT0 receives PRODUCE from WAKEZONE entry and the three placed skulls'
   death actions. SKFACTb receives PRODUCE from the skull death actions.
-- Existing factories provide one actor slot per factory and reject production
-  while that slot is alive. Accepting these producers alone cannot implement T2.
+- The converter reserves seven gem, four first-skull and three second-skull
+  lineages. One message reserves one available slot; exhaustion fails explicitly.
+- T2X's ordinary controller route produces all fourteen, survives two deaths
+  and reaches its authored exit in ares. Scripted cleanup, six host restores,
+  3,223 portable states and 18,541 lifecycle rows pass. Native later trajectories
+  and the collected-gem outcome differ; normal T2 progression remains open.
 
-Next: establish native produced-object lifetimes and simultaneous peaks, then
-implement bounded slots, instance-specific action targeting and save restoration
-through ordinary factory messages. Preserve Temple replacement-slot behavior.
-CONVOY conveyor paths, FUNNEL radial force and missing texture references remain
-separate open requirements from the static manifest.
+Next: normal T2 progression, CONVOY conveyor paths, FUNNEL radial force,
+remaining body_fadeaway/light/path-reset actions, missing texture references
+and native motion/contact fidelity. The conveyor data has two endpoints and
+return radii; FUNNEL specifies axis-radial acceleration, a negative magnitude
+and a vertical direction component. Audit the native formulas before implementing.
+Both are authored data requirements, not static-rendering warnings to ignore.
+The inherited completion banner and campaign/menu/Pak integration remain open.
 
 Both completed native traces independently show seven distinct SKFELLA0 objects,
 with a peak of seven simultaneously active. First-observed ticks are 37,372,
