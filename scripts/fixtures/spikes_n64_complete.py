@@ -1,8 +1,10 @@
 """Portable full T2 route, retaining the native path and robust vertical strokes."""
 from fixtures.spikes_complete import SpikesComplete
 from fixtures.spikes_n64_beach import SpikesN64Beach
+from fixtures.spikes_n64_ball import SpikesN64Ball
 
 class SpikesN64Complete(SpikesComplete):
     swim_to=SpikesN64Beach.swim_to
+    beach_ramp=SpikesN64Ball.beach_ramp
 
 control=SpikesN64Complete().control

@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-N5 passes T2 swimming through BENDER to BEACH and a direct T2X factory/exit component.**
+N5 reaches BALL through T2 swimming, dry BEACH and its platform; a direct T2X factory/exit component also passes.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -51,6 +51,14 @@ BENDER's distinct WATER_ZONE behavior. Normal T2 now reaches BEACH in ares:
 six host restores and eleven inspected captures. Native also stays submerged
 in BENDER, but surface mode/position and air differ. The next longer-route
 failure is entry to the BEACH shallows; full T2 and N5 remain open.
+
+The [surface-buoyancy slice](evidence/N5/surface-buoyancy/RESULT.md) extracts
+normal-water force parameters and passes three bounded native coast/jump
+windows within 0.001 units. Normal T2 now reaches BALL through the dry beach
+and moving platform in ares: 5,207 matching portable states/swimming rows,
+six host restores and fourteen inspected captures. A fresh native route passes
+the same room/score/life order. Later held-jump underwater re-entry still differs;
+BOPPER's unsupported `bumper` class is the next normal-progression requirement.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

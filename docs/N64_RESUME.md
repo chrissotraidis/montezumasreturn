@@ -205,6 +205,30 @@ Native ends the component in surface mode 3 at Y=9.564926; portable ends dry
 at Y=11.238924, then struggles to regain the surface. Fluid/surface fidelity,
 T2 Pak capacity and complete T2 remain open.
 
+### N5 normal-water surface forces and dry BEACH
+
+[Surface-force evidence](evidence/N5/surface-buoyancy/RESULT.md) supersedes the
+neutral-surface approximation and shallows blocker. SW02 extracts normal-water
+bands, drag and restoring force; SW01 remains readable. Surface jumps retain
+downward velocity and carry their timer into the air. Authored player activators
+and underwater/surface/buoyancy toggles are represented.
+
+Current branch: `codex/n64-t2-surface`. Final private ROM run:
+`build/n64/level-runs/t2-surface-ball-20261118-2`. Normal start to BALL through
+the dry BEACH and platform passes 5,207 portable states/swimming rows, six host
+restores and fourteen captures. Reproduce with
+`MR64_SNAPSHOT_TICKS=1450,3000,3500,4300,4800,5200 bash scripts/n64/swimming.sh <fresh-label> fixtures.spikes_n64_ball BALL`.
+`bash scripts/n64/native_swimming.sh <fresh-label> spikes_n64_ball` provides the
+required guard/anonymous-platform telemetry profile for a native comparison.
+
+Coast/pulse/early-held windows from their native initial states pass within
+0.001 units; later held-jump underwater re-entry remains different. The next
+normal-route failure is tick 5,716 in
+`build/n64/diagnostics/t2-after-surface-final-20261118-1`: missed BOPPER bounce 1.
+The source room has eight unsupported `bumper` objects. Study their activation
+and impulse rules next, then proceed toward CONVOY/FUNNEL and the rest of T2.
+T2 Pak capacity and all full-game/other-level/bonus gates remain open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

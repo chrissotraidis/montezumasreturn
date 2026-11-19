@@ -9,11 +9,14 @@ static void check(bool yes,const char *name) { if (!yes) { fprintf(stderr,"FAIL 
 static bool medium(void *ctx,const float p[3],float band,float *surface) {
     (void)ctx;*surface=0;return p[1]<=band;
 }
+static bool surface_medium(void *ctx,const float p[3],float band,float *surface) {
+    (void)ctx;(void)band;*surface=p[1];return true;
+}
 int main(void) {
     level_room_t room={.min={-100,-100,-100},.max={100,100,100},.links={-1,-1,-1,-1,-1,-1}};
     world_t w={.rooms=&room,.room_count=1,.water_at=medium,
-        .swim={.25f,2,100,200,2,.5f,300,3,1.5f,10,.2f}};
-    uint8_t config[8+4*SWIM_PARAMS];memcpy(config,"MR64SW01",8);
+        .swim={.25f,2,100,200,2,.5f,300,3,1.5f,10,.2f,2,.1f}};
+    uint8_t config[8+4*SWIM_PARAMS];memcpy(config,"MR64SW02",8);
     for (int i=0;i<SWIM_PARAMS;++i) {
         uint32_t bits;memcpy(&bits,&w.swim[i],4);
         for (int j=0;j<4;++j) config[8+4*i+j]=(uint8_t)(bits>>(24-8*j));
@@ -24,6 +27,11 @@ int main(void) {
     check(!player_swim_config(&parsed,config,sizeof config) &&
         !memcmp(parsed.swim,w.swim,sizeof w.swim),"invalid config rejected atomically");
     check(!player_swim_config(&parsed,config,sizeof config-1),"truncated config rejected");
+    memcpy(config,"MR64SW01",8);
+    uint32_t band_bits;memcpy(&band_bits,&w.swim[0],4);
+    for (int j=0;j<4;++j) config[8+j]=(uint8_t)(band_bits>>(24-8*j));
+    check(player_swim_config(&parsed,config,8+4*11) && parsed.swim[SWIM_BUOYANCY]==0 &&
+        !memcmp(parsed.swim,w.swim,11*sizeof(float)),"legacy swimming config retained");
     player_t p;const float start[3]={0,-5,0};input_t input={.dt=.01f};
     player_spawn(&p,&w,start,0,1.5f);p.v[0]=2;
     player_tick(&p,&w,&input);
@@ -35,6 +43,19 @@ int main(void) {
     check(p.v[1]>weak*1.9f,"strong stroke");
     player_spawn(&p,&w,start,0,0);p.p[1]=0;input.held=ACT_JUMP;player_tick(&p,&w,&input);
     check(p.water_mode==3 && p.v[1]>2.8f,"surface jump");
+    player_spawn(&p,&w,start,0,0);p.p[1]=0;p.v[1]=-.5f;
+    player_tick(&p,&w,&input);
+    check(p.v[1]>2.3f && p.v[1]<2.7f,"surface jump preserves downward velocity");
+    w.water_at=surface_medium;
+    player_spawn(&p,&w,start,0,0);input.held=ACT_JUMP;
+    for (int i=0;i<100;++i) player_tick(&p,&w,&input);
+    check(p.v[1]<.6f,"held surface jump does not repeat");
+    input.held=0;player_tick(&p,&w,&input);input.held=ACT_JUMP;player_tick(&p,&w,&input);
+    check(p.v[1]>3,"released surface jump rearms");
+    player_spawn(&p,&w,start,0,0);input.held=ACT_KICK;
+    for (int i=0;i<100;++i) player_tick(&p,&w,&input);
+    check(p.v[1]<.6f,"held strong surface jump does not repeat");
+    w.water_at=medium;
     player_spawn(&p,&w,start,0,0);p.air=.00001f;input.held=0;player_tick(&p,&w,&input);
     check(p.health==0 && p.air==0,"oxygen exhaustion");
     p.p[1]=5;player_tick(&p,&w,&input);check(p.air>0 && !p.water_mode,"air recovery");
@@ -60,5 +81,22 @@ int main(void) {
     check(w.water_at(w.water_ctx,near_ceiling,.25f,&surface) && surface>1e20f,"passage remains fully submerged near ceiling");
     const float above_ceiling[3]={0,6.01f,0};
     check(!w.water_at(w.water_ctx,above_ceiling,.25f,&surface),"passage uses player point without surface band");
+    objects[0].kind=EV_WATER;
+    objects[0].flags=EV_ENABLED|EV_HAS_ZONE|EV_WATER_PLAYER|EV_WATER_UNDER|EV_WATER_SURFACE|EV_WATER_BUOYANCY;
+    water_sample_t sample;
+    w.water_sample(w.water_ctx,(float[]){0,5,0},w.swim,&sample);
+    check(sample.mode==2 && sample.gravity==0 && sample.drag==2,"deep water cancels gravity");
+    w.water_sample(w.water_ctx,(float[]){0,5.9f,0},w.swim,&sample);
+    check(sample.mode==3 && sample.gravity<-.39f && sample.gravity>-.41f && sample.drag==2,"lower surface band restores upward");
+    w.water_sample(w.water_ctx,(float[]){0,6.2f,0},w.swim,&sample);
+    check(sample.mode==3 && sample.gravity==1 && sample.drag==2,"upper surface band retains gravity");
+    w.water_sample(w.water_ctx,(float[]){0,6.4f,0},w.swim,&sample);
+    check(sample.mode==0 && sample.gravity==1 && sample.drag==0,"above water bands is dry");
+    objects[0].flags&=~EV_WATER_BUOYANCY;
+    w.water_sample(w.water_ctx,(float[]){0,5.9f,0},w.swim,&sample);
+    check(sample.mode==3 && sample.gravity==1,"authored buoyancy disable respected");
+    objects[0].flags&=~EV_WATER_PLAYER;
+    w.water_sample(w.water_ctx,(float[]){0,5,0},w.swim,&sample);
+    check(sample.mode==0 && sample.gravity==1 && sample.drag==0,"water activators respected");
     printf("{\"passed\":%s,\"synthetic\":true}\n",failed ? "false":"true");return failed ? 1:0;
 }

@@ -19,6 +19,9 @@ class SpikesBoppers(SpikesBeach):
         self.phase = "swim toward the shallow beach"
         yield from self.aim(math.pi / 2)
         yield from self.wait_for(lambda: self.f("player_x") > 44.08, 6, "up", "ctrl")
+        yield from self.dry_beach_ramp()
+
+    def dry_beach_ramp(self):
         self.checkpoint("reached the shallows")
         yield from self.steer((47.22, -7.52), 1.72, jump=True)
         self.checkpoint("walked onto the dry BEACH")

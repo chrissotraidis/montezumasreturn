@@ -58,7 +58,8 @@ struct bodies_s;
 struct particles_s;
 enum { SWIM_BAND, SWIM_DRAG, SWIM_IMPULSE, SWIM_STRONG_IMPULSE, SWIM_BOOST,
        SWIM_PERIOD, SWIM_SURFACE_IMPULSE, SWIM_TURN, SWIM_PITCH_LIMIT,
-       SWIM_BREATH, SWIM_REFILL, SWIM_PARAMS };
+       SWIM_BREATH, SWIM_REFILL, SWIM_BUOYANCY, SWIM_BUOYANCY_TOP, SWIM_PARAMS };
+typedef struct { float gravity, drag; uint8_t mode; } water_sample_t;
 
 typedef struct {
     uint8_t *data;
@@ -81,6 +82,7 @@ typedef struct {
     void *zone_damage_ctx;
     bool (*water_at)(void *ctx,const float p[3],float band,float *surface);
     void *water_ctx;
+    void (*water_sample)(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
     float swim[SWIM_PARAMS];
 } world_t;
 

@@ -242,3 +242,18 @@ and it exposes no surface transition inside the volume. BENDER reaches BEACH
 in ares with all 428 passage rows in mode 2; a fresh native run has 361 passage
 rows, also all mode 2. [Passage evidence](evidence/N5/submerged-passages/RESULT.md)
 retains remaining surface/air discrepancies and the next BEACH-shallows failure.
+
+### Normal-water force bands
+
+The [surface-force slice](evidence/N5/surface-buoyancy/RESULT.md) supersedes the
+neutral surface approximation for SW02 bundles. Underwater, surface and buoyancy
+bands contribute separately, including overlap and authored feature/player
+activators. The converter extracts their parameters from the audited executable;
+only breath duration remains measured. Surface impulses retain downward speed,
+require a fresh press, and carry the shared jump timer into dry movement.
+SW01 keeps its legacy medium path for compatibility.
+
+A native-initialized passive coast, pulse/return and early held surface/air jump
+pass within 0.001 world units. Later held-jump underwater re-entry still differs.
+Normal T2 reaches BALL via swimming, dry BEACH and its moving platform in ares;
+this is scoped evidence, not full native water-controller parity.

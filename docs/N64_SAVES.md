@@ -191,3 +191,8 @@ opening a target note. Normal T2 needs 16,736–16,742 bytes in the opening;
 its six host restores pass, but **T2 Pak integration remains open**. Compact
 campaign serialization or another explicitly tested storage policy is needed.
 This supersedes the earlier statement that the codec itself enforces 14,336.
+
+The SW02 surface-force bundle leaves the snapshot appendix unchanged. Its new
+static parameters/event flags change the asset ID. Current T2 opening-to-BALL
+host snapshots use 16,864–16,870 bytes and retain the explicit Pak-too-large
+result; source snapshots from different asset exports are not interchangeable.
