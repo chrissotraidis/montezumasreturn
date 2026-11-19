@@ -17,7 +17,7 @@ def check(native, assets):
     events = (assets/"events.bin").read_bytes()
     bodies = (assets/"objects.bin").read_bytes()
     actors = (assets/"actors.bin").read_bytes()
-    if events[:8] not in (b"MR64EV02",b"MR64EV03") or bodies[:8] not in (b"MR64OB05",b"MR64OB06") or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05"):
+    if events[:8] not in (b"MR64EV02",b"MR64EV03") or bodies[:8] not in (b"MR64OB05",b"MR64OB06") or actors[:8] not in (b"MR64AC03",b"MR64AC04",b"MR64AC05",b"MR64AC06"):
         raise ValueError("unsupported fire reference format")
     rooms = [r["room"] for r in json.loads((assets/"manifest.json").read_text())["rooms"]]
     models = struct.unpack_from(">H", bodies, 8)[0]
@@ -44,7 +44,7 @@ def check(native, assets):
     if not definitions or any(d != definitions[0] for d in definitions):
         raise ValueError("expected one homogeneous torch-volume family")
     room, box, rate, visual_scale = definitions[0]
-    actor_stride=124 if actors[:8] in (b"MR64AC04",b"MR64AC05") else 92
+    actor_stride=124 if actors[:8] in (b"MR64AC04",b"MR64AC05",b"MR64AC06") else 92
     bites = [struct.unpack_from(">f", actors, 16+actor_stride*i+76)[0]
              for i in range(struct.unpack_from(">H", actors, 8)[0]) if actors[16+actor_stride*i+21] & 4]
     flames = {}

@@ -211,6 +211,11 @@ cooldown. These reproduce the observed EXIT route; the complete controller
 proof checks the resulting route rather than claiming every possible rope
 approach has been measured natively.
 
+N5 adds bound horizontal ropes with retained gravity, measured radial feedback
+and an outward release impulse. See [the rope controller/AC06 definition](N64_ACTORS.md#bound-horizontal-ropes-n5)
+and [the bounded native/normal-ROM evidence](evidence/N5/bull-rope/RESULT.md).
+The fixed vertical behavior above is preserved.
+
 The original N4 conversion marked drum-skin triangles `TRI_DRUM`. For those
 legacy assets, a resting-depth contact with
 upward normal above 0.7 and inward relative speed below -1 removes the inward

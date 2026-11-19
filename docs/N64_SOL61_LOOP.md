@@ -118,13 +118,22 @@ now passes both observed T2 profiles through ENABLE, with 26,624 exact states,
 `672c3cfd`. Temple/T2X bundles and production C/save code stay unchanged;
 accepted Temple AV/Pak/media proofs are reused explicitly.
 
-Continue `fixtures.spikes_n64_complete` on `codex/n64-t2-body-fade`. The next
-normal blocker is BULLRING's parented horizontal rope: the full host reaches
-its nose but cannot capture the fixed/local representation. Native
-`t2-native-body-fade-20261119-2` captures and opens the door. Observe parent
-transforms, enable state, gravity/damping and enter/exit actions; verify an
-actual saved attachment. Keep other fades, moving bumper activation, texture
-triggers, inventory UI, surface mappings, CONVOY/FUNNEL radial force, fluid
+The [bound rope slice](evidence/N5/bull-rope/RESULT.md) now passes normal start
+through capture, attached ROM restore, release and SLIDE: 27,105 exact states,
+162,630 target rows, 189,735 inventory counts and 66 verified captures/audio.
+Reproduce `bash scripts/n64/bull_rope.sh <fresh-label>`; T2 ID `eac5ae5d`, T1
+`ddb9f046`. Final Temple AV passes 30.3648432 completed fps / 5,642,240 bytes;
+current-asset Pak/reboot/final reader, controls/media, baseline and 71 tests
+pass with explicit reuse scope after horizontal-only edge refinements.
+
+Continue `fixtures.spikes_n64_complete` from this milestone. Its full host
+passes ESCAPE/LEAVE, then stops at the twelve missing CONVOY simple-conveyor
+paths. Fresh native `t2-native-conveyor-20261119-2` boards and rides a plate;
+the independent translation/rotation prototype fits 11,496 rows with float32
+substep distance updates and the authored BODY_ROTATION Z=0.25. It is not a
+runtime/ROM proof. Implement normal conveyor motion and test its actual input
+route next. Keep other fades, moving bumper activation, texture triggers,
+inventory UI, surface mappings, FUNNEL radial force, full rope/fluid/contact
 fidelity, T2 Pak capacity and all full-game gates open.
 
 ## Environment and source handling

@@ -202,10 +202,12 @@ int main(int argc, char **argv) {
             for (int k = 8; k < 32; k += 4) swap4(r + k);
         }
         const int ropes = asize >= 16 ? ad[12] << 8 | ad[13] : 0;
-        for (int i = 0; i < ropes && 16 + sizeof(actor_def_t) * count + 32 * pickups + 36 * (i + 1) <= asize; ++i) {
-            uint8_t *r = ad + 16 + sizeof(actor_def_t) * count + 32 * pickups + 36 * i;
+        const int rope_stride=asize>=8 && !memcmp(ad,"MR64AC06",8) ? 48 : 36;
+        for (int i = 0; i < ropes && 16 + sizeof(actor_def_t) * count + 32 * pickups + rope_stride * (i + 1) <= asize; ++i) {
+            uint8_t *r = ad + 16 + sizeof(actor_def_t) * count + 32 * pickups + rope_stride * i;
             swap2(r);
             for (int k = 4; k < 36; k += 4) swap4(r + k);
+            if (rope_stride==48) { swap2(r+36);swap2(r+38);swap4(r+40);swap4(r+44); }
         }
         have_actors = actors_init(&actors, ad, asize, &world);
         if (have_actors) {
@@ -215,6 +217,7 @@ int main(int argc, char **argv) {
             if (!actors.combat) { fputs("invalid combat recipes\n",stderr);return 2; }
             world.ropes = actors.ropes, world.rope_count = actors.rope_count;
             actors_bind_events(&actors,&events);
+            if (!actors_bind_ropes(&actors,&world)) { fputs("invalid rope bindings\n",stderr);return 2; }
         }
     }
     // Explicit response fixture: native constructor state plus substep sizes.
@@ -591,6 +594,8 @@ int main(int argc, char **argv) {
                 }
             if (getenv("MR64_INVENTORY_TRACE")) for (int i=0;i<events.inventory_items;++i)
                 fprintf(stderr,"MR64I %u %08x %u\n",t,events.inventory_names[i],events.inventory_counts[i]);
+            if (getenv("MR64_ROPE_TRACE")) fprintf(stderr,"MR64H %u %d %.9g %.9g %.9g %.9g\n",
+                t,pl.rope,pl.v[0],pl.v[1],pl.v[2],pl.rope_cooldown);
             if (getenv("MR64_SWIM_ORIENTATION_TRACE"))
                 fprintf(stderr,"MR64A %u %.9g %.9g %.9g %.9g %u\n",t,pl.pitch,pl.swim_pitch,pl.yaw_rate,pl.pitch_rate,pl.water_mode);
             if (getenv("MR64_SWIM_ORIENTATION_TRACE")) fprintf(stderr,"MR64V %u %.9g %.9g\n",t,pl.air,pl.health);

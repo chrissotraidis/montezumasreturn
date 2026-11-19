@@ -18,7 +18,7 @@ class SpikesEscape(SpikesEndor):
         self.phase = "wait for the bull door to finish opening"
         yield from self.wait_for(lambda: self.position("BULLDOOR", "y") > 4.013, 5)
         self.checkpoint("original bull door fully open")
-        yield from self.wait_for(lambda: self.row["locomotion"] != "5", .54, "up", "ctrl")
+        yield from self.wait_for(lambda: self.row["locomotion"] != self.rope_locomotion, .54, "up", "ctrl")
         self.phase = "run continuously through the bull door"
         yield from self.steer((89.04, 47.70), 3.50, maximum=4.10)
         self.checkpoint("passed the original bull door", ("SLIDE",))

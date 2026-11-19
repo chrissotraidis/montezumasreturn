@@ -62,6 +62,38 @@ def immediate_body_appearance(action):
     return delay == 0 and speed in (-.5, -.15) and unused == 0
 
 
+def rope_record(tree, event, room, pos, parent):
+    vertical = _value(tree, "rope_verticle", "true").lower() != "false"
+    extended = parent >= 0 or not vertical
+    _, angles, scale = script.object_frame(tree)
+    if not tree.find("objstr"):
+        scale = (1., 1., 1.)
+    ends = []
+    for key in ("rope_end_a", "rope_end_b"):
+        point = [float(v) for v in tree.find(key).args]
+        if len(point) != 3:
+            raise ValueError("rope endpoint requires three coordinates")
+        if extended:
+            x, y, z = [a * b for a, b in zip(point, scale)]
+            ax, ay, az = angles
+            x, y = x * math.cos(az) - y * math.sin(az), x * math.sin(az) + y * math.cos(az)
+            y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
+            x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
+            point = (x, y, z)
+        ends.append(tuple(a + b for a, b in zip(point, pos)))
+    capture = float(_value(tree, "rope_capture_radius", ".5"))
+    orbit = float(_value(tree, "rope_orbit_radius", ".3"))
+    across = float(_value(tree, "rope_across_dampening", "200"))
+    along = float(_value(tree, "rope_along_dampening", "800"))
+    values = (*ends[0], *ends[1], capture, orbit, across, along)
+    if (not all(math.isfinite(v) for v in values) or min(capture, orbit) <= 0 or
+            min(across, along) < 0 or math.dist(*ends) <= 1e-6):
+        raise ValueError("invalid rope geometry or damping")
+    flags = int(vertical) | (2 if _value(tree, "rope_no_gravity", "false").lower() == "true" else 0)
+    return dict(base=struct.pack(">hH8f", room, 0, *ends[0], *ends[1], capture, orbit),
+                binding=struct.pack(">hH2f", event, flags, across, along), extended=extended)
+
+
 def compile_events(conv, rooms):
     conv.combat_trees=[]
     objects, actions, targets, unknown = [], [], [], {}
@@ -123,12 +155,9 @@ def compile_events(conv, rooms):
             name,record=actors[-1]
             record=bytearray(record);record[21]|=8;actors[-1]=(name,bytes(record))
         if kind_word == "rope" and tree.find("rope_end_a") and tree.find("rope_end_b"):
-            # Ends are room-local like OBJSTR positions.
-            base = objects[index]["pos"]
-            ends = [[float(v) + b for v, b in zip(tree.find(k).args[:3], base)] for k in ("rope_end_a", "rope_end_b")]
-            ropes.append(struct.pack(">hH8f", room, 0, *ends[0], *ends[1],
-                                     float(_value(tree, "rope_capture_radius", ".5")),
-                                     float(_value(tree, "rope_orbit_radius", ".3"))))
+            if parent >= 0 and objects[parent]["instance"] < 0:
+                raise ValueError("parented rope requires a direct body parent")
+            ropes.append(rope_record(tree, index, room, objects[index]["pos"], parent))
         if _value(tree, "can_pickup", "false").lower() == "true":
             pickups.append(struct.pack(">hhHH6f", index, room,
                                        int(_value(tree, "is_treasure", "false").lower() == "true") | (2 if is_template(conv,key) else 0), 0,
@@ -242,11 +271,17 @@ def compile_events(conv, rooms):
               "unhandled": dict(sorted(unknown.items())), "missing_targets": sorted(missing),
               "damage_zones":sum(o["kind"]==6 and o["damage"]>0 and o["player_damage"] for o in objects),
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
-    actors_bin = bytearray(b"MR64AC05" + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
+    extended_ropes = any(r["extended"] for r in ropes)
+    report["extended_ropes"] = extended_ropes
+    actors_bin = bytearray((b"MR64AC06" if extended_ropes else b"MR64AC05") + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
     for _, record in actors:
         actors_bin += record
-    for record in pickups + ropes:
+    for record in pickups:
         actors_bin += record
+    for record in ropes:
+        actors_bin += record["base"]
+        if extended_ropes:
+            actors_bin += record["binding"]
     factories, factory_report=compile_factories(conv,actors,objects,actions,targets)
     from n64.tools.mr64particles import compile_particles
     particles,particle_report=compile_particles(conv,objects,actions,targets,actors,actor_record)

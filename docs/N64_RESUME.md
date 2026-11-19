@@ -472,17 +472,34 @@ Both zero-delay observed T2 profiles compile to ENABLE; other fades remain
 unhandled. Only T2 events/save ID change (`672c3cfd`); fresh Temple/T2X bundles
 match accepted hashes and their AV/Pak/media evidence is reused explicitly.
 
-Continue public `fixtures.spikes_n64_complete` on `codex/n64-t2-body-fade`.
-It now shares observed return-MCWEST hammer crossing hooks. The longer host
-`t2-body-appearance-public-full-20261119-1` activates APPROACH/BULLRING but misses the
-bull nose rope after 26,858 fixture ticks. BULLRING's child is a horizontal,
-parented rope with gravity and across/along damping. Current conversion emits
-local endpoints as fixed world coordinates; the Temple controller assumes
-vertical climbing. Implement that normal rope behavior, including enabled
-parents, enter/exit actions and actual saved attachment. Do not replace it
-with controller waits. Native reference
-`build/n64/ref/t2-native-body-fade-20261119-2` captures at tick 27,921 and opens
-the door by 28,078. Native locomotion 5 / portable 4 now has a fixture hook.
+The [bound bull-ring rope slice](evidence/N5/bull-rope/RESULT.md) supersedes
+that rope blocker. Reproduce with `bash scripts/n64/bull_rope.sh <fresh-label>`;
+final private run `build/n64/level-runs/t2-bull-rope-final-20261119-3` passes
+27,105 exact states/attachment velocities, both activation restores, an actual
+17,666-byte attached ROM restore, release/door exit to SLIDE, all 66 verified
+captures and audio. AC06 binds geometry/events/parent enable state; SV05 stays
+unchanged. IDs now T2 `eac5ae5d`, T1 `ddb9f046`, T2X `6fd90909` unchanged.
+
+Final Temple `t1-bull-rope-av-20261119-3` passes 26,529 exact states,
+30.3648432 completed fps / 5,642,240-byte footprint and four inspected AV
+captures. Current-asset earned Pak writer/reboot, final fresh 2,529-state
+reader, controls/media, baseline and 71 tests pass. Exact reuse after the
+horizontal-only analog/speed-limit refinements is recorded in the evidence.
+Do not reuse the initial global-scan performance result: AV1 fails 21.3366 fps;
+room/linked-room candidates restore the gate without changing trajectories.
+
+Continue public `fixtures.spikes_n64_complete` from the rope milestone. Its
+full host `t2-bull-rope-public-full-20261119-3` has the component prefix, passes
+ESCAPE/LEAVE and stops at CONVOY after 30,940 fixture ticks because no plate
+approaches. Implement the twelve `simple_conveyor` paths next, preserving
+ordinary controller boarding/ride/exit proof. The new original native
+`build/n64/ref/t2-native-conveyor-20261119-2` successfully boards and rides a
+plate above the final rail; run 1 retains its premature shelf-check failure.
+The private capsule prototype now fits all 11,496 translation/matrix rows
+within 0.0000193 / 0.00000742 using float32 distance additions ten times per
+game tick. BODY_ROTATION Z=0.25 is authored; transpose native MATRIX data for
+portable comparison. Initial/off-room activation and runtime implementation
+must still be checked. Do not promote the prototype to a passed ROM claim.
 
 T2 completion, Controller Pak capacity, full-game performance/campaign,
 secondary emulator/hardware and all other coverage-ledger requirements remain

@@ -636,8 +636,30 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 // On a rope: gravity is off, up and down climb, the turn keys orbit Max
 // around the rope the opposite way to free movement, and a fresh jump press
 // lets go. He hangs orbit units from the axis, facing it (native EXIT rope).
+static bool rope_sample(const world_t *level,int rope,float fraction,float dt,rope_sample_t *out) {
+    if (level->rope_sample) return level->rope_sample(level->rope_ctx,rope,fraction,dt,out);
+    if (rope<0 || rope>=level->rope_count) return false;
+    *out=(rope_sample_t){.line=level->ropes[rope],.flags=ROPE_VERTICAL|ROPE_NO_GRAVITY};
+    return true;
+}
+static bool rope_near(const player_t *pl,const world_t *level,int rope) {
+    if (!level->ropes) return true; // custom dynamics probes can supply geometry only through the callback
+    const int room=level->ropes[rope].room;
+    if (room==pl->room) return true;
+    // Match the collision query's room neighborhood before transforming a
+    // distant rope on every physics substep. Attachment itself stays valid
+    // when a player crosses a room boundary while hanging.
+    for (int k=0;k<6;++k) if (level->rooms[pl->room].links[k]==room) return true;
+    return false;
+}
+static void rope_detach(player_t *pl,const world_t *level) {
+    if (level->rope_transition) level->rope_transition(level->rope_ctx,pl->rope,false);
+    pl->rope=-1;pl->rope_cooldown=.5f;
+}
 static void rope_tick(player_t *pl, const world_t *level, const input_t *in) {
-    const level_rope_t *r = &level->ropes[pl->rope];
+    rope_sample_t sample;
+    if (!rope_sample(level,pl->rope,1,in->dt,&sample)) { rope_detach(pl,level);return; }
+    const level_rope_t *r = &sample.line;
     const float h = in->dt / PLAYER_SUBSTEPS;
     for (int s = 0; s < PLAYER_SUBSTEPS; ++s) turn_step(pl, -in->turn, h);
     const float lo = fminf(r->a[1], r->b[1]) + PLAYER_RADIUS, hi = fmaxf(r->a[1], r->b[1]) - PLAYER_RADIUS;
@@ -650,12 +672,108 @@ static void rope_tick(player_t *pl, const world_t *level, const input_t *in) {
     if (!jump) pl->jump_spent = false;
     if (jump && !pl->jump_spent) {
         pl->jump_spent = true;
-        pl->rope = -1;
-        pl->rope_cooldown = 0.5f;
+        rope_detach(pl,level);
         pl->v[0] = fx * ROPE_PUSH, pl->v[1] = 0, pl->v[2] = fz * ROPE_PUSH;
     }
     pl->grounded = false;
     pl->room = world_locate(level, pl->room, pl->p);
+}
+
+// Horizontal ropes constrain a sphere to a cylindrical orbit around the
+// authored segment. Trim each endpoint by Max's radius, as observed in the
+// native rope's world frame. The parent's visual scale does not shorten it.
+static bool rope_radial(const level_rope_t *r,const float p[3],float axis[3],float radial[3],float *radius) {
+    float length=0;
+    for (int k=0;k<3;++k) { axis[k]=r->b[k]-r->a[k];length+=axis[k]*axis[k]; }
+    length=sqrtf(length);
+    if (length<=1e-6f) return false;
+    for (int k=0;k<3;++k) axis[k]/=length;
+    float offset[3];for (int k=0;k<3;++k) offset[k]=p[k]-r->a[k];
+    const float lo=fminf(PLAYER_RADIUS,length*.5f),hi=length-lo;
+    const float along=fminf(hi,fmaxf(lo,dot3(offset,axis)));
+    *radius=0;
+    for (int k=0;k<3;++k) { radial[k]=offset[k]-axis[k]*along;*radius+=radial[k]*radial[k]; }
+    *radius=sqrtf(*radius);
+    if (*radius<=1e-6f) return false;
+    for (int k=0;k<3;++k) radial[k]/=*radius;
+    return true;
+}
+
+static void horizontal_rope_step(player_t *pl,const world_t *level,const input_t *in,
+                                 const rope_sample_t *sample,float h) {
+    float axis[3],normal[3],radius;
+    if (!rope_radial(&sample->line,pl->p,axis,normal,&radius)) { rope_detach(pl,level);return; }
+    turn_step(pl,in->turn,h);
+    float relative[3];for (int k=0;k<3;++k) relative[k]=pl->v[k]-sample->velocity[k];
+    const float along=dot3(relative,axis),radial=dot3(relative,normal);
+    float tangent[3];for (int k=0;k<3;++k) tangent[k]=relative[k]-normal[k]*radial-axis[k]*along;
+    const float speed=sqrtf(dot3(pl->v,pl->v));
+    const float drag=speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/MASS/speed : 0;
+    float passive[3];for (int k=0;k<3;++k) passive[k]=-drag*pl->v[k];
+    if (!(sample->flags&ROPE_NO_GRAVITY)) passive[1]-=GRAVITY;
+    // Independently fitted from native no-input substeps, including an
+    // extended stationary-parent capture. Radial passive force is cancelled.
+    const float correction=1500*(sample->line.orbit-radius)-30*radial-
+        2*dot3(tangent,tangent)/radius-dot3(passive,normal);
+    float drive[3]={sinf(pl->yaw)*in->move,0,-cosf(pl->yaw)*in->move};
+    const float side=(in->held&ACT_SLIDE_RIGHT ? 1.f : 0)-(in->held&ACT_SLIDE_LEFT ? 1.f : 0);
+    drive[0]+=cosf(pl->yaw)*side;drive[2]+=sinf(pl->yaw)*side;
+    const float into=dot3(drive,normal);
+    for (int k=0;k<3;++k) drive[k]-=into*normal[k];
+    const float drive_length=sqrtf(dot3(drive,drive));
+    const float strength=fmaxf(fabsf(in->move),fabsf(side));
+    float control[3]={0};
+    if (drive_length>1e-4f) {
+        for (int k=0;k<3;++k) drive[k]/=drive_length;
+        const float force=axis_force(strength,dot3(relative,drive));
+        for (int k=0;k<3;++k) control[k]=force/MASS*drive[k];
+    }
+    float velocity[3],next[3];
+    for (int k=0;k<3;++k) {
+        const float accel=passive[k]+correction*normal[k]-sample->across_damping/MASS*tangent[k]-
+            sample->along_damping/MASS*along*axis[k]+control[k];
+        velocity[k]=pl->v[k]+accel*h;
+    }
+    const float speed2=dot3(velocity,velocity);
+    if (speed2>SPEED_CAP*SPEED_CAP)
+        for (int k=0;k<3;++k) velocity[k]*=SPEED_CAP/sqrtf(speed2);
+    for (int k=0;k<3;++k) next[k]=pl->p[k]+velocity[k]*h;
+    sweep(pl,level,next);
+    for (int c=0;c<pl->contact_count;++c) {
+        if (pl->contacts[c].depth<REST_DEPTH) continue;
+        float rel[3];for (int k=0;k<3;++k) rel[k]=velocity[k]-pl->contacts[c].v[k]/tick_dt;
+        const float into=dot3(rel,pl->contacts[c].n);
+        if (into<0) for (int k=0;k<3;++k) velocity[k]-=into*pl->contacts[c].n[k];
+    }
+    memcpy(pl->p,next,sizeof next);memcpy(pl->v,velocity,sizeof velocity);
+    pl->grounded=false;pl->water_mode=0;pl->jump_timer=0;
+    pl->room=world_locate(level,pl->room,pl->p);
+    const bool jump=(in->held&ACT_JUMP)!=0;
+    if (!jump) pl->jump_spent=false;
+    if (jump && !pl->jump_spent) {
+        pl->jump_spent=true;
+        // Native releases after the first attached substep, adding one
+        // unit/s away from the rope rather than the Temple climb push.
+        if (rope_radial(&sample->line,pl->p,axis,normal,&radius))
+            for (int k=0;k<3;++k) pl->v[k]+=normal[k];
+        rope_detach(pl,level);
+    }
+}
+
+static void horizontal_rope_catch(player_t *pl,const world_t *level,float fraction,float dt) {
+    if (pl->rope_cooldown>0) return;
+    for (int i=0;i<level->rope_count;++i) {
+        if (!rope_near(pl,level,i)) continue;
+        rope_sample_t sample;
+        if (!rope_sample(level,i,fraction,dt,&sample) || (sample.flags&ROPE_VERTICAL)) continue;
+        float axis[3],normal[3],radius;
+        if (!rope_radial(&sample.line,pl->p,axis,normal,&radius) || radius>sample.line.capture) continue;
+        float relative[3];for (int k=0;k<3;++k) relative[k]=pl->v[k]-sample.velocity[k];
+        if (dot3(relative,normal)>=0) continue;
+        pl->rope=i;pl->yaw=atan2f(-normal[0],normal[2]);pl->yaw_rate=0;pl->water_mode=0;
+        if (level->rope_transition) level->rope_transition(level->rope_ctx,i,true);
+        return;
+    }
 }
 
 // A rope catches Max when he moves toward its axis within the capture radius.
@@ -663,7 +781,10 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
     pl->rope_cooldown = fmaxf(0, pl->rope_cooldown - dt);
     if (pl->rope_cooldown > 0) return;
     for (int i = 0; i < level->rope_count; ++i) {
-        const level_rope_t *r = &level->ropes[i];
+        if (level->rope_sample && !rope_near(pl,level,i)) continue;
+        rope_sample_t sample;
+        if (!rope_sample(level,i,1,dt,&sample) || !(sample.flags&ROPE_VERTICAL)) continue;
+        const level_rope_t *r = &sample.line;
         const float dx = r->a[0] - pl->p[0], dz = r->a[2] - pl->p[2];
         const float lo = fminf(r->a[1], r->b[1]), hi = fmaxf(r->a[1], r->b[1]);
         if (pl->p[1] < lo || pl->p[1] > hi || dx * dx + dz * dz > r->capture * r->capture) continue;
@@ -671,6 +792,7 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
         pl->rope = i;
         pl->yaw = atan2f(dx, -dz);   // face the rope
         pl->yaw_rate = 0;
+        if (level->rope_transition) level->rope_transition(level->rope_ctx,i,true);
         return;
     }
 }
@@ -705,7 +827,25 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // The original updates objects in the rooms it drew last frame.
     if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
     player_time_bodies += CLOCK() - tb;
-    if (pl->rope >= 0) {
+    rope_sample_t attached;
+    const bool horizontal=pl->rope>=0 && rope_sample(level,pl->rope,0,in->dt,&attached) && !(attached.flags&ROPE_VERTICAL);
+    if (level->rope_sample && (pl->rope<0 || horizontal)) {
+        if (pl->rope<0) pl->rope_cooldown=fmaxf(0,pl->rope_cooldown-in->dt);
+        for (int s=0;s<PLAYER_SUBSTEPS;++s) {
+            const float fraction=(float)(s+1)/PLAYER_SUBSTEPS;
+            rope_sample_t sample;
+            if (pl->rope>=0 && !rope_sample(level,pl->rope,fraction,in->dt,&sample)) rope_detach(pl,level);
+            if (pl->rope>=0) {
+                horizontal_rope_step(pl,level,in,&sample,h);
+                if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
+            }
+            else {
+                substep(pl,level,in,h);
+                horizontal_rope_catch(pl,level,fraction,in->dt);
+            }
+        }
+        if (pl->rope<0) rope_catch(pl,level,0);
+    } else if (pl->rope >= 0) {
         rope_tick(pl, level, in);
         if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,in->dt)*in->dt;
     } else {

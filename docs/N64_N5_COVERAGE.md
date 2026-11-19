@@ -70,11 +70,21 @@ The [earned body-appearance component](evidence/N5/body-appearance/RESULT.md)
 passes both observed zero-delay T2 profiles, 26,624 exact player states,
 159,744 target rows, both ROM activation restores and 45 inspected captures.
 T2 save ID is `672c3cfd`. Positive/delayed/unobserved fades stay unhandled.
-Next: the bull-ring's horizontal, parented rope and its normal door-opening
-outcome. The public full host route now enables BULLRING but cannot capture
-its incorrectly represented rope. Continue normal T2 progression, CONVOY
-conveyor paths, FUNNEL radial force, remaining body_fadeaway/light/path-reset
-actions, missing texture references and native motion/contact fidelity.
+The [bound rope component](evidence/N5/bull-rope/RESULT.md) now passes ordinary
+capture/descent/attached ROM restore/release/door exit to SLIDE: 27,105 exact
+states, 162,630 target rows, 66 verified captures/audio. T2 ID `eac5ae5d`, T1
+`ddb9f046`; final Temple AV/Pak continuation and scoped controls/media/baseline
+checks pass, with 71 tests. Other rope input/contact/camera configurations
+remain unverified. The full host reaches CONVOY after ESCAPE/LEAVE, then
+fails to find approaching plates.
+
+Next: implement CONVOY simple-conveyor paths. Fresh original native
+`t2-native-conveyor-20261119-2` boards/rides a plate; an independent prototype
+fits 11,496 translation/matrix rows with float32 substep updates and authored
+BODY_ROTATION 0.25. Runtime orientation/visibility clocks/boarding/ride/exit
+and actual ROM evidence are still required. Continue FUNNEL radial force,
+remaining body_fadeaway/light/path-reset actions, missing texture references
+and native motion/contact fidelity.
 The conveyor data has two endpoints and
 return radii; FUNNEL specifies axis-radial acceleration, a negative magnitude
 and a vertical direction component. Audit the native formulas before implementing.
