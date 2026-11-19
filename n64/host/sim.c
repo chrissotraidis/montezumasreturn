@@ -351,6 +351,19 @@ int main(int argc, char **argv) {
         player_spawn(&pl, &world, p, strtof(argv[11], 0), 0);
         pl.v[0] = strtof(argv[8], 0), pl.v[1] = strtof(argv[9], 0), pl.v[2] = strtof(argv[10], 0);
         pl.yaw_rate = strtof(argv[12], 0);
+        // Bounded native comparisons may supply the otherwise hidden swim
+        // orientation/clock/vitals. This initialization is confined to `from` mode.
+        const char *swim_state=getenv("MR64_FROM_SWIM_STATE");
+        if (swim_state) {
+            unsigned mode,spent;
+            const int fields=sscanf(swim_state,"%f %f %u %u %f %f %f",&pl.swim_pitch,&pl.pitch_rate,
+                       &mode,&spent,&pl.jump_timer,&pl.air,&pl.health);
+            if ((fields!=5 && fields!=7) || !isfinite(pl.air) || pl.air<0 || pl.air>1 ||
+                !isfinite(pl.health) || pl.health<0 || pl.health>1 || !isfinite(pl.swim_pitch) ||
+                !isfinite(pl.pitch_rate) || !isfinite(pl.jump_timer) || pl.jump_timer<0 ||
+                (mode!=0 && mode!=2 && mode!=3) || spent>1) return 2;
+            pl.water_mode=(uint8_t)mode;pl.jump_spent=spent;pl.swim_clock=pl.jump_timer;
+        }
         last = first + (uint32_t)atoi(argv[13]);
         if (last > ticks) last = ticks;
         // MR64_CAMERA names a file of reference camera rows ("tick x y z yaw
@@ -578,6 +591,9 @@ int main(int argc, char **argv) {
                 }
             if (getenv("MR64_INVENTORY_TRACE")) for (int i=0;i<events.inventory_items;++i)
                 fprintf(stderr,"MR64I %u %08x %u\n",t,events.inventory_names[i],events.inventory_counts[i]);
+            if (getenv("MR64_SWIM_ORIENTATION_TRACE"))
+                fprintf(stderr,"MR64A %u %.9g %.9g %.9g %.9g %u\n",t,pl.pitch,pl.swim_pitch,pl.yaw_rate,pl.pitch_rate,pl.water_mode);
+            if (getenv("MR64_SWIM_ORIENTATION_TRACE")) fprintf(stderr,"MR64V %u %.9g %.9g\n",t,pl.air,pl.health);
             if (world.swim[SWIM_PERIOD]>0 && getenv("MR64_SWIM_TRACE"))
                 fprintf(stderr,"MR64W %u %.6f %.6f %.6f %u\n",t,pl.air,pl.swim_clock,pl.pitch_rate,pl.water_mode);
             if (getenv("MR64_BUMPER_TRACE")) for (int i=0;i<events.bumper_count;++i) {
@@ -644,6 +660,9 @@ int main(int argc, char **argv) {
             printf("MR64 room tick=%u %.8s\n", t + 1, world.rooms[pl.room].name);
             last_room = pl.room;
         }
+        if (getenv("MR64_SWIM_ORIENTATION_TRACE"))
+            fprintf(stderr,"MR64A %u %.9g %.9g %.9g %.9g %u\n",t+1,pl.pitch,pl.swim_pitch,pl.yaw_rate,pl.pitch_rate,pl.water_mode);
+        if (getenv("MR64_SWIM_ORIENTATION_TRACE")) fprintf(stderr,"MR64V %u %.9g %.9g\n",t+1,pl.air,pl.health);
         printf("MR64T %u %.4f %.4f %.4f %.4f %d %d %04x\n", t + 1, pl.p[0], pl.p[1], pl.p[2], pl.yaw,
                pl.grounded, pl.contact_count, in.held);
         // MR64_TRACE_BODY=index: that body's origin after each tick.

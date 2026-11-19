@@ -131,14 +131,29 @@ swimming states, 134,946 inventory counts and 6,156 target rows, with an actual
 RING is collected, health stays 0.0808 through the maze, and all 61 captures
 are inspected. Native reaches the same outcome; score, timing and damage differ.
 
-The longer public host route uses ordinary BEACH recovery after a return-maze
-death, collects WATKEY and next fails at the TANK wheel dive after 25,545
-fixture ticks. That later progress is host-only. Investigate native surface/
-dive command transitions; native pitch changes during reported surface mode 3,
-while corresponding portable surface rows retain zero pitch. Inventory UI/
-BODY_FADEAWAY, texture triggers, fluid fidelity, moving bumper activation,
-FUNNEL/CONVOY forces, surfaces, T2 Pak capacity, complete T2 and all full N5
-gates remain open.
+The [swimming orientation/air/water-wheel slice](evidence/N5/swim-orientation/RESULT.md)
+supersedes that TANK blocker. SW03 separates body/camera pitch, limits water
+effects to the player's room, charges oxygen once per tick, refills immediately
+and applies gradual drowning damage. Three bounded native windows pass with
+exact health and position errors below 0.000075. The normal-start cartridge
+component passes **25,913 player/angular/vitals states**, **181,391 inventory
+counts**, both pad landings, WATKEY consumption, TANK recovery and wheel opening.
+Two 17,666-byte in-ROM restores cover different body/camera angles and zero air;
+all 91 captures and audio pass. T2's save ID is now `a5d6f6b7`; T1 and T2X stay
+unchanged. T2 Controller Pak capacity remains open.
+
+Final-kernel Temple AV passes **30.3650486 completed fps / 5,638,144-byte
+footprint**, 26,529 exact states and native event order. A fresh final-kernel
+Pak reader passes 2,529 exact continuation states and preserves the existing
+13,852-byte checkpoint/Pak image. Baseline/media proofs and 66 tests pass;
+their exact reuse scope is recorded in the slice evidence.
+
+The current public full fixture has an identical input/state prefix through
+the wheel component, then reaches lower ENDOR. RING is consumed at tick 26,576
+and APPROACH moves, but BULLRING remains disabled: its BODY_FADEAWAY action is
+still dropped. Implement that fade/rope activation next. Complete T2, inventory
+UI, texture triggers, fluid/contact fidelity, moving bumper activation,
+FUNNEL/CONVOY forces, surfaces and all full N5 gates remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

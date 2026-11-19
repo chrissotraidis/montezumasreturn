@@ -3,6 +3,7 @@ from fixtures.spikes_return import SpikesReturn, verify
 from fixtures.spikes_n64_beach import SpikesN64Beach
 from fixtures.spikes_n64_ball import SpikesN64Ball
 class SpikesN64Return(SpikesReturn):
+    press_top_button=SpikesN64Beach.press_top_button
     swim_to=SpikesN64Beach.swim_to
     beach_ramp=SpikesN64Ball.beach_ramp
     def play(self):

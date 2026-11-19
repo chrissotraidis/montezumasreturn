@@ -2,6 +2,7 @@
 from fixtures.spikes_well import SpikesWell,verify
 from fixtures.spikes_n64_ball import SpikesN64Ball
 class SpikesN64Well(SpikesWell):
+    press_top_button=SpikesN64Ball.press_top_button
     swim_to=SpikesN64Ball.swim_to
     water_button=SpikesN64Ball.water_button
     beach_ramp=SpikesN64Ball.beach_ramp

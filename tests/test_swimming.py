@@ -40,7 +40,7 @@ class SwimmingTests(unittest.TestCase):
         from fixtures.spikes_n64_beach import SpikesN64Beach
         route=SpikesN64Beach()
         route.frame=SimpleNamespace(campaign=dict(stage_seconds='0',player_x='0',player_y='4',
-                                                  player_z='0',yaw=str(math.pi),pitch='-1.54'))
+                                                  player_z='0',yaw=str(math.pi),pitch='-1.54',locomotion='2'))
         keys=next(route.swim_to(.02,0,.02,.016))
         self.assertIn('ctrl',keys)
         self.assertNotIn('left',keys)
@@ -48,3 +48,8 @@ class SwimmingTests(unittest.TestCase):
         keys=next(route.swim_to(5,4,0,.016))
         self.assertNotIn('ctrl',keys)
         self.assertTrue(any(key in keys for key in ('left','right')))
+        route.row['locomotion']='3';route.row['yaw']='0'
+        keys=next(route.swim_to(0,5,-2,.016))
+        self.assertIn('ctrl',keys)
+        self.assertIn('up',keys)
+        self.assertNotIn('down',keys)

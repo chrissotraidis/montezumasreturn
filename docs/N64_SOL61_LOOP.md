@@ -99,11 +99,25 @@ and 61 inspected captures. Continue on `codex/n64-t2-maze-timing`; reproduce
 `build/n64/level-runs/t2-ring-final-20261119-2`. Assets/core physics/save format
 are unchanged from wrapped merge `1593ba8`, so the Temple proofs are reused.
 
-The public full host route `t2-maze-public-full-20261119-1` next takes ordinary
-BEACH recovery after a return-maze death, collects WATKEY, then fails the TANK
-wheel dive after 25,545 fixture ticks. That later route remains host-only.
-Inspect native/portable surface-mode pitch and control transitions at TANK
-before changing fluid behavior; see the new evidence/resume notes.
+The [swimming orientation/air/water-wheel slice](evidence/N5/swim-orientation/RESULT.md)
+supersedes the TANK dive blocker. Continue on `codex/n64-t2-surface-dive`;
+reproduce `bash scripts/n64/water_wheel.sh <fresh-label>`. Final component
+`build/n64/level-runs/t2-water-wheel-final-20261119-2` passes 25,913 exact player
+states, angular/vitals parity, 181,391 inventory counts, both ROM restores,
+TANK recovery/WATKEY/wheel opening and 91 inspected captures. Three bounded
+native windows cover entry, underwater steering and air exhaustion; full
+fluid/contact fidelity is still open. SW03 assets/save ID change to `a5d6f6b7`.
+Final-kernel Temple AV passes 30.3650486 completed fps / 5,638,144-byte footprint;
+its fresh Pak reader passes 2,529 exact continuation states. T1/T2X assets stay
+unchanged and the unaffected baseline/media checks are reused explicitly.
+
+The current public `fixtures.spikes_n64_complete` shares the verified route
+hooks. `t2-water-wheel-public-full-20261119-1` has an identical 25,913-state
+prefix, then reaches UPTO/lower ENDOR. RING is consumed at tick 26,576 and the
+boss checkpoint/APPROACH activate, but BULLRING stays disabled. Its gate's
+action 45 is the still-unimplemented BODY_FADEAWAY. Continue with that normal
+fade/rope effect rather than extending controller waits. The public full run
+times out after 26,787 fixture ticks; later outcomes remain host-only.
 Moving bumper activation, texture triggers, inventory UI/BODY_FADEAWAY,
 surface mappings, CONVOY/FUNNEL radial force, fluid fidelity, T2 Pak capacity
 and all full-game gates stay open.

@@ -415,7 +415,7 @@ proofs are reused explicitly. All 66 tests pass. The first ring run retains
 its passing state/save proof but late wall-facing captures; the second adds
 ordinary controller look-back input for usable final visual evidence.
 
-Next: `build/n64/diagnostics/t2-maze-public-full-20261119-1` reproduces the
+Historical next step: `build/n64/diagnostics/t2-maze-public-full-20261119-1` reproduces the
 private full timing probe byte-for-byte through ordinary BEACH recovery,
 WATKEY and a TANK wheel-dive failure after 25,545 fixture ticks (final trace row
 25,546), score 13,500/two lives/one death. Those later outcomes remain host-only.
@@ -423,7 +423,59 @@ Compare native TANK rows 26,438–26,450 with portable 25,277–25,291: native p
 changes under Ctrl+Up while reported locomotion remains surface mode 3;
 portable surface rows keep pitch zero. Audit the volume/control bands and
 native command transition before changing fluid behavior. Keep all remaining
-N5 requirements in the coverage ledger open.
+N5 requirements in the coverage ledger open. That blocker is superseded below.
+
+### N5 swimming orientation, drowning and water-wheel passage
+
+Current branch: `codex/n64-t2-surface-dive`, based on maze merge `1293a02`.
+See [the final slice evidence](evidence/N5/swim-orientation/RESULT.md).
+
+```sh
+export PATH="$PWD/local/n64/venv/bin:$PATH"
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+bash scripts/n64/water_wheel.sh <fresh-label>
+```
+
+Final private component: `build/n64/level-runs/t2-water-wheel-final-20261119-2`.
+It passes 25,913 player/angular/vitals states, 181,391 inventory counts and
+155,478 target poses within their recorded tolerances, with both pad landings,
+the earned WATKEY, actual TANK air recovery and wheel clearance. Two actual
+17,666-byte in-ROM restores cover camera/body divergence and depleted air;
+all 91 captures and audio pass. These are snapshots; T2 Pak capacity is open.
+T2's final SW03 asset/save ID is `a5d6f6b7`; T1/T2X bundles stay unchanged.
+
+Native observations distinguish camera globals from physical body pitch.
+SW03 uses separate angular control, the observed entry angle, room-filtered
+water, one oxygen charge per tick, immediate surface refill and gradual
+drowning damage. Three bounded native windows pass with exact health, air
+error below 0.000000001 and position error below 0.000075. The long contact/
+surface-leveling failures remain retained and open in the evidence report.
+Extending the same GASP waypoint also stalls below the roof in native; the
+verified route's refill is at TANK. Do not restore instant-death exhaustion.
+
+Final-kernel Temple AV `t1-surface-dive-av-20261119-2` passes all 26,529 states,
+native order and **30.3650486 completed fps / 5,638,144-byte footprint**; all
+four AV windows were inspected. The earned 13,852-byte Pak checkpoint from
+`t1-surface-dive-pak-20261119-1` also loads/finishes with a fresh final-kernel
+reader in `t1-surface-dive-pak-final-reader-20261119-1`, 2,529 exact states,
+unchanged Pak bytes and four inspected captures. Save code/layout/T1 assets
+are unchanged by the later SW03-only refinement. Baseline/menu/media proofs
+are reused explicitly at that scope; all 66 tests pass.
+
+Continue with public `fixtures.spikes_n64_complete`; its shared route hooks
+now include the supported two-pad route and underwater angular braking.
+`build/n64/diagnostics/t2-water-wheel-public-full-20261119-1` matches the
+component's full input/state prefix, enters UPTO/lower ENDOR, consumes RING at
+tick 26,576, sets the boss checkpoint and starts APPROACH. It times out after
+26,787 fixture ticks because BULLRING remains disabled. Inventory confirmation
+is `t2-approach-inventory-20261119-1`; inspect RING gate 98/action 45, whose
+BODY_FADEAWAY still compiles to unsupported kind 0 targeting BULLRING (event
+105). Implement/observe that normal fade/rope activation next. Do not replace
+it with extra fixture waits or claim the later host progress as ROM evidence.
+
+T2 completion, Controller Pak capacity, full-game performance/campaign,
+secondary emulator/hardware and all other coverage-ledger requirements remain
+open. The current ROM is a component build, not the full-game deliverable.
 
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:

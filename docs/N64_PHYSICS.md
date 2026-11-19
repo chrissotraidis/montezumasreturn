@@ -268,6 +268,29 @@ pass within 0.001 world units. Later held-jump underwater re-entry still differs
 Normal T2 reaches BALL via swimming, dry BEACH and its moving platform in ares;
 this is scoped evidence, not full native water-controller parity.
 
+### Physical swimming orientation and air (SW03)
+
+[The earned water-wheel slice](evidence/N5/swim-orientation/RESULT.md) supersedes
+the opening's coupled camera/stroke direction and immediate exhaustion death.
+SW03 keeps separate physical and camera pitch. Entry physical pitch is the
+vertical velocity fraction times the pitch limit; underwater angular
+acceleration is pi rad/s² with a 1.2566371 rad/s limit. The camera eases toward
+the body at pi rad/s. Surface forward force tilts down 0.2 radians with three
+quarters of forward input. Legacy SW01/SW02 behavior is retained.
+
+Water effects are restricted to the player's room. This prevents overlapping
+TANK/DIVER boxes from overriding mode or adding an unrelated restoring force.
+SW03 oxygen drains once per game tick, refills immediately outside submerged
+mode and causes health loss at 1/15 per second after exhaustion. The first
+tick ending without air charges a full tick of health loss. The old refill
+slot becomes the SW03 drowning rate; the manifest labels this measured value.
+
+Native entry/underwater/exhaustion windows pass the declared 0.001-unit and
+0.001-radian gates with exact health and air error below 0.000000001. Normal
+start to the earned TANK wheel passes in ares, including both pads, actual
+depleted-air restore and surface recovery. Longer contacts and passive surface
+body/camera leveling remain explicit failures; full fluid parity stays open.
+
 ### Triangular bumpers
 
 The [bumper slice](evidence/N5/bumpers/RESULT.md) adds one-sided sphere/triangle
