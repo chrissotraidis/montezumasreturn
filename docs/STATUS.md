@@ -73,7 +73,7 @@ reverse BOPPER and return BEACH to the MZENTER lock passes in ares: 10,404 exact
 portable states, 72,828 exact inventory rows, six host restores, an actual
 earned-key ROM restore and 19 inspected captures. SKEY is consumed once and the
 actual door rises. A fresh native route passes the same progression outcome.
-Inventory icons and inserted-key BODY_FADEAWAY remain open. The longer host
+Inventory icons remain open; inserted-key appearances are verified below. The longer host
 route's next blocker is swimming upward from CROSS into WELL, near
 (86.19, -6.97, 41.01); complete T2/full-game gates remain open.
 
@@ -89,7 +89,7 @@ The passive WELL return still stalls at the surface. A private host experiment
 jumps from the dry shelf, returns through DIVER/DUH and reaches BOOJUMP, then
 misses its first rotating pad. The shelf-jump return now passes in native and ROM components; investigate
 BOOJUMP moving pads next. T2.TSM surface mappings, inventory
-UI/BODY_FADEAWAY and all full T2/full-game gates remain open.
+UI/other fades and all full T2/full-game gates remain open.
 
 The [mixed-model-face slice](evidence/N5/mixed-model-faces/RESULT.md) restores
 SPIFLIP's 26 solid faces while retaining its two nonsolid decorative faces for
@@ -148,12 +148,24 @@ Pak reader passes 2,529 exact continuation states and preserves the existing
 13,852-byte checkpoint/Pak image. Baseline/media proofs and 66 tests pass;
 their exact reuse scope is recorded in the slice evidence.
 
-The current public full fixture has an identical input/state prefix through
-the wheel component, then reaches lower ENDOR. RING is consumed at tick 26,576
-and APPROACH moves, but BULLRING remains disabled: its BODY_FADEAWAY action is
-still dropped. Implement that fade/rope activation next. Complete T2, inventory
-UI, texture triggers, fluid/contact fidelity, moving bumper activation,
-FUNNEL/CONVOY forces, surfaces and all full N5 gates remain open.
+The [earned body-appearance slice](evidence/N5/body-appearance/RESULT.md) now
+supports both observed T2 BODY_FADEAWAY profiles through existing ENABLE
+state. Normal start passes **26,624 exact player states**, **159,744 target
+rows**, **186,368 inventory counts**, both actual 17,672-byte activation ROM
+restores, all 45 inspected captures and audio. SKINKEY enables with SKEY
+consumption at 18,063; BULLRING enables with RING consumption at 26,598 and the
+boss checkpoint sets. Positive/delayed/unobserved fades remain unhandled.
+T2 save ID is now **`672c3cfd`**; only two action bytes and the save ID change.
+Fresh Temple/T2X bundles are identical, so the accepted Temple AV/Pak/media
+proofs above are reused; **68 tests pass**.
+
+Continue the horizontal, parented bull-ring rope. The full host continuation
+now reaches its nose but misses capture: the existing fixed vertical rope
+representation lacks its parent transform, gravity and damping behavior.
+Native capture `t2-native-body-fade-20261119-2` passes capture and door opening.
+Complete T2, inventory UI, other fades, texture triggers, fluid/contact fidelity,
+moving bumper activation, FUNNEL/CONVOY forces, surfaces and all full N5 gates
+remain open.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

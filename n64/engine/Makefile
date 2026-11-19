@@ -147,6 +147,10 @@ n5_waterwheel.z64: N64_ROM_TITLE = "MR64 Water wheel probe"
 n5_waterwheel.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_waterwheel.elf: $(BUILD_DIR)/tests/n5_waterwheel.o $(ENGINE)
 
+n5_appearance.z64: N64_ROM_TITLE = "MR64 Body appearance"
+n5_appearance.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_appearance.elf: $(BUILD_DIR)/tests/n5_appearance.o $(ENGINE)
+
 n5_bumpers.z64: N64_ROM_TITLE = "MR64 Bumper probe"
 n5_bumpers.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_bumpers.elf: $(BUILD_DIR)/tests/n5_bumpers.o $(ENGINE)

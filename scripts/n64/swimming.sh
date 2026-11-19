@@ -11,6 +11,7 @@ component="${MR64_COMPONENT_ROM:-n5_swim}"
 case "$component" in
     n5_swim) rom_name=swimming ;;
     n5_waterwheel) rom_name=water-wheel ;;
+    n5_appearance) rom_name=appearance ;;
     n5_bumpers) rom_name=bumpers ;;
     n5_inventory) rom_name=inventory ;;
     n5_well) rom_name=well ;;
@@ -59,7 +60,11 @@ shasum -a 256 "$out/temple.bin" "$out/$rom_name.z64" "$out/assets/"*.bin > "$out
 python3 scripts/n64/run_ares.py "$out/$rom_name.z64" "$out/ares" --timeout 900 > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv" > "$out/extract.log"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
-python3 n64/tools/check_swimming.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" \
-    --destination "$destination" > "$out/swimming.json"
+if [[ $component == n5_appearance ]]; then
+    python3 n64/tools/check_appearance.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" > "$out/appearance.json"
+else
+    python3 n64/tools/check_swimming.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" \
+        --destination "$destination" > "$out/swimming.json"
+fi
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio.json"
 echo "ok      normal T2 $component component: $out"

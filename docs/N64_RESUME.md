@@ -462,16 +462,27 @@ unchanged Pak bytes and four inspected captures. Save code/layout/T1 assets
 are unchanged by the later SW03-only refinement. Baseline/menu/media proofs
 are reused explicitly at that scope; all 66 tests pass.
 
-Continue with public `fixtures.spikes_n64_complete`; its shared route hooks
-now include the supported two-pad route and underwater angular braking.
-`build/n64/diagnostics/t2-water-wheel-public-full-20261119-1` matches the
-component's full input/state prefix, enters UPTO/lower ENDOR, consumes RING at
-tick 26,576, sets the boss checkpoint and starts APPROACH. It times out after
-26,787 fixture ticks because BULLRING remains disabled. Inventory confirmation
-is `t2-approach-inventory-20261119-1`; inspect RING gate 98/action 45, whose
-BODY_FADEAWAY still compiles to unsupported kind 0 targeting BULLRING (event
-105). Implement/observe that normal fade/rope activation next. Do not replace
-it with extra fixture waits or claim the later host progress as ROM evidence.
+The [earned body-appearance slice](evidence/N5/body-appearance/RESULT.md)
+supersedes the dropped-action blocker. Reproduce with
+`bash scripts/n64/appearance.sh <fresh-label>`; final private run is
+`build/n64/level-runs/t2-body-appearance-final-20261119-1`. It passes 26,624
+exact player states, 159,744 target rows, 186,368 inventory counts, two actual
+17,672-byte activation snapshots, 45 inspected captures/audio and 68 tests.
+Both zero-delay observed T2 profiles compile to ENABLE; other fades remain
+unhandled. Only T2 events/save ID change (`672c3cfd`); fresh Temple/T2X bundles
+match accepted hashes and their AV/Pak/media evidence is reused explicitly.
+
+Continue public `fixtures.spikes_n64_complete` on `codex/n64-t2-body-fade`.
+It now shares observed return-MCWEST hammer crossing hooks. The longer host
+`t2-body-appearance-public-full-20261119-1` activates APPROACH/BULLRING but misses the
+bull nose rope after 26,858 fixture ticks. BULLRING's child is a horizontal,
+parented rope with gravity and across/along damping. Current conversion emits
+local endpoints as fixed world coordinates; the Temple controller assumes
+vertical climbing. Implement that normal rope behavior, including enabled
+parents, enter/exit actions and actual saved attachment. Do not replace it
+with controller waits. Native reference
+`build/n64/ref/t2-native-body-fade-20261119-2` captures at tick 27,921 and opens
+the door by 28,078. Native locomotion 5 / portable 4 now has a fixture hook.
 
 T2 completion, Controller Pak capacity, full-game performance/campaign,
 secondary emulator/hardware and all other coverage-ledger requirements remain

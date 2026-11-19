@@ -115,7 +115,7 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
                x->p[0],x->p[1],x->p[2],x->health,x->awake,x->alive);
     }
 #endif
-#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE) || defined(MR64_WRAPPED_BUMPER_PROBE) || defined(MR64_WATER_WHEEL_PROBE)
+#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE) || defined(MR64_WRAPPED_BUMPER_PROBE) || defined(MR64_WATER_WHEEL_PROBE) || defined(MR64_APPEARANCE_PROBE)
     for (int i=0;i<e->inventory_items;++i)
         debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
 #endif
@@ -615,6 +615,9 @@ int main(void) {
 #ifdef MR64_WATER_WHEEL_PROBE
     bool drowning_restored=false;
 #endif
+#ifdef MR64_APPEARANCE_PROBE
+    unsigned appearance_restored=0;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -784,6 +787,28 @@ int main(void) {
             debugf("MR64 model snapshot tick=%lu bytes=%lu\n",(unsigned long)(replay.next+1),(unsigned long)bytes);
         }
 #endif
+#ifdef MR64_APPEARANCE_PROBE
+        for (int k=0;k<2;++k) {
+            const uint32_t id=k ? 0x5a9d7b22u : 0xf6dce3c7u;
+            if (appearance_restored&(1u<<k)) continue;
+            int event=-1;
+            for (int j=0;j<events.object_count;++j) if (events.objects[j].id==id) event=j;
+            if (event<0) harness_done("fail missing appearance target");
+            if (!events.enabled[event]) continue;
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail appearance snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) || !events.enabled[event] ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail appearance snapshot restore");
+            free(saved);free(again);appearance_restored|=1u<<k;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            debugf("MR64 appearance snapshot tick=%lu bytes=%lu target=%08lx\n",
+                   (unsigned long)(replay.next+1),(unsigned long)bytes,(unsigned long)id);
+        }
+#endif
 #ifdef MR64_INVENTORY_PROBE
 #ifdef MR64_RING_PROBE
         if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"MAZER")) {
@@ -908,6 +933,11 @@ int main(void) {
 #ifdef MR64_WATER_WHEEL_PROBE
         capture|=(!strcmp(level.world.rooms[player.room].name,"BOOJUMP") ||
                    !strcmp(level.world.rooms[player.room].name,"TANK")) && replay.next%25==0;
+#endif
+#ifdef MR64_APPEARANCE_PROBE
+        capture|=(!strcmp(level.world.rooms[player.room].name,"MZENTER") ||
+                  !strcmp(level.world.rooms[player.room].name,"MCWEST")) && replay.next%100==0;
+        capture|=!strcmp(level.world.rooms[player.room].name,"ENDOR") && replay.next>26000 && replay.next%50==0;
 #endif
 #ifdef MR64_GUARD_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
@@ -1105,6 +1135,9 @@ int main(void) {
     harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
+#elif defined(MR64_APPEARANCE_PROBE)
+    harness_done(appearance_restored==3 && events.checkpoint && campaign.lives>0 ?
+                 "ok appearance component" : "fail appearance component");
 #elif defined(MR64_SWIM_PROBE)
     debugf("MR64 swimming modes=%u min_air=%.6f final_air=%.6f\n",swim_modes,swim_min_air,player.air);
 #ifdef MR64_ORIENTATION_PROBE
