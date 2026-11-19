@@ -233,6 +233,7 @@ int main(int argc, char **argv) {
     }
     // Names for bodies whose event object has an ID in MR64_ENTITY_NAMES.
     static const char *body_names[4096];
+    static const char *event_names[4096];
     const char *names = getenv("MR64_ENTITY_NAMES");
     for (const char *s = names; have_events && s && *s;) {
         const char *end = strchr(s, ',');
@@ -242,8 +243,11 @@ int main(int argc, char **argv) {
         uint32_t h = 0x811C9DC5u;
         for (size_t i = 0; i < len; ++i) h = (h ^ (uint8_t)toupper((unsigned char)name[i])) * 0x01000193u;
         for (int i = 0; i < events.object_count; ++i)
-            if (events.objects[i].id == h && events.objects[i].instance >= 0 && events.objects[i].instance < 4096)
-                body_names[events.objects[i].instance] = name;
+            if (events.objects[i].id == h) {
+                if (i<4096) event_names[i]=name;
+                if (events.objects[i].instance >= 0 && events.objects[i].instance < 4096)
+                    body_names[events.objects[i].instance] = name;
+            }
         s = end ? end + 1 : NULL;
     }
     const int start_room=getenv("MR64_START_FIRST") ? 0 : world_find_room(&world, "CANNY");
@@ -299,6 +303,20 @@ int main(int argc, char **argv) {
         return 0;
     }
     player_t pl;
+    {
+        char path[1024];
+        snprintf(path,sizeof path,"%.*sswimming.bin",
+                 (int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
+        FILE *swimming=fopen(path,"rb");
+        if (swimming) {
+            fclose(swimming);int bytes;uint8_t *raw=read_file(path,&bytes);
+            if (!player_swim_config(&world,raw,bytes)) return 2;
+            free(raw);
+        }
+    }
+    if (events.water_count && world.swim[SWIM_PERIOD]<=0) {
+        fprintf(stderr,"FAIL missing swimming config\n");return 2;
+    }
     player_spawn(&pl, &world, room->camera, room->camera[3], room->camera[4]);
     const uint32_t ticks = (uint32_t)rec[8] << 24 | rec[9] << 16 | rec[10] << 8 | rec[11];
     uint32_t first = 0, last = ticks;
@@ -418,7 +436,7 @@ int main(int argc, char **argv) {
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
         setvbuf(stdout, NULL, _IOLBF, 0);
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
-               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths\n");
+               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air\n");
         float stage = 0;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
@@ -528,13 +546,22 @@ int main(int argc, char **argv) {
                 printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
             }
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d\n", t, pl.p[0],
+            for (int i=0;i<events.object_count && i<4096;++i)
+                if (event_names[i] && (events.objects[i].instance<0 ||
+                    (!bodies.list[events.objects[i].instance].path_moving &&
+                     poses.actor_of[events.objects[i].instance]<0))) {
+                    float position[3];events_position(&events,i,position);
+                    printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,%d,%.8s\n",event_names[i],position[0],position[1],position[2],events.enabled[i],world.rooms[events.objects[i].room].name);
+                }
+            if (world.swim[SWIM_PERIOD]>0 && getenv("MR64_SWIM_TRACE"))
+                fprintf(stderr,"MR64W %u %.6f %.6f %.6f %u\n",t,pl.air,pl.swim_clock,pl.pitch_rate,pl.water_mode);
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d,%.6f\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, getenv("MR64_LEVEL_NAME") ? getenv("MR64_LEVEL_NAME") : "t1", world.rooms[pl.room].name, have_events && events.checkpoint,
                    campaign.lives,
                    have_events ? events.points : 0,
                    have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : 3,
                    pl.v[0], pl.v[1], pl.v[2],
-                   PLAYER_LOCOMOTION(&pl), campaign.deaths);
+                   PLAYER_LOCOMOTION(&pl), campaign.deaths,pl.air);
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
             unsigned mask = 0;

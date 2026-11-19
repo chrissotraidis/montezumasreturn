@@ -36,6 +36,14 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     for (int i=0;i<e->object_count;++i)
         if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0)
             e->damage_objects[damage++]=i;
+    for (int i=0;i<e->object_count;++i) e->water_count+=e->objects[i].kind==EV_WATER;
+    if (e->water_count) {
+        e->water_objects=malloc((size_t)e->water_count*sizeof(int));
+        if (!e->water_objects) return false;
+        int water=0;
+        for (int i=0;i<e->object_count;++i)
+            if (e->objects[i].kind==EV_WATER) e->water_objects[water++]=i;
+    }
     events_reset(e);
     return true;
 }
@@ -53,23 +61,27 @@ void events_reset(events_t *e) {
     }
 }
 
+static bool water_at(void *ctx,const float p[3],float band,float *surface);
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
+    if (e->water_count) { world->water_at=water_at;world->water_ctx=e; }
 }
 
-static bool damage_contains(const events_t *e,int index,const float p[3]) {
-    const event_object_t *o=&e->objects[index];
-    float local[3];
-    if (e->bodies && o->instance>=0 && o->instance<e->bodies->count) {
-        const body_t *b=&e->bodies->list[o->instance];
+static bool zone_local(const events_t *e,int index,const float p[3],float local[3]) {
+    int frame=index;
+    while (frame>=0 && e->objects[frame].instance<0) frame=e->objects[frame].parent;
+    if (e->bodies && frame>=0 && e->objects[frame].instance<e->bodies->count) {
+        const body_t *b=&e->bodies->list[e->objects[frame].instance];
         const float *r=b->now.r;
-        const float d[3]={p[0]-b->now.t[0],p[1]-b->now.t[1],p[2]-b->now.t[2]};
+        float center[3];events_position(e,index,center);
+        const float d[3]={p[0]-center[0],p[1]-center[1],p[2]-center[2]};
         const float det=r[0]*(r[4]*r[8]-r[5]*r[7])-r[1]*(r[3]*r[8]-r[5]*r[6])+r[2]*(r[3]*r[7]-r[4]*r[6]);
         if (fabsf(det)<1e-12f) return false;
         // Sub-objects inherit a parent's orientation, not its visual body scale.
         // Retain the zone's own OBJSTR scale, including nonuniform axes.
-        const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
+        const float parent_scale=frame!=index ? b->scale :
+            b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
         const float factor=parent_scale/det;
         local[0]=((r[4]*r[8]-r[5]*r[7])*d[0]+(r[2]*r[7]-r[1]*r[8])*d[1]+(r[1]*r[5]-r[2]*r[4])*d[2])*factor;
         local[1]=((r[5]*r[6]-r[3]*r[8])*d[0]+(r[0]*r[8]-r[2]*r[6])*d[1]+(r[2]*r[3]-r[0]*r[5])*d[2])*factor;
@@ -78,9 +90,34 @@ static bool damage_contains(const events_t *e,int index,const float p[3]) {
         float center[3]; events_position(e,index,center);
         for (int k=0;k<3;++k) local[k]=p[k]-center[k];
     }
+    return true;
+}
+
+static bool damage_contains(const events_t *e,int index,const float p[3]) {
+    const event_object_t *o=&e->objects[index];
+    float local[3];
+    if (!zone_local(e,index,p,local)) return false;
     for (int k=0;k<3;++k)
         if (local[k]<fminf(o->box[k],o->box[k+3]) || local[k]>fmaxf(o->box[k],o->box[k+3])) return false;
     return true;
+}
+
+static bool water_at(void *ctx,const float p[3],float band,float *surface) {
+    const events_t *e=ctx;
+    const float feet[3]={p[0],p[1]-band,p[2]};
+    for (int n=0;n<e->water_count;++n) {
+        const int index=e->water_objects[n];
+        bool enabled=true;
+        for (int i=index;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
+        if (!enabled || !damage_contains(e,index,feet)) continue;
+        const event_object_t *o=&e->objects[index];
+        if (!e->bodies || o->instance<0) continue;
+        const body_t *b=&e->bodies->list[o->instance];
+        const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
+        *surface=b->now.t[1]+b->now.r[4]/parent_scale*fmaxf(o->box[1],o->box[4]);
+        return true;
+    }
+    return false;
 }
 
 float events_damage_rate(void *ctx,const float p[3],float dt) {
@@ -182,12 +219,10 @@ void events_position(const events_t *e, int i, float out[3]) {
 
 static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
     const event_object_t *o = &e->objects[i];
-    float c[3];
-    events_position(e, i, c);
     for (int k = 0; k < 3; ++k) {
         const float a = o->box[k], b = o->box[k + 3];
-        lo[k] = c[k] + (a < b ? a : b);
-        hi[k] = c[k] + (a < b ? b : a);
+        lo[k] = (a < b ? a : b);
+        hi[k] = (a < b ? b : a);
     }
     // Touch sensors are flat plates: Max touches them from up to his radius
     // away (above a floor plate, either side of a wall plate such as Gog's
@@ -208,11 +243,14 @@ void events_tick(events_t *e, float dt, const float p[3]) {
         const event_object_t *o = &e->objects[i];
         if (!(o->flags & EV_HAS_ZONE) || (o->kind != EV_ZONE && o->kind != EV_TOUCH)) continue;
         bool now = false;
-        if (e->enabled[i] && (o->parent < 0 || e->enabled[o->parent])) {
+        bool enabled=true;
+        for (int parent=i;parent>=0;parent=e->objects[parent].parent) enabled&=e->enabled[parent];
+        if (enabled) {
             float lo[3], hi[3];
             zone_box(e, i, lo, hi);
-            now = p[0] >= lo[0] && p[0] <= hi[0] && p[1] >= lo[1] && p[1] <= hi[1] &&
-                  p[2] >= lo[2] && p[2] <= hi[2];
+            float local[3];
+            now = zone_local(e,i,p,local) && local[0] >= lo[0] && local[0] <= hi[0] &&
+                  local[1] >= lo[1] && local[1] <= hi[1] && local[2] >= lo[2] && local[2] <= hi[2];
         }
         if (now && !e->inside[i]) {
             queue_list(e, i, EV_ENTER, -1);

@@ -64,11 +64,13 @@ trajectories/score differ and normal T2 progression is still open. The
 earlier `T1.LEV` default: the converter infers the archive's own record and
 `assets.sh` forwards it explicitly. Explicit alternate selection remains.
 The [coverage ledger](N64_N5_COVERAGE.md) inventories all 28 level records
-and retains each remaining gameplay requirement. Continue from
-`codex/n64-factory-pools`, with final component evidence in
+and retains each remaining gameplay requirement. Factory component evidence remains in
 `build/n64/level-runs/t2x-factory-pool-final-20261118-3`.
-The next implementation investigation starts with CONVOY conveyor paths,
-FUNNEL radial force, remaining action messages and missing texture references.
+The [swimming opening](evidence/N5/swimming/RESULT.md) now passes both WORKS
+buttons from the normal T2 start. Continue on `codex/n64-t2-water`: first resolve
+the descent toward BENDER recorded in `build/n64/diagnostics/t2-after-water-20261118-1`,
+then CONVOY paths, FUNNEL radial force, remaining messages/textures and campaign
+gates. Swimming force parity and T2 Pak capacity remain open.
 
 ## Environment and source handling
 

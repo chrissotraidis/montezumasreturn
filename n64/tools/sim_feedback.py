@@ -60,7 +60,7 @@ def main() -> int:
         ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind\n")
     if trace:
         trace.write(",".join(header) + "\n")
-    applied, result = [], "max ticks"
+    applied, result, row = [], "max ticks", None
     try:
         for sequence in range(args.max_ticks+1):
             line = sim.stdout.readline()
@@ -123,10 +123,13 @@ def main() -> int:
     for dt, held in applied:
         out += struct.pack(">fH", dt, held)
     args.replay.write_bytes(out)
+    if row is None:
+        print("simulator ended before its first state row",file=sys.stderr)
+        return 1
     print(f"{result} after {len(applied)} ticks; last room {row['room']} at "
           f"({float(row['player_x']):.2f}, {float(row['player_y']):.2f}, {float(row['player_z']):.2f}) "
           f"score {row['score']}")
-    return 0
+    return 0 if sim.returncode==0 else 1
 
 
 if __name__ == "__main__":

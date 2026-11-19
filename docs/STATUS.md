@@ -37,6 +37,14 @@ and zero pool/audio rejections. Native constructor error is at most 0.000004;
 later trajectories and score differ. Normal T2 progression, conveyors/radial
 force, remaining actions/textures, UI and full-game gates remain open.
 
+The [swimming opening](evidence/N5/swimming/RESULT.md) now passes from the
+normal T2 start through both WORKS buttons: 2,371 portable states/swimming rows,
+11,855 target rows, six host restores and eight captured frames. The pool rises
+16 units and the HUD shows air. Native water interval differs by 0.320365 s;
+fluid/contact fidelity remains open. The longer route stalls descending toward
+BENDER. T2 snapshots exceed the preserved two-copy Pak limit, so T2 Pak support
+also remains open.
+
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.
 

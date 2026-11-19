@@ -15,6 +15,7 @@ static int include_world_frame;
 static int include_orientation;
 static int include_factory_state;
 static int include_damage_state;
+static int include_physics_state;
 
 static int guest_span(uint32_t address, uint32_t bytes) {
     return address >= GUEST_NULL_LIMIT && address <= GUEST_SIZE - bytes;
@@ -80,10 +81,13 @@ int montezuma_entity_trace_enabled(void) {
         include_factory_state = factory && *factory && strcmp(factory, "0");
         const char *damage=getenv("MONTE_ENTITY_DAMAGE_STATE");
         include_damage_state=damage && *damage && strcmp(damage,"0");
+        const char *physics_state=getenv("MONTE_ENTITY_PHYSICS_STATE");
+        include_physics_state=physics_state && *physics_state && strcmp(physics_state,"0");
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
         if (include_damage_state) fputs(",hit_pending,hit_ready,hit_state,queued_impulse_x,queued_impulse_y,queued_impulse_z",output);
+        if (include_physics_state) fputs(",mass,bounce,air_factor,friction_factor,gravity_factor,physics_flags,environment_air,environment_gravity,controller_force_x,controller_force_y,controller_force_z",output);
         if (include_path_matrix)
             fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
         if (include_ai_state)
@@ -253,6 +257,21 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             else fputs(",,,",output);
             if (physics && guest_span(object+physics,0x86u))
                 for (unsigned k=0;k<3;++k) fprintf(output,",%.9g",read_float(object+physics+0x7au+4u*k));
+            else fputs(",,,",output);
+        }
+        if (include_physics_state) {
+            if (physics && guest_span(object+physics,48u)) {
+                for (unsigned k=0;k<5;++k)
+                    fprintf(output,",%.9g",read_float(object+physics+24u+4u*k));
+                fprintf(output,",%u",rd32(object+physics+44u));
+            } else fputs(",,,,,,",output);
+            const uint32_t room_ptr=physics && guest_span(object+physics,0x8au) ? rd32(object+physics+0x86u) : 0;
+            const uint32_t environment=guest_span(room_ptr,0x9du) ? rd32(room_ptr+0x99u) : 0;
+            if (guest_span(environment,0x1edu))
+                fprintf(output,",%.9g,%.9g",read_float(environment+0x1e5u),read_float(environment+0x19u));
+            else fputs(",,",output);
+            if (physics && guest_span(object+physics,0xef8u))
+                for (unsigned k=0;k<3;++k) fprintf(output,",%.9g",read_float(object+physics+0xeecu+4u*k));
             else fputs(",,,",output);
         }
         if (include_path_matrix) {

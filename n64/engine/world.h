@@ -56,6 +56,9 @@ typedef struct {
 typedef struct level_s level_t;
 struct bodies_s;
 struct particles_s;
+enum { SWIM_BAND, SWIM_DRAG, SWIM_IMPULSE, SWIM_STRONG_IMPULSE, SWIM_BOOST,
+       SWIM_PERIOD, SWIM_SURFACE_IMPULSE, SWIM_TURN, SWIM_PITCH_LIMIT,
+       SWIM_BREATH, SWIM_REFILL, SWIM_PARAMS };
 
 typedef struct {
     uint8_t *data;
@@ -76,6 +79,9 @@ typedef struct {
     float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
     float (*zone_damage)(void *ctx, const float p[3], float dt);
     void *zone_damage_ctx;
+    bool (*water_at)(void *ctx,const float p[3],float band,float *surface);
+    void *water_ctx;
+    float swim[SWIM_PARAMS];
 } world_t;
 
 // Transient metadata while the single-threaded collision query calls touch.

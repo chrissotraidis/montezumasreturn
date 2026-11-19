@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Verify swimming state and actual opening puzzle outcomes in host/ROM traces."""
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from mr64events import fnv
+NAMES=('FOYAMASK','WORKSMASK','EXITUP','EXITDOWN','WATWORKS')
+def water(path):
+    rows={}
+    for line in path.read_text().splitlines():
+        if line.startswith('MR64W '):
+            _,tick,air,clock,rate,mode=line.split()
+            tick=int(tick)
+            if tick in rows: raise ValueError('duplicate water row')
+            rows[tick]=(float(air),float(clock),float(rate),int(mode))
+    return rows
+
+def check(host,rom,entities):
+    expected,actual=water(host),water(rom)
+    mismatches=[]
+    for tick in expected.keys()|actual.keys():
+        a,b=expected.get(tick),actual.get(tick)
+        if a is None or b is None or a[3]!=b[3] or any(not math.isfinite(y) or abs(x-y)>2e-6 for x,y in zip(a[:3],b[:3])):
+            mismatches.append(tick)
+    by_id={fnv(n):n for n in NAMES}
+    host_z={}
+    for row in csv.DictReader(entities.open()):
+        if row['id'] in NAMES:
+            key=(int(row['tick']),row['id'])
+            if key in host_z: raise ValueError('duplicate target entity')
+            host_z[key]=(int(row['active']),*[float(row[k]) for k in ('x','y','z')])
+    rom_z={}
+    for line in rom.read_text().splitlines():
+        if not line.startswith('MR64Z '): continue
+        _,tick,ident,enabled,x,y,z=line.split()
+        key=(int(tick),by_id[int(ident,16)])
+        if key in rom_z: raise ValueError('duplicate ROM target')
+        rom_z[key]=(int(enabled),float(x),float(y),float(z))
+    z_mismatch=[]
+    for key in host_z.keys()|rom_z.keys():
+        a,b=host_z.get(key),rom_z.get(key)
+        # Host entity rows retain four decimal places (the water state has six).
+        if a is None or b is None or a[0]!=b[0] or any(not math.isfinite(y) or abs(x-y)>.000051 for x,y in zip(a[1:],b[1:])):
+            z_mismatch.append(key)
+    last=max(actual,default=0)
+    outcomes={n:rom_z.get((last,n),[None])[0] for n in NAMES[:4]}
+    pool=[r[2] for (tick,name),r in sorted(rom_z.items()) if name=='WATWORKS']
+    rise=max(pool)-min(pool) if pool else 0
+    modes=sorted({r[3] for r in actual.values()})
+    min_air=min((r[0] for r in actual.values()),default=1)
+    # Verify source-authored masks/doors, rather than a hardcoded position.
+    transitions={n:sorted({r[0] for (_,name),r in rom_z.items() if name==n}) for n in NAMES[:4]}
+    puzzle=outcomes==dict(FOYAMASK=0,WORKSMASK=0,EXITUP=0,EXITDOWN=1) and all(v==[0,1] for v in transitions.values())
+    restored=sum(l.startswith('MR64 snapshot restored') for l in host.read_text().splitlines())
+    finished='fixture finished after ' in host.read_text() and 'MR64 DONE ok swimming component ' in rom.read_text()
+    passed=finished and bool(actual) and not mismatches and bool(rom_z) and not z_mismatch and puzzle and rise>15.9 and 2 in modes and 3 in modes and min_air<.99 and restored==6
+    return dict(passed=passed,water_rows=len(actual),target_rows=len(rom_z),tolerance=2e-6,
+                target_position_tolerance=.000051,modes=modes,min_air=min_air,pool_rise=rise,final_puzzle=outcomes,
+                puzzle_transitions=transitions,host_restores=restored,
+                first_water_mismatches=sorted(mismatches)[:5],first_target_mismatches=sorted(z_mismatch)[:5])
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('host','rom','entities'):p.add_argument(name,type=Path)
+    a=p.parse_args();report=check(a.host,a.rom,a.entities)
+    print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

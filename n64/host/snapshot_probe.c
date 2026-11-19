@@ -87,6 +87,19 @@ int main(void) {
     failed+=check(!snapshot_write(&state,0,again,length-1),"capacity checked");
     player.health=NAN;
     failed+=check(!snapshot_write(&state,0,again,sizeof again),"non-finite state rejected");
+    failed+=check(snapshot_read(&state,data,length,NULL),"legacy dry save remains readable");
+    world.swim[SWIM_PERIOD]=1;
+    player.air=.6f;player.swim_clock=.2f;player.pitch_rate=.4f;player.water_mode=2;
+    const size_t wet_length=snapshot_write(&state,20,again,sizeof again);
+    failed+=check(wet_length==length+13 && again[38]==0 && again[39]==1,"optional swimming extension");
+    player.air=1;player.swim_clock=0;player.pitch_rate=0;player.water_mode=0;
+    failed+=check(snapshot_read(&state,again,wet_length,NULL) && player.air==.6f &&
+                  player.swim_clock==.2f && player.pitch_rate==.4f && player.water_mode==2,"wet state round trip");
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.air==1 &&
+                  player.swim_clock==0 && player.pitch_rate==0 && player.water_mode==0,"legacy defaults reset swimming state");
+    world.swim[SWIM_PERIOD]=0;
+    failed+=check(!snapshot_read(&state,again,wet_length,NULL),"wet save requires swimming assets");
+    failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"dry save layout unchanged");
     printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
     return failed ? 1 : 0;
 }

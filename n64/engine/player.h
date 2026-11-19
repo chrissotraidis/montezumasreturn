@@ -37,10 +37,12 @@ typedef struct {
     uint32_t attack_serial;
     int rope;                    // the rope Max hangs on (world->ropes), or -1
     float rope_cooldown;         // seconds before a rope can catch him again
+    float air, swim_clock, pitch_rate;
+    uint8_t water_mode;          // 0 dry, 2 underwater, 3 surface
 } player_t;
 
 // The original's locomotion modes (campaign trace): on foot or in the air, and on a rope.
-#define PLAYER_LOCOMOTION(pl) ((pl)->rope >= 0 ? 4 : 1)
+#define PLAYER_LOCOMOTION(pl) ((pl)->rope >= 0 ? 4 : (pl)->water_mode ? (pl)->water_mode : 1)
 
 enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
@@ -50,6 +52,7 @@ enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 #define PLAYER_SUBSTEPS 10
 
 void player_spawn(player_t *player, const world_t *level, const float p[3], float yaw, float pitch);
+bool player_swim_config(world_t *world,const uint8_t *data,int size);
 void player_tick(player_t *player, const world_t *level, const input_t *in);
 // The camera: 0.1 above the sphere centre plus a 0.15 arm tilted with the
 // pitch (0.25 above when level), as traced.
