@@ -525,7 +525,7 @@ class Converter:
                           bool(part and part.collide), depth, chunks))
         return nodes
 
-    def write(self, dest: Path) -> dict:
+    def write(self, dest: Path, *, viewer_only: bool = False) -> dict:
         dest.mkdir(parents=True)
         (dest / "tex").mkdir()
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
@@ -565,6 +565,23 @@ class Converter:
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)
         (dest / "portals.bin").write_bytes(self.portals())
+        extra = {"viewer_only": True} if viewer_only else self.write_gameplay(dest)
+        for name, image in self.images:
+            image.save(dest / "tex" / f"{name}.png")
+        manifest = {
+            "schema": 1,
+            "inputs": self.inputs,
+            "level_bin": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+            "textures": [{"name": name, "size": list(image.size)} for name, image in self.images],
+            "rooms": stats,
+            "objects": object_report,
+            **extra,
+            "warnings": self.warnings,
+        }
+        (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        return manifest
+
+    def write_gameplay(self, dest: Path) -> dict:
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
@@ -591,15 +608,7 @@ class Converter:
         for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals", "factories", "particles", "combat"):
             signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
-        for name, image in self.images:
-            image.save(dest / "tex" / f"{name}.png")
-        manifest = {
-            "schema": 1,
-            "inputs": self.inputs,
-            "level_bin": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
-            "textures": [{"name": n, "size": list(i.size)} for n, i in self.images],
-            "rooms": stats,
-            "objects": object_report,
+        return {
             "events": event_report,
             "factories": factory_report,
             "particles": particle_report,
@@ -610,17 +619,17 @@ class Converter:
             "music": music_report,
             "effects": effects_report,
             "save_asset_id": f"{signature:08x}",
-            "warnings": self.warnings,
         }
-        (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        return manifest
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("archive", type=Path, help="level WPR from the disc, e.g. t1.wpr")
     parser.add_argument("destination", type=Path, help="new output directory")
-    parser.add_argument("--level", default="T1.LEV", type=str.upper)
+    parser.add_argument("--level", type=str.upper,
+                        help="level record (default: archive basename followed by .LEV)")
+    parser.add_argument("--viewer-only", action="store_true",
+                        help="export rooms, static objects, portals and textures for the viewer")
     parser.add_argument("--replace", action="store_true",
                         help="replace an earlier converter output in destination")
     args = parser.parse_args()
@@ -631,13 +640,17 @@ def main() -> int:
     try:
         main_wpr = args.archive.with_name("main.wpr")
         main = WprArchive.open(main_wpr) if main_wpr.exists() else None
-        manifest = Converter(WprArchive.open(args.archive), args.level, main).write(args.destination)
-    except (KeyError, ResourceError, WprError, OSError) as exc:
+        level_name = args.level or args.archive.stem.upper() + ".LEV"
+        manifest = Converter(WprArchive.open(args.archive), level_name, main).write(
+            args.destination, viewer_only=args.viewer_only)
+    except (KeyError, ResourceError, WprError, OSError, ValueError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     rooms = manifest["rooms"]
     print(f"{len(rooms)} rooms, {sum(r['triangles'] for r in rooms)} triangles, "
           f"{sum(r['vertices'] for r in rooms)} vertices, {len(manifest['textures'])} textures, "
           f"level.bin {manifest['level_bin']['bytes']} bytes, {len(manifest['warnings'])} warnings")
+    if args.viewer_only:
+        return 0
     music = manifest["music"]
     print(f"music: {len(music['tracks'])} tracks, {music['streamed_bytes']} streamed bytes "
           f"of {music['music_budget_bytes']} budget, {music['metadata_bytes']} metadata bytes")

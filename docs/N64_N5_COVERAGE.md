@@ -1,0 +1,75 @@
+# N5 coverage ledger
+
+Updated 18 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
+defines completion; this ledger keeps the initial `t2` work in full-game context.
+
+## Source inventory
+
+`python3 n64/tools/inventory_levels.py local/retail-us/DATA build/n64/inventory/<fresh>.json`
+inventories every level-bearing WPR, hashes archives and records, counts resource
+types, and retains records the strict parser cannot yet load. The current report,
+`build/n64/inventory/n5-20261118-1.json`, contains **18 archives and 28 records**:
+nine campaign defaults, nine X alternates, WATERB, and nine bonuses. Inventory
+is source coverage evidence, not conversion or runtime evidence.
+
+Campaign order and native finishes come from the
+[earned native campaign](evidence/M7/campaign-chain/RESULT.md). Archive mapping
+is corroborated by each native trace's `level` column.
+
+| Campaign stage | Archive and records | Current N64 evidence / next requirement |
+| --- | --- | --- |
+| Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); T1X normal entry/progression not verified |
+| Cat Caves | rec: REC, RECX | Records parse; conversion/gameplay NOT RUN |
+| Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
+| Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
+| Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
+| Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
+| Spikes 'n' Skulls | t2: T2, T2X | T2 static viewer passes; full conversion fails gameplay-factory restriction; T2X parses but gameplay NOT RUN |
+| Rat Race | christ: CHRIST, CHRISTX | Records parse; conversion/gameplay NOT RUN |
+| Halls of Montezuma | wood: WOOD, WOODX | WOOD parses; WOODX has invalid FLM reference; conversion/gameplay NOT RUN |
+| Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; strict parser rejects TIMER; conversion/gameplay NOT RUN. Source filename `Bonus5.wpr` has mixed case. |
+
+Record names above omit `.LEV`. Parser failures must be investigated against
+native behavior; do not drop records or relax validation to claim support.
+Determine how alternates and WATERB participate in ordinary progression.
+
+## Full-game gates
+
+| Requirement | Verdict and evidence still needed |
+| --- | --- |
+| Deterministic assembled cartridge, 64 MB cap | OPEN — Temple bundles pass; remaining assets, special MIDI effects/metadata, full-game assembly and repeatability pending |
+| Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
+| Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
+| Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
+| Controller Pak earned saves and failures | PARTIAL — N4 SV05 evidence only; campaign/bonus continuation, incompatible assembled assets and media cases pending |
+| Representative framebuffers and audio | PARTIAL — Temple N4 and static T2 frames only; later gameplay/transitions and measured audio pending |
+| 8 MiB / 30 completed fps | PARTIAL — Temple N4 only; later levels, streaming peaks and hitches pending |
+| Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
+| Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
+| Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
+
+## Immediate T2 dependencies
+
+The [level-selection slice](evidence/N5/level-selection/RESULT.md) fixes the
+default `T1.LEV` routing error without changing T1 assets or the T2 viewer.
+The remaining gameplay-factory restriction is substantive:
+
+- SKGEMS receives seven delayed PRODUCE actions from SKCOUNT's counter-3
+  action list, at delays 3 through 9 seconds. Multiple live gem slots are needed.
+- SKFACT0 receives PRODUCE from WAKEZONE entry and the three placed skulls'
+  death actions. SKFACTb receives PRODUCE from the skull death actions.
+- Existing factories provide one actor slot per factory and reject production
+  while that slot is alive. Accepting these producers alone cannot implement T2.
+
+Next: establish native produced-object lifetimes and simultaneous peaks, then
+implement bounded slots, instance-specific action targeting and save restoration
+through ordinary factory messages. Preserve Temple replacement-slot behavior.
+CONVOY conveyor paths, FUNNEL radial force and missing texture references remain
+separate open requirements from the static manifest.
+
+Both completed native traces independently show seven distinct SKFELLA0 objects,
+with a peak of seven simultaneously active. First-observed ticks are 37,372,
+38,069, 38,110, 38,447, 38,477, 38,559 and 38,589; observations end at 38,716.
+The private summary is `build/n64/inventory/t2-factory-observation-20261118-1.json`.
+These observations establish simultaneous capacity, not removal cause, full
+lifetimes, or which factory owns each object.

@@ -6,7 +6,7 @@ The game runs on a physical iPad Pro; iPhone hardware is the next check.**
 ## N64 ROM
 
 Following [the N64 goal loop](N64_GOAL_LOOP.md). **N0–N4 pass in ares.
-Stopped before N5; Chris's new go-ahead is required.**
+The initial N5 `t2` static viewer also passes in ares.**
 
 **Final N4 audit:** [completion evidence](evidence/N4/completion/RESULT.md),
 engine `3e40560` / final runner `f93c081`, 18 November 2026. Temple completes
@@ -18,11 +18,18 @@ deterministic bundles and seven baseline ROMs pass (N3 5/5; host 63/125).
 Known AI/contact approximations, local hitches, the 37.731-ms legacy walk,
 secondary failures/unavailability and untested physical hardware remain explicit.
 
-**First N5 task, after authorization:** establish the `t2` native reference,
-convert its assets and add/verify its initial viewer before gameplay and
-progression. First converter command, in the SDK/private-Python environment:
-`bash scripts/n64/assets.sh t2`. N5 has not started; movies and PadMint remain
-deferred/separately authorized.
+The `t2` viewer loaded 47 rooms, 70 textures, 54 object models and 268
+instances. It completed 24 frames in ares and retained eight framebuffer
+captures from native FOYA and WORKS camera poses. Full `t2` conversion stops
+at the gameplay factory check. See the [resume plan](N64_RESUME.md#n5-initial-t2-viewer)
+for the private results and conversion limits.
+
+The [N5 level-selection slice](evidence/N5/level-selection/RESULT.md) selects
+the archive's own LEV by default and preserves explicit alternate records.
+Its rebuilt T2 viewer retains eight pixel-identical images. The
+[coverage ledger](N64_N5_COVERAGE.md) tracks all 18 archives/28 level records,
+including nine bonuses and parser gaps. T2 counter/entry-zone factories need
+bounded product slots before full gameplay conversion can pass.
 
 The slice history below retains its original measurements; the final audit
 above supersedes earlier pending-integration notes.

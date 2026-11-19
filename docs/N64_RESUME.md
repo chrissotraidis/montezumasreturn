@@ -1,13 +1,16 @@
 # N64 resume plan
 
+For current N5 execution, follow [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).
+Chris has authorized N5. Historical N4 stop instructions below describe the
+completed earlier run.
+
 For a compact transfer to another coding agent, read [N64_HANDOFF](N64_HANDOFF.md).
 
-**Start here. N0–N4 are complete in ares; stop before N5.** The authorized
-run ends at Temple completion under [the goal loop](N64_GOAL_LOOP.md). The
+**Start here. N0–N4 are complete in ares.** Chris authorized N5, and the
+[initial `t2` viewer](#n5-initial-t2-viewer) passes in ares. The
 [completion audit](evidence/N4/completion/RESULT.md), [STATUS](STATUS.md) and
-[TEST_MATRIX](TEST_MATRIX.md) record the proofs and known limits. A new
-request to resume this goal does not authorize N5 unless Chris explicitly
-gives that go-ahead. The setup and reproduction commands below let another
+[TEST_MATRIX](TEST_MATRIX.md) record the Temple proofs and known limits.
+The setup and reproduction commands below let another
 Mac rebuild and verify the completed N4 milestone.
 
 Resumed on 2026-11-17 on the M2 MacBook Air after the private handoff setup.
@@ -76,7 +79,7 @@ remakes them if a behavior needs studying.
 
 ## Where it stopped
 
-**N4 completed 18 November 2026. Do not start N5 without Chris's new go-ahead.**
+**N4 completed 18 November 2026.**
 Final engine `3e40560` (merged via `eb64f4d`), final runner `f93c081`.
 `final-n4-av` completes all 13,218 submitted frames at **30.2960 fps**, with
 **5,650,432-byte** recorder-inclusive footprint, four actual AI/PNG windows,
@@ -104,11 +107,46 @@ not compatibility passes or proof of a locked desktop. Physical input/N64
 remain unverified. Failed timing methods remain in
 [residency evidence](evidence/N4/room-residency/RESULT.md).
 
-**First N5 task, only after authorization:** establish the next level's native
-reference, convert `t2` and add/verify its initial viewer before extending
-gameplay/progression. First converter command after activating the environment
-above: `bash scripts/n64/assets.sh t2`. No N5 assets/gameplay work has started.
-Movies and PadMint remain deferred/separately authorized.
+### N5 initial `t2` viewer
+
+The native Spikes 'n' Skulls opening reached the upper WORKS button at tick
+3,038 with 1,500 points and three lives. The capture is in
+`build/n64/ref/t2-native-opening-20261118-1`.
+
+The full native reference is the `campaign.csv` trace in
+`build/native/spikes-opening-56`, corroborated by the earned campaign trace in
+`build/native/spikes-earned-01`. Both record the T2DOWN exit at tick 39,328
+with 16,500 points, 20 treasures and one life. A fresh feedback-route run
+in `build/n64/ref/t2-native-full-20261118-1` stopped in ESCAPE when its
+high-shelf check failed. Use the earlier completed trace for the finish.
+
+The existing `n1_room` viewer
+loaded the static `t2` conversion and rendered four camera poses from that
+trace. The private ROM and ares log and captures are in
+`build/n64/runs/t2-viewer-native-20261118-1`.
+
+With the private Python environment active, the viewer converter takes an
+explicit level record and a fresh output directory.
+
+```sh
+python3 n64/tools/mr64conv.py --viewer-only --level T2.LEV \
+  local/retail-us/DATA/t2.wpr build/n64/assets/t2-viewer-fresh
+```
+
+The viewer export reports eight missing texture references, twelve unsupported
+CONVOY paths and one unsupported FUNNEL force zone. The full conversion with
+`--level T2.LEV` stops with `gameplay factory is not exclusively death-produced`.
+The viewer checks cover static rendering. N64 gameplay and progression remain
+unverified. Movies and PadMint remain deferred and separately authorized.
+
+The [level-selection slice](evidence/N5/level-selection/RESULT.md) now infers
+`T2.LEV` from `t2.wpr`; explicit `--level` still selects alternates, and
+`assets.sh t2` forwards `T2.LEV`. The new-export viewer run is
+`build/n64/runs/t2-selection-20261118-1`, with eight pixel-identical images.
+See [N5 coverage](N64_N5_COVERAGE.md) for all 28 records and the specific
+SKCOUNT/WAKEZONE producers behind the factory failure. Next establish native
+simultaneous factory-product counts/lifetimes before implementing bounded slots;
+preserve Temple's existing replacement-slot behavior and SV05 restoration.
 
 The slice history below preserves prior measurements; the final completion
 audit supersedes earlier pending-final-integration notes.

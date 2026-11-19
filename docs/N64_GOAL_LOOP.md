@@ -1,8 +1,11 @@
 # Montezuma's Return! — N64 ROM Goal Loop
 
+Current N5 execution follows [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).
+Its full-game completion audit supersedes section 7's historical N4 boundary.
+
 Owner: Chris Sotraidis
 Updated: 18 November 2026
-Status: **N0–N4 pass in ares; completed 18 November 2026. Stopped before N5, which needs Chris's new go-ahead. Decisions agreed 17 November 2026. See [the completion audit](evidence/N4/completion/RESULT.md) and [resume plan](N64_RESUME.md).**
+Status: **N0–N4 pass in ares. The first N5 static viewer passes for `t2`.** See the [N4 completion audit](evidence/N4/completion/RESULT.md) and [resume plan](N64_RESUME.md).
 Companions: [N64 plan](N64_PLAN.md), [Apple goal loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [status](STATUS.md)
 
 Chris accepted the run scope, Expansion Pak, emulator, movie and merge decisions on 17 November 2026.
@@ -24,9 +27,8 @@ fit on an N64, so the N64 port is a **new engine** that loads the original
 data and reproduces the original behavior. The verified macOS port and the
 original game under CrossOver are the references it is measured against.
 
-**Run scope:** this loop covers N0–N4, ending with the Temple
-level playable from start to finish in ares. N5–N6 stay listed so the design
-plans for them, but a new go-ahead starts them.
+The original N0–N4 run ended with Temple playable from start to finish in
+ares. Chris authorized N5. N6 requires separate authorization.
 
 ## 1. Fixed decisions
 
@@ -192,7 +194,7 @@ the reference. Sound, music and HUD are confirmed in a capture. The
 secondary emulators are checked again, and the size and memory reports
 still fit the full-game budget.
 
-### N5 — Full game (needs a new go-ahead)
+### N5 — Full game
 
 Every remaining level, bonus round, menu, name entry, saves, the ending, and
 optionally low-resolution movies within the size budget.
