@@ -3,6 +3,11 @@ import math
 from fixtures.spikes_beach import SpikesBeach, verify
 
 class SpikesN64Beach(SpikesBeach):
+    def press_top_button(self):
+        if self.active("WORKSMASK"):
+            yield from self.hold(.12)
+            yield from self.wait_for(lambda: not self.active("WORKSMASK"),3,"ctrl")
+
     def water_button(self):
         self.phase = "step off the south side of the WORKS ledge"
         for keys in self.steer((27.8, 3.72), 1.9):
@@ -32,6 +37,18 @@ class SpikesN64Beach(SpikesBeach):
             dx,dy,dz=tx-x,ty-y,tz-z
             distance=math.hypot(dx,dz)
             angle=math.remainder(math.atan2(dx,-dz)-yaw,math.tau)
+            if self.row["locomotion"]=="3":
+                keys=[]
+                if abs(angle)>.08 and distance>.1:
+                    keys.append("right" if angle>0 else "left")
+                if abs(angle)<.4 and distance>.1:
+                    keys.append("up")
+                # Surface controls walk and jump; they cannot pitch the body
+                # toward an underwater waypoint. Fresh presses clear the rim.
+                if dy>=-.2 and self.t%.6<.12:
+                    keys.append("ctrl")
+                yield keys
+                continue
             desired=max(-1.54,min(1.54,math.atan2(dy,distance)))
             pitch=desired-self.f("pitch")
             keys=[]

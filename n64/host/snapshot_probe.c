@@ -95,8 +95,36 @@ int main(void) {
     player.air=1;player.swim_clock=0;player.pitch_rate=0;player.water_mode=0;
     failed+=check(snapshot_read(&state,again,wet_length,NULL) && player.air==.6f &&
                   player.swim_clock==.2f && player.pitch_rate==.4f && player.water_mode==2,"wet state round trip");
+    world.swim[SWIM_TURN_MAX]=1;world.swim[SWIM_PITCH_LIMIT]=1.5f;
+    player.swim_pitch=-.8f;player.pitch=-.1f;
+    const size_t oriented_length=snapshot_write(&state,23,corrupt,sizeof corrupt);
+    failed+=check(oriented_length==wet_length+4 && corrupt[39]==5,"optional body orientation extension");
+    player.swim_pitch=.2f;player.pitch=.3f;
+    failed+=check(snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f &&
+                  player.pitch==-.1f,"different camera and body angles round trip");
+    world.swim[SWIM_TURN_MAX]=0;
+    failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f,
+                  "body orientation requires compatible swimming assets");
+    world.swim[SWIM_TURN_MAX]=1;
+    corrupt[39]=4; // Body orientation cannot exist without the swimming extension.
+    memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,oriented_length);
+    for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f,
+                  "orphan orientation feature rejected atomically");
+    corrupt[39]=5;
+    memcpy(corrupt+oriented_length-4,(uint8_t[]){0x40,0,0,0},4); // finite pitch 2
+    memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,oriented_length);
+    for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f &&
+                  player.pitch==-.1f,"invalid body angle with valid CRC rejected atomically");
+    failed+=check(snapshot_read(&state,again,wet_length,NULL) && player.swim_pitch==player.pitch,
+                  "legacy wet save derives body orientation from camera");
+    player.swim_pitch=2;
+    failed+=check(!snapshot_write(&state,23,corrupt,sizeof corrupt),"out of range body pitch rejected");
+    world.swim[SWIM_TURN_MAX]=0;
     failed+=check(snapshot_read(&state,data,length,NULL) && player.air==1 &&
-                  player.swim_clock==0 && player.pitch_rate==0 && player.water_mode==0,"legacy defaults reset swimming state");
+                  player.swim_clock==0 && player.pitch_rate==0 && player.water_mode==0 &&
+                  player.swim_pitch==0,"legacy defaults reset swimming state");
     world.swim[SWIM_PERIOD]=0;
     failed+=check(!snapshot_read(&state,again,wet_length,NULL),"wet save requires swimming assets");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"dry save layout unchanged");

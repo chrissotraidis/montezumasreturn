@@ -1,6 +1,6 @@
 """Extract private swimming defaults and normal-water force parameters.
 
-The measured breath duration stays separate from directly extracted defaults.
+Measured breath, drowning and surface controls stay separate from extracted defaults.
 Native force/contact parity remains a verification requirement.
 """
 import struct
@@ -31,14 +31,14 @@ def compile_swim(conv):
     turn=number(0x4e3dbe)
     values=[-number(0x4e1c20,"d"),number(0x447a39)/100,number(0x454e79)*period,number(0x454e7e)*period,
             number(0x454e3c)*number(0x4e3db6,"d"),period,
-            number(0x454eaa),turn,turn/2,30.,number(0x4e5c38,"d"),
-            number(0x4e1bb7,"d"),number(0x4e1c30,"d")]
+            number(0x454eaa),turn,turn/2,30.,1/15,
+            number(0x4e1bb7,"d"),number(0x4e1c30,"d"),number(0x457ef2),.2]
     names=("surface_band","linear_drag","impulse","strong_impulse","boost_acceleration",
-           "period","surface_impulse","turn_rate","pitch_limit","breath_seconds","refill_rate",
-           "buoyancy_gain","buoyancy_top")
-    return b"MR64SW02"+struct.pack(">13f",*values),dict(zones=len(waters),
+           "period","surface_impulse","angular_acceleration","pitch_limit","breath_seconds","drowning_health_rate",
+           "buoyancy_gain","buoyancy_top","turn_rate","surface_dive_angle")
+    return b"MR64SW03"+struct.pack(">15f",*values),dict(zones=len(waters),
         submerged_zones=sum(t.find("object_type").args[0].lower()=="water_zone" for t in waters),
         executable_sha256=digest,parameters=dict(zip(names,values)),
-        measured_fit=["breath_seconds"],drag_force_coefficient=number(0x447a39),player_mass=100,
-        source_addresses=["454e1c","454e79","454e7e","454e3c","4e3db6","454eaa","4e3dbe","4e5c38",
-                          "4e1c20","447a39","4e1bb7","4e1c30"])
+        measured_fit=["breath_seconds","drowning_health_rate","surface_dive_angle"],drag_force_coefficient=number(0x447a39),player_mass=100,
+        source_addresses=["454e1c","454e79","454e7e","454e3c","4e3db6","454eaa","4e3dbe",
+                          "4e1c20","447a39","4e1bb7","4e1c30","457ef2"])

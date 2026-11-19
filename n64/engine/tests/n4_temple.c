@@ -82,6 +82,11 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
     if (w->swim[SWIM_PERIOD]>0)
         debugf("MR64W %lu %.6f %.6f %.6f %u\n",(unsigned long)tick,p->air,p->swim_clock,p->pitch_rate,p->water_mode);
 #ifdef MR64_SWIM_PROBE
+    if (w->swim[SWIM_TURN_MAX]>0) {
+        debugf("MR64A %lu %.9g %.9g %.9g %.9g %u\n",(unsigned long)tick,
+               p->pitch,p->swim_pitch,p->yaw_rate,p->pitch_rate,p->water_mode);
+        debugf("MR64V %lu %.9g %.9g\n",(unsigned long)tick,p->air,p->health);
+    }
     swim_modes|=1u<<p->water_mode;
     if (p->air<swim_min_air) swim_min_air=p->air;
     for (int i=0;i<swim_target_count;++i) {
@@ -110,7 +115,7 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
                x->p[0],x->p[1],x->p[2],x->health,x->awake,x->alive);
     }
 #endif
-#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE) || defined(MR64_WRAPPED_BUMPER_PROBE)
+#if defined(MR64_INVENTORY_PROBE) || defined(MR64_GUARD_PROBE) || defined(MR64_WRAPPED_BUMPER_PROBE) || defined(MR64_WATER_WHEEL_PROBE)
     for (int i=0;i<e->inventory_items;++i)
         debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
 #endif
@@ -604,6 +609,12 @@ int main(void) {
 #ifdef MR64_GUARD_PROBE
     bool guard_restored=false;
 #endif
+#ifdef MR64_ORIENTATION_PROBE
+    bool orientation_restored=false;
+#endif
+#ifdef MR64_WATER_WHEEL_PROBE
+    bool drowning_restored=false;
+#endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
     uint32_t previous_zone_samples=0;
@@ -702,6 +713,40 @@ int main(void) {
         particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+#ifdef MR64_ORIENTATION_PROBE
+        if (!orientation_restored && player.water_mode && fabsf(player.pitch-player.swim_pitch)>.1f) {
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail orientation snapshot memory");
+            const float camera=player.pitch,body=player.swim_pitch;
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail orientation snapshot restore");
+            debugf("MR64 orientation snapshot tick=%lu bytes=%lu camera=%.9g body=%.9g features=%u\n",
+                   (unsigned long)(replay.next+1),(unsigned long)bytes,camera,body,saved[39]);
+            free(saved);free(again);orientation_restored=true;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+        }
+#endif
+#ifdef MR64_WATER_WHEEL_PROBE
+        if (!drowning_restored && player.air==0 && player.health>0 && player.health<1 &&
+            !strcmp(level.world.rooms[player.room].name,"TANK")) {
+            music_io_hold(true);
+            uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+            if (!saved || !again) harness_done("fail drowning snapshot memory");
+            const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+            session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+            if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                harness_done("fail drowning snapshot restore");
+            free(saved);free(again);drowning_restored=true;
+            music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+            debugf("MR64 drowning snapshot tick=%lu bytes=%lu health=%.9g air=%.9g\n",
+                   (unsigned long)(replay.next+1),(unsigned long)bytes,player.health,player.air);
+        }
+#endif
 #ifdef MR64_GUARD_PROBE
         bool guard_hurt=false;
         for (int i=0;i<actors.count;++i) {
@@ -859,6 +904,10 @@ int main(void) {
 #endif
 #ifdef MR64_MODEL_FACE_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"BOOJUMP") && replay.next%25==0;
+#endif
+#ifdef MR64_WATER_WHEEL_PROBE
+        capture|=(!strcmp(level.world.rooms[player.room].name,"BOOJUMP") ||
+                   !strcmp(level.world.rooms[player.room].name,"TANK")) && replay.next%25==0;
 #endif
 #ifdef MR64_GUARD_PROBE
         capture|=!strcmp(level.world.rooms[player.room].name,"HDKEE") && replay.next%100==0;
@@ -1058,6 +1107,12 @@ int main(void) {
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
 #elif defined(MR64_SWIM_PROBE)
     debugf("MR64 swimming modes=%u min_air=%.6f final_air=%.6f\n",swim_modes,swim_min_air,player.air);
+#ifdef MR64_ORIENTATION_PROBE
+    if (!orientation_restored) harness_done("fail missing orientation restore");
+#endif
+#ifdef MR64_WATER_WHEEL_PROBE
+    if (!drowning_restored) harness_done("fail missing drowning restore");
+#endif
     harness_done((swim_modes&(1u<<2)) && (swim_modes&(1u<<3)) && swim_min_air<1 && campaign.lives>0 ?
                  "ok swimming component" : "fail swimming component");
 #elif defined(MR64_LEVEL_PROBE)

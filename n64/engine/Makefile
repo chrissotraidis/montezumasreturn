@@ -143,6 +143,10 @@ n5_swim.z64: N64_ROM_TITLE = "MR64 Swimming probe"
 n5_swim.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_swim.elf: $(BUILD_DIR)/tests/n5_swim.o $(ENGINE)
 
+n5_waterwheel.z64: N64_ROM_TITLE = "MR64 Water wheel probe"
+n5_waterwheel.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_waterwheel.elf: $(BUILD_DIR)/tests/n5_waterwheel.o $(ENGINE)
+
 n5_bumpers.z64: N64_ROM_TITLE = "MR64 Bumper probe"
 n5_bumpers.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_bumpers.elf: $(BUILD_DIR)/tests/n5_bumpers.o $(ENGINE)

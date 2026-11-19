@@ -190,7 +190,7 @@ void events_reset(events_t *e) {
 }
 
 static bool water_at(void *ctx,const float p[3],float band,float *surface);
-static void water_sample(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
+static void water_sample(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
 static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt);
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
@@ -255,13 +255,13 @@ static bool water_at(void *ctx,const float p[3],float band,float *surface) {
 
 // Normal water has independent underwater, surface and restoring-force bands.
 // Accumulate forces so overlapping authored volumes retain their effects.
-static void water_sample(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample) {
+static void water_sample(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample) {
     const events_t *e=ctx;
     *sample=(water_sample_t){.gravity=1};
     for (int n=0;n<e->water_count;++n) {
         const int index=e->water_objects[n];
         const event_object_t *o=&e->objects[index];
-        if (!(o->flags&EV_WATER_PLAYER)) continue;
+        if (o->room!=room || !(o->flags&EV_WATER_PLAYER)) continue;
         bool enabled=true;
         for (int i=index;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
         if (!enabled) continue;

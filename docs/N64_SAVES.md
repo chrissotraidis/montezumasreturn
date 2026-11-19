@@ -221,3 +221,25 @@ save asset ID. Current Temple proof `t2-well-pak-20261119-1` retains the
 fresh-process continuation with unchanged Pak bytes on read. Prior exports
 remain intentionally incompatible; no snapshot layout or Pak capacity change
 is introduced by that correction.
+
+## N5 physical swimming orientation
+
+The [SW03/water-wheel slice](evidence/N5/swim-orientation/RESULT.md) adds optional
+feature bit 4, requiring bit 1 and SW03 configuration. Its additional f32 body
+pitch follows the existing swimming mode byte, before any inventory appendix.
+Flags 5/7 therefore have a seventeen-byte swimming extension, without/with
+inventory. Camera pitch remains in the original player payload. Unknown bits,
+incompatible configuration and nonfinite/out-of-range physical pitch reject
+atomically. Older wet flags 1/3 derive physical pitch from camera pitch; dry
+flags 0/2 reset it to zero. Legacy dry wire bytes remain unchanged.
+
+The final T2 export has asset ID `a5d6f6b7`. Actual 17,666-byte in-ROM
+save/reset/load/rewrite checks pass both during camera/body divergence and at
+zero air while health drains. The continuation refills air, consumes the earned
+water key and clears the wheel. These are memory-codec checks; the unchanged
+14,336-byte Pak write ceiling still excludes T2 saves.
+
+Current Temple's checkpoint is 13,852 bytes, with asset ID `73e7bfc3`. Its
+earned writer/reset/load proof is `t1-surface-dive-pak-20261119-1`. A fresh
+final-kernel reader in `t1-surface-dive-pak-final-reader-20261119-1` resumes
+2,529 exact states and completes Temple without changing the Pak image.

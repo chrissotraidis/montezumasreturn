@@ -58,7 +58,10 @@ struct bodies_s;
 struct particles_s;
 enum { SWIM_BAND, SWIM_DRAG, SWIM_IMPULSE, SWIM_STRONG_IMPULSE, SWIM_BOOST,
        SWIM_PERIOD, SWIM_SURFACE_IMPULSE, SWIM_TURN, SWIM_PITCH_LIMIT,
-       SWIM_BREATH, SWIM_REFILL, SWIM_BUOYANCY, SWIM_BUOYANCY_TOP, SWIM_PARAMS };
+       SWIM_BREATH, SWIM_REFILL, SWIM_BUOYANCY, SWIM_BUOYANCY_TOP,
+       SWIM_TURN_MAX, SWIM_SURFACE_TILT, SWIM_PARAMS };
+// SW03 uses the former refill slot for observed drowning health loss per second.
+enum { SWIM_DROWN_RATE=SWIM_REFILL };
 typedef struct { float gravity, drag; uint8_t mode; } water_sample_t;
 
 typedef struct {
@@ -82,7 +85,7 @@ typedef struct {
     void *zone_damage_ctx;
     bool (*water_at)(void *ctx,const float p[3],float band,float *surface);
     void *water_ctx;
-    void (*water_sample)(void *ctx,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
+    void (*water_sample)(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
     void (*bumper_at)(void *ctx,const float p[3],float v[3],float radius,float dt);
     void *bumper_ctx;
     float swim[SWIM_PARAMS];

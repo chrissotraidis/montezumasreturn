@@ -7,6 +7,7 @@ from fixtures.spikes_n64_beach import SpikesN64Beach
 from fixtures.spikes_opening import verify_opening_trace
 
 class SpikesN64Ball(SpikesBoppers):
+    press_top_button=SpikesN64Beach.press_top_button
     swim_to=SpikesN64Beach.swim_to
     water_button=SpikesN64Beach.water_button
     def beach_ramp(self):

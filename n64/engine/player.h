@@ -38,6 +38,7 @@ typedef struct {
     int rope;                    // the rope Max hangs on (world->ropes), or -1
     float rope_cooldown;         // seconds before a rope can catch him again
     float air, swim_clock, pitch_rate;
+    float swim_pitch;            // SW03 body orientation; pitch remains the camera angle
     uint8_t water_mode;          // 0 dry, 2 underwater, 3 surface
 } player_t;
 

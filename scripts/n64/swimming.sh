@@ -10,6 +10,7 @@ destination="${3:-WORKS}"
 component="${MR64_COMPONENT_ROM:-n5_swim}"
 case "$component" in
     n5_swim) rom_name=swimming ;;
+    n5_waterwheel) rom_name=water-wheel ;;
     n5_bumpers) rom_name=bumpers ;;
     n5_inventory) rom_name=inventory ;;
     n5_well) rom_name=well ;;
@@ -27,7 +28,7 @@ git diff --stat > "$out/worktree.txt"
 bash scripts/n64/doctor.sh > "$out/doctor.log"
 python3 n64/tools/mr64conv.py --level T2.LEV local/retail-us/DATA/t2.wpr "$out/assets" > "$out/assets.log"
 bash scripts/n64/sim.sh "$out/sim-build.log" > "$out/sim-build-path.txt"
-MR64_START_FIRST=1 MR64_LEVEL_NAME=t2 MR64_SWIM_TRACE=1 \
+MR64_START_FIRST=1 MR64_LEVEL_NAME=t2 MR64_SWIM_TRACE=1 MR64_SWIM_ORIENTATION_TRACE=1 \
 MR64_SNAPSHOT_TICKS="${MR64_SNAPSHOT_TICKS:-1200,1350,1450,1700,2050,2350}" \
 MR64_ENTITY_NAMES="${MR64_ENTITY_NAMES:-FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS,SKIN,SKINKEY}" \
     python3 n64/tools/sim_feedback.py "$fixture" "$out/temple.bin" \
@@ -39,11 +40,14 @@ cp "$out/assets/"*.bin "$out/fs/t1/"
 cp "$out/temple.bin" "$out/fs/t1/temple.bin"
 cp -R "$out/assets/music" "$out/assets/effects" "$out/fs/t1/"
 python3 - "$out/fs/t1/swim-targets.bin" <<'PY'
-import struct,sys
+import os,struct,sys
 from pathlib import Path
 sys.path.insert(0,'n64/tools')
 from mr64events import fnv
-Path(sys.argv[1]).write_bytes(b''.join(struct.pack('>I',fnv(n)) for n in ['FOYAMASK','WORKSMASK','EXITUP','EXITDOWN','WATWORKS']))
+names=os.environ.get('MR64_SWIM_TARGETS','FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWORKS').split(',')
+if not 1<=len(names)<=16 or len(set(names))!=len(names) or any(not n for n in names):
+    raise ValueError('expected one to sixteen unique swimming target names')
+Path(sys.argv[1]).write_bytes(b''.join(struct.pack('>I',fnv(n)) for n in names))
 PY
 mkdir -p "$out/fs/t1/tex"
 for png in "$out/assets/tex/"*.png; do

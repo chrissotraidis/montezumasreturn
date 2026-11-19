@@ -71,9 +71,13 @@ class SpikesOpening(TempleBoss):
         while self.t < until and math.hypot(self.f("player_x") - 29.38, self.f("player_z") + .77) > .09:
             yield from self.swim_to(29.38, self.f("player_y"), -.77, .026)
         self.checkpoint("centered below upper WORKS button")
+        yield from self.press_top_button()
         self.checkpoint("pressed the upper WORKS button")
         if self.active("WORKSMASK") or not self.active("EXITDOWN"):
             raise ValueError("upper WORKS button did not open the lower passage")
+
+    def press_top_button(self):
+        yield from ()
 
     def active(self, name):
         return any(e["active"] == "1" for e in self.frame.entities.get(name, ()))
