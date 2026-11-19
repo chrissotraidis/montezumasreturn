@@ -247,6 +247,27 @@ stale. Fix it and implement missing inventory-conditioned locks next. Moving BOO
 animation triggers remain unverified/unimplemented respectively. T2 Pak
 capacity, full T2 and all remaining campaign/full-game gates stay open.
 
+### N5 inventory-conditioned maze lock
+
+[Inventory evidence](evidence/N5/inventory/RESULT.md) supersedes the SKEY
+feedback blocker. Optional IV01 stock/conditions and SV05 inventory flags now
+pass normal-start SKEY collection, return BOPPER/BEACH and the MZENTER lock:
+10,404 exact portable states, 72,828 inventory rows, six host restores, an
+actual earned-key ROM restore, door-target telemetry and 19 inspected captures.
+Native feedback passes the same score/treasure/life/lock outcome; movement,
+damage and timing differences remain explicit. Icons/BODY_FADEAWAY remain open.
+
+Current branch: `codex/n64-t2-inventory`, based on merged bumper slice. Reproduce
+with `bash scripts/n64/inventory.sh <fresh-label>` and native with
+`bash scripts/n64/native_inventory.sh <different-fresh-label>`. Final private
+run: `build/n64/level-runs/t2-inventory-final-20261119-2`.
+
+Next inspect `build/n64/diagnostics/t2-after-inventory-20261119-1`: the longer
+host route takes SKALLEY/DUH/DIVER and stops at tick 10,399 in CROSS near
+(86.19, -6.97, 41.01), trying to surface through WELL. Diagnose the water state,
+input edge handling and shaft contacts against native before changing physics.
+T2 Pak capacity and all full-game/other-level/bonus gates remain open.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

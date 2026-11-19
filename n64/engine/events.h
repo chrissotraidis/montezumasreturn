@@ -9,6 +9,7 @@
 enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
+enum { EV_INVENTORY = 16 }; // action-zone flag; water kinds use their own bits
 enum { EV_WATER_UNDER = 16, EV_WATER_SURFACE = 32, EV_WATER_BUOYANCY = 64, EV_WATER_PLAYER = 128 };
 
 typedef struct {
@@ -37,6 +38,8 @@ typedef struct {
     float wait;
 } event_pending_t;
 
+typedef struct { uint16_t event,item; } event_inventory_pickup_t;
+typedef struct { uint16_t event,item,required,consume; } event_inventory_gate_t;
 #define EVENTS_PENDING 64
 typedef struct {
     uint16_t event, mode;
@@ -71,6 +74,10 @@ typedef struct {
     event_bumper_t *bumpers;
     int bumper_count;
     float bumper_threshold;
+    int inventory_items,inventory_pickups,inventory_gates;
+    uint32_t *inventory_names,*inventory_counts;
+    event_inventory_pickup_t *inventory_pickup;
+    event_inventory_gate_t *inventory_gate;
     uint32_t damage_samples;      // diagnostic; not persistent progress
     float damage_integral;
 } events_t;
@@ -79,6 +86,8 @@ typedef struct {
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
 // TRIANGLE bumper records, big-endian; NULL is valid only without bumpers.
 bool events_bumpers(events_t *events,const uint8_t *data,int size);
+bool events_inventory(events_t *events,const uint8_t *data,int size);
+void events_inventory_collect(events_t *events,int event);
 void events_reset(events_t *events);
 void events_tree(events_t *events,int root,bool reset);
 void events_bind_world(events_t *events, world_t *world);

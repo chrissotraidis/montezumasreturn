@@ -203,3 +203,14 @@ resynchronize to avoid replaying old cues. Normal-start LILINK host snapshots
 use 17,568–17,574 bytes. An actual ROM 17,568-byte reset/load/rewrite at the first
 BOPPER hit passes and the remaining pads finish. This memory-codec component
 does not prove T2 Controller Pak storage; its write ceiling is unchanged.
+
+## N5 optional inventory state
+
+[Inventory evidence](evidence/N5/inventory/RESULT.md) adds SV05 feature bit 2:
+a u16 item count followed by u32 stock values, after any swimming appendix.
+Flags 0/1 keep their exact formats; flags 2/3 add dry/wet inventory. Unknown
+flags, missing configuration and mismatched item counts reject atomically;
+legacy layouts reset stock to empty. The static bundle affects the asset ID.
+T2 adds 30 bytes: six 17,598–17,604-byte host restores and the actual ROM's
+17,598-byte earned-SKEY reset/load/rewrite pass, followed by ordinary lock
+consumption. T2 still exceeds the unchanged 14,336-byte Controller Pak ceiling.

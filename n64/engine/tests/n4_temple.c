@@ -83,6 +83,24 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
             (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
     }
 #endif
+#ifdef MR64_INVENTORY_PROBE
+    for (int i=0;i<e->inventory_items;++i)
+        debugf("MR64I %lu %08lx %lu\n",(unsigned long)tick,(unsigned long)e->inventory_names[i],(unsigned long)e->inventory_counts[i]);
+    for (int i=0;i<e->inventory_gates;++i) {
+        const int event=e->inventory_gate[i].event;
+        debugf("MR64G %lu %u %u\n",(unsigned long)tick,event,e->inside[event]);
+        if (!e->inside[event]) continue;
+        const event_object_t *gate=&e->objects[event];
+        for (int list=0;list<gate->lists[EV_ENTER][1];++list) {
+            const event_action_t *action=&e->actions[gate->lists[EV_ENTER][0]+list];
+            for (int target=0;target<action->target_count;++target) {
+                const int index=e->targets[action->first_target+target];float position[3];events_position(e,index,position);
+                debugf("MR64J %lu %08lx %u %.6f %.6f %.6f\n",(unsigned long)tick,
+                    (unsigned long)e->objects[index].id,e->enabled[index],position[0],position[1],position[2]);
+            }
+        }
+    }
+#endif
 #ifdef MR64_BUMPER_PROBE
     for (int i=0;i<e->bumper_count;++i) {
         const int event=e->bumpers[i].event;
@@ -392,6 +410,8 @@ int main(void) {
     harness_init("n4_factory_sounds");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_init("n4_particles");
+#elif defined(MR64_INVENTORY_PROBE)
+    harness_init("n5_inventory");
 #elif defined(MR64_BUMPER_PROBE)
     harness_init("n5_bumpers");
 #elif defined(MR64_SWIM_PROBE)
@@ -437,6 +457,11 @@ int main(void) {
     if (bumper_file>=0) { dfs_close(bumper_file);bumper_data=asset_load("rom:/bumpers.bin",&bumper_size); }
     const bool bumpers_loaded=events_bumpers(&events,bumper_data,bumper_size);free(bumper_data);
     if (!bumpers_loaded) harness_done("fail bumper config");
+    const int inventory_file=dfs_open("/inventory.bin");
+    uint8_t *inventory_data=NULL;int inventory_size=0;
+    if (inventory_file>=0) { dfs_close(inventory_file);inventory_data=asset_load("rom:/inventory.bin",&inventory_size); }
+    const bool inventory_loaded=events_inventory(&events,inventory_data,inventory_size);free(inventory_data);
+    if (!inventory_loaded) harness_done("fail inventory config");
     events_bind_world(&events,&level.world);
     data = asset_load("rom:/actors.bin", &size);
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
@@ -519,6 +544,9 @@ int main(void) {
     bool *score_captured = calloc((size_t)level.world.room_count, sizeof(bool));
 #ifdef MR64_BUMPER_PROBE
     bool bumper_restored=false;
+#endif
+#ifdef MR64_INVENTORY_PROBE
+    bool inventory_restored=false;
 #endif
     for (int i = 0; i < actors.count; ++i) last_health[i] = -999;
 #ifdef MR64_FIRE_PROBE
@@ -618,6 +646,26 @@ int main(void) {
         particles_trace(&particles,replay.next+1,debugf);
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
+#ifdef MR64_INVENTORY_PROBE
+        if (!inventory_restored && !strcmp(level.world.rooms[player.room].name,"ENDOR")) {
+            bool has_key=false;
+            for (int i=0;i<actors.pickup_count;++i) if (actors.taken[i] && actors.pickups[i].points==0 &&
+                !strcmp(level.world.rooms[actors.pickups[i].room].name,"ENDOR")) has_key=true;
+            if (has_key) {
+                music_io_hold(true);
+                uint8_t *saved=malloc(SNAPSHOT_MAX),*again=malloc(SNAPSHOT_MAX);
+                if (!saved || !again) harness_done("fail inventory snapshot memory");
+                const size_t bytes=snapshot_write(&save_state,1,saved,SNAPSHOT_MAX);
+                session_restart(&level.world,&events,&actors,&objects.animations,&campaign,&player);
+                if (!bytes || !snapshot_read(&save_state,saved,bytes,NULL) ||
+                    snapshot_write(&save_state,1,again,SNAPSHOT_MAX)!=bytes || memcmp(saved,again,bytes))
+                    harness_done("fail inventory snapshot restore");
+                free(saved);free(again);inventory_restored=true;
+                music_reset();effects_loaded(&player,&actors,&campaign);music_room(player.room);music_io_hold(false);
+                debugf("MR64 inventory snapshot tick=%lu bytes=%lu\n",(unsigned long)(replay.next+1),(unsigned long)bytes);
+            }
+        }
+#endif
 #ifdef MR64_BUMPER_PROBE
         if (!bumper_restored) for (int i=0;i<events.bumper_count;++i) {
             const int event=events.bumpers[i].event;
@@ -705,6 +753,9 @@ int main(void) {
         capture|=replay.next==1350 || replay.next==1450 || replay.next==1700 || replay.next==2050 || replay.next==replay.ticks;
         capture|=replay.next==3000 || replay.next==3300 || replay.next==3600;
         capture|=replay.next==4800 || replay.next==5000 || replay.next==5200;
+#endif
+#ifdef MR64_INVENTORY_PROBE
+        capture|=replay.next==7355 || replay.next==8900 || replay.next==10000 || replay.next==10250;
 #endif
 #ifdef MR64_BUMPER_PROBE
         capture|=replay.next>=5500 && replay.next%100==0;
@@ -874,6 +925,8 @@ int main(void) {
                  "ok non-enemy torchbearer retreat" : "fail torchbearer controller");
 #elif defined(MR64_PARTICLE_PROBE)
     harness_done(particles.births>=8 && particles.births==particles.expired && !particles.active && !particles.rejected ? "ok finite feather bursts" : "fail feather bursts");
+#elif defined(MR64_INVENTORY_PROBE)
+    harness_done(inventory_restored && campaign.lives==3 ? "ok inventory component" : "fail inventory component");
 #elif defined(MR64_BUMPER_PROBE)
     harness_done(bumper_restored && campaign.lives==3 ? "ok bumper component" : "fail bumper component");
 #elif defined(MR64_SWIM_PROBE)

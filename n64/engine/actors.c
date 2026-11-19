@@ -370,6 +370,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         a->treasure += k->flags & PICKUP_TREASURE;
         pl->health = fminf(1.0f, pl->health + k->health);
         if (events) {
+            events_inventory_collect(events,k->event);
             events->points += (int)k->points;
             events_fire(events, k->event, EV_TRIGGER, true);
         }

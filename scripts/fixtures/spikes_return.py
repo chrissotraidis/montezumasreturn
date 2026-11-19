@@ -116,9 +116,11 @@ class SpikesReturn(SpikesKey):
         yield from self.steer((59.73, -17.53), 1.58)
         self.checkpoint("entered MZENTER with the original SKEY", ("MZENTER",))
         self.phase = "open the actual skull maze lock"
-        yield from self.wait_for(lambda: self.active("SKINKEY"), 4)
+        yield from self.wait_for(self.maze_unlocked, 4)
         self.checkpoint("installed SKEY in the original maze lock")
 
+    def maze_unlocked(self):
+        return self.active("SKINKEY")
 
 
 control = SpikesReturn().control

@@ -170,6 +170,11 @@ int main(int argc, char **argv) {
             if (file) { fclose(file);raw=read_file(path,&bytes); }
             const bool loaded=events_bumpers(&events,raw,bytes);free(raw);
             if (!loaded) { fprintf(stderr,"FAIL bumper config\n");return 2; }
+            snprintf(path,sizeof path,"%.*sinventory.bin",(int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
+            file=fopen(path,"rb");bytes=0;raw=NULL;
+            if (file) { fclose(file);raw=read_file(path,&bytes); }
+            const bool inventory_loaded=events_inventory(&events,raw,bytes);free(raw);
+            if (!inventory_loaded) { fprintf(stderr,"FAIL inventory config\n");return 2; }
             events_bind_world(&events,&world);
         }
     }
@@ -551,8 +556,8 @@ int main(int argc, char **argv) {
                     }
                     if (!visible_attachment) continue;
                 }
-                printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s\n", body_names[b] ? body_names[b] : "", body->now.t[0],
-                       body->now.t[1], body->now.t[2], world.rooms[body->inst->room].name);
+                printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,%d,%.8s,body:%d,0,0\n", body_names[b] ? body_names[b] : "", body->now.t[0],
+                       body->now.t[1], body->now.t[2],body->enabled,world.rooms[body->inst->room].name,b);
             }
             for (int i=0;i<events.object_count && i<4096;++i)
                 if (event_names[i] && (events.objects[i].instance<0 ||
@@ -561,6 +566,8 @@ int main(int argc, char **argv) {
                     float position[3];events_position(&events,i,position);
                     printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,%d,%.8s\n",event_names[i],position[0],position[1],position[2],events.enabled[i],world.rooms[events.objects[i].room].name);
                 }
+            if (getenv("MR64_INVENTORY_TRACE")) for (int i=0;i<events.inventory_items;++i)
+                fprintf(stderr,"MR64I %u %08x %u\n",t,events.inventory_names[i],events.inventory_counts[i]);
             if (world.swim[SWIM_PERIOD]>0 && getenv("MR64_SWIM_TRACE"))
                 fprintf(stderr,"MR64W %u %.6f %.6f %.6f %u\n",t,pl.air,pl.swim_clock,pl.pitch_rate,pl.water_mode);
             if (getenv("MR64_BUMPER_TRACE")) for (int i=0;i<events.bumper_count;++i) {

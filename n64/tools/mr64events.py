@@ -92,6 +92,7 @@ def compile_events(conv, rooms):
                             counter=(int(_value(tree,"on","true").lower()!="false") if kind==8 else int(float(_value(tree, "counter", "0")))), lists=lists,
                             damage=max(0.,float(_value(tree,"health_penalty","0"))) if kind==6 else 0.,
                             player_damage=player_activator(tree),template=is_template(conv,key),
+                            inventory=bool(tree.find("inv_condition")),
                             water_flags=(sum(bit for name,bit in (("use_underwater",16),("use_surface",32),("use_boyancy",64))
                                              if _value(tree,name,"true").lower()!="false") if kind==9 else 0)))
         actor_count = len(actors)
@@ -202,6 +203,7 @@ def compile_events(conv, rooms):
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
         flags |= 8 if o["template"] else 0
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
+        if o["inventory"]: flags |= 16
         if o["kind"] in (9,10):
             flags |= o["water_flags"] | (128 if o["player_damage"] else 0)
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],

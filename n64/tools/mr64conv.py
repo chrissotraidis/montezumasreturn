@@ -588,6 +588,10 @@ class Converter:
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        from mr64inventory import compile_inventory
+        inventory, inventory_report=compile_inventory(self)
+        if inventory is not None:
+            (dest / "inventory.bin").write_bytes(inventory)
         from mr64bumpers import compile_bumpers
         bumpers, bumper_report=compile_bumpers(self)
         if bumpers is not None:
@@ -620,6 +624,8 @@ class Converter:
             signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
         if swimming is not None:
             signature=zlib.crc32(swimming,signature)
+        if inventory is not None:
+            signature=zlib.crc32(inventory,signature)
         if bumpers is not None:
             signature=zlib.crc32(bumpers,signature)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
@@ -627,6 +633,7 @@ class Converter:
             "events": event_report,
             "swimming": swimming_report,
             "bumpers": bumper_report,
+            "inventory": inventory_report,
             "factories": factory_report,
             "particles": particle_report,
             "animations": animation_report,
