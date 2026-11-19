@@ -59,7 +59,7 @@ def check(host,rom,entities,destination='WORKS'):
     finished='fixture finished after ' in host.read_text() and any(
         f'MR64 DONE ok {kind} component ' in rom.read_text() for kind in ('swimming','bumper','inventory','well','model-face','guard'))
     campaign=[l.split() for l in rom.read_text().splitlines() if l.startswith('MR64C ')]
-    ending=bool(campaign) and campaign[-1][7]==destination and int(campaign[-1][8])==(10500 if destination=='FUNNEL' else 8500 if destination=='HDKEE' else 5000 if destination=='DUH' else 4500 if destination=='WELL' else 2500 if destination=='MZENTER' else 1500) and int(campaign[-1][14])==3
+    ending=bool(campaign) and campaign[-1][7]==destination and int(campaign[-1][8])==(11000 if destination=='MCEAST' else 10500 if destination=='FUNNEL' else 8500 if destination=='HDKEE' else 5000 if destination=='DUH' else 4500 if destination=='WELL' else 2500 if destination=='MZENTER' else 1500) and int(campaign[-1][14])==3
     passage=[int(r[1]) for r in campaign if r[7]=='BENDER']
     submerged=bool(passage) and all(actual[t][3]==2 for t in passage)
     if destination=='BEACH':
@@ -77,6 +77,6 @@ def check(host,rom,entities,destination='WORKS'):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('host','rom','entities'):p.add_argument(name,type=Path)
-    p.add_argument('--destination',choices=('WORKS','BEACH','BALL','LILINK','MZENTER','WELL','DUH','HDKEE','FUNNEL'),default='WORKS')
+    p.add_argument('--destination',choices=('WORKS','BEACH','BALL','LILINK','MZENTER','WELL','DUH','HDKEE','FUNNEL','MCEAST'),default='WORKS')
     a=p.parse_args();report=check(a.host,a.rom,a.entities,a.destination)
     print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

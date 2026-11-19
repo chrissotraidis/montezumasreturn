@@ -342,6 +342,55 @@ those through the normal FUNNEL return next. The axis-radial field warning is
 separate. Moving-bumper activation and all full-game/Pak/performance gates
 remain open. Keep the retained failed trials and their documented causes.
 
+### N5 wrapped object attributes and authored return/drum bumpers
+
+[Wrapped-bumper evidence](evidence/N5/wrapped-bumpers/RESULT.md) supersedes
+the FUNNEL return blocker above. OBJATTRIBS normalization restores its two
+bumpers and Temple's twelve authored drums. New drum skins stay rendered but
+nonsolid; legacy TRI_DRUM handling remains only for earlier assets. T1/T2 save
+IDs change to 73e7bfc3/af09ac61. T2X retains all fourteen bundles/save ID.
+
+Current branch: `codex/n64-t2-wrapped-bumpers`, based on guard merge `e57ba36`.
+Reproduce `bash scripts/n64/funnel.sh <fresh-label>`. Private proof:
+`build/n64/level-runs/t2-wrapped-final-20261119-2`, 16,557 exact player states,
+115,899 inventory counts, 87,621 bumper rows/nine matching cues, an actual
+17,662-byte airborne FUNNEL impact reset/load/rewrite and 57 inspected frames.
+It ends in MCEAST with 11,000 points/twelve treasures/three lives. Native also
+reaches MCEAST but with different timing, score and damage.
+
+Current-asset Temple/Pak regression `t2-wrapped-pak-20261119-2` passes 26,529
+writer states/native event order/regeneration and 2,529 exact fresh-process
+continuation states from a 13,852-byte checkpoint. Baseline
+`t2-wrapped-baseline-20261119-2` and controls/media
+`t2-wrapped-controls-20261119-2` pass; 66 tests pass. The full current-asset
+performance captures `t1-wrapped-av-20261119-1` through `-6` fail the 30 fps
+gate; the slice evidence retains their metrics. Heading, path-transform,
+visibility and damage-volume trials are removed. The retained body change
+skips redundant copies once the current/previous transforms are known equal,
+preserving reactivation and animation motion. Its private N64 comparison
+reduces body-update time by 31% with both frames bit-identical; 66 tests and
+complete T1/T2 host traces pass. Full follow-up `t1-wrapped-av-20261119-7` passes at 30.3627056 fps,
+5,629,952-byte footprint and all 13,270 submitted/completed frames. Four AV
+windows were inspected; final-kernel T2 airborne restore and Temple Pak/reboot
+checks both pass in the runs listed above.
+
+Next: `build/n64/diagnostics/t2-wrapped-profile-20261119-1` reaches MZRIGHT,
+then damage loses a hat at tick 18,220 and regenerates Max in BEACH with score,
+treasures and keys retained. The fixture continues its old maze waypoints and
+fails at tick 18,314. Investigate the hazard approach and normal checkpoint
+recovery; `build/n64/inventory/t2-maze-recovery-failure-20261119-1.json` records
+the transition. This is not evidence of falling through geometry. FUNNEL's
+radial field, texture animation, moving-bumper activation, full T2 and all
+remaining N5 gates stay open.
+
+Private follow-up `build/n64/diagnostics/t2-maze-timing-20261119-1` waits on
+MZRIGHT skull bounce phases and preserves 0.08 health through the maze, then
+reaches both hidden-key locks, the brass ring, existing BEACH recovery and
+WATKEY. It next fails the TANK wheel swim approach after 25,545 fixture ticks.
+Implement a reproducible portable timing hook and actual maze/ring ROM/save
+proof first; this later probe is host-only. See
+`build/n64/inventory/t2-maze-timing-20261119-1.json`.
+
 A private independent conveyor prototype now fits 1,536 native translation
 samples over ticks 35,506–35,633 within 0.002011 world units:
 `build/n64/inventory/t2-conveyor-native-fit-20261118-1.json`. The companion

@@ -58,6 +58,7 @@ typedef struct body_s {
     const struct body_s *parent;   // sub-objects: posed in the parent's frame
     bool moving;             // has a path or a moving parent
     bool path_moving, driven, pose_active; // clocks; actor/animation driver; current driver visibility
+    bool before_current;     // derived: previous frame already equals now
     uint64_t also;           // ADDITIONAL_ACTIVE_ROOMS: rooms whose view also runs it
     const level_tri_t *tris;
     uint32_t tri_count;

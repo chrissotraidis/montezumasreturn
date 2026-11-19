@@ -137,6 +137,12 @@ so body clocks match.
 
 ## Bodies
 
+The N64 body step retains the first previous-frame copy after every pose
+change, including the first inactive tick. Once both transforms are known
+equal, settled ticks reuse that zero displacement. Path/animation posing
+invalidates this derived flag; reset and progress refresh establish both
+frames together. Save data and path arithmetic are unchanged.
+
 - **Path offsets are in world units**: FALL's 0.75-scale skulls bounce the
   full 5 (amplitude 3 per |sin|), so translations skip the body's scale.
 - **Bounce** paths repeat every 2π/ω: amplitude × |sin(θ/2)| (all three FALL
@@ -205,13 +211,17 @@ cooldown. These reproduce the observed EXIT route; the complete controller
 proof checks the resulting route rather than claiming every possible rope
 approach has been measured natively.
 
-Converted drum-skin triangles carry `TRI_DRUM`. A resting-depth contact with
+The original N4 conversion marked drum-skin triangles `TRI_DRUM`. For those
+legacy assets, a resting-depth contact with
 upward normal above 0.7 and inward relative speed below -1 removes the inward
 component, then adds the larger of its magnitude and 15 units/second along
 the normal. Relative velocity includes the body's motion. This preserves the
 native approximately 14.9 units/second bounce observation and the full DRUM
 route. Contact ordering and arithmetic remain unchanged by the residency
-candidate lists; see [residency](N64_RESIDENCY.md).
+candidate lists; see [residency](N64_RESIDENCY.md). New conversions instead
+resolve the twelve authored OBJATTRIBS bumper objects, omit the nonsolid
+skins from collision and use the generic bumper operator. See
+[wrapped-bumper evidence](evidence/N5/wrapped-bumpers/RESULT.md).
 
 Room activity uses the portal/previous-view rules above, separately from the
 raw-payload cache set. Instance home and additional-active-room masks retain
@@ -272,10 +282,10 @@ synthetic coverage; actual BOOJUMP gameplay and texture animation remain open.
 [WELL passage evidence](evidence/N5/well-passage/RESULT.md) establishes that
 `##NOCOLLIDE`/`##COLLIDE` applies to static room faces as well as model parts.
 The static parser retains that flag; N64 ordinary collision omits marked faces
-while rendering retains them. The existing NEWDRUM launch adapter explicitly
-keeps its special contact triangles despite the visual skin's nonsolid flag.
-This preserves the accepted drum approximation; native drum handling is not
-recast as ordinary solid contact. WELL ascent/key collection and a shelf-jump
+while rendering retains them. The WELL slice initially retained the NEWDRUM
+launch adapter as a deliberate exception. The later wrapped-bumper slice
+resolves the actual drum objects and removes that exception from new assets;
+legacy TRI_DRUM runtime support remains. WELL ascent/key collection and a shelf-jump
 return pass in native/ROM components. Passive surface reentry, refill timing
 and complete native fluid parity remain open.
 

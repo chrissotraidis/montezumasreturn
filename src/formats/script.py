@@ -107,6 +107,7 @@ class Library:
         return cache[name]
 
     def resolve(self, node: Node) -> dict[str, list[str]]:
+        node = object_attributes(node)
         merged: dict[str, list[str]] = {}
         for child in node.children or ():
             if child.key == "basefile" and child.args:
@@ -120,6 +121,27 @@ def objects(rat: Node) -> list[Node]:
     """Room objects can be anonymous '?' entries or named blocks."""
     block = rat.find("objects")
     return [item for item in (block.children if block else []) if item.children]
+
+
+def object_attributes(node: Node) -> Node:
+    """Legacy placement + OBJATTRIBS wrapper, before BASEFILE resolution.
+
+    Keep placement on the object and attributes at the same semantic root.
+    Copies preserve cached OATs and the caller's parsed source tree.
+    """
+    blocks = node.all("objattribs")
+    if not blocks:
+        return node
+    if (len(blocks) != 1 or blocks[0].children is None or blocks[0].args
+            or any(c.key not in ("objstr", "objattribs") for c in node.children or ())
+            or len(node.all("objstr")) > 1):
+        raise ValueError("unsupported OBJATTRIBS object wrapper")
+    children = copy.deepcopy(blocks[0].children)
+    placement = node.find("objstr")
+    if placement:
+        children = [c for c in children if c.key != "objstr"]
+        children.append(copy.deepcopy(placement))
+    return Node(node.key, list(node.args), children, node.patch)
 
 
 def _patch(tree: Node, path: list[str], node: Node) -> None:
@@ -150,6 +172,7 @@ def merge_tree(library: "Library", node: Node) -> Node:
     """The object's tree with BASEFILE parents applied first. The object's
     own lines and blocks replace inherited ones with the same key; `a:b`
     keys patch inside blocks."""
+    node = object_attributes(node)
     merged = Node(node.key, node.args, [])
     for child in node.children or ():
         if child.key == "basefile" and child.args:

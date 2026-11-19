@@ -77,6 +77,7 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
 }
 
 static void pose(bodies_t *bs, body_t *b) {
+    b->before_current=false;
     b->now = b->place;
     const float *s = b->inst->scale;
     const float own = fmaxf(fabsf(s[0]), fmaxf(fabsf(s[1]), fabsf(s[2])));
@@ -159,7 +160,7 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
         if (b->sphere > 0) b->radius = b->sphere;
         placement(&b->place, &inst[i]);
         pose(bs,b);
-        b->before = b->now;
+        b->before = b->now;b->before_current=true;
     }
     const size_t n = (size_t)(bs->count > 0 ? bs->count : 1);
     const size_t rooms_n = (size_t)(room_count > 0 ? room_count : 1);
@@ -200,7 +201,7 @@ void bodies_reset(bodies_t *bs) {
             b->dir[k] = 1;
         }
         pose(bs,b);
-        b->before = b->now;
+        b->before = b->now;b->before_current=true;
     }
 }
 
@@ -208,7 +209,7 @@ void bodies_refresh(bodies_t *bs) {
     ++bs->pose_epoch;
     for (int i=0;i<bs->count;++i) {
         pose(bs,&bs->list[i]);
-        bs->list[i].before=bs->list[i].now;
+        bs->list[i].before=bs->list[i].now;bs->list[i].before_current=true;
     }
 }
 
@@ -224,7 +225,9 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
     ++bs->pose_epoch;
     for (int m = 0; m < bs->moving_count; ++m) {
         body_t *b = &bs->list[bs->moving[m]];
-        b->before = b->now;   // still bodies have no surface velocity
+        // A settled body already reports zero displacement. Keep the first
+        // copy after every pose change, including the first inactive tick.
+        if (!b->before_current) { b->before=b->now;b->before_current=true; }
         // Actor/animation-only frames already hold the preceding tick's
         // completed pose. They change in bodies_sync after gameplay, not here.
         if (!b->path_moving) continue;

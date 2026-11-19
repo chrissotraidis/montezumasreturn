@@ -16,13 +16,20 @@ for bundle in objects events actors portals animations animprog gameplay music e
         echo "FAIL conversion differs: $bundle.bin" >&2; exit 1;
     }
 done
+for bundle in swimming bumpers inventory; do
+    a="$mr64_repo/build/n64/assets/t1/$bundle.bin"
+    b="$runs/convert-again/$bundle.bin"
+    if [[ -f $a || -f $b ]]; then
+        cmp -s "$a" "$b" || { echo "FAIL optional conversion differs: $bundle.bin" >&2; exit 1; }
+    fi
+done
 diff -qr "$mr64_repo/build/n64/assets/t1/music" "$runs/convert-again/music" >/dev/null || {
     echo "FAIL conversion differs: streamed music" >&2; exit 1;
 }
 diff -qr "$mr64_repo/build/n64/assets/t1/effects" "$runs/convert-again/effects" >/dev/null || {
     echo "FAIL conversion differs: streamed effects" >&2; exit 1;
 }
-echo "ok      conversion repeatable (fourteen bundles, music and effects; level $first)"
+echo "ok      conversion repeatable (fourteen core bundles, optional gameplay bundles, music and effects; level $first)"
 "$mr64_repo/scripts/n64/build.sh" all levels >/dev/null
 status=0
 # These are the targets rebuilt above. Full campaign probes are built and

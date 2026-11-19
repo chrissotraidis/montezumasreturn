@@ -77,14 +77,26 @@ The [WELL passage slice](evidence/N5/well-passage/RESULT.md) now passes the
 normal-start ascent/HDKEY1/return component by honoring static collision directives.
 The [mixed-model-face slice](evidence/N5/mixed-model-faces/RESULT.md) now passes
 normal start over BOOJUMP to HDKEE, with 26 solid SPIFLIP faces and actual ROM
-path/save evidence. Continue on `codex/n64-t2-boojump`. The longer host route
-in `build/n64/diagnostics/t2-after-boojump-profile-20261119-1` passes the bars,
-reverse pads and return corridors, then times out fighting SKG_GUARD because
-it has fallen far below the level. Its first drop below -10 is tick 12,197 near
-(73.7462, -10.3380, 35.7893); study native guard navigation/support next.
-T1/T2X binary bundles/save IDs remain identical; 63 tests pass. Moving bumper
-activation, texture triggers, inventory UI/BODY_FADEAWAY, surface mappings,
-CONVOY/FUNNEL, fluid fidelity, T2 Pak capacity and all full-game gates stay open.
+path/save evidence. The [guard-support slice](evidence/N5/walker-support/RESULT.md)
+then defeats SKG_GUARD, earns the second hidden key and returns through its bars.
+The [wrapped-bumper slice](evidence/N5/wrapped-bumpers/RESULT.md) resolves
+OBJATTRIBS roots, restores both FUNNEL return bumpers and Temple's twelve
+authored drums, and reaches MCEAST with an actual airborne impact restore.
+Continue on `codex/n64-t2-wrapped-bumpers`. Its private component is
+`build/n64/level-runs/t2-wrapped-final-20261119-2`: 16,557 exact player states,
+115,899 inventory counts, 87,621 bumper rows/nine cues and 57 inspected frames.
+
+T1/T2 save IDs change with these assets. Temple's current-asset Pak proof
+`t2-wrapped-pak-20261119-2` passes 26,529 exact writer states and 2,529 exact
+fresh-process continuation states; baseline and controls/media pass, with
+66 tests. T2X's fourteen binary bundles/save ID remain identical. Track the
+current-asset full performance capture in the wrapped-bumper evidence.
+The longer host `t2-wrapped-profile-20261119-1` next loses a hat from damage in
+MZRIGHT at tick 18,220 and regenerates in BEACH; the fixture continues stale
+waypoints. Investigate maze hazard timing and ordinary checkpoint recovery.
+Moving bumper activation, texture triggers, inventory UI/BODY_FADEAWAY,
+surface mappings, CONVOY/FUNNEL radial force, fluid fidelity, T2 Pak capacity
+and all full-game gates stay open.
 
 ## Environment and source handling
 
