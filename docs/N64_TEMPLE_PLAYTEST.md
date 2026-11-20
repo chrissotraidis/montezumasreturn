@@ -129,3 +129,25 @@ mark the full N5 goal complete from this first-level package.
 Rebuild privately with `bash scripts/n64/temple_playtest.sh <fresh-label>`.
 Keep ROMs, source game data, traces and screenshots ignored. Native macOS is the
 behavior reference; secondary emulators and real hardware retain their status.
+
+
+## Candidate 7 handoff — 20 November 2026
+
+Source `da570b0` is merged in PR #62 as `98d9e47`. The ignored package is
+`build/n64/playtests/temple-polish-20261120-7/Launch Temple.command`, also
+linked at that path in the original workspace. Its 4,915,200-byte ROM has
+SHA-256 `c15225113fbe979bfb83c85b11c7af4b24ba1c491e87ad5eab4d5d9dcd74d101`.
+The source manifest matches the verified code; the packaging worktree was clean.
+Candidate 6 and its saves remain separate.
+
+The actual ares GUI shows CANNY at 0:02 and NGCAVE at 0:11. Both private
+launch processes exited normally; no emulator remains running. The second
+launch logged 31.35, 28.50 and 30.33 fps live windows. These short interactive
+windows are distinct from the controlled full AV measurement. The initial
+black window cleared after shader initialization and focus; a separate empty
+front-end window was closed. No interactive rendering failure was reproduced.
+Physical controls and listening are not established by these UI observations.
+
+The next loop is Temple-focused: owner playthrough and broader ordinary-input
+exploration, local FLEX/transition performance, fixes, then the same temporal
+capture, gameplay, save and AV regressions. Full-game acceptance remains open.
