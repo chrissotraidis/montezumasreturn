@@ -5,6 +5,7 @@
 #include <string.h>
 
 #define GRID_CELL 2.0f
+static uint64_t collision_epoch;
 
 typedef struct world_grid_s {
     float x0, z0;
@@ -31,6 +32,7 @@ static void tri_cells(const world_grid_t *g, const level_tri_t *t, int *ix0, int
 
 static void grid_indices(world_t *w) {
     if (w->grids) return;
+    w->collision_epoch=++collision_epoch;
     w->grids=calloc((size_t)(w->room_count ? w->room_count : 1),sizeof(world_grid_t));
     uint32_t total=0;
     for (int r=0;r<w->room_count;++r) {
@@ -41,6 +43,7 @@ static void grid_indices(world_t *w) {
 void world_drop_room_grid(world_t *w,int room) {
     if (!w->grids) return;
     world_grid_t *g=&w->grids[room];
+    if (g->first) w->collision_epoch=++collision_epoch;
     free(g->first);free(g->index);free(g->box);g->first=NULL;g->index=NULL;g->box=NULL;
 }
 void world_build_room_grid(world_t *w,int r) {
@@ -279,6 +282,43 @@ int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float ya
     // geometry near plane removes an opening just before the eye crosses it.
     // Keep a positive divisor while projecting windows almost at the eye.
     return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f);
+}
+
+bool world_region_empty(world_t *w,int room,const float lo[3],const float hi[3],float reach) {
+    int rooms[7]={room},count=1;
+    for (int l=0;l<6;++l)
+        if (w->rooms[room].links[l]>=0) rooms[count++]=w->rooms[room].links[l];
+    for (int r=0;r<count;++r) {
+        const level_room_t *bounds=&w->rooms[rooms[r]];
+        bool outside=false;
+        for (int k=0;k<3;++k)
+            outside |= hi[k]<bounds->min[k]-reach || lo[k]>bounds->max[k]+reach;
+        if (outside) continue;
+        world_build_room_grid(w,rooms[r]);
+        const world_grid_t *g=&w->grids[rooms[r]];
+        int x0=0,x1=0,z0=0,z1=0;
+        if (g->nx>1) {
+            x0=(int)floorf((lo[0]-reach-g->x0)/GRID_CELL);
+            x1=(int)floorf((hi[0]+reach-g->x0)/GRID_CELL);
+            z0=(int)floorf((lo[2]-reach-g->z0)/GRID_CELL);
+            z1=(int)floorf((hi[2]+reach-g->z0)/GRID_CELL);
+            if (x0<0) x0=0;
+            if (z0<0) z0=0;
+            if (x1>=g->nx) x1=g->nx-1;
+            if (z1>=g->nz) z1=g->nz-1;
+        }
+        for (int z=z0;z<=z1;++z) for (int x=x0;x<=x1;++x) {
+            const int c=z*g->nx+x;
+            for (uint32_t i=g->first[c];i<g->first[c+1];++i) {
+                const float *b=&g->box[6*g->index[i]];
+                bool possible=true;
+                for (int k=0;k<3;++k)
+                    possible &= hi[k]>=b[k]-reach && lo[k]<=b[3+k]+reach;
+                if (possible) return false;
+            }
+        }
+    }
+    return true;
 }
 
 bool world_set_portals(world_t *w, const uint8_t *data, int size) {

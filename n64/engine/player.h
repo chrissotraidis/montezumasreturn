@@ -73,6 +73,19 @@ extern uint32_t (*player_clock)(void);
 extern uint32_t player_time_bodies, player_time_sweep, player_time_jump, player_time_rest;
 
 // Independently select room environment and placed-body collision.
+typedef struct {
+    const world_t *world;
+    int room;
+    uint64_t epoch;
+    float lo[3],hi[3],reach;
+    bool valid,empty;
+} scene_empty_region_t;
+// Optional caller-owned proof that nearby points have no static candidates.
+// Clear on reset/load. All nonempty queries and moving bodies use the normal path.
+void scene_query_parts_cached(const world_t *level,int room,const float p[3],float reach,
+                              bool environment,bool objects,
+                              void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
+                              scene_empty_region_t *cache);
 void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
                        bool environment,bool objects,
                        void (*touch)(void *ctx,const float n[3],float distance),void *ctx);

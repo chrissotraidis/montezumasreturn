@@ -12,6 +12,7 @@ static uint32_t random_next(particle_emitter_t *e) {
 void particles_clear(particles_t *p) {
     if (!p) return;
     memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; p->extent=0;
+    if (p->query_cache) memset(p->query_cache,0,(size_t)p->query_capacity*sizeof *p->query_cache);
 }
 void particles_reset(particles_t *p) {
     if (!p) return;
@@ -28,6 +29,11 @@ bool particles_init(particles_t *p,const uint8_t *data,int size,world_t *world,e
     p->emitters=calloc((size_t)(p->count ? p->count : 1),sizeof *p->emitters);
     p->list=calloc((size_t)p->capacity,sizeof *p->list);
     if (!p->defs || !p->emitters || !p->list) return false;
+    // Only cache the first 32 slots; higher slots always use the complete query.
+    // Allocation failure affects performance only, never physics or capacity.
+    p->query_capacity=p->capacity<32 ? p->capacity : 32;
+    p->query_cache=calloc((size_t)p->query_capacity,sizeof *p->query_cache);
+    if (!p->query_cache) p->query_capacity=0;
     unsigned total=0;
     for (int i=0;i<p->count;++i) {
         const uint8_t *r=data+16+220*i; particle_emitter_def_t *d=&p->defs[i];
@@ -88,7 +94,9 @@ bool particles_tick(particles_t *p,const player_t *player,float dt) {
     for (int sub=0;sub<10;++sub) {
         for (int i=0;i<p->extent;++i) {
             particle_t *x=&p->list[i]; if (x->remaining<=0) continue;
-            actors_passive_step(&x->body,p->world,step); x->remaining-=step;
+            actors_passive_step_cached(&x->body,p->world,step,
+                                      i<p->query_capacity ? &p->query_cache[i] : NULL);
+            x->remaining-=step;
             if (x->remaining<=0) { x->remaining=0; --p->active; ++p->expired; }
         }
         while (p->extent>0 && p->list[p->extent-1].remaining<=0) --p->extent;

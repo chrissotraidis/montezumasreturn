@@ -23,6 +23,8 @@ typedef struct particles_s {
     particle_emitter_def_t *defs;
     particle_emitter_t *emitters;
     particle_t *list;
+    scene_empty_region_t *query_cache; // optional transient cache; never serialized
+    int query_capacity;
     int count, capacity, active, peak;
     int extent; // derived: one past the last occupied slot, zero after clear/load
     uint32_t births, expired, rejected;

@@ -328,6 +328,26 @@ bool scene_support(const world_t *world,int room,const float foot[3],float rise,
 void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
                        bool environment,bool objects,
                        void (*touch)(void *ctx,const float n[3],float distance),void *ctx) {
+    scene_query_parts_cached(level,room,p,reach,environment,objects,touch,ctx,NULL);
+}
+
+void scene_query_parts_cached(const world_t *level,int room,const float p[3],float reach,
+                              bool environment,bool objects,
+                              void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
+                              scene_empty_region_t *cache) {
+    if (environment && cache && level->grids) {
+        bool fits=cache->valid && cache->world==level && cache->room==room &&
+                  cache->epoch==level->collision_epoch && reach<=cache->reach;
+        for (int k=0;k<3;++k) fits &= p[k]>=cache->lo[k] && p[k]<=cache->hi[k];
+        if (!fits) {
+            cache->world=level;cache->room=room;cache->reach=reach;
+            for (int k=0;k<3;++k) { cache->lo[k]=p[k]-.125f;cache->hi[k]=p[k]+.125f; }
+            cache->empty=world_region_empty((world_t *)level,room,cache->lo,cache->hi,reach);
+            cache->epoch=level->collision_epoch;cache->valid=true;
+        }
+        if (cache->empty) environment=false;
+    }
+    if (!environment && !objects) return;
     int rooms[7] = {room}, count = 1;
     for (int l = 0; l < 6; ++l)
         if (level->rooms[room].links[l] >= 0) rooms[count++] = level->rooms[room].links[l];
