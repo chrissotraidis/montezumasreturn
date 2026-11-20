@@ -1,11 +1,22 @@
 #include "objects.h"
+#include "camera.h"
 #include <math.h>
 #include <string.h>
 #include <malloc.h>
 
 _Static_assert(sizeof(object_node_t) == 64, "object node layout");
 
+// Segment 1 is reserved for the current instance's fenced node matrix set.
+enum { NODE_MATRIX_SEGMENT = 1 };
+
 typedef struct { float m[4][4]; } mat4_t;   // row-major, column vectors
+typedef struct {
+    xform_t root;
+    animation_pose_key_t animation;
+    float depth;
+    bool animated,dying;
+    uint8_t ready;
+} matrix_pose_t;
 
 static mat4_t from_rt(const float r[9], const float t[3]) {
     return (mat4_t){{{r[0], r[1], r[2], t[0]}, {r[3], r[4], r[5], t[1]},
@@ -16,7 +27,9 @@ static void to_fixed(T3DMat4FP *out, const mat4_t *a) {
     T3DMat4 t;
     for (int i = 0; i < 4; ++i)
         for (int j = 0; j < 4; ++j)
-            t.m[j][i] = a->m[i][j];   // Tiny3D stores columns
+            // Scale the affine output, including translation, before fixed
+            // conversion. Preserve the homogeneous row. Tiny3D stores columns.
+            t.m[j][i] = a->m[i][j] * (i < 3 ? RENDER_UNITS_PER_WORLD_UNIT : 1.0f);
     t3d_mat4_to_fixed(out, &t);
 }
 
@@ -27,6 +40,28 @@ static const object_model_t *model_of(const objects_t *o, int index) {
 // Node matrices for an instance at its body's current pose.
 static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     const object_model_t *model = model_of(o, index);
+    matrix_pose_t *cached=o->matrix_cache ? &((matrix_pose_t *)o->matrix_cache)[index] : NULL;
+    matrix_pose_t current={0};
+    uint8_t slot=0;
+    if (cached) {
+        const body_t *b=&o->bodies->list[index];
+        current.root=b->now;
+        current.animated=animations_pose_key(&o->animations,index,&current.animation);
+        const int actor=o->actor_of ? o->actor_of[index] : -1;
+        const actor_t *a=actor>=0 ? &o->actors->list[actor] : NULL;
+        current.dying=a && (!a->alive || a->death_remaining>0);
+        current.depth=current.dying ? poses_depth_value(a) : 0;
+        slot=out==o->matrices[index] ? 1 : 2;
+        const bool same=cached->ready && cached->animated==current.animated &&
+            cached->dying==current.dying && !memcmp(&cached->root,&current.root,sizeof current.root) &&
+            !memcmp(&cached->animation,&current.animation,sizeof current.animation) &&
+            !memcmp(&cached->depth,&current.depth,sizeof current.depth);
+        if (!same) *cached=current;
+        // Each double-buffered set becomes ready separately. begin_frame has
+        // waited for its GPU fence before any changed pose writes that set.
+        if (same && (cached->ready&slot) &&
+            !(o->depth_actor>=0 && o->actor_of && o->actor_of[index]==o->depth_actor)) return;
+    }
     xform_t world[model->node_count];
     // Before actors/animations bind, the same static hierarchy is sufficient.
     const poses_t fallback={.bodies=o->bodies};
@@ -38,6 +73,7 @@ static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
         const mat4_t final=from_rt(world[n].r,world[n].t);
         to_fixed(&out[n],&final);
     }
+    if (cached) cached->ready|=slot;
 }
 
 static uint32_t word(const uint8_t *p) {
@@ -47,8 +83,20 @@ static const level_tri_t *model_triangles(void *ctx,int model) {
     objects_t *o=ctx;const object_model_t *m=&o->bodies->models[model];
     return (const level_tri_t *)(stream_get(&o->model_stream,model,false)+(m->tris-m->nodes));
 }
+// Caller has drained queued users, either at a residency boundary or through
+// the model stream's GPU eviction fence. Free instance wrappers first.
+static void drop_geometry(objects_t *o,int model) {
+    if (!o->geometry_blocks || !o->geometry_blocks[model]) return;
+    rspq_block_free(o->geometry_blocks[model]);o->geometry_blocks[model]=NULL;
+}
 static void model_evicted(void *ctx,int model) {
-    stream_t *s=ctx;objects_t *o=s->owner;bodies_drop_model_boxes(o->bodies,model);
+    stream_t *s=ctx;objects_t *o=s->owner;
+    if (o->blocks) for (int i=0;i<o->bodies->count;++i)
+        if (o->bodies->list[i].inst->model==model && o->blocks[i]) {
+            rspq_block_free(o->blocks[i]);o->blocks[i]=NULL;
+        }
+    drop_geometry(o,model);
+    bodies_drop_model_boxes(o->bodies,model);
 }
 bool objects_load(objects_t *o, world_t *world, const char *path) {
     memset(o,0,sizeof *o);
@@ -89,11 +137,14 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     const int count = o->bodies->count;
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
     o->blocks = calloc(count, sizeof(rspq_block_t *));
+    o->geometry_blocks=calloc(models,sizeof *o->geometry_blocks);
+    if (!o->geometry_blocks) return false;
     for (int i = 0; i < count; ++i) {
         const int nodes = model_of(o, i)->node_count;
         o->matrices[i] = malloc_uncached(2 * nodes * sizeof(T3DMat4FP));
         pose_nodes(o, i, o->matrices[i]);
     }
+    o->matrix_cache=calloc(count,sizeof(matrix_pose_t));
     return true;
 }
 
@@ -180,10 +231,36 @@ static void prefetch_nodes(objects_t *o,level_t *level,int index) {
     for (int n=0;n<m->node_count;++n) if (nodes[n].batch_count)
         level_prefetch_batches(level,chunk+(nodes[n].batches-m->nodes),nodes[n].batch_count);
 }
+static void prepare_geometry(objects_t *o,level_t *level,int index) {
+    const int id=o->bodies->list[index].inst->model;
+    // Transient payloads are pruned at frame end; keep those direct. Resident
+    // commands can be shared by static, animated and particle instances.
+    if (!o->model_stream.cache.entries[id].keep || o->geometry_blocks[id]) return;
+    const object_model_t *model=&o->bodies->models[id];
+    const object_node_t *nodes=bodies_nodes(o->bodies,id);
+    const uint8_t *chunk=stream_get(&o->model_stream,id,true);
+    prefetch_nodes(o,level,index);
+    // Segment 1 is set for each instance immediately before running this
+    // shared model block. Each node retains its exact push/draw/pop sequence.
+    rspq_block_begin();
+    for (int n=0;n<model->node_count;++n) if (nodes[n].batch_count) {
+        const T3DMat4FP *matrix=t3d_segment_address(NODE_MATRIX_SEGMENT,(void *)(uintptr_t)(n*sizeof(T3DMat4FP)));
+        t3d_matrix_push(matrix);
+        level_draw_batches(level,chunk+(nodes[n].batches-model->nodes),nodes[n].batch_count);
+        t3d_matrix_pop(1);
+    }
+    o->geometry_blocks[id]=rspq_block_end();
+}
 static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP *matrices) {
     const object_model_t *model = model_of(o, index);
     const object_node_t *nodes=bodies_nodes(o->bodies,o->bodies->list[index].inst->model);
     const uint8_t *chunk=stream_get(&o->model_stream,o->bodies->list[index].inst->model,true);
+    rspq_block_t *geometry=o->geometry_blocks[o->bodies->list[index].inst->model];
+    if (geometry) {
+        t3d_segment_set(NODE_MATRIX_SEGMENT,(void *)matrices);
+        rspq_block_run(geometry);
+        return;
+    }
     for (int n = 0; n < model->node_count; ++n) {
         if (!nodes[n].batch_count) continue;
         t3d_matrix_push(&matrices[n]);
@@ -212,6 +289,7 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         const body_t *b=&o->bodies->list[index];
         body_t posed=*b; memcpy(posed.now.t,a->p,sizeof a->p);
         if (!visible(o,&posed)) continue;
+        prepare_geometry(o,level,index);
         const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
         xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
         for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
@@ -239,6 +317,9 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
             memcpy(posed.now.t, a->p, sizeof a->p);
             if (!visible(o, &posed)) continue;
         } else if (b->inst->room != room || !b->enabled || !visible(o, b)) continue;
+        // Prepare shared nodes before opening any still-instance wrapper:
+        // recording may not nest, while running a recorded block may nest.
+        prepare_geometry(o,level,i);
         if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
             // Moving: pose into this frame's matrix set and draw directly.
             T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
@@ -265,6 +346,7 @@ void objects_invalidate(objects_t *o) {
     for (int i=0;i<o->bodies->count;++i) if (o->blocks[i]) {
         rspq_block_free(o->blocks[i]);o->blocks[i]=NULL;
     }
+    for (int m=0;m<o->bodies->model_count;++m) drop_geometry(o,m);
 }
 bool objects_resident(objects_t *o,uint64_t rooms) {
     bool ownership_changed=false;

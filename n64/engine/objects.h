@@ -16,6 +16,8 @@ typedef struct objects_s {
     bodies_t *bodies;        // poses (shared with collision)
     T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
     rspq_block_t **blocks;   // per still instance draw list
+    rspq_block_t **geometry_blocks; // resident model; segmented current node matrices
+    void *matrix_cache;     // exact pose inputs and readiness of each fenced matrix set
     const actors_t *actors;
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
     animations_t animations;

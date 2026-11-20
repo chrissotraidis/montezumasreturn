@@ -3,6 +3,35 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum { POSE_CACHE_COUNT = 128, POSE_CACHE_WAYS=4, POSE_CACHE_SETS=POSE_CACHE_COUNT/POSE_CACHE_WAYS };
+typedef struct {
+    animation_pose_key_t animation;
+    int32_t node;
+} pose_key_t;
+typedef struct {
+    pose_key_t key;
+    float rotation[9], translation[3];
+    bool valid, sampled;
+} pose_sample_t;
+// Immutable quaternion endpoint pairs share angular parameters across frames.
+// Cache only values keyed by file offset, never an evictable payload pointer.
+typedef struct { float theta,sine; bool spherical; } slerp_parameters_t;
+typedef struct {
+    uint32_t offset;
+    slerp_parameters_t parameters[2];
+    bool valid;
+} rotation_segment_t;
+enum { ROTATION_CACHE_BITS=7, ROTATION_CACHE_COUNT=1u<<ROTATION_CACHE_BITS };
+typedef struct {
+    pose_sample_t samples[POSE_CACHE_COUNT];
+    uint32_t used[POSE_CACHE_COUNT],clock;
+    rotation_segment_t rotations[ROTATION_CACHE_COUNT];
+} pose_cache_t;
+_Static_assert(sizeof(pose_key_t)==20,"pose key has no padding");
+static uint32_t float_bits(float value) {
+    uint32_t bits; memcpy(&bits,&value,sizeof bits); return bits;
+}
+
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static uint32_t u32(const uint8_t *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
@@ -42,6 +71,8 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
     a->binding_of = malloc((size_t)(instances + 1) * sizeof(int16_t));
     a->states = calloc((size_t)(a->binding_count + 1), sizeof(animation_state_t));
     if (!a->binding_of || !a->states) return false;
+    // Optional derived cache: allocation failure retains the direct sampler.
+    a->pose_cache=calloc(1,sizeof(pose_cache_t));
     for (int i = 0; i < instances; ++i) a->binding_of[i] = -1;
     for (int i = 0; i < a->binding_count; ++i) {
         const uint8_t *b = binding_at(a, i);
@@ -222,20 +253,31 @@ bool animations_crossed(const animation_state_t *s, const animation_cursor_t *pr
 
 static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++k) q[k] = f32(p + 4 * k); }
 
-static void slerp(const float p[4], const float q[4], float t, float out[4]) {
-    float dot = 0;
-    for (int k = 0; k < 4; ++k) dot += p[k] * q[k];
-    // Authored KIP controls retain their quaternion signs along the curve.
-    float a = 1 - t, b = t;
-    if (dot < .9995f) {
-        const float theta = acosf(fmaxf(-1,fminf(1, dot))), sine = sinf(theta);
-        a = sinf((1 - t) * theta) / sine;
-        b = sinf(t * theta) / sine;
+static slerp_parameters_t slerp_parameters(const float p[4],const float q[4]) {
+    float dot=0;
+    for (int k=0;k<4;++k) dot+=p[k]*q[k];
+    slerp_parameters_t parameters={.spherical=dot<.9995f};
+    if (parameters.spherical) {
+        parameters.theta=acosf(fmaxf(-1,fminf(1,dot)));
+        parameters.sine=sinf(parameters.theta);
     }
-    float norm = 0;
-    for (int k = 0; k < 4; ++k) { out[k] = a * p[k] + b * q[k]; norm += out[k] * out[k]; }
-    norm = sqrtf(norm);
-    if (norm > 0) for (int k = 0; k < 4; ++k) out[k] /= norm;
+    return parameters;
+}
+static void slerp_evaluate(const float p[4],const float q[4],float t,float out[4],
+                           const slerp_parameters_t *parameters) {
+    float a=1-t,b=t;
+    if (parameters->spherical) {
+        a=sinf((1-t)*parameters->theta)/parameters->sine;
+        b=sinf(t*parameters->theta)/parameters->sine;
+    }
+    float norm=0;
+    for (int k=0;k<4;++k) {out[k]=a*p[k]+b*q[k];norm+=out[k]*out[k];}
+    norm=sqrtf(norm);
+    if (norm>0) for (int k=0;k<4;++k) out[k]/=norm;
+}
+static void slerp(const float p[4],const float q[4],float t,float out[4]) {
+    const slerp_parameters_t parameters=slerp_parameters(p,q);
+    slerp_evaluate(p,q,t,out,&parameters);
 }
 
 static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
@@ -263,7 +305,21 @@ static bool sample_curve(const animations_t *a, int clip, int node, float frame,
     if (next) {
         float end[4], ca[4], cb[4], linear[4], curve[4];
         quaternion(next + 4, end); quaternion(p + 20, ca); quaternion(p + 36, cb);
-        slerp(q, end, t, linear); slerp(ca, cb, t, curve);
+        if (a->pose_cache) {
+            pose_cache_t *cache=a->pose_cache;
+            const uint32_t offset=base+(uint32_t)(p-chunk);
+            const uint32_t hash=(offset>>2)*UINT32_C(2654435761);
+            rotation_segment_t *segment=&cache->rotations[hash>>(32-ROTATION_CACHE_BITS)];
+            if (!segment->valid || segment->offset!=offset) {
+                segment->parameters[0]=slerp_parameters(q,end);
+                segment->parameters[1]=slerp_parameters(ca,cb);
+                segment->offset=offset;segment->valid=true;
+            }
+            slerp_evaluate(q,end,t,linear,&segment->parameters[0]);
+            slerp_evaluate(ca,cb,t,curve,&segment->parameters[1]);
+        } else {
+            slerp(q,end,t,linear);slerp(ca,cb,t,curve);
+        }
         slerp(linear, curve, 2 * t * (1 - t), q);
     }
     return true;
@@ -302,7 +358,7 @@ bool animations_sample_blended(const animations_t *a,int previous,float old_fram
     quaternion_matrix(q,r); return true;
 }
 
-bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
+bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key) {
     if (!animations_bound(a, instance)) return false;
     const animation_state_t *s = &a->states[a->binding_of[instance]];
     if (s->clip == 0xffff) return false;
@@ -312,7 +368,50 @@ bool animations_pose(const animations_t *a, int instance, int node, float r[9], 
     if (a->program && s->definition != 0xffff) frame = s->frame;
     else if (s->role == ANIM_DEATH) frame = fminf(frame, last);
     else frame = last > 0 ? fmodf(frame, last) : 0;
-    return animations_sample_blended(a,s->previous_clip,s->previous_frame,s->clip,frame,s->blend_elapsed,node,r,t);
+    // A completed or absent blend never reads the previous clip. Canonicalize
+    // only those ignored inputs so equal samples can be shared across bodies.
+    const bool blending=s->blend_elapsed<.3f && s->previous_clip<a->clip_count;
+    *key=(animation_pose_key_t){s->clip,blending ? s->previous_clip : 0xffff,
+        float_bits(frame),blending ? float_bits(s->previous_frame) : 0,
+        blending ? float_bits(s->blend_elapsed) : 0};
+    return true;
+}
+
+bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
+    pose_key_t key={.node=node};
+    if (!animations_pose_key(a,instance,&key.animation)) return false;
+    const animation_pose_key_t *k=&key.animation;
+    float frame,old_frame,blend;
+    memcpy(&frame,&k->frame,sizeof frame);memcpy(&old_frame,&k->old_frame,sizeof old_frame);
+    memcpy(&blend,&k->blend,sizeof blend);
+    // An absent previous clip makes elapsed irrelevant to the sampler.
+    if (k->previous==0xffff) blend=.3f;
+    if (!a->pose_cache)
+        return animations_sample_blended(a,k->previous,old_frame,k->clip,frame,blend,node,r,t);
+    pose_cache_t *cache=a->pose_cache;
+    const uint32_t base=POSE_CACHE_WAYS*(((uint32_t)k->clip*33u+(uint32_t)node)&(POSE_CACHE_SETS-1));
+    pose_sample_t *sample=NULL,*empty=NULL;
+    uint32_t oldest=base;
+    for (int way=0;way<POSE_CACHE_WAYS;++way) {
+        const uint32_t index=base+way;
+        pose_sample_t *entry=&cache->samples[index];
+        if (entry->valid) {
+            if (!memcmp(&entry->key,&key,sizeof key)) { sample=entry;break; }
+            if ((int32_t)(cache->used[index]-cache->used[oldest])<0) oldest=index;
+        } else if (!empty) empty=entry;
+    }
+    if (!sample) {
+        sample=empty ? empty : &cache->samples[oldest];
+        sample->sampled=animations_sample_blended(a,k->previous,old_frame,
+            k->clip,frame,blend,node,sample->rotation,sample->translation);
+        sample->key=key;sample->valid=true;
+    }
+    cache->used[sample-cache->samples]=++cache->clock;
+    if (sample->sampled) {
+        memcpy(r,sample->rotation,sizeof sample->rotation);
+        memcpy(t,sample->translation,sizeof sample->translation);
+    }
+    return sample->sampled;
 }
 
 void animations_reset_instance(animations_t *a,int instance) {

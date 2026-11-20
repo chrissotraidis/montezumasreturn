@@ -60,6 +60,11 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
 
 def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False,
         save_memory=False, save_dir=None) -> dict:
+    # Verified in the pinned macOS ares v148 driver's UI. An unknown name is
+    # retained in settings.bml even when the live backend falls back to None,
+    # so reading that file cannot establish which backend actually opened.
+    if sys.platform == "darwin" and audio not in ("None", "SDL", "OpenAL"):
+        raise ValueError(f"Unsupported macOS ares audio driver {audio!r}; use None, SDL or OpenAL")
     out=out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     settings = out / "settings.bml"
@@ -146,6 +151,18 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
             proc.kill()
         os.close(master)
         log.close()
+    # Record the configured request, not a claim that a physical audio device
+    # opened. The AI-buffer capture and actual emulator output are distinct.
+    configured_audio = None
+    in_audio = False
+    for line in settings.read_text().splitlines():
+        if line and not line.startswith(" "):
+            in_audio = line == "Audio"
+        elif in_audio and line.startswith("  Driver: "):
+            configured_audio = line.split(": ", 1)[1]
+    result["audio_requested"] = audio
+    result["audio_configured"] = configured_audio
+    result["audio_configuration_matches"] = configured_audio == audio
     result["seconds"] = round(time.monotonic() - start, 2)
     (out / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
@@ -156,7 +173,8 @@ def main() -> int:
     parser.add_argument("rom", type=Path)
     parser.add_argument("out", type=Path, help="new directory for the run")
     parser.add_argument("--timeout", type=float, default=60)
-    parser.add_argument("--audio", default="None")
+    parser.add_argument("--audio", default="None",
+                        choices=("None", "SDL", "OpenAL") if sys.platform == "darwin" else None)
     parser.add_argument("--video-sync", action="store_true", help="pace emulation through video presentation")
     parser.add_argument("--save-memory", action="store_true", help="enable ares autosave and wait through its flush timer")
     parser.add_argument("--save-dir", type=Path, help="private persistent emulator save directory")
@@ -168,7 +186,7 @@ def main() -> int:
     result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
                  args.save_memory, args.save_dir)
     print(json.dumps(result, indent=2))
-    return 0 if (result["done"] and " ok" in result["done"] and
+    return 0 if (result["done"] and " ok" in result["done"] and result["audio_configuration_matches"] and
                  (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31)) else 1
 
 

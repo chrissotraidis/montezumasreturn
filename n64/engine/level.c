@@ -39,11 +39,12 @@ void level_set_mirror(level_t *level) {
     const float m = camera_mirror ? -1.0f : 1.0f;
     for (int i = 0; i < level->world.room_count; ++i) {
         const level_room_t *r = &level->world.rooms[i];
-        const float s = 1.0f / r->scale;
+        const float units = RENDER_UNITS_PER_WORLD_UNIT;
+        const float s = units / r->scale;
         // Recorded draw lists point at these matrices, so updating them in place is enough.
         t3d_mat4fp_from_srt_euler(&level->matrices[i], (float[3]){m * s, s, s}, (float[3]){0, 0, 0},
-                                  (float[3]){m * r->translation[0], r->translation[1],
-                                             r->translation[2]});
+                                  (float[3]){units * m * r->translation[0], units * r->translation[1],
+                                             units * r->translation[2]});
     }
 }
 
@@ -135,13 +136,18 @@ void level_prepare(level_t *level) {
     (void)level; // Recorded lazily, only for the persistent room set.
 }
 
-bool level_room_in_front(const level_t *level, int room, const float eye[3], const float forward[3]) {
-    const level_room_t *r = &level->world.rooms[room];
-    // The bounds corner furthest along the view direction.
-    float along = 0;
-    for (int i = 0; i < 3; ++i)
-        along += ((forward[i] >= 0 ? r->max[i] : r->min[i]) - eye[i]) * forward[i];
-    return along > -0.5f;
+bool level_room_in_view(const level_t *level,int room,const T3DViewport *viewport) {
+    const level_room_t *r=&level->world.rooms[room];
+    // Bounds include every source vertex; retain a full packed vertex unit
+    // plus a guard larger than near-plane/fixed-transform rounding.
+    const float pad=.25f+1.0f/r->scale;
+    T3DVec3 lo,hi;
+    for (int k=0;k<3;++k) {
+        lo.v[k]=(r->min[k]-pad)*RENDER_UNITS_PER_WORLD_UNIT;
+        hi.v[k]=(r->max[k]+pad)*RENDER_UNITS_PER_WORLD_UNIT;
+    }
+    if (camera_mirror) { const float x=lo.v[0];lo.v[0]=-hi.v[0];hi.v[0]=-x; }
+    return t3d_frustum_vs_aabb(&viewport->viewFrustum,&lo,&hi);
 }
 
 void level_draw_room(level_t *level, int room) {
@@ -195,7 +201,8 @@ void level_end_frame(level_t *level) {
         assertf(residency_trim(&level->objects->model_stream.cache),"stream: model trim failed");
         assertf(residency_trim(&level->objects->animation_stream.cache),"stream: clip trim failed");
     }
-    for (int t=0;t<level->world.texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
+    // Keep warm textures inside the existing 256 KiB LRU budget. Eviction
+    // still drains queued users; residency boundaries release unneeded data.
     audit_cache(rooms);
     size_t bytes=rooms->bytes+level->sprite_bytes;
     if (level->objects) {

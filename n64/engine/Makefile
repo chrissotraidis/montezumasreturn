@@ -244,6 +244,29 @@ n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wra
 n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+# Pure synthetic FPU/contact equivalence; no game assets in this ROM.
+n5_tri_query.z64: N64_ROM_TITLE = "MR64 Query check"
+$(BUILD_DIR)/n5_tri_query.elf: $(BUILD_DIR)/tests/n5_tri_query.o $(ENGINE)
+
+# Synthetic rendering regression: no retail assets or DFS payload.
+n5_render.z64: N64_ROM_TITLE = "MR64 Render check"
+$(BUILD_DIR)/n5_render.elf: $(BUILD_DIR)/tests/n5_render.o $(ENGINE)
+
+n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"
+n4_idle.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_idle.elf: $(BUILD_DIR)/tests/n4_idle.o $(ENGINE)
+
+n4_early.z64: N64_ROM_TITLE = "MR64 Temple early live"
+n4_early.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_early.elf: $(BUILD_DIR)/tests/n4_early.o $(ENGINE)
+
+# Synthetic shared model / per-instance node matrix regression.
+n5_model_block.z64: N64_ROM_TITLE = "MR64 Shared model"
+$(BUILD_DIR)/n5_model_block.elf: $(BUILD_DIR)/tests/n5_model_block.o $(ENGINE)
+
+n5_hud.z64: N64_ROM_TITLE = "MR64 HUD equivalence"
+$(BUILD_DIR)/n5_hud.elf: $(BUILD_DIR)/tests/n5_hud.o $(BUILD_DIR)/tests/hud_reference.o $(ENGINE)
+
 # Synthetic temporary allocation; no game assets or DFS payload.
 n5_memory_pulse.z64: N64_ROM_TITLE = "MR64 Heap pulse"
 n5_memory_pulse.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign

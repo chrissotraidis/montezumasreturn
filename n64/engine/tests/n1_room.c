@@ -13,7 +13,7 @@ static bool have_objects;
 
 static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, bool dump) {
     const uint8_t ambient[4] = {255, 255, 255, 255};
-    camera_apply(viewport, camera);
+    camera_apply(viewport,camera,NULL);
     if (have_objects) objects_begin_frame(&objects);
     surface_t *fb = display_get();
     rdpq_attach(fb, display_get_zbuf());

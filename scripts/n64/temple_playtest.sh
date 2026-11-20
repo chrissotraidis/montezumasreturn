@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Private interactive Temple candidate with isolated keyboard/audio/Pak setup.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
+cd "$mr64_repo"
+export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+out="$mr64_repo/build/n64/playtests/${1:?fresh playtest label}"
+[[ ! -e $out ]] || { echo "Choose a fresh label: $out" >&2; exit 1; }
+mkdir -p "$out/fs/t1"
+git rev-parse HEAD > "$out/base-commit.txt"
+git diff > "$out/worktree.diff"
+bash scripts/n64/doctor.sh > "$out/doctor.log"
+bash scripts/n64/assets.sh t1 > "$out/assets.log"
+cp -R build/n64/fs/t1/. "$out/fs/t1/"
+make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
+mv n64/engine/n4_play.z64 "$out/Montezumas-Return-Temple.z64"
+python3 n64/tools/playtest_profile.py "$out"
+python3 - "$out" "$mr64_ares" <<'PY'
+from pathlib import Path
+import hashlib,json,shlex,subprocess,sys
+out=Path(sys.argv[1]);ares=sys.argv[2]
+rom=out/'Montezumas-Return-Temple.z64'
+files=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z','n64','scripts'],text=True).split('\0')
+manifest={'scope':'Temple interactive polish candidate; owner playtest pending',
+          'rom':rom.name,'bytes':rom.stat().st_size,'sha256':hashlib.sha256(rom.read_bytes()).hexdigest(),
+          'source_sha256':{f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in sorted(set(files)) if f and Path(f).is_file()}}
+(out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+launcher='''#!/bin/bash
+set -euo pipefail
+playtest_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+cd "$playtest_dir"
+exec /usr/bin/script -aq "$playtest_dir/session.log" '''+shlex.quote(ares)+''' --system "Nintendo 64" --settings-file "$playtest_dir/settings.bml" --no-file-prompt "$playtest_dir/Montezumas-Return-Temple.z64"
+'''
+p=out/'Launch Temple.command';p.write_text(launcher);p.chmod(0o755)
+(out/'Playtest Guide.txt').write_text('''TEMPLE — PRIVATE POLISH CANDIDATE
+
+Open Launch Temple.command, then click the game window.
+Enter pauses; X while paused restarts Temple.
+
+Arrow keys: forward/back and turn
+A / D: strafe left/right
+W / S: look up/down
+Space: jump / release rope
+X: kick
+Z: punch
+Enter: pause/resume
+Q while paused: save to Controller Pak
+E while paused: load from Controller Pak
+Space after completion/game over: play again
+
+The keyboard profile, audio, screenshots and saves are isolated in this folder.
+For a physical controller, bind it in ares Settings > Input, Controller Port 1.
+Quit ares normally to flush saves. Keep the saves folder between sessions.
+
+This is a feedback candidate, not an accepted polished level. Both reproduced
+missing-surface defects were corrected. The stationary NGCAVE check exceeds
+30 fps; early and moving scenes can still slow down, and transitions still
+hitch. Visual fidelity, physical keyboard/controller feel and listening need
+further playtesting.
+
+For each issue, note the room shown in the HUD, what you were doing, what
+went wrong and whether it repeats. A screenshot or short recording helps.
+''')
+print(out/'Launch Temple.command')
+PY

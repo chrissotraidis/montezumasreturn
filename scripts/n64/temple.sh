@@ -35,7 +35,7 @@ if [[ $rom == n4_depth_temple ]]; then build_targets+=(depthcampaign); fi
 if [[ $rom == n4_profile || $rom == n4_av || $rom == n4_av_pipeline ]]; then
     if [[ $rom == n4_av_pipeline ]]; then build_targets+=(avpipeline);
     elif [[ $rom == n4_av ]]; then build_targets+=(av); else build_targets+=(profile); fi
-    ares_options+=(--video-sync --audio "${MR64_AUDIO_DRIVER:-CoreAudio}")
+    ares_options+=(--video-sync --audio "${MR64_AUDIO_DRIVER:-SDL}")
 fi
 bash scripts/n64/build.sh "${build_targets[@]}" > "$out/build.log" 2>&1
 shasum -a 256 "$out/temple.bin" build/n64/fs/t1/*.bin build/n64/fs/t1/music/*.wav64 \

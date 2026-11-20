@@ -186,9 +186,14 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     float eye[3];
     player_eye(p, eye);
     camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
-    camera_apply(viewport, &cam);
+#ifdef MR64_CONTROL_PROBE
+    if (harness_wants_dump())
+        debugf("MR64 control_view frame=%lu eye=%.9f,%.9f,%.9f yaw=%.9f pitch=%.9f room=%s paused=%d\n",
+            (unsigned long)harness_frame_number(),cam.x,cam.y,cam.z,cam.yaw,cam.pitch,
+            level->world.rooms[p->room].name,paused);
+#endif
+    float forward[3];camera_apply(viewport,&cam,forward);
     objects_begin_frame(objects);
-    const float forward[3] = {sinf(p->yaw), 0, -cosf(p->yaw)};
     objects_set_view(objects, eye, forward);
 #ifdef MR64_PROFILE
     uint32_t section_start=(uint32_t)get_ticks_us();
@@ -208,8 +213,9 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     rdpq_mode_filter(FILTER_BILINEAR);
     for (int i = 0; i < p->seen_count; ++i) {
         const int room = p->seen[i];
-        if (room != p->room && !level_room_in_front(level, room, eye, forward)) continue;
-        level_draw_room(level, room);
+        // Mesh bounds do not include actors, attached parts or particles.
+        if (room == p->room || level_room_in_view(level,room,viewport))
+            level_draw_room(level, room);
         objects_draw_room(objects, level, room);
     }
 #ifdef MR64_PROFILE
@@ -265,6 +271,15 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #endif
 }
 
+#ifdef MR64_LIVE_IDLE_PROBE
+#ifndef MR64_IDLE_WARM_TICKS
+#define MR64_IDLE_WARM_TICKS 1000u
+#define MR64_IDLE_MEASURE_TICKS 1000u
+#define MR64_IDLE_LABEL "idle"
+#endif
+_Static_assert(MR64_IDLE_WARM_TICKS%2==0 && MR64_IDLE_MEASURE_TICKS%2==0,
+               "live measurement boundaries must cover whole rendered frames");
+#endif
 #ifdef MR64_LIVE
 __attribute__((noreturn))
 static void live_loop(level_t *level, objects_t *objects, player_t *player, events_t *events,
@@ -276,6 +291,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     uint16_t last_held = 0;
     joypad_buttons_t last_buttons = {};
     bool paused = false;
+#ifdef MR64_LIVE_IDLE_PROBE
+    uint32_t idle_start=0,idle_frames=0;
+    bool idle_room_ok=true;
+#endif
 #ifdef MR64_CONTROL_PROBE
     float paused_stage = 0;
     float paused_position[3] = {};
@@ -324,6 +343,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         input_t input;
         joypad_poll();
         joypad_inputs_t pad = joypad_get_inputs(JOYPAD_PORT_1);
+#ifdef MR64_LIVE_IDLE_PROBE
+        if (pad.btn.raw || pad.stick_x || pad.stick_y)
+            harness_done("fail idle probe received controller input");
+#endif
 #ifdef MR64_CONTROL_PROBE
         // Synthetic controller samples, not physical-controller evidence.
         pad = (joypad_inputs_t){};
@@ -442,7 +465,32 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
             draw(level, objects, player, viewport, events, actors, campaign, paused, true);
             ++drawn;
+#ifdef MR64_LIVE_IDLE_PROBE
+            if (idle_start) ++idle_frames;
+#endif
         }
+#ifdef MR64_LIVE_IDLE_PROBE
+        if (ticks==MR64_IDLE_WARM_TICKS) {
+            rspq_wait();
+            idle_start=(uint32_t)get_ticks_us();
+        }
+        if (idle_start) idle_room_ok &= !strcmp(level->world.rooms[player->room].name,"NGCAVE");
+        if (ticks==MR64_IDLE_WARM_TICKS+MR64_IDLE_MEASURE_TICKS) {
+            // Include completion of every measured draw. The retained image
+            // is submitted afterwards and cannot inflate or stall this window.
+            rspq_wait();
+            const uint32_t elapsed=(uint32_t)get_ticks_us()-idle_start;
+            const float fps=idle_frames*1000000.0f/elapsed;
+            debugf("MR64 " MR64_IDLE_LABEL " warm_ticks=%u measured_ticks=%u frames=%lu elapsed_us=%lu fps=%.6f room=%s room_ok=%d drained=1\n",
+                   MR64_IDLE_WARM_TICKS,MR64_IDLE_MEASURE_TICKS,
+                   (unsigned long)idle_frames,(unsigned long)elapsed,fps,
+                   level->world.rooms[player->room].name,idle_room_ok);
+            harness_dump_at(harness_frame_number());
+            draw(level,objects,player,viewport,events,actors,campaign,false,true);
+            harness_done(idle_room_ok && idle_frames==MR64_IDLE_MEASURE_TICKS/2 && fps>=30 ?
+                         "ok live idle performance" : "fail live idle performance");
+        }
+#endif
         if (now - window >= 5000000) {
             debugf("MR64 live fps=%.2f stage=%.6f pos=%.6f,%.6f,%.6f paused=%d hats=%d\n",
                    drawn * 1000000.0f / (now - window), campaign->seconds,

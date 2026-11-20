@@ -8,6 +8,16 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class ResidencyTests(unittest.TestCase):
+    def test_tick_room_contacts_preserve_order_flags_radius_and_overflow(self):
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'tick-query'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/tick_query_probe.c'),
+                            str(ROOT/'n64/engine/bodies.c'),str(ROOT/'n64/engine/world.c'),
+                            '-lm','-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            self.assertIn('cases=2064 overflow=65 capacity=64',result.stdout)
+
     def test_limits_persistence_gpu_drain_and_eviction(self):
         with tempfile.TemporaryDirectory() as temp:
             probe=Path(temp)/'probe'
@@ -29,16 +39,33 @@ class ResidencyTests(unittest.TestCase):
                 offset=len(raw);tracks=0 if clip==2 else 1
                 struct.pack_into('>8sHHfI',raw,16+20*clip,b'SYNTH',3,tracks,30.,offset)
                 if tracks:
-                    raw+=struct.pack('>4H2I',0,1,1,0,offset+16,offset+68)
-                    raw+=struct.pack('>13f',0.,float(clip),*([0.]*11))
+                    raw+=struct.pack('>4H2I',0,2,2,0,offset+16,offset+120)
+                    raw+=struct.pack('>13f',0.,float(clip),1.,0.,0.,*([0.]*8))
+                    raw+=struct.pack('>13f',2.,float(clip)+2.,*([0.]*11))
                     raw+=struct.pack('>13f',0.,*([0.,0.,0.,1.]*3))
+                    raw+=struct.pack('>13f',2.,*([0.,0.,.6,.8]*3))
             path=work/'synthetic.bin';path.write_bytes(raw)
             result=subprocess.run([str(probe),str(path)],text=True,capture_output=True,check=True)
             self.assertIn('clips=5 samples=12 blends=12',result.stdout)
+            self.assertIn('exact pose cache samples=1440 repeated_hits=720',result.stdout)
             # A key may not reach into the following clip's payload.
-            struct.pack_into('>I',raw,116+8,236)
+            struct.pack_into('>I',raw,116+8,struct.unpack_from('>I',raw,16+20+16)[0])
             path.write_bytes(raw)
             self.assertEqual(subprocess.run([str(probe),str(path)],capture_output=True).returncode,2)
+
+    def test_squared_rejection_preserves_triangle_contacts_at_float_boundaries(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'tri-query'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/tri_query_probe.c'),
+                            *[str(ROOT/'n64/engine'/name) for name in ('bodies.c','world.c','player.c')],
+                            '-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            report=json.loads(result.stdout)
+            self.assertTrue(report['passed'])
+            self.assertEqual(report['cases'],262144)
+            self.assertGreater(report['contacts'],10000)
 
     def test_collision_frames_preserve_normals_velocity_and_refresh(self):
         with tempfile.TemporaryDirectory() as temp:

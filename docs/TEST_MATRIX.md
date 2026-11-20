@@ -50,6 +50,14 @@ The app has yet to run on physical hardware.
 
 ## N64 ROM
 
+Temple source isolation passes on 20 November: [independent evidence](evidence/N5/temple-source/RESULT.md).
+All 84 host tests; seven baseline ROMs; clipping/model/HUD regressions;
+early/steady 31.217288 / 31.264653 fps; current controls/media; full 26,529-state
+replay, 31.258235 completed fps and 5,789,696-byte footprint pass. The synthetic
+N64 FPU sphere/triangle differential has 262,144 cases and zero mismatches.
+The 44.826-ms transition hitch, owner feedback and full-game N5 remain open.
+
+
 Evidence for [the N64 goal loop](N64_GOAL_LOOP.md). Emulator results only;
 no real hardware.
 

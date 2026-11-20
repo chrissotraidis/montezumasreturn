@@ -1,5 +1,12 @@
 # N64 gameplay profiling and retained captures
 
+The isolated Temple slice passes [independent validation](evidence/N5/temple-source/RESULT.md):
+31.258235 completed fps, 5,789,696-byte conservative footprint, worst draw
+44.826 ms, HUD average 0.313 ms / worst 1.556 ms. Ordinary early/steady checks
+pass at 31.217288 / 31.264653 fps. These belong to the isolated source branch;
+candidate 6's integration build retains its own measurements and remaining dips.
+
+
 `bash scripts/n64/temple.sh <fresh-label> n4_profile` builds the normal
 Temple controller replay with optional instrumentation. `n4_av` adds four
 private evidence windows: opening, the first enemy hit, the first Gog hit,

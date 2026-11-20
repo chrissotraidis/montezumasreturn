@@ -65,10 +65,22 @@ else
     printf 'FAIL    n3_replay routes %s\n' "$routes"
     status=1
 fi
+if bash "$mr64_repo/scripts/n64/render.sh" "$label-render"; then
+    echo "ok      packed-room rendering and projection range"
+else
+    echo "FAIL    packed-room rendering and projection range"
+    status=1
+fi
 if bash "$mr64_repo/scripts/n64/memory.sh" "$label-memory"; then
     echo "ok      transient allocation footprint"
 else
     echo "FAIL    transient allocation footprint"
+    status=1
+fi
+if bash "$mr64_repo/scripts/n64/idle.sh" "$label-idle"; then
+    echo "ok      Temple live local performance"
+else
+    echo "FAIL    Temple live local performance"
     status=1
 fi
 "$mr64_repo/scripts/n64/sim.sh" "$runs/sim.log" >/dev/null
