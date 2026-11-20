@@ -5,6 +5,7 @@
 #include <t3d/t3d.h>
 #include "world.h"
 #include "stream.h"
+#include "room_anchor.h"
 
 typedef struct {
     uint16_t texture, vertex_count, triangle_count, pad;
@@ -23,12 +24,20 @@ struct level_s {
     size_t payload_peak;
     sprite_t **sprites;
     T3DMat4FP *matrices;     // per room: mirror, translate, unscale
+    T3DMat4FP *draw_matrices; // two fenced slots, independent of immutable bases
+    bool *matrix_ready;
+    unsigned matrix_slot;
+    bool matrix_started,matrix_pending[2];
+    rspq_syncpoint_t matrix_fence[2];
+    room_anchor_t anchor;
     rspq_block_t **blocks;   // one recorded draw list per room
 };
 
 bool level_load(level_t *level, const char *path);
 // Rebuilds the room matrices for the current camera_mirror setting.
 void level_set_mirror(level_t *level);
+// Begins room drawing after viewport attachment. Fences the previous slot's users.
+void level_begin_frame(level_t *level,const T3DViewport *viewport,const float eye[3]);
 // Draws one room inside a Tiny3D frame (pushes its own matrix).
 void level_draw_room(level_t *level, int room);
 // Records every room's draw list now, so first sight of a room costs nothing.

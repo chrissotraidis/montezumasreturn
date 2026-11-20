@@ -8,11 +8,12 @@ out="$mr64_repo/build/n64/diagnostics/${1:?fresh rendering run label}"
 mkdir -p "$out"
 git rev-parse HEAD > "$out/commit.txt"
 git diff > "$out/worktree.diff"
-make -C n64/engine -j8 BUILD_DIR="$out/obj" n5_render.z64 n5_model_block.z64 n5_hud.z64 > "$out/build.log" 2>&1
+make -C n64/engine -j8 BUILD_DIR="$out/obj" n5_render.z64 n5_model_block.z64 n5_hud.z64 n5_room_seam.z64 > "$out/build.log" 2>&1
 mv n64/engine/n5_render.z64 "$out/render.z64"
 mv n64/engine/n5_model_block.z64 "$out/model-block.z64"
 mv n64/engine/n5_hud.z64 "$out/hud.z64"
-shasum -a 256 "$out/render.z64" "$out/model-block.z64" "$out/hud.z64" > "$out/rom-hash.txt"
+mv n64/engine/n5_room_seam.z64 "$out/room-seam.z64"
+shasum -a 256 "$out/render.z64" "$out/model-block.z64" "$out/hud.z64" "$out/room-seam.z64" > "$out/rom-hash.txt"
 python3 scripts/n64/run_ares.py "$out/render.z64" "$out/ares" --timeout 180 > "$out/ares.json"
 python3 - "$out" <<'PY'
 from pathlib import Path
@@ -48,3 +49,15 @@ assert len(list((out/'hud-ares').glob('frame-*.png')))==3
 (out/'hud-coverage.json').write_text(json.dumps(dict(passed=True,cases=36,compared_pixels=36*320*240),indent=2)+'\n')
 PYHUD
 echo "ok      cached HUD pixels and caller render mode: $out"
+
+python3 scripts/n64/run_ares.py "$out/room-seam.z64" "$out/seam-ares" --timeout 180 > "$out/seam-ares.json"
+python3 - "$out" <<'PYSEAM'
+from pathlib import Path
+import json,re,sys
+out=Path(sys.argv[1]);log=(out/'seam-ares/log.txt').read_text()
+rows=[tuple(map(int,m)) for m in re.findall(r'MR64 room_seam sample=(\d+) slot=(\d+) mirror=(\d+) cached=(\d+) clear_pixels=(\d+)',log)]
+assert rows==[(i,i%2,int(i>=12),int(i%3!=0),0) for i in range(24)],rows
+assert len(list((out/'seam-ares').glob('frame-*.png')))==24
+(out/'seam-coverage.json').write_text(json.dumps(dict(passed=True,cases=24,mirrors=2,matrix_slots=2,cached_and_transient=True,clear_pixels=0),indent=2)+'\n')
+PYSEAM
+echo "ok      adjacent room matrix precision and command binding: $out"

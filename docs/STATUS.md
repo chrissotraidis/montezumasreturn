@@ -1,5 +1,15 @@
 # Current status
 
+**Temple rendering slice passes; owner build packaging is next.** All 94 host
+checks, seven baseline ROMs, synthetic rendering and controls/media pass. The
+normal route has 26,529 matching states and 502 unchanged captured poses with
+zero exposed background, including frame borders. Final completed rate is
+30.655668 fps, footprint 5,941,248 / 8,388,608 bytes; an older earned checkpoint
+restores and finishes in a fresh process. Local hitches remain (58.531 ms draw;
+FLEX progress interval approximately 21.56 fps). Session55628 is terminal0; no
+emulator is active. Candidate 6 is preserved; candidate 7 is not packaged yet.
+See [evidence](evidence/N5/room-topology/RESULT.md). Owner/full N5 acceptance stay open.
+
 **Temple source slice independently verified (20 November).** This branch
 isolates the renderer/cache fixes from later-level radial-force work on profiler
 commit `a2a7f53`. All 84 host tests, baseline/render/live/control gates and full

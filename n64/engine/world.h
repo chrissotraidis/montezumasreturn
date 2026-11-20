@@ -140,6 +140,11 @@ extern float world_vis_far;   // portals beyond this depth are not seen
 extern float world_vis_near;  // portals are clipped this far in front of the eye
 int world_visible_rooms(const world_t *world, int eye_room, const float eye[3], float yaw, float pitch,
                         int *rooms, int max);
+// Render traversal is independent of logical activation. The engine's residency
+// mask supports at most 64 rooms; return -1 instead of silently dropping extras.
+#define WORLD_MAX_RENDER_ROOMS 64
+int world_render_rooms(const world_t *world,int eye_room,const float eye[3],float yaw,float pitch,
+                       int *rooms,int max);
 // Attaches a loaded portals.bin (MR64PO01, host byte order): per room and
 // link side, the POR quad the original looks through.
 bool world_set_portals(world_t *world, const uint8_t *data, int size);

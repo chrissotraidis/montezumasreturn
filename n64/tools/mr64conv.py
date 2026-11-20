@@ -27,7 +27,8 @@ from src.formats.temple import (  # noqa: E402
     ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl,
 )
 from src.formats import script  # noqa: E402
-from src.formats.wpr import WprArchive, WprError  # noqa: E402
+from src.formats.wpr import WprArchive, WprError
+from n64.tools.mesh_topology import conform_triangles  # noqa: E402
 
 MAGIC = b"MR64LV04"
 MAX_SCALE = 512        # room-local units -> int16 vertex units, power of two
@@ -35,6 +36,23 @@ CACHE = 70             # Tiny3D vertex cache
 TEX_MAX = 64           # longest texture side kept for CI4 in TMEM
 NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
+
+
+def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None):
+    """Keep render-only room tessellation compatible with existing snapshots.
+
+    The canonical serialization still includes all original geometry, collision,
+    links and transforms. Logical asset changes therefore continue to change ID.
+    """
+    signature = 0
+    for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay",
+                   "portals", "factories", "particles", "combat"):
+        data = canonical_level if bundle == "level" else None
+        signature = zlib.crc32(data if data is not None else (dest / f"{bundle}.bin").read_bytes(), signature)
+    for data in (swimming, inventory, bumpers):
+        if data is not None:
+            signature = zlib.crc32(data, signature)
+    return signature
 
 
 def intrinsic_frame(props):
@@ -109,6 +127,31 @@ def pack_batches(chunks) -> bytes:
         out += bytes(-len(out) % 8)
     return bytes(out)
 
+def pack_prepared(triangles, scale):
+    chunks = []
+    texture = None
+    verts, tris, keys = [], [], {}
+    for positions, st, (tex, rgba) in triangles:
+        if texture is not None and tex != texture:
+            if tris:
+                chunks.append((texture, verts, tris))
+            verts, tris, keys = [], [], {}
+        texture = tex
+        packed = [(tuple(round(c * scale) for c in p), rgba, tuple(round(v) for v in uv))
+                  for p, uv in zip(positions, st)]
+        if len(verts) + len({k for k in packed if k not in keys}) > CACHE:
+            chunks.append((tex, verts, tris))
+            verts, tris, keys = [], [], {}
+        for vertex in packed:
+            if vertex not in keys:
+                keys[vertex] = len(verts)
+                verts.append(vertex)
+        tris.append([keys[vertex] for vertex in packed])
+    if tris:
+        chunks.append((texture, verts, tris))
+    return chunks
+
+
 def split_for_uv(tri, limit):
     """Split a (positions, uvs) triangle until its UV span fits the N64 range."""
     pos, uv = tri
@@ -148,6 +191,8 @@ class Converter:
         self.instance_of: dict[tuple, int] = {}
         self.images: list[tuple[str, Image.Image]] = []
         self.warnings: list[str] = []
+        self._legacy_room_chunks = {}
+        self._identity_level = None
         self.inputs = {name: hashlib.sha256(archive.read(name)).hexdigest()
                        for name in (level_name, "LEVEL001.TXL", "MAPPAL.PAL")}
 
@@ -168,18 +213,16 @@ class Converter:
         self.images.append((name, shrink(source)))
         return self.textures[name]
 
-    def batches(self, vertices, faces, scale, offset=(0., 0., 0.)):
-        """Draw batches for one mesh: per texture, at most 70 vertices each."""
+    def batches(self, vertices, faces, scale, offset=(0., 0., 0.), *, conform=False, legacy_out=None):
+        """Pack bounded batches; room boundaries share existing edge vertices."""
         world = [tuple(v + o for v, o in zip(vx.xyz, offset)) for vx in vertices]
         by_texture: dict[int, list] = {}
         for face in faces:
             by_texture.setdefault(self.texture(face.surface.texture), []).append(face)
-        chunks = []
-        triangles = 0
+        prepared = []
         for tex, tex_faces in by_texture.items():
             w, h = self.images[tex][1].size if tex != NO_TEXTURE else (1, 1)
-            limit = 1000 / max(w, h) - 1  # the integer shift adds up to one repeat
-            verts, tris, keys = [], [], {}
+            limit = 1000 / max(w, h) - 1
             for face in tex_faces:
                 color = (1., 1., 1.) if tex != NO_TEXTURE else face.surface.color
                 shade = work_shade([world[i] for i in face.indices], face.surface)
@@ -189,24 +232,15 @@ class Converter:
                 rgba = rgba << 8 | 255
                 source = ([vertices[i].xyz for i in face.indices],
                           [vertices[i].uv for i in face.indices])
-                for pos3, uv3 in split_for_uv(source, limit):
-                    shift = (math.floor(min(u for u, _ in uv3)), math.floor(min(v for _, v in uv3)))
-                    packed = []
-                    for p, (u, v) in zip(pos3, uv3):
-                        st = (round((u - shift[0]) * w * 32), round((v - shift[1]) * h * 32))
-                        packed.append((tuple(round(c * scale) for c in p), rgba, st))
-                    if len(verts) + len({k for k in packed if k not in keys}) > CACHE:
-                        chunks.append((tex, verts, tris))
-                        verts, tris, keys = [], [], {}
-                    for key in packed:
-                        if key not in keys:
-                            keys[key] = len(verts)
-                            verts.append(key)
-                    tris.append([keys[key] for key in packed])
-                    triangles += 1
-            if tris:
-                chunks.append((tex, verts, tris))
-        return chunks, triangles
+                for positions, uvs in split_for_uv(source, limit):
+                    shift = (math.floor(min(u for u, _ in uvs)), math.floor(min(v for _, v in uvs)))
+                    st = [((u - shift[0]) * w * 32, (v - shift[1]) * h * 32) for u, v in uvs]
+                    prepared.append((positions, st, (tex, rgba)))
+        legacy = pack_prepared(prepared, scale)
+        if legacy_out is not None:
+            legacy_out.extend(legacy)
+        chunks = pack_prepared(conform_triangles(prepared, scale), scale) if conform else legacy
+        return chunks, sum(len(tris) for _, _, tris in chunks)
 
     def room(self, room):
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
@@ -229,7 +263,10 @@ class Converter:
             camera = (*(v + t for v, t in zip(hint[:3], room.translation)), yaw, pitch, 1.)
         lo = [min(p[i] for p in world) for i in range(3)]
         hi = [max(p[i] for p in world) for i in range(3)]
-        chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation)
+        legacy = []
+        chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation,
+                                        conform=True, legacy_out=legacy)
+        self._legacy_room_chunks[room.name] = legacy
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
     def collision(self, room) -> bytes:
@@ -569,13 +606,8 @@ class Converter:
                           bool(part and part.collide), depth, chunks))
         return nodes
 
-    def write(self, dest: Path, *, viewer_only: bool = False) -> dict:
-        dest.mkdir(parents=True)
-        (dest / "tex").mkdir()
+    def _pack_level(self, rooms, payloads):
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
-        rooms = [self.room(room) for room in self.level.rooms]
-        # Objects add their textures to the shared table, so export them first.
-        objects, object_report = self.objects()
         header = bytearray(MAGIC + struct.pack(">HH", len(rooms), len(self.images)))
         for name, image in self.images:
             header += struct.pack(">8sHH", name.encode(), *image.size)
@@ -584,7 +616,7 @@ class Converter:
         body_start += -body_start % 8
         table, body = bytearray(), bytearray()
         stats = []
-        for room, (lo, hi, camera, scale, chunks, faces, drawn) in zip(self.level.rooms, rooms):
+        for room, (lo, hi, camera, scale, chunks, faces, drawn), (coll, zones) in zip(self.level.rooms, rooms, payloads):
             offset = body_start + len(body)
             for tex, verts, tris in chunks:
                 body += struct.pack(">HHHH", tex, len(verts), len(tris), 0)
@@ -592,10 +624,8 @@ class Converter:
                 body += bytes(i for tri in tris for i in tri)
                 body += bytes(-len(body) % 8)
             coll_offset = body_start + len(body)
-            coll = self.collision(room)
             body += coll
             zones_offset = body_start + len(body)
-            zones = self.force_zones(room)
             body += zones
             body += bytes(-len(body) % 8)   # the next room's vertices need 8-byte alignment
             links = [names[n] if n else -1 for n in room.neighbors]
@@ -606,6 +636,26 @@ class Converter:
                           "batches": len(chunks), "vertices": sum(len(v) for _, v, _ in chunks)})
         data = bytes(header + table)
         data += bytes(body_start - len(data)) + body
+        return data, stats
+
+    def write(self, dest: Path, *, viewer_only: bool = False) -> dict:
+        dest.mkdir(parents=True)
+        (dest / "tex").mkdir()
+        rooms = [self.room(room) for room in self.level.rooms]
+        # Objects add their textures to the shared table, so export them first.
+        objects, object_report = self.objects()
+        payloads = [(self.collision(room), self.force_zones(room)) for room in self.level.rooms]
+        data, stats = self._pack_level(rooms, payloads)
+        legacy_rooms = []
+        for source, record in zip(self.level.rooms, rooms):
+            lo, hi, camera, scale, _, faces, _ = record
+            chunks = self._legacy_room_chunks[source.name]
+            legacy_rooms.append((lo, hi, camera, scale, chunks, faces,
+                                 sum(len(tris) for _, _, tris in chunks)))
+        # Snapshot identity retains the canonical pre-conforming layout. The
+        # new triangles change drawing only; collision, room and body indices
+        # are identical. Actual output integrity remains in the manifest hash.
+        self._identity_level, _ = self._pack_level(legacy_rooms, payloads)
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)
         (dest / "portals.bin").write_bytes(self.portals())
@@ -660,15 +710,8 @@ class Converter:
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
-        signature=0
-        for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay", "portals", "factories", "particles", "combat"):
-            signature=zlib.crc32((dest / f"{bundle}.bin").read_bytes(),signature)
-        if swimming is not None:
-            signature=zlib.crc32(swimming,signature)
-        if inventory is not None:
-            signature=zlib.crc32(inventory,signature)
-        if bumpers is not None:
-            signature=zlib.crc32(bumpers,signature)
+        signature = save_asset_signature(dest, canonical_level=self._identity_level,
+                                         swimming=swimming, inventory=inventory, bumpers=bumpers)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             "events": event_report,
@@ -684,6 +727,9 @@ class Converter:
             "music": music_report,
             "effects": effects_report,
             "save_asset_id": f"{signature:08x}",
+            "save_room_layout": "canonical_pre_conforming",
+            "save_level_sha256": hashlib.sha256(self._identity_level).hexdigest()
+                if self._identity_level is not None else None,
         }
 
 

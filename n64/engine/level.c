@@ -2,6 +2,7 @@
 #include "camera.h"
 #include "objects.h"
 #include <string.h>
+#include <stdlib.h>
 
 static const uint8_t *room_payload(void *ctx,int room) {
     level_t *level=ctx;return stream_get(&level->room_stream,room,false);
@@ -41,11 +42,66 @@ void level_set_mirror(level_t *level) {
         const level_room_t *r = &level->world.rooms[i];
         const float units = RENDER_UNITS_PER_WORLD_UNIT;
         const float s = units / r->scale;
-        // Recorded draw lists point at these matrices, so updating them in place is enough.
-        t3d_mat4fp_from_srt_euler(&level->matrices[i], (float[3]){m * s, s, s}, (float[3]){0, 0, 0},
-                                  (float[3]){units * m * r->translation[0], units * r->translation[1],
-                                             units * r->translation[2]});
+        // Zero rotation must be exact: the approximate trig SRT helper shrinks it.
+        const T3DMat4 matrix={{{m*s,0,0,0},{0,s,0,0},{0,0,s,0},
+            {units*m*r->translation[0],units*r->translation[1],units*r->translation[2],1}}};
+        t3d_mat4_to_fixed(&level->matrices[i],&matrix);
     }
+}
+
+// Segment 1 belongs to object node matrices; room blocks bind segment 2 per draw.
+#define ROOM_MATRIX_SEGMENT 2
+static int32_t matrix_word(const T3DMat4FP *m,int c,int r) {
+    return (int32_t)((uint32_t)(uint16_t)m->m[c].i[r]<<16 | m->m[c].f[r]);
+}
+// Evaluate essential work and reject failures in both debug and NDEBUG builds.
+static inline void room_require(bool condition,const char *message) {
+    if (condition) return;
+    assertf(false,"%s",message);
+    fprintf(stderr,"%s\n",message);
+    abort();
+}
+void level_begin_frame(level_t *level,const T3DViewport *viewport,const float eye[3]) {
+    const int count=level->world.room_count;
+    if (!level->draw_matrices) {
+        level->draw_matrices=malloc_uncached(2*count*sizeof(T3DMat4FP));
+        level->matrix_ready=calloc(count,sizeof(bool));
+        room_require(level->draw_matrices && level->matrix_ready,"room matrix allocation failed");
+    }
+    if (level->matrix_started) {
+        level->matrix_fence[level->matrix_slot]=rspq_syncpoint_new();
+        level->matrix_pending[level->matrix_slot]=true;
+        level->matrix_slot^=1;
+    }
+    if (level->matrix_pending[level->matrix_slot]) {
+        rspq_syncpoint_wait(level->matrix_fence[level->matrix_slot]);
+        level->matrix_pending[level->matrix_slot]=false;
+    }
+    level->matrix_started=true;memset(level->matrix_ready,0,count*sizeof(bool));
+    T3DMat4FP v,p;int32_t view[4][4],projection[4][4];
+    t3d_mat4_to_fixed(&v,&viewport->matCamera);t3d_mat4_to_fixed(&p,&viewport->matProj);
+    for (int c=0;c<4;++c) for (int r=0;r<4;++r) {
+        view[c][r]=matrix_word(&v,c,r);projection[c][r]=matrix_word(&p,c,r);
+    }
+    const double point[3]={eye[0]*RENDER_UNITS_PER_WORLD_UNIT*(camera_mirror ? -1 : 1),
+        eye[1]*RENDER_UNITS_PER_WORLD_UNIT,eye[2]*RENDER_UNITS_PER_WORLD_UNIT};
+    room_require(room_anchor_begin(&level->anchor,view,projection,point),"invalid room camera matrix");
+}
+static T3DMat4FP *room_draw_matrix(level_t *level,int room) {
+    room_require(level->matrix_started,"room draw without frame begin");
+    T3DMat4FP *out=&level->draw_matrices[level->matrix_slot*level->world.room_count+room];
+    if (!level->matrix_ready[room]) {
+        const T3DMat4FP *base=&level->matrices[room];int32_t scale[3],translation[3],corrected[3];
+        for (int k=0;k<3;++k) {scale[k]=matrix_word(base,k,k);translation[k]=matrix_word(base,3,k);}
+        room_require(room_anchor_translation(&level->anchor,scale,translation,corrected),"room matrix correction overflow");
+        *out=*base;
+        for (int k=0;k<3;++k) {
+            out->m[3].i[k]=(int16_t)((uint32_t)corrected[k]>>16);
+            out->m[3].f[k]=(uint16_t)corrected[k];
+        }
+        level->matrix_ready[room]=true;
+    }
+    return out;
 }
 
 static void record_room(level_t *level, int index) {
@@ -53,7 +109,7 @@ static void record_room(level_t *level, int index) {
     const uint8_t *chunk=stream_get(&level->room_stream,index,true);
     level_prefetch_batches(level,chunk,room->batch_count);
     rspq_block_begin();
-    t3d_matrix_push(&level->matrices[index]);
+    t3d_matrix_push(t3d_segment_address(ROOM_MATRIX_SEGMENT,NULL));
     level_draw_batches(level,chunk,room->batch_count);
     t3d_matrix_pop(1);
     level->blocks[index] = rspq_block_end();
@@ -152,12 +208,14 @@ bool level_room_in_view(const level_t *level,int room,const T3DViewport *viewpor
 
 void level_draw_room(level_t *level, int room) {
     const uint8_t *chunk=stream_get(&level->room_stream,room,true);
+    T3DMat4FP *matrix=room_draw_matrix(level,room);
     if (!level->room_stream.cache.entries[room].keep) {
-        t3d_matrix_push(&level->matrices[room]);
+        t3d_matrix_push(matrix);
         level_draw_batches(level,chunk,level->world.rooms[room].batch_count);
         t3d_matrix_pop(1);return;
     }
     if (!level->blocks[room]) record_room(level,room);
+    t3d_segment_set(ROOM_MATRIX_SEGMENT,matrix);
     rspq_block_run(level->blocks[room]);
 }
 

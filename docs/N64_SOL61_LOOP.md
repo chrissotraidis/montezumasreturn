@@ -1,5 +1,15 @@
 # N64 continuation loop for Sol 6.1
 
+**Temple rendering slice passes; owner build packaging is next.** All 94 host
+checks, seven baseline ROMs, synthetic rendering and controls/media pass. The
+normal route has 26,529 matching states and 502 unchanged captured poses with
+zero exposed background, including frame borders. Final completed rate is
+30.655668 fps, footprint 5,941,248 / 8,388,608 bytes; an older earned checkpoint
+restores and finishes in a fresh process. Local hitches remain (58.531 ms draw;
+FLEX progress interval approximately 21.56 fps). Session55628 is terminal0; no
+emulator is active. Candidate 6 is preserved; candidate 7 is not packaged yet.
+See [evidence](evidence/N5/room-topology/RESULT.md). Owner/full N5 acceptance stay open.
+
 **Temple source slice independently verified (20 November).** This branch
 isolates the renderer/cache fixes from later-level radial-force work on profiler
 commit `a2a7f53`. All 84 host tests, baseline/render/live/control gates and full
@@ -203,6 +213,14 @@ Use isolated ares settings and terminate only processes owned by the run.
 3. Convert the affected data, build the actual ROM and boot it in ares.
    Retain logs and inspect actual framebuffer output. Where gameplay is
    involved, exercise ordinary controller input and verify the outcome.
+   For rendering or room transitions, retain temporal windows before and after
+   each relevant crossing plus periodic route views. Temple's 502-image audit
+   caught 42 bad frames that four representative stills and completion missed.
+   Keep camera poses fixed when comparing fixes; use paired clear colors to
+   separate missing coverage from dark texels. Inspect the actual images.
+   Capture-heavy runs are separate from performance measurements. Preserve
+   logical activation when extending render visibility, and preserve snapshot
+   identity/compatibility for drawing-only asset changes.
 4. Compare with the native reference at the scope affected by the change.
    Record measured tolerances and remaining differences. Add a focused
    regression test when existing checks would miss the failure.
