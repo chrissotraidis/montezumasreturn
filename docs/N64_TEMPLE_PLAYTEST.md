@@ -4,6 +4,17 @@ Updated 20 November 2026. **Temple is the immediate milestone:** polish the
 first level, test it directly, and refine later development loops from the
 findings. Full-game N5 remains open. Do not restart the terminated broad T2 queues.
 
+## Rendering slice verified; owner package next
+
+The final normal replay has 26,529 matching states and 502 identical captured
+poses with zero exposed background across the whole frame. All 94 host tests,
+seven baseline ROMs, rendering/control/media checks and the older earned-Pak
+fresh-process continuation pass. Final completed rate: **30.655668 fps**; RAM:
+**5,941,248 / 8,388,608 bytes**. Local slowdowns remain: draw worst58.531ms and
+a FLEX progress interval around21.56fps (submitted-frame snapshots).
+Session55628 is terminal0. Candidate6 is preserved; candidate7 packaging is next.
+See [evidence](evidence/N5/room-topology/RESULT.md). Owner playtesting remains open.
+
 ## Source-branch scope
 
 Candidate 6 and the results below come from the original integration worktree.

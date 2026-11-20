@@ -187,8 +187,10 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     player_eye(p, eye);
     camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
 #ifdef MR64_CONTROL_PROBE
+    if (!paused && (harness_frame_number()==251 || harness_frame_number()==252))
+        harness_dump_at(harness_frame_number());
     if (harness_wants_dump())
-        debugf("MR64 control_view frame=%lu eye=%.9f,%.9f,%.9f yaw=%.9f pitch=%.9f room=%s paused=%d\n",
+        debugf("MR64 control_view frame=%lu eye=%.9f,%.9f,%.9f yaw=%.9f pitch=%.9f room=%.8s paused=%d\n",
             (unsigned long)harness_frame_number(),cam.x,cam.y,cam.z,cam.yaw,cam.pitch,
             level->world.rooms[p->room].name,paused);
 #endif
@@ -206,17 +208,28 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     rdpq_attach(fb, display_get_zbuf());
     t3d_frame_start();
     t3d_viewport_attach(viewport);
+    level_begin_frame(level,viewport,eye);
     t3d_screen_clear_color(RGBA32(0, 0, 0, 255));
     t3d_screen_clear_depth();
     t3d_light_set_ambient((uint8_t[4]){255, 255, 255, 255});
     t3d_light_set_count(0);
     rdpq_mode_filter(FILTER_BILINEAR);
-    for (int i = 0; i < p->seen_count; ++i) {
-        const int room = p->seen[i];
+    int rooms[WORLD_MAX_RENDER_ROOMS];
+    const int eye_room=world_locate(&level->world,p->room,eye);
+    const float render_pitch=fmaxf(-1.5697f,fminf(1.5697f,p->pitch));
+    int room_count=world_render_rooms(&level->world,eye_room,eye,p->yaw,render_pitch,
+                                      rooms,WORLD_MAX_RENDER_ROOMS);
+    if (room_count<0) harness_done("fail render room capacity");
+    bool own=false;
+    for (int i=0;i<room_count;++i) own|=rooms[i]==p->room;
+    if (!own && room_count<WORLD_MAX_RENDER_ROOMS) rooms[room_count++]=p->room;
+    // Rendering through distant portals must not activate simulation there.
+    for (int i=0;i<room_count;++i) {
+        const int room=rooms[i];
         // Mesh bounds do not include actors, attached parts or particles.
-        if (room == p->room || level_room_in_view(level,room,viewport))
-            level_draw_room(level, room);
-        objects_draw_room(objects, level, room);
+        if (room==p->room || level_room_in_view(level,room,viewport))
+            level_draw_room(level,room);
+        objects_draw_room(objects,level,room);
     }
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);

@@ -12,7 +12,7 @@ N64_CFLAGS += -std=gnu2x -O2 -Wall -Werror -fno-fast-math -ffp-contract=off
 N64_ROM_EXPANSIONPAK = required
 N64_ROM_CONTROLLER1 = n64,pak=controller
 
-ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
+ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/room_anchor.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/poses.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o $(BUILD_DIR)/combat.o \
          $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
@@ -271,3 +271,7 @@ $(BUILD_DIR)/n5_hud.elf: $(BUILD_DIR)/tests/n5_hud.o $(BUILD_DIR)/tests/hud_refe
 n5_memory_pulse.z64: N64_ROM_TITLE = "MR64 Heap pulse"
 n5_memory_pulse.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 $(BUILD_DIR)/n5_memory_pulse.elf: $(BUILD_DIR)/tests/n5_memory_pulse.o $(BUILD_DIR)/profile.o $(ENGINE)
+
+# Synthetic independently packed adjacent rooms; production matrix binding.
+n5_room_seam.z64: N64_ROM_TITLE = "MR64 Room seam"
+$(BUILD_DIR)/n5_room_seam.elf: $(BUILD_DIR)/tests/n5_room_seam.o $(ENGINE)

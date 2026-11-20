@@ -167,7 +167,8 @@ typedef struct {
     const world_t *w;
     float eye[3], f[3], r[3], u[3];
     int *rooms, count, max;
-    int path[8], depth;
+    int path[WORLD_MAX_RENDER_ROOMS], depth, depth_limit;
+    float near;
 } vis_t;
 
 #define VIS_TAN_H 1.0f      // 90 degrees across
@@ -203,7 +204,7 @@ static void add_room(vis_t *v, int room) {
 // linked to it through their portals.
 static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y1) {
     add_room(v, room);
-    if (v->depth >= world_vis_depth) return;
+    if (v->depth >= v->depth_limit) return;
     v->path[v->depth++] = room;
     const level_room_t *a = &v->w->rooms[room];
     for (int l = 0; l < 6; ++l) {
@@ -231,10 +232,10 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
         int n = 0;
         for (int k = 0; k < 4; ++k) {
             const float *p = cam[k], *q = cam[(k + 1) % 4];
-            const bool pin = p[2] >= world_vis_near, qin = q[2] >= world_vis_near;
+            const bool pin = p[2] >= v->near, qin = q[2] >= v->near;
             if (pin) memcpy(clip[n++], p, 12);
             if (pin != qin) {
-                const float t = (world_vis_near - p[2]) / (q[2] - p[2]);
+                const float t = (v->near - p[2]) / (q[2] - p[2]);
                 for (int i = 0; i < 3; ++i) clip[n][i] = p[i] + (q[i] - p[i]) * t;
                 ++n;
             }
@@ -254,16 +255,30 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
     --v->depth;
 }
 
-int world_visible_rooms(const world_t *w, int eye_room, const float eye[3], float yaw, float pitch,
-                        int *rooms, int max) {
-    if (eye_room < 0 || max <= 0) return 0;
-    vis_t v = {.w = w, .rooms = rooms, .max = max};
+static int visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
+                         int *rooms,int max,int depth,float near) {
+    if (eye_room < 0 || eye_room >= w->room_count || max <= 0) return 0;
+    vis_t v = {.w=w,.rooms=rooms,.max=max,.depth_limit=depth,.near=near};
     memcpy(v.eye, eye, sizeof v.eye);
     const float sy = sinf(yaw), cy = cosf(yaw), sp = sinf(pitch), cp = cosf(pitch);
     const float f[3] = {sy * cp, sp, -cy * cp}, r[3] = {cy, 0, sy}, u[3] = {-sy * sp, cp, cy * sp};
     memcpy(v.f, f, 12), memcpy(v.r, r, 12), memcpy(v.u, u, 12);
     visit_room(&v, eye_room, -1, 1, -1, 1);
     return v.count;
+}
+
+int world_visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
+                        int *rooms,int max) {
+    const int depth=world_vis_depth<WORLD_MAX_RENDER_ROOMS ? world_vis_depth : WORLD_MAX_RENDER_ROOMS;
+    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,depth,world_vis_near);
+}
+int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
+                       int *rooms,int max) {
+    if (w->room_count>WORLD_MAX_RENDER_ROOMS) return -1;
+    // Portals are visibility windows, not geometry. Clipping them at the
+    // geometry near plane removes an opening just before the eye crosses it.
+    // Keep a positive divisor while projecting windows almost at the eye.
+    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f);
 }
 
 bool world_set_portals(world_t *w, const uint8_t *data, int size) {

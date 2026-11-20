@@ -19,6 +19,7 @@ static void draw(level_t *level, T3DViewport *viewport, const camera_t *camera, 
     rdpq_attach(fb, display_get_zbuf());
     t3d_frame_start();
     t3d_viewport_attach(viewport);
+    level_begin_frame(level,viewport,(float[3]){camera->x,camera->y,camera->z});
     t3d_screen_clear_color(RGBA32(0, 0, 0, 255));
     t3d_screen_clear_depth();
     t3d_light_set_ambient(ambient);
