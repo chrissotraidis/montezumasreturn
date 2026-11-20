@@ -1,16 +1,16 @@
 # N64 resume plan
 
-**Temple particle traversal passes final validation; candidate 8 packaging is next.**
-All 97 host tests, seven baseline ROMs, rendering/memory/live/control gates,
-and an older earned Pak continuation pass. The normal route has 26,529
-identical states and 502 pixel-identical captures with zero exposed background.
-All 13,483 frames complete at 30.661359 fps using 5,937,152 / 8,388,608 bytes;
-audio has zero clips/underruns. The FLEX test window improves approximately
-21.56 to 24.50 fps. A 61.213-ms draw hitch remains. Legacy object-walk recovery
-uses the same ROM after a host wall timeout; its 5,013 states match. Both queues
-are terminal; source/evidence is in the isolated seam worktree. Candidate 7 is
-preserved; owner acceptance, physical controls/listening and full N5 remain open.
-See [evidence](evidence/N5/particle-span/RESULT.md).
+**Temple candidate 8 is ready for owner playtesting.** Source `b7c9f13` in
+[PR #64](https://github.com/chrissotraidis/montezumasreturn/pull/64) skips empty
+particle slots while preserving behavior. All 97 host tests, seven baseline
+ROMs, rendering/live/control/save gates and the older earned Pak continuation
+pass. The normal route has 26,529 identical states and 502 pixel-identical
+captures. Full AV: 30.661359 completed fps, 5,937,152 / 8,388,608 bytes, zero
+audio clips/underruns. The FLEX test window improves 21.56 to 24.50 fps; a
+61.213-ms draw hitch remains. Candidate 8 visibly renders NGCAVE after a GUI
+reload and exits normally; physical controls/listening remain unverified.
+Candidates 7/6 and saves are preserved. Owner acceptance and full N5 stay open.
+See [playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/particle-span/RESULT.md).
 
 
 For current N5 execution, follow [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).

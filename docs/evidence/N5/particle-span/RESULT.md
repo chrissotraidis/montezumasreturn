@@ -104,3 +104,14 @@ insufficient, so it was not adopted. Run 4 retains warm payloads: lower I/O but
 prune assertion; run 5 is stopped after an instrumentation preparation guard
 rejects ambiguous replacement. Neither supplies a pass. No source disc or
 audited extraction was changed; builds/traces/captures remain ignored.
+
+
+## Packaged candidate
+
+Candidate 8 is built from clean source `b7c9f13` and recorded in PR #64.
+All 573 package source hashes match the validated source. Its 4,915,200-byte
+ROM SHA-256 is `cba53505ee339f277b6600b34426b0ac3c003350836c82e3eccbbe0171594609`.
+The actual GUI renders NGCAVE at 0:14 after a reload; first automated observation
+was black, so startup/focus remains a rough edge. The owned process exits
+normally. Physical controls/listening and owner acceptance remain open.
+No test/emulator process remains running. Candidates 7/6 are preserved.
