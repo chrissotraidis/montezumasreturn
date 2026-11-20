@@ -11,13 +11,15 @@ SPEC.loader.exec_module(GATE)
 
 
 class ProfileGateTests(unittest.TestCase):
-    def report(self,footprint=6000000,elapsed=420000000,presentation=None):
+    def report(self,footprint=6000000,elapsed=420000000,presentation=None,observer=None):
         names=("player","events","actors","campaign","animation","effects","music","draw",
                "display","scene","hud","draw_audio","completion_fence","idle_audio")
         log="\n".join(f"MR64 profile section={name} count=1 total_us=100 worst_us=100 worst_tick=1" for name in names)
         log+=f"\nMR64 profile elapsed_us={elapsed} frames=12901 samples=420000 rsp_active=100000 rdp_active=110000 max_gap_us=1500 dp_clock=26250000000 dp_busy=10000 dp_pipe=10000"
         log+="\nMR64 profile dp_busy_counter_valid=0 raw_max=1 nonwrap_drops=10000"
         log+=f"\nMR64 memory static_end=500000 arena_peak=5000000 used_observed_peak=4800000 footprint_peak={footprint} stack_reserved=65536 ram=8388608 allocation_calls=100"
+        if observer is not None:
+            log+=f"\nMR64 heap_observer footprint={observer[0]} used={observer[1]}"
         if presentation is not None:
             log=log.replace('section=completion_fence count=1 ', 'section=completion_fence count=12901 ')
             log+=f"\nMR64 profile pipeline=1 presented={presentation} submitted=12901 capture_waits=4"
@@ -32,6 +34,18 @@ class ProfileGateTests(unittest.TestCase):
         self.assertTrue(report["passed"])
         self.assertIsNone(report["timing"]["rdp_busy_time_us"])
         self.assertTrue(report["rdp_fence_is_pipeline_upper_bound"])
+        self.assertTrue(report['memory_observer']['legacy_inferred'])
+
+    def test_frame_sampled_used_bytes_preserve_allocation_footprint_gate(self):
+        report=self.report(observer=('allocation','frame'))
+        self.assertTrue(report['passed'])
+        self.assertFalse(report['memory_observer']['legacy_inferred'])
+        self.assertEqual(report['memory_observer']['used'],'frame')
+
+    def test_frame_only_footprint_cannot_prove_transient_peak(self):
+        report=self.report(observer=('frame','frame'))
+        self.assertFalse(report['passed'])
+        self.assertFalse(report['checks']['memory_observer_scope'])
 
     def test_reserved_memory_over_budget_fails(self):
         report=self.report(footprint=8388609)

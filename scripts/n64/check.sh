@@ -65,6 +65,12 @@ else
     printf 'FAIL    n3_replay routes %s\n' "$routes"
     status=1
 fi
+if bash "$mr64_repo/scripts/n64/memory.sh" "$label-memory"; then
+    echo "ok      transient allocation footprint"
+else
+    echo "FAIL    transient allocation footprint"
+    status=1
+fi
 "$mr64_repo/scripts/n64/sim.sh" "$runs/sim.log" >/dev/null
 printf 'info    N3 whole recording (host) %s\n' "$(python3 "$mr64_repo/n64/tools/segments.py" --detail "$runs/segments.json" | jq -c '{passed,segments,median_error,p90_error}')"
 echo "runs: $runs"

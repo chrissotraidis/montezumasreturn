@@ -22,7 +22,7 @@ static volatile uint32_t completed,capture_waits;
 typedef struct { surface_t *fb;uint32_t start,tick;volatile bool used; } presentation_t;
 static presentation_t presentations[3];
 
-static void memory_observe(void) {
+static void memory_observe(bool sample_used) {
     if (observing) return;
     observing=true;
     const uint32_t base=(uintptr_t)HEAP_START_ADDR;
@@ -31,35 +31,40 @@ static void memory_observe(void) {
     const uint32_t footprint=base-0x80000000u+arena+top+65536;
     if (arena>arena_peak) arena_peak=arena;
     if (footprint>footprint_peak) footprint_peak=footprint;
-    heap_stats_t heap;
-    sys_get_heap_stats(&heap);
-    if ((uint32_t)heap.used>used_peak) used_peak=(uint32_t)heap.used;
+    // The RAM gate uses the conservative arena/top bound above on every
+    // allocation. mallinfo walks allocator state and distorts cold frames;
+    // live-used bytes are only an observed diagnostic, sampled at frames.
+    if (sample_used) {
+        heap_stats_t heap;
+        sys_get_heap_stats(&heap);
+        if ((uint32_t)heap.used>used_peak) used_peak=(uint32_t)heap.used;
+    }
     observing=false;
 }
 
 void *__real_sbrk(int);
 void *__wrap_sbrk(int size) {
-    void *p=__real_sbrk(size); memory_observe(); return p;
+    void *p=__real_sbrk(size); memory_observe(false); return p;
 }
 void *__real_sbrk_top(int);
 void *__wrap_sbrk_top(int size) {
-    void *p=__real_sbrk_top(size); memory_observe(); return p;
+    void *p=__real_sbrk_top(size); memory_observe(false); return p;
 }
 void *__real_malloc(size_t);
 void *__wrap_malloc(size_t size) {
-    void *p=__real_malloc(size); ++allocations; memory_observe(); return p;
+    void *p=__real_malloc(size); ++allocations; memory_observe(false); return p;
 }
 void *__real_calloc(size_t,size_t);
 void *__wrap_calloc(size_t count,size_t size) {
-    void *p=__real_calloc(count,size); ++allocations; memory_observe(); return p;
+    void *p=__real_calloc(count,size); ++allocations; memory_observe(false); return p;
 }
 void *__real_realloc(void *,size_t);
 void *__wrap_realloc(void *old,size_t size) {
-    void *p=__real_realloc(old,size); ++allocations; memory_observe(); return p;
+    void *p=__real_realloc(old,size); ++allocations; memory_observe(false); return p;
 }
 void *__real_memalign(size_t,size_t);
 void *__wrap_memalign(size_t alignment,size_t size) {
-    void *p=__real_memalign(alignment,size); ++allocations; memory_observe(); return p;
+    void *p=__real_memalign(alignment,size); ++allocations; memory_observe(false); return p;
 }
 
 static void sample(int overflow) {
@@ -86,7 +91,8 @@ void profile_start(void) {
     due_us=0;
     previous_clock=*DP_CLOCK; previous_busy=*DP_BUSY; previous_pipe=*DP_PIPE_BUSY;
     sampler=new_timer(TIMER_TICKS(1000),TF_CONTINUOUS,sample);
-    memory_observe();
+    memory_observe(true);
+    debugf("MR64 heap_observer footprint=allocation used=frame\n");
     debugf("MR64 profile start sample_us=1000 rcp_hz=%lu\n",(unsigned long)RCP_FREQUENCY);
 }
 
@@ -113,7 +119,7 @@ void profile_present(surface_t *fb,bool wait) {
         ++capture_waits;rdpq_detach_wait();presented(p);
     } else rdpq_detach_cb(presented,p);
 }
-void profile_frame(void) { ++frames; memory_observe(); }
+void profile_frame(void) { ++frames; memory_observe(true); }
 void profile_pace(float dt,uint32_t tick) {
     due_us+=(double)dt*1000000;
     const uint32_t due=started+(uint32_t)due_us;
@@ -140,7 +146,7 @@ void profile_report(void) {
         debugf("MR64 profile pipeline=1 presented=%lu submitted=%lu capture_waits=%lu\n",
                (unsigned long)completed,(unsigned long)frames,(unsigned long)capture_waits);
     }
-    memory_observe();
+    memory_observe(true);
     static const char *names[]={"player","events","actors","campaign","animation","effects","music","draw",
                                 "display","scene","hud","draw_audio","completion_fence","idle_audio"};
     for (int i=0;i<PROF_COUNT;++i)
