@@ -243,3 +243,8 @@ n5_t2_pak_av.z64: N64_ROM_TITLE = "MR64 Spikes Pak AV"
 n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+# Synthetic temporary allocation; no game assets or DFS payload.
+n5_memory_pulse.z64: N64_ROM_TITLE = "MR64 Heap pulse"
+n5_memory_pulse.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+$(BUILD_DIR)/n5_memory_pulse.elf: $(BUILD_DIR)/tests/n5_memory_pulse.o $(BUILD_DIR)/profile.o $(ENGINE)

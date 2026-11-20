@@ -24,6 +24,10 @@ def check(path, completion='ok Temple complete'):
     timing=numbers(re.search(r"MR64 profile elapsed_us=.+",log)[0])
     memory=numbers(re.search(r"MR64 memory .+",log)[0])
     counter=numbers(re.search(r"MR64 profile dp_busy_counter_valid=.+",log)[0])
+    observer_match=re.search(r"MR64 heap_observer footprint=(\w+) used=(\w+)",log)
+    observer=dict(footprint=observer_match[1] if observer_match else 'allocation',
+                  used=observer_match[2] if observer_match else 'allocation_and_frame',
+                  legacy_inferred=observer_match is None)
     seconds=timing["elapsed_us"]/1e6
     match=re.search(r"MR64 profile pipeline=.+",log)
     presentation=numbers(match[0]) if match else None
@@ -40,6 +44,8 @@ def check(path, completion='ok Temple complete'):
                 sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
                 rsp_activity=0<timing["rsp_active"]<timing["samples"],
                 memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
+                memory_observer_scope=observer['footprint']=='allocation' and
+                    observer['used'] in ('frame','allocation_and_frame'),
                 cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==14)
     if presentation:
         checks["completed_frames"]=(presentation["pipeline"]==1 and
@@ -47,7 +53,7 @@ def check(path, completion='ok Temple complete'):
             sections["completion_fence"]["count"]==presentation["presented"])
         checks["retained_capture_waits"]=presentation["capture_waits"]==4
     return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,presentation=presentation,
-                sections=sections,counter=counter,
+                sections=sections,counter=counter,memory_observer=observer,
                 rdp_fence_is_pipeline_upper_bound=True,
                 coprocessor_activity_is_sampled=True)
 
