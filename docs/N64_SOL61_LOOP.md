@@ -1,14 +1,17 @@
 # N64 continuation loop for Sol 6.1
 
-**Temple rendering slice passes; owner build packaging is next.** All 94 host
-checks, seven baseline ROMs, synthetic rendering and controls/media pass. The
-normal route has 26,529 matching states and 502 unchanged captured poses with
-zero exposed background, including frame borders. Final completed rate is
-30.655668 fps, footprint 5,941,248 / 8,388,608 bytes; an older earned checkpoint
-restores and finishes in a fresh process. Local hitches remain (58.531 ms draw;
-FLEX progress interval approximately 21.56 fps). Session55628 is terminal0; no
-emulator is active. Candidate 6 is preserved; candidate 7 is not packaged yet.
-See [evidence](evidence/N5/room-topology/RESULT.md). Owner/full N5 acceptance stay open.
+**Temple candidate 7 is ready for owner playtesting.** Rendering source
+`da570b0` is merged through PR #62 (`98d9e47`). All 94 host checks, seven
+baseline ROMs, rendering and controls/media gates pass. The normal route has
+26,529 matching states and 502 matched captured poses with zero exposed
+background. Full AV completes at 30.655668 fps using 5,941,248 / 8,388,608 bytes;
+an older earned Pak checkpoint restores and finishes in a fresh process.
+Local hitches remain: 58.531 ms draw and approximately 21.56 fps in the FLEX
+submitted-frame progress window. Interactive candidate 7 visibly renders
+CANNY and NGCAVE; startup shader compilation and focus can delay the first
+view. Physical controls/listening and owner acceptance remain unverified.
+Candidate 6 and its saves are preserved. Focus stays on Temple polish before
+broader campaign expansion; full N5 remains open. See [playtest](N64_TEMPLE_PLAYTEST.md).
 
 **Temple source slice independently verified (20 November).** This branch
 isolates the renderer/cache fixes from later-level radial-force work on profiler
