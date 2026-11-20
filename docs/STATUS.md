@@ -1,26 +1,16 @@
 # Current status
 
-**Temple candidate 7 is ready for owner playtesting.** Rendering source
-`da570b0` is merged through PR #62 (`98d9e47`). All 94 host checks, seven
-baseline ROMs, rendering and controls/media gates pass. The normal route has
-26,529 matching states and 502 matched captured poses with zero exposed
-background. Full AV completes at 30.655668 fps using 5,941,248 / 8,388,608 bytes;
-an older earned Pak checkpoint restores and finishes in a fresh process.
-Local hitches remain: 58.531 ms draw and approximately 21.56 fps in the FLEX
-submitted-frame progress window. Interactive candidate 7 visibly renders
-CANNY and NGCAVE; startup shader compilation and focus can delay the first
-view. Physical controls/listening and owner acceptance remain unverified.
-Candidate 6 and its saves are preserved. Focus stays on Temple polish before
-broader campaign expansion; full N5 remains open. See [playtest](N64_TEMPLE_PLAYTEST.md).
-
-**Temple source slice independently verified (20 November).** This branch
-isolates the renderer/cache fixes from later-level radial-force work on profiler
-commit `a2a7f53`. All 84 host tests, baseline/render/live/control gates and full
-Temple replay pass: 26,529 exact states, 31.258235 completed fps, 5,789,696-byte
-footprint. Early/steady windows pass at 31.217288 / 31.264653 fps. The 44.826-ms
-transition hitch, owner feedback, and full-game N5 remain open. Candidate 6 in
-the original integration workspace is preserved; it has its own binary/hash
-and measurements. See [source evidence](evidence/N5/temple-source/RESULT.md).
+**Temple particle traversal passes final validation; candidate 8 packaging is next.**
+All 97 host tests, seven baseline ROMs, rendering/memory/live/control gates,
+and an older earned Pak continuation pass. The normal route has 26,529
+identical states and 502 pixel-identical captures with zero exposed background.
+All 13,483 frames complete at 30.661359 fps using 5,937,152 / 8,388,608 bytes;
+audio has zero clips/underruns. The FLEX test window improves approximately
+21.56 to 24.50 fps. A 61.213-ms draw hitch remains. Legacy object-walk recovery
+uses the same ROM after a host wall timeout; its 5,013 states match. Both queues
+are terminal; source/evidence is in the isolated seam worktree. Candidate 7 is
+preserved; owner acceptance, physical controls/listening and full N5 remain open.
+See [evidence](evidence/N5/particle-span/RESULT.md).
 
 
 **M7 passed on macOS. The iPhone and iPad Simulator campaigns passed.

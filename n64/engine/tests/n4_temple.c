@@ -798,7 +798,7 @@ int main(void) {
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-        if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles");
+        TIMED(PROF_PARTICLES,if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles"));
         TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
         TIMED(PROF_EVENTS,events_tick(&events, in.dt, player.p));
 #ifdef MR64_DEPTH_PROBE
@@ -807,7 +807,7 @@ int main(void) {
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
-        if (!factories_tick(&factories)) harness_done("fail factory occupied");
+        TIMED(PROF_FACTORIES,if (!factories_tick(&factories)) harness_done("fail factory occupied"));
 #ifdef MR64_TORCH_PROBE
         if (replay.next==600 || replay.next==1200 || replay.next==1250)
             for (int i=0;i<objects.bodies->count;++i) if (objects.bodies->list[i].inst->flags & 0xfcu) {

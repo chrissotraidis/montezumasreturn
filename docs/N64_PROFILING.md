@@ -1,5 +1,15 @@
 # N64 gameplay profiling and retained captures
 
+Current profiling emits schema 2 with sixteen CPU sections, including particle
+updates and gameplay factories. Historical fourteen-section reports remain
+readable as schema 1. The gate requires the two new named sections in schema 2;
+it rejects missing sections and unknown schemas. This adds attribution without
+changing the frame-rate, completion or memory gates. Temple's bounded FLEX
+experiment identified approximately 6.085 ms/tick of previously unattributed
+particle work; [the particle traversal slice](evidence/N5/particle-span/RESULT.md)
+reduces it to approximately 3.458 ms/tick. Full validation passes; the final-build FLEX window measures approximately
+24.50 fps. See the slice evidence for the remaining hitches and measurement limits.
+
 The isolated Temple slice passes [independent validation](evidence/N5/temple-source/RESULT.md):
 31.258235 completed fps, 5,789,696-byte conservative footprint, worst draw
 44.826 ms, HUD average 0.313 ms / worst 1.556 ms. Ordinary early/steady checks

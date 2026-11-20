@@ -1,5 +1,12 @@
 # Temple polish and owner playtest
 
+The particle traversal slice passes final verification: 97 host tests, all
+baseline/render/live/control gates, 26,529 exact states, an older earned Pak,
+and 502 pixel-identical views. The final FLEX window improves 21.56 to 24.50
+fps; full route 30.661359 fps, footprint 5,937,152 bytes. A 61.213-ms draw hitch
+and owner acceptance remain open. Candidate 8 packaging is next; candidate 7
+is preserved. See [evidence](evidence/N5/particle-span/RESULT.md).
+
 Updated 20 November 2026. **Temple is the immediate milestone:** polish the
 first level, test it directly, and refine later development loops from the
 findings. Full-game N5 remains open. Do not restart the terminated broad T2 queues.

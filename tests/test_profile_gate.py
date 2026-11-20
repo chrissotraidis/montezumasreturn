@@ -11,10 +11,14 @@ SPEC.loader.exec_module(GATE)
 
 
 class ProfileGateTests(unittest.TestCase):
-    def report(self,footprint=6000000,elapsed=420000000,presentation=None,observer=None):
+    def report(self,footprint=6000000,elapsed=420000000,presentation=None,observer=None,schema=2,missing=()):
         names=("player","events","actors","campaign","animation","effects","music","draw",
                "display","scene","hud","draw_audio","completion_fence","idle_audio")
-        log="\n".join(f"MR64 profile section={name} count=1 total_us=100 worst_us=100 worst_tick=1" for name in names)
+        if schema is not None:
+            names+=("particles","factories")
+        log="\n".join(f"MR64 profile section={name} count=1 total_us=100 worst_us=100 worst_tick=1" for name in names if name not in missing)
+        if schema is not None:
+            log+=f"\nMR64 profile schema={schema} sections=16"
         log+=f"\nMR64 profile elapsed_us={elapsed} frames=12901 samples=420000 rsp_active=100000 rdp_active=110000 max_gap_us=1500 dp_clock=26250000000 dp_busy=10000 dp_pipe=10000"
         log+="\nMR64 profile dp_busy_counter_valid=0 raw_max=1 nonwrap_drops=10000"
         log+=f"\nMR64 memory static_end=500000 arena_peak=5000000 used_observed_peak=4800000 footprint_peak={footprint} stack_reserved=65536 ram=8388608 allocation_calls=100"
@@ -28,6 +32,20 @@ class ProfileGateTests(unittest.TestCase):
             path=Path(directory)/"synthetic.log"
             path.write_text(log)
             return GATE.check(path)
+
+    def test_legacy_profile_is_identified_separately(self):
+        report=self.report(schema=None)
+        self.assertTrue(report['passed'])
+        self.assertEqual(report['schema'],1)
+
+    def test_current_profile_requires_particle_and_factory_costs(self):
+        for name in ('particles','factories'):
+            report=self.report(missing=(name,))
+            self.assertFalse(report['passed'])
+            self.assertFalse(report['checks']['cpu_sections'])
+
+    def test_unknown_profile_schema_is_rejected(self):
+        self.assertFalse(self.report(schema=3)['checks']['profile_schema'])
 
     def test_boolean_busy_register_is_not_a_timing(self):
         report=self.report()

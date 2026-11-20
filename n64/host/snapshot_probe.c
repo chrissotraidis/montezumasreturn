@@ -19,7 +19,7 @@ int main(void) {
     particle_emitter_def_t emitter_def={.period=.01f,.delay=.01f,.maximum=20};
     particle_emitter_t emitter={.timer=.007f,.random=0xdeadbeef,.produced=7};
     particle_t transient={.remaining=1};
-    particles_t particles={.defs=&emitter_def,.emitters=&emitter,.list=&transient,.count=1,.capacity=1,.active=1};
+    particles_t particles={.defs=&emitter_def,.emitters=&emitter,.list=&transient,.count=1,.capacity=1,.active=1,.extent=1};
     world_t world={.bodies=&bodies,.room_count=2,.particles=&particles};
     bool enabled[1]={true},inside[1]={true},taken[2]={true,false};
     int32_t counter[1]={-17};
@@ -59,7 +59,7 @@ int main(void) {
     emitter=(particle_emitter_t){0};
     animation.frame=90; animation.random=0;
     failed+=check(snapshot_read(&state,data,length,&generation),"read");
-    failed+=check(particles.active==0 && transient.remaining==0,"transient particles cleared");
+    failed+=check(particles.active==0 && particles.extent==0 && transient.remaining==0,"transient particles cleared");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"all fields round-trip");
     failed+=check(campaign.initial_lives==3 && campaign.regen_count==4,"static metadata retained");
     // Every single-byte fault must fail validation and leave the entire

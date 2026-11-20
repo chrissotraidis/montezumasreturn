@@ -24,6 +24,7 @@ typedef struct particles_s {
     particle_emitter_t *emitters;
     particle_t *list;
     int count, capacity, active, peak;
+    int extent; // derived: one past the last occupied slot, zero after clear/load
     uint32_t births, expired, rejected;
     float max_tick;
     world_t *world;

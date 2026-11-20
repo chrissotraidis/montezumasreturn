@@ -282,7 +282,7 @@ bool objects_bind_particles(objects_t *o,particles_t *p) {
 }
 static void draw_particles(objects_t *o,level_t *level,int room) {
     particles_t *p=o->particles; if (!p || !p->active) return;
-    for (int i=0;i<p->capacity;++i) {
+    for (int i=0;i<p->extent;++i) {
         const particle_t *x=&p->list[i]; const actor_t *a=&x->body;
         if (x->remaining<=0 || a->room!=room) continue;
         const int index=p->defs[x->emitter].prototype;
@@ -388,7 +388,7 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
             }
         }
     }
-    if (particles) for (int i=0;i<o->particles->capacity;++i) {
+    if (particles) for (int i=0;i<o->particles->extent;++i) {
         const particle_t *p=&o->particles->list[i];
         if (p->remaining>0 && p->body.room>=0 && (rooms&(UINT64_C(1)<<p->body.room))) {
             const int proto=o->particles->defs[p->emitter].prototype;
