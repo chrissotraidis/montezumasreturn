@@ -160,12 +160,11 @@ int main(void) {
         float eye[3];
         player_eye(&pl, eye);
         camera_t cam = {eye[0], eye[1], eye[2], pl.yaw, pl.pitch};
-        camera_apply(&viewport, &cam);
+        float forward[3];camera_apply(&viewport,&cam,forward);
         if (have_objects) {
             objects_begin_frame(&objects);
             const float eye[3] = {cam.x, cam.y, cam.z};
-            const float fwd[3] = {sinf(cam.yaw), 0, -cosf(cam.yaw)};
-            objects_set_view(&objects, eye, fwd);
+            objects_set_view(&objects, eye, forward);
         }
         surface_t *fb = display_get();
         rdpq_attach(fb, display_get_zbuf());
@@ -179,9 +178,11 @@ int main(void) {
         int rooms[DRAW_MAX];
         const int n = visible_rooms(&level, pl.room, rooms);
         for (int r = 0; r < n; ++r) {
-            const float eye[3] = {cam.x, cam.y, cam.z};
-            const float fwd[3] = {sinf(cam.yaw), 0, -cosf(cam.yaw)};
-            if (r > 0 && !level_room_in_front(&level, rooms[r], eye, fwd)) continue;
+            if (r > 0 && !level_room_in_view(&level,rooms[r],&viewport)) {
+                // Moving contents can extend beyond the static room mesh.
+                if (have_objects) objects_draw_room(&objects,&level,rooms[r]);
+                continue;
+            }
             level_draw_room(&level, rooms[r]);
             if (have_objects) objects_draw_room(&objects, &level, rooms[r]);
         }

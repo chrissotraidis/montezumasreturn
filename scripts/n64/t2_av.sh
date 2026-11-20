@@ -13,7 +13,7 @@ git diff --stat > "$out/worktree.txt"
 make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n5_t2_av.z64 > "$out/build.log" 2>&1
 mv n64/engine/n5_t2_av.z64 "$out/t2-av.z64"
 shasum -a 256 "$out/t2-av.z64" "$out/fs/t1/"*.bin > "$out/hashes.txt"
-python3 scripts/n64/run_ares.py "$out/t2-av.z64" "$out/ares" --timeout 1500 --video-sync --audio "${MR64_AUDIO_DRIVER:-CoreAudio}" > "$out/ares.json"
+python3 scripts/n64/run_ares.py "$out/t2-av.z64" "$out/ares" --timeout 1500 --video-sync --audio "${MR64_AUDIO_DRIVER:-SDL}" > "$out/ares.json"
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv" > "$out/extract.log"
 python3 n64/tools/compare_replay.py "$base/host.csv" "$out/rom.csv" > "$out/parity.json"
 python3 n64/tools/check_profile.py "$out/ares/log.txt" --completion 'ok direct level factory exit' > "$out/profile.json"

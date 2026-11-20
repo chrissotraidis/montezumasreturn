@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Actual RSP/RDP clipping and shared-model matrix regressions; synthetic assets.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
+cd "$mr64_repo"
+out="$mr64_repo/build/n64/diagnostics/${1:?fresh rendering run label}"
+[[ ! -e $out ]] || { echo "Choose a fresh run label: $out" >&2; exit 1; }
+mkdir -p "$out"
+git rev-parse HEAD > "$out/commit.txt"
+git diff > "$out/worktree.diff"
+make -C n64/engine -j8 BUILD_DIR="$out/obj" n5_render.z64 n5_model_block.z64 n5_hud.z64 > "$out/build.log" 2>&1
+mv n64/engine/n5_render.z64 "$out/render.z64"
+mv n64/engine/n5_model_block.z64 "$out/model-block.z64"
+mv n64/engine/n5_hud.z64 "$out/hud.z64"
+shasum -a 256 "$out/render.z64" "$out/model-block.z64" "$out/hud.z64" > "$out/rom-hash.txt"
+python3 scripts/n64/run_ares.py "$out/render.z64" "$out/ares" --timeout 180 > "$out/ares.json"
+python3 - "$out" <<'PY'
+from pathlib import Path
+import json,re,sys
+out=Path(sys.argv[1]);log=(out/'ares/log.txt').read_text()
+rows=[tuple(map(int,m)) for m in re.findall(r'MR64 render case=(\d+) clear_pixels=(\d+) sampled_pixels=(\d+)',log)]
+assert rows==[(i,0,59904) for i in range(8)],rows
+assert len(list((out/'ares').glob('frame-*.png')))==8
+(out/'coverage.json').write_text(json.dumps(dict(passed=True,cases=8,sampled_pixels_per_case=59904,clear_pixels=0),indent=2)+'\n')
+PY
+echo "ok      synthetic enclosed-room clipping: $out"
+python3 scripts/n64/run_ares.py "$out/model-block.z64" "$out/model-ares" --timeout 90 > "$out/model-ares.json"
+python3 - "$out" <<'PYMODEL'
+from pathlib import Path
+import json,re,sys
+out=Path(sys.argv[1]);log=(out/'model-ares/log.txt').read_text()
+rows=[tuple(map(int,m)) for m in re.findall(r'MR64 model_block cached=(\d+) sample=(\d+) filled=(\d+) differences=(\d+) ok=(\d+)',log)]
+assert len(rows)==12,rows
+assert [(r[0],r[1]) for r in rows]==[(cached,sample) for cached in range(2) for sample in range(6)],rows
+assert all(filled>500 and differences==0 and ok for _,_,filled,differences,ok in rows),rows
+assert len(list((out/'model-ares').glob('frame-*.png')))==2
+(out/'model-coverage.json').write_text(json.dumps(dict(passed=True,poses=6,instances=2,nodes_per_model=3,compared_pixels=6*320*240),indent=2)+'\n')
+PYMODEL
+echo "ok      shared-model per-instance node matrices: $out"
+python3 scripts/n64/run_ares.py "$out/hud.z64" "$out/hud-ares" --timeout 120 > "$out/hud-ares.json"
+python3 - "$out" <<'PYHUD'
+from pathlib import Path
+import json,re,sys
+out=Path(sys.argv[1]);log=(out/'hud-ares/log.txt').read_text()
+rows=[tuple(map(int,m)) for m in re.findall(r'MR64 hud_block sample=(\d+) cached=(\d+) different_pixels=(\d+)',log)]
+assert rows==[(sample,cached,0) for sample in range(36) for cached in range(2)],rows
+assert len(list((out/'hud-ares').glob('frame-*.png')))==3
+(out/'hud-coverage.json').write_text(json.dumps(dict(passed=True,cases=36,compared_pixels=36*320*240),indent=2)+'\n')
+PYHUD
+echo "ok      cached HUD pixels and caller render mode: $out"

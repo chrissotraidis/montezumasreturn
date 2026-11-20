@@ -22,7 +22,7 @@ bash scripts/n64/build.sh campaign > "$out/build.log" 2>&1
 cp build/n64/assets/t1/effects.json "$out/conversion.json"
 shasum -a 256 build/n64/rom/n4_effects.z64 build/n64/fs/t1/effects.bin build/n64/fs/t1/effects/*.wav64 > "$out/hashes.txt"
 python3 scripts/n64/run_ares.py build/n64/rom/n4_effects.z64 "$out/ares" --timeout 180 \
-    --audio "${MR64_AUDIO_DRIVER:-CoreAudio}" --video-sync > "$out/ares.json"
+    --audio "${MR64_AUDIO_DRIVER:-SDL}" --video-sync > "$out/ares.json"
 python3 n64/tools/audio_log.py "$out/ares/log.txt" "$out/ai.wav" > "$out/ai.json"
 python3 n64/tools/check_effect_capture.py build/n64/assets/t1 "$out/ai.wav" --role "$role" > "$out/waveform.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio-counters.json"

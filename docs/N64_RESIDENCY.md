@@ -80,3 +80,29 @@ reuse; eviction still drains both processors.
 Final synchronized timing, allocation high-water and audiovisual capture use
 `n4_av_pipeline`; see [N64_PROFILING](N64_PROFILING.md). See the slice's
 [evidence](evidence/N4/room-residency/RESULT.md) for measured results and limits.
+
+
+## Warm texture lifetime during Temple polish
+
+Sprites for transient draws remain warm between frames within an unchanged
+residency interval, under the same 256 KiB LRU budget. Pinned room/model
+textures remain protected; eviction drains queued GPU users. Room-residency
+changes still release unneeded sprites. Room/model/clip payload trimming and
+its strict boundary assertions are unchanged. This removes repeated sprite
+loading/freeing peaks without changing texture contents or camera coverage.
+See [pitch-cull and warm-texture evidence](evidence/N5/pitch-cull/RESULT.md).
+
+## Model command recording during Temple hitch polish
+
+The working engine now records one command block per resident model, with
+Tiny3D segment 1 selecting the current fenced per-instance node matrices.
+Every node retains its exact matrix push/draw/pop; static wrappers record their
+own base selection. Transient models remain direct and all invalidation,
+GPU drains and payload budgets remain unchanged. The shared-instance synthetic
+regression and its negative control pass. Full normal Temple verification passes
+at 31.258272 completed fps / 5,769,216 bytes; all payload budgets and 13,511
+frame-boundary prune audits pass. That historical measurement included profiler overhead; current integration
+validation records 44.130 ms worst draw after the HUD-fence correction.
+The isolated source branch independently records 44.826 ms; see
+[its source evidence](evidence/N5/temple-source/RESULT.md).
+See [transition evidence](evidence/N5/temple-hitch/RESULT.md).

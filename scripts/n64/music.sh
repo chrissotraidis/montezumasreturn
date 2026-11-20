@@ -39,10 +39,10 @@ cp build/n64/assets/t1/music.json "$out/conversion.json"
 shasum -a 256 build/n64/rom/n4_music.z64 build/n64/fs/t1/music.bin build/n64/fs/t1/music/*.wav64 > "$out/hashes.txt"
 if [[ ${MR64_VIDEO_SYNC:-0} == 1 ]]; then
     python3 scripts/n64/run_ares.py build/n64/rom/n4_music.z64 "$out/ares" --timeout 180 \
-        --audio "${MR64_AUDIO_DRIVER:-CoreAudio}" --video-sync > "$out/ares.json"
+        --audio "${MR64_AUDIO_DRIVER:-SDL}" --video-sync > "$out/ares.json"
 else
     python3 scripts/n64/run_ares.py build/n64/rom/n4_music.z64 "$out/ares" --timeout 180 \
-        --audio "${MR64_AUDIO_DRIVER:-CoreAudio}" > "$out/ares.json"
+        --audio "${MR64_AUDIO_DRIVER:-SDL}" > "$out/ares.json"
 fi
 python3 n64/tools/audio_log.py "$out/ares/log.txt" "$out/ai.wav" > "$out/ai.json"
 python3 n64/tools/check_music_capture.py build/n64/assets/t1 "$out/ai.wav" --track "$track" --offset "$offset" > "$out/waveform.json"

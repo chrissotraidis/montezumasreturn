@@ -1,5 +1,15 @@
 # N64 resume plan
 
+**Temple source slice independently verified (20 November).** This branch
+isolates the renderer/cache fixes from later-level radial-force work on profiler
+commit `a2a7f53`. All 84 host tests, baseline/render/live/control gates and full
+Temple replay pass: 26,529 exact states, 31.258235 completed fps, 5,789,696-byte
+footprint. Early/steady windows pass at 31.217288 / 31.264653 fps. The 44.826-ms
+transition hitch, owner feedback, and full-game N5 remain open. Candidate 6 in
+the original integration workspace is preserved; it has its own binary/hash
+and measurements. See [source evidence](evidence/N5/temple-source/RESULT.md).
+
+
 For current N5 execution, follow [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).
 Chris has authorized N5. Historical N4 stop instructions below describe the
 completed earlier run.

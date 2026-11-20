@@ -1,6 +1,53 @@
 #include "hud.h"
 #include <libdragon.h>
 #include <math.h>
+#include <stdarg.h>
+#include <string.h>
+
+// Bounded CPU text layouts; font commands consume the glyph data immediately.
+enum { HUD_LABELS=8, HUD_TEXT_BYTES=64 };
+typedef struct {
+    char text[HUD_TEXT_BYTES];
+    bool valid;
+    rspq_block_t *commands;
+    union {
+        uint64_t alignment;
+        uint8_t bytes[sizeof(rdpq_paragraph_t)+HUD_TEXT_BYTES*sizeof(rdpq_paragraph_char_t)];
+    } storage;
+} hud_label_t;
+static hud_label_t labels[HUD_LABELS];
+static rspq_syncpoint_t labels_last_use;
+static bool labels_submitted;
+static void label(int slot,float x,float y,const char *format,...) {
+    char text[HUD_TEXT_BYTES];
+    va_list args;va_start(args,format);
+    const int length=vsnprintf(text,sizeof text,format,args);va_end(args);
+    if (length<0) return;
+    if (length>=(int)sizeof text) {
+        va_start(args,format);rdpq_text_vprintf(NULL,1,x,y,format,args);va_end(args);
+        return;
+    }
+    hud_label_t *cache=&labels[slot];
+    rdpq_paragraph_t *layout=(rdpq_paragraph_t *)cache->storage.bytes;
+    if (!cache->valid || strcmp(cache->text,text)) {
+        // Only the previous HUD can reference the old block. Waiting for its
+        // syncpoint avoids draining this frame's newly submitted scene too.
+        // Font atlases remain owned by the HUD for the whole game session.
+        if (cache->commands) {
+            if (labels_submitted) rspq_syncpoint_wait(labels_last_use);
+            rspq_block_free(cache->commands);cache->commands=NULL;
+        }
+        layout->capacity=HUD_TEXT_BYTES;
+        rdpq_paragraph_builder_begin(NULL,1,layout);
+        rdpq_paragraph_builder_span(text,length);
+        rdpq_paragraph_builder_end();
+        memcpy(cache->text,text,(size_t)length+1);cache->valid=true;
+        rspq_block_begin();
+        rdpq_paragraph_render(layout,x,y);
+        cache->commands=rspq_block_end();
+    }
+    rspq_block_run(cache->commands);
+}
 
 static const char *notice;
 static const char *complete_title, *play_again, *restart_label;
@@ -27,20 +74,20 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
     box(0,0,320,34,dark); box(0,33,320,35,gold);
     box(0,221,320,240,dark); box(0,220,320,222,gold);
     const unsigned seconds = (unsigned)c->seconds;
-    rdpq_text_printf(NULL,1,8,12,"SCORE %06d",e->points);
-    rdpq_text_printf(NULL,1,136,12,"HATS %d",c->lives);
-    rdpq_text_printf(NULL,1,228,12,"TIME %u:%02u",seconds/60,seconds%60);
-    rdpq_text_print(NULL,1,8,27,"HEALTH");
+    label(0,8,12,"SCORE %06d",e->points);
+    label(1,136,12,"HATS %d",c->lives);
+    label(2,228,12,"TIME %u:%02u",seconds/60,seconds%60);
+    label(3,8,27,"HEALTH");
     box(59,18,168,29,RGBA32(108,72,32,255));
     box(61,20,166,27,RGBA32(48,40,30,255));
     const int width = (int)(105 * fminf(1,fmaxf(0,p->health)));
     if (width) box(61,20,61+width,27,p->health>.3f ? RGBA32(129,189,77,255) : RGBA32(218,68,39,255));
-    rdpq_text_printf(NULL,1,185,27,"TREASURE %d/%d",a->treasure,a->treasure_total);
-    rdpq_text_printf(NULL,1,8,234,"%.8s",room);
-    if (e->checkpoint) rdpq_text_print(NULL,1,90,234,"BOSS CHECKPOINT");
+    label(4,185,27,"TREASURE %d/%d",a->treasure,a->treasure_total);
+    label(5,8,234,"%.8s",room);
+    if (e->checkpoint) label(6,90,234,"BOSS CHECKPOINT");
     else if (p->water_mode || p->air<1)
-        rdpq_text_printf(NULL,1,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
-    if (live) rdpq_text_print(NULL,1,235,234,"START: PAUSE");
+        label(6,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+    if (live) label(7,235,234,"START: PAUSE");
     if (paused || e->complete || c->game_over) {
         const int bottom=paused && live ? 204 : 173;
         box(35,65,285,bottom,gold); box(38,68,282,bottom-3,dark);
@@ -57,4 +104,5 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
         } else rdpq_text_printf(NULL,1,81,127,"SCORE %d   HATS %d",e->points,c->lives);
     }
     rdpq_mode_pop();
+    labels_last_use=rspq_syncpoint_new();labels_submitted=true;
 }

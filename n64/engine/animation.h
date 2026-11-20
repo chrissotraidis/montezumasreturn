@@ -18,6 +18,11 @@ typedef struct {
     float previous_frame, blend_elapsed;
 } animation_state_t;
 typedef struct { uint32_t revision, loops; float frame; } animation_cursor_t;
+// Exact effective sampler inputs, independent of controller clocks and speed.
+typedef struct {
+    uint16_t clip, previous;
+    uint32_t frame, old_frame, blend;
+} animation_pose_key_t;
 typedef struct {
     const uint8_t *data;
     int size, clip_count, binding_count, instance_count;
@@ -28,6 +33,7 @@ typedef struct {
     const uint8_t *(*payload)(void *ctx,int clip);
     int program_bindings, program_definitions;
     int16_t *program_of;
+    void *pose_cache; // copied local samples; no pointers into streamed clips
 } animations_t;
 
 bool animations_init(animations_t *a, const uint8_t *data, int size, int instances);
@@ -46,6 +52,7 @@ bool animations_sample(const animations_t *a, int clip, int node, float frame, f
 bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
                                float frame,float elapsed,int node,float r[9],float pos[3]);
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]);
+bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key);
 // A frame cue fires only on traversal, including wrap, never while frozen.
 bool animations_crossed(const animation_state_t *state, const animation_cursor_t *previous, float frame);
 

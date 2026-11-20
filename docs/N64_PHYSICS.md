@@ -357,3 +357,15 @@ and save fields are unchanged. Full T2 retains all 34,052 state rows exactly
 and now completes 24,002 frames at 30.5443354 fps. Current Temple's 26,529 state
 rows/native event order also pass, with 13,483 completed frames at 30.5160289
 fps. Local hitches and whole-scene native fidelity remain separate limits.
+
+## Exact per-tick Temple room contacts
+
+Within one gathered immutable-room query set, cache up to four exact point/radius
+queries with 64 ordered contacts each. Every gather invalidates these entries;
+callback order, normal, distance, texture and flags are replayed unchanged.
+Overflow computes directly and leaves the entry invalid. After four misses,
+remaining changing queries compute directly. Moving bodies and surface motion
+remain direct. A padded squared-distance rejection retains the original square
+root/comparison near sphere boundaries. Host/N64 differential probes cover
+float boundaries; the room-cache probe covers order, metadata, radius changes
+and overflow. See [Temple polish](evidence/N5/temple-polish/RESULT.md).

@@ -9,7 +9,8 @@ static uint32_t u32(const uint8_t *p) { return (uint32_t)p[0]<<24|(uint32_t)p[1]
 static bool read_file(void *ctx,uint32_t off,void *data,uint32_t size) {
     FILE *file=ctx;return !fseek(file,(long)off,SEEK_SET) && fread(data,1,size,file)==size;
 }
-static const uint8_t *payload(void *ctx,int clip) { return residency_get(ctx,clip,false); }
+static unsigned payload_calls;
+static const uint8_t *payload(void *ctx,int clip) { ++payload_calls;return residency_get(ctx,clip,false); }
 int main(int argc,char **argv) {
     if (argc!=2) return 2;
     FILE *file=fopen(argv[1],"rb");if (!file) return 2;
@@ -51,6 +52,40 @@ int main(int argc,char **argv) {
             ++blends;
         }
     }
+    // Exercise the ordinary pose entry point against the uncached full-buffer
+    // oracle. The synthetic binding uses the already allocated first state;
+    // no archive bytes or authored bindings are modified.
+    void *full_pose_cache=full.pose_cache;full.pose_cache=NULL;
+    if (!stream.pose_cache || !full.states || !stream.states) return 2;
+    full.binding_of[0]=stream.binding_of[0]=0;
+    unsigned poses=0,hits=0;
+    for (int pass=0;pass<3;++pass) for (int c=0;c<clips;++c)
+        for (int n=0;n<3;++n) for (int blend=0;blend<4;++blend)
+            for (int f=0;f<4;++f) {
+                const float fps=30.f; // Synthetic fixture clip rate.
+                const float sample_frame=pass ? 0 : (float)f*.5f;
+                const animation_state_t state={.clip=c,.role=ANIM_DEATH,
+                    .seconds=sample_frame/fps,.definition=0xffff,
+                    .previous_clip=(c+clips-1)%clips,.previous_frame=pass==2 ? .25f : (float)(3-f)*.25f,
+                    .blend_elapsed=(float)blend*.15f};
+                full.states[0]=stream.states[0]=state;
+                // Node 128 collides with node 0 in the bounded sample table.
+                const int node=n==2 ? 128 : n;
+                for (int repeat=0;repeat<2;++repeat) {
+                    float a[12],b[12];for (int k=0;k<12;++k) a[k]=b[k]=-123.f;
+                    const unsigned reads=payload_calls;
+                    const bool expected=animations_sample_blended(&full,state.previous_clip,state.previous_frame,
+                        c,sample_frame,state.blend_elapsed,node,a,a+9);
+                    if (animations_pose(&stream,0,node,b,b+9)!=expected || memcmp(a,b,sizeof a)) return 1;
+                    if (repeat) {
+                        if (payload_calls!=reads) return 1;
+                        ++hits;
+                    }
+                    ++poses;
+                }
+            }
+    free(full_pose_cache);
+    printf("ok exact pose cache samples=%u repeated_hits=%u\n",poses,hits);
     printf("ok animation cache clips=%d samples=%u blends=%u loads=%u evictions=%u peak=%zu limit=%zu\n",
            clips,samples,blends,cache.loads,cache.evictions,cache.peak,cache.limit);
     residency_destroy(&cache);fclose(file);free(raw);free(index);return 0;

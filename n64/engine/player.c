@@ -130,6 +130,9 @@ float world_contact_damage;
 // Calls touch for every triangle within reach of p (shared with bodies.c).
 void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uint32_t count,const float p[3],float reach,
                      touch_fn touch, void *ctx) {
+    // A padded squared bound can only discard points well outside the sphere.
+    // Retain the original sqrt/comparison at its boundary and for all contacts.
+    const float far2=(reach*reach)*1.000004f;
     for (uint32_t t = 0; t < count; ++t) {
         const level_tri_t *tri=&tris[indices ? indices[t] : t];
         const float plane = dot3(tri->n, p) - tri->d;
@@ -137,7 +140,9 @@ void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uin
         float q[3], delta[3];
         world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
         for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
-        const float dist = sqrtf(dot3(delta, delta));
+        const float dist2=dot3(delta,delta);
+        if (dist2>far2) continue;
+        const float dist = sqrtf(dist2);
         if (dist >= reach) continue;
         float n[3];
         if (dist > 1e-6f) for (int i = 0; i < 3; ++i) n[i] = delta[i] / dist;
@@ -190,6 +195,61 @@ static int tick_count = -1;      // -1: no gather (fall back to the grid)
 static int tick_rooms[7], tick_room_count;
 static float tick_dt = 1.0f;
 
+enum { TICK_QUERY_SLOTS=4, TICK_QUERY_CONTACTS=64 };
+typedef struct { float normal[3],distance;uint16_t flags,texture; } tick_contact_t;
+typedef struct {
+    float point[3],reach;
+    tick_contact_t contacts[TICK_QUERY_CONTACTS];
+    int count;
+    bool valid,overflow;
+} tick_query_t;
+static tick_query_t tick_queries[TICK_QUERY_SLOTS];
+static unsigned tick_query_next,tick_query_misses;
+
+static void tick_query_clear(void) {
+    for (int i=0;i<TICK_QUERY_SLOTS;++i) tick_queries[i].valid=false;
+    tick_query_next=0;tick_query_misses=0;
+}
+typedef struct { tick_query_t *query;touch_fn touch;void *ctx; } tick_record_t;
+static void tick_record_touch(void *ctx,const float normal[3],float distance) {
+    tick_record_t *record=ctx;
+    tick_query_t *q=record->query;
+    if (q->count<TICK_QUERY_CONTACTS) {
+        tick_contact_t *hit=&q->contacts[q->count++];
+        memcpy(hit->normal,normal,sizeof hit->normal);hit->distance=distance;
+        hit->flags=touch_flags;hit->texture=world_contact_texture;
+    } else q->overflow=true;
+    record->touch(record->ctx,normal,distance);
+}
+static __attribute__((noinline)) void tick_tri_query(const float point[3],float reach,touch_fn touch,void *ctx) {
+    // Avoid repeated lookup/recording overhead for continuously changing
+    // queries. Direct computation preserves every callback and contact.
+    if (tick_query_misses>=TICK_QUERY_SLOTS) {
+        world_tri_query(tick_tris,(uint32_t)tick_count,point,reach,touch,ctx);
+        return;
+    }
+    // Only immutable room triangles are reused, within this gather_tick.
+    // Every callback still runs in order; moving-body queries remain direct.
+    for (int i=0;i<TICK_QUERY_SLOTS;++i) {
+        const tick_query_t *q=&tick_queries[i];
+        if (!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach)) continue;
+        for (int h=0;h<q->count;++h) {
+            const tick_contact_t *hit=&q->contacts[h];
+            touch_flags=hit->flags;world_contact_texture=hit->texture;
+            touch(ctx,hit->normal,hit->distance);
+            touch_flags=0;world_contact_texture=LEVEL_NO_TEXTURE;
+        }
+        return;
+    }
+    ++tick_query_misses;
+    tick_query_t *q=&tick_queries[tick_query_next++%TICK_QUERY_SLOTS];
+    q->valid=false;q->overflow=false;q->count=0;
+    memcpy(q->point,point,sizeof q->point);q->reach=reach;
+    tick_record_t record={q,touch,ctx};
+    world_tri_query(tick_tris,(uint32_t)tick_count,point,reach,tick_record_touch,&record);
+    q->valid=!q->overflow;
+}
+
 static void gather_visit(void *ctx, const level_tri_t *tri) {
     (void)ctx;
     if (tick_count >= 0 && tick_count < TICK_TRIS) tick_tris[tick_count++] = *tri;
@@ -197,6 +257,7 @@ static void gather_visit(void *ctx, const level_tri_t *tri) {
 }
 
 static void gather_tick(const world_t *level, int room, const float p[3], float reach) {
+    tick_query_clear();
     tick_room_count = 1;
     tick_rooms[0] = room;
     for (int l = 0; l < 6; ++l)
@@ -217,7 +278,7 @@ static void gather_tick(const world_t *level, int room, const float p[3], float 
 static void query(const world_t *level, int room, const float p[3], float reach, touch_fn touch,
                   void *ctx) {
     if (tick_count >= 0 && room == tick_rooms[0]) {
-        world_tri_query(tick_tris, (uint32_t)tick_count, p, reach, touch, ctx);
+        tick_tri_query(p,reach,touch,ctx);
         body_adapter_t a = {touch, ctx};
         bodies_query(level->bodies, tick_rooms, tick_room_count, p, reach, body_touch, &a);
         return;

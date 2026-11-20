@@ -17,6 +17,7 @@ for rom in n4_controls n4_pak_controls n4_pak_missing n4_pak_fs; do
     python3 scripts/n64/run_ares.py "build/n64/rom/$rom.z64" "$out/$rom" --timeout 180 > "$out/$rom.json"
     if [[ $rom != n4_pak_fs ]]; then
         python3 n64/tools/check_audio_counters.py "$out/$rom/log.txt" > "$out/$rom-audio.json"
+        python3 n64/tools/check_control_render.py "$out/$rom" > "$out/$rom-render.json"
     fi
 done
 echo "ok      scripted pad menus/restart and private Pak failure fixtures: $out"

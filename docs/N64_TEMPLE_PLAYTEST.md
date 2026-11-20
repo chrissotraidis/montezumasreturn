@@ -1,0 +1,120 @@
+# Temple polish and owner playtest
+
+Updated 20 November 2026. **Temple is the immediate milestone:** polish the
+first level, test it directly, and refine later development loops from the
+findings. Full-game N5 remains open. Do not restart the terminated broad T2 queues.
+
+## Source-branch scope
+
+Candidate 6 and the results below come from the original integration worktree.
+This isolated branch starts at profiler commit `a2a7f53`, carries the same Temple
+rendering/cache changes, and excludes the uncommitted later-level radial-force
+conversion/physics slice. It does not claim to reproduce candidate 6's binary
+hash. Passing independent branch checks are recorded in
+[source-isolation evidence](evidence/N5/temple-source/RESULT.md). The owner
+package remains in the original workspace and is preserved while checks run.
+
+## Ready private candidate
+
+**Candidate 6:** `build/n64/playtests/temple-polish-20261120-6/`.
+Double-click `Launch Temple.command`; `Playtest Guide.txt` contains controls
+and known limits. The package includes its ROM, isolated ares profile, private
+saves/screenshots, session log, source/ROM manifest and `launch-smoke.json`.
+Candidate 5 and its saves remain intact.
+
+ROM **4,898,816 bytes**, SHA-256
+`659cbe8a1128ff6fde2cf317385edf7ee116ac0e30113becb49cecb567ad7372`.
+All **572 build-time source hashes** and the ROM hash were verified at packaging
+and after the launcher check. The manifest records the current working-tree
+provenance; it is not a claim that all ongoing source changes are merged.
+
+The actual launcher opened the candidate-6 window. Native app screenshots
+showed filled FUNNEL at HUD 0:07 and NGCAVE at 0:12. Normal menu quit unloaded
+the ROM, the launcher exited 0, and CUA confirmed the process stopped.
+This establishes launch/render/shutdown, not physical controls or listening.
+
+Keyboard: arrows move/turn; A/D strafe; W/S look; Space jump/release rope;
+X kick; Z punch; Return pause/resume. While paused, X restarts and Q/E save/load.
+Space after completion/game over plays again. Physical gamepads need bindings
+in ares Settings > Input. Quit ares normally to flush saves.
+
+The ares v148 macOS profile uses Quartz input, SDL audio, video synchronization,
+pause on defocus, Expansion Pak and private persistent Pak storage. Physical
+owner keyboard/gamepad play and listening remain pending. Earlier app-directed
+injected keys did not exercise Quartz's global polling; AI-buffer measurements
+alone do not establish speaker output.
+
+## Acceptance for this milestone
+
+Finish Temple as a complete playable level before expanding campaign work.
+Use the same private candidate for verification and owner playtesting, recording
+its hash with findings. Acceptance requires:
+
+- Normal start through the authored exit, including pickups, puzzles, combat,
+  death/recovery and restart, checked against the native behavior reference.
+- Captured turning, looking down, jumping/falling and room transitions checked
+  for missing surfaces, overlapping textures and intermittent black areas.
+  Representative stills alone do not establish temporal correctness.
+- Existing 30 completed-fps and 8 MiB gates, including early animated NGCAVE;
+  keep local hitches visible alongside averages.
+- Physical controls and listening, then earned save, normal quit/relaunch and
+  continuation through ordinary user flows.
+- Playtest findings triaged by impact, blockers fixed, affected checks repeated,
+  and the next-level loop revised around the actual defects found here.
+
+A ready candidate and automated completion do not close owner acceptance.
+Secondary-emulator and physical-hardware claims remain separate.
+
+## Current verification
+
+| Requirement | Evidence / limit |
+| --- | --- |
+| Normal Temple start through exit | PASS: `temple-early-fence-av-20261120-1`, 26,529 exact host/ROM states, zero position error, native event order/recovery; 12,700 points / eight treasures / two hats / one death. Owner completion pending. |
+| Disappearing surfaces | Both reproduced defects corrected: [GPU precision](evidence/N5/render-precision/RESULT.md) and [pitch-aware culling](evidence/N5/pitch-cull/RESULT.md). Current three frame-226 control views have zero missing pixels / 59,200 scene pixels. Temporal fidelity remains open. |
+| Model/HUD rendering | Synthetic clipping 8/8, six shared-model poses, and 36 cached/uncached HUD cases pass. Stale HUD invalidation negative fails 30 cases. [Early-scene evidence](evidence/N5/temple-early/RESULT.md). |
+| Captured visuals | All 28 walking, 19 control and four full AV images preserve previous reference pixels. Actual early/control/HUD and all four final AV images were inspected. Representative captures, not continuous-video proof. |
+| Local performance | Ordinary real-neutral-pad early window: **30.510595 fps**; warmed idle: **31.258661 fps**. Actual packaged launch: 31.35 / 31.12 / **29.92** / 31.15 fps windows. Dips remain. |
+| Full AV timing | All 13,483 submitted frames complete at **31.258231 fps**. Worst profiled draw **44.130 ms**, entering EXIT at input tick 13,887. HUD average 0.302 ms / worst 1.511 ms. Profile timing includes instrumentation. |
+| Memory/audio buffers | Conservative recorder-inclusive footprint **5,789,696 / 8,388,608 bytes**, including reserved 65,536-byte stack. AI: 13,876,736 frames, peak 18,932, RMS 1,710.2135, zero clips/underruns and zero 30,720-sample cache-audit mismatches. Owner listening pending. |
+| Earned save/reboot | Older unchanged-codec component `temple-polish-pak-20261120-1`: 13,852-byte generation-1 save, 26,529 writer / 2,529 fresh-reader states, zero error and preserved Pak hash. This predates renderer/cache changes; current menu/media checks pass. |
+| Current controls/media | `temple-early-fence-controls-20261120-1` passes pause/resume/restart, save/load, missing/full media, corrupt-generation fallback, incompatible assets and unrelated-note preservation. Physical controls pending. |
+| Regression scope | All seven baseline ROMs, N3 accepted routes 5/5; N2/N2b/N2c worst 31.614 / 30.199 / 28.136 ms under unchanged 33.430-ms gate. N4 walk diagnostic 27.803 ms average / 55.996 ms worst; whole-recording N3 remains 63/125. |
+| Host arithmetic | 88 host tests pass; 257,040 old/new animation samples match bit-for-bit across all 68 Temple clips. This is separate from native behavior evidence. |
+
+## Completed implementation loop
+
+Exact four-way pose samples and immutable rotation-segment angular parameters
+reduce repeated animation work. Cached HUD commands avoid rebuilding unchanged
+text. The first implementation passed averages but regressed a cold draw to
+69.615 ms because replacing text drained the current scene. The correction
+waits for the previous HUD's use syncpoint before freeing the old block. Full
+validation returns the worst draw to 44.130 ms; cold transition cost remains.
+See the [complete early-scene report](evidence/N5/temple-early/RESULT.md).
+
+Baseline/first full session **98073**, corrected render/live/controls/full AV
+**95931**, package build **50883** and actual launcher **6366** are terminal,
+exit 0. All 280 measured engine/tool/script/test source hashes stayed fixed
+during corrected validation. Final source manifest:
+`build/n64/diagnostics/temple-early-fence-source-20261120-1.json`.
+The profiler correction remains separately isolated in draft PR #60.
+
+## Next loop and known limits
+
+Owner playtesting is pending. Record room, action, failure, repeatability and
+available capture. Free turning/falling, unscripted routes, control feel and
+sound need direct feedback. Fix findings and add focused regressions before
+expanding later campaign loops. Temple is not accepted as fully polished.
+
+The bounded early gate now covers a phase that the old warmed check missed.
+It does not prove sustained 30 fps everywhere: the packaged launch still has
+29.92 fps locally, the cold draw reaches 44.130 ms, and legacy walk hitches
+remain. Keep those visible; do not describe the full-run average as hitch-free.
+
+Preserve candidate 6's ROM/profile/saves while the owner may play. Check actual
+process inventory before another emulator and do not compete with an owner
+session. Use fresh labels. Do not restart terminal broad queues 63134/16603 or
+mark the full N5 goal complete from this first-level package.
+
+Rebuild privately with `bash scripts/n64/temple_playtest.sh <fresh-label>`.
+Keep ROMs, source game data, traces and screenshots ignored. Native macOS is the
+behavior reference; secondary emulators and real hardware retain their status.
