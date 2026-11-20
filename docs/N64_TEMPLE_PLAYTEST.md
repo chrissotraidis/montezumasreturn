@@ -1,5 +1,31 @@
 # Temple polish and owner playtest
 
+## Candidate 8 — current handoff
+
+Open `build/n64/playtests/temple-polish-20261120-8/Launch Temple.command`.
+The original workspace links to the package in the isolated seam worktree.
+Source `b7c9f13` was clean at packaging; all 573 manifest source hashes match
+the 608-file validated source set. PR #64 carries the source and this handoff.
+The 4,915,200-byte ROM SHA-256 is
+`cba53505ee339f277b6600b34426b0ac3c003350836c82e3eccbbe0171594609`.
+Candidates 7 and 6 retain their separate ROMs and saves.
+
+The actual packaged GUI displays NGCAVE at 0:14 after a normal GUI reload.
+The first automated observation was black; startup/focus remains a rough edge,
+not a proven clean first-launch experience. The guide suggests clicking the
+window and using Tools > Reload Game if it stays black. Default defocus-pause
+settings are unchanged. The single owned launch process exits normally.
+Its short live windows include 31.35, 28.39, 30.35, 31.15 and 31.35 fps;
+they are distinct from the controlled full AV and early/steady measurements.
+No physical keyboard/controller feel or listening acceptance is claimed.
+
+The particle traversal slice passes final verification: 97 host tests, all
+baseline/render/live/control gates, 26,529 exact states, an older earned Pak,
+and 502 pixel-identical views. The final FLEX window improves 21.56 to 24.50
+fps; full route 30.661359 fps, footprint 5,937,152 bytes. A 61.213-ms draw hitch
+and owner acceptance remain open. Candidate 8 is built and GUI-checked; candidate 7
+is preserved. See [evidence](evidence/N5/particle-span/RESULT.md).
+
 Updated 20 November 2026. **Temple is the immediate milestone:** polish the
 first level, test it directly, and refine later development loops from the
 findings. Full-game N5 remains open. Do not restart the terminated broad T2 queues.

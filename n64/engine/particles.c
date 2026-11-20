@@ -11,7 +11,7 @@ static uint32_t random_next(particle_emitter_t *e) {
 }
 void particles_clear(particles_t *p) {
     if (!p) return;
-    memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0;
+    memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; p->extent=0;
 }
 void particles_reset(particles_t *p) {
     if (!p) return;
@@ -68,6 +68,7 @@ static bool produce(particles_t *p,int index) {
     const float f=(float)(random_next(e)>>8)*(1.0f/16777216.0f);
     const object_instance_t *prototype=p->world->bodies->list[d->prototype].inst;
     for (int k=0;k<3;++k) x->scale[k]=prototype->scale[k]*(d->low[k]+f*(d->high[k]-d->low[k]));
+    if (slot>=p->extent) p->extent=slot+1;
     ++e->produced; ++p->births; ++p->active; if (p->active>p->peak) p->peak=p->active;
     return true;
 }
@@ -82,14 +83,15 @@ bool particles_tick(particles_t *p,const player_t *player,float dt) {
     }
     // OFF countdowns freeze, so an empty pool needs no substep traversal.
     if (!p->active && !any_on) return true;
-    for (int i=0;i<p->capacity;++i) if (p->list[i].remaining>0) actors_strike_movable(&p->list[i].body,player);
+    for (int i=0;i<p->extent;++i) if (p->list[i].remaining>0) actors_strike_movable(&p->list[i].body,player);
     const float step=dt/10;
     for (int sub=0;sub<10;++sub) {
-        for (int i=0;i<p->capacity;++i) {
+        for (int i=0;i<p->extent;++i) {
             particle_t *x=&p->list[i]; if (x->remaining<=0) continue;
             actors_passive_step(&x->body,p->world,step); x->remaining-=step;
             if (x->remaining<=0) { x->remaining=0; --p->active; ++p->expired; }
         }
+        while (p->extent>0 && p->list[p->extent-1].remaining<=0) --p->extent;
         for (int i=0;i<p->count;++i) if (on[i]) {
             const particle_emitter_def_t *d=&p->defs[i]; particle_emitter_t *e=&p->emitters[i];
             e->timer-=step;
@@ -107,7 +109,7 @@ void particles_trace(const particles_t *p,uint32_t tick,void (*write)(const char
         const particle_emitter_t *e=&p->emitters[i];
         write("MR64R %lu %d %.6f %lu %lu\n",(unsigned long)tick,i,e->timer,(unsigned long)e->random,(unsigned long)e->produced);
     }
-    for (int i=0;i<p->capacity;++i) {
+    for (int i=0;i<p->extent;++i) {
         const particle_t *x=&p->list[i]; if (x->remaining<=0) continue;
         const actor_t *a=&x->body;
         write("MR64P %lu %d %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",

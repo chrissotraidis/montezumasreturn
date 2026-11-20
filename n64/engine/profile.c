@@ -148,7 +148,8 @@ void profile_report(void) {
     }
     memory_observe(true);
     static const char *names[]={"player","events","actors","campaign","animation","effects","music","draw",
-                                "display","scene","hud","draw_audio","completion_fence","idle_audio"};
+                                "display","scene","hud","draw_audio","completion_fence","idle_audio","particles","factories"};
+    debugf("MR64 profile schema=2 sections=%d\n",PROF_COUNT);
     for (int i=0;i<PROF_COUNT;++i)
         debugf("MR64 profile section=%s count=%lu total_us=%llu worst_us=%lu worst_tick=%lu\n",names[i],
                (unsigned long)counts[i],(unsigned long long)totals[i],(unsigned long)worst[i],(unsigned long)worst_tick[i]);

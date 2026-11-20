@@ -28,6 +28,12 @@ def check(path, completion='ok Temple complete'):
     observer=dict(footprint=observer_match[1] if observer_match else 'allocation',
                   used=observer_match[2] if observer_match else 'allocation_and_frame',
                   legacy_inferred=observer_match is None)
+    schema_match=re.search(r"MR64 profile schema=(\d+) sections=(\d+)",log)
+    schema=int(schema_match[1]) if schema_match else 1
+    required={"player","events","actors","campaign","animation","effects","music","draw",
+              "display","scene","hud","draw_audio","completion_fence","idle_audio"}
+    if schema==2:
+        required.update(("particles","factories"))
     seconds=timing["elapsed_us"]/1e6
     match=re.search(r"MR64 profile pipeline=.+",log)
     presentation=numbers(match[0]) if match else None
@@ -38,7 +44,8 @@ def check(path, completion='ok Temple complete'):
     timing["sampling_resolution_us"]=1000
     # A counter that switches 0/1 cannot be reported as cumulative busy time.
     timing["rdp_busy_time_us"]=(timing["dp_busy"]/62.5 if timing["rdp_busy_counter_valid"] else None)
-    checks=dict(complete=f"MR64 DONE {completion}" in log,
+    checks=dict(profile_schema=schema in (1,2) and (schema_match is None or int(schema_match[2])==len(required)),
+                complete=f"MR64 DONE {completion}" in log,
                 frames=timing["frames"]>12000,
                 frame_rate=timing["fps"]>=30,
                 sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
@@ -46,13 +53,13 @@ def check(path, completion='ok Temple complete'):
                 memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
                 memory_observer_scope=observer['footprint']=='allocation' and
                     observer['used'] in ('frame','allocation_and_frame'),
-                cpu_sections=all(s["count"]>0 for s in sections.values()) and len(sections)==14)
+                cpu_sections=set(sections)==required and all(s["count"]>0 for s in sections.values()))
     if presentation:
         checks["completed_frames"]=(presentation["pipeline"]==1 and
             presentation["presented"]==presentation["submitted"]==timing["frames"] and
             sections["completion_fence"]["count"]==presentation["presented"])
         checks["retained_capture_waits"]=presentation["capture_waits"]==4
-    return dict(passed=all(checks.values()),checks=checks,timing=timing,memory=memory,presentation=presentation,
+    return dict(passed=all(checks.values()),schema=schema,checks=checks,timing=timing,memory=memory,presentation=presentation,
                 sections=sections,counter=counter,memory_observer=observer,
                 rdp_fence_is_pipeline_upper_bound=True,
                 coprocessor_activity_is_sampled=True)

@@ -283,7 +283,7 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
              (((const uint8_t *)data)[39]&8)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
-    if (p) { memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; }
+    if (p) { memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; p->extent=0; }
     bodies_refresh(s->world->bodies);
     return true;
 }

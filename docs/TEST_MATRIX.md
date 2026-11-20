@@ -1,5 +1,17 @@
 # Verification matrix
 
+**Temple candidate 8 is ready for owner playtesting.** Source `b7c9f13` in
+[PR #64](https://github.com/chrissotraidis/montezumasreturn/pull/64) skips empty
+particle slots while preserving behavior. All 97 host tests, seven baseline
+ROMs, rendering/live/control/save gates and the older earned Pak continuation
+pass. The normal route has 26,529 identical states and 502 pixel-identical
+captures. Full AV: 30.661359 completed fps, 5,937,152 / 8,388,608 bytes, zero
+audio clips/underruns. The FLEX test window improves 21.56 to 24.50 fps; a
+61.213-ms draw hitch remains. Candidate 8 visibly renders NGCAVE after a GUI
+reload and exits normally; physical controls/listening remain unverified.
+Candidates 7/6 and saves are preserved. Owner acceptance and full N5 stay open.
+See [playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/particle-span/RESULT.md).
+
 | Capability | macOS ARM64 | iPadOS | iOS |
 | --- | --- | --- | --- |
 | AOT retail initialization and original input | PASS — original CD check, DirectInput/DirectDraw, game menus | NOT RUN | NOT RUN |
@@ -49,19 +61,6 @@ both packages and ran the first-launch flow on a fresh iPhone Simulator.
 The app has yet to run on physical hardware.
 
 ## N64 ROM
-
-**Temple candidate 7 is ready for owner playtesting.** Rendering source
-`da570b0` is merged through PR #62 (`98d9e47`). All 94 host checks, seven
-baseline ROMs, rendering and controls/media gates pass. The normal route has
-26,529 matching states and 502 matched captured poses with zero exposed
-background. Full AV completes at 30.655668 fps using 5,941,248 / 8,388,608 bytes;
-an older earned Pak checkpoint restores and finishes in a fresh process.
-Local hitches remain: 58.531 ms draw and approximately 21.56 fps in the FLEX
-submitted-frame progress window. Interactive candidate 7 visibly renders
-CANNY and NGCAVE; startup shader compilation and focus can delay the first
-view. Physical controls/listening and owner acceptance remain unverified.
-Candidate 6 and its saves are preserved. Focus stays on Temple polish before
-broader campaign expansion; full N5 remains open. See [playtest](N64_TEMPLE_PLAYTEST.md).
 
 Temple source isolation passes on 20 November: [independent evidence](evidence/N5/temple-source/RESULT.md).
 All 84 host tests; seven baseline ROMs; clipping/model/HUD regressions;
