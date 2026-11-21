@@ -1,4 +1,5 @@
 #include "animation.h"
+#include "pose_text.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -233,7 +234,7 @@ bool animations_visible(const animations_t *a, int instance) {
     return s->role != ANIM_DEATH || s->seconds * f32(clip + 12) < (float)u16(clip + 8);
 }
 
-static const uint8_t *segment(const uint8_t *keys, int count, float frame, float *t, const uint8_t **next) {
+MR64_POSE_TEXT static const uint8_t *segment(const uint8_t *keys, int count, float frame, float *t, const uint8_t **next) {
     int k = 0;
     while (k + 1 < count && f32(keys + 52 * (k + 1)) <= frame) ++k;
     const uint8_t *key = keys + 52 * k;
@@ -253,7 +254,7 @@ bool animations_crossed(const animation_state_t *s, const animation_cursor_t *pr
 
 static void quaternion(const uint8_t *p, float q[4]) { for (int k = 0; k < 4; ++k) q[k] = f32(p + 4 * k); }
 
-static slerp_parameters_t slerp_parameters(const float p[4],const float q[4]) {
+MR64_POSE_TEXT static slerp_parameters_t slerp_parameters(const float p[4],const float q[4]) {
     float dot=0;
     for (int k=0;k<4;++k) dot+=p[k]*q[k];
     slerp_parameters_t parameters={.spherical=dot<.9995f};
@@ -263,7 +264,7 @@ static slerp_parameters_t slerp_parameters(const float p[4],const float q[4]) {
     }
     return parameters;
 }
-static void slerp_evaluate(const float p[4],const float q[4],float t,float out[4],
+MR64_POSE_TEXT static void slerp_evaluate(const float p[4],const float q[4],float t,float out[4],
                            const slerp_parameters_t *parameters) {
     float a=1-t,b=t;
     if (parameters->spherical) {
@@ -280,7 +281,7 @@ static void slerp(const float p[4],const float q[4],float t,float out[4]) {
     slerp_evaluate(p,q,t,out,&parameters);
 }
 
-static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
+MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
     if (!a->data || clip < 0 || clip >= a->clip_count) return false;
     const uint8_t *c = clip_at(a, clip);
     if (!u16(c+10)) return false;
@@ -325,7 +326,7 @@ static bool sample_curve(const animations_t *a, int clip, int node, float frame,
     return true;
 }
 
-static void quaternion_matrix(const float q[4],float r[9]) {
+MR64_POSE_TEXT static void quaternion_matrix(const float q[4],float r[9]) {
     const float x = q[0], y = q[1], z = q[2], w = q[3];
     const float matrix[9] = {1 - 2 * (y*y + z*z), 2 * (x*y - z*w), 2 * (x*z + y*w),
                            2 * (x*y + z*w), 1 - 2 * (x*x + z*z), 2 * (y*z - x*w),
@@ -341,7 +342,7 @@ bool animations_sample(const animations_t *a,int clip,int node,float frame,float
     quaternion_matrix(q,r); return true;
 }
 
-bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
+MR64_POSE_TEXT bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
                                float frame,float elapsed,int node,float r[9],float pos[3]) {
     float q[4],old_q[4],old_pos[3];
     if (!sample_curve(a,current,node,frame,q,pos)) return false;
@@ -358,7 +359,7 @@ bool animations_sample_blended(const animations_t *a,int previous,float old_fram
     quaternion_matrix(q,r); return true;
 }
 
-bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key) {
+MR64_POSE_TEXT bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key) {
     if (!animations_bound(a, instance)) return false;
     const animation_state_t *s = &a->states[a->binding_of[instance]];
     if (s->clip == 0xffff) return false;
@@ -377,7 +378,7 @@ bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t
     return true;
 }
 
-bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
+MR64_POSE_TEXT bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
     pose_key_t key={.node=node};
     if (!animations_pose_key(a,instance,&key.animation)) return false;
     const animation_pose_key_t *k=&key.animation;

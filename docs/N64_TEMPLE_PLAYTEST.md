@@ -1,6 +1,48 @@
 # Temple polish and owner playtest
 
-## Candidate 10 — current handoff
+**Current side-loop state:** ordinary host and original-game inputs now complete
+SECROT → SECTOUP → UPWEGO → AC → TOJAMES → JAMES → SECROT. The wrapping-path
+ROM matches 21,922 states and captures the full return. That investigation also
+finds static child pearls missing their parent's BODY_ROTATION. The correction
+matches eleven native pearl positions within 0.00002 units, passes 101 host tests,
+and removes an erroneous 750-point JAMES pickup. The corrected ROM matches all
+21,922 states, has 246 captures with zero exposed magenta and clean audio. Main
+Temple's 26,529 host states remain identical. Interaction/visual acceptance is
+incomplete. Grouping the pose/animation code reduces measured instruction-cache
+misses; production early/steady now pass at **31.244054 / 31.259683 fps**, with
+101 host tests passing. Full main ROM also passes: 26,529 exact states, all
+13,483 frames complete at 31.258239 fps / 6,277,120 bytes, with clean audio.
+Baseline/render/memory/control/Pak checks and all 502 pixel-identical views now
+pass. The paced side loop also passes: 21,922 exact states, 11,179 completed
+frames at 31.258962 fps / 4,343,808 bytes and clean audio. Reproducible input
+fixtures are in scripts/fixtures/temple_side_loop{,_n64}.py. Candidate 11 is
+packaged from clean c63cbcb: all 577 source hashes and the ROM hash match. Its
+Finder launcher renders CANNY/NGCAVE on first launch without reload and quits
+normally. Physical controls/listening and continuous camera acceptance stay open. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
+
+
+## Candidate 11 — current handoff
+
+Open `build/n64/playtests/temple-polish-20261121-11/Launch Temple.command`.
+The root workspace links to the private isolated-worktree package. Clean source
+`c63cbcb513a1688c35ebe35f5475fcbb50bb361f`; all **577** package source hashes
+match committed source. The **4,915,200-byte** ROM SHA-256 is
+`00f72d0dfc0f7f71cd93a983e126eaade2e38caa79c29feadda129efb8877f02`.
+
+The Finder launcher displays CANNY at HUD 0:04 and NGCAVE at 0:13 on its first
+launch, without reload. Holding Up advances into NGCAVE. Injected Return,
+including a 200-ms hold, does not demonstrate pause. This remains separate
+from the passing scripted-pad control checks and physical owner input.
+Normal menu quit logs the ROM unload; CUA inventory confirms ares stopped.
+No numeric process exit status or listening acceptance is claimed.
+
+All source gates pass as summarized above. Short live windows range
+30.51–31.35 fps, separate from completed-frame gates. Worst main draw remains
+57.884 ms, so the averages do not establish hitch-free play. The guide includes
+the newly traversed side loop. Candidate 10 and all older profiles/saves remain
+intact. Temple owner acceptance and full N5 remain open.
+
+## Candidate 10 — preserved handoff
 
 Open `build/n64/playtests/temple-polish-20261120-10/Launch Temple.command`.
 The root workspace links to the private isolated-worktree package. Clean source
@@ -241,24 +283,43 @@ historical secret-gem proof (`residency-gem-final`, 15,873 states) also enters
 SECROT; it does not cover the rest of that side loop. This historical run is
 component evidence, not verification of the current candidate.
 
-Five connected room records still need ordinary-controller traversal and current
-visual evidence: **TOJAMES, JAMES, AC, UPWEGO and SECTOUP**. The authored links
-form the loop JEFFER → SECROT → JAMES → TOJAMES → AC → UPWEGO → SECTOUP → SECROT.
-Static connectivity does not prove these passages are traversable. JAMES names
-a rope, AC names ropes and shooters, and SECTOUP names a pearl in their room
-scripts; exercise those interactions rather than counting a static viewer pass.
-Start from the existing key-only secret-gem fixture and extend the route with
-normal movement/rope inputs, checking native behavior where traversal differs.
+The current ordinary-controller side-loop fixtures now traverse **TOJAMES,
+JAMES, AC, UPWEGO and SECTOUP**, independently in the original game and portable
+engine. Candidate 11 carries the resulting wrapping-path and child-frame fixes.
+The original-game run uses different timing/inputs; full native trajectory and
+reward parity are not claimed. See [side-loop evidence](evidence/N5/temple-side-loop/RESULT.md).
 
 BETTY/BOB/SUE have four-triangle giant textured planes and no room-object scripts;
-DUSK1/SKYTILE3 and their positions suggest sky backdrops. Treat that role as an
-inference and inspect their appearance while looking up from linked play rooms.
-PRELOAD is disconnected and has a small enclosing mesh and 35 scripted objects;
-its runtime role still needs classification. These four records must not be
-counted as missing playable rooms merely from the main-route CSV.
+DUSK1/SKYTILE3 and their positions suggest sky backdrops. PRELOAD is a disconnected
+elevated box with 35 overlapping origin objects (two bodies and 33 point sounds),
+suggesting resource staging. These are classified inferences, not ordinary
+playable rooms established by missing main-route CSV rows.
 
-Private source observations, original mesh text and historical CSV room census:
-`build/n64/diagnostics/temple-side-paths-20261120-1/`. Source observations do not
-establish gameplay/visual acceptance. Capture continuous short sequences around
-camera turns, rope movement and transitions to catch black popping between
-representative stills, alongside the existing deterministic replay checks.
+Continuous short sequences around camera turns, rope movement and transitions
+remain open; representative stills do not close black-popping acceptance.
+
+### Changes to the next-level test loop from these findings
+
+- Inventory distinct mechanics in side rooms as well as the normal completion
+  route. Connected room records alone do not prove traversability or acceptance.
+- Observe moving paths across their authored endpoints in the original game.
+  UPWEGO's unvisited bars exposed a clamping error that the completion route
+  and prior host tests did not exercise. Check wrapping/reset motion and
+  attached children, alongside ordinary stop-at-end paths.
+- Compare the meaning of telemetry fields before asserting their values.
+  Native horizontal ropes use locomotion mode 5; the portable trace currently
+  reports 4 for any attached rope. Waiting for native mode 4 incorrectly failed
+  a valid moving-bar grab. That was a reference-fixture error, not a physics fix.
+- Preserve the distinction between controller traversal, copied-camera inspection,
+  pixel preservation, native fidelity and continuous visual evidence. Use each
+  result only for the requirement it actually exercises.
+
+## Performance lesson from the side-loop slice
+
+A small shared-body change can move other functions into conflicting N64
+instruction-cache locations. Host state parity and fewer arithmetic calls do
+not establish a speedup. Compare controlled executable variants, inspect cache
+traffic with the pinned SDK's EMUX API, and verify the resulting source through
+uninstrumented production gates. Instrumentation itself changes code placement;
+keep its results separate. Pose-code grouping passes the local gates here; the
+full source audit and paced side-loop component both pass. See [evidence](evidence/N5/temple-side-loop/RESULT.md).

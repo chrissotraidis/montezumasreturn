@@ -6,6 +6,29 @@
 
 static bool near(float a,float b) { return fabsf(a-b)<.0001f; }
 
+static bool default_body_frame(void) {
+    object_instance_t inst[2]={
+        {.scale={2,2,2},.body_basis={0,-1,0,1,0,0,0,0,1},.body_offset={.5f,0,0}},
+        {.scale={1,1,1},.body_basis={1,0,0,0,1,0,0,0,1}}
+    };
+    body_t list[2]={
+        {.inst=&inst[0],.scale=2,.place={{2,0,0,0,2,0,0,0,2},{10,20,30}}},
+        {.inst=&inst[1],.scale=2,.parent=&list[0],.place={{1,0,0,0,1,0,0,0,1},{1,0,0}}}
+    };
+    bodies_t scene={.list=list,.count=2};
+    bodies_refresh(&scene);
+    // Offset follows the scaled physical frame; child spacing remains unscaled.
+    const xform_t *child=&list[1].now;
+    bool good=near(child->t[0],11)&&near(child->t[1],21)&&near(child->t[2],30)&&
+              near(child->r[1],-2)&&near(child->r[3],2);
+    xform_t saved=*child;
+    bodies_refresh(&scene);
+    good&=!memcmp(&saved,child,sizeof saved);
+    // Physical event/factory anchor stays independent of the geometry offset.
+    good&=near(list[0].now.t[0],10)&&near(list[0].now.t[1],20);
+    return good;
+}
+
 int main(void) {
     enum { NODE_OFFSET=16+24+3*288, SIZE=NODE_OFFSET+2*64 };
     _Alignas(8) uint8_t data[SIZE]={0};
@@ -37,7 +60,7 @@ int main(void) {
     animations_t animations={0}; poses_t poses;
     poses_bind(&poses,&bodies,&actors,&events,&animations);
     const float *a=bodies.list[1].now.t,*b=bodies.list[2].now.t;
-    bool good=near(a[0],10)&&near(a[1],6)&&near(a[2],-1)&&near(b[1],8);
+    bool good=default_body_frame()&&near(a[0],10)&&near(a[1],6)&&near(a[2],-1)&&near(b[1],8);
     actor.p[0]=15;
     const int seen[1]={0};
     poses_step(&poses,0,seen,1);
