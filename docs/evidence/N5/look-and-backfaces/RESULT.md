@@ -3,8 +3,8 @@
 Updated 21 November 2026. Branch `codex/n64-temple-look`, based on `2829be9`;
 source commits `6262eb1`, `a28fab5`, `9da9b86` and `0727258` in draft
 [PR #70](https://github.com/chrissotraidis/montezumasreturn/pull/70).
-The look/culling source passes combined runtime validation. The subsequent
-authored-sky visibility correction is under final ROM validation. Candidate 11 and older saves remain
+The final look/culling/sky source passes ROM validation, including main, moving
+bar and full secret-loop images. Private owner packaging is next. Candidate 11 and older saves remain
 preserved; no new owner package yet. Temple acceptance and full N5 stay open.
 
 ## Reproduced defects and changes
@@ -131,7 +131,7 @@ the pyramid through the opening. These are nearby views with a different
 viewport/camera, not pixel parity at the portable pose.
 
 
-## Authored sky link — corrected, final validation running
+## Authored sky link — corrected and verified
 
 Temple's complete missing-POR inventory has exactly one entry: ENTER up → BOB.
 It has no shared room-boundary rectangle either. The renderer discarded that
@@ -194,14 +194,38 @@ at input 16,608; the passing average does not establish smooth play.
 
 Final-source controls/menu/media cases pass, including +1.570796371 and
 -0.439822584 glance assertions. The older earned-Pak reader matches all 2,529
-states with clean audio and identical old/copied media bytes. Wider main/bar
-captures and source verification remain in the live serial run. A full
-secret-loop image replay is prepared separately at
-`diagnostics/temple-sky-side-20261121-1`, using the earlier ordinary-input
-fixture/capture schedule with final engine source and diagnostic clear. It
-will run after the current conductor, covering the rooms beyond the bar
-component without overlapping emulators. Its source and private harness are
-frozen. Candidate 12 and merge wait for the remaining visual checks.
+states with clean audio and identical old/copied media bytes. The serial conductor finishes successfully, with all 616 public source hashes
+and both private capture-engine snapshots unchanged.
+
+All **514 main-route images** were reviewed in eleven sheets. Actual camera
+metadata matches the preceding look/culling run in every pair; the only changed
+pixels are the **1,650** former ENTER clear pixels, now sky. The remaining two
+pre-existing gaps total **30 pixels** (DRIGHT 1, TREASURE 29). All **233 moving-bar
+images** were reviewed in five sheets, with zero exposed background and pixels
+identical to the earlier glance component. The bar logs do not separately record
+camera metadata, so no independent metadata-match claim is made there. Its
+**17,688 states** match and it finishes attached, with three lives and centered
+pitch.
+
+The separate full secret-loop replay (`diagnostics/temple-sky-side-20261121-1`)
+also passes: **21,922 exact states**, three lives, no deaths, 8,200 points and
+clean audio (11,153,408 AI frames, peak 26,126, RMS 1,492.0869, zero clips,
+underruns and audited-cache mismatches). All **246 actual images** were reviewed
+in six sheets, with **zero exposed magenta pixels**. This fixture uses ordinary
+simulated inputs plus identified camera-only inspection views; it does not
+inject the simulated player into rooms. Public and private source hashes match.
+The 246 frame-ID pairs differ in 110 images from the earlier unculled render.
+A large opaque cover in AC frame 9740 is removed, revealing the room; actual
+before/after PNGs were inspected. Other altered images retain visible room and
+model surfaces in the bounded review. Counts and image differences do not prove
+all native surface identities, continuous play or every interaction. The full
+side-loop diagnostic supplies no new performance claim.
+
+The main and side routes together visit 30 of 34 room records; BETTY/BOB/SUE are
+backdrops and PRELOAD's staging role remains a data-based inference. Room
+visitation does not prove every treasure, puzzle or camera view. Candidate 12
+packaging and its GUI launch check are next; owner acceptance and full N5 stay
+open.
 
 A separate source-ray classification of the two smaller earlier main gaps
 finds a front-facing DRIGHT surface at the one exposed pixel (269,47), in both

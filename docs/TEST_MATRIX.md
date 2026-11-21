@@ -7,9 +7,10 @@ and early/steady gates at 30.543079 / 31.255313 fps. Full Temple matches 26,529
 states, completes all 13,483 frames at 31.258290 fps / 6,277,120 bytes, and has
 clean audio counters. Controls/media and 2,529 older earned-save states pass;
 the Pak bytes stay unchanged. Four AV and two glance images were inspected.
-Broader main/bar capture review is running; a full secret-loop visual replay
-is prepared next. No candidate 12 yet; candidate 11 and older saves remain
-preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
+All 514 main images were reviewed; only ENTER's 1,650 former clear pixels
+change. Moving-bar/full side-loop match 17,688 / 21,922 states; all 233 / 246
+images were reviewed with zero exposed background. Source snapshots match.
+Candidate 12 packaging is next; candidate 11 and older saves remain preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
 controls/listening and owner acceptance stay open. See
 [look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
 
