@@ -1,5 +1,16 @@
 # Verification matrix
 
+**Temple candidate 12 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-12/Launch Temple.command`.
+Clean package source `988ffa1`; all **578** source hashes and the ROM match.
+ROM **4,915,200 bytes**, SHA-256
+`031f452769c3e89f415de0627849c9754bd29c4e6e55637f94bdab5fcf5247a8`.
+The Finder launcher renders NGCAVE on first launch without reload; ares' normal
+Quit menus unload the ROM and close the app. The private guide explains held
+W/S (C-Up/C-Down), release, controls and remaining issues. This proves GUI
+launch/render/shutdown, not physical input/listening or owner completion.
+Candidate 11 and older saves remain preserved. Full N5 stays open.
+
 **Temple's final look/sky source passes the core runtime gates.** C-Up/C-Down
 now change the view; hidden cloud faces and ENTER's dropped sky link are fixed.
 Source `0727258` passes all 102 host tests, seven baselines, render/memory checks,
@@ -10,7 +21,7 @@ the Pak bytes stay unchanged. Four AV and two glance images were inspected.
 All 514 main images were reviewed; only ENTER's 1,650 former clear pixels
 change. Moving-bar/full side-loop match 17,688 / 21,922 states; all 233 / 246
 images were reviewed with zero exposed background. Source snapshots match.
-Candidate 12 packaging is next; candidate 11 and older saves remain preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
+Candidate 12 is packaged and GUI-checked; candidate 11 and older saves remain preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
 controls/listening and owner acceptance stay open. See
 [look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
 

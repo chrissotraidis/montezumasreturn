@@ -1,10 +1,10 @@
 # Temple glance controls and hidden back faces
 
 Updated 21 November 2026. Branch `codex/n64-temple-look`, based on `2829be9`;
-source commits `6262eb1`, `a28fab5`, `9da9b86` and `0727258` in draft
+source commits `6262eb1`, `a28fab5`, `9da9b86` and `0727258` in
 [PR #70](https://github.com/chrissotraidis/montezumasreturn/pull/70).
 The final look/culling/sky source passes ROM validation, including main, moving
-bar and full secret-loop images. Private owner packaging is next. Candidate 11 and older saves remain
+bar and full secret-loop images. Candidate 12 is packaged and GUI-checked. Candidate 11 and older saves remain
 preserved; no new owner package yet. Temple acceptance and full N5 stay open.
 
 ## Reproduced defects and changes
@@ -223,8 +223,7 @@ side-loop diagnostic supplies no new performance claim.
 
 The main and side routes together visit 30 of 34 room records; BETTY/BOB/SUE are
 backdrops and PRELOAD's staging role remains a data-based inference. Room
-visitation does not prove every treasure, puzzle or camera view. Candidate 12
-packaging and its GUI launch check are next; owner acceptance and full N5 stay
+visitation does not prove every treasure, puzzle or camera view. Candidate 12 is packaged and GUI-checked; owner acceptance and full N5 stay
 open.
 
 A separate source-ray classification of the two smaller earlier main gaps
@@ -247,3 +246,22 @@ That launch proves rendering/shutdown, not keyboard response.
   choosing a correction.
 - Require actual input telemetry before attributing passive movement to a GUI
   key attempt. Physical input retains its own evidence status.
+
+## Private candidate 12
+
+`build/n64/playtests/temple-polish-20261121-12/Launch Temple.command`, also
+linked from the root workspace's ignored playtests directory. The package is
+built from clean `988ffa14685c0ee9b3e1425c736bd5998a9bfac5`, containing runtime
+`0727258`. All **578** package source hashes match committed blobs and the
+current source. Its **4,915,200-byte** ROM SHA-256 is
+`031f452769c3e89f415de0627849c9754bd29c4e6e55637f94bdab5fcf5247a8`.
+
+Finder opens the generated launcher; the exact package ROM renders NGCAVE on
+first launch without reload. Its Tools menu writes an actual screenshot into
+the isolated screenshot folder. The first Quit unloads the ROM; a second Quit
+closes the remaining base window, then CUA confirms ares stopped and the owned
+PID is absent. No numeric child exit status is claimed. No gameplay key input
+was attempted; passive descent reaches NGCAVE. The private launch report,
+source verification, manifest, guide and screenshot retain the observations.
+Physical input/listening and owner completion remain open. Earlier packages,
+profiles and saves are preserved.
