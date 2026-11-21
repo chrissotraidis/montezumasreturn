@@ -13,7 +13,10 @@ misses; production early/steady now pass at **31.244054 / 31.259683 fps**, with
 101 host tests passing. Full main ROM also passes: 26,529 exact states, all
 13,483 frames complete at 31.258239 fps / 6,277,120 bytes, with clean audio.
 Baseline/render/memory/control/Pak checks and all 502 pixel-identical views now
-pass. A paced complete side-loop component is running before packaging. No merge or package yet; candidate 10 remains current. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
+pass. The paced side loop also passes: 21,922 exact states, 11,179 completed
+frames at 31.258962 fps / 4,343,808 bytes and clean audio. Reproducible input
+fixtures are in scripts/fixtures/temple_side_loop{,_n64}.py. Packaging/GUI check
+are next; no merge or new package yet; candidate 10 remains current. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
 
 
 ## Candidate 10 — current handoff

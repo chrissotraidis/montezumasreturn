@@ -2,7 +2,8 @@
 
 Updated 21 November 2026. Branch `codex/n64-temple-side-loop`, based on merged
 candidate-10 source `64f323a`. Full N5 and Temple owner acceptance remain open.
-Candidate 10 remains the owner build while the final side-loop timing check runs.
+All source/component gates pass. Candidate 10 remains the owner build until the
+new package and actual GUI launch check are ready.
 
 ## Changes and observed behavior
 
@@ -73,12 +74,12 @@ Screenshots, traces, original scripts/data and game-bearing builds stay ignored.
 | Menus and media fixtures | Scripted pad pause/restart and Pak missing/full/corrupt-generation/sentinel cases pass. `campaign/temple-side-loop-controls-20261120-1`. Physical input is separate. |
 | Older earned Pak | **2,529 exact continuation states**, clean audio, media bytes unchanged. `...side-loop-source.../old-reboot-{parity,audio}.json`. |
 | Main visual regression | **502 pixel-identical full 320×240 views**, zero exposed magenta, **316 frozen source hashes** match. `...side-loop-source.../final-verification.json`. |
-| Paced complete side-loop component | Running in private `temple-side-paths-20261121-38`; not yet passed or claimed. |
+| Paced complete side-loop component | **Pass:** 21,922 exact states, 11,179 completed frames at **31.258962 fps**, **4,343,808 bytes**, clean audio; `temple-side-paths-20261121-38/component-verification.json`. |
 
 Campaign/run paths in the table are under `build/n64/`. The source audit is
 `build/n64/diagnostics/temple-side-loop-source-20261120-1/validate.sh`; its frozen
-engine plus capture-only harness is retained separately. Source has not been
-merged or repackaged yet. Worst main draw submission remains **57.884 ms**;
+engine plus capture-only harness is retained separately. Source and test-controller commits are being prepared for review; no merge or
+new owner package is claimed yet. Worst main draw submission remains **57.884 ms**;
 a passing average does not prove hitch-free play.
 
 ## Cache diagnosis and rejected approaches
@@ -116,7 +117,10 @@ completion assertion: the factory diagnostic adds inspection draws outside the
 profiled gameplay draw counter. The fresh `temple-side-paths-20261121-38` uses
 the standard gameplay profile and only substitutes a side-return completion
 assertion. The game code and strict completion assertion are unchanged. This
-pacing check must finish before the next owner package.
+corrected run passes every component check: all 11,179 submitted frames complete,
+no uncounted inspection draws or retained waits, 31.258962 fps, 4,343,808 bytes,
+and all 21,922 state rows match. Audio has 11,453,952 frames and zero clips,
+underruns or cache mismatches. The separate main Temple checker remains unchanged.
 Physical keyboard/controller feel, listening, owner completion, continuous
 turning/transition coverage and native interaction approximations remain open.
 The four isolated resource/background records are not ordinary traversal proof:
@@ -128,3 +132,23 @@ Full-game N5 remains the active objective. Temple evidence does not establish
 later campaign/bonus coverage, secondary-emulator compatibility or physical
 hardware results. Later campaign expansion remains behind this Temple playtest
 milestone. Candidate 10 and all earlier saves are preserved.
+
+## Reproducible controllers
+
+The independent ordinary-input fixtures are now
+`scripts/fixtures/temple_side_loop_n64.py` (portable feedback) and
+`scripts/fixtures/temple_side_loop.py` (original-game feedback). They replace the
+private multi-file scratch inheritance chain. The consolidated portable fixture
+produces a **byte-identical key/dt recording and 21,922 exact host states**;
+the native controller class AST is unchanged apart from its name. Evidence:
+`build/n64/diagnostics/temple-side-loop-repro-20261121-2/verification.json`.
+The first consolidation failed its import due to a missing fragment separator;
+that setup failure is retained in suffix 1 and was corrected before adoption.
+
+For portable reproduction, use `n64/tools/sim_feedback.py` with
+`fixtures.temple_side_loop_n64`, the canonical opening selected by
+`mr64_campaign_opening` through input 10,000, and the restored native dt trace
+`build/n64/ref/temple-complete-1/campaign.csv`. For the original feedback runner,
+use clock-step 8, 450 seconds, the secret-guard/gem entity IDs and anonymous
+UPWEGO/AC/TOJAMES/JAMES observations as in the retained native-32 reference.
+Game data and recordings are still private inputs; the fixtures contain no assets.
