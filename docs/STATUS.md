@@ -1,5 +1,15 @@
 # Current status
 
+**Temple look-control repair in progress:** the input mapping delivered C-Up /
+C-Down, but the player ignored them. The source fix matches bounded native
+hold/release samples on ground, in settled falling segments and on a moving bar
+within 0.00001 radians; 102 host tests, actual pad/menu/Pak checks and the full
+26,529-state Temple AV run pass. No new owner package yet. Upward views also
+expose a flat sky where the native game shows clouds; back-face culling is being
+investigated. The opening's initial automatic pitch still differs from native.
+Candidate 11 and its saves are preserved; full N5 remains open.
+
+
 **Consecutive Temple visual check passes:** 1,150 actual frames across five
 bounded fall/rope/transition windows are pixel-identical under black and magenta
 backgrounds, with zero exposed background pixels. Both runs match 21,922 states.

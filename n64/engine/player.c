@@ -880,6 +880,7 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
 
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
+    const float previous_pitch = pl->pitch;
     // Strikes: a fresh press of punch or kick starts one unless one is active.
     const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
     if (pl->attack_phase) {
@@ -942,6 +943,18 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
             pl->air=fmaxf(0,pl->air-in->dt/level->swim[SWIM_BREATH]);
             if (pl->air<=0) pl->health-=in->dt*level->swim[SWIM_DROWN_RATE];
         } else pl->air=1;
+    }
+    // Ordinary PageUp/PageDown (N64 C-Up/C-Down) override the automatic
+    // falling view. Native samples move the view once per tick at
+    // pi radians/second, clamp at +/-pi/2 and prefer Up when both are held.
+    // A rope has no free-motion substeps to recenter its released glance.
+    const uint16_t glance = in->held & (ACT_GLANCE_UP | ACT_GLANCE_DOWN);
+    if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
+        const float target = glance & ACT_GLANCE_UP ? (float)M_PI / 2 :
+                             glance & ACT_GLANCE_DOWN ? -(float)M_PI / 2 : 0;
+        const float step = PITCH_RATE * in->dt;
+        pl->pitch = target < previous_pitch ? fmaxf(target, previous_pitch - step) :
+                                             fminf(target, previous_pitch + step);
     }
     player_look(pl, level);
 }
