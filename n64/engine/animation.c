@@ -21,7 +21,7 @@ typedef struct {
     slerp_parameters_t parameters[2];
     bool valid;
 } rotation_segment_t;
-enum { ROTATION_CACHE_BITS=7, ROTATION_CACHE_COUNT=1u<<ROTATION_CACHE_BITS };
+enum { ROTATION_CACHE_BITS=9, ROTATION_CACHE_COUNT=1u<<ROTATION_CACHE_BITS };
 typedef struct {
     pose_sample_t samples[POSE_CACHE_COUNT];
     uint32_t used[POSE_CACHE_COUNT],clock;

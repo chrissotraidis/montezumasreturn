@@ -203,3 +203,32 @@ Physical controls and listening are not established by these UI observations.
 The next loop is Temple-focused: owner playthrough and broader ordinary-input
 exploration, local FLEX/transition performance, fixes, then the same temporal
 capture, gameplay, save and AV regressions. Full-game acceptance remains open.
+
+## Additional route coverage to close
+
+The candidate-9 completion recording visits 24 of 34 room records. A separate
+historical secret-gem proof (`residency-gem-final`, 15,873 states) also enters
+SECROT; it does not cover the rest of that side loop. This historical run is
+component evidence, not verification of the current candidate.
+
+Five connected room records still need ordinary-controller traversal and current
+visual evidence: **TOJAMES, JAMES, AC, UPWEGO and SECTOUP**. The authored links
+form the loop JEFFER → SECROT → JAMES → TOJAMES → AC → UPWEGO → SECTOUP → SECROT.
+Static connectivity does not prove these passages are traversable. JAMES names
+a rope, AC names ropes and shooters, and SECTOUP names a pearl in their room
+scripts; exercise those interactions rather than counting a static viewer pass.
+Start from the existing key-only secret-gem fixture and extend the route with
+normal movement/rope inputs, checking native behavior where traversal differs.
+
+BETTY/BOB/SUE have four-triangle giant textured planes and no room-object scripts;
+DUSK1/SKYTILE3 and their positions suggest sky backdrops. Treat that role as an
+inference and inspect their appearance while looking up from linked play rooms.
+PRELOAD is disconnected and has a small enclosing mesh and 35 scripted objects;
+its runtime role still needs classification. These four records must not be
+counted as missing playable rooms merely from the main-route CSV.
+
+Private source observations, original mesh text and historical CSV room census:
+`build/n64/diagnostics/temple-side-paths-20261120-1/`. Source observations do not
+establish gameplay/visual acceptance. Capture continuous short sequences around
+camera turns, rope movement and transitions to catch black popping between
+representative stills, alongside the existing deterministic replay checks.

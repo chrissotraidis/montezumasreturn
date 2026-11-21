@@ -1,5 +1,19 @@
 # Verification matrix
 
+**Temple warm-cache source verification passed.** On
+`codex/n64-temple-warm-payloads`, all 101 host tests, seven baseline ROMs,
+rendering/memory/live/control/media checks and the older earned-Pak continuation
+pass. Full AV preserves 26,529 exact candidate-9 states; all 13,483 submitted
+frames complete at 31.258242 fps / 6,281,216 bytes with zero audio errors.
+All 502 full-frame captures match candidate 9 with zero exposed background.
+Early/steady gates pass at 30.496423 / 31.260353 fps. The 61.649-ms first-entry
+hitch and local FLEX slowdown remain. Validation session 20446 is terminal 0;
+all 315 frozen source hashes match. Source commit and candidate 10 packaging
+are next; candidate 9 remains the owner build. Temple acceptance and full N5
+remain open; later campaign expansion is deferred. See
+[evidence](evidence/N5/warm-payloads/RESULT.md) and
+[playtest coverage](N64_TEMPLE_PLAYTEST.md#additional-route-coverage-to-close).
+
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
 [PR #65](https://github.com/chrissotraidis/montezumasreturn/pull/65) merges the

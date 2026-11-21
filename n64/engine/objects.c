@@ -233,8 +233,9 @@ static void prefetch_nodes(objects_t *o,level_t *level,int index) {
 }
 static void prepare_geometry(objects_t *o,level_t *level,int index) {
     const int id=o->bodies->list[index].inst->model;
-    // Transient payloads are pruned at frame end; keep those direct. Resident
-    // commands can be shared by static, animated and particle instances.
+    // Record commands for the protected resident set. Other models draw directly
+    // from the bounded, evictable payload cache. Resident commands can be shared
+    // by static, animated and particle instances.
     if (!o->model_stream.cache.entries[id].keep || o->geometry_blocks[id]) return;
     const object_model_t *model=&o->bodies->models[id];
     const object_node_t *nodes=bodies_nodes(o->bodies,id);

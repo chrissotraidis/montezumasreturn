@@ -22,6 +22,7 @@ class ResidencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             probe=Path(temp)/'probe'
             subprocess.run(['clang','-std=c11','-O2','-Wall','-Wextra','-Werror',
+                            '-fsanitize=address,undefined',
                             '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/residency_probe.c'),
                             str(ROOT/'n64/engine/residency.c'),'-o',str(probe)],check=True)
             result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
