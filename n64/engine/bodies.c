@@ -1,4 +1,5 @@
 #include "bodies.h"
+#include "pose_text.h"
 #include <math.h>
 #include "math_compat.h"
 #include <stdlib.h>
@@ -8,7 +9,7 @@ _Static_assert(sizeof(path_level_t) == 64, "path level layout");
 _Static_assert(sizeof(object_model_t) == 24, "object model layout");
 _Static_assert(sizeof(object_instance_t) == 288, "object instance layout");
 
-static void mat_mul(float out[9], const float a[9], const float b[9]) {
+MR64_POSE_TEXT static void mat_mul(float out[9], const float a[9], const float b[9]) {
     float r[9];
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 3; ++j)
@@ -99,7 +100,7 @@ static float initial_linear(const path_level_t *l) {
 // Appends one path level to x (x = x * level). Path offsets are in world
 // units: the original moves a 0.75-scale skull the full 5-unit bounce
 // (FALL), so they skip the body's scale (unscale = 1 / scale).
-static void apply_level(xform_t *x, const path_level_t *l, float theta, float linear, float unscale) {
+MR64_POSE_TEXT static void apply_level(xform_t *x, const path_level_t *l, float theta, float linear, float unscale) {
     float r[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, t[3] = {0, 0, 0};
     switch (l->kind) {
     case PATH_ROCKING: axis_angle(r, l->axis, l->center + l->amplitude * sinf(theta)); break;
@@ -122,7 +123,7 @@ static void apply_level(xform_t *x, const path_level_t *l, float theta, float li
     mat_mul(x->r, x->r, r);
 }
 
-static void pose(bodies_t *bs, body_t *b) {
+MR64_POSE_TEXT static void pose(bodies_t *bs, body_t *b) {
     b->before_current=false;
     b->now = b->place;
     const float *s = b->inst->scale;
@@ -132,12 +133,15 @@ static void pose(bodies_t *bs, body_t *b) {
         apply_level(&b->now, &b->inst->path[k], b->theta[k], b->linear[k], unscale);
     if (bs->root_pose) bs->root_pose(bs->pose_ctx, (int)(b-bs->list), &b->now);
     if (b->parent) {
-        // Sub-objects sit in their parent's current frame.
+        // Default children inherit the body's authored geometry frame too.
+        // An explicit part callback already includes that rotation/offset.
         xform_t bone;
-        const xform_t *p = &b->parent->now, local = b->now;
+        const xform_t local = b->now;
         const int node = (int)(b->inst->flags >> 2 & 63)-1;
-        if (node>=0 && bs->node_pose &&
-            bs->node_pose(bs->pose_ctx,(int)(b->parent-bs->list),node,&bone)) p=&bone;
+        if (!(node>=0 && bs->node_pose &&
+              bs->node_pose(bs->pose_ctx,(int)(b->parent-bs->list),node,&bone)))
+            bone=bodies_model_frame(b->parent,&b->parent->now);
+        const xform_t *p=&bone;
         mat_mul(b->now.r, p->r, local.r);
         // Child origins are in the parent's unscaled frame. Native TREASURE
         // pearls remain 0.5 units apart under a scale-2 DUMMY parent.
@@ -272,6 +276,34 @@ void bodies_sync(bodies_t *bs) {
     }
 }
 
+// A wrapping path teleports at its boundary. Rebase attached frames before
+// their own clocks advance so collision/rope sampling never sweeps the reset.
+static void rebase_path(bodies_t *bs,body_t *root) {
+    root->before=root->now;root->before_current=true;
+    for (int i=0;i<bs->count;++i) {
+        body_t *b=&bs->list[i];
+        const body_t *parent=b->parent;
+        while (parent && parent!=root) parent=parent->parent;
+        if (!parent) continue;
+        pose(bs,b);b->before=b->now;b->before_current=true;
+    }
+}
+
+static float wrap_linear(float value,float lo,float hi) {
+    const float width=hi-lo;
+    if (value>hi) {
+        if (value-width<=hi) return value-width;
+        const float tail=fmodf(value-hi,width);
+        return tail>0 ? lo+tail : hi;
+    }
+    if (value<lo) {
+        if (value+width>=lo) return value+width;
+        const float tail=fmodf(lo-value,width);
+        return tail>0 ? hi-tail : lo;
+    }
+    return value;
+}
+
 void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
     ++bs->pose_epoch;
     for (int m = 0; m < bs->moving_count; ++m) {
@@ -292,6 +324,7 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
             if (b->parent && !b->parent->before_current) pose(bs,b);
             continue;
         }
+        bool wrapped=false;
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];
             if (!b->on[k]) continue;
@@ -307,8 +340,14 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
             }
             if (l->kind == PATH_LINEAR) {
                 b->linear[k] += b->dir[k] * l->velocity * dt;
-                if (l->range_high > l->range_low)
-                    b->linear[k] = fminf(fmaxf(b->linear[k], l->range_low), l->range_high);
+                if (l->range_high > l->range_low) {
+                    if (l->flags&PATH_END_STOP)
+                        b->linear[k]=fminf(fmaxf(b->linear[k],l->range_low),l->range_high);
+                    else {
+                        const float next=wrap_linear(b->linear[k],l->range_low,l->range_high);
+                        wrapped|=next!=b->linear[k];b->linear[k]=next;
+                    }
+                }
                 continue;
             }
             b->theta[k] += b->dir[k] * l->omega * dt;
@@ -316,6 +355,7 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
                 b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);
         }
         pose(bs,b);
+        if (wrapped) rebase_path(bs,b);
     }
 }
 

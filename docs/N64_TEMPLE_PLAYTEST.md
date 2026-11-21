@@ -1,5 +1,21 @@
 # Temple polish and owner playtest
 
+**Current side-loop state:** ordinary host and original-game inputs now complete
+SECROT → SECTOUP → UPWEGO → AC → TOJAMES → JAMES → SECROT. The wrapping-path
+ROM matches 21,922 states and captures the full return. That investigation also
+finds static child pearls missing their parent's BODY_ROTATION. The correction
+matches eleven native pearl positions within 0.00002 units, passes 101 host tests,
+and removes an erroneous 750-point JAMES pickup. The corrected ROM matches all
+21,922 states, has 246 captures with zero exposed magenta and clean audio. Main
+Temple's 26,529 host states remain identical. Interaction/visual acceptance is
+incomplete. Grouping the pose/animation code reduces measured instruction-cache
+misses; production early/steady now pass at **31.244054 / 31.259683 fps**, with
+101 host tests passing. Full main ROM also passes: 26,529 exact states, all
+13,483 frames complete at 31.258239 fps / 6,277,120 bytes, with clean audio.
+Baseline/render/memory/control/Pak checks and all 502 pixel-identical views now
+pass. A paced complete side-loop component is running before packaging. No merge or package yet; candidate 10 remains current. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
+
+
 ## Candidate 10 — current handoff
 
 Open `build/n64/playtests/temple-polish-20261120-10/Launch Temple.command`.
@@ -262,3 +278,40 @@ Private source observations, original mesh text and historical CSV room census:
 establish gameplay/visual acceptance. Capture continuous short sequences around
 camera turns, rope movement and transitions to catch black popping between
 representative stills, alongside the existing deterministic replay checks.
+
+### Current side-loop investigation
+
+Ordinary-input entry into SECTOUP/UPWEGO now passes 17,193 exact host/ROM states
+and is independently reproduced in the original game. This closes the entry
+gap, not the moving-bar ascent or room acceptance. Native observation exposes
+a port defect: the grab bars should wrap at the top; the engine clamps them.
+A source correction has host/native sample evidence and an actual 18,435-state
+ROM ascent/release component. The upper exit and AC/TOJAMES/JAMES remain open. Candidate 10
+is preserved while this fix is verified. See
+[side-loop evidence](evidence/N5/temple-side-loop/RESULT.md).
+
+### Changes to the next-level test loop from these findings
+
+- Inventory distinct mechanics in side rooms as well as the normal completion
+  route. Connected room records alone do not prove traversability or acceptance.
+- Observe moving paths across their authored endpoints in the original game.
+  UPWEGO's unvisited bars exposed a clamping error that the completion route
+  and prior host tests did not exercise. Check wrapping/reset motion and
+  attached children, alongside ordinary stop-at-end paths.
+- Compare the meaning of telemetry fields before asserting their values.
+  Native horizontal ropes use locomotion mode 5; the portable trace currently
+  reports 4 for any attached rope. Waiting for native mode 4 incorrectly failed
+  a valid moving-bar grab. That was a reference-fixture error, not a physics fix.
+- Preserve the distinction between controller traversal, copied-camera inspection,
+  pixel preservation, native fidelity and continuous visual evidence. Use each
+  result only for the requirement it actually exercises.
+
+## Performance lesson from the side-loop slice
+
+A small shared-body change can move other functions into conflicting N64
+instruction-cache locations. Host state parity and fewer arithmetic calls do
+not establish a speedup. Compare controlled executable variants, inspect cache
+traffic with the pinned SDK's EMUX API, and verify the resulting source through
+uninstrumented production gates. Instrumentation itself changes code placement;
+keep its results separate. Pose-code grouping passes the local gates here; the
+full source audit is still running. See [evidence](evidence/N5/temple-side-loop/RESULT.md).

@@ -1,5 +1,13 @@
 # N64 gameplay profiling and retained captures
 
+The current Temple side-loop source uses the pinned SDK's EMUX profiling API
+for private instruction/data-cache diagnostics. Those probes perturb code
+placement and are kept separate from production timing. The measured pose-code
+grouping passes ordinary early/steady gates at 31.244054 / 31.259683 fps; full
+source validation now passes, including full Temple AV, baseline/render/media
+checks and 502 pixel-identical views. A paced side-loop component is running. See [side-loop evidence](evidence/N5/temple-side-loop/RESULT.md).
+
+
 Current profiling emits schema 2 with sixteen CPU sections, including particle
 updates and gameplay factories. Historical fourteen-section reports remain
 readable as schema 1. The gate requires the two new named sections in schema 2;

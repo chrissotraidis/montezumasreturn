@@ -1,4 +1,5 @@
 #include "poses.h"
+#include "pose_text.h"
 #include <math.h>
 #include "math_compat.h"
 #include <stdlib.h>
@@ -6,7 +7,7 @@
 
 _Static_assert(sizeof(object_node_t)==64,"object node layout");
 
-static xform_t compose(const xform_t *a,const xform_t *b) {
+MR64_POSE_TEXT static xform_t compose(const xform_t *a,const xform_t *b) {
     xform_t out;
     for (int i=0;i<3;++i) {
         for (int j=0;j<3;++j)
@@ -16,7 +17,7 @@ static xform_t compose(const xform_t *a,const xform_t *b) {
     return out;
 }
 
-static void root_pose(void *ctx,int instance,xform_t *pose) {
+MR64_POSE_TEXT static void root_pose(void *ctx,int instance,xform_t *pose) {
     const poses_t *p=ctx;
     const int actor=p->actor_of[instance];
     if (actor<0) return;
@@ -38,7 +39,7 @@ void poses_static_nodes(const bodies_t *bodies,int instance,const xform_t *root,
     }
 }
 
-void poses_nodes(const poses_t *p,int instance,xform_t *world) {
+MR64_POSE_TEXT void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *m=&p->bodies->models[b->inst->model];
     const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
@@ -53,7 +54,7 @@ void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     }
 }
 
-static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
+MR64_POSE_TEXT static bool node_pose(void *ctx,int instance,int node,xform_t *out) {
     poses_t *p=ctx;
     const body_t *b=&p->bodies->list[instance];
     const object_model_t *model=&p->bodies->models[b->inst->model];
