@@ -2,8 +2,8 @@
 
 Updated 21 November 2026. Branch `codex/n64-temple-side-loop`, based on merged
 candidate-10 source `64f323a`. Full N5 and Temple owner acceptance remain open.
-All source/component gates pass. Candidate 10 remains the owner build until the
-new package and actual GUI launch check are ready.
+All source/component gates pass. Candidate 11 is packaged and GUI-checked;
+candidate 10 and older profiles/saves remain preserved.
 
 ## Changes and observed behavior
 
@@ -78,8 +78,14 @@ Screenshots, traces, original scripts/data and game-bearing builds stay ignored.
 
 Campaign/run paths in the table are under `build/n64/`. The source audit is
 `build/n64/diagnostics/temple-side-loop-source-20261120-1/validate.sh`; its frozen
-engine plus capture-only harness is retained separately. Source and test-controller commits are being prepared for review; no merge or
-new owner package is claimed yet. Worst main draw submission remains **57.884 ms**;
+engine plus capture-only harness is retained separately. Source commit 54ab0e2
+and consolidated controller commit c63cbcb are in [PR #68](https://github.com/chrissotraidis/montezumasreturn/pull/68).
+Candidate 11 packages clean c63cbcb; all 577 source hashes and the ROM hash match.
+Its Finder launcher displays CANNY/NGCAVE on first launch without reload and
+responds to held Up. Injected Return does not demonstrate pause. Normal menu
+quit unloads the ROM and CUA confirms ares stopped; numeric exit and physical
+input/listening are unverified. Private manifest/launch-smoke.json record details.
+Worst main draw submission remains **57.884 ms**;
 a passing average does not prove hitch-free play.
 
 ## Cache diagnosis and rejected approaches

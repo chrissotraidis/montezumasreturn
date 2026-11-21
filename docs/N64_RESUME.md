@@ -15,19 +15,23 @@ misses; production early/steady now pass at **31.244054 / 31.259683 fps**, with
 Baseline/render/memory/control/Pak checks and all 502 pixel-identical views now
 pass. The paced side loop also passes: 21,922 exact states, 11,179 completed
 frames at 31.258962 fps / 4,343,808 bytes and clean audio. Reproducible input
-fixtures are in scripts/fixtures/temple_side_loop{,_n64}.py. Packaging/GUI check
-are next; no merge or new package yet; candidate 10 remains current. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
+fixtures are in scripts/fixtures/temple_side_loop{,_n64}.py. Candidate 11 is
+packaged from clean c63cbcb: all 577 source hashes and the ROM hash match. Its
+Finder launcher renders CANNY/NGCAVE on first launch without reload and quits
+normally. Physical controls/listening and continuous camera acceptance stay open. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
 
 
-**Temple side-loop investigation is in progress.** Ordinary-input ROM and
-native runs now enter SECTOUP/UPWEGO; the pre-fix ROM matches 17,193 states.
-The original game confirms that moving grab bars wrap at the top, while the
-port clamps them there. A source fix passes 101 host tests and 17,699 native
-one-step samples. The repaired ares component now matches 18,435 states,
-including the bar ascent and release onto an upper ledge, with passing audio.
-Upper-exit, AC/TOJAMES/JAMES and broader regressions remain open; candidate 10
-remains the owner build. No new source commit/PR/package yet.
-See [side-loop evidence](evidence/N5/temple-side-loop/RESULT.md).
+**Temple candidate 11 is the current owner playtest build.** Open
+`build/n64/playtests/temple-polish-20261121-11/Launch Temple.command`.
+ROM SHA-256 `00f72d0dfc0f7f71cd93a983e126eaade2e38caa79c29feadda129efb8877f02`,
+4,915,200 bytes. Source c63cbcb; all 577 committed source hashes match.
+The complete side loop and normal exit pass. Worst main draw is 57.884 ms;
+physical controls, listening, continuous camera/transition checks and owner
+acceptance remain open. Candidate 10 and older profiles/saves are preserved.
+Full N5 stays open; later campaign expansion remains deferred. See
+[playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/temple-side-loop/RESULT.md).
+
+### Earlier Temple candidates (preserved)
 
 **Temple candidate 10 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-10/Launch Temple.command`.
