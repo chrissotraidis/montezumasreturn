@@ -4,9 +4,11 @@
 C-Down, but the player ignored them. The source fix matches bounded native
 hold/release samples on ground, in settled falling segments and on a moving bar
 within 0.00001 radians; 102 host tests, actual pad/menu/Pak checks and the full
-26,529-state Temple AV run pass. No new owner package yet. Upward views also
-expose a flat sky where the native game shows clouds; back-face culling is being
-investigated. The opening's initial automatic pitch still differs from native.
+26,529-state Temple AV run pass. No new owner package yet. Upward views also exposed a flat sky where native shows clouds. Back-face
+culling restores the cloud faces at the identical pose; clipping, mirrored
+culling, shared-model/HUD and room-seam tests pass. Combined full-source gates
+are running. A separate thin wall gap is unchanged with culling disabled; its
+native raster appearance remains unclassified. The opening's initial automatic pitch still differs from native.
 Candidate 11 and its saves are preserved; full N5 remains open.
 
 

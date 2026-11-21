@@ -16,6 +16,10 @@ void camera_apply(T3DViewport *viewport,const camera_t *c,float forward[3]) {
     float temporary[3];
     if (!forward) forward=temporary;
     camera_forward(c,forward);
+    // Keep cached geometry's culling flags valid when the diagnostic mirror
+    // changes handedness. The following RDPQ scene setup reloads the ucode
+    // before any vertices, as required by Tiny3D's cull-invert API.
+    t3d_state_set_cull_invert(camera_mirror);
     const float m = camera_mirror ? -1.0f : 1.0f;
     const float units = RENDER_UNITS_PER_WORLD_UNIT;
     T3DVec3 eye = {{units * m * c->x, units * c->y, units * c->z}};
