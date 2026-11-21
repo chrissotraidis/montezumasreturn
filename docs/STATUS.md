@@ -6,7 +6,9 @@ ROM matches 21,922 states and captures the full return. That investigation also
 finds static child pearls missing their parent's BODY_ROTATION. The correction
 matches eleven native pearl positions within 0.00002 units, passes 101 host tests,
 and removes an erroneous 750-point JAMES pickup. The corrected ROM matches all
-21,922 states, has 246 captures with zero exposed magenta and clean audio. Main
+21,922 states, has 246 normal-background captures and clean audio. The earlier
+zero-magenta count cannot establish side-loop surface coverage because that
+run cleared to black. Main
 Temple's 26,529 host states remain identical. Interaction/visual acceptance is
 incomplete. Grouping the pose/animation code reduces measured instruction-cache
 misses; production early/steady now pass at **31.244054 / 31.259683 fps**, with
