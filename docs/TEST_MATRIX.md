@@ -1,5 +1,18 @@
 # Verification matrix
 
+**Temple candidate 9 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
+[PR #65](https://github.com/chrissotraidis/montezumasreturn/pull/65) merges the
+particle-query optimization and capture-integrity fix. All 101 host tests,
+baseline/render/live/control/save checks and older earned-Pak continuation pass;
+26,529 exact states, 502 pixel-identical views, 30.639 completed fps / 5,941,248
+bytes. FLEX improves to 27.048 fps; a 61.375-ms draw hitch remains. Candidate 9
+renders FUNNEL/NGCAVE on first launch without reload and quits normally.
+Physical controls, listening and owner acceptance remain open. Candidates 8/7/6
+and their saves are preserved. Full N5 stays open; later-level expansion remains
+deferred. See [playtest](N64_TEMPLE_PLAYTEST.md) and
+[evidence](evidence/N5/empty-regions/RESULT.md).
+
 **Temple candidate 8 is ready for owner playtesting.** Source `b7c9f13` in
 [PR #64](https://github.com/chrissotraidis/montezumasreturn/pull/64) skips empty
 particle slots while preserving behavior. All 97 host tests, seven baseline

@@ -1,6 +1,32 @@
 # Temple polish and owner playtest
 
-## Candidate 8 — current handoff
+## Candidate 9 — current handoff
+
+Open `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
+The root workspace links to the private isolated-worktree package. Clean source
+`385b21d` packages runtime `7460016` and runner `c6c567d`, merged in
+[PR #65](https://github.com/chrissotraidis/montezumasreturn/pull/65).
+All 574 package source hashes match committed source. The 4,915,200-byte ROM
+SHA-256 is `ac078f415aed13a191ce1bb25b104160b7009bfa3f8eaa7bf625af650b0d224d`.
+
+The actual launcher displays FUNNEL at 0:08 and NGCAVE at 0:19 on its first
+launch, without reload. Its owned process exits 0 through normal menu quit.
+Live five-second windows include 31.35, 28.39, 29.52, 31.33 and 31.15 fps;
+these are separate from controlled performance gates. App-directed injected
+Return does not demonstrate pause. Physical keyboard/controller behavior,
+listening and owner completion remain unverified. The earlier intermittent
+black-window report remains a watch item; this launch does not reproduce it.
+
+All 101 host tests and affected baseline/render/live/control/media gates pass.
+Full AV: 26,529 exact states, 13,483 completed frames at 30.639048 fps,
+5,941,248 bytes and zero audio clips/underruns/cache mismatches. All 502 full
+320×240 views are pixel-identical to candidate 8 with zero exposed background.
+The older earned Pak continues for 2,529 exact states without changing its bytes.
+FLEX improves 24.50→27.05 fps; the 61.375-ms draw hitch remains. Candidate 9
+is a playtest candidate; polished-level acceptance and full N5 remain open.
+Candidates 8/7/6 retain their ROMs, profiles and saves.
+
+## Candidate 8 — preserved handoff
 
 Open `build/n64/playtests/temple-polish-20261120-8/Launch Temple.command`.
 The original workspace links to the package in the isolated seam worktree.

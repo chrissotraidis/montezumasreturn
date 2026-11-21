@@ -1,8 +1,8 @@
 # Temple particle queries and framebuffer capture integrity
 
 20 November 2026. Runtime source `7460016`, capture runner `c6c567d`, branch
-`codex/n64-temple-empty-regions`. All affected checks pass. Candidate 8 remains
-the owner handoff while candidate 9 is packaged. Temple polish/owner acceptance
+`codex/n64-temple-empty-regions`. All affected checks pass. Candidate 9 is
+the private owner handoff; candidates 8/7/6 and their saves remain preserved. Temple polish/owner acceptance
 and full-game N5 remain open; campaign expansion stays deferred.
 
 ## Result
@@ -89,3 +89,17 @@ Private artifacts remain ignored under `build/n64/diagnostics/temple-empty-regio
 `temple-empty-regions-host-final.log`, `temple-empty-regions-av.log`,
 `temple-empty-regions-remaining.log` (retained failure), and
 `temple-empty-regions-resume.log` (terminal exit 0). No game data or ROM is committed.
+
+## Private candidate 9 handoff
+
+Clean source `385b21d` packages the verified runtime. ROM 4,915,200 bytes, SHA-256
+`ac078f415aed13a191ce1bb25b104160b7009bfa3f8eaa7bf625af650b0d224d`; all 574
+package source hashes match committed blobs. The root launcher link points to
+`build/n64/playtests/temple-polish-20261120-9/` in the isolated worktree.
+
+Actual first launch shows FUNNEL 0:08 and NGCAVE 0:19 with no reload. Normal
+menu quit ends the owned process (session 6906 exit 0); no ares remains.
+Injected Return does not visibly pause, so physical controls remain unverified.
+No listening acceptance is claimed. Candidate 9 guide and private handoff.json
+record scope/limits. Source fixes merge as `2808559` in PR #65. The original
+checkout's separate 18 source changes and earlier candidate hashes are preserved.
