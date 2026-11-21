@@ -247,24 +247,26 @@ void level_resident(void *ctx,int room) {
     if (level->objects) objects_mark_textures(level->objects,level);
     for (int t=0;t<w->texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
 }
-static void audit_cache(const residency_cache_t *cache) {
+static void audit_cache(const residency_cache_t *cache,bool resident_only) {
     assertf(cache->bytes<=cache->limit,"stream: payload budget overflow");
-    for (int i=0;i<cache->count;++i)
+    for (int i=0;resident_only && i<cache->count;++i)
         assertf(!cache->entries[i].data || cache->entries[i].keep,"stream: transient survives frame");
 }
 void level_end_frame(level_t *level) {
     residency_cache_t *rooms=&level->room_stream.cache;
-    assertf(residency_trim(rooms),"stream: room trim failed");
+    // Immutable room/model payloads stay warm within their existing LRU budgets.
+    // Keep flags still protect the logical resident set; eviction drains GPU
+    // users before releasing payloads. Animation curves retain their prune policy.
     if (level->objects) {
-        assertf(residency_trim(&level->objects->model_stream.cache),"stream: model trim failed");
         assertf(residency_trim(&level->objects->animation_stream.cache),"stream: clip trim failed");
     }
     // Keep warm textures inside the existing 256 KiB LRU budget. Eviction
     // still drains queued users; residency boundaries release unneeded data.
-    audit_cache(rooms);
+    audit_cache(rooms,false);
     size_t bytes=rooms->bytes+level->sprite_bytes;
     if (level->objects) {
-        audit_cache(&level->objects->model_stream.cache);audit_cache(&level->objects->animation_stream.cache);
+        audit_cache(&level->objects->model_stream.cache,false);
+        audit_cache(&level->objects->animation_stream.cache,true);
         bytes+=level->objects->model_stream.cache.bytes+level->objects->animation_stream.cache.bytes;
     }
     if (bytes>level->payload_peak) level->payload_peak=bytes;
