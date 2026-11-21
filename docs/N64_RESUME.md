@@ -12,6 +12,13 @@ reload and exits normally; physical controls/listening remain unverified.
 Candidates 7/6 and saves are preserved. Owner acceptance and full N5 stay open.
 See [playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/particle-span/RESULT.md).
 
+Temple source optimization is verified (`7460016`, runner `c6c567d`): 101 host
+tests, baselines/render/live/control/save checks and an older earned Pak pass.
+Full AV: 26,529 exact states, 30.639048 completed fps, 5,941,248 bytes; all 502
+views match candidate 8 with zero exposed background. FLEX improves to 27.0484
+fps; the 61.375-ms hitch remains. Candidate 9 packaging is next; candidate 8
+remains the handoff. See [evidence](evidence/N5/empty-regions/RESULT.md).
+
 
 For current N5 execution, follow [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).
 Chris has authorized N5. Historical N4 stop instructions below describe the
