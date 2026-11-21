@@ -1,7 +1,7 @@
 # Temple warm payload and rotation caches — source verification passed
 
 20 November 2026. Branch `codex/n64-temple-warm-payloads`, based on `708625a`.
-All source checks pass; no new package yet. Candidate 9 remains the owner build.
+Source commit `85efb40` and private candidate 10 are verified; candidate 9 is preserved.
 Temple polish, direct playtest acceptance and full-game N5 remain open.
 
 ## Problem and implementation
@@ -96,3 +96,15 @@ owner completion, continuous camera/transition footage and the five-room side
 loop remain open. The playtest guide records those coverage gaps; historical
 secret-gem evidence does not close current-candidate side-loop acceptance.
 Do not resume broad later-level expansion before the Temple feedback loop.
+
+## Candidate 10 handoff
+
+Built clean from `85efb4051d74875c3d4581b340f86b8d042e11bb` after terminal source
+verification. All 574 package source hashes match committed blobs. ROM 4,915,200
+bytes, SHA-256 `0262b97d8bf350447f15147cc094b47fa7fd2ce2a6ca3fd534452307862d4bda`.
+Actual Finder launcher shows FUNNEL 0:06 / NGCAVE 0:22 without reload. Normal
+menu quit unloads the ROM and stops ares; numeric exit code was not observed.
+Private manifest, session log and handoff record are in
+`build/n64/playtests/temple-polish-20261120-10/`; the root workspace links there.
+Candidate 9 and older saves are preserved. Direct controls/listening, side-loop
+coverage and owner acceptance remain open; this is not a polished-level claim.

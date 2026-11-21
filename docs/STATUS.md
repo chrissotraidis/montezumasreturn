@@ -1,18 +1,18 @@
 # Current status
 
-**Temple warm-cache source verification passed.** On
-`codex/n64-temple-warm-payloads`, all 101 host tests, seven baseline ROMs,
-rendering/memory/live/control/media checks and the older earned-Pak continuation
-pass. Full AV preserves 26,529 exact candidate-9 states; all 13,483 submitted
-frames complete at 31.258242 fps / 6,281,216 bytes with zero audio errors.
-All 502 full-frame captures match candidate 9 with zero exposed background.
-Early/steady gates pass at 30.496423 / 31.260353 fps. The 61.649-ms first-entry
-hitch and local FLEX slowdown remain. Validation session 20446 is terminal 0;
-all 315 frozen source hashes match. Source commit and candidate 10 packaging
-are next; candidate 9 remains the owner build. Temple acceptance and full N5
-remain open; later campaign expansion is deferred. See
-[evidence](evidence/N5/warm-payloads/RESULT.md) and
-[playtest coverage](N64_TEMPLE_PLAYTEST.md#additional-route-coverage-to-close).
+**Temple candidate 10 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261120-10/Launch Temple.command`.
+Clean source `85efb40`; all 574 package source hashes match committed source.
+Full source checks pass: 101 host tests, seven baselines, rendering/memory/live/
+control/media and older earned Pak; 26,529 exact states, 502 pixel-identical views,
+31.258242 completed fps / 6,281,216 bytes and zero audio errors. Early/steady:
+30.496423 / 31.260353 fps. Candidate 10 renders FUNNEL/NGCAVE on first launch
+without reload and quits through the normal menu. First-entry draw worst
+61.649 ms and local FLEX slowdown remain. Physical controls, listening, five
+side-loop rooms and owner acceptance remain open. Candidate 9 and older saves
+are preserved. Full N5 stays open; later campaign expansion remains deferred.
+See [playtest](N64_TEMPLE_PLAYTEST.md) and
+[evidence](evidence/N5/warm-payloads/RESULT.md).
 
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.

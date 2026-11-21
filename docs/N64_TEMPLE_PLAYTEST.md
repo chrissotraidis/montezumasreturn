@@ -1,6 +1,36 @@
 # Temple polish and owner playtest
 
-## Candidate 9 — current handoff
+## Candidate 10 — current handoff
+
+Open `build/n64/playtests/temple-polish-20261120-10/Launch Temple.command`.
+The root workspace links to the private isolated-worktree package. Clean source
+`85efb4051d74875c3d4581b340f86b8d042e11bb`; all 574 package source hashes match
+committed source. The 4,915,200-byte ROM SHA-256 is
+`0262b97d8bf350447f15147cc094b47fa7fd2ce2a6ca3fd534452307862d4bda`.
+
+The actual launcher was opened through Finder. CUA screenshots show filled
+FUNNEL at HUD 0:06 and NGCAVE at 0:22 on its first launch, without reload.
+Normal ares menu quit logs `Unloaded Montezumas-Return-Temple`; CUA inventory
+and process inspection confirm ares stopped. This GUI launch does not supply
+a numeric process exit status. Short live windows include 30.55 / 31.33 /
+31.17 fps; these differ from controlled completed-frame measurements below.
+Physical keyboard/controller behavior, listening and owner completion remain open.
+
+All 101 host tests, seven baseline ROMs, rendering/memory/live/control/media
+checks and the older earned-Pak continuation pass. Full AV preserves 26,529
+exact states, completes all 13,483 frames at 31.258242 fps / 6,281,216 bytes,
+and reports zero audio errors. All 502 full 320×240 views match candidate 9,
+with zero exposed background. Early/steady gates pass at 30.496423 / 31.260353
+fps. The older Pak reader preserves 2,529 exact states and unchanged media.
+Worst cold draw remains 61.649 ms and FLEX's progress interval stays about
+26.94 fps; smoothness in every room is unproven. See
+[warm-cache evidence](evidence/N5/warm-payloads/RESULT.md).
+
+Candidate 10 is a playtest candidate. Candidate 9 and all older profiles/saves
+remain intact. Temple acceptance and full N5 remain open. Test the side-loop
+and continuous camera/transition gaps listed below before campaign expansion.
+
+## Candidate 9 — preserved handoff
 
 Open `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
 The root workspace links to the private isolated-worktree package. Clean source
