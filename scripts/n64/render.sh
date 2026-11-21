@@ -21,8 +21,11 @@ import json,re,sys
 out=Path(sys.argv[1]);log=(out/'ares/log.txt').read_text()
 rows=[tuple(map(int,m)) for m in re.findall(r'MR64 render case=(\d+) clear_pixels=(\d+) sampled_pixels=(\d+)',log)]
 assert rows==[(i,0,59904) for i in range(8)],rows
-assert len(list((out/'ares').glob('frame-*.png')))==8
+assert len(list((out/'ares').glob('frame-*.png')))==10
+faces=[tuple(map(int,m)) for m in re.findall(r'MR64 backface mirror=(\d+) front_pixels=(\d+) sampled_pixels=(\d+)',log)]
+assert faces==[(mirror,4096,4096) for mirror in range(2)],faces
 (out/'coverage.json').write_text(json.dumps(dict(passed=True,cases=8,sampled_pixels_per_case=59904,clear_pixels=0),indent=2)+'\n')
+(out/'backface.json').write_text(json.dumps(dict(passed=True,cases=2,front_pixels_per_case=4096,mirrored_and_plain=True),indent=2)+'\n')
 PY
 echo "ok      synthetic enclosed-room clipping: $out"
 python3 scripts/n64/run_ares.py "$out/model-block.z64" "$out/model-ares" --timeout 90 > "$out/model-ares.json"

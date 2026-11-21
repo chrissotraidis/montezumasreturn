@@ -170,11 +170,11 @@ void level_draw_batches(level_t *level, const uint8_t *p, int count) {
             texture = batch->texture;
             if (texture == LEVEL_NO_TEXTURE) {
                 rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
-                t3d_state_set_drawflags(T3D_FLAG_SHADED | T3D_FLAG_DEPTH);
+                t3d_state_set_drawflags(T3D_FLAG_SHADED | T3D_FLAG_DEPTH | T3D_FLAG_CULL_BACK);
             } else {
                 rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
                 rdpq_mode_alphacompare(128);   // cutout texels (palette index 255)
-                t3d_state_set_drawflags(T3D_FLAG_TEXTURED | T3D_FLAG_SHADED | T3D_FLAG_DEPTH);
+                t3d_state_set_drawflags(T3D_FLAG_TEXTURED | T3D_FLAG_SHADED | T3D_FLAG_DEPTH | T3D_FLAG_CULL_BACK);
                 rdpq_sprite_upload(TILE0, get_sprite(level,texture), &(rdpq_texparms_t){
                     .s.repeats = REPEAT_INFINITE, .t.repeats = REPEAT_INFINITE});
             }

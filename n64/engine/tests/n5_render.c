@@ -89,6 +89,38 @@ int main(void) {
         harness_frame(fb);
         display_show(fb);
     }
-    debugf("MR64 render cases=8 failures=%u units=%.0f\n",failures,RENDER_UNITS_PER_WORLD_UNIT);
+    // A nearer, back-facing red quad must not cover the farther front-facing
+    // green quad. Coverage alone would accept that incorrect opaque cover.
+    *box=(box_t){.header={LEVEL_NO_TEXTURE,8,4,0},.triangles={0,1,2,0,2,3,4,6,5,4,7,6}};
+    for (int i=0;i<8;++i) {
+        static const int16_t xy[4][2]={{-1536,-1536},{1536,-1536},{1536,1536},{-1536,1536}};
+        int16_t *p=i&1 ? box->vertices[i/2].posB : box->vertices[i/2].posA;
+        p[0]=xy[i%4][0];p[1]=xy[i%4][1];p[2]=i<4 ? -2048 : -1024;
+        const uint32_t color=i<4 ? 0x40c040ff : 0xc04040ff;
+        if (i&1) box->vertices[i/2].rgbaB=color;
+        else box->vertices[i/2].rgbaA=color;
+    }
+    for (int mirror=0;mirror<2;++mirror) {
+        camera_mirror=mirror;level_set_mirror(&level);
+        camera_apply(&viewport,&(camera_t){-16,103,222,0,0},NULL);
+        surface_t *fb=display_get();rdpq_attach(fb,display_get_zbuf());
+        t3d_frame_start();t3d_viewport_attach(&viewport);
+        t3d_screen_clear_color(RGBA32(255,0,255,255));t3d_screen_clear_depth();
+        t3d_light_set_ambient((uint8_t[4]){255,255,255,255});t3d_light_set_count(0);
+        t3d_matrix_push(level.matrices);level_draw_batches(&level,(const uint8_t *)box,1);t3d_matrix_pop(1);
+        rdpq_detach_wait();
+        unsigned front=0;
+        for (int y=88;y<152;++y) {
+            const uint16_t *row=(const uint16_t *)((const uint8_t *)fb->buffer+y*fb->stride);
+            for (int x=128;x<192;++x) {
+                const uint16_t v=row[x];
+                front+=((v>>6)&31)>20 && ((v>>11)&31)<12 && ((v>>1)&31)<12;
+            }
+        }
+        debugf("MR64 backface mirror=%d front_pixels=%u sampled_pixels=4096\n",mirror,front);
+        failures+=front!=4096;
+        harness_dump_at(harness_frame_number());harness_frame(fb);display_show(fb);
+    }
+    debugf("MR64 render cases=8 backface_cases=2 failures=%u units=%.0f\n",failures,RENDER_UNITS_PER_WORLD_UNIT);
     harness_done(failures ? "fail packed-room clipping" : "ok packed-room clipping");
 }

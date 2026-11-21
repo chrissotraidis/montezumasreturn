@@ -87,7 +87,9 @@ engine plus capture-only harness is retained separately. Source commit 54ab0e2
 and consolidated controller commit c63cbcb are in [PR #68](https://github.com/chrissotraidis/montezumasreturn/pull/68).
 Candidate 11 packages clean c63cbcb; all 577 source hashes and the ROM hash match.
 Its Finder launcher displays CANNY/NGCAVE on first launch without reload and
-responds to held Up. Injected Return does not demonstrate pause. Normal menu
+reaches NGCAVE during the automated Up attempt. Its log has no live-input event,
+so that movement does not establish keyboard response. Injected Return does not
+demonstrate pause. Normal menu
 quit unloads the ROM and CUA confirms ares stopped; numeric exit and physical
 input/listening are unverified. Private manifest/launch-smoke.json record details.
 Worst main draw submission remains **57.884 ms**;

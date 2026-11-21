@@ -367,6 +367,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 150 && ticks < 240) pad.stick_y = 60;
         if (ticks == 300 || ticks == 450 || ticks == 600) pad.btn.start = 1;
         if (ticks == 650) pad.btn.b = 1;
+        if (ticks >= 700 && ticks < 750) pad.btn.c_up = 1;
+        if (ticks >= 750 && ticks < 790) pad.btn.c_down = 1;
 #ifdef MR64_PAK_CONTROL_PROBE
         if (ticks == 610) pad.btn.l = 1;
         if (ticks == 630) pad.btn.r = 1;
@@ -459,6 +461,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks == 650 && (paused || events->points || campaign->lives != 3 ||
                             actors->treasure || events->checkpoint || campaign->seconds != 0))
             harness_done("fail controller restart");
+        if (ticks == 749 || ticks == 789) {
+            const bool up=ticks==749;
+            if (up ? player->pitch<1.5f : player->pitch>-.3f)
+                harness_done("fail controller glance");
+            debugf("MR64 control_glance tick=%lu up=%d pitch=%.9f frame=%lu\n",
+                (unsigned long)ticks,up,player->pitch,(unsigned long)harness_frame_number());
+            harness_dump_at(harness_frame_number());
+        }
         if (ticks == 800) {
             music_report(); effects_report();
             debugf("MR64 controls synthetic=1 ticks=%lu emulated_us=%lu paused_seconds=%.6f fresh_seconds=%.6f\n",
