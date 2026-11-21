@@ -5,6 +5,9 @@
 #include <math.h>
 
 void actors_passive_step(actor_t *a,const world_t *w,float dt) { (void)w; for (int k=0;k<3;++k) a->p[k]+=a->v[k]*dt; }
+void actors_passive_step_cached(actor_t *a,const world_t *w,float dt,scene_empty_region_t *cache) {
+    (void)cache;actors_passive_step(a,w,dt);
+}
 void actors_strike_movable(actor_t *a,const player_t *p) { (void)a;(void)p; }
 int world_locate(const world_t *w,int r,const float p[3]) { (void)w;(void)p;return r; }
 static void integer(uint8_t *p,uint32_t value,int bytes) { for (int i=0;i<bytes;++i) p[i]=(uint8_t)(value>>(8*(bytes-i-1))); }
@@ -42,6 +45,7 @@ int main(void) {
     // and lowest-slot reuse. Tail bounds are derived and clear on reset.
     integer(raw+10,1024,2);integer(r+6,501,2);real(r+8,.013f);real(r+20,.055f);
     particles_t wide;failed+=check(particles_init(&wide,raw,sizeof raw,&world,&events),"sparse initialize");
+    failed+=check(wide.query_cache && wide.query_capacity==32,"bounded query cache");
     int shrink=0,holes=0;
     for (int t=0;t<200;++t) {
         counter=t%70<45;const int previous=wide.extent;
@@ -50,7 +54,8 @@ int main(void) {
         for (int i=0;i<wide.extent;++i) holes+=wide.list[i].remaining<=0;
     }
     failed+=check(shrink && holes,"sparse holes and shrinking tail exercised");
-    particles_clear(&wide);failed+=check(wide.extent==0 && extent_valid(&wide),"clear tail");
+    wide.query_cache[0].valid=true;
+    particles_clear(&wide);failed+=check(wide.extent==0 && extent_valid(&wide) && !wide.query_cache[0].valid,"clear tail and cache");
     particles_reset(&wide);failed+=check(wide.extent==0 && extent_valid(&wide) && wide.births==0,"restart tail");
     printf("{\"passed\":%s,\"synthetic\":true}\n",failed ? "false" : "true");return failed ? 1 : 0;
 }

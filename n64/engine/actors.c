@@ -190,6 +190,9 @@ static void cap_velocity(float v[3],float cap) {
     if (speed>cap && speed>0) for (int k=0;k<3;++k) v[k]*=cap/speed;
 }
 void actors_passive_step(actor_t *x,const world_t *world,float step) {
+    actors_passive_step_cached(x,world,step,NULL);
+}
+void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache) {
     const float cap=50*x->def->radius;
     for (int k=0;k<3;++k) { x->v[k]+=x->bounce_impulse[k]; x->bounce_impulse[k]=0; }
     cap_velocity(x->v,cap);
@@ -211,8 +214,8 @@ void actors_passive_step(actor_t *x,const world_t *world,float step) {
     cap_velocity(wanted,cap);
     passive_contacts_t contacts={.radius=x->def->radius};
     if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
-        scene_query_parts(world,x->room,x->p,x->def->radius,
-                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts);
+        scene_query_parts_cached(world,x->room,x->p,x->def->radius,
+                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache);
     float projected[3]; project_velocity(&contacts,wanted,projected);
     float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
     const float amount=sqrtf(dot3(blocked,blocked));

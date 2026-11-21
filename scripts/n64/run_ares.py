@@ -44,10 +44,17 @@ Nintendo64
 
 def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
     _, width, height, bpp = (int(v) for v in header)
+    if width<=0 or height<=0 or bpp not in (2,4):
+        raise ValueError("invalid framebuffer dimensions or pixel size")
+    if set(rows)!=set(range(height)):
+        raise ValueError("missing or out-of-range framebuffer rows")
+    for y in range(height):
+        if len(rows[y])!=width*bpp*2 or any(c not in "0123456789abcdefABCDEF" for c in rows[y]):
+            raise ValueError(f"invalid framebuffer row {y}")
     image = Image.new("RGB", (width, height))
     px = image.load()
     for y in range(height):
-        data = bytes.fromhex(rows.get(y, "00" * width * bpp))
+        data = bytes.fromhex(rows[y])
         for x in range(width):
             if bpp == 2:
                 v = data[2 * x] << 8 | data[2 * x + 1]
@@ -80,11 +87,15 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
     # A pseudo-terminal keeps ares's stdout line-buffered; a pipe holds the
     # last lines (including MR64 DONE) until ares exits.
     master, slave = pty.openpty()
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave)
+    # Host GPU diagnostics can otherwise split a hex row mid-write. Keep the
+    # emulator's serial stdout on the PTY and retain host stderr separately.
+    with (out / "stderr.log").open("wb") as errors:
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=errors)
     os.close(slave)
     log = (out / "log.txt").open("w")
     result = {"rom": str(rom), "command": cmd, "done": None, "frames": [], "begin": None,
-              "video_sync": video_sync, "save_memory": save_memory, "save_dir": str(saves), "events": []}
+              "video_sync": video_sync, "save_memory": save_memory, "save_dir": str(saves), "events": [],
+              "stderr_log": "stderr.log"}
     header, rows = None, {}
     pending = b""
     done_at = None
@@ -116,14 +127,23 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
             if line.startswith("MR64FB "):
                 parts = line.split(" ", 2)
                 if parts[1] == "BEGIN":
+                    if header is not None:
+                        raise ValueError("framebuffer begins before previous frame ends")
                     header, rows = parts[2].split(), {}
                 elif parts[1] == "END":
+                    if header is None:
+                        raise ValueError("framebuffer ends without a header")
                     png = out / f"frame-{header[0]}.png"
                     decode(header, rows, png)
                     result["frames"].append(png.name)
                     header = None
-                elif header is not None:
-                    rows[int(parts[1])] = parts[2]
+                else:
+                    if header is None:
+                        raise ValueError("framebuffer row without a header")
+                    y=int(parts[1])
+                    if y in rows:
+                        raise ValueError(f"duplicate framebuffer row {y}")
+                    rows[y] = parts[2]
                 continue
             log.write(line + "\n")
             if line.startswith(("MR64 live fps=", "MR64 music room=", "MR64 profile progress=")):
@@ -143,6 +163,15 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                 # thirty-second host timer. Keep this owned process running
                 # through a complete period before terminating it.
                 done_at = time.monotonic()
+        if header is not None:
+            raise ValueError("unterminated framebuffer")
+    except (ValueError,IndexError) as error:
+        result["fatal"] = f"framebuffer capture failed: {error}"
+        result["done"] = None
+        result["capture_error"] = "capture-error.json"
+        (out / "capture-error.json").write_text(json.dumps(
+            dict(message=str(error),header=header,rows=rows),indent=2)+"\n")
+        log.write(result["fatal"]+"\n")
     finally:
         proc.terminate()
         try:
@@ -186,7 +215,7 @@ def main() -> int:
     result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
                  args.save_memory, args.save_dir)
     print(json.dumps(result, indent=2))
-    return 0 if (result["done"] and " ok" in result["done"] and result["audio_configuration_matches"] and
+    return 0 if (result["done"] and " ok" in result["done"] and not result.get("fatal") and result["audio_configuration_matches"] and
                  (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31)) else 1
 
 

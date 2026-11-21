@@ -85,6 +85,7 @@ typedef struct {
     struct world_grid_s *grids;   // per room collision grid (world_build_grids)
     uint32_t *stamps;          // per room-triangle query stamp
     uint32_t stamp;
+    uint64_t collision_epoch; // transient; changes when collision grids are replaced
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
@@ -101,6 +102,11 @@ typedef struct {
     void *bumper_ctx;
     float swim[SWIM_PARAMS];
 } world_t;
+
+// Conservative static-geometry test over a point box and maximum query radius.
+// Moving bodies are excluded. Room bounds/links remain immutable until world_init;
+// discard a room's grid before replacing its triangle payload.
+bool world_region_empty(world_t *world,int room,const float lo[3],const float hi[3],float reach);
 
 // Transient metadata while the single-threaded collision query calls touch.
 extern uint16_t world_contact_texture;
