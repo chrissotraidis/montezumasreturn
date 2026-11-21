@@ -28,6 +28,15 @@ int main(void) {
     assert(world_render_rooms(&w,0,distant_eye,0,0,render,2)==2);
     assert(world_render_rooms(&w,-1,distant_eye,0,0,render,3)==0);
     assert(world_render_rooms(&w,3,distant_eye,0,0,render,3)==0);
+    // A backdrop can be linked without either a POR quad or shared bounds.
+    // That supplied no-window link is visible for drawing, not activation.
+    uint32_t portals[(12+3*6*52)/4]={0};
+    w.portals=(const uint8_t *)portals;rooms[0].links[2]=2;
+    assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,3)==2);
+    assert(render[0]==0 && render[1]==2);
+    assert(world_visible_rooms(&w,0,distant_eye,3.1415927f,0,logical,3)==1);
+    w.portals=NULL;
+    assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,3)==1);
     w.room_count=WORLD_MAX_RENDER_ROOMS+1;
     assert(world_render_rooms(&w,0,distant_eye,0,0,render,3)==-1);
     puts("ok render portals near-eye two-hop activation-preserved capacity");
