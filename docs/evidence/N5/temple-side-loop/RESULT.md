@@ -57,7 +57,10 @@ both engines; no collision workaround was introduced for those input errors.
   size (frames 10,470 / 10,551 / 11,118). Copied-camera inspection views do not
   alter simulation. This is sampled evidence, not every temporal/camera case. Its zero-magenta
   count is not a surface-coverage check: the background was black. The separate
-  502-view main-route diagnostic does clear to magenta and remains valid.
+  502-view main-route diagnostic does clear to magenta and remains valid. The
+  follow-up [paired-background check](../temple-temporal/RESULT.md) now passes
+  1,150 consecutive frames in five bounded windows, with zero changed/exposed
+  pixels. That result does not retroactively turn suffix 36 into a clear-color test.
 
 Private paths above are under `build/n64/diagnostics/temple-side-paths-20261120-N`.
 Screenshots, traces, original scripts/data and game-bearing builds stay ignored.

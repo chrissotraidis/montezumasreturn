@@ -1,5 +1,13 @@
 # Verification matrix
 
+**Consecutive Temple visual check passes:** 1,150 actual frames across five
+bounded fall/rope/transition windows are pixel-identical under black and magenta
+backgrounds, with zero exposed background pixels. Both runs match 21,922 states.
+All normal frames were inspected in consecutive sheets. This adds bounded
+coverage; unscripted views, native appearance, physical input/listening, hitches
+and owner acceptance remain open. See [capture evidence](evidence/N5/temple-temporal/RESULT.md).
+
+
 **Current side-loop state:** ordinary host and original-game inputs now complete
 SECROT → SECTOUP → UPWEGO → AC → TOJAMES → JAMES → SECROT. The wrapping-path
 ROM matches 21,922 states and captures the full return. That investigation also
