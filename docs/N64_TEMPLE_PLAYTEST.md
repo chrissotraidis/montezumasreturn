@@ -1,5 +1,19 @@
 # Temple polish and owner playtest
 
+**Temple look, back-face and ENTER sky fixes are under final validation.**
+C-Up/C-Down now change the view; culling restores hidden cloud faces. Review of
+514 main-route images found three pre-existing gaps. A fresh ordinary native
+run shows ENTER's sky; retaining its authored no-window link fills all 1,650
+exposed pixels at the identical portable camera. All 102 host tests pass.
+The preceding look/culling source passes baseline/control/media/save gates,
+26,529 exact main states at 31.258223 fps / 6,277,120 bytes and 17,688 exact
+moving-bar states; 233 bar images were inspected with zero exposed background.
+The final sky follow-up (`9da9b86`) is now rerunning ROM validation. No candidate
+12 yet; candidate 11 is preserved. Initial automatic pitch, smaller visual gaps,
+hitches and owner acceptance remain open. See
+[look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
+
+
 **Consecutive Temple visual check passes:** 1,150 actual frames across five
 bounded fall/rope/transition windows are pixel-identical under black and magenta
 backgrounds, with zero exposed background pixels. Both runs match 21,922 states.
@@ -40,7 +54,8 @@ match committed source. The **4,915,200-byte** ROM SHA-256 is
 `00f72d0dfc0f7f71cd93a983e126eaade2e38caa79c29feadda129efb8877f02`.
 
 The Finder launcher displays CANNY at HUD 0:04 and NGCAVE at 0:13 on its first
-launch, without reload. Holding Up advances into NGCAVE. Injected Return,
+launch, without reload. The log records no live-input event during the automated
+Up attempt; normal descent does not establish key response. Injected Return,
 including a 200-ms hold, does not demonstrate pause. This remains separate
 from the passing scripted-pad control checks and physical owner input.
 Normal menu quit logs the ROM unload; CUA inventory confirms ares stopped.

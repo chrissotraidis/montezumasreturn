@@ -1,5 +1,19 @@
 # Verification matrix
 
+**Temple look, back-face and ENTER sky fixes are under final validation.**
+C-Up/C-Down now change the view; culling restores hidden cloud faces. Review of
+514 main-route images found three pre-existing gaps. A fresh ordinary native
+run shows ENTER's sky; retaining its authored no-window link fills all 1,650
+exposed pixels at the identical portable camera. All 102 host tests pass.
+The preceding look/culling source passes baseline/control/media/save gates,
+26,529 exact main states at 31.258223 fps / 6,277,120 bytes and 17,688 exact
+moving-bar states; 233 bar images were inspected with zero exposed background.
+The final sky follow-up (`9da9b86`) is now rerunning ROM validation. No candidate
+12 yet; candidate 11 is preserved. Initial automatic pitch, smaller visual gaps,
+hitches and owner acceptance remain open. See
+[look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
+
+
 **Consecutive Temple visual check passes:** 1,150 actual frames across five
 bounded fall/rope/transition windows are pixel-identical under black and magenta
 backgrounds, with zero exposed background pixels. Both runs match 21,922 states.
