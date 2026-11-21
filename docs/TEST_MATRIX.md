@@ -1,18 +1,16 @@
 # Verification matrix
 
-**Temple look, back-face and ENTER sky fixes are under final validation.**
-C-Up/C-Down now change the view; culling restores hidden cloud faces. Review of
-514 main-route images found three pre-existing gaps. A fresh ordinary native
-run shows ENTER's sky; retaining its authored no-window link fills all 1,650
-exposed pixels at the identical portable camera. All 102 host tests pass.
-The preceding look/culling source passes baseline/control/media/save gates,
-26,529 exact main states at 31.258223 fps / 6,277,120 bytes and 17,688 exact
-moving-bar states; 233 bar images were inspected with zero exposed background.
-The first sky follow-up fails the early 30-fps gate at 29.854511 fps. A smaller
-render-only implementation (`0727258`) restores 30.543079 fps and preserves all
-38 bounded ENTER images; all 102 tests pass. Its full ROM validation is running.
-No candidate 12 yet; candidate 11 is preserved. Initial automatic pitch, smaller visual gaps,
-hitches and owner acceptance remain open. See
+**Temple's final look/sky source passes the core runtime gates.** C-Up/C-Down
+now change the view; hidden cloud faces and ENTER's dropped sky link are fixed.
+Source `0727258` passes all 102 host tests, seven baselines, render/memory checks,
+and early/steady gates at 30.543079 / 31.255313 fps. Full Temple matches 26,529
+states, completes all 13,483 frames at 31.258290 fps / 6,277,120 bytes, and has
+clean audio counters. Controls/media and 2,529 older earned-save states pass;
+the Pak bytes stay unchanged. Four AV and two glance images were inspected.
+Broader main/bar capture review is running; a full secret-loop visual replay
+is prepared next. No candidate 12 yet; candidate 11 and older saves remain
+preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
+controls/listening and owner acceptance stay open. See
 [look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
 
 

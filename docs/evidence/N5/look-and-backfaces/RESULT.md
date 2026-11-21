@@ -184,8 +184,24 @@ Final serial validation is now
 616 public source hashes and separate private main/bar capture snapshots.
 Session 71656 runs baseline/render/memory/local gates, full Temple AV,
 controls/media, older earned Pak, wider main captures and moving-bar glance.
-Earlier full-route results are not claimed as final-source ROM passes.
-Candidate 12 and merge wait for this final validation.
+The final-source core runtime gates now pass: all seven baselines, render,
+memory and early/steady **30.543079 / 31.255313 fps**. Full Temple has **26,529
+exact states**, **13,483 submitted = completed frames**, **31.258290 fps** and
+**6,277,120 bytes**. Actual AI: 13,876,736 frames, peak 18,662, RMS 1,708.306,
+zero clips/underruns/audited-cache mismatches. All four opening/enemy/boss/exit
+PNGs and both ordinary glance PNGs were inspected. Worst draw is **61.158 ms**
+at input 16,608; the passing average does not establish smooth play.
+
+Final-source controls/menu/media cases pass, including +1.570796371 and
+-0.439822584 glance assertions. The older earned-Pak reader matches all 2,529
+states with clean audio and identical old/copied media bytes. Wider main/bar
+captures and source verification remain in the live serial run. A full
+secret-loop image replay is prepared separately at
+`diagnostics/temple-sky-side-20261121-1`, using the earlier ordinary-input
+fixture/capture schedule with final engine source and diagnostic clear. It
+will run after the current conductor, covering the rooms beyond the bar
+component without overlapping emulators. Its source and private harness are
+frozen. Candidate 12 and merge wait for the remaining visual checks.
 
 A separate source-ray classification of the two smaller earlier main gaps
 finds a front-facing DRIGHT surface at the one exposed pixel (269,47), in both
