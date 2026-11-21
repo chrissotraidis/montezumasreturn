@@ -8,8 +8,10 @@ exposed pixels at the identical portable camera. All 102 host tests pass.
 The preceding look/culling source passes baseline/control/media/save gates,
 26,529 exact main states at 31.258223 fps / 6,277,120 bytes and 17,688 exact
 moving-bar states; 233 bar images were inspected with zero exposed background.
-The final sky follow-up (`9da9b86`) is now rerunning ROM validation. No candidate
-12 yet; candidate 11 is preserved. Initial automatic pitch, smaller visual gaps,
+The first sky follow-up fails the early 30-fps gate at 29.854511 fps. A smaller
+render-only implementation (`0727258`) restores 30.543079 fps and preserves all
+38 bounded ENTER images; all 102 tests pass. Its full ROM validation is running.
+No candidate 12 yet; candidate 11 is preserved. Initial automatic pitch, smaller visual gaps,
 hitches and owner acceptance remain open. See
 [look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
 

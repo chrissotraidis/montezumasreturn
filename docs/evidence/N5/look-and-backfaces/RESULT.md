@@ -1,7 +1,7 @@
 # Temple glance controls and hidden back faces
 
 Updated 21 November 2026. Branch `codex/n64-temple-look`, based on `2829be9`;
-source commits `6262eb1`, `a28fab5` and `9da9b86` in draft
+source commits `6262eb1`, `a28fab5`, `9da9b86` and `0727258` in draft
 [PR #70](https://github.com/chrissotraidis/montezumasreturn/pull/70).
 The look/culling source passes combined runtime validation. The subsequent
 authored-sky visibility correction is under final ROM validation. Candidate 11 and older saves remain
@@ -135,16 +135,18 @@ viewport/camera, not pixel parity at the portable pose.
 
 Temple's complete missing-POR inventory has exactly one entry: ENTER up → BOB.
 It has no shared room-boundary rectangle either. The renderer discarded that
-explicit link. The portal walker now retains such a supplied no-window link
-in its render context, inheriting the current visibility window. It still
-follows authored links, with cycle/depth/capacity bounds. Logical visibility,
+explicit link. A render-only expansion now traverses such a supplied no-window link
+conservatively from the eye using the existing portal walker. It follows
+authored links with cycle/depth/capacity bounds. The common activation walker
+retains its earlier source and context without a new mode flag. Logical visibility,
 activation and legacy absent-POR fallback behavior retain their existing rules.
 No asset conversion, data fields or save format changed.
 
 The expanded synthetic visibility regression asserts the no-window render
 link, unchanged logical activation and unchanged absent-POR behavior. It passes
 under undefined-behavior sanitization; the old walker fails the new assertion.
-All 102 host tests pass with `9da9b86`.
+All 102 host tests pass with final source `0727258`; the fixture also covers
+a no-window cycle, deduplication and a one-room output capacity.
 
 The actual ordinary-input ROM (`diagnostics/temple-sky-20261121-1`) reproduces
 the identical frame-945 camera and fills all **1,650** former background pixels
@@ -153,13 +155,43 @@ with the authored sky: **zero** exposed pixels remain in that image. The
 after image was inspected. The two smaller main-route gaps and the separate
 turn-sweep gap remain open; this is a bounded ENTER correction.
 
+The first combined sky validation (`temple-sky-source-20261121-1`, source
+`9da9b86`) passes all seven baselines, conversion, render and memory gates,
+then **fails** early local performance at **29.854511 fps**. The source stayed
+frozen; full AV/controls/save/capture/bar stages did not start. A fresh run of
+the exact production ROM reproduces the same elapsed time; the preceding
+look/culling ROM reproduces **30.545586 fps**. Both failed and passing outputs
+are retained, not replaced.
+
+Profiling instrumentation changes code placement: instrumented old/new cases
+both measure about 29.82 fps, with 1,832,368 / 1,856,345 instruction-cache
+misses. Those counters do not isolate the production slowdown's cause. The
+final implementation moves the render-only expansion out of the common
+recursive walker, avoiding a new context flag. The compiler also outlines the
+shared-boundary helper; its recursive-walker object section shrinks from
+2,176 to 1,568 bytes. The visible-context initializer and logical entry object
+sections are byte-identical. No padding or unused implementation is retained.
+Production early performance recovers to **30.543079 fps** in a fresh actual
+ROM test. This is an early-window pass, not a full smoothness claim.
+
+The separated implementation also replays the 2,001-state bounded ENTER route
+with **all 38 actual images pixel-identical** to the initial sky correction.
+Frame 945 still has zero exposed pixels and its actual after image was
+inspected. Private sources match their frozen snapshot.
+
 Final serial validation is now
-`diagnostics/temple-sky-source-20261121-1/validate.sh`, frozen at `9da9b86` with
+`diagnostics/temple-sky-source-20261121-2/validate.sh`, frozen at `0727258` with
 616 public source hashes and separate private main/bar capture snapshots.
-Session 95567 runs baseline/render/memory/local gates, full Temple AV,
+Session 71656 runs baseline/render/memory/local gates, full Temple AV,
 controls/media, older earned Pak, wider main captures and moving-bar glance.
-Results from the preceding source above are not claimed as final-source ROM
-passes. Candidate 12 and merge wait for this final validation.
+Earlier full-route results are not claimed as final-source ROM passes.
+Candidate 12 and merge wait for this final validation.
+
+A separate source-ray classification of the two smaller earlier main gaps
+finds a front-facing DRIGHT surface at the one exposed pixel (269,47), in both
+source and packed triangles. All 29 TREASURE pixels lie on row 217, x=91..119,
+and their rays hit no source or packed room triangle. Both remain open; that
+classification does not establish native appearance or a correction.
 
 ## Limits and next-loop lessons
 
