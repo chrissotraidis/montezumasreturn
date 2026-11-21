@@ -35,6 +35,10 @@ int main(void) {
     assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,3)==2);
     assert(render[0]==0 && render[1]==2);
     assert(world_visible_rooms(&w,0,distant_eye,3.1415927f,0,logical,3)==1);
+    rooms[2].links[2]=0;   // An unwindowed cycle must terminate and deduplicate.
+    assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,3)==2);
+    assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,1)==1);
+    assert(render[0]==0);
     w.portals=NULL;
     assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,render,3)==1);
     w.room_count=WORLD_MAX_RENDER_ROOMS+1;

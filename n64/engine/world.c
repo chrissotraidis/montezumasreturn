@@ -172,7 +172,6 @@ typedef struct {
     int *rooms, count, max;
     int path[WORLD_MAX_RENDER_ROOMS], depth, depth_limit;
     float near;
-    bool render_unwindowed;
 } vis_t;
 
 #define VIS_TAN_H 1.0f      // 90 degrees across
@@ -222,11 +221,6 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
         if (por && *(const uint32_t *)por) {
             memcpy(c, por + 4, sizeof c);       // the room's POR quad for this side
         } else if (!shared_face(a, &v->w->rooms[next], c)) {
-            // A supplied POR can leave an authored backdrop link without a
-            // window or a touching boundary. Keep that link in the render
-            // context; logical activation retains its existing portal rules.
-            if (por && v->render_unwindowed)
-                visit_room(v, next, x0, x1, y0, y1);
             continue;
         }
         // Camera space, clipped to the near plane.
@@ -265,10 +259,9 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
 }
 
 static int visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
-                         int *rooms,int max,int depth,float near,bool render_unwindowed) {
+                         int *rooms,int max,int depth,float near) {
     if (eye_room < 0 || eye_room >= w->room_count || max <= 0) return 0;
-    vis_t v = {.w=w,.rooms=rooms,.max=max,.depth_limit=depth,.near=near,
-               .render_unwindowed=render_unwindowed};
+    vis_t v = {.w=w,.rooms=rooms,.max=max,.depth_limit=depth,.near=near};
     memcpy(v.eye, eye, sizeof v.eye);
     const float sy = sinf(yaw), cy = cosf(yaw), sp = sinf(pitch), cp = cosf(pitch);
     const float f[3] = {sy * cp, sp, -cy * cp}, r[3] = {cy, 0, sy}, u[3] = {-sy * sp, cp, cy * sp};
@@ -280,15 +273,18 @@ static int visible_rooms(const world_t *w,int eye_room,const float eye[3],float 
 int world_visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
                         int *rooms,int max) {
     const int depth=world_vis_depth<WORLD_MAX_RENDER_ROOMS ? world_vis_depth : WORLD_MAX_RENDER_ROOMS;
-    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,depth,world_vis_near,false);
+    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,depth,world_vis_near);
 }
+static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,
+                             int *rooms,int count,int max);
 int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
                        int *rooms,int max) {
     if (w->room_count>WORLD_MAX_RENDER_ROOMS) return -1;
     // Portals are visibility windows, not geometry. Clipping them at the
     // geometry near plane removes an opening just before the eye crosses it.
     // Keep a positive divisor while projecting windows almost at the eye.
-    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f,true);
+    const int count=visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f);
+    return w->portals ? render_unwindowed(w,eye,yaw,pitch,rooms,count,max) : count;
 }
 
 bool world_region_empty(world_t *w,int room,const float lo[3],const float hi[3],float reach) {
@@ -334,4 +330,31 @@ bool world_set_portals(world_t *w, const uint8_t *data, int size) {
         return false;
     w->portals = data;
     return true;
+}
+
+// Keep the render-only backdrop expansion out of the activation walker. A link
+// without a supplied POR quad or a shared boundary has no window to project.
+// Traverse it conservatively from the eye, following authored links only.
+__attribute__((noinline)) static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,
+                                                      int *rooms,int count,int max) {
+    uint64_t traversed=0;
+    for (int r=0;r<count;++r) {
+        const int room=rooms[r];
+        for (int l=0;l<6;++l) {
+            const int next=w->rooms[room].links[l];
+            if (next<0 || (traversed&(UINT64_C(1)<<next))) continue;
+            const uint8_t *por=w->portals+12+(size_t)(room*6+l)*52;
+            float corners[4][3];
+            if (*(const uint32_t *)por || shared_face(&w->rooms[room],&w->rooms[next],corners)) continue;
+            traversed|=UINT64_C(1)<<next;
+            int linked[WORLD_MAX_RENDER_ROOMS];
+            const int n=visible_rooms(w,next,eye,yaw,pitch,linked,WORLD_MAX_RENDER_ROOMS,w->room_count,.00001f);
+            for (int i=0;i<n;++i) {
+                bool found=false;
+                for (int j=0;j<count;++j) found|=rooms[j]==linked[i];
+                if (!found && count<max) rooms[count++]=linked[i];
+            }
+        }
+    }
+    return count;
 }
