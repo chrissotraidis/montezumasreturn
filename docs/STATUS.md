@@ -21,7 +21,8 @@ the Pak bytes stay unchanged. Four AV and two glance images were inspected.
 All 514 main images were reviewed; only ENTER's 1,650 former clear pixels
 change. Moving-bar/full side-loop match 17,688 / 21,922 states; all 233 / 246
 images were reviewed with zero exposed background. Source snapshots match.
-Candidate 12 is packaged and GUI-checked; candidate 11 and older saves remain preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
+Candidate 12 is packaged and GUI-checked; candidate 11 and older saves remain
+preserved. Initial automatic pitch, small gaps, a 61.158-ms draw hitch, physical
 controls/listening and owner acceptance stay open. See
 [look/sky evidence](evidence/N5/look-and-backfaces/RESULT.md).
 
@@ -56,7 +57,7 @@ Finder launcher renders CANNY/NGCAVE on first launch without reload and quits
 normally. Physical controls/listening and continuous camera acceptance stay open. See [evidence](evidence/N5/temple-side-loop/RESULT.md).
 
 
-**Temple candidate 11 is the current owner playtest build.** Open
+**Earlier Temple candidate 11 (preserved).** Open
 `build/n64/playtests/temple-polish-20261121-11/Launch Temple.command`.
 ROM SHA-256 `00f72d0dfc0f7f71cd93a983e126eaade2e38caa79c29feadda129efb8877f02`,
 4,915,200 bytes. Source c63cbcb; all 577 committed source hashes match.
