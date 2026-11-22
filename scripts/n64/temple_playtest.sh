@@ -55,13 +55,14 @@ Quit ares normally to flush saves. Keep the saves folder between sessions.
 
 The normal Temple route completes in automated tests. The opening fall,
 look/release and drum views now follow the observed native camera behavior.
-Room seams, sky and back-face rendering have also been corrected, but small
-surface gaps and brief frame hitches remain. Visual fidelity, physical input,
-audio listening and your full playthrough still need testing.
+Room seams, sky and back-face rendering have also been corrected. The known
+thin black edge in TREASURE is corrected in this candidate. Brief frame
+hitches and other visual differences remain. Physical input, audio listening
+and your full playthrough still need testing.
 
 Keep earlier candidate folders: each candidate has separate settings and saves.
-This build can read older saves; older builds cannot read its new camera-state
-save records.
+This candidate uses the same save format as candidates 16-18. Much older builds
+that predate camera-state save support cannot read these records.
 
 For each issue, note the room shown in the HUD, what you were doing, what
 went wrong and whether it repeats. A screenshot or short recording helps.

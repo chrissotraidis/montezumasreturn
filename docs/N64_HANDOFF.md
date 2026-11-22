@@ -4,15 +4,19 @@
 
 Chris authorized N5 on 18 November. Continue with the
 [N5 loop](N64_SOL61_LOOP.md), current [resume plan](N64_RESUME.md) and
-[status](STATUS.md). Temple polish/playtesting is the current priority;
-candidate 18 is the verified owner build. The collision-cache change is merged
-in [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80). The active
-worktree is `build/n64/worktrees/temple-seam-20261120-1`, branch
-`codex/n64-temple-candidate18`. Its ignored
-`build/n64/diagnostics/temple-boss-source-20261122-1/NEXT.md` records the completed
-Temple/T2 proofs. Validation and packaging are terminal; candidate 18 launches,
-renders and quits normally. Owner playtesting and remaining Temple fidelity work are next.
-Full N5 is open.
+[status](STATUS.md). Temple polish/playtesting is the current priority.
+Candidate 18 remains the owner build, with its ROM and saves preserved.
+The [frame-history source](evidence/N5/temple-history-rendering/RESULT.md) passes
+its scoped runtime gates; packaging and normal GUI launch/shutdown are next.
+
+The active isolated worktree is `build/n64/worktrees/temple-seam-20261120-1`,
+branch `codex/n64-temple-frame-history`. The ignored checkpoint
+`build/n64/diagnostics/temple-background-20261122-1/NEXT.md` records the current
+Temple/T2, control and fresh-reader proofs. After the source slice is committed
+and merged under the normal policy, package a fresh candidate with
+`bash scripts/n64/temple_playtest.sh temple-polish-20261122-19`, verify source
+hashes and the real Finder launcher, and update delivery evidence. Owner
+playtesting, other native fidelity and full N5 remain open.
 
 ## Historical N4 handoff (18 November)
 

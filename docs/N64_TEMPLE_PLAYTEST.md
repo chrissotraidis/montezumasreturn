@@ -3,8 +3,8 @@
 **Temple candidate 18 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-18/Launch Temple.command`.
 Clean source `bddb7fa`, merged in [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80).
-All **585** package source hashes match that commit, current code and merged
-main. ROM **5,046,272 bytes**, SHA-256
+All **585** package source hashes matched that commit and merged main at
+delivery. ROM **5,046,272 bytes**, SHA-256
 `434fe90360879ff09951fb4816722d8c0f46a7b1de7efd02266df02bc397ce6b`.
 The root Finder shortcut renders NGCAVE at TIME 0:35 on its first ROM load,
 without reload. Its saved TIME 0:51 screenshot was inspected; normal Quit
