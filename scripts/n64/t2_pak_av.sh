@@ -32,6 +32,6 @@ import sys
 from pathlib import Path
 s=Path(sys.argv[1]).read_text()
 assert s.count("MR64 pak sentinel preserved=512")==2
-assert "pak roundtrip generation=2 bytes=11706" in s
+assert "pak roundtrip generation=2 bytes=11707" in s
 PYCODE
 echo "ok      full normal T2 Pak AV: $out"

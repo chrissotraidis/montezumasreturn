@@ -1,4 +1,4 @@
-// Synthetic shared-model draw test: direct reference versus resident commands.
+// Synthetic shared-model draw test: direct reference versus resident and warm-texture commands.
 #include <libdragon.h>
 #include <t3d/t3d.h>
 #include <math.h>
@@ -76,8 +76,10 @@ int main(void) {
     uint16_t *reference=malloc(CASES*PIXELS*sizeof(uint16_t));
     if (!reference) harness_done("fail reference allocation");
     unsigned failures=0;
-    for (int cached=0;cached<2;++cached) {
-        objects.model_stream.cache.entries[0].keep=cached;
+    for (int cached=0;cached<3;++cached) {
+        objects_invalidate(&objects);
+        objects.model_stream.cache.entries[0].keep=cached==1;
+        level.textures_prewarmed=cached==2;
         for (int sample=0;sample<CASES;++sample) {
             for (int i=0;i<2;++i) {
                 root_pose(&bodies_list[i],i,sample);

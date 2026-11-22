@@ -1,5 +1,19 @@
 # Current status
 
+**Temple texture prewarm and command reuse: gates pass.**
+The full Temple production run reduces worst draw from 60.938 to 44.850 ms,
+with 31.258221 completed fps and a 6,395,904-byte footprint. All 107 host
+tests, seven baselines, controls/media, main/secret routes and current/older
+Pak readers pass. All 775 route captures match the accepted precision source
+pixel for pixel. Sixty-one paired views around the cold draw also match,
+with unchanged camera/state and no exposed background. The hitch and
+TREASURE's 29-pixel opening remain; native projection calibration is still
+needed. T2's 33,927-state component and semantic mixed-boss restore audit pass;
+shared T2 AV/Pak and fresh-process generation-2/corrupt-generation-1
+continuations also pass (7,080 states each). Candidate 14 remains current
+until this slice is accepted and a new package is checked. See
+[investigation evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
 **Temple candidate 14 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-14/Launch Temple.command`.
 Clean package source `35c9a25`; all **578** source hashes and the ROM match.

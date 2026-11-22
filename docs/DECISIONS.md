@@ -230,3 +230,23 @@ choose the smaller increase. The actual new Temple conversion changes only
 level.bin/manifest, retains collision and logical fields, and preserves asset
 ID ddb9f046. Reconsider if the broader image, save or performance checks regress.
 See [room-precision evidence](evidence/N5/room-precision/RESULT.md).
+
+
+## 21 November 2026 — Bounded texture catalogue and evictable commands
+
+For catalogues that fit the existing 256 KiB decoded-texture limit, preload
+the complete set before play and retain it for the level lifetime. Query
+uncompressed sizes first; an oversized catalogue preserves demand loading.
+Stable texture addresses allow recorded room/model commands to follow warm
+evictable geometry. Discard those commands after GPU completion and before
+their referenced payload is freed. This preserves logical residency, payload
+budgets, gameplay and save identity. Temple production/image/save gates pass;
+shared T2 production AV/Pak and fresh-process newest/fallback checks also
+pass. Candidate 14 remains the owner package until candidate 15 is built and
+its GUI launcher is checked.
+
+Retain TREASURE's unresolved geometry/projection issue explicitly. Native
+ordinary-input replay and a fixed-camera reference provide new floor evidence,
+but the inset native projection has not been calibrated to N64 pixel centres.
+Do not change source geometry solely to hide the current 29 exposed pixels.
+See [native floor and hitch evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).

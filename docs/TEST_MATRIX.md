@@ -1,5 +1,15 @@
 # Verification matrix
 
+**Texture prewarm/command reuse passes its scoped gates.** All 107 host
+tests, seven baselines, expanded GPU command comparison, controls/media,
+full Temple AV and both route replays pass. All 775 route captures and 61
+same-state render pairs match exactly; the latter expose no background.
+Current/legacy/camera-format Pak continuations pass. Production Temple:
+31.258221 completed fps / 6,395,904 bytes, worst draw 44.850 ms. T2 component
+and semantic mixed-boss host restore pass; full T2 AV/Pak passes at 30.748455 fps / 6,227,968 bytes. Fresh-process
+newest/fallback readers each match 7,080 states and preserve unrelated media.
+Candidate 14 stays current. See [scoped evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
 **Temple candidate 14 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-14/Launch Temple.command`.
 Clean package source `35c9a25`; all **578** source hashes and the ROM match.
