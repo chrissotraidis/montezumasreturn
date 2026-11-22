@@ -2,7 +2,8 @@
 
 22 November 2026, candidate-18 engine source `bddb7fa`, merged main `6ee296b`.
 Diagnostic evidence only: no production renderer, assets, save format or owner
-package changes. Candidate 18 remains the playtest build. Full N5 stays open.
+package changes at this checkpoint. Candidate 18 was the playtest build. Full
+N5 stays open.
 
 The subsequent [implementation and runtime checks](../temple-history-rendering/RESULT.md)
 record the selected method and current delivery boundary.

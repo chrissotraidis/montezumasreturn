@@ -1,7 +1,8 @@
 # Temple previous-frame background
 
-22 November 2026. Scoped runtime verification passes; candidate 18 remains the
-owner build until packaging and launch checks pass. Full N5 remains open.
+22 November 2026. Scoped runtime verification and candidate-19 delivery pass.
+Source `c472b20`, merged in [PR #83](https://github.com/chrissotraidis/montezumasreturn/pull/83).
+Full N5 and owner acceptance remain open.
 
 ## Behavior and implementation
 
@@ -126,8 +127,27 @@ representative images were also inspected. The source and camera manifests
 remain unchanged. Combined with the main route, 775 images are compared:
 753 are unchanged, and the 22 changed main-route images are classified above.
 
-All scoped source runtime gates pass. Packaging/launch and owner acceptance
-remain separate delivery gates; candidate 18 and its saves remain preserved.
+All scoped source runtime gates pass. Candidate 19 packages this source from
+clean merged main `5b1636a`. All 585 package source hashes match `c472b20`,
+current code and merged main; all 193 filesystem assets are identical to
+candidate 18. The package's build diff is empty. The actual ROM is 5,046,272
+bytes, SHA-256
+`9ef4eb07850236129ac9cd7bfc57b028e410e2d0e1636b235fdaed7ee1e2d66b`.
+
+The real root Finder launcher
+`build/n64/playtests/temple-polish-20261122-19/Launch Temple.command` starts its
+owned ares process with the private package settings and ROM. The first ROM
+load visibly renders NGCAVE at TIME 0:12, without reload or an empty observer
+instance. Tools > Capture Screenshot saves
+`screenshots/Nintendo 64/Montezumas-Return-Temple 2026-11-22 04-47-21.png`
+at TIME 0:31; the actual saved image was inspected. Normal Quit unloads the ROM,
+then closes ares; final app inventory reports it stopped. The owner guide gives
+the actual private save folder and compatibility with candidates 16–18.
+Candidate 18 and all older settings/saves remain preserved.
+
+This verifies launch/render/shutdown. Physical controls, listening, GUI
+save/load and owner acceptance remain open; scripted controller/media fixtures
+do not establish those claims.
 
 The previous source's unchanged host simulation, collision/FPU, asset conversion
 and independent viewer checks are reused only for those unchanged paths; they

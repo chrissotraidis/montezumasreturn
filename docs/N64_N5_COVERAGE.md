@@ -10,13 +10,13 @@ component does not establish its ordinary campaign entry. These are coverage
 counts, not a percentage of engineering work completed. Assembled campaign
 progression, menus and ending also remain open.
 
-Temple-first polish remains the current priority. Candidate 18 preserves the
-accepted route and save behavior while improving the boss-fight performance
-window; physical controls, listening, GUI save/load and owner acceptance remain
-open. The known TREASURE source-edge opening and other rendering fidelity
-questions are not closed by level completion. See the current
+Temple-first polish remains the current priority. Candidate 19 preserves the
+accepted route and save behavior while correcting the known TREASURE edge
+presentation; physical controls, listening, GUI save/load and owner acceptance remain
+open. Correcting the TREASURE edge background does not establish whole-scene
+native fidelity or close other texture popping/overlap questions. See the current
 [playtest instructions](N64_TEMPLE_PLAYTEST.md),
-[boss-pacing evidence](evidence/N5/temple-boss-pacing/RESULT.md) and
+[history-rendering evidence](evidence/N5/temple-history-rendering/RESULT.md) and
 [native coverage evidence](evidence/N5/temple-native-coverage/RESULT.md).
 
 ## Source inventory

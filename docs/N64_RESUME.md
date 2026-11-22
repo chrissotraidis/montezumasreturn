@@ -1,5 +1,20 @@
 # N64 resume plan
 
+**Temple candidate 19 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261122-19/Launch Temple.command`.
+Clean source `c472b20`, merged in [PR #83](https://github.com/chrissotraidis/montezumasreturn/pull/83).
+All **585** package source hashes match that commit, current code and merged
+main. ROM **5,046,272 bytes**, SHA-256
+`9ef4eb07850236129ac9cd7bfc57b028e410e2d0e1636b235fdaed7ee1e2d66b`.
+The root Finder shortcut renders NGCAVE at TIME 0:12 on its first ROM load,
+without reload. Its saved TIME 0:31 screenshot was inspected; normal Quit
+unloads the ROM and closes ares. The known 29-pixel TREASURE edge now retains
+scene colors. Full Temple completes at 31.258280 fps; 21 other views have 105
+reviewed small edge-pixel changes. Candidate 18 and its saves are preserved;
+candidates 16–19 share the same save format. Physical controls, listening,
+GUI save/load, owner acceptance, other native fidelity/local hitches and full
+N5 remain open. See [history-rendering evidence](evidence/N5/temple-history-rendering/RESULT.md).
+
 **Temple frame-history rendering passes its scoped runtime gates.** The known
 29-pixel TREASURE opening now retains preceding scene colors. Full Temple
 matches 26,529 states and completes all 13,483 frames at 31.258280 fps /
@@ -7,8 +22,8 @@ matches 26,529 states and completes all 13,483 frames at 31.258280 fps /
 105 reviewed edge-pixel changes account for the other 22. Shared T2 passes
 33,927 states, 30.973404 fps / 6,301,696 bytes, both fresh 7,080-state readers
 and unchanged earned Pak media. All 31 control and 16 reader images match
-candidate 18. Candidate 18 remains the owner build until the next package and
-GUI checks; physical input/listening, owner acceptance, broader native fidelity
+candidate 18. Candidate 19 now packages this verified source, as recorded
+above. Physical input/listening, owner acceptance, broader native fidelity
 and full N5 remain open. See [history-rendering evidence](evidence/N5/temple-history-rendering/RESULT.md).
 
 **Temple frame-history investigation, 22 November:** native after-world markers
@@ -16,8 +31,8 @@ confirm previous-frame retention at five tested TREASURE gap samples. A private
 full N64 replay preserves all 26,529 states and fills the known 29-pixel gap,
 but copying history before drawing also changes 105 edge pixels in 21 other
 captures. A depth-limited alternative preserves all 53 images in a 2,000-input
-prefix; full visual/performance acceptance remains pending. Candidate 18 stays
-the owner build. See [frame-history evidence](evidence/N5/temple-frame-history/RESULT.md).
+prefix. These diagnostic results preceded the completed source and delivery
+checks above; candidate 18 was then the owner build. See [frame-history evidence](evidence/N5/temple-frame-history/RESULT.md).
 
 **Temple candidate 18 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-18/Launch Temple.command`.
