@@ -1,7 +1,8 @@
 # Collision-grid bounds reuse
 
-22 November 2026. Scoped runtime verification passes. Candidate 19 remains the owner
-build until the new source and delivery checks finish. Full N5 remains open.
+22 November 2026. Scoped runtime verification passes. Source `e6d2d73` is merged
+in [PR #85](https://github.com/chrissotraidis/montezumasreturn/pull/85).
+Candidate 20 packages the verified source. Full N5 remains open.
 
 ## Cause and change
 
@@ -113,3 +114,21 @@ The previous candidate's dense main/secret, controls and secondary-emulator
 results retain their original scope. They are not newly executed or claimed
 pixel-identical for this change. Physical hardware, controller input, audio
 listening, GUI save/load, owner acceptance and full campaign N5 remain open.
+
+## Candidate 20 delivery
+
+The clean package has 587 source hashes matching e6d2d73 and merged code,
+193 staged assets byte-identical to candidate 19 and an empty worktree diff.
+The ROM is 5,046,272 bytes with SHA-256
+12d8da4a7c788d2f97d5ee353a8d2cfaa595ad902bd31573feaf478f26e1eddd.
+Both the full package under the isolated worktree and the real root Finder
+shortcut are `build/n64/playtests/temple-polish-20261122-20/Launch Temple.command`.
+The root guide identifies the full private saves directory. Candidate 19 and
+all older folders remain intact; candidates 16–20 share the save format.
+
+The actual Finder shortcut starts owned ares PID 58737. Its first ROM load
+renders NGCAVE at TIME 0:12 without reload or a pre-created empty observer.
+The saved `Montezumas-Return-Temple 2026-11-22 06-20-59.png` at TIME 0:24 was
+inspected. Normal Quit unloads the ROM; a second Quit exits ares, confirmed by
+the app inventory. This proves the launch/capture/quit flow, not physical
+controller operation, listening or GUI save/load acceptance. Those stay open.
