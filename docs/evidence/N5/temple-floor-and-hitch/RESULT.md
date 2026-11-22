@@ -225,3 +225,12 @@ polled game input; they supply no physical-control or GUI save/load pass.
 The synthetic controller tests and real Pak tests retain their separate
 scope. Native TREASURE projection correspondence, physical controls/listening,
 owner acceptance and the full N5 coverage audit remain open.
+
+
+## Later native coverage classification
+
+The [measured projection and framebuffer control](../temple-native-coverage/RESULT.md)
+now classifies the thin TREASURE strip as a source-edge coverage gap also
+present in the original renderer. It supersedes the earlier uncalibrated
+comparison as the latest evidence; exact background presentation remains open.
+Candidate 15's source, artifacts and scoped validation above are unchanged.

@@ -1,5 +1,15 @@
 # Current status
 
+**TREASURE source coverage is now classified.** A measured native projection
+and framebuffer-marker control reproduce the same thin source-edge opening
+in the original 640×480 renderer. The complete control preserves all 26,110
+reference states and the earned exit/profile result. This rules out treating
+the strip as a packed-mesh-only crack; native retained framebuffer contents
+and N64 clearing still differ in presentation. Candidate 15 remains current.
+The current FLEX interval measures 27.878818 fps; a 6,001-state diagnostic
+passes and identifies player, music and particle costs for the next polish
+step. See [native coverage and pacing evidence](evidence/N5/temple-native-coverage/RESULT.md).
+
 **Temple candidate 15 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-15/Launch Temple.command`.
 Clean source `21386ea`, merged in [PR #73](https://github.com/chrissotraidis/montezumasreturn/pull/73).
@@ -21,9 +31,9 @@ tests, seven baselines, controls/media, main/secret routes and current/older
 Pak readers pass. All 775 route captures match the accepted precision source
 pixel for pixel. Sixty-one paired views around the cold draw also match,
 with unchanged camera/state and no exposed background. The hitch and
-TREASURE's 29-pixel opening remain; native projection calibration is still
-needed. T2's 33,927-state component and semantic mixed-boss restore audit pass;
-shared T2 AV/Pak and fresh-process generation-2/corrupt-generation-1
+TREASURE's 29-pixel opening remain; its later native coverage classification
+is recorded above. T2's 33,927-state component and semantic mixed-boss restore audit pass;
+shared T2 AV/Pak and fresh-process newest-generation/corrupt-newest fallback
 continuations also pass (7,080 states each). Candidate 15 now packages this accepted source. See
 [investigation evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
 

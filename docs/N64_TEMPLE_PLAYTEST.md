@@ -1,5 +1,10 @@
 # Temple polish and owner playtest
 
+The later [native floor control](evidence/N5/temple-native-coverage/RESULT.md)
+finds the thin TREASURE source-edge opening in retail coverage too. Candidate
+15 remains unchanged. Its retained-background presentation still differs;
+other texture popping/overlap remains a separate issue to investigate.
+
 **Temple candidate 15 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-15/Launch Temple.command`.
 Clean source `21386ea`, merged in [PR #73](https://github.com/chrissotraidis/montezumasreturn/pull/73).
