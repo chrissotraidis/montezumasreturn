@@ -604,6 +604,11 @@ int main(void) {
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
     data = asset_load("rom:/events.bin", &size);
     if (!events_init(&events, data, size, objects.bodies)) harness_done("fail events");
+    const int force_file=dfs_open("/forces.bin");
+    uint8_t *force_data=NULL;int force_size=0;
+    if (force_file>=0) { dfs_close(force_file);force_data=asset_load("rom:/forces.bin",&force_size); }
+    const bool forces_loaded=events_forces(&events,force_data,force_size);free(force_data);
+    if (!forces_loaded) harness_done("fail force config");
     const int bumper_file=dfs_open("/bumpers.bin");
     uint8_t *bumper_data=NULL;int bumper_size=0;
     if (bumper_file>=0) { dfs_close(bumper_file);bumper_data=asset_load("rom:/bumpers.bin",&bumper_size); }

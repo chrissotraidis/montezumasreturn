@@ -24,13 +24,21 @@ class ConveyorTests(unittest.TestCase):
         self.assertEqual(len(raw), 64)
         self.assertEqual(struct.unpack_from('>II4f', raw), (7, 9, 1, 1, 0, 2))
         self.assertEqual(conv.warnings, [])
-        for key, value in [('rotate_radius',['0']), ('move_radius',['2']), ('axis',['0','0','0']),
+        for key, value in [('rotate_radius',['0']), ('move_radius',['0']), ('move_radius',['-1']), ('axis',['0','0','0']),
                            ('axis',['1','0','0']), ('center_b',['-3','0','0']),
                            ('position',['nan']), ('velocity',['inf']), ('center_a',['0']),
                            ('rotate',['sometimes']), ('orient_along_length',['true']), ('end_stop',['true'])]:
             props = deepcopy(self.profile());props['path:'+key] = value
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 Converter.path(conv, props, 'SYNTH')
+
+    def test_unequal_phase_and_translation_radii_keep_their_separate_values(self):
+        conv=SimpleNamespace(warnings=[],conveyor_path=Converter.conveyor_path)
+        props=self.profile();props['path:move_radius']=['.1']
+        raw,=Converter.path(conv,props,'SYNTH')
+        rotate,move=struct.unpack_from('>2f',raw,8)
+        self.assertEqual(rotate,1)
+        self.assertAlmostEqual(move,.1)
 
     def test_production_clock_rotation_wrap_and_inactive_room(self):
         with tempfile.TemporaryDirectory() as tmp:

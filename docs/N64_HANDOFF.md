@@ -13,7 +13,10 @@ the saved screenshot was inspected and normal Quit unloads/exits ares.
 Candidate 19 and older saves remain preserved; candidates 16–20 share format.
 
 The isolated worktree is `build/n64/worktrees/temple-seam-20261120-1`, branch
-`codex/n64-collision-grid-bounds`. Its private
+`codex/n64-factory-force-zones`. Candidate 20 remains delivered. The current
+private checkpoint is `build/n64/diagnostics/cat-point-force-20261122-1/NEXT.md`;
+its force/conveyor component, full Temple/T2 and fresh-reader checks pass; Cat Caves production conversion now
+rejects LAVFACT's periodic particle burst profile. The preceding private
 `build/n64/diagnostics/temple-grid-source-20261122-1/NEXT.md` records the completed
 Temple/T2, targeted transition, synthetic grid, fresh-reader and delivery proofs.
 Do not rerun unchanged gates. The early player hitch improves 33.480 → 27.463 ms;
@@ -23,10 +26,11 @@ and full N5 remain open.
 
 Cat Caves preflight is retained separately in
 `build/n64/diagnostics/cat-caves-conversion-20261122-1/NEXT.md`.
-Conversion explicitly rejects three factory-created one-second dummy products
-with child point-radial force zones. It has no new gameplay/ROM pass. This is
-a concrete next campaign requirement; keep any implementation in a fresh slice
-and incorporate owner Temple feedback as it arrives.
+That initial conversion rejected three factory-created one-second dummy
+products with child point-radial force zones. The current prototype above
+supersedes that refusal; full Cat Caves gameplay is still unverified. Continue
+with the LAVFACT bounded emitter/child lifecycle requirement and incorporate
+owner Temple feedback as it arrives.
 
 ## Historical N4 handoff (18 November)
 

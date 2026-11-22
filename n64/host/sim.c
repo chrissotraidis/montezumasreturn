@@ -165,6 +165,11 @@ int main(int argc, char **argv) {
         have_events = events_init(&events, ev, esize, world.bodies);
         if (have_events) {
             char path[1024];
+            snprintf(path,sizeof path,"%.*sforces.bin",(int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
+            FILE *force_file=fopen(path,"rb");int force_bytes=0;uint8_t *force_raw=NULL;
+            if (force_file) { fclose(force_file);force_raw=read_file(path,&force_bytes); }
+            const bool forces_loaded=events_forces(&events,force_raw,force_bytes);free(force_raw);
+            if (!forces_loaded) { fprintf(stderr,"FAIL force config\n");return 2; }
             snprintf(path,sizeof path,"%.*sbumpers.bin",(int)(strrchr(argv[1],'/') ? strrchr(argv[1],'/')-argv[1]+1 : 0),argv[1]);
             FILE *file=fopen(path,"rb");int bytes=0;uint8_t *raw=NULL;
             if (file) { fclose(file);raw=read_file(path,&bytes); }

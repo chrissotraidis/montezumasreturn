@@ -5,6 +5,7 @@ reported separately. Replacements reuse their proven slot; other products
 reserve dormant slots from their authored production sites.
 """
 import copy
+import math
 import struct
 
 from src.formats import script
@@ -53,9 +54,18 @@ def discover(conv):
         product = script.merge_tree(conv.library, raw)
         controller = value(product, "controller_type").lower()
         pickup = value(product, "can_pickup", "false").lower() == "true"
+        children=product.find("body_subobjects")
+        timed=(value(product,"object_type").lower()=="body_object" and
+               children is not None and bool(children.children) and
+               all(value(script.merge_tree(conv.library,c),"object_type").lower()=="force_zone"
+                   for c in children.children))
+        if timed:
+            life=float(value(product,"lifetime","0"))
+            if not math.isfinite(life) or life<=0:
+                raise ValueError("force factory product requires a finite positive lifetime")
         if value(product, "object_type").lower() == "point_sound":
             continue
-        if controller not in ("land", "bat2") and not pickup:
+        if controller not in ("land", "bat2") and not pickup and not timed:
             deferred.append(dict(room=room.name, id=value(tree, "id"), kind=value(product, "body")))
             continue
         if float(value(tree, "factory_period", "0")) != 0:
@@ -70,6 +80,10 @@ def discover(conv):
         product = copy.deepcopy(product)
         product.children = [c for c in product.children if c.key != "objstr"]
         product.children.append(script.Node("objstr", description.args[:]))
+        if timed:
+            frame=list(map(float,description.args[1:]))
+            if len(frame)!=15 or any(frame[k] for k in (3,4,5,9,10,11)):
+                raise ValueError("timed force factory requires a stationary product frame")
         reuse = None
         ident = value(product, "id").upper()
         if ident:
@@ -89,7 +103,7 @@ def discover(conv):
         ident = value(tree, "id").upper()
         sites = 0
         for _, _, source in trees:
-            for list_name in ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions", "predeath_actions"):
+            for list_name in ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_actions", "predeath_actions", "die_actions"):
                 block = source.find(list_name)
                 for entry in block.children or () if block else ():
                     action = entry.find("action")
@@ -106,7 +120,7 @@ def discover(conv):
             product_key = (*key, "product") if slots == 1 else (*key, "product", slot)
             specs.append(dict(room=room, key=key, tree=tree, product=product,
                               product_key=product_key, reuse_key=reuse,
-                              physical=controller not in ("land", "bat2")))
+                              physical=controller not in ("land", "bat2"),timed=timed))
     conv.factory_specs = specs
     conv.factory_deferred = deferred
     conv.template_keys = {s["product_key"] for s in specs if s["reuse_key"] is None}

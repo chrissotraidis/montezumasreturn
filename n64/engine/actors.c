@@ -83,6 +83,7 @@ void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],con
     x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=rotation[1];
     x->pitch=rotation[0]; x->pitch_rate=angular[0]; x->yaw_rate=angular[1];
     memcpy(x->p,p,sizeof x->p); memcpy(x->v,v,sizeof x->v);
+    if (def->kind==ACTOR_TIMED) x->death_remaining=def->death_lifetime;
     x->room=world_locate(world,def->room,p);
     for (int i=0;i<a->pickup_count;++i) if (a->pickups[i].event==def->event) a->taken[i]=false;
 }
@@ -505,6 +506,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
             continue;
         }
+        if (x->def->kind==ACTOR_TIMED) continue;
         if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,dt); continue; }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];

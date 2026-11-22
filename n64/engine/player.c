@@ -672,6 +672,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         }
     }
 
+    if (level->zone_acceleration) {
+        float acceleration[3]={0};
+        level->zone_acceleration(level->zone_acceleration_ctx,pl->p,acceleration);
+        for (int i=0;i<3;++i) force[i]+=MASS*acceleration[i];
+    }
+
     // Air drag: quadratic up to 6.25 units/s, constant above.
     const float speed2 = dot3(pl->v, pl->v);
     if (speed2 > 0) {

@@ -1,10 +1,16 @@
 // Synthetic lifecycle ordering, capacity rejection and restart protocol.
-#include "factories.h"
+#include "../engine/factories.h"
+#include "../engine/snapshot.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
 static int failures;
+static void timed_pose(void *ctx,int instance,xform_t *pose) {
+    const actor_t *actor=ctx;
+    if (instance==0) memcpy(pose->t,actor->p,sizeof pose->t);
+}
 #define CHECK(test) do { if (!(test)) { fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#test); ++failures; } } while (0)
 static void real_be(uint8_t *p,float value) {
     uint32_t bits; memcpy(&bits,&value,4);
@@ -98,6 +104,47 @@ int main(void) {
     actors_tick(&actors,&world,&player,&events,pool_defs[0].death_lifetime);
     CHECK(!pool[0].alive && !events.enabled[0] && pool[1].alive);
     free(factories.list);
+    // A detached body-object product enables its child force for one second.
+    // Snapshotting midway must restore its remaining lifetime and live field.
+    definition.kind=ACTOR_TIMED;definition.flags=ACTOR_TEMPLATE;definition.death_lifetime=1;
+    actor=(actor_t){.def=&definition};actors=(actors_t){.list=&actor,.count=1};
+    for (int i=0;i<3;++i) {
+        objects[i].parent=i ? 0 : -1;objects[i].flags=EV_ENABLED|EV_TEMPLATE;
+        instances[i].scale[0]=instances[i].scale[1]=instances[i].scale[2]=1;
+        instances[i].body_basis[0]=instances[i].body_basis[4]=instances[i].body_basis[8]=1;
+    }
+    objects[1].kind=EV_FORCE;objects[1].flags|=EV_HAS_ZONE;
+    for(int k=0;k<3;++k){objects[1].box[k]=-4;objects[1].box[k+3]=4;}
+    body[1].parent=&body[0];body[2].parent=&body[0];
+    bodies.root_pose=timed_pose;bodies.pose_ctx=&actor;
+    events_reset(&events);actors_reset(&actors,&world);actors_bind_events(&actors,&events);
+    uint8_t force_data[36]={0};memcpy(force_data,"MR64FZ01",8);
+    force_data[9]=1;force_data[11]=20;force_data[17]=1;force_data[19]=1;
+    real_be(force_data+24,-1);real_be(force_data+32,100);
+    CHECK(events_forces(&events,force_data,sizeof force_data));events_bind_world(&events,&world);
+    CHECK(factories_init(&factories,data,sizeof data,&world,&events,&actors,&animations));
+    factories.list[0].velocity[1]=0;
+    events.factory_message(events.factory_ctx,3,8);CHECK(factories_tick(&factories));
+    CHECK(actor.alive && actor.death_remaining==1 && events.enabled[1]);
+    float acceleration[3];const float point[3]={13,0,0};
+    world.zone_acceleration(world.zone_acceleration_ctx,point,acceleration);
+    CHECK(fabsf(acceleration[0]-50)<.001f && fabsf(acceleration[1]-50)<.001f);
+    player.attack_phase=0;player.rope=-1;player.health=1;
+    actors_tick(&actors,&world,&player,&events,.25f);
+    CHECK(actor.alive && actor.death_remaining==.75f && actor.p[0]==12 && actor.v[1]==0);
+    campaign_t campaign={0};
+    snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&player,1};
+    uint8_t snapshot[SNAPSHOT_MAX];uint32_t generation=0;
+    const size_t size=snapshot_write(&state,7,snapshot,sizeof snapshot);CHECK(size>0);
+    actors_tick(&actors,&world,&player,&events,.75f);
+    CHECK(!actor.alive && !events.enabled[0] && !events.enabled[1]);
+    world.zone_acceleration(world.zone_acceleration_ctx,point,acceleration);CHECK(acceleration[0]==0);
+    CHECK(snapshot_read(&state,snapshot,size,&generation) && generation==7);
+    CHECK(actor.alive && actor.death_remaining==.75f && events.enabled[1]);
+    world.zone_acceleration(world.zone_acceleration_ctx,point,acceleration);CHECK(fabsf(acceleration[0]-50)<.001f);
+    actors_tick(&actors,&world,&player,&events,.749f);CHECK(actor.alive);
+    actors_tick(&actors,&world,&player,&events,.002f);CHECK(!actor.alive && !events.enabled[1]);
+    free(events.forces);free(factories.list);
     puts(failures ? "FAIL synthetic factories" : "ok synthetic factories");
     return failures ? 1 : 0;
 }

@@ -1,5 +1,17 @@
 # Verification matrix
 
+**Cat Caves factory-force support is in progress.** The native first-key
+route and a fresh control match all 7,006 states. The prototype matches 232
+native force vectors; 118 host tests and two asset-free N64 components pass.
+Existing Temple/T2 binary assets are unchanged. Full Temple passes 26,529
+states, 31.258287 fps and four unchanged inspected AV images. Shared T2
+passes 33,927 states, 30.918415 fps, unchanged earned Pak and both 7,080-state
+fresh readers. TURTLE's independent conveyor radii now pass 7,228
+native/C poses; full Cat Caves conversion explicitly stops at LAVFACT's periodic
+particle-emitter constraint. Candidate 20 remains the owner build, and normal Cat Caves
+N64 gameplay/full N5 remain open. See
+[factory-force evidence](evidence/N5/factory-force-zones/RESULT.md).
+
 **Temple candidate 20 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-20/Launch Temple.command`.
 Clean source `e6d2d73`, merged in [PR #85](https://github.com/chrissotraidis/montezumasreturn/pull/85).

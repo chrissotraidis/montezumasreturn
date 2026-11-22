@@ -249,6 +249,12 @@ n5_closest_query.z64: N64_ROM_TITLE = "MR64 Closest check"
 $(BUILD_DIR)/n5_closest_query.elf: $(BUILD_DIR)/tests/n5_closest_query.o $(ENGINE)
 
 # Asset-free full-grid byte/order differential on the actual N64 FPU.
+pointforce: n5_point_force.z64 n5_timed_factory.z64
+n5_point_force.z64: N64_ROM_TITLE = "MR64 Point force"
+$(BUILD_DIR)/n5_point_force.elf: $(BUILD_DIR)/tests/n5_point_force.o $(ENGINE)
+n5_timed_factory.z64: N64_ROM_TITLE = "MR64 Timed factory"
+$(BUILD_DIR)/n5_timed_factory.elf: $(BUILD_DIR)/tests/n5_timed_factory.o $(ENGINE)
+
 gridbounds: n5_grid_bounds.z64
 n5_grid_bounds.z64: N64_ROM_TITLE = "MR64 Grid bounds"
 $(BUILD_DIR)/n5_grid_bounds.elf: $(BUILD_DIR)/tests/n5_grid_bounds.o $(BUILD_DIR)/harness.o

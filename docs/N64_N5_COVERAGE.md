@@ -35,7 +35,7 @@ is corroborated by each native trace's `level` column.
 | Campaign stage | Archive and records | Current N64 evidence / next requirement |
 | --- | --- | --- |
 | Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); [authored drums/current-asset Pak regression](evidence/N5/wrapped-bumpers/RESULT.md) passes; T1X normal entry/progression not verified |
-| Cat Caves | rec: REC, RECX | Records parse; conversion/gameplay NOT RUN |
+| Cat Caves | rec: REC, RECX | [Factory-force and conveyor components](evidence/N5/factory-force-zones/RESULT.md) in progress; native/C fits and asset-free N64 probes pass. Full conversion explicitly stops at LAVFACT periodic particles; N64 normal entry/completion NOT RUN |
 | Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
