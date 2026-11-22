@@ -1,10 +1,21 @@
 # Verification matrix
 
+**Temple collision-cache validation passes its scoped gates.** The production
+boss window improves **28.60 → 31.11 fps**, with 26,529 exact states, all
+13,483 frames completed, clean audio and 6,436,864 bytes. All 109 host tests,
+524,288 N64 differential cases, baseline/control, current/older Pak readers and
+775 pixel-identical route images pass. Shared T2 passes 33,927 states, all
+23,937 frames, 30.879974 fps / 6,289,408 bytes and both 7,080-state Pak readers.
+Candidate 17 remains the verified owner build while source merge and the new
+package are prepared. Other local hitches, native fidelity, owner acceptance
+and full N5 remain open. See
+[boss-pacing evidence](evidence/N5/temple-boss-pacing/RESULT.md).
+
 **Temple candidate 17 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-17/Launch Temple.command`.
 Clean source `951ba0e`, merged in [PR #78](https://github.com/chrissotraidis/montezumasreturn/pull/78).
-All **582** package source hashes match that commit, current source and merged
-main. ROM **5,046,272 bytes**, SHA-256
+All **582** package source hashes matched that commit, source and merged
+main at delivery. ROM **5,046,272 bytes**, SHA-256
 `309547d0fadc2d8d40106c0935328363b7e3cad68092e8a168ce623de913279b`.
 The Finder shortcut renders NGCAVE at TIME 0:17 on its first ROM load without
 reload. The saved screenshot was inspected; normal Quit menus unload the ROM

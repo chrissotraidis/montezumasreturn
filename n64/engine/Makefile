@@ -245,6 +245,9 @@ n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 # Pure synthetic FPU/contact equivalence; no game assets in this ROM.
+n5_closest_query.z64: N64_ROM_TITLE = "MR64 Closest check"
+$(BUILD_DIR)/n5_closest_query.elf: $(BUILD_DIR)/tests/n5_closest_query.o $(ENGINE)
+
 n5_tri_query.z64: N64_ROM_TITLE = "MR64 Query check"
 $(BUILD_DIR)/n5_tri_query.elf: $(BUILD_DIR)/tests/n5_tri_query.o $(ENGINE)
 

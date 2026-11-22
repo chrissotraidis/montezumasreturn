@@ -90,11 +90,12 @@ void player_look(player_t *pl, const world_t *level) {
 // Closest point on a triangle (Ericson, Real-Time Collision Detection 5.1.5).
 void world_closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
                            float out[3]) {
-    float ab[3], ac[3], ap[3], bp[3], cp[3];
-    for (int i = 0; i < 3; ++i) ab[i] = b[i] - a[i], ac[i] = c[i] - a[i], ap[i] = p[i] - a[i];
+    const float ab[3]={b[0]-a[0],b[1]-a[1],b[2]-a[2]};
+    const float ac[3]={c[0]-a[0],c[1]-a[1],c[2]-a[2]};
+    const float ap[3]={p[0]-a[0],p[1]-a[1],p[2]-a[2]};
     const float d1 = dot3(ab, ap), d2 = dot3(ac, ap);
     if (d1 <= 0 && d2 <= 0) { memcpy(out, a, 12); return; }
-    for (int i = 0; i < 3; ++i) bp[i] = p[i] - b[i];
+    const float bp[3]={p[0]-b[0],p[1]-b[1],p[2]-b[2]};
     const float d3 = dot3(ab, bp), d4 = dot3(ac, bp);
     if (d3 >= 0 && d4 <= d3) { memcpy(out, b, 12); return; }
     const float vc = d1 * d4 - d3 * d2;
@@ -103,7 +104,7 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
         for (int i = 0; i < 3; ++i) out[i] = a[i] + t * ab[i];
         return;
     }
-    for (int i = 0; i < 3; ++i) cp[i] = p[i] - c[i];
+    const float cp[3]={p[0]-c[0],p[1]-c[1],p[2]-c[2]};
     const float d5 = dot3(ab, cp), d6 = dot3(ac, cp);
     if (d6 >= 0 && d5 <= d6) { memcpy(out, c, 12); return; }
     const float vb = d5 * d2 - d1 * d6;
@@ -206,10 +207,26 @@ typedef struct {
 } tick_query_t;
 static tick_query_t tick_queries[TICK_QUERY_SLOTS];
 static unsigned tick_query_next,tick_query_misses;
+// A body pose is fixed throughout one player_tick. Cache exact query inputs
+// only until the next gather_tick; every contact callback still runs in order.
+enum { TICK_BODY_QUERY_SLOTS=8 };
+typedef struct { float normal[3],distance,step[3],damage;uint16_t flags,texture; } tick_body_contact_t;
+typedef struct {
+    float point[3],reach;
+    tick_body_contact_t contacts[TICK_QUERY_CONTACTS];
+    int count;
+    bool valid,overflow;
+} tick_body_query_t;
+static tick_body_query_t tick_body_queries[TICK_BODY_QUERY_SLOTS];
+static unsigned tick_body_query_next;
+
 
 static void tick_query_clear(void) {
     for (int i=0;i<TICK_QUERY_SLOTS;++i) tick_queries[i].valid=false;
     tick_query_next=0;tick_query_misses=0;
+    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i)tick_body_queries[i].valid=false;
+    tick_body_query_next=0;
+
 }
 typedef struct { tick_query_t *query;touch_fn touch;void *ctx; } tick_record_t;
 static void tick_record_touch(void *ctx,const float normal[3],float distance) {
@@ -251,6 +268,39 @@ static __attribute__((noinline)) void tick_tri_query(const float point[3],float 
     q->valid=!q->overflow;
 }
 
+typedef struct { tick_body_query_t *query;body_adapter_t adapter; } tick_body_record_t;
+static void tick_body_record_touch(void *ctx,const float normal[3],float distance,const float step[3]) {
+    tick_body_record_t *record=ctx;
+    tick_body_query_t *q=record->query;
+    if(q->count<TICK_QUERY_CONTACTS){
+        tick_body_contact_t *hit=&q->contacts[q->count++];
+        memcpy(hit->normal,normal,sizeof hit->normal);hit->distance=distance;
+        memcpy(hit->step,step,sizeof hit->step);hit->damage=world_contact_damage;
+        hit->flags=touch_flags;hit->texture=world_contact_texture;
+    }else q->overflow=true;
+    body_touch(&record->adapter,normal,distance,step);
+}
+static void tick_bodies_query(const world_t *level,const float point[3],float reach,touch_fn touch,void *ctx) {
+    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i){
+        const tick_body_query_t *q=&tick_body_queries[i];
+        if(!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach))continue;
+        body_adapter_t adapter={touch,ctx};
+        for(int h=0;h<q->count;++h){
+            const tick_body_contact_t *hit=&q->contacts[h];
+            touch_flags=hit->flags;world_contact_texture=hit->texture;world_contact_damage=hit->damage;
+            body_touch(&adapter,hit->normal,hit->distance,hit->step);
+            touch_flags=0;world_contact_texture=LEVEL_NO_TEXTURE;world_contact_damage=0;
+        }
+        return;
+    }
+    tick_body_query_t *q=&tick_body_queries[tick_body_query_next++%TICK_BODY_QUERY_SLOTS];
+    q->valid=false;q->overflow=false;q->count=0;
+    memcpy(q->point,point,sizeof q->point);q->reach=reach;
+    tick_body_record_t record={q,{touch,ctx}};
+    bodies_query(level->bodies,tick_rooms,tick_room_count,point,reach,tick_body_record_touch,&record);
+    q->valid=!q->overflow;
+}
+
 static void gather_visit(void *ctx, const level_tri_t *tri) {
     (void)ctx;
     if (tick_count >= 0 && tick_count < TICK_TRIS) tick_tris[tick_count++] = *tri;
@@ -280,8 +330,7 @@ static void query(const world_t *level, int room, const float p[3], float reach,
                   void *ctx) {
     if (tick_count >= 0 && room == tick_rooms[0]) {
         tick_tri_query(p,reach,touch,ctx);
-        body_adapter_t a = {touch, ctx};
-        bodies_query(level->bodies, tick_rooms, tick_room_count, p, reach, body_touch, &a);
+        tick_bodies_query(level,p,reach,touch,ctx);
         return;
     }
     scene_query(level, room, p, reach, touch, ctx);
