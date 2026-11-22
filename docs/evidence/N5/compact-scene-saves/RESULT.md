@@ -1,7 +1,9 @@
 # Lossless scene-light snapshot zero masks
 
-Status: **HOST/MIPS CODEC, RETAIL PAK AND FRESH-READER CHECKS PASS; OWNER DELIVERY OPEN.**
-Owner candidate 20 and its saves are unchanged; this is component source work.
+Status: **HOST/MIPS CODEC, RETAIL PAK AND FRESH-READER CHECKS PASS.**
+Temple candidate 21 packages the merged foundation; its first launch and normal
+quit pass. Earlier candidate folders and saves remain preserved. See the
+[playtest guide](../../../N64_TEMPLE_PLAYTEST.md) for save compatibility and remaining checks.
 Private evidence is `build/n64/diagnostics/cat-lava-20261122-1`.
 
 ## Reproduced failure and unchanged budget
@@ -56,21 +58,20 @@ flag and scene-prefix offsets were corrected; the first N64 wrapper also lacked
 DFS initialization. Failed logs remain retained. The final selector's additional
 no-expansion case is built as `compact-scene-3.z64` and also passes its serial run (`compact-scene-ares-3`).
 
-`compact-save-t2-pak-av-ares-1` is running the real earned route with the initial
+`compact-save-t2-pak-av-ares-1` ran the real earned route with the initial
 compact codec. Its source provenance is
 `compact-save-t2-prototype-source-1.json`; the final selector adds a separate
-no-expansion guard, which does not change this checkpoint's encoding. Full
-completion, two actual generations, fresh readers/fallback and final-source
-control fixtures remain pending. This prototype's results must retain their
-source attribution. No new full Spikes performance pass is claimed yet.
+no-expansion guard, which does not change this checkpoint's encoding. Its completed route,
+two actual generations, fresh readers/fallback and final-source control fixtures
+are recorded below. The prototype retains its separate source attribution.
 
 Rebuilding the Temple AV ROM after the final selector yields exactly the already
 measured ROM bytes, SHA-256
 `92d0d66f6e043175a810c86178675d370bd33d8c798132a8210be96a7f288e10`
 (`compact-save-temple-final-av-identity-1.json`). Its existing 30.292087-fps /
 7,256,064-byte proof therefore remains a proof of that exact ROM. Save-containing
-live/control ROMs have been rebuilt and still need their own fixtures.
-Broader fidelity, local hitches, owner promotion and full N5 remain open.
+live/control ROMs pass their own fixtures below.
+Broader fidelity, local hitches, owner acceptance and full N5 remain open.
 
 ## Completed retail and final-selector checks
 
@@ -103,5 +104,5 @@ snapshot hashes (`compact-final-checkpoint-compat-1.json`,
 save/load, missing accessory and fresh full-space/full-note-table/durability
 fixtures pass, including the three reproduced CANNY camera views and clean audio
 (`compact-save-controls-audit-1.json`). These are virtual-Pak/synthetic-input
-checks, not physical hardware or owner acceptance. An interactive package and
-its real launch/quit flow remain to be verified.
+checks, not physical hardware or owner acceptance. Temple candidate 21 packages the merged source, with its first-load scene and
+normal quit verified. GUI Pak interaction and owner acceptance remain open.

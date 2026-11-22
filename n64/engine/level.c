@@ -307,6 +307,40 @@ bool level_draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfor
     return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false);
 }
 
+// Immutable room frames and no-light colors can be prepared before gameplay.
+// Use the same shader and packed input as a draw, without submitting GPU work.
+// Active sources are still selected and evaluated normally at each actual draw.
+static void prepare_room_lighting(level_t *level) {
+    if (!level->world.room_lighting) return;
+    room_require(level->light_materials && !level->room_light_allocated,
+                 "room lighting prewarm state invalid");
+    level_lighting_begin(level);
+    for (int room=0;room<level->world.room_count;++room) {
+        const level_room_t *r=&level->world.rooms[room];
+        if (!r->batch_count) continue;
+        const uint8_t *chunk=stream_get(&level->room_stream,room,false),*batch=chunk;
+        unsigned pairs=0;
+        for (unsigned i=0;i<r->batch_count;++i,batch=next_batch(batch))
+            pairs+=(((const level_batch_t *)batch)->vertex_count+1)/2;
+        room_require(pairs && pairs<=level->light_capacity-level->room_light_allocated,
+                     "room lighting prewarm budget exceeded");
+        room_light_cache_t *cache=&level->room_light_cache[room];
+        cache->offset=level->room_light_allocated;cache->pairs=pairs;
+        level->room_light_allocated+=pairs;
+        const float scale=1/r->scale;
+        const xform_t world={{scale,0,0,0,scale,0,0,0,scale},
+                             {r->translation[0],r->translation[1],r->translation[2]}};
+        T3DVertPacked *prepared=NULL;
+        room_require(draw_lit_batches(level,chunk,r->batch_count,&world,NULL,0,
+                     level->room_light_colors+2*cache->offset,false,&prepared,
+                     level->room_light_frames+2*cache->offset,false),
+                     "invalid room lighting prewarm");
+        cache->valid=true;cache->count=0;cache->frames_ready=true;
+    }
+    debugf("MR64 room_light_prewarm rooms=%d pairs=%u\n",
+           level->world.room_count,level->room_light_allocated);
+}
+
 void level_prepare(level_t *level) {
     if (level->textures_prewarmed) return;
     size_t bytes=0;
@@ -321,6 +355,7 @@ void level_prepare(level_t *level) {
     // A complete catalogue that fits can stay loaded for this level's lifetime.
     // Larger catalogues retain the existing demand-loading and eviction path.
     for (int t=0;t<level->world.texture_count;++t) (void)get_sprite(level,t);
+    prepare_room_lighting(level);
     level->textures_prewarmed=true;
     debugf("MR64 texture_prewarm count=%d bytes=%lu limit=262144\n",
            level->world.texture_count,(unsigned long)bytes);

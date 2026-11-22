@@ -1,5 +1,16 @@
 # N64 resume plan
 
+**Initial room lighting preparation passes Temple verification.** Moving immutable
+room frames/default colors to loading reduces worst production draw **72.305 →
+44.515 ms** and improves completed frame rate **30.292087 → 30.563593 fps**.
+Measured footprint is **7,219,200 / 8,388,608 bytes**. All 26,529 states, 14
+standard images and four inspected AV images remain unchanged. A fresh earned-Pak
+reader preserves 2,529 states/four images and all media bytes; pause/restart and
+menu save/load fixtures pass. All 145 host tests pass. The remaining worst draw
+still exceeds one frame interval; broader fidelity and physical testing remain
+open. Candidate 21 is unchanged; the next candidate will package this change.
+See [prewarm evidence](evidence/N5/room-light-prewarm/RESULT.md).
+
 **Temple candidate 21 is available for owner playtesting.** Its direct launcher is
 `build/n64/playtests/temple-polish-20261122-21/Launch Temple.command`.
 Clean merged source `ffdd342` comes from [PR #88](https://github.com/chrissotraidis/montezumasreturn/pull/88).
