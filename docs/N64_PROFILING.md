@@ -1,5 +1,15 @@
 # N64 gameplay profiling and retained captures
 
+The current candidate-15-source FLEX progress window is **27.878818 fps**
+(501 submitted frames / 17,970,633 us), despite its 31.258221-fps drained
+full-route result. Two 6,001-state diagnostic prefixes preserve gameplay,
+complete all 3,099 submissions and pass audio counters. The second attributes
+3.945712 seconds of that window to mixer calls across logic/draw pumping,
+versus 0.355414 seconds for PCM diagnostics. Mixer elapsed time includes RSP
+waits. Next investigate scheduling/decoding while preserving audio and buffer
+lifetimes; no quality reduction or optimization is accepted yet. See
+[native coverage and FLEX evidence](evidence/N5/temple-native-coverage/RESULT.md).
+
 The bounded texture-prewarm/command-reuse slice's current production Temple
 run completes all 13,483 submissions at 31.258221 fps with a 6,395,904-byte
 footprint. Worst draw at input 16,608 falls from the accepted precision

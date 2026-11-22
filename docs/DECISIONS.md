@@ -251,3 +251,16 @@ ordinary-input replay and a fixed-camera reference provide new floor evidence,
 but the inset native projection has not been calibrated to N64 pixel centres.
 Do not change source geometry solely to hide the current 29 exposed pixels.
 See [native floor and hitch evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
+
+## 21 November 2026 — Classify native floor coverage before changing geometry
+
+Retain the authored TREASURE source geometry. Traced native intrinsics and a
+framebuffer marker before world drawing show retained pixel dependence at the
+same floor edge in the original supported 640×480 renderer. The complete
+control preserves all 26,110 native states and passes the earned exit/profile
+verifier. The smaller native view can hide the subpixel source opening.
+This rules out a packed-mesh-only diagnosis; it does not establish identical
+background presentation or excuse unrelated rendering faults. Continue Temple
+polish from current local frame-pacing measurements. See
+[native coverage evidence](evidence/N5/temple-native-coverage/RESULT.md).
