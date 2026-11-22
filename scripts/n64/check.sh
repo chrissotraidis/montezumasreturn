@@ -16,7 +16,7 @@ for bundle in objects events actors portals animations animprog gameplay music e
         echo "FAIL conversion differs: $bundle.bin" >&2; exit 1;
     }
 done
-for bundle in swimming bumpers inventory; do
+for bundle in swimming bumpers inventory forces; do
     a="$mr64_repo/build/n64/assets/t1/$bundle.bin"
     b="$runs/convert-again/$bundle.bin"
     if [[ -f $a || -f $b ]]; then

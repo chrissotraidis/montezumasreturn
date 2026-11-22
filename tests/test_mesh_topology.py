@@ -135,6 +135,7 @@ class MeshPackingTests(unittest.TestCase):
             expected = zlib.crc32(b''.join(n.encode() for n in names) + b'waterkeyslaunch')
             original = save_asset_signature(root, **optional)
             self.assertEqual(original, expected)
+            self.assertNotEqual(save_asset_signature(root, forces=b'point field', **optional), original)
             (root / 'level.bin').write_bytes(b'new display triangulation and offsets')
             self.assertNotEqual(save_asset_signature(root, **optional), original)
             self.assertEqual(save_asset_signature(root, canonical_level=b'level', **optional), original)

@@ -35,6 +35,7 @@ def fnv(text: str) -> int:
 
 
 def _value(node, key, default="0"):
+    if node is None:return default
     found = node.find(key)
     return found.args[0] if found is not None and found.args else default
 
@@ -60,6 +61,18 @@ def immediate_body_appearance(action):
     except ValueError:
         return False
     return delay == 0 and speed in (-.5, -.15) and unused == 0
+
+
+def die_factory_actions(tree):
+    """Death onset factory messages; body shrink/lifetime is in actor metadata."""
+    block=tree.find("die_actions")
+    for entry in block.children or () if block else ():
+        action=entry.find("action")
+        messages=action.find("message_list") if action else None
+        if any(_value(m,"target","").lower()=="factory" and
+               _value(m,"contents","").lower()=="produce"
+               for m in ((messages.children or ()) if messages else ())):
+            yield entry
 
 
 def rope_record(tree, event, room, pos, parent):
@@ -112,6 +125,9 @@ def compile_events(conv, rooms):
         conv.event_instances.append(conv.instance_of.get(key,-1))
         kind_word = _value(tree, "object_type", "").lower()
         kind = KINDS.get(kind_word, 0)
+        field=tree.find("force_field")
+        if kind_word=="force_zone" and (parent>=0 or _value(field,"field_type","").lower()=="point_radial"):
+            kind=12
         ident = _value(tree, "id", "")
         enabled = _value(tree, "enabled", "true").lower() != "false"
         box = script.zone_box(tree.find("zone").args) if tree.find("zone") else None
@@ -130,7 +146,9 @@ def compile_events(conv, rooms):
         for name in LISTS:
             block = tree.find(name)
             first = len(actions)
-            for item in (block.children or []) if block else []:
+            entries=list(block.children or []) if block else []
+            if name=="predeath_actions":entries.extend(die_factory_actions(tree))
+            for item in entries:
                 if item.children is None:
                     continue
                 compile_action(item, name)
@@ -150,6 +168,8 @@ def compile_events(conv, rooms):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller, body_depth(conv,tree)))
         elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
+        elif any(s.get("timed") and s["product_key"]==key for s in conv.factory_specs):
+            actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"timed",body_depth(conv,tree)))
         if len(actors)>actor_count:conv.combat_trees.append(tree)
         if is_template(conv,key) and len(actors)>actor_count:
             name,record=actors[-1]
@@ -312,9 +332,12 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
         values["turn"]=math.radians(num("yaw_velocity",135))
     if controller=="movable":
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
+    if controller=="timed":
+        values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
+    if controller=="timed":life=num("lifetime",0)
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),

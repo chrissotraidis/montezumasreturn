@@ -100,6 +100,8 @@ typedef struct {
     void (*water_sample)(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
     void (*bumper_at)(void *ctx,const float p[3],float v[3],float radius,float dt);
     void *bumper_ctx;
+    void (*zone_acceleration)(void *ctx,const float p[3],float acceleration[3]);
+    void *zone_acceleration_ctx;
     float swim[SWIM_PARAMS];
 } world_t;
 

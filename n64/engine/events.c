@@ -56,6 +56,31 @@ static float bumper_f32(const uint8_t *p) {
     const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
     float value;memcpy(&value,&bits,4);return value;
 }
+bool events_forces(events_t *e,const uint8_t *data,int size) {
+    int expected=0;
+    for (int i=0;i<e->object_count;++i) expected+=e->objects[i].kind==EV_FORCE;
+    if (!data) return size==0 && expected==0;
+    if (size<16 || memcmp(data,"MR64FZ01",8) || bumper_u16(data+10)!=20) return false;
+    const int count=bumper_u16(data+8);
+    if (count!=expected || size!=16+20*count) return false;
+    event_force_t *forces=calloc((size_t)(count ? count : 1),sizeof *forces);
+    if (!forces) return false;
+    bool good=true;
+    for (int i=0;i<count;++i) {
+        const uint8_t *raw=data+16+20*i;
+        event_force_t *f=&forces[i];f->event=bumper_u16(raw);f->flags=bumper_u16(raw+2);
+        for (int k=0;k<3;++k) { f->origin[k]=bumper_f32(raw+4+4*k);good&=isfinite(f->origin[k]); }
+        f->magnitude=bumper_f32(raw+16);good&=isfinite(f->magnitude) && f->flags<=1;
+        if (f->event>=e->object_count) good=false;
+        else {
+            const event_object_t *o=&e->objects[f->event];
+            good&=o->kind==EV_FORCE && (o->flags&EV_HAS_ZONE) && e->bodies && o->instance>=0 && o->instance<e->bodies->count;
+        }
+        for (int j=0;j<i;++j) if (forces[j].event==f->event) good=false;
+    }
+    if (!good) { free(forces);return false; }
+    free(e->forces);e->forces=forces;e->force_count=count;return true;
+}
 static bool bumper_refresh(const events_t *e,event_bumper_t *out,float dt) {
     const body_t *body=&e->bodies->list[e->objects[out->event].instance];
     if (!body->inst || (body->inst->flags&0xfcu)) return false;
@@ -192,11 +217,13 @@ void events_reset(events_t *e) {
 static bool water_at(void *ctx,const float p[3],float band,float *surface);
 static void water_sample(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
 static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt);
+static void force_at(void *ctx,const float p[3],float acceleration[3]);
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
     if (e->water_count) { world->water_at=water_at;world->water_sample=water_sample;world->water_ctx=e; }
     world->bumper_at=e->bumper_count ? bumper_at : NULL;world->bumper_ctx=e;
+    world->zone_acceleration=e->force_count ? force_at : NULL;world->zone_acceleration_ctx=e;
 }
 
 static bool zone_local(const events_t *e,int index,const float p[3],float local[3]) {
@@ -231,6 +258,29 @@ static bool damage_contains(const events_t *e,int index,const float p[3]) {
     for (int k=0;k<3;++k)
         if (local[k]<fminf(o->box[k],o->box[k+3]) || local[k]>fmaxf(o->box[k],o->box[k+3])) return false;
     return true;
+}
+
+static void force_at(void *ctx,const float p[3],float acceleration[3]) {
+    const events_t *e=ctx;
+    for (int k=0;k<3;++k) acceleration[k]=0;
+    for (int n=0;n<e->force_count;++n) {
+        const event_force_t *f=&e->forces[n];
+        bool enabled=true;
+        for (int i=f->event;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
+        if (!enabled || !damage_contains(e,f->event,p)) continue;
+        const body_t *b=&e->bodies->list[e->objects[f->event].instance];
+        const float parent_scale=b->parent && b->parent->scale>1e-6f ? b->parent->scale : 1;
+        float d[3];
+        for (int k=0;k<3;++k) {
+            float origin=b->now.t[k];
+            for (int j=0;j<3;++j) origin+=b->now.r[3*k+j]/parent_scale*f->origin[j];
+            d[k]=p[k]-origin;
+        }
+        const float radius2=d[2]*d[2]+d[0]*d[0]+d[1]*d[1];
+        if (radius2<.1f) continue;
+        const float scale=f->magnitude/((f->flags&1) ? radius2 : sqrtf(radius2));
+        for (int k=0;k<3;++k) acceleration[k]+=d[k]*scale;
+    }
 }
 
 static bool water_at(void *ctx,const float p[3],float band,float *surface) {

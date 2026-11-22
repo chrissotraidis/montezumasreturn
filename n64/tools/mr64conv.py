@@ -40,7 +40,7 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
-def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None):
+def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
@@ -51,7 +51,7 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
                    "portals", "factories", "particles", "combat"):
         data = canonical_level if bundle == "level" else None
         signature = zlib.crc32(data if data is not None else (dest / f"{bundle}.bin").read_bytes(), signature)
-    for data in (swimming, inventory, bumpers):
+    for data in (swimming, inventory, bumpers, forces):
         if data is not None:
             signature = zlib.crc32(data, signature)
     return signature
@@ -425,7 +425,11 @@ class Converter:
             subs = tree.find("body_subobjects")
             children = [s for s in (subs.children or []) if s.children is not None] if subs else []
             damage=tree.find("object_type")
-            keep_zone=damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone", "water_zone", "bumper")
+            keep_zone=bool(damage and damage.args and damage.args[0].lower() in ("damage_zone", "normal_water_zone", "water_zone", "bumper"))
+            field=tree.find("force_field")
+            keep_zone|=bool(damage and damage.args and damage.args[0].lower()=="force_zone" and
+                            (parent>=0 or (field and field.find("field_type") and
+                             field.find("field_type").args[0].lower()=="point_radial")))
             index = add(script.flatten(tree), tree, room, parent,
                         bool(children) or attachment>=0 or keep_zone or (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
@@ -551,7 +555,7 @@ class Converter:
         a, b, axis = [values(key, 3) for key in ("center_a", "center_b", "axis")]
         norm = math.sqrt(sum(v*v for v in axis))
         length = math.sqrt(sum((y-x)**2 for x, y in zip(a, b)))
-        if rotate <= 0 or move != rotate or norm < 1e-6 or length < 1e-6:
+        if rotate <= 0 or move <= 0 or norm < 1e-6 or length < 1e-6:
             raise ValueError(f"{room_name}: unsupported conveyor radii/axis/length")
         axis = [v/norm for v in axis]
         if abs(sum(v*(y-x) for v, x, y in zip(axis, a, b))) > 1e-6*length:
@@ -688,6 +692,10 @@ class Converter:
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        from mr64forces import compile_forces
+        forces,force_report=compile_forces(self)
+        if forces is not None:
+            (dest / "forces.bin").write_bytes(forces)
         from mr64inventory import compile_inventory
         inventory, inventory_report=compile_inventory(self)
         if inventory is not None:
@@ -720,10 +728,11 @@ class Converter:
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
         signature = save_asset_signature(dest, canonical_level=self._identity_level,
-                                         swimming=swimming, inventory=inventory, bumpers=bumpers)
+                                         swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             "events": event_report,
+            "forces": force_report,
             "swimming": swimming_report,
             "bumpers": bumper_report,
             "inventory": inventory_report,

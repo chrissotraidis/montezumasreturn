@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "bodies.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 enum { EV_INVENTORY = 16 }; // action-zone flag; water kinds use their own bits
@@ -41,6 +41,7 @@ typedef struct {
 typedef struct { uint16_t event,item; } event_inventory_pickup_t;
 typedef struct { uint16_t event,item,required,consume; } event_inventory_gate_t;
 #define EVENTS_PENDING 64
+typedef struct { uint16_t event,flags;float origin[3],magnitude; } event_force_t;
 typedef struct {
     uint16_t event, mode;
     float value, min[3], max[3], local[3][3], velocity[3];
@@ -73,6 +74,8 @@ typedef struct {
     int *water_objects, water_count;
     event_bumper_t *bumpers;
     int bumper_count;
+    event_force_t *forces;
+    int force_count;
     float bumper_threshold;
     // Derived broadphase only: candidates retain authored processing order.
     uint16_t *bumper_candidates;
@@ -87,6 +90,8 @@ typedef struct {
     uint32_t damage_samples;      // diagnostic; not persistent progress
     float damage_integral;
 } events_t;
+
+bool events_forces(events_t *events,const uint8_t *data,int size);
 
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);
