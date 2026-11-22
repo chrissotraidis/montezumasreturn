@@ -1,5 +1,18 @@
 # N64 gameplay profiling and retained captures
 
+The [model prewarm slice](evidence/N5/temple-model-prewarm/RESULT.md)
+reduces full Temple's worst draw **42.608 → 30.919 ms** (the new maximum is at
+input 1,571). All 13,483 submitted frames complete at 31.258206 fps with a
+6,416,384-byte measured footprint and 26,529 exact states. All 775 main/side
+images and camera records match candidate 16; current/older Pak readers pass.
+Mean draw rises 4.845 → 4.900 ms. The late 23,000–24,000 submission window is
+still 28.598378 fps with 1.515021 seconds of sampled backlog, which recovers
+before the finish. This addresses the cold model draw and does not establish
+an every-frame combined logic/render deadline. Shared T2 AV/Pak passes
+33,927 exact states at 30.850318 fps / 6,277,120 bytes, with all 23,937 frames
+completed and clean audio. Both fresh-process readers pass 7,080 states and
+preserve their media. T2 worst draw is 27.619 ms; its late stalls remain.
+
 The [plain-effect packing slice](evidence/N5/temple-audio-pacing/RESULT.md)
 removes optional CPU Huffman decoding while preserving all VADPCM data.
 Its fresh production FLEX progress window reaches **31.363085 fps**

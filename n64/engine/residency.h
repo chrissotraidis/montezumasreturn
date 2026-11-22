@@ -26,6 +26,10 @@ bool residency_init(residency_cache_t *cache,int count,size_t limit,bool strict_
 // Returned bytes remain valid until another get/trim on this cache. GPU-marked
 // entries require the backend's flush before eviction. The caller owns no bytes.
 const uint8_t *residency_get(residency_cache_t *cache,int index,bool gpu);
+// Load an entire immutable catalogue only if its aligned payloads fit. Budget
+// refusal performs no reads/evictions and leaves keep/GPU ownership unchanged.
+// An I/O/allocation failure may leave a bounded, usable partial cache.
+bool residency_prewarm(residency_cache_t *cache);
 bool residency_trim(residency_cache_t *cache);
 void residency_clear_gpu(residency_cache_t *cache);
 // Refuses to release GPU bytes when no completion callback is available.

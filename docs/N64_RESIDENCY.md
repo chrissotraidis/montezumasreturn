@@ -1,5 +1,14 @@
 # Temple payload residency
 
+The [model catalogue prewarm slice](evidence/N5/temple-model-prewarm/RESULT.md)
+loads a complete immutable model catalogue before gameplay only when all
+16-byte-aligned payloads fit the existing 320 KiB limit. Temple totals 300,000
+bytes and T2 266,992 bytes. The preflight changes no keep flags or logical
+room membership; larger catalogues receive no preload reads and retain demand
+loading. GPU ownership and eviction callbacks use the same cache path.
+Full Temple/T2 production, image and save gates pass within 8 MiB. Temple
+worst draw falls to 30.919 ms; its late boss-fight dip remains separate.
+
 The N64 loader keeps room, model and animation payloads in bounded DragonFS
 caches. Logical state and small immutable indices remain resident: room links
 and bounds, instance scripts and room masks, joint topology/rest transforms,
