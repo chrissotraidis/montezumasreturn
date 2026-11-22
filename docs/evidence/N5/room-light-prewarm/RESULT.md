@@ -2,7 +2,7 @@
 
 Status: **TEMPLE AV, IMAGE, FRESH PAK AND CONTROL CHECKS PASS.**
 Private evidence: `build/n64/diagnostics/cat-lava-20261122-1`.
-Owner candidate 21 is unchanged and does not include this optimization.
+Owner candidate 22 packages this optimization; candidate 21 is preserved.
 
 ## Cause and change
 
@@ -55,3 +55,12 @@ and loads the same 12,796-byte note. Audio counters pass for both.
 Evidence: `room-light-prewarm-gates-audit-1.json`. These use synthetic input
 and emulator Pak media; physical input and GUI Pak interaction remain separate. Broader native fidelity,
 local hitches, owner acceptance and full N5 remain open.
+
+## Owner package
+
+Candidate 22 uses clean merged source `cbb9d05` from PR #90. All 619 source
+hashes match that commit; all 196 core assets match candidate 21. Its first ROM
+load renders NGCAVE without reload; the saved TIME 0:22 image was inspected and
+normal Quit unloads/closes ares. The package guide clarifies candidate-21 save
+compatibility and preserves earlier profiles. Audit: `owner22-package-audit-1.json`.
+Physical controls/listening, GUI Pak and owner acceptance remain unverified.
