@@ -1,5 +1,13 @@
 # N64 resume plan
 
+**Temple frame-history investigation, 22 November:** native after-world markers
+confirm previous-frame retention at five tested TREASURE gap samples. A private
+full N64 replay preserves all 26,529 states and fills the known 29-pixel gap,
+but copying history before drawing also changes 105 edge pixels in 21 other
+captures. A depth-limited alternative preserves all 53 images in a 2,000-input
+prefix; full visual/performance acceptance remains pending. Candidate 18 stays
+the owner build. See [frame-history evidence](evidence/N5/temple-frame-history/RESULT.md).
+
 **Temple candidate 18 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-18/Launch Temple.command`.
 Clean source `bddb7fa`, merged in [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80).
