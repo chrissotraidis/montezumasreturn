@@ -1,6 +1,6 @@
 # Temple native floor and draw-hitch investigation
 
-21 November 2026, from merged PR #72 / beb86ce. The source slice passes its scoped gates; candidate 14 remains the owner build. Full N5 remains open.
+21 November 2026, from merged PR #72 / beb86ce. The source slice passes its scoped gates; candidate 15 now packages the verified change. Full N5 remains open.
 
 ## Native floor evidence
 
@@ -198,6 +198,30 @@ paired capture engines also match their frozen 121-file manifests. The root
 checkout's unrelated world.h/mr64conv.py hashes remain unchanged.
 
 Candidate 14 and its saves, original inputs, and unrelated root work remain
-unchanged. No candidate 15, commit or merge is claimed yet. Native TREASURE
-projection correspondence, physical controls/listening, owner acceptance and
-the full N5 coverage audit remain open.
+unchanged. Source 21386eac6d3c03aa3f88720248cd630407470129 is merged in
+[PR #73](https://github.com/chrissotraidis/montezumasreturn/pull/73) as
+bb503bf5bd644b636de385662026ad9e271e1d66.
+
+## Candidate 15 delivery
+
+Private package: build/n64/playtests/temple-polish-20261121-15. The root
+checkout has a new shortcut with the same relative folder/launcher name.
+Clean package source is 21386ea, with an empty source diff. All 579 source
+hashes match the package commit, current tree and merged main. ROM size
+4,915,200 bytes; SHA-256
+da3d9f3a8b950a2594b784ca2cf2d906aa02edde76d93a5ea8efc1f05593db68.
+
+Finder's actual launcher opens one ares process. The first ROM load renders
+FUNNEL at TIME 0:08, score zero, three hats and 0/84 treasure; no reload or
+settings change is used. It then renders NGCAVE. Its actual screenshot
+Montezumas-Return-Temple 2026-11-21 21-24-39.png shows TIME 0:53 and was
+inspected. Normal Quit menus unload the ROM and close ares; final app
+inventory shows isRunning=false.
+
+A focused image click followed by Return holds of 200/1,000 ms and a Right
+hold of 1,500 ms does not pause or turn. The live log continues paused=0
+and the stationary NGCAVE pose. These automated events do not reach ares's
+polled game input; they supply no physical-control or GUI save/load pass.
+The synthetic controller tests and real Pak tests retain their separate
+scope. Native TREASURE projection correspondence, physical controls/listening,
+owner acceptance and the full N5 coverage audit remain open.

@@ -1,5 +1,19 @@
 # Current status
 
+**Temple candidate 15 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-15/Launch Temple.command`.
+Clean source `21386ea`, merged in [PR #73](https://github.com/chrissotraidis/montezumasreturn/pull/73).
+All **579** package source hashes match that commit, current source and merged
+main. ROM **4,915,200 bytes**, SHA-256
+`da3d9f3a8b950a2594b784ca2cf2d906aa02edde76d93a5ea8efc1f05593db68`.
+The Finder launcher renders FUNNEL at TIME 0:08 on its first ROM load, then
+NGCAVE. Its saved screenshot was inspected; normal Quit menus unload and close
+ares. Automated Return/Right holds did not reach ares's polled game input;
+physical controls, listening and owner acceptance remain unverified. Candidate
+14 and its saves remain preserved. Worst production Temple draw improves
+60.938 → 44.850 ms; the hitch and TREASURE's 29 exposed pixels remain. Full N5
+stays open. See [evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
 **Temple texture prewarm and command reuse: gates pass.**
 The full Temple production run reduces worst draw from 60.938 to 44.850 ms,
 with 31.258221 completed fps and a 6,395,904-byte footprint. All 107 host
@@ -10,8 +24,7 @@ with unchanged camera/state and no exposed background. The hitch and
 TREASURE's 29-pixel opening remain; native projection calibration is still
 needed. T2's 33,927-state component and semantic mixed-boss restore audit pass;
 shared T2 AV/Pak and fresh-process generation-2/corrupt-generation-1
-continuations also pass (7,080 states each). Candidate 14 remains current
-until this slice is accepted and a new package is checked. See
+continuations also pass (7,080 states each). Candidate 15 now packages this accepted source. See
 [investigation evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
 
 **Temple candidate 14 is ready for owner playtesting.** Open
