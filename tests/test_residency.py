@@ -54,6 +54,15 @@ class ResidencyTests(unittest.TestCase):
             path.write_bytes(raw)
             self.assertEqual(subprocess.run([str(probe),str(path)],capture_output=True).returncode,2)
 
+    def test_grid_bounds_reuse_preserves_bytes_and_candidate_order(self):
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'grid-bounds'
+            subprocess.run(['clang','-std=c11','-O2','-fno-fast-math','-ffp-contract=off',
+                            '-Wall','-Wextra','-Werror',str(ROOT/'n64/host/grid_bounds_probe.c'),
+                            '-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            self.assertIn('cases=512 queries=16384 nonempty=13274 failures=0',result.stdout)
+
     def test_closest_point_initializers_preserve_loop_results(self):
         import json
         with tempfile.TemporaryDirectory() as temp:

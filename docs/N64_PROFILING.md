@@ -1,5 +1,17 @@
 # N64 gameplay profiling and retained captures
 
+The [collision-grid bounds slice](evidence/N5/collision-grid-bounds/RESULT.md)
+reduces Temple’s production input-1602 player hitch **33.480 → 27.463 ms**.
+The cold grid reuses existing AABBs rather than rescanning vertices. Full
+Temple preserves 26,529 states and completes all 13,483 frames at 31.258281 fps
+with a 6,473,728-byte footprint. All 81 targeted transition views and four AV
+images are unchanged. Mean player time rises 5.360 → 5.450 ms; footprint rises
+24,576 bytes and the boss submitted window falls 31.057 → 30.818 fps. This
+is a scoped transition improvement, not an across-the-board performance gain.
+Shared T2 AV/Pak passes 33,927 states at 30.974400 fps / 6,301,696 bytes;
+both fresh readers pass 7,080 states with unchanged media. Candidate 19
+remains the owner build pending packaging.
+
 The [model prewarm slice](evidence/N5/temple-model-prewarm/RESULT.md)
 reduces full Temple's worst draw **42.608 → 30.919 ms** (the new maximum is at
 input 1,571). All 13,483 submitted frames complete at 31.258206 fps with a

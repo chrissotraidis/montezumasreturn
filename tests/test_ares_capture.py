@@ -28,14 +28,41 @@ class AresCaptureTests(unittest.TestCase):
                         runner.decode(header, rows, target)
                     self.assertFalse(target.exists())
 
-    def fake_run(self, directory, program, name):
+    def fake_run(self, directory, program, name, save_memory=False):
         fake = directory / (name + "-ares")
         fake.write_text("#!" + sys.executable + "\nimport os\n" + program)
         fake.chmod(0o755)
         out = directory / name
         with patch.object(runner, "ARES", str(fake)):
-            result = runner.run(directory / "synthetic.z64", out, 5, "None", [])
+            result = runner.run(directory / "synthetic.z64", out, 5, "None", [], save_memory=save_memory)
         return out, result
+
+    def test_cpu_exception_banner_and_detail_fail_without_waiting_for_done(self):
+        program = "import time\nos.write(1,b'MR64 BEGIN synthetic\\n\\n******* CPU EXCEPTION *******\\nInvalid floating point value (denormal) exception at PC:80000AE4\\n')\ntime.sleep(8)\n"
+        with tempfile.TemporaryDirectory() as directory:
+            out,result=self.fake_run(Path(directory),program,'cpu-exception')
+            self.assertIsNone(result['done'])
+            self.assertIn('denormal',result['cpu_exception'])
+            self.assertIn('80000AE4',result['fatal'])
+            self.assertIn('CPU EXCEPTION',(out/'log.txt').read_text())
+            self.assertFalse(result.get('capture_error'))
+            self.assertEqual(result['frames'],[])
+
+    def test_cpu_exception_without_detail_is_still_a_failure(self):
+        program="os.write(1,b'MR64 BEGIN synthetic\\n******* CPU EXCEPTION *******\\n')\n"
+        with tempfile.TemporaryDirectory() as directory:
+            _,result=self.fake_run(Path(directory),program,'cpu-banner-only')
+            self.assertIsNone(result['done'])
+            self.assertEqual(result['fatal'],'******* CPU EXCEPTION *******')
+            self.assertEqual(result['cpu_exception'],result['fatal'])
+
+    def test_cpu_exception_during_save_flush_revokes_an_earlier_done(self):
+        program="os.write(1,b'MR64 BEGIN synthetic\\nMR64 DONE ok frames=1\\n******* CPU EXCEPTION *******\\nAddress error exception at PC:80001234\\n')\n"
+        with tempfile.TemporaryDirectory() as directory:
+            _,result=self.fake_run(Path(directory),program,'cpu-after-done',save_memory=True)
+            self.assertIsNone(result['done'])
+            self.assertIn('Address error',result['cpu_exception'])
+            self.assertIn('80001234',result['fatal'])
 
     def test_host_diagnostic_between_frame_chunks_does_not_corrupt_pixels(self):
         program = '''os.write(1,b'MR64 BEGIN synthetic\\nMR64FB BEGIN 0 2 2 2\\nMR64FB 0 f801')

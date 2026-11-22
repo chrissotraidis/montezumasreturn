@@ -16,14 +16,11 @@ typedef struct world_grid_s {
     float *box;              // per triangle: min x y z, max x y z
 } world_grid_t;
 
-static void tri_cells(const world_grid_t *g, const level_tri_t *t, int *ix0, int *ix1, int *iz0, int *iz1) {
-    float lx = t->v[0][0], hx = lx, lz = t->v[0][2], hz = lz;
-    for (int v = 1; v < 3; ++v) {
-        lx = fminf(lx, t->v[v][0]), hx = fmaxf(hx, t->v[v][0]);
-        lz = fminf(lz, t->v[v][2]), hz = fmaxf(hz, t->v[v][2]);
-    }
-    *ix0 = (int)floorf((lx - g->x0) / GRID_CELL), *ix1 = (int)floorf((hx - g->x0) / GRID_CELL);
-    *iz0 = (int)floorf((lz - g->z0) / GRID_CELL), *iz1 = (int)floorf((hz - g->z0) / GRID_CELL);
+// Cell spans reuse the AABB already built for query rejection. The floor and
+// clipping expressions stay identical; no second vertex-extrema scan is needed.
+static void box_cells(const world_grid_t *g, const float box[6], int *ix0, int *ix1, int *iz0, int *iz1) {
+    *ix0 = (int)floorf((box[0] - g->x0) / GRID_CELL), *ix1 = (int)floorf((box[3] - g->x0) / GRID_CELL);
+    *iz0 = (int)floorf((box[2] - g->z0) / GRID_CELL), *iz1 = (int)floorf((box[5] - g->z0) / GRID_CELL);
     if (*ix0 < 0) *ix0 = 0;
     if (*iz0 < 0) *iz0 = 0;
     if (*ix1 >= g->nx) *ix1 = g->nx - 1;
@@ -68,7 +65,7 @@ void world_build_room_grid(world_t *w,int r) {
     int x0, x1, z0, z1;
     for (uint32_t t = 0; t < room->collision_count; ++t) {
         if (g->nx == 1) { ++g->first[1]; continue; }
-        tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
+        box_cells(g, &g->box[6 * t], &x0, &x1, &z0, &z1);
         for (int z = z0; z <= z1; ++z)
             for (int x = x0; x <= x1; ++x) ++g->first[z * g->nx + x + 1];
     }
@@ -77,7 +74,7 @@ void world_build_room_grid(world_t *w,int r) {
     uint32_t *fill = calloc(cells, sizeof(uint32_t));
     for (uint32_t t = 0; t < room->collision_count; ++t) {
         if (g->nx == 1) { g->index[fill[0]++] = (uint16_t)t; continue; }
-        tri_cells(g, &tris[t], &x0, &x1, &z0, &z1);
+        box_cells(g, &g->box[6 * t], &x0, &x1, &z0, &z1);
         for (int z = z0; z <= z1; ++z)
             for (int x = x0; x <= x1; ++x) {
                 const int c = z * g->nx + x;

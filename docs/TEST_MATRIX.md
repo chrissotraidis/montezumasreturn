@@ -1,10 +1,21 @@
 # Verification matrix
 
+**Temple collision-grid bounds reuse passes scoped verification.** The early
+player-update hitch falls **33.480 → 27.463 ms**, with 26,529 exact states,
+13,483 completed frames and 31.258281 fps. All 81 targeted transition views
+and four AV images are unchanged. Measured footprint rises 24,576 bytes to
+6,473,728 bytes; mean player time and the boss window are slightly worse.
+Shared T2 passes 33,927 states at 30.974400 fps / 6,301,696 bytes, unchanged
+earned Pak media and both 7,080-state fresh readers. All 113 host tests and
+512 N64 grid cases pass. Candidate 19 remains the owner build until packaging;
+physical testing, broader fidelity and full N5 remain open. See
+[collision-grid evidence](evidence/N5/collision-grid-bounds/RESULT.md).
+
 **Temple candidate 19 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-19/Launch Temple.command`.
 Clean source `c472b20`, merged in [PR #83](https://github.com/chrissotraidis/montezumasreturn/pull/83).
-All **585** package source hashes match that commit, current code and merged
-main. ROM **5,046,272 bytes**, SHA-256
+All **585** package source hashes matched that commit and merged main at
+delivery. ROM **5,046,272 bytes**, SHA-256
 `9ef4eb07850236129ac9cd7bfc57b028e410e2d0e1636b235fdaed7ee1e2d66b`.
 The root Finder shortcut renders NGCAVE at TIME 0:12 on its first ROM load,
 without reload. Its saved TIME 0:31 screenshot was inspected; normal Quit
