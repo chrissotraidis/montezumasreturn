@@ -1,5 +1,20 @@
 # Temple polish and owner playtest
 
+**Temple candidate 17 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261122-17/Launch Temple.command`.
+Clean source `951ba0e`, merged in [PR #78](https://github.com/chrissotraidis/montezumasreturn/pull/78).
+All **582** package source hashes match that commit, current source and merged
+main. ROM **5,046,272 bytes**, SHA-256
+`309547d0fadc2d8d40106c0935328363b7e3cad68092e8a168ce623de913279b`.
+The Finder shortcut renders NGCAVE at TIME 0:17 on its first ROM load without
+reload. The saved screenshot was inspected; normal Quit menus unload the ROM
+and close ares. Physical controls, listening, GUI save/load and owner acceptance
+remain unverified. Candidate 16 and its saves are preserved; the private guide
+clarifies their shared save format. Worst Temple draw falls 42.608 → 30.919 ms,
+with all 775 route images unchanged. The late boss-fight window remains about
+28.6 fps, and native fidelity/background presentation/full N5 stay open. See
+[model-prewarm evidence](evidence/N5/temple-model-prewarm/RESULT.md).
+
 **Temple candidate 16 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-16/Launch Temple.command`.
 Clean source `c6c934f`, merged in [PR #76](https://github.com/chrissotraidis/montezumasreturn/pull/76).

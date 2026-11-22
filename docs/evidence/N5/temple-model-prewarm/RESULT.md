@@ -1,7 +1,7 @@
 # Bounded model catalogue prewarm
 
 Status: **PASSED — scoped Temple/T2 runtime, visual, memory and save gates.**
-Candidate 16 remains the owner package until clean-source packaging completes.
+Candidate 17 packages this verified source.
 
 The candidate-16 production draw hitch measured 42.608 ms at input 16,608.
 The preceding object audit identified the cold 26-node Gog model on its first
@@ -114,3 +114,21 @@ prior readers and each other exactly. Save asset ID `78d03c25`, feature flags
 
 Native fidelity/background presentation, physical controls/listening, owner
 acceptance and the full N5 campaign/ending/cartridge audit remain open.
+
+## Candidate 17 owner package
+
+`build/n64/playtests/temple-polish-20261122-17` comes from clean source
+`951ba0ec69dabd01dd86f51922252521f22ee1d2`, merged in
+[PR #78](https://github.com/chrissotraidis/montezumasreturn/pull/78) as `05c6df5`.
+All 582 package source hashes match that commit, current source and merged
+main. ROM size is 5,046,272 bytes; SHA-256 is
+`309547d0fadc2d8d40106c0935328363b7e3cad68092e8a168ce623de913279b`.
+The root checkout's same relative playtest path contains the Finder shortcut.
+Candidate 16 and its saves remain preserved. The private guide clarifies the
+unchanged save format and the remaining late boss-fight pacing limitation.
+
+The Finder shortcut renders NGCAVE at TIME 0:17 on its first actual ROM load,
+without reload. The saved screenshot at 00:52:24 (TIME 0:37) was inspected.
+Normal Quit unloads the ROM, then closes ares; the final app inventory confirms
+it stopped. This verifies GUI launch/render/shutdown. Physical controls,
+listening, GUI save/load, owner acceptance and full N5 completion remain open.
