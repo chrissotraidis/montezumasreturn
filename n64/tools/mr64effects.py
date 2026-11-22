@@ -31,6 +31,7 @@ PLAYER_KEYS = ("jump_sound", "jump_land_soft_sound", "jump_land_medium_sound",
                "swim_sound", "dizzy_sound", "gasp_sound", "bonus_life_sound", "all_treasures_sound")
 NON_SOURCED, OVERRIDE, LOOP, TRIGGER, AUTODISABLE = 1, 2, 4, 8, 16
 PICKUP, POINT, TOUCH, BUMPER = 1, 2, 3, 4
+EFFECTS_BUDGET_BYTES = 16_000_000
 
 
 def sha(data):
@@ -44,6 +45,11 @@ def convert_sample(source, name, looping, tools):
     settings = dict(source=sha(source), converter=sha(audioconv.read_bytes()),
                     mono=True, rate=24000 if midi else 22050, codec=2 if midi else 1,
                     loop=looping, container="pcm-only-v1", midi=config if midi else None)
+    if not midi:
+        # Plain VADPCM streams directly from ROM through async PI DMA. The
+        # optional lossless Huffman layer otherwise decodes on the CPU.
+        # Include the choice in the key so old Huffman assets are not reused.
+        settings["vadpcm_huffman"] = False
     cache = ROOT / "build/n64/effects-cache" / sha(json.dumps(settings, sort_keys=True).encode())
     cache.mkdir(parents=True, exist_ok=True)
     output = cache / "effect.wav64"
@@ -75,7 +81,7 @@ def convert_sample(source, name, looping, tools):
                 w.setparams(parameters); w.writeframes(pcm)
         with (cache / "compress.log").open("w") as log:
             subprocess.run([str(audioconv), "--wav-mono", "--wav-resample", str(settings["rate"]),
-                            "--wav-compress", str(settings["codec"]), "--wav-loop", "false",
+                            "--wav-compress", "2" if midi else "vadpcm,huffman=false", "--wav-loop", "false",
                             "-o", str(cache), str(cache / "effect.wav")], stdout=log, stderr=log, check=True)
         stamp.write_text(json.dumps(dict(sha256=sha(output.read_bytes()))) + "\n")
     return output, dict(name=name, input_sha256=sha(source), wav64_sha256=sha(output.read_bytes()),
@@ -161,8 +167,8 @@ def compile_effects(conv, dest):
             if ident is not None:
                 anims.append((index, ident, float(value(item, "sound_startframe", "0"))))
     total = sum(s["wav64_bytes"] for s in samples)
-    if total > 14_000_000:
-        raise ValueError(f"effects exceed full-game 14 MB allocation: {total}")
+    if total > EFFECTS_BUDGET_BYTES:
+        raise ValueError(f"effects exceed full-game 16 MB allocation: {total}")
     binary = bytearray(b"MR64FX02" + struct.pack(">6HI", len(samples), len(descriptors), len(player),
                                               len(objects), len(anims), len(factories), 0))
     for name, _ in names:
@@ -180,6 +186,6 @@ def compile_effects(conv, dest):
     (dest / "effects.bin").write_bytes(binary)
     report = dict(samples=samples, descriptors=len(descriptors), player_bindings=player,
                   object_bindings=objects, animation_cues=anims, factories=factories,
-                  metadata_bytes=len(binary), streamed_bytes=total, effects_budget_bytes=14_000_000)
+                  metadata_bytes=len(binary), streamed_bytes=total, effects_budget_bytes=EFFECTS_BUDGET_BYTES)
     (dest / "effects.json").write_text(json.dumps(report, indent=2) + "\n")
     return report

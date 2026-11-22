@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from src.formats.wpr import WprArchive
-from mr64effects import convert_sample, sha
+from mr64effects import EFFECTS_BUDGET_BYTES, convert_sample, sha
 from mr64music import music_tools
 
 
@@ -33,8 +33,8 @@ def main():
                 report["occurrences"]=[];sources[key]=report
             sources[key]["occurrences"].append(f"{path.name}/{entry.name}")
     total=sum(row["wav64_bytes"] for row in sources.values())
-    report=dict(passed=total<=14_000_000,occurrences=occurrences,distinct_inputs=len(sources),
-                streamed_bytes=total,budget_bytes=14_000_000,samples=list(sources.values()))
+    report=dict(passed=total<=EFFECTS_BUDGET_BYTES,occurrences=occurrences,distinct_inputs=len(sources),
+                streamed_bytes=total,budget_bytes=EFFECTS_BUDGET_BYTES,samples=list(sources.values()))
     print(json.dumps(report,indent=2))
     return 0 if report["passed"] else 1
 

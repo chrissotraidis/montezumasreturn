@@ -275,3 +275,8 @@ $(BUILD_DIR)/n5_memory_pulse.elf: $(BUILD_DIR)/tests/n5_memory_pulse.o $(BUILD_D
 # Synthetic independently packed adjacent rooms; production matrix binding.
 n5_room_seam.z64: N64_ROM_TITLE = "MR64 Room seam"
 $(BUILD_DIR)/n5_room_seam.elf: $(BUILD_DIR)/tests/n5_room_seam.o $(ENGINE)
+
+# Lossless packing comparison through both actual ROM/RSP streaming paths.
+n5_effect_pairs.z64: N64_ROM_TITLE = "MR64 Effects parity"
+n5_effect_pairs.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_effect_pairs.elf: $(BUILD_DIR)/tests/n5_effect_pairs.o $(BUILD_DIR)/harness.o

@@ -264,3 +264,26 @@ This rules out a packed-mesh-only diagnosis; it does not establish identical
 background presentation or excuse unrelated rendering faults. Continue Temple
 polish from current local frame-pacing measurements. See
 [native coverage evidence](evidence/N5/temple-native-coverage/RESULT.md).
+
+
+## 21 November 2026 — Plain VADPCM effects for ROM streaming
+
+Store PCM effects as the same 22.05 kHz mono four-bit VADPCM frames without
+the optional lossless Huffman layer. This lets the pinned SDK stream those
+frames with asynchronous PI DMA instead of CPU Huffman decoding. The private
+FLEX control preserves all 6,001 states and reaches approximately 31.3 fps
+with identical program instructions. Host checks prove identical PCM header
+fields, predictor codebooks and complete VADPCM residual bytes for all 683
+distinct whole-disc WAV inputs. All 70 Temple PCM streams / 280 actual RSP
+playback cases match bit for bit. Full Temple/T2 AV, visual and current/older/
+fallback Pak gates pass; see [evidence](evidence/N5/temple-audio-pacing/RESULT.md).
+MIDI effects and music retain their codecs.
+
+The measured PCM total becomes 14,145,342 bytes, exceeding the former 14 MB
+allocation by 145,342 bytes before special MIDI effects and metadata. Reserve
+16 MB for effects and move 2 MB from the optional, deferred movie estimate
+(2–7 MB). Other upper estimates 19 + music 20 + effects 16 + optional movies 7
+still total 62 MB under the unchanged 64 MB cartridge cap. The approximately
+1.85 MB remaining in the effects allocation must cover special MIDI effects
+and metadata; the assembled full-game audit remains open. This reallocates
+an estimate and does not remove an implemented movie or lower audio quality.

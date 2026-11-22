@@ -58,10 +58,10 @@ music and other files. The movies take another 150 MB.
 | Geometry, collision, scripts | ~4 MB | Binary instead of text |
 | Textures | ~8–10 MB | The 4 KB texture cache limits each to about 64×64 at 4 bits or 32×64 at 8 bits |
 | Animation | ~4 MB | |
-| Sound effects | ≤14 MB | 22 kHz, 4-bit VADPCM; whole-disc PCM audit 12.85 MB; decision 17 |
+| Sound effects | ≤16 MB | 22 kHz, 4-bit VADPCM without optional Huffman packing; whole-disc PCM 14.15 MB; 21 November audio-pacing decision |
 | Music | ≤20 MB | 32 kbps mono ULC, pre-rendered from XMIDI; decision 15 |
 | Engine | ~1 MB | |
-| Movies (optional) | ~4–9 MB | Low-resolution key cutscenes; deferred to N5 |
+| Movies (optional) | ~2–7 MB | Low-resolution key cutscenes; deferred to N5 |
 | **Total** | **~50–62 MB** | 64 MB hard cap |
 
 RAM is the real limit: load the current room and its portal neighbours only.
