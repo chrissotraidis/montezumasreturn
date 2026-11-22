@@ -1,5 +1,16 @@
 # Temple polish and owner playtest
 
+**Temple candidate 14 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-14/Launch Temple.command`.
+Clean package source `35c9a25`; all **578** source hashes and the ROM match.
+ROM **4,915,200 bytes**, SHA-256
+`6602cbd16e01b030d923bf6da75841a4d26e2daa6d6ad82a0eaa4303bd03cb14`.
+It includes the verified room precision fix. The Finder launcher renders NGCAVE
+from its first ROM load, and normal Quit menus unload and close ares. The saved
+launch screenshot was inspected. Candidate 13 and its saves remain preserved.
+TREASURE, brief hitches, physical input/listening and owner completion remain
+open. See [room-precision evidence](evidence/N5/room-precision/RESULT.md).
+
 **Temple candidate 13 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-13/Launch Temple.command`.
 Clean package source `2edba15`; all **578** source hashes and the ROM match.
