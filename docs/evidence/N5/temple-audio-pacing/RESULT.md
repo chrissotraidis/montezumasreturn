@@ -1,7 +1,7 @@
 # Temple effect streaming and local pacing
 
 Status: **PASSED — scoped Temple/T2 conversion, runtime, visual and save gates.**
-Candidate 15 remains the accepted owner package. This slice changes PCM effect
+Candidate 16 packages the verified source. This slice changes PCM effect
 packing, preserving the existing VADPCM encoding and normal runtime callers.
 It does not establish full-game N5 completion or physical audio quality.
 
@@ -145,5 +145,24 @@ diagnostic states match. All 246 side images and camera records also match,
 with 21,922 exact states and no exposed background. Main retains only the
 known 29-pixel TREASURE source opening at tick 26,077. Shared T2 full AV/Pak
 and fresh-process newest/fallback readers pass.
-No new owner package has been accepted from this change yet. Native fidelity,
-physical controls/listening, owner acceptance and the full N5 audit stay open.
+Native fidelity, physical controls/listening, owner acceptance and the full
+N5 audit stay open.
+
+## Candidate 16 owner package
+
+Private package `build/n64/playtests/temple-polish-20261121-16` comes from clean
+source `c6c934f3f8cbe404af30cb8431eca49283929f46`, merged in
+[PR #76](https://github.com/chrissotraidis/montezumasreturn/pull/76) as `b26787e`.
+All 582 package source hashes match that commit, current source and merged
+main. ROM size is 5,046,272 bytes; SHA-256 is
+`4e05ce5b3acacf51070198717fc5fcbd1d37fa089138232c312fe2cf3dc8d683`.
+The root checkout has a Finder shortcut at the same relative playtest path;
+candidate 15 and its saves remain intact.
+
+The Finder shortcut launches the actual ROM into NGCAVE at TIME 0:13 after
+focusing the viewport, without a ROM reload. The saved screenshot at 23:44:04
+(TIME 0:35) was inspected. Normal Quit first unloads the game, then closes ares;
+the final app inventory confirms it stopped. An extra empty observer instance
+was closed normally before inspecting the actual ROM process. This verifies
+launch/render/shutdown, with physical controls, listening, GUI save/load and
+owner acceptance separate and unverified. No full-game N5 completion claim.

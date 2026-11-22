@@ -1,5 +1,20 @@
 # Verification matrix
 
+**Temple candidate 16 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-16/Launch Temple.command`.
+Clean source `c6c934f`, merged in [PR #76](https://github.com/chrissotraidis/montezumasreturn/pull/76).
+All **582** package source hashes match that commit, current source and merged
+main. ROM **5,046,272 bytes**, SHA-256
+`4e05ce5b3acacf51070198717fc5fcbd1d37fa089138232c312fe2cf3dc8d683`.
+The Finder shortcut renders NGCAVE at TIME 0:13 on its first actual ROM load
+after focusing the viewport, with no reload. Its saved screenshot was inspected;
+normal Quit menus unload the ROM and close ares. Physical controls, listening,
+GUI save/load and owner acceptance remain unverified. Candidate 15 and its
+saves are preserved. FLEX improves 27.88 → 31.36 fps without changing effect
+quality; 775 route images remain identical. The 42.608-ms draw hitch, known
+TREASURE opening and full N5 completion remain open. See
+[audio-pacing evidence](evidence/N5/temple-audio-pacing/RESULT.md).
+
 **Temple audio-pacing change passes its scoped gates.** Explicit plain VADPCM
 preserves all 683 whole-disc PCM inputs' predictor/residual data and all
 13,827,072 paired RSP output frames (70 streams / 280 pitch/restart cases).
@@ -11,7 +26,7 @@ main/side images and camera records match candidate 15. Shared T2 AV/Pak
 passes 33,927 states at 30.846978 fps / 6,223,872 bytes; newest/fallback
 continuations each preserve 7,080 states and unchanged media. Worst Temple
 draw remains 42.608 ms; late stalls and native fidelity remain open.
-Candidate 15 remains the owner build until the new source is packaged.
+Candidate 16 now packages this verified source.
 See [audio-pacing evidence](evidence/N5/temple-audio-pacing/RESULT.md).
 
 **TREASURE source coverage is now classified.** A measured native projection
@@ -19,7 +34,8 @@ and framebuffer-marker control reproduce the same thin source-edge opening
 in the original 640×480 renderer. The complete control preserves all 26,110
 reference states and the earned exit/profile result. This rules out treating
 the strip as a packed-mesh-only crack; native retained framebuffer contents
-and N64 clearing still differ in presentation. Candidate 15 remains current.
+and N64 clearing still differ in presentation. Candidate 16 preserves this
+geometry while improving audio pacing.
 The current FLEX interval measures 27.878818 fps; a 6,001-state diagnostic
 passes and identifies player, music and particle costs for the next polish
 step. See [native coverage and pacing evidence](evidence/N5/temple-native-coverage/RESULT.md).
