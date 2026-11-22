@@ -205,11 +205,17 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     profile_step(PROF_DISPLAY,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();
 #endif
+    static surface_t *previous_frame;
     rdpq_attach(fb, display_get_zbuf());
+    if (previous_frame && previous_frame!=fb) {
+        rdpq_set_mode_copy(false);
+        rdpq_tex_blit(previous_frame,0,0,NULL);
+    } else if (!previous_frame) rdpq_clear(RGBA32(0,0,0,255));
+    previous_frame=fb;
     t3d_frame_start();
     t3d_viewport_attach(viewport);
     level_begin_frame(level,viewport,eye);
-    t3d_screen_clear_color(RGBA32(0, 0, 0, 255));
+    // Preserve the original framebuffer history; clear depth every draw.
     t3d_screen_clear_depth();
     t3d_light_set_ambient((uint8_t[4]){255, 255, 255, 255});
     t3d_light_set_count(0);

@@ -4,6 +4,9 @@
 Diagnostic evidence only: no production renderer, assets, save format or owner
 package changes. Candidate 18 remains the playtest build. Full N5 stays open.
 
+The subsequent [implementation and runtime checks](../temple-history-rendering/RESULT.md)
+record the selected method and current delivery boundary.
+
 ## What the original retains
 
 The [earlier coverage control](../temple-native-coverage/RESULT.md) established

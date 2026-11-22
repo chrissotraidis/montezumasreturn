@@ -3,7 +3,9 @@
 Current source and playtest status: the latest entries in
 [N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 18 packages the
 verified collision-cache source, with normal Finder launch/render/shutdown checked.
-Full N5 remains authorized and open.
+The [frame-history source](evidence/N5/temple-history-rendering/RESULT.md) now passes
+its runtime gates; package the next owner candidate from clean verified source.
+Preserve candidate 18 and its saves. Full N5 remains authorized and open.
 
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
