@@ -1,14 +1,28 @@
 # Current status
 
+**Temple candidate 18 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261122-18/Launch Temple.command`.
+Clean source `bddb7fa`, merged in [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80).
+All **585** package source hashes match that commit, current code and merged
+main. ROM **5,046,272 bytes**, SHA-256
+`434fe90360879ff09951fb4816722d8c0f46a7b1de7efd02266df02bc397ce6b`.
+The root Finder shortcut renders NGCAVE at TIME 0:35 on its first ROM load,
+without reload. Its saved TIME 0:51 screenshot was inspected; normal Quit
+unloads the ROM and closes ares. The production boss window improves
+**28.60 → 31.11 fps**, with all 775 route images unchanged. Candidate 17 and
+its saves remain preserved; candidates 16–18 share the same save format.
+Physical controls, listening, GUI save/load and owner acceptance remain open,
+along with other local hitches, native fidelity and full N5. See
+[boss-pacing evidence](evidence/N5/temple-boss-pacing/RESULT.md).
+
 **Temple collision-cache validation passes its scoped gates.** The production
 boss window improves **28.60 → 31.11 fps**, with 26,529 exact states, all
 13,483 frames completed, clean audio and 6,436,864 bytes. All 109 host tests,
 524,288 N64 differential cases, baseline/control, current/older Pak readers and
 775 pixel-identical route images pass. Shared T2 passes 33,927 states, all
 23,937 frames, 30.879974 fps / 6,289,408 bytes and both 7,080-state Pak readers.
-Candidate 17 remains the verified owner build while source merge and the new
-package are prepared. Other local hitches, native fidelity, owner acceptance
-and full N5 remain open. See
+Candidate 18 packages this verified source after [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80).
+Other local hitches, native fidelity, owner acceptance and full N5 remain open. See
 [boss-pacing evidence](evidence/N5/temple-boss-pacing/RESULT.md).
 
 **Temple candidate 17 is ready for owner playtesting.** Open

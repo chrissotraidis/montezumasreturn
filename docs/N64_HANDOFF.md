@@ -5,11 +5,13 @@
 Chris authorized N5 on 18 November. Continue with the
 [N5 loop](N64_SOL61_LOOP.md), current [resume plan](N64_RESUME.md) and
 [status](STATUS.md). Temple polish/playtesting is the current priority;
-candidate 17 remains the verified owner build. The collision-cache source is
-verified in `build/n64/worktrees/temple-seam-20261120-1`, branch
-`codex/n64-temple-boss-pacing`. Its ignored
+candidate 18 is the verified owner build. The collision-cache change is merged
+in [PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80). The active
+worktree is `build/n64/worktrees/temple-seam-20261120-1`, branch
+`codex/n64-temple-candidate18`. Its ignored
 `build/n64/diagnostics/temple-boss-source-20261122-1/NEXT.md` records the completed
-Temple/T2 proofs. Validation is terminal; source merge and packaging are next.
+Temple/T2 proofs. Validation and packaging are terminal; candidate 18 launches,
+renders and quits normally. Owner playtesting and remaining Temple fidelity work are next.
 Full N5 is open.
 
 ## Historical N4 handoff (18 November)
