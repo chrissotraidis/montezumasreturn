@@ -146,6 +146,17 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                     rows[y] = parts[2]
                 continue
             log.write(line + "\n")
+            if line.strip() == "******* CPU EXCEPTION *******":
+                result["cpu_exception"] = line.strip()
+                result["fatal"] = line.strip()
+                result["done"] = None
+                log.flush()
+                continue
+            if result.get("cpu_exception") and line.strip():
+                result["cpu_exception"] = line.strip()
+                result["fatal"] = "N64 CPU exception: " + line.strip()
+                log.flush()
+                break
             if line.startswith(("MR64 live fps=", "MR64 music room=", "MR64 profile progress=")):
                 result["events"].append(dict(seconds=round(time.monotonic() - start, 6), line=line))
             if line.startswith("MR64 ") or "ASSERTION FAILED" in line:
