@@ -8,8 +8,9 @@ import struct
 
 
 def check(level, log):
-    if level[:8] != b'MR64LV04':
-        raise ValueError('expected LV04 level index')
+    # LV05 retains the LV04 room/link index and appends lighting metadata.
+    if level[:8] not in (b'MR64LV04',b'MR64LV05'):
+        raise ValueError('expected LV04/LV05 level index')
     rooms, textures = struct.unpack_from('>HH', level, 8)
     expected = {}
     for room in range(rooms):

@@ -14,6 +14,6 @@ class ParticleTests(unittest.TestCase):
             binary=Path(directory)/"particles"
             subprocess.run(["clang","-std=c11","-O2","-Wall","-Wextra","-Werror","-ffp-contract=off",
                             "-I"+str(ROOT/"n64/engine"),str(ROOT/"n64/host/particle_probe.c"),
-                            str(ROOT/"n64/engine/particles.c"),"-o",str(binary)],check=True)
+                            str(ROOT/"n64/engine/particles.c"),str(ROOT/"n64/engine/lights.c"),"-o",str(binary)],check=True)
             result=subprocess.run([str(binary)],capture_output=True,text=True,check=True)
             self.assertTrue(json.loads(result.stdout)["passed"])

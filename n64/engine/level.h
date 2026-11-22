@@ -4,13 +4,25 @@
 #include <libdragon.h>
 #include <t3d/t3d.h>
 #include "world.h"
+#include "bodies.h"
 #include "stream.h"
 #include "room_anchor.h"
+#include "lights.h"
 
 typedef struct {
     uint16_t texture, vertex_count, triangle_count, pad;
     // followed by T3DVertPacked[(vertex_count + 1) / 2], then uint8_t[3 * triangle_count]
 } level_batch_t;
+
+typedef struct { float position[3],normal[3]; } room_light_frame_t;
+
+typedef struct {
+    unsigned offset,pairs,count;
+    bool valid,frames_ready;
+    light_point_t lights[LIGHT_MAX_RENDER];
+    unsigned hits,misses,source_changes[LIGHT_MAX_RENDER];
+    uint64_t shade_us,copy_us;
+} room_light_cache_t;
 
 struct level_s {
     world_t world;
@@ -31,6 +43,16 @@ struct level_s {
     bool matrix_started,matrix_pending[2];
     rspq_syncpoint_t matrix_fence[2];
     room_anchor_t anchor;
+    light_material_t *light_materials;
+    unsigned light_material_count,light_capacity,light_used,light_peak,light_slot;
+    T3DVertPacked *light_vertices;
+    rspq_syncpoint_t light_fence[2];
+    bool light_started,light_pending[2];
+    // CPU colors only; streamed geometry and fenced GPU vertices stay separate.
+    room_light_cache_t *room_light_cache;
+    uint32_t *room_light_colors;
+    room_light_frame_t *room_light_frames;
+    unsigned room_light_allocated,room_light_hits,room_light_misses;
     rspq_block_t **blocks;   // one recorded draw list per room
 };
 
@@ -55,3 +77,10 @@ void level_mark_textures(level_t *level,const uint8_t *batches,int count);
 void level_prefetch_batches(level_t *level,const uint8_t *batches,int count);
 
 void level_report(const level_t *level);
+
+// Explicit opt-in material dictionary. Packed vertex norm fields hold material
+// indices (0xffff retains its original RGBA). No legacy scene binds this path.
+bool level_lighting_init(level_t *level,const uint8_t *materials,size_t size,unsigned packed_pairs);
+void level_lighting_begin(level_t *level);
+bool level_draw_lit_batches(level_t *level,const uint8_t *batches,int count,const xform_t *world,
+                            const light_point_t *points,unsigned light_count);

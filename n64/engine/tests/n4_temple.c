@@ -13,9 +13,28 @@ static float swim_min_air=1;
 #endif
 #include "../particles.h"
 static particles_t particles;
+#include "../scene_light_frames.h"
+#include "../harness.h"
+static scene_lights_t scene_lights;
+static scene_light_frames_t scene_frames;
+static bool render_scene_lights;
+static uint64_t scene_light_cpu_us;
+static uint32_t scene_light_cpu_ticks;
+static void prime_scene_lights(const player_t *player){
+    if(!render_scene_lights)return;
+    if(!scene_light_frames_visible(&scene_frames,player->seen,(unsigned)player->seen_count) || !scene_lights_prime(&scene_lights))harness_done("fail initial room lights");
+}
+static void step_scene_lights(const player_t *player,events_t *events,float dt){
+    if(events->light_failed)harness_done("fail light message dispatch");
+    if(!scene_lights.count)return;
+    const uint32_t began=(uint32_t)get_ticks_us();
+    if(!scene_light_frames_visible(&scene_frames,player->seen,(unsigned)player->seen_count) ||
+       !scene_lights_tick(&scene_lights,dt))harness_done("fail scene light update");
+    scene_light_cpu_us+=(uint32_t)get_ticks_us()-began;
+    ++scene_light_cpu_ticks;
+}
 #include "../camera.h"
 #include "../campaign.h"
-#include "../harness.h"
 #include "../input.h"
 #include "../input_n64.h"
 #include "../level.h"
@@ -390,6 +409,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         if ((paused && pressed.b) || ((events->complete || campaign->game_over) && pressed.a)) {
             session_restart(&level->world, events, actors, &objects->animations, campaign, player);
+            prime_scene_lights(player);
             music_reset();
             effects_reset(player,actors);
             hud_notice(NULL);
@@ -437,6 +457,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             actors_tick(actors, &level->world, player, events, input.dt);
             campaign_tick(campaign, player, &level->world, input.dt);
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+            step_scene_lights(player,events,input.dt);
             if (!factories_tick(&factories)) harness_done("fail factory occupied");
 #ifndef MR64_EFFECTS_PROBE
             effects_tick(objects,player,events,actors,campaign,input.dt);
@@ -655,6 +676,40 @@ int main(void) {
     if (!particles_init(&particles,data,size,&level.world,&events)) harness_done("fail particles init");
     free(data);
     if (!objects_bind_particles(&objects,&particles)) harness_done("fail particles render memory");
+    const int scene_file=dfs_open("/scene-lights.bin"),messages_file=dfs_open("/light-messages.bin");
+    if(scene_file>=0)dfs_close(scene_file);
+    if(messages_file>=0)dfs_close(messages_file);
+    if((scene_file>=0)!=(messages_file>=0))harness_done("fail partial scene light assets");
+    uint8_t *message_data=NULL;int message_size=0;
+    if(messages_file>=0)message_data=asset_load("rom:/light-messages.bin",&message_size);
+    const bool messages_loaded=events_light_messages(&events,message_data,message_size);free(message_data);
+    if(!messages_loaded)harness_done("fail light message parameters");
+    if(scene_file>=0){
+        data=asset_load("rom:/scene-lights.bin",&size);
+        const bool loaded=data && size>=0 && scene_lights_init(&scene_lights,data,(unsigned)size,particles.lighting ? (unsigned)particles.capacity : 0,1);free(data);
+        if(!loaded || !scene_lights_bind_bodies(&scene_lights,&scene_frames,&events) || !scene_lights_bind_messages(&scene_lights,&events))harness_done("fail scene light binding");
+        if(particles.lighting){
+            data=asset_load("rom:/particle-lights.bin",&size);
+            const bool bound=data && size>=0 && particles_bind_light_table(&particles,data,(unsigned)size) && particles_bind_light_order(&particles,&scene_lights.order,scene_lights.count);free(data);
+            if(!bound)harness_done("fail pooled light binding");
+        }
+        level.world.scene_lights=&scene_lights;
+        debugf("MR64 scene controllers=%u messages=%u pooled=%u render=%s\n",scene_lights.count,events.light_message_count,particles.lighting ? (unsigned)particles.capacity : 0,level.world.room_lighting ? "experimental_flat_rooms":"legacy");
+    }else if(particles.lighting)harness_done("fail missing scene light assets");
+    const int material_file=dfs_open("/room-materials.bin"),room_light_file=dfs_open("/room-lighting.bin");
+    if(material_file>=0)dfs_close(material_file);
+    if(room_light_file>=0)dfs_close(room_light_file);
+    if((material_file>=0)!=level.world.room_lighting || (room_light_file>=0)!=level.world.room_lighting)harness_done("fail room material asset selection");
+    if(level.world.room_lighting){
+        data=asset_load("rom:/room-lighting.bin",&size);
+        if(!data || size!=16 || memcmp(data,"MR64RL01",8) || data[12] || data[13] || data[14] || data[15] || !level.world.scene_lights)harness_done("fail room lighting metadata");
+        const unsigned pairs=(unsigned)data[8]<<24|(unsigned)data[9]<<16|(unsigned)data[10]<<8|data[11];free(data);
+        data=asset_load("rom:/room-materials.bin",&size);
+        const bool loaded=data && size>=0 && level_lighting_init(&level,data,(unsigned)size,pairs);free(data);
+        if(!loaded)harness_done("fail room material dictionary");
+        render_scene_lights=true;
+        debugf("MR64 room lighting experimental_flat_faces materials=%u packed_pairs=%u objects=legacy\n",level.light_material_count,pairs);
+    }
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
@@ -675,6 +730,7 @@ int main(void) {
     campaign_t campaign;
     data = asset_load("rom:/gameplay.bin", &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
+    prime_scene_lights(&player);
     T3DViewport viewport = t3d_viewport_create_buffered(3);
 #ifdef MR64_LEVEL_PROBE
     hud_init(true);
@@ -828,6 +884,7 @@ int main(void) {
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
+        step_scene_lights(&player,&events,in.dt);
         TIMED(PROF_FACTORIES,if (!factories_tick(&factories)) harness_done("fail factory occupied"));
 #ifdef MR64_TORCH_PROBE
         if (replay.next==600 || replay.next==1200 || replay.next==1250)
@@ -1309,6 +1366,9 @@ int main(void) {
     if (!av_complete()) harness_done("fail AV window collection");
 #endif
     level_report(&level);
+    if(scene_light_cpu_ticks)debugf("MR64 scene_light_cpu ticks=%lu total_us=%llu average_us=%lu\n",
+        (unsigned long)scene_light_cpu_ticks,(unsigned long long)scene_light_cpu_us,
+        (unsigned long)(scene_light_cpu_us/scene_light_cpu_ticks));
     music_report();
     effects_report();
     debugf("MR64 factories produced=%lu rejected=%lu\n",(unsigned long)factories.produced,(unsigned long)factories.rejected);

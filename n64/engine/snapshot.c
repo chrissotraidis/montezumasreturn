@@ -1,9 +1,15 @@
 #include "snapshot.h"
 #include "particles.h"
+#include "scene_lights.h"
 #include <math.h>
 #include <string.h>
 
-typedef struct { uint8_t *data; size_t size, offset; int mode; bool good, swimming, inventory, swim_orientation, compact_paths, fall_view; } io_t;
+typedef struct {
+    uint8_t *data;size_t size,offset;int mode;
+    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene;
+    int32_t scene_savings;
+    uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
+} io_t;
 static uint32_t number(io_t *io, uint32_t value, int bytes) {
     if (io->offset+(size_t)bytes>io->size) { io->good=false; return 0; }
     if (io->mode==0) {
@@ -16,12 +22,37 @@ static uint32_t number(io_t *io, uint32_t value, int bytes) {
     return value;
 }
 static float real(io_t *io, float value) {
-    uint32_t bits; memcpy(&bits,&value,4); bits=number(io,bits,4); memcpy(&value,&bits,4);
-    if (!isfinite(value)) io->good=false;
-    return value;
+    uint32_t bits; memcpy(&bits,&value,4); bits=number(io,bits,4);
+    // Reject infinities and both NaN encodings before any float comparison.
+    // MIPS traps on ordered NaN comparisons even after validation marked bad.
+    if ((bits&0x7f800000u)==0x7f800000u) { io->good=false;return 0; }
+    memcpy(&value,&bits,4);return value;
 }
 static void reals(io_t *io,float *values,int count) {
     for (int i=0;i<count;++i) values[i]=real(io,values[i]);
+}
+// Compact light groups omit only the exact +0 bit pattern. Signed zero and
+// every other finite f32 retain their original bits. High mask bits and
+// explicitly stored +0 are noncanonical and reject before state application.
+static void light_reals(io_t *io,float *values,unsigned count){
+    if(!io->compact_scene){
+        if(io->mode==2){
+            int savings=-1; // one mask byte per group
+            for(unsigned k=0;k<count;++k){uint32_t bits;memcpy(&bits,values+k,4);if(!bits)savings+=4;}
+            io->scene_savings+=savings;
+        }
+        reals(io,values,(int)count);return;
+    }
+    uint32_t mask=0;
+    for(unsigned k=0;k<count;++k){uint32_t bits;memcpy(&bits,values+k,4);if(bits)mask|=1u<<k;}
+    mask=number(io,mask,1);
+    if(mask&~((1u<<count)-1))io->good=false;
+    for(unsigned k=0;k<count;++k){
+        if(mask>>k&1){
+            values[k]=real(io,values[k]);uint32_t bits;memcpy(&bits,values+k,4);
+            if(!bits)io->good=false;
+        }else values[k]=0;
+    }
 }
 static bool boolean(io_t *io,bool value) {
     const uint32_t result=number(io,value,1);
@@ -182,9 +213,160 @@ static void particle_fields(io_t *io,snapshot_state_t *state) {
     for (int i=0;p && i<p->count;++i) {
         particle_emitter_t e=p->emitters[i];
         e.timer=real(io,e.timer); e.random=number(io,e.random,4); e.produced=number(io,e.produced,4);
-        if (e.timer<0 || e.timer>fmaxf(p->defs[i].delay,p->defs[i].period) || !e.random || e.produced>p->defs[i].maximum) io->good=false;
+        if (e.timer<0 || e.timer>fmaxf(p->defs[i].delay,p->defs[i].period) || !e.random ||
+            (!p->continuous && e.produced>p->defs[i].maximum)) io->good=false;
         if (io->mode==1) p->emitters[i]=e;
     }
+    if (!io->particle_state) return;
+    if (!p || !p->continuous || p->capacity<1 || p->capacity>1024 || p->count<1 || p->count>32) { io->good=false;return; }
+    if (number(io,(uint32_t)p->capacity,2)!=(uint32_t)p->capacity) io->good=false;
+    const unsigned active=number(io,(uint32_t)p->active,2);
+    if (active>(unsigned)p->capacity) { io->good=false;return; }
+    const uint32_t births=number(io,p->births,4),expired=number(io,p->expired,4),rejected=number(io,p->rejected,4);
+    const unsigned peak=number(io,(uint32_t)p->peak,2);
+    if (peak<active || peak>(unsigned)p->capacity) io->good=false;
+    bool occupied[1024]={0};unsigned per_emitter[32]={0};uint32_t light_active[32]={0};int cursor=0,extent=0;
+    for (unsigned n=0;n<active;++n) {
+        if (io->mode==0 || io->mode==2)
+            while (cursor<p->capacity && p->list[cursor].remaining<=0) ++cursor;
+        const unsigned slot=number(io,(uint32_t)cursor,2);
+        if (slot>=(unsigned)p->capacity || occupied[slot]) { io->good=false;return; }
+        occupied[slot]=true;cursor=(int)slot;
+        particle_t x=p->list[slot];x.emitter=(uint16_t)number(io,x.emitter,2);
+        if (x.emitter>=p->count || ++per_emitter[x.emitter]>p->defs[x.emitter].maximum) { io->good=false;return; }
+        const particle_emitter_def_t *d=&p->defs[x.emitter];
+        x.remaining=real(io,x.remaining);reals(io,x.scale,3);
+        x.sound.active=boolean(io,x.sound.active);x.sound.pending=boolean(io,x.sound.pending);
+        x.sound.elapsed=real(io,x.sound.elapsed);
+        if (x.sound.elapsed<0 || x.sound.elapsed>d->sound_delay ||
+            (!x.sound.active && (x.sound.pending || x.sound.elapsed!=0)) ||
+            (x.sound.pending && x.sound.elapsed>=d->sound_delay) ||
+            (x.sound.active && !x.sound.pending && x.sound.elapsed!=d->sound_delay) ||
+            (d->sound_event==0xffff && (x.sound.active || x.sound.pending || x.sound.elapsed!=0))) io->good=false;
+        if (x.remaining<=0 || x.remaining>d->lifetime) io->good=false;
+        for (int k=0;k<3;++k) if (x.scale[k]<=0) io->good=false;
+        actor_t *a=&x.body;a->def=&d->physical;
+        reals(io,a->p,3);reals(io,a->v,3);a->yaw=real(io,a->yaw);a->health=real(io,a->health);
+        a->room=(int16_t)number(io,(uint16_t)a->room,2);
+        a->alive=boolean(io,a->alive);a->awake=boolean(io,a->awake);a->grounded=boolean(io,a->grounded);
+        a->cooldown=real(io,a->cooldown);a->stun=real(io,a->stun);a->clock=real(io,a->clock);
+        a->bitten=(int32_t)number(io,(uint32_t)a->bitten,4);a->hit_serial=number(io,a->hit_serial,4);
+        reals(io,a->repulsion,3);reals(io,a->friction_normal,3);reals(io,a->bounce_impulse,3);
+        a->pitch=real(io,a->pitch);a->pitch_rate=real(io,a->pitch_rate);a->yaw_rate=real(io,a->yaw_rate);
+        a->generation=number(io,a->generation,4);a->hit_active=boolean(io,a->hit_active);
+        a->pending_damage=real(io,a->pending_damage);a->hit_pulse=number(io,a->hit_pulse,4);
+        a->death_remaining=real(io,a->death_remaining);a->death_elapsed=real(io,a->death_elapsed);
+        if (!a->alive || a->room<0 || a->room>=state->world->room_count || a->bitten<0 || a->pending_damage<0 ||
+            a->death_remaining<0 || a->death_elapsed<0) io->good=false;
+        if (io->particle_lights && d->light_event!=0xffff) {
+            x.light.active=boolean(io,x.light.active);x.light.clock=real(io,x.light.clock);
+            reals(io,x.light.color,3);reals(io,x.light.position,3);
+            if (!d->light_keys.count || x.light.clock<0 || x.light.clock>=d->light_keys.period) io->good=false;
+            for (int k=0;k<3;++k) if (x.light.color[k]<0) io->good=false;
+            if (x.light.active) light_active[slot/32]|=1u<<(slot%32);
+        }
+        if ((int)slot>=extent) extent=(int)slot+1;
+        if (io->mode==1) p->list[slot]=x;
+        ++cursor;
+    }
+    if (io->particle_order) {
+        light_order_t *order=p->light_order;
+        if (!lights_order_valid(order) || p->light_base>order->capacity || (unsigned)p->capacity>order->capacity-p->light_base) { io->good=false;return; }
+        if (number(io,order->capacity,2)!=order->capacity || number(io,p->light_base,2)!=p->light_base) io->good=false;
+        const unsigned count=number(io,order->count,2);
+        if (count>order->capacity) { io->good=false;return; }
+        uint32_t seen[LIGHT_MAX_ORDER/32]={0};
+        for (unsigned i=0;i<count;++i) {
+            const unsigned id=number(io,i<order->count ? order->ids[i] : 0,2);
+            if (id>=order->capacity) { io->good=false;continue; }
+            if (seen[id/32]>>(id%32)&1) io->good=false;
+            seen[id/32]|=1u<<(id%32);
+            if (io->mode==1) order->ids[i]=(uint16_t)id;
+        }
+        for (unsigned slot=0;slot<(unsigned)p->capacity;++slot) {
+            const unsigned id=p->light_base+slot;
+            if ((bool)(seen[id/32]>>(id%32)&1)!=(bool)(light_active[slot/32]>>(slot%32)&1)) io->good=false;
+        }
+        memcpy(io->light_order_seen,seen,sizeof seen);
+        if (io->mode==1) order->count=count;
+    }
+    if (io->mode==1) {
+        for (int i=0;i<p->capacity;++i) if (!occupied[i]) memset(&p->list[i],0,sizeof p->list[i]);
+        p->active=(int)active;p->extent=extent;p->births=births;p->expired=expired;p->rejected=rejected;p->peak=(int)peak;
+    }
+}
+static void light_source_fields(io_t *io,light_point_t *light,bool kind){
+    float values[7]={light->position[0],light->position[1],light->position[2],light->intensity,
+        light->direction[0],light->direction[1],light->direction[2]};
+    light_reals(io,values,7);memcpy(light->position,values,12);light->intensity=values[3];memcpy(light->direction,values+4,12);
+    if(kind)light->kind=number(io,light->kind,1);
+    if(light->kind>LIGHT_INFINITE_DIRECTIONAL)io->good=false;
+}
+static void scene_light_fields(io_t *io,snapshot_state_t *state){
+    if(!io->scene_lights)return;
+    scene_lights_t *scene=state->world->scene_lights;particles_t *p=state->world->particles;
+    if(!scene || !scene->defs || !scene->states || !scene->count || scene->count>SCENE_LIGHT_MAX ||
+       scene->rooms!=(unsigned)state->world->room_count || scene->events!=(unsigned)state->events->object_count || !lights_order_valid(&scene->order)){
+        io->good=false;return;
+    }
+    const bool shared=p && p->light_order;
+    if((shared && (p->light_order!=&scene->order || p->light_base!=scene->count ||
+                   scene->order.capacity!=scene->count+(unsigned)p->capacity)) ||
+       (!shared && scene->order.capacity!=scene->count) || (p && p->lighting && !shared)){
+        io->good=false;return;
+    }
+    if(number(io,scene->count,2)!=scene->count || number(io,scene->order.capacity,2)!=scene->order.capacity ||
+       number(io,scene->asset_id,4)!=scene->asset_id || number(io,scene->initial_random,4)!=scene->initial_random)io->good=false;
+    const uint32_t random=number(io,scene->random,4);
+    light_point_t default_light=scene->default_light;light_source_fields(io,&default_light,true);
+    if(!shared){
+        const unsigned count=number(io,scene->order.count,2);
+        if(count>scene->count){io->good=false;return;}
+        for(unsigned i=0;i<count;++i){
+            const unsigned id=number(io,i<scene->order.count ? scene->order.ids[i] : 0,2);
+            if(id>=scene->count){io->good=false;continue;}
+            if(io->light_order_seen[id/32]>>(id%32)&1)io->good=false;
+            io->light_order_seen[id/32]|=1u<<(id%32);
+            if(io->mode==1)scene->order.ids[i]=(uint16_t)id;
+        }
+        if(io->mode==1)scene->order.count=count;
+    }
+    for(unsigned i=0;i<scene->count;++i){
+        const scene_light_def_t *d=&scene->defs[i];scene_light_state_t s=scene->states[i];
+        if((io->mode==0 || io->mode==2) && (s.candidate.light.kind!=d->kind || s.candidate.home!=d->home ||
+           s.candidate.affected!=d->affected || s.candidate.override_rooms!=((d->flags&SCENE_LIGHT_AFFECTED)!=0)))io->good=false;
+        if(number(io,d->event,2)!=d->event)io->good=false;
+        s.candidate.active=boolean(io,s.candidate.active);s.fading=boolean(io,s.fading);
+        float fractions[3]={s.fraction,s.target,s.rate};light_reals(io,fractions,3);
+        s.fraction=fractions[0];s.target=fractions[1];s.rate=fractions[2];
+        if(s.target<0 || ((d->flags&SCENE_LIGHT_TEMPLATE) && s.candidate.active) ||
+           s.candidate.active!=(bool)(io->light_order_seen[i/32]>>(i%32)&1))io->good=false;
+        s.candidate.light.kind=d->kind;
+        light_source_fields(io,&s.candidate.light,false);light_reals(io,s.color,3);
+        s.candidate.home=d->home;s.candidate.affected=d->affected;s.candidate.override_rooms=(d->flags&SCENE_LIGHT_AFFECTED)!=0;
+        if(d->flags&SCENE_LIGHT_FLICKER){s.flicker.value=real(io,s.flicker.value);s.flicker.speed=real(io,s.flicker.speed);}
+        else s.flicker=(light_flicker_t){.value=1};
+        light_color_state_t program;lights_color_reset(&program);
+        if(d->program){
+            if(!d->program->count || d->program->count>LIGHT_MAX_COLOR_NODES){io->good=false;return;}
+            for(unsigned n=0;n<d->program->count;++n){
+                const light_color_node_t *node=&d->program->nodes[n];light_color_state_node_t value=s.program.nodes[n];
+                if(node->kind==LIGHT_COLOR_KEY){
+                    value.clock=real(io,value.clock);
+                    if(value.clock<0 || value.clock>=node->data.keys.period)io->good=false;
+                    program.nodes[n].clock=value.clock;
+                }else if(node->kind!=LIGHT_COLOR_CHANNEL && node->kind!=LIGHT_COLOR_MULTIPLY){io->good=false;return;}
+                reals(io,value.color,3);memcpy(program.nodes[n].color,value.color,sizeof value.color);
+                if(node->kind==LIGHT_COLOR_CHANNEL)for(unsigned k=0;k<3;++k)if(node->a>>k&1){
+                    value.channels[k].value=real(io,value.channels[k].value);value.channels[k].speed=real(io,value.channels[k].speed);
+                    program.nodes[n].channels[k]=value.channels[k];
+                }
+            }
+        }
+        s.program=program;
+        if(io->mode==1)scene->states[i]=s;
+    }
+    if(io->mode==1){scene->random=random;scene->default_light=default_light;}
 }
 static bool fields(io_t *io,snapshot_state_t *state) {
     player_fields(io,state); campaign_fields(io,state); body_fields(io,state);
@@ -220,6 +402,7 @@ static bool fields(io_t *io,snapshot_state_t *state) {
         player_t *p=state->player;
         p->fall_view=!p->water_mode && p->rope<0 && !p->grounded && p->v[1]<-5;
     }
+    scene_light_fields(io,state);
     return io->good;
 }
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
@@ -233,12 +416,20 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
                         s->world->particles ? s->world->particles->count : 0};
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
     const uint32_t features=number(io,(io->swimming ? 1u : 0u)|(io->inventory ? 2u : 0u)|
-                                   (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u),2);
-    if ((features&~31u) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
+                                   (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u)|
+                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u),2);
+    if ((features&~1023u) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
         ((features&2) && !s->events->inventory_items) ||
-        ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0))) io->good=false;
+        ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0)) ||
+        (((features&32)!=0)!=(s->world->particles && s->world->particles->continuous)) ||
+        ((features&64) && !(features&32)) ||
+        (((features&64)!=0)!=(s->world->particles && s->world->particles->lighting)) ||
+        ((features&128) && !(features&64)) ||
+        (((features&128)!=0)!=(s->world->particles && s->world->particles->light_order))) io->good=false;
     io->swimming=(features&1)!=0;io->inventory=(features&2)!=0;io->swim_orientation=(features&4)!=0;
     io->compact_paths=(features&8)!=0;io->fall_view=(features&16)!=0;
+    io->particle_state=(features&32)!=0;io->particle_lights=(features&64)!=0;io->particle_order=(features&128)!=0;
+    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;
     return io->good;
 }
 static size_t compact_path_savings(const bodies_t *bodies) {
@@ -257,17 +448,29 @@ static size_t compact_path_savings(const bodies_t *bodies) {
     }
     return saved;
 }
+static io_t write_io(const snapshot_state_t *s,void *data,size_t size,int mode){
+    return (io_t){.data=data,.size=size,.offset=SNAPSHOT_HEADER,.mode=mode,.good=true,
+        .swimming=s->world->swim[SWIM_PERIOD]>0,.inventory=s->events->inventory_items>0,
+        .swim_orientation=s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,.fall_view=true,
+        .particle_state=s->world->particles && s->world->particles->continuous,
+        .particle_lights=s->world->particles && s->world->particles->lighting,
+        .particle_order=s->world->particles && s->world->particles->light_order,
+        .scene_lights=s->world->scene_lights!=NULL};
+}
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {
     if (!data || capacity<SNAPSHOT_HEADER || capacity>SNAPSHOT_MAX) return 0;
     // Mode 2 measures/validates without touching a buffer or game state.
     // Choose a canonical layout independently of the caller's capacity.
-    io_t measure={NULL,SIZE_MAX,SNAPSHOT_HEADER,2,true,s->world->swim[SWIM_PERIOD]>0,s->events->inventory_items>0,
-                  s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,false,true};
+    io_t measure=write_io(s,NULL,SIZE_MAX,2);
     snapshot_state_t copy=*s;
     if (!fields(&measure,&copy)) return 0;
     const bool compact=measure.offset>SNAPSHOT_DENSE_LIMIT && compact_path_savings(s->world->bodies)>0;
-    io_t io={data,capacity,SNAPSHOT_HEADER,0,true,s->world->swim[SWIM_PERIOD]>0,s->events->inventory_items>0,
-             s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,compact,true};
+    // Preserve the previous byte layout whenever its final record fits. Only
+    // oversized scene records opt into the separately identified zero masks.
+    io_t final_measure=write_io(s,NULL,SIZE_MAX,2);final_measure.compact_paths=compact;
+    if(!fields(&final_measure,&copy))return 0;
+    const bool compact_scene=final_measure.scene_lights && final_measure.offset>SNAPSHOT_DENSE_LIMIT && final_measure.scene_savings>0;
+    io_t io=write_io(s,data,capacity,0);io.compact_paths=compact;io.compact_scene=compact_scene;
     if (!fields(&io,&copy)) return 0;
     uint32_t size=(uint32_t)io.offset,crc=0;
     io.offset=0;
@@ -277,7 +480,7 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
 }
 bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
     if (!data || size<SNAPSHOT_HEADER || size>SNAPSHOT_MAX) return false;
-    io_t io={(uint8_t *)data,size,0,-1,true,false,false,false,false,false};
+    io_t io={.data=(uint8_t *)data,.size=size,.mode=-1,.good=true};
     uint32_t length=0,crc=0,gen=0;
     if (!header(&io,s,&length,&crc,&gen) || length!=size || crc!=record_crc(data,size)) return false;
     snapshot_state_t copy=*s;
@@ -287,13 +490,17 @@ bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,ui
 }
 bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
     if (!snapshot_validate(s,data,size,generation)) return false;
-    io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true,(((const uint8_t *)data)[39]&1)!=0,
-             (((const uint8_t *)data)[39]&2)!=0,(((const uint8_t *)data)[39]&4)!=0,
-             (((const uint8_t *)data)[39]&8)!=0,(((const uint8_t *)data)[39]&16)!=0};
+    const uint8_t *raw=data;const unsigned flags=(unsigned)raw[38]<<8|raw[39];
+    io_t io={.data=(uint8_t *)data,.size=size,.offset=SNAPSHOT_HEADER,.mode=1,.good=true,
+        .swimming=(flags&1)!=0,.inventory=(flags&2)!=0,.swim_orientation=(flags&4)!=0,
+        .compact_paths=(flags&8)!=0,.fall_view=(flags&16)!=0,.particle_state=(flags&32)!=0,
+        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) {
-        memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; p->extent=0;
+        if (!p->continuous) {
+            memset(p->list,0,(size_t)p->capacity*sizeof *p->list); p->active=0; p->extent=0;
+        }
         if (p->query_cache) memset(p->query_cache,0,(size_t)p->query_capacity*sizeof *p->query_cache);
     }
     bodies_refresh(s->world->bodies);

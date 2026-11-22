@@ -25,7 +25,8 @@ static int sample_count, cue_count, player_count, object_count, animation_count,
 static int animation_bindings;
 static voice_t voices[VOICES];
 static bool *object_active, *object_rearmed, *taken;
-static int16_t *pickup_index;
+static int16_t *pickup_index,*particle_cues;
+static bool particle_sound(void *ctx,int command,int slot,int event,const float position[3],const player_t *player);
 static float *actor_health;
 static uint32_t *actor_generation;
 static uint32_t *object_serial;
@@ -109,6 +110,28 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
         for (int j=0;j<o->actors->pickup_count;++j) if (o->actors->pickups[j].event==u16(objects+8*i)) {
             if (pickup_index[i]>=0) return false;
             pickup_index[i]=(int16_t)j;
+        }
+    }
+    particle_cues=NULL;
+    if (o->particles) {
+        bool bound=false;
+        for (int i=0;i<o->particles->count;++i) bound|=o->particles->defs[i].sound_event!=0xffff;
+        if (bound) {
+            particle_cues=malloc((size_t)e->object_count*sizeof *particle_cues);
+            if (!particle_cues) return false;
+            for (int i=0;i<e->object_count;++i) particle_cues[i]=-1;
+            for (int i=0;i<o->particles->count;++i) {
+                const int event=o->particles->defs[i].sound_event;
+                if (event==0xffff) continue;
+                int cue=-1;
+                for (int j=0;j<object_count;++j) if (u16(objects+8*j)==event && u16(objects+8*j+4)==FX_POINT) {
+                    if (cue>=0) return false;
+                    cue=u16(objects+8*j+2);
+                }
+                if (cue<0) return false;
+                particle_cues[event]=(int16_t)cue;
+            }
+            particles_bind_sound(o->particles,particle_sound,NULL);
         }
     }
     for (int i=0;i<VOICES;++i) mixer_ch_set_limits(FIRST_CHANNEL+i,16,48000,0);
@@ -211,6 +234,33 @@ static int play_slot(int cue, int owner, int priority, const float position[3], 
 }
 static bool play(int cue,int owner,int priority,const float position[3],const player_t *p,const char *reason) {
     return play_slot(cue,owner,priority,position,p,reason)>=0;
+}
+static bool particle_sound(void *ctx,int command,int slot,int event,const float position[3],const player_t *p) {
+    (void)ctx;
+    const int owner=-1000-slot; // distinct from player cues, scene events and animations
+    if (command==PARTICLE_SOUND_STOP) { stop_owner(owner);return false; }
+    if (!particle_cues || event<0 || event>=source_events->object_count || particle_cues[event]<0) return false;
+    const int cue=particle_cues[event];const uint8_t *c=cue_at(cue);
+    if (command==PARTICLE_SOUND_UPDATE) {
+        bool playing=false;
+        for (int i=0;i<VOICES;++i) if (voices[i].open && voices[i].owner==owner && !voices[i].end) {
+            voice_t *v=&voices[i];
+            if (!v->loop && !mixer_ch_playing(FIRST_CHANNEL+i)) { close_voice(i);continue; }
+            gains(c,position,p,&v->left,&v->right);
+            if (!f32(c+20)) mixer_ch_set_vol(FIRST_CHANNEL+i,v->left,v->right);
+            playing=true;
+        }
+        return playing;
+    }
+    if (command!=PARTICLE_SOUND_PLAY) return false;
+    if (!(u16(c+2)&FX_NON_SOURCED)) {
+        float distance=0;for (int k=0;k<3;++k) { const float d=position[k]-p->p[k];distance+=d*d; }
+        const float falloff=f32(c+16);
+        if (falloff>0 && distance>=falloff*falloff) return false;
+    }
+    const bool started=play(cue,owner,1,position,p,"particle");
+    if (started) debugf("MR64 particle sound slot=%d event=%d pcm=%llu\n",slot,event,(unsigned long long)music_frames());
+    return started;
 }
 static bool player_cue(int role,const player_t *p,const char *reason) {
     for (int i=0;i<player_count;++i)
@@ -331,6 +381,7 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     for (int i=0;i<object_count;++i) {
         const uint8_t *b=objects+8*i;
         const int event=u16(b), cue=u16(b+2), kind=u16(b+4);
+        if (particle_cues && particle_cues[event]>=0) continue; // template; live slots own playback
         bool active=tree_enabled(e,event) && seen(p,e->objects[event].room),latched=active;
         if (kind==FX_PICKUP) {
             const int j=pickup_index[i];

@@ -8,7 +8,18 @@ archive="$mr64_repo/local/retail-us/DATA/$level.wpr"
 conv="$mr64_repo/build/n64/assets/$level"
 fs="$mr64_repo/build/n64/fs/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
-python3 "$mr64_repo/n64/tools/mr64conv.py" --level "${2:-$level.LEV}" --replace "$archive" "$conv"
+conversion_args=(--level "${2:-$level.LEV}" --replace)
+case "${MR64_SCENE_LIGHTING:-0}" in
+    0) ;;
+    1) conversion_args+=(--scene-lighting) ;;
+    *) echo "MR64_SCENE_LIGHTING must be 0 or 1" >&2; exit 1 ;;
+esac
+case "${MR64_ROOM_LIGHTING:-none}" in
+    none) ;;
+    flat) conversion_args+=(--room-lighting flat) ;;
+    *) echo "MR64_ROOM_LIGHTING must be none or flat" >&2; exit 1 ;;
+esac
+python3 "$mr64_repo/n64/tools/mr64conv.py" "${conversion_args[@]}" "$archive" "$conv"
 mkdir -p "$fs/tex" "$fs/music" "$fs/effects"
 find "$fs" -type f -delete
 cp "$conv/level.bin" "$fs/level.bin"
@@ -22,7 +33,7 @@ cp "$conv/animations.bin" "$fs/animations.bin"
 cp "$conv/animprog.bin" "$fs/animprog.bin"
 cp "$conv/gameplay.bin" "$fs/gameplay.bin"
 if [[ -f "$conv/swimming.bin" ]]; then cp "$conv/swimming.bin" "$fs/swimming.bin"; fi
-for optional in bumpers inventory forces; do
+for optional in bumpers inventory forces scene-lights light-messages room-materials room-lighting; do
     if [[ -f "$conv/$optional.bin" ]]; then cp "$conv/$optional.bin" "$fs/$optional.bin"; fi
 done
 cp "$conv/music.bin" "$fs/music.bin"

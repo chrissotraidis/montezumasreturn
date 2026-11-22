@@ -64,6 +64,7 @@ typedef struct {
 typedef struct level_s level_t;
 struct bodies_s;
 struct particles_s;
+struct scene_lights_s;
 enum { SWIM_BAND, SWIM_DRAG, SWIM_IMPULSE, SWIM_STRONG_IMPULSE, SWIM_BOOST,
        SWIM_PERIOD, SWIM_SURFACE_IMPULSE, SWIM_TURN, SWIM_PITCH_LIMIT,
        SWIM_BREATH, SWIM_REFILL, SWIM_BUOYANCY, SWIM_BUOYANCY_TOP,
@@ -103,6 +104,8 @@ typedef struct {
     void (*zone_acceleration)(void *ctx,const float p[3],float acceleration[3]);
     void *zone_acceleration_ctx;
     float swim[SWIM_PARAMS];
+    struct scene_lights_s *scene_lights; // optional authored lights; included in progress snapshots
+    bool room_lighting;        // LV05 vertex material IDs; renderer must bind a dictionary
 } world_t;
 
 // Conservative static-geometry test over a point box and maximum query radius.

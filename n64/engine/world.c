@@ -119,10 +119,11 @@ void world_room_tris_near(world_t *w, int room, const float p[3], float reach,
 }
 
 bool world_init(world_t *w, uint8_t *data, int size) {
-    if (!data || size < 12 || memcmp(data, "MR64LV04", 8))
+    if (!data || size < 12 || (memcmp(data,"MR64LV04",8) && memcmp(data,"MR64LV05",8)))
         return false;
     memset(w, 0, sizeof *w);   // bodies and grids are attached later, if at all
     w->data = data;
+    w->room_lighting=!memcmp(data,"MR64LV05",8);
     w->room_count = data[8] << 8 | data[9];
     w->texture_count = data[10] << 8 | data[11];
     w->textures = (const level_texture_t *)(data + 12);

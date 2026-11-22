@@ -1,5 +1,64 @@
 # N64 resume plan
 
+**Temple lighting and compact scene saves pass scoped integration checks.**
+Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
+7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927
+states at 30.782560 fps / 6,400,000 bytes, with four unchanged inspected AV images.
+The unchanged two-generation cap holds: each earned note is 14,131 bytes.
+Final-source fresh generation-2 and corrupt-newest generation-1 readers each
+match 7,080 states, preserve unrelated notes and leave media unchanged. All
+145 host tests, the final N64 codec and Temple control/Pak failure fixtures pass;
+all 26,528 Temple snapshot hashes remain unchanged. Local hitches and broader
+fidelity remain open. Candidate 20 and its saves are unchanged; next owner
+candidate delivery is being prepared. Full N5 remains open. See
+[compact-save evidence](evidence/N5/compact-scene-saves/RESULT.md) and
+[lighting-cost evidence](evidence/N5/room-lighting-cost/RESULT.md).
+
+**Cat Caves continuous-fireball foundation is in progress.**
+All **144 host tests pass**. Explicit controller export now connects through the
+normal N64 live/replay initialization, event delivery, completed-pose tick,
+restart and snapshots. Temple completes with **54 controllers / six messages**:
+all **26,529** gameplay rows match the previous baseline and host exactly.
+A real earned ares Pak checkpoint uses **12,810 bytes / 51 pages**; reset/load
+and a fresh **2,529-state** continuation pass, preserving all Pak bytes. Three
+host reset/load checkpoints also preserve the full route. Default Temple/Spikes
+asset bundles remain identical (15/17); Spikes controller export succeeds, but
+its new runtime still needs verification.
+
+The optional normal room path now corrects a reproduced WATERWAY black ledge:
+its missing native 17% darkest-color transfer is implemented and the actual
+capture retains texture. All 65,024 observed native shade-table entries match an
+independent reconstruction. The corrected full Temple route retains 26,529 exact
+states / 13,483 frames; all 144 host tests and the N64 shader primitive pass.
+Performance, broader visual fidelity and owner promotion remain open. See
+[palette-transfer evidence](evidence/N5/room-palette-transfer/RESULT.md).
+
+Experimental flat-face room lighting now runs through the normal Temple draw
+path: all 26,529 gameplay rows remain exact. Finite directional shading and signed
+surface coefficients match 7,020 / 73,710 controlled native samples. A bounded
+CPU color cache preserves all 14 experimental captures and reduces raw mean draw
+time from 25.893 to 13.009 ms. The initially black WATERWAY ledge is corrected by the native palette transfer
+described above; whole-scene fidelity remains open.
+The completed AV experiment fails performance at **22.772539 fps**; all 13,483
+frames finish, memory is 6,944,768 / 8,388,608 bytes and four AI capture windows
+pass. Recorded-command reuse subsequently preserves all 26,529 states / 14
+images and reduces raw mean draw time further to 10.308 ms; its AV timing is
+not yet run. This optional
+experiment is not an accepted visual fix or owner package. Objects retain baked
+shading; native light ordering and Cat's periodic-product resource/save policy
+remain open. Candidate 20 is
+unchanged. See [continuous-particle evidence](evidence/N5/continuous-particles/RESULT.md).
+
+The sprite, audio and material paths have separate component evidence. Eight
+synthetic N64 geometry views and four privately exported BLOW2 room views are
+inspected. Moving the room test light changes 28,750 pixels, then returning it
+restores the exact image. Temple/T2 converted binary bundles remain identical
+(15/17). These views do not prove normal Cat Caves gameplay or fix all reported
+texture defects. Complete scene lighting/order, resource and save-size policy,
+retail conversion and full-level performance remain open. Candidate 20 remains
+the owner build. See
+[continuous-particle evidence](evidence/N5/continuous-particles/RESULT.md).
+
 **Cat Caves factory-force support is in progress.** The native first-key
 route and a fresh control match all 7,006 states. The prototype matches 232
 native force vectors; 118 host tests and two asset-free N64 components pass.
