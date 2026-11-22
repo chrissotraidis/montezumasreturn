@@ -9,8 +9,8 @@ images are unchanged. Mean player time rises 5.360 → 5.450 ms; footprint rises
 24,576 bytes and the boss submitted window falls 31.057 → 30.818 fps. This
 is a scoped transition improvement, not an across-the-board performance gain.
 Shared T2 AV/Pak passes 33,927 states at 30.974400 fps / 6,301,696 bytes;
-both fresh readers pass 7,080 states with unchanged media. Candidate 19
-remains the owner build pending packaging.
+both fresh readers pass 7,080 states with unchanged media. Candidate 20
+packages this verified source.
 
 The [model prewarm slice](evidence/N5/temple-model-prewarm/RESULT.md)
 reduces full Temple's worst draw **42.608 → 30.919 ms** (the new maximum is at

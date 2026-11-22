@@ -3,25 +3,30 @@
 ## Current continuation (22 November 2026)
 
 Chris authorized N5 on 18 November. Continue with the
-[N5 loop](N64_SOL61_LOOP.md), current [resume plan](N64_RESUME.md) and
-[status](STATUS.md). Temple polish/playtesting is the current priority.
-Candidate 19 is the verified owner build; open
-`build/n64/playtests/temple-polish-20261122-19/Launch Temple.command`.
-Source `c472b20` is merged in [PR #83](https://github.com/chrissotraidis/montezumasreturn/pull/83).
-All 585 package source hashes matched the tested commit and merged code at delivery.
-The real Finder shortcut renders NGCAVE on first load, its screenshot was
-inspected, and normal Quit unloads the ROM and closes ares. Candidate 18 and
-all older saves remain preserved; candidates 16–19 share their save format.
+[N5 loop](N64_SOL61_LOOP.md), [resume plan](N64_RESUME.md) and [status](STATUS.md).
+Candidate 20 is the verified owner build:
+`build/n64/playtests/temple-polish-20261122-20/Launch Temple.command`.
+Source `e6d2d73` is merged in [PR #85](https://github.com/chrissotraidis/montezumasreturn/pull/85).
+All 587 package source hashes match the tested commit and merged code at delivery;
+193 assets match candidate 19. Finder first load renders NGCAVE without reload;
+the saved screenshot was inspected and normal Quit unloads/exits ares.
+Candidate 19 and older saves remain preserved; candidates 16–20 share format.
 
-The active isolated worktree is `build/n64/worktrees/temple-seam-20261120-1`,
-branch `codex/n64-collision-grid-bounds`. The ignored checkpoint
-`build/n64/diagnostics/temple-grid-source-20261122-1/NEXT.md` records the
-collision-grid source slice. Temple/T2 and fresh readers now pass; source
-commit/merge and candidate-20 delivery remain next. The previous background
-checkpoint retains candidate-19 dense/control/secret-loop delivery proofs. Do not rerun
-unchanged gates. Continue Temple polish from owner feedback or actual remaining
-fidelity/local-hitch evidence before expanding the campaign. Physical controls,
-listening, GUI save/load, owner acceptance and full N5 remain open.
+The isolated worktree is `build/n64/worktrees/temple-seam-20261120-1`, branch
+`codex/n64-collision-grid-bounds`. Its private
+`build/n64/diagnostics/temple-grid-source-20261122-1/NEXT.md` records the completed
+Temple/T2, targeted transition, synthetic grid, fresh-reader and delivery proofs.
+Do not rerun unchanged gates. The early player hitch improves 33.480 → 27.463 ms;
+total footprint rises 24,576 bytes and the mean player cost is slightly worse.
+Physical controls/listening, GUI save/load, owner acceptance, broader fidelity
+and full N5 remain open.
+
+Cat Caves preflight is retained separately in
+`build/n64/diagnostics/cat-caves-conversion-20261122-1/NEXT.md`.
+Conversion explicitly rejects three factory-created one-second dummy products
+with child point-radial force zones. It has no new gameplay/ROM pass. This is
+a concrete next campaign requirement; keep any implementation in a fresh slice
+and incorporate owner Temple feedback as it arrives.
 
 ## Historical N4 handoff (18 November)
 

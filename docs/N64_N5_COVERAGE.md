@@ -10,10 +10,10 @@ component does not establish its ordinary campaign entry. These are coverage
 counts, not a percentage of engineering work completed. Assembled campaign
 progression, menus and ending also remain open.
 
-Temple-first polish remains the current priority. Candidate 19 preserves the
-accepted route and save behavior while correcting the known TREASURE edge
-presentation; physical controls, listening, GUI save/load and owner acceptance remain
-open. Correcting the TREASURE edge background does not establish whole-scene
+Temple-first polish remains the current priority. Candidate 20 preserves the
+accepted route and save behavior while reducing an early transition hitch.
+The known TREASURE edge retains the candidate-19 correction; physical controls,
+listening, GUI save/load and owner acceptance remain open. Correcting the TREASURE edge background does not establish whole-scene
 native fidelity or close other texture popping/overlap questions. See the current
 [playtest instructions](N64_TEMPLE_PLAYTEST.md),
 [history-rendering evidence](evidence/N5/temple-history-rendering/RESULT.md) and
