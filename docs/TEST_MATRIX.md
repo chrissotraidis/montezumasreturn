@@ -1,5 +1,21 @@
 # Verification matrix
 
+**Temple candidate 22 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261122-22/Launch Temple.command`.
+Clean merged source `cbb9d05` comes from [PR #90](https://github.com/chrissotraidis/montezumasreturn/pull/90).
+All 619 source hashes match that commit; all 196 core assets match candidate 21.
+ROM: **5,177,344 bytes**, SHA-256
+`c65823ab957460e9d0bf78d9db9c65b9e958daa982a6b64eee2a0713e09c18b3`.
+The direct launcher renders NGCAVE on its first load without reload. Its saved
+TIME 0:22 image was inspected; normal Quit unloads and closes ares. It includes
+the WATERWAY correction and the verified **72.305 → 44.515-ms** worst-draw
+improvement. Candidate 21 and earlier folders/saves remain preserved; 21 and 22
+share a profile, while switching from 20 or earlier requires a new save. The
+private guide clarifies that compatibility. The older root Finder shortcut is
+unchanged. Physical controls/listening, GUI Pak interaction, broader fidelity,
+local hitches, owner acceptance and full N5 remain open. See
+[prewarm evidence](evidence/N5/room-light-prewarm/RESULT.md).
+
 **Initial room lighting preparation passes Temple verification.** Moving immutable
 room frames/default colors to loading reduces worst production draw **72.305 →
 44.515 ms** and improves completed frame rate **30.292087 → 30.563593 fps**.
@@ -8,7 +24,7 @@ standard images and four inspected AV images remain unchanged. A fresh earned-Pa
 reader preserves 2,529 states/four images and all media bytes; pause/restart and
 menu save/load fixtures pass. All 145 host tests pass. The remaining worst draw
 still exceeds one frame interval; broader fidelity and physical testing remain
-open. Candidate 21 is unchanged; the next candidate will package this change.
+open. Candidate 22 packages this change; candidate 21 is preserved.
 See [prewarm evidence](evidence/N5/room-light-prewarm/RESULT.md).
 
 **Temple candidate 21 is available for owner playtesting.** Its direct launcher is
