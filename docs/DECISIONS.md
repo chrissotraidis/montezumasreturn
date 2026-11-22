@@ -242,8 +242,9 @@ evictable geometry. Discard those commands after GPU completion and before
 their referenced payload is freed. This preserves logical residency, payload
 budgets, gameplay and save identity. Temple production/image/save gates pass;
 shared T2 production AV/Pak and fresh-process newest/fallback checks also
-pass. Candidate 14 remains the owner package until candidate 15 is built and
-its GUI launcher is checked.
+pass. Candidate 15 packages the clean verified source and passes GUI first-load
+rendering and normal shutdown; automated keyboard input still does not
+establish physical-control acceptance.
 
 Retain TREASURE's unresolved geometry/projection issue explicitly. Native
 ordinary-input replay and a fixed-camera reference provide new floor evidence,
