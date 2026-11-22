@@ -31,12 +31,42 @@ int main(void) {
     step(&p,&w,0,40);check(p.pitch==0,"released ground glance recenters");
     step(&p,&w,ACT_GLANCE_DOWN,40);check(p.pitch==-(float)M_PI/2,"look down saturates");
     step(&p,&w,0,40);check(p.pitch==0,"released downward glance recenters");
+    // Jump reach extends above collision contact: accepting a jump there
+    // must reset the target even without a grounded substep to clear it.
+    player_t approaching;
+    player_spawn(&approaching,&w,(float[3]){0,.55f,0},0,-(float)M_PI/2);
+    approaching.v[1]=-6;
+    step(&approaching,&w,ACT_JUMP,1);
+    check(approaching.jump_spent && !approaching.grounded && approaching.v[1]>0 &&
+          !approaching.fall_view && approaching.pitch>-(float)M_PI/2,
+          "accepted near-surface jump clears falling target");
+    // A short jump inherits the level target even after its apex.
+    step(&p,&w,ACT_JUMP,1);
+    bool descending=false;
+    for (int i=0;i<40;++i) {
+        step(&p,&w,0,1);
+        if (!p.grounded && p.v[1]<0) {
+            descending=true;check(!p.fall_view && p.pitch==0,"short jump stays level while descending");
+        }
+    }
+    check(descending,"short jump exercised descent");
     room.collision_count=0;
+    player_spawn(&p,&w,(float[3]){0,50,0},0,-(float)M_PI/2);
+    step(&p,&w,ACT_GLANCE_UP,10);
+    const float glanced=p.pitch;
+    step(&p,&w,0,1);
+    check(p.v[1]>-5 && p.fall_view && p.pitch<glanced,"slow opening fall returns down after glance");
     player_spawn(&p,&w,(float[3]){0,50,0},0,-(float)M_PI/2);p.v[1]=-10;
     neutral=p;step(&neutral,&w,0,70);step(&p,&w,ACT_GLANCE_UP,70);
     check(p.pitch==(float)M_PI/2 && neutral.pitch==-(float)M_PI/2,"manual glance overrides fast-fall view");
     check(!memcmp(p.p,neutral.p,sizeof p.p) && !memcmp(p.v,neutral.v,sizeof p.v),"fall motion independent of glance");
     step(&p,&w,0,70);check(p.pitch==-(float)M_PI/2,"released falling glance returns downward");
+    p.v[1]=15;
+    step(&p,&w,0,1);
+    check(p.fall_view && p.pitch==-(float)M_PI/2,"airborne upward impulse retains falling target");
+    player_spawn(&p,&w,(float[3]){0,50,0},0,0);
+    step(&p,&w,0,1);
+    check(!p.fall_view && p.pitch==0,"level spawn keeps its initial target");
     level_rope_t rope={.room=0,.a={0,-100,0},.b={0,100,0},.capture=1,.orbit=.7f};
     w.ropes=&rope;w.rope_count=1;
     player_spawn(&p,&w,(float[3]){-.7f,20,0},(float)M_PI/2,0);p.rope=0;

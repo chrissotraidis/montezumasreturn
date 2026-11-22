@@ -53,7 +53,7 @@ int main(void) {
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
     // Change every mutable category, retaining only static ownership pointers.
-    player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;
+    player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;player.fall_view=true;
     campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;
     events.points=0; events.pending_count=0; counter[0]=99; enabled[0]=false;
     actors.treasure=0; taken[0]=false; actor.health=-9; actor.p[0]=999; actor.pitch=0; actor.pitch_rate=0; actor.yaw_rate=0; actor.generation=0; actor.death_remaining=0; actor.death_elapsed=0;
@@ -61,6 +61,7 @@ int main(void) {
     emitter=(particle_emitter_t){0};
     animation.frame=90; animation.random=0;
     failed+=check(snapshot_read(&state,data,length,&generation),"read");
+    failed+=check(!player.fall_view,"level automatic target replaces live falling target");
     failed+=check(particles.active==0 && particles.extent==0 && transient.remaining==0 && !query_cache.valid,"transient particles and cache cleared");
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"all fields round-trip");
     failed+=check(campaign.initial_lives==3 && campaign.regen_count==4,"static metadata retained");
@@ -93,14 +94,14 @@ int main(void) {
     world.swim[SWIM_PERIOD]=1;
     player.air=.6f;player.swim_clock=.2f;player.pitch_rate=.4f;player.water_mode=2;
     const size_t wet_length=snapshot_write(&state,20,again,sizeof again);
-    failed+=check(wet_length==length+13 && again[38]==0 && again[39]==1,"optional swimming extension");
+    failed+=check(wet_length==length+13 && again[38]==0 && again[39]==17,"optional swimming extension");
     player.air=1;player.swim_clock=0;player.pitch_rate=0;player.water_mode=0;
     failed+=check(snapshot_read(&state,again,wet_length,NULL) && player.air==.6f &&
                   player.swim_clock==.2f && player.pitch_rate==.4f && player.water_mode==2,"wet state round trip");
     world.swim[SWIM_TURN_MAX]=1;world.swim[SWIM_PITCH_LIMIT]=1.5f;
     player.swim_pitch=-.8f;player.pitch=-.1f;
     const size_t oriented_length=snapshot_write(&state,23,corrupt,sizeof corrupt);
-    failed+=check(oriented_length==wet_length+4 && corrupt[39]==5,"optional body orientation extension");
+    failed+=check(oriented_length==wet_length+4 && corrupt[39]==21,"optional body orientation extension");
     player.swim_pitch=.2f;player.pitch=.3f;
     failed+=check(snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f &&
                   player.pitch==-.1f,"different camera and body angles round trip");
@@ -108,13 +109,13 @@ int main(void) {
     failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f,
                   "body orientation requires compatible swimming assets");
     world.swim[SWIM_TURN_MAX]=1;
-    corrupt[39]=4; // Body orientation cannot exist without the swimming extension.
+    corrupt[39]=20; // Body orientation cannot exist without the swimming extension.
     memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,oriented_length);
     for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
     failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f,
                   "orphan orientation feature rejected atomically");
-    corrupt[39]=5;
-    memcpy(corrupt+oriented_length-4,(uint8_t[]){0x40,0,0,0},4); // finite pitch 2
+    corrupt[39]=21;
+    memcpy(corrupt+oriented_length-5,(uint8_t[]){0x40,0,0,0},4); // finite pitch 2
     memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,oriented_length);
     for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
     failed+=check(!snapshot_read(&state,corrupt,oriented_length,NULL) && player.swim_pitch==-.8f &&
@@ -132,19 +133,49 @@ int main(void) {
     failed+=check(snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),"dry save layout unchanged");
     uint32_t stock[2]={1,37};events.inventory_items=2;events.inventory_counts=stock;
     const size_t inv_length=snapshot_write(&state,21,again,sizeof again);
-    failed+=check(inv_length==length+10 && again[39]==2,"inventory-only extension");
+    failed+=check(inv_length==length+10 && again[39]==18,"inventory-only extension");
     stock[0]=0;stock[1]=0;
     failed+=check(snapshot_read(&state,again,inv_length,NULL) && stock[0]==1 && stock[1]==37,"inventory round trip");
     failed+=check(snapshot_read(&state,data,length,NULL) && !stock[0] && !stock[1],"legacy inventory defaults");
     world.swim[SWIM_PERIOD]=1;stock[0]=3;
     const size_t both_length=snapshot_write(&state,22,again,sizeof again);
-    failed+=check(both_length==length+23 && again[39]==3,"combined feature flags");
+    failed+=check(both_length==length+23 && again[39]==19,"combined feature flags");
     stock[0]=0;player.air=.1f;
     failed+=check(snapshot_read(&state,again,both_length,NULL) && stock[0]==3 && player.air==1,"combined round trip");
     events.inventory_items=1;
     failed+=check(!snapshot_read(&state,again,both_length,NULL) && stock[0]==3,"inventory count mismatch rejected atomically");
     events.inventory_items=0;
     failed+=check(!snapshot_read(&state,again,both_length,NULL),"inventory feature requires configured items");
+    // The target is independent of the current camera: a held Up glance
+    // during a slow fall must still return down after load and release.
+    events.inventory_items=0;world.swim[SWIM_PERIOD]=0;
+    player.pitch=.5f;player.v[1]=-2;player.grounded=false;player.rope=-1;
+    player.fall_view=true;
+    const size_t falling=snapshot_write(&state,24,again,sizeof again);
+    player.fall_view=false;player.pitch=0;
+    failed+=check(snapshot_read(&state,again,falling,NULL) && player.fall_view && player.pitch==.5f,
+                  "automatic target distinct from glance survives load");
+    memcpy(corrupt,again,falling);corrupt[falling-1]=2;
+    memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,falling);
+    for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(!snapshot_read(&state,corrupt,falling,NULL) && player.fall_view,
+                  "invalid automatic target rejected atomically");
+    // Recreate the previous layout by removing its new final byte/feature.
+    memcpy(corrupt,again,falling);corrupt[39]&=~16;
+    const size_t old_length=falling-1;
+    for (int i=0;i<4;++i) corrupt[8+i]=(uint8_t)(old_length>>(24-8*i));
+    memset(corrupt+12,0,4);crc=snapshot_crc(corrupt,old_length);
+    for (int i=0;i<4;++i) corrupt[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(snapshot_read(&state,corrupt,old_length,NULL) && !player.fall_view,
+                  "old slow-fall save uses former level target");
+    player.v[1]=-6;player.fall_view=false;
+    const size_t fast=snapshot_write(&state,25,again,sizeof again);
+    again[39]&=~16;
+    for (int i=0;i<4;++i) again[8+i]=(uint8_t)((fast-1)>>(24-8*i));
+    memset(again+12,0,4);crc=snapshot_crc(again,fast-1);
+    for (int i=0;i<4;++i) again[12+i]=(uint8_t)(crc>>(24-8*i));
+    failed+=check(snapshot_read(&state,again,fast-1,NULL) && player.fall_view,
+                  "old fast-fall save reconstructs downward target");
     printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
     return failed ? 1 : 0;
 }

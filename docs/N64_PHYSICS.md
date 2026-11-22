@@ -109,11 +109,18 @@ gravity factor. Per substep h:
   4, 8, 12 and 25 ms clock steps, so the impulse does not depend on dt.
 - **A jump needs a fresh press**: the native trace never jumps again on
   landing while the key stays held.
-- **View pitch**: while Max is in the air and falling faster than 5 units/s
-  the view tips down at π rad/s toward −π/2, and otherwise it levels out at π rad/s
-  (per substep: the first change is a fraction of a tick). The eye is 0.1
-  above the sphere centre plus a 0.15 arm tilted with the pitch (0.25 above
-  when level), as the traced camera positions show.
+- **View pitch**: the automatic target persists independently of a held
+  glance. Temple's opening downward view stays down even before falling at
+  5 units/s, and releasing Up returns toward that target. Dry fast falls set
+  the downward target; contact, an accepted jump, water or a rope clears it.
+  A drum's airborne upward impulse retains it. Spawns initialize it from the
+  supplied pitch, so a level checkpoint does not acquire an opening downward
+  view. The camera eases at π rad/s per substep; a manual glance overrides
+  the eased angle without changing the target. This corrects the former
+  stateless threshold approximation. Later contact timing and water parity
+  remain separate. The eye is 0.1 above the sphere centre plus a 0.15 arm
+  tilted with pitch (0.25 above when level). See the
+  [camera evidence](evidence/N5/temple-camera/RESULT.md).
 
 ## Room activity
 

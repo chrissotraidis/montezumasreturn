@@ -40,7 +40,7 @@ Enter pauses; X while paused restarts Temple.
 
 Arrow keys: forward/back and turn
 A / D: strafe left/right
-W / S: look up/down
+W / S: hold to look up/down; release returns to the automatic view
 Space: jump / release rope
 X: kick
 Z: punch
@@ -53,11 +53,15 @@ The keyboard profile, audio, screenshots and saves are isolated in this folder.
 For a physical controller, bind it in ares Settings > Input, Controller Port 1.
 Quit ares normally to flush saves. Keep the saves folder between sessions.
 
-This is a feedback candidate, not an accepted polished level. Both reproduced
-missing-surface defects were corrected. The stationary NGCAVE check exceeds
-30 fps; early and moving scenes can still slow down, and transitions still
-hitch. Visual fidelity, physical keyboard/controller feel and listening need
-further playtesting.
+The normal Temple route completes in automated tests. The opening fall,
+look/release and drum views now follow the observed native camera behavior.
+Room seams, sky and back-face rendering have also been corrected, but small
+surface gaps and brief frame hitches remain. Visual fidelity, physical input,
+audio listening and your full playthrough still need testing.
+
+Keep earlier candidate folders: each candidate has separate settings and saves.
+This build can read older saves; older builds cannot read its new camera-state
+save records.
 
 For each issue, note the room shown in the HUD, what you were doing, what
 went wrong and whether it repeats. A screenshot or short recording helps.

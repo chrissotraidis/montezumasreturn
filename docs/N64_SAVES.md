@@ -268,3 +268,21 @@ Pak/reboot/corrupt-newest fallback and the old Temple reader pass; the full
 save-inclusive AV run completes 24,002 frames at 30.4281368 fps with a
 5,634,048-byte peak. The linked evidence records synchronous save pauses,
 local hitches, native/UI scope and remaining full-game requirements.
+
+
+## Persistent automatic camera target
+
+The Temple camera slice adds SV05 feature bit 16 and one boolean byte after
+all existing appendices. It stores the automatic downward target separately
+from current camera pitch: a player can hold Up while the released view still
+needs to return down. New readers reject values other than 0/1 before applying
+any state. Existing field offsets remain unchanged. New records grow by one
+byte and may therefore cross the existing compact-layout threshold.
+
+Records without bit 16 remain readable. They reconstruct the previous
+stateless target from dry, unattached, ungrounded downward speed greater than
+5 units/s. Older records cannot recover an unrecorded target during a manual
+glance or slow fall. Older executables reject the new feature explicitly;
+candidate 12 and its media stay preserved. Synthetic legacy fixtures cover
+slow/fast fall and corruption atomicity. Actual new-Pak/reboot and older-Pak
+continuation results belong in the [camera evidence](evidence/N5/temple-camera/RESULT.md).

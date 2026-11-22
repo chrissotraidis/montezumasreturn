@@ -1,5 +1,14 @@
 # N64 resume plan
 
+**Temple camera source is verified; candidate 12 remains the owner build.**
+The opening fall/glance release and drum bounce views now preserve the native
+style of automatic target. All 102 tests, baseline/control/media/save gates,
+26,529-state main and 21,922-state secret-loop ROM checks pass. Main AV measures
+31.258224 fps / 6,281,216 bytes; audio counters are clean. All 529 main, 76 focused
+opening and 246 side images were reviewed. Prior small gaps and a 61.177-ms draw
+hitch remain. Package the clean source next; physical input/listening, owner
+acceptance and full N5 stay open. See [camera evidence](evidence/N5/temple-camera/RESULT.md).
+
 **Temple candidate 12 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-12/Launch Temple.command`.
 Clean package source `988ffa1`; all **578** source hashes and the ROM match.

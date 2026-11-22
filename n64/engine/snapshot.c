@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-typedef struct { uint8_t *data; size_t size, offset; int mode; bool good, swimming, inventory, swim_orientation, compact_paths; } io_t;
+typedef struct { uint8_t *data; size_t size, offset; int mode; bool good, swimming, inventory, swim_orientation, compact_paths, fall_view; } io_t;
 static uint32_t number(io_t *io, uint32_t value, int bytes) {
     if (io->offset+(size_t)bytes>io->size) { io->good=false; return 0; }
     if (io->mode==0) {
@@ -211,6 +211,15 @@ static bool fields(io_t *io,snapshot_state_t *state) {
     } else if (io->mode==1 && state->events->inventory_counts) {
         memset(state->events->inventory_counts,0,(size_t)state->events->inventory_items*sizeof(uint32_t));
     }
+    if (io->fall_view) {
+        const bool fall=boolean(io,state->player->fall_view);
+        if (io->mode==1) state->player->fall_view=fall;
+    } else if (io->mode==1) {
+        // Older records did not store a separate automatic target. Resume
+        // their former stateless rule rather than inherit the live player.
+        player_t *p=state->player;
+        p->fall_view=!p->water_mode && p->rope<0 && !p->grounded && p->v[1]<-5;
+    }
     return io->good;
 }
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
@@ -224,12 +233,12 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
                         s->world->particles ? s->world->particles->count : 0};
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
     const uint32_t features=number(io,(io->swimming ? 1u : 0u)|(io->inventory ? 2u : 0u)|
-                                   (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u),2);
-    if ((features&~15u) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
+                                   (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u),2);
+    if ((features&~31u) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
         ((features&2) && !s->events->inventory_items) ||
         ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0))) io->good=false;
     io->swimming=(features&1)!=0;io->inventory=(features&2)!=0;io->swim_orientation=(features&4)!=0;
-    io->compact_paths=(features&8)!=0;
+    io->compact_paths=(features&8)!=0;io->fall_view=(features&16)!=0;
     return io->good;
 }
 static size_t compact_path_savings(const bodies_t *bodies) {
@@ -253,12 +262,12 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
     // Mode 2 measures/validates without touching a buffer or game state.
     // Choose a canonical layout independently of the caller's capacity.
     io_t measure={NULL,SIZE_MAX,SNAPSHOT_HEADER,2,true,s->world->swim[SWIM_PERIOD]>0,s->events->inventory_items>0,
-                  s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,false};
+                  s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,false,true};
     snapshot_state_t copy=*s;
     if (!fields(&measure,&copy)) return 0;
     const bool compact=measure.offset>SNAPSHOT_DENSE_LIMIT && compact_path_savings(s->world->bodies)>0;
     io_t io={data,capacity,SNAPSHOT_HEADER,0,true,s->world->swim[SWIM_PERIOD]>0,s->events->inventory_items>0,
-             s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,compact};
+             s->world->swim[SWIM_PERIOD]>0 && s->world->swim[SWIM_TURN_MAX]>0,compact,true};
     if (!fields(&io,&copy)) return 0;
     uint32_t size=(uint32_t)io.offset,crc=0;
     io.offset=0;
@@ -268,7 +277,7 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
 }
 bool snapshot_validate(const snapshot_state_t *s,const void *data,size_t size,uint32_t *generation) {
     if (!data || size<SNAPSHOT_HEADER || size>SNAPSHOT_MAX) return false;
-    io_t io={(uint8_t *)data,size,0,-1,true,false,false,false,false};
+    io_t io={(uint8_t *)data,size,0,-1,true,false,false,false,false,false};
     uint32_t length=0,crc=0,gen=0;
     if (!header(&io,s,&length,&crc,&gen) || length!=size || crc!=record_crc(data,size)) return false;
     snapshot_state_t copy=*s;
@@ -280,7 +289,7 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
     if (!snapshot_validate(s,data,size,generation)) return false;
     io_t io={(uint8_t *)data,size,SNAPSHOT_HEADER,1,true,(((const uint8_t *)data)[39]&1)!=0,
              (((const uint8_t *)data)[39]&2)!=0,(((const uint8_t *)data)[39]&4)!=0,
-             (((const uint8_t *)data)[39]&8)!=0};
+             (((const uint8_t *)data)[39]&8)!=0,(((const uint8_t *)data)[39]&16)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) {

@@ -367,7 +367,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 150 && ticks < 240) pad.stick_y = 60;
         if (ticks == 300 || ticks == 450 || ticks == 600) pad.btn.start = 1;
         if (ticks == 650) pad.btn.b = 1;
-        if (ticks >= 700 && ticks < 750) pad.btn.c_up = 1;
+        if (ticks >= 680 && ticks < 750) pad.btn.c_up = 1; // Full down-to-up sweep takes one second.
         if (ticks >= 750 && ticks < 790) pad.btn.c_down = 1;
 #ifdef MR64_PAK_CONTROL_PROBE
         if (ticks == 610) pad.btn.l = 1;
