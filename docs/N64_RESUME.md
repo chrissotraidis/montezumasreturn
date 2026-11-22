@@ -1,5 +1,19 @@
 # N64 resume plan
 
+**Temple audio-pacing change passes its scoped gates.** Explicit plain VADPCM
+preserves all 683 whole-disc PCM inputs' predictor/residual data and all
+13,827,072 paired RSP output frames (70 streams / 280 pitch/restart cases).
+Production FLEX improves **27.878818 → 31.363085 fps** with unchanged gameplay.
+All 107 host tests, baseline/render/control/media and isolated audio checks
+pass. Full Temple: 26,529 exact states, 13,483 completed frames, 31.258223 fps /
+6,404,096 bytes, clean audio and current/older Pak continuations. All 775
+main/side images and camera records match candidate 15. Shared T2 AV/Pak
+passes 33,927 states at 30.846978 fps / 6,223,872 bytes; newest/fallback
+continuations each preserve 7,080 states and unchanged media. Worst Temple
+draw remains 42.608 ms; late stalls and native fidelity remain open.
+Candidate 15 remains the owner build until the new source is packaged.
+See [audio-pacing evidence](evidence/N5/temple-audio-pacing/RESULT.md).
+
 **TREASURE source coverage is now classified.** A measured native projection
 and framebuffer-marker control reproduce the same thin source-edge opening
 in the original 640×480 renderer. The complete control preserves all 26,110

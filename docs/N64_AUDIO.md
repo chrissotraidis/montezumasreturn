@@ -100,12 +100,14 @@ record host arrival times for music and live heartbeat messages.
 `mr64effects.py` compiles `effects.bin` (`MR64FX02`): sample names,
 descriptors, player-action bindings, event/pickup bindings, animation frame
 cues and ambient sound factories. Source references are resolved from the
-original RAT/OAT scripts, including inherited ANIM_SOUNDS. Temple has 73
-streams, 98 descriptors, 21 player bindings, 127 object bindings, 71 animation
-cues and 22 factories. Metadata takes 6,044 bytes and the streams 1,294,496.
+original RAT/OAT scripts, including inherited ANIM_SOUNDS. Current Temple conversion has 74
+streams, 99 descriptors, 21 player bindings, 139 object bindings, 71 animation
+cues and 22 factories. Metadata takes 6,184 bytes and the streams 1,425,110.
 
-PCM effects use 22.05 kHz mono, four-bit VADPCM with the pinned converter's
-default Huffman packing. Conversion validates WAV bounds and rewrites a
+PCM effects use 22.05 kHz mono, four-bit VADPCM. The
+[audio-pacing slice](evidence/N5/temple-audio-pacing/RESULT.md)
+explicitly disables optional Huffman packing to enable ROM DMA streaming;
+all residual frames and predictors remain identical. Conversion validates WAV bounds and rewrites a
 private PCM-only container before audioconv64: one source WAV's editor
 skip point caused a resampling failure. Original PCM and the audited inputs
 are untouched. Script flags control loops, using finite playback restarted
@@ -115,13 +117,17 @@ MIDI effect output uses ULC's default quality setting and has a distinct,
 hash-validated cache. PCM descriptor gains receive 18 dB of runtime headroom;
 already-attenuated MIDI streams do not receive that gain twice.
 
-The whole-disc PCM size audit finds 874 occurrences, 683 distinct WAV
-inputs and 12,854,628 compressed bytes. That disproves the original 8 MB
-estimate. [Decision 17](DECISIONS.md) allocates 14 MB to effects, reducing
-optional movies to 4–9 MB; the projected upper total remains 62 MB and the
-hard cartridge cap stays 64 MB. The remaining approximately 1.15 MB must
-also cover special MIDI effects and metadata; N5 must audit those before
-claiming a built full-game cartridge.
+The whole-disc PCM audit finds 874 occurrences and 683 distinct WAV inputs.
+Plain VADPCM totals 14,145,342 bytes versus 12,854,628 with Huffman packing.
+The 21 November [decision](DECISIONS.md) reserves 16 MB for effects and
+reduces optional movies to 2–7 MB. The projected upper total remains 62 MB
+and the hard cartridge cap stays 64 MB. Special MIDI effects and metadata
+must fit the remaining approximately 1.85 MB; their assembled full-game
+audit remains open. The actual RSP paired-stream fixture compares all 70
+Temple PCM effects over 280 pitch/restart cases with zero differing samples.
+The midpoint seek request rounds to zero for these finite files, which have
+no skip points; nonzero seeking is not established or used by the game.
+This is runtime equivalence evidence, separate from physical listening.
 
 The runtime detects jump, landing, attacks, impacts, injury, steps, rope
 climbing, pickups, regeneration and enabled sound objects from actual game

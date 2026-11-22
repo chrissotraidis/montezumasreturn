@@ -1,16 +1,28 @@
 # N64 gameplay profiling and retained captures
 
-The current candidate-15-source FLEX progress window is **27.878818 fps**
+The [plain-effect packing slice](evidence/N5/temple-audio-pacing/RESULT.md)
+removes optional CPU Huffman decoding while preserving all VADPCM data.
+Its fresh production FLEX progress window reaches **31.363085 fps**
+(501 submissions / 15,974,194 us), versus candidate 15's 27.878818 fps.
+Full Temple passes all 13,483 completed submissions at 31.258223 fps and
+6,404,096 bytes. Worst draw remains 42.608 ms at input 16,608, with a sampled
+late backlog near tick 24,000. All 775 diagnostic images and camera records
+match candidate 15. Paired RSP playback passes all 70 streams / 280 cases
+bit for bit. Shared T2 AV/Pak passes 33,927 exact states at 30.846978 fps /
+6,223,872 bytes, with 23,937 completed frames and clean audio. Both fresh
+newest/fallback readers pass 7,080 states and preserve their media.
+
+The accepted candidate-15-source FLEX progress window is **27.878818 fps**
 (501 submitted frames / 17,970,633 us), despite its 31.258221-fps drained
 full-route result. Two 6,001-state diagnostic prefixes preserve gameplay,
 complete all 3,099 submissions and pass audio counters. The second attributes
 3.945712 seconds of that window to mixer calls across logic/draw pumping,
 versus 0.355414 seconds for PCM diagnostics. Mixer elapsed time includes RSP
-waits. Next investigate scheduling/decoding while preserving audio and buffer
-lifetimes; no quality reduction or optimization is accepted yet. See
+waits. The plain-effect control and later production result above extend
+that investigation without changing audio quality or buffer lifetimes. See
 [native coverage and FLEX evidence](evidence/N5/temple-native-coverage/RESULT.md).
 
-The bounded texture-prewarm/command-reuse slice's current production Temple
+The preceding texture-prewarm/command-reuse slice's production Temple
 run completes all 13,483 submissions at 31.258221 fps with a 6,395,904-byte
 footprint. Worst draw at input 16,608 falls from the accepted precision
 build's 60.938 ms to 44.850 ms (scene 37.952 ms). All 26,529 states and four
