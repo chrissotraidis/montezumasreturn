@@ -210,3 +210,23 @@ These measurements do not establish every-room minimum fps or physical N64
 performance. [Evidence](evidence/N4/room-residency/RESULT.md) preserves the failed
 attempts and the actual completion/memory/audio methods. N4's final fidelity,
 SV05 Pak/reboot, restart and secondary checks remain; N5 still needs go-ahead.
+
+
+## 21 November 2026 — Room precision and stable save identity
+
+Use a 1,024-unit maximum scale for static room vertices, retaining the existing
+32,000-coordinate bound and 512-unit model cap. Keep the pre-conforming room
+serialization at its historical 512-unit cap for snapshot identity. The level
+format already stores each room's scale; renderer and simulation code need no
+change. Temple runtime, save and image gates pass for this source slice;
+candidate 13 remains the packaged owner build.
+
+The isolated DRIGHT view exposes one background pixel at a room join whose
+shared source point packs differently in the two local grids. A neighbouring
+edge split does not close it. Moving every room to a shared grid closes it but
+widens TREASURE's existing 29-pixel gap to 93, so reject that approach. Both
+1,024 and 2,048 caps close DRIGHT while retaining the 29-pixel TREASURE result;
+choose the smaller increase. The actual new Temple conversion changes only
+level.bin/manifest, retains collision and logical fields, and preserves asset
+ID ddb9f046. Reconsider if the broader image, save or performance checks regress.
+See [room-precision evidence](evidence/N5/room-precision/RESULT.md).

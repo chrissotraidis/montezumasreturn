@@ -31,7 +31,9 @@ from src.formats.wpr import WprArchive, WprError
 from n64.tools.mesh_topology import conform_triangles  # noqa: E402
 
 MAGIC = b"MR64LV04"
-MAX_SCALE = 512        # room-local units -> int16 vertex units, power of two
+MAX_SCALE = 512        # model-local units -> int16 vertex units, power of two
+ROOM_MAX_SCALE = 1024   # static rooms retain another bit of source precision
+SAVE_ROOM_MAX_SCALE = 512  # canonical pre-conforming snapshot identity
 CACHE = 70             # Tiny3D vertex cache
 TEX_MAX = 64           # longest texture side kept for CI4 in TMEM
 NO_TEXTURE = 0xFFFF
@@ -39,7 +41,7 @@ DIRECTIONS = 6
 
 
 def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None):
-    """Keep render-only room tessellation compatible with existing snapshots.
+    """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
     links and transforms. Logical asset changes therefore continue to change ID.
@@ -192,6 +194,7 @@ class Converter:
         self.images: list[tuple[str, Image.Image]] = []
         self.warnings: list[str] = []
         self._legacy_room_chunks = {}
+        self._legacy_room_scales = {}
         self._identity_level = None
         self.inputs = {name: hashlib.sha256(archive.read(name)).hexdigest()
                        for name in (level_name, "LEVEL001.TXL", "MAPPAL.PAL")}
@@ -246,9 +249,12 @@ class Converter:
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
         world = [tuple(v + t for v, t in zip(vx.xyz, room.translation)) for vx in mesh.vertices]
         extent = max(abs(c) for vx in mesh.vertices for c in vx.xyz)
-        scale = MAX_SCALE
+        scale = ROOM_MAX_SCALE
         while extent * scale > 32000:
             scale //= 2
+        identity_scale = SAVE_ROOM_MAX_SCALE
+        while extent * identity_scale > 32000:
+            identity_scale //= 2
         camera = (0., 0., 0., 0., 0., 0.)
         if mesh.camera_hint:
             # Same editor-camera reading as scripts/prepare_scene.py: a
@@ -265,8 +271,11 @@ class Converter:
         hi = [max(p[i] for p in world) for i in range(3)]
         legacy = []
         chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation,
-                                        conform=True, legacy_out=legacy)
+                                        conform=True, legacy_out=legacy if scale == identity_scale else None)
+        if scale != identity_scale:
+            legacy, _ = self.batches(mesh.vertices, mesh.faces, identity_scale, room.translation)
         self._legacy_room_chunks[room.name] = legacy
+        self._legacy_room_scales[room.name] = identity_scale
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
     def collision(self, room) -> bytes:
@@ -650,11 +659,11 @@ class Converter:
         for source, record in zip(self.level.rooms, rooms):
             lo, hi, camera, scale, _, faces, _ = record
             chunks = self._legacy_room_chunks[source.name]
-            legacy_rooms.append((lo, hi, camera, scale, chunks, faces,
+            legacy_rooms.append((lo, hi, camera, self._legacy_room_scales[source.name], chunks, faces,
                                  sum(len(tris) for _, _, tris in chunks)))
-        # Snapshot identity retains the canonical pre-conforming layout. The
-        # new triangles change drawing only; collision, room and body indices
-        # are identical. Actual output integrity remains in the manifest hash.
+        # Snapshot identity retains the pre-conforming, 512-scale layout.
+        # Drawing precision/topology leaves collision and logical indices
+        # unchanged. Actual output integrity remains in the manifest hash.
         self._identity_level, _ = self._pack_level(legacy_rooms, payloads)
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)

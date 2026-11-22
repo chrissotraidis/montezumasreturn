@@ -1,5 +1,16 @@
 # N64 resume plan
 
+**Temple room precision passes its scoped gates.** Finer room coordinates close
+four brief DRIGHT openings across 201 consecutive paired views, with unchanged
+player/camera states. All 104 tests, seven baselines, controls/media, the
+26,529-state main and 21,922-state secret routes, and both old/current save
+readers pass. All 529 main and 246 side images were reviewed; no new exposed
+background appears. Production AV completes all 13,483 frames at 31.258333 fps
+with a 6,273,024-byte footprint and clean counters. TREASURE's 29-pixel opening,
+a 60.938-ms draw hitch, native fidelity and owner acceptance remain open.
+Candidate 13 remains the packaged owner build. See
+[room-precision evidence](evidence/N5/room-precision/RESULT.md).
+
 **Temple candidate 13 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-13/Launch Temple.command`.
 Clean package source `2edba15`; all **578** source hashes and the ROM match.

@@ -288,3 +288,16 @@ slow/fast fall and corruption atomicity. Actual new-Pak/reboot and older-Pak
 continuation pass: the new checkpoint is 13,853 bytes, and both readers match
 all 2,529 remaining states with media unchanged. See the
 [camera evidence](evidence/N5/temple-camera/RESULT.md).
+
+
+## Room drawing precision and asset identity
+
+Static-room coordinates now start at a 1,024-unit packing cap. Canonical
+pre-conforming save identity retains its historical 512-unit cap, including
+the original per-room range fallback. Actual level hashes still identify the
+drawing data; changes to logical geometry or gameplay still change save identity.
+Temple retains asset ID ddb9f046. Actual fresh-process readers for both the
+older earned Pak and camera-format Pak match 2,529 continuation states each,
+with media byte-identical and eight inspected images. This adds no codec
+feature or save-write timing claim. See
+[room-precision evidence](evidence/N5/room-precision/RESULT.md).

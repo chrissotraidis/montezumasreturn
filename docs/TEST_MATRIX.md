@@ -1,5 +1,16 @@
 # Verification matrix
 
+**Temple room precision passes its scoped gates.** Finer room coordinates close
+four brief DRIGHT openings across 201 consecutive paired views, with unchanged
+player/camera states. All 104 tests, seven baselines, controls/media, the
+26,529-state main and 21,922-state secret routes, and both old/current save
+readers pass. All 529 main and 246 side images were reviewed; no new exposed
+background appears. Production AV completes all 13,483 frames at 31.258333 fps
+with a 6,273,024-byte footprint and clean counters. TREASURE's 29-pixel opening,
+a 60.938-ms draw hitch, native fidelity and owner acceptance remain open.
+Candidate 13 remains the packaged owner build. See
+[room-precision evidence](evidence/N5/room-precision/RESULT.md).
+
 **Temple candidate 13 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-13/Launch Temple.command`.
 Clean package source `2edba15`; all **578** source hashes and the ROM match.
@@ -202,6 +213,7 @@ no real hardware.
 | --- | --- | --- | --- |
 | Toolchain, boot and harness (N0) | PASS — [Tiny3D test ROM](evidence/N0/toolchain-triangle/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image ([N2](evidence/N2/temple-walk/RESULT.md#secondary-emulators)) |
 | Temple converted and drawn (N1) | PASS — [34 rooms from the disc](evidence/N1/temple-convert/RESULT.md) | NO MAC BUILD | PARTIAL — boots, banded image |
+| Temple room drawing precision (N5 polish component) | PASS — [104 tests; 201 consecutive old/new views close four DRIGHT openings; 26,529/21,922 matching main/secret states; 529/246 inspected images; old/current Pak readers; 31.258333 fps / 6,273,024 bytes](evidence/N5/room-precision/RESULT.md); TREASURE, local hitches and owner acceptance remain open | NOT RUN | NOT RUN |
 | Spikes 'n' Skulls static viewer (`t2`, N5) | PASS — [47 rooms loaded and eight retained frames from four native camera poses](N64_RESUME.md#n5-initial-t2-viewer) | NOT RUN | NOT RUN |
 | N5 source/record coverage | INVENTORIED — [18 archives/28 records; parser gaps and runtime requirements explicit](N64_N5_COVERAGE.md) | NOT RUN | NOT RUN |
 | Archive-based level selection (N5) | PASS — [fresh T2 export/ROM and eight pixel-identical viewer captures](evidence/N5/level-selection/RESULT.md) | NOT RUN | NOT RUN |
