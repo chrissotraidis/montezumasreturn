@@ -14,12 +14,12 @@ bound roles and controller definitions of those instances. Curves are loaded
 on demand with LRU replacement within the allowed set; membership does not
 preload every possible clip.
 
-Farther logical/PVS queries and draws borrow temporary entries. At the end of
-each displayed frame, entries outside the persistent set are released and
-runtime assertions verify that no temporary payload survives. Room changes
-also prune. The older movement/viewer probes deliberately draw beyond the
-persistent set; those queries exercise the temporary path. Logical PVS depth
-is unchanged.
+Farther logical/PVS queries and draws borrow evictable entries. Room and model
+payloads may remain warm under their existing LRU limits; logical membership
+still protects the current room and portal neighbours. Curves retain their
+strict allowed-set pruning. Frame-boundary audits check these separate
+policies. The older movement/viewer probes deliberately draw beyond the
+persistent set. Logical PVS depth is unchanged.
 
 | Payload | Cache limit | Replacement |
 | --- | ---: | --- |
@@ -45,10 +45,11 @@ before fetching the previous clip.
 
 `stream.c` obtains DragonFS ROM addresses and uses blocking PI DMA with explicit
 cache writeback/invalidation into aligned buffers. GPU-referenced geometry is
-freed only after `rspq_wait()` drains both processors. Persistent static display
-lists are invalidated before changing their resource set. Temporary draws do
-not retain display lists. Sprites used by persistent blocks remain protected;
-block recording prefetches payloads/textures before entering the recording.
+freed only after `rspq_wait()` drains both processors. Recorded room and model commands are invalidated before their referenced
+payload is freed. Commands for evictable payloads are permitted only when the
+complete texture catalogue remains loaded; otherwise those draws stay direct.
+Sprites used by protected blocks remain protected. Block recording prefetches
+payloads/textures before entering the recording.
 
 `residency.c` is portable and accepts an I/O callback. The synthetic host fixture
 covers strict membership, bounded LRU replacement, GPU completion, refusal to
@@ -82,9 +83,10 @@ Final synchronized timing, allocation high-water and audiovisual capture use
 [evidence](evidence/N4/room-residency/RESULT.md) for measured results and limits.
 
 
-## Warm texture lifetime during Temple polish
+## Earlier warm texture lifetime during Temple polish
 
-Sprites for transient draws remain warm between frames within an unchanged
+Before complete-catalogue prewarm, sprites for transient draws remained warm
+between frames within an unchanged
 residency interval, under the same 256 KiB LRU budget. Pinned room/model
 textures remain protected; eviction drains queued GPU users. Room-residency
 changes still release unneeded sprites. Room/model/clip payload trimming and
@@ -92,12 +94,12 @@ its strict boundary assertions are unchanged. This removes repeated sprite
 loading/freeing peaks without changing texture contents or camera coverage.
 See [pitch-cull and warm-texture evidence](evidence/N5/pitch-cull/RESULT.md).
 
-## Model command recording during Temple hitch polish
+## Earlier resident-only model command recording
 
-The working engine now records one command block per resident model, with
+The earlier engine recorded one command block per resident model, with
 Tiny3D segment 1 selecting the current fenced per-instance node matrices.
 Every node retains its exact matrix push/draw/pop; static wrappers record their
-own base selection. Transient models remain direct and all invalidation,
+own base selection. In that slice, transient models remained direct and all invalidation,
 GPU drains and payload budgets remain unchanged. The shared-instance synthetic
 regression and its negative control pass. Full normal Temple verification passes
 at 31.258272 completed fps / 5,769,216 bytes; all payload budgets and 13,511
@@ -106,3 +108,22 @@ validation records 44.130 ms worst draw after the HUD-fence correction.
 The isolated source branch independently records 44.826 ms; see
 [its source evidence](evidence/N5/temple-source/RESULT.md).
 See [transition evidence](evidence/N5/temple-hitch/RESULT.md).
+
+
+## Complete texture catalogue prewarm
+
+When every decoded sprite fits within the existing 256 KiB texture limit,
+`level_prepare` loads the catalogue before gameplay and keeps it for the level
+lifetime. It queries uncompressed asset sizes before allocating any catalogue
+entries. An oversized catalogue retains demand loading and the previous
+protected-texture/direct-transient path. The synthetic oversized control
+exercises that fallback. Temple uses 197,224 bytes across 89 textures; T2 uses
+155,120 bytes across 70 textures.
+
+With textures stable, warm room/model commands may follow their evictable
+payloads. Both eviction callbacks discard commands after the GPU fence and
+before releasing payload bytes. Model instance commands are also invalidated
+by the existing callback. Logical activation, payload budgets and save identity
+are unchanged. See [the scoped evidence](evidence/N5/temple-floor-and-hitch/RESULT.md)
+for production timing, memory, image and save validation. The earlier sections'
+measurements describe their respective historical source.

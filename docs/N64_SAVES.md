@@ -1,5 +1,20 @@
 # N64 Controller Pak progress
 
+The texture-prewarm/command-reuse slice passes a fresh Temple earned-Pak
+writer/reset/load and 2,529-state reboot continuation. Its 13,853-byte record
+retains CRC 45a64b76, preserves the unrelated 512-byte note and does not
+change media after reading. Legacy and camera-format readers each pass the
+same continuation without changing their input Pak. Renderer caches are
+derived state and do not change save identity. The shared T2 scripts now
+expect the already-present camera-state byte (11,707 rather than 11,706
+bytes), and feature flags 31 including the existing camera bit. Full T2
+AV/Pak passes; a fresh-process newest-generation read and corrupt-newest
+fallback each match 7,080 states, preserve the 512-byte note and leave
+media bytes unchanged. The completed writer was preserved when its old
+feature-15 assertion failed; the corrected physical-header audit and both
+fresh readers pass. See
+[the slice evidence](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
 Pause Temple with Start. L saves the current run; R loads the newest valid
 save. The pause menu reports success, missing/full media, filesystem errors
 and invalid/incompatible saves. Loading stays paused until Start. See

@@ -20,6 +20,7 @@ struct level_s {
     uint32_t *sprite_sizes,*sprite_used;
     bool *sprite_keep;
     size_t sprite_bytes,sprite_peak;
+    bool textures_prewarmed;
     uint32_t sprite_clock,resident_changes,resident_frames;
     size_t payload_peak;
     sprite_t **sprites;

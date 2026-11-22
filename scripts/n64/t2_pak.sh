@@ -50,21 +50,21 @@ from pathlib import Path
 out=Path(sys.argv[1]);phase=sys.argv[2];log=(out/phase/'log.txt').read_text()
 assert log.count('MR64 pak sentinel preserved=512')==2
 if phase=='write':
-    assert 'pak roundtrip generation=2 bytes=11706' in log
+    assert 'pak roundtrip generation=2 bytes=11707' in log
     files=list((out/'pak').rglob('*.pak'));assert len(files)==1,files
     image=files[0];data=image.read_bytes();(out/'checkpoint-written.pak').write_bytes(data)
     headers=[]
     for pos in range(0,len(data),256):
         if data[pos:pos+8]!=b'MR64SV05':continue
         size,crc,asset,generation=struct.unpack_from('>4I',data,pos+8)
-        assert size==11706 and asset==0x78d03c25
-        assert struct.unpack_from('>H',data,pos+38)[0]==15
+        assert size==11707 and asset==0x78d03c25
+        assert struct.unpack_from('>H',data,pos+38)[0]==31
         headers.append((generation,pos))
     assert sorted(g for g,p in headers)==[1,2],headers
     corrupt=bytearray(data);pos=next(p for g,p in headers if g==2);corrupt[pos+40]^=128
     target=out/'fallback-pak'/image.relative_to(out/'pak');target.parent.mkdir(parents=True);target.write_bytes(corrupt)
     (out/'fallback-written.pak').write_bytes(corrupt)
-    (out/'physical-notes.json').write_text(json.dumps({'headers':headers,'size':11706,'sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
+    (out/'physical-notes.json').write_text(json.dumps({'headers':headers,'size':11707,'sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n')
 else:
     generation=1 if phase=='fallback' else 2
     assert f'pak reboot generation={generation} input_tick=26847' in log

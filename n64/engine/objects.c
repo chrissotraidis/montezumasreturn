@@ -233,10 +233,11 @@ static void prefetch_nodes(objects_t *o,level_t *level,int index) {
 }
 static void prepare_geometry(objects_t *o,level_t *level,int index) {
     const int id=o->bodies->list[index].inst->model;
-    // Record commands for the protected resident set. Other models draw directly
-    // from the bounded, evictable payload cache. Resident commands can be shared
-    // by static, animated and particle instances.
-    if (!o->model_stream.cache.entries[id].keep || o->geometry_blocks[id]) return;
+    // Warm textures cannot be evicted, so commands may also follow an evictable
+    // model payload. model_evicted drops those commands before freeing its data.
+    // Otherwise retain recording only for the protected resident set.
+    if ((!o->model_stream.cache.entries[id].keep && !level->textures_prewarmed) ||
+        o->geometry_blocks[id]) return;
     const object_model_t *model=&o->bodies->models[id];
     const object_node_t *nodes=bodies_nodes(o->bodies,id);
     const uint8_t *chunk=stream_get(&o->model_stream,id,true);

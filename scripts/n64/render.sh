@@ -34,11 +34,11 @@ from pathlib import Path
 import json,re,sys
 out=Path(sys.argv[1]);log=(out/'model-ares/log.txt').read_text()
 rows=[tuple(map(int,m)) for m in re.findall(r'MR64 model_block cached=(\d+) sample=(\d+) filled=(\d+) differences=(\d+) ok=(\d+)',log)]
-assert len(rows)==12,rows
-assert [(r[0],r[1]) for r in rows]==[(cached,sample) for cached in range(2) for sample in range(6)],rows
+assert len(rows)==18,rows
+assert [(r[0],r[1]) for r in rows]==[(cached,sample) for cached in range(3) for sample in range(6)],rows
 assert all(filled>500 and differences==0 and ok for _,_,filled,differences,ok in rows),rows
-assert len(list((out/'model-ares').glob('frame-*.png')))==2
-(out/'model-coverage.json').write_text(json.dumps(dict(passed=True,poses=6,instances=2,nodes_per_model=3,compared_pixels=6*320*240),indent=2)+'\n')
+assert len(list((out/'model-ares').glob('frame-*.png')))==4
+(out/'model-coverage.json').write_text(json.dumps(dict(passed=True,poses=6,instances=2,nodes_per_model=3,cache_modes=3,compared_pixels=12*320*240),indent=2)+'\n')
 PYMODEL
 echo "ok      shared-model per-instance node matrices: $out"
 python3 scripts/n64/run_ares.py "$out/hud.z64" "$out/hud-ares" --timeout 120 > "$out/hud-ares.json"

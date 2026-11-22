@@ -40,6 +40,15 @@ MR64_ENTITY_NAMES="${MR64_ENTITY_NAMES:-FOYAMASK,WORKSMASK,EXITUP,EXITDOWN,WATWO
     --trace "$out/host.csv" --entities "$out/host-entities.csv" \
     --dt-from build/native/spikes-earned-01/campaign.csv --max-ticks "${MR64_MAX_TICKS:-8000}" > "$out/host.log" 2>&1
 grep -q '^fixture finished ' "$out/host.log"
+host_check="$out/host.log"
+if [[ $component == n5_t2 ]]; then
+    # Choose an observed mixed skull state if fixed checkpoints missed it.
+    host_check="$(MR64_START_FIRST=1 MR64_LEVEL_NAME=t2 MR64_SWIM_TRACE=1 MR64_SWIM_ORIENTATION_TRACE=1 \
+        python3 n64/tools/t2_host_restore.py "$out" "$fixture" \
+        --recording build/n64/fs/t1/t1rec.bin --dt-from build/native/spikes-earned-01/campaign.csv)"
+fi
+printf '%s\n' "$host_check" > "$out/host-check.txt"
+
 cp "$out/assets/"*.bin "$out/fs/t1/"
 cp "$out/temple.bin" "$out/fs/t1/temple.bin"
 cp -R "$out/assets/music" "$out/assets/effects" "$out/fs/t1/"
@@ -64,7 +73,7 @@ python3 scripts/n64/run_ares.py "$out/$rom_name.z64" "$out/ares" --timeout 900 >
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv" > "$out/extract.log"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" > "$out/parity.json"
 if [[ $component == n5_t2 ]]; then
-    python3 n64/tools/check_t2.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" "$out/rom-entities.csv" > "$out/t2.json"
+    python3 n64/tools/check_t2.py "$host_check" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" "$out/rom-entities.csv" > "$out/t2.json"
 elif [[ $component == n5_conveyor ]]; then
     python3 n64/tools/check_conveyor.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" > "$out/conveyor.json"
 elif [[ $component == n5_rope ]]; then

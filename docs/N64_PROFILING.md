@@ -1,5 +1,15 @@
 # N64 gameplay profiling and retained captures
 
+The bounded texture-prewarm/command-reuse slice's current production Temple
+run completes all 13,483 submissions at 31.258221 fps with a 6,395,904-byte
+footprint. Worst draw at input 16,608 falls from the accepted precision
+build's 60.938 ms to 44.850 ms (scene 37.952 ms). All 26,529 states and four
+AV images match. This remains a local hitch above the 33.3-ms frame target;
+the full-run average does not establish an every-frame guarantee. The private
+prefix timings and same-state render ablation are separate diagnostics.
+T2 production also passes at 30.748455 fps / 6,227,968 bytes, including two
+earned saves and a round trip. See [measurement scope](evidence/N5/temple-floor-and-hitch/RESULT.md).
+
 The current Temple side-loop source uses the pinned SDK's EMUX profiling API
 for private instruction/data-cache diagnostics. Those probes perturb code
 placement and are kept separate from production timing. The measured pose-code

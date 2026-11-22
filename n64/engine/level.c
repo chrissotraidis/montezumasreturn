@@ -8,7 +8,12 @@ static const uint8_t *room_payload(void *ctx,int room) {
     level_t *level=ctx;return stream_get(&level->room_stream,room,false);
 }
 static void evicted_room(void *ctx,int room) {
-    stream_t *s=ctx;level_t *level=s->owner;world_drop_room_grid(&level->world,room);
+    stream_t *s=ctx;level_t *level=s->owner;
+    // The stream has drained GPU users before releasing this payload.
+    if (level->blocks && level->blocks[room]) {
+        rspq_block_free(level->blocks[room]);level->blocks[room]=NULL;
+    }
+    world_drop_room_grid(&level->world,room);
 }
 bool level_load(level_t *level,const char *path) {
     memset(level,0,sizeof *level);
@@ -189,7 +194,22 @@ void level_draw_batches(level_t *level, const uint8_t *p, int count) {
 }
 
 void level_prepare(level_t *level) {
-    (void)level; // Recorded lazily, only for the persistent room set.
+    if (level->textures_prewarmed) return;
+    size_t bytes=0;
+    for (int t=0;t<level->world.texture_count;++t) {
+        char name[40];snprintf(name,sizeof name,"rom:/tex/%.8s.sprite",level->world.textures[t].name);
+        int size=0;FILE *file=asset_fopen(name,&size);
+        room_require(file && size>0,"texture prewarm asset unavailable");
+        fclose(file);
+        if ((size_t)size>256*1024-bytes) return;
+        bytes+=(size_t)size;
+    }
+    // A complete catalogue that fits can stay loaded for this level's lifetime.
+    // Larger catalogues retain the existing demand-loading and eviction path.
+    for (int t=0;t<level->world.texture_count;++t) (void)get_sprite(level,t);
+    level->textures_prewarmed=true;
+    debugf("MR64 texture_prewarm count=%d bytes=%lu limit=262144\n",
+           level->world.texture_count,(unsigned long)bytes);
 }
 
 bool level_room_in_view(const level_t *level,int room,const T3DViewport *viewport) {
@@ -209,7 +229,7 @@ bool level_room_in_view(const level_t *level,int room,const T3DViewport *viewpor
 void level_draw_room(level_t *level, int room) {
     const uint8_t *chunk=stream_get(&level->room_stream,room,true);
     T3DMat4FP *matrix=room_draw_matrix(level,room);
-    if (!level->room_stream.cache.entries[room].keep) {
+    if (!level->room_stream.cache.entries[room].keep && !level->textures_prewarmed) {
         t3d_matrix_push(matrix);
         level_draw_batches(level,chunk,level->world.rooms[room].batch_count);
         t3d_matrix_pop(1);return;
@@ -245,7 +265,8 @@ void level_resident(void *ctx,int room) {
         world_build_room_grid(w,r);
     }
     if (level->objects) objects_mark_textures(level->objects,level);
-    for (int t=0;t<w->texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
+    if (!level->textures_prewarmed)
+        for (int t=0;t<w->texture_count;++t) if (!level->sprite_keep[t]) free_sprite(level,t);
 }
 static void audit_cache(const residency_cache_t *cache,bool resident_only) {
     assertf(cache->bytes<=cache->limit,"stream: payload budget overflow");
