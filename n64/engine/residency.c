@@ -50,6 +50,17 @@ const uint8_t *residency_get(residency_cache_t *c,int index,bool gpu) {
     e->data=data;e->gpu=gpu;c->bytes+=bytes;if (c->bytes>c->peak) c->peak=c->bytes;
     ++c->loads;c->read_bytes+=e->size;return data;
 }
+bool residency_prewarm(residency_cache_t *c) {
+    size_t total=0;
+    for (int i=0;i<c->count;++i) {
+        const size_t bytes=allocation(&c->entries[i]);
+        if (!bytes || bytes>c->limit-total) return false;
+        total+=bytes;
+    }
+    for (int i=0;i<c->count;++i)
+        if (!residency_get(c,i,false)) return false;
+    return true;
+}
 bool residency_trim(residency_cache_t *c) {
     for (int i=0;i<c->count;++i) if (!c->entries[i].keep && !drop(c,i)) return false;
     return true;

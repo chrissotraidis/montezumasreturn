@@ -287,3 +287,24 @@ still total 62 MB under the unchanged 64 MB cartridge cap. The approximately
 1.85 MB remaining in the effects allocation must cover special MIDI effects
 and metadata; the assembled full-game audit remains open. This reallocates
 an estimate and does not remove an implemented movie or lower audio quality.
+
+
+## 22 November 2026 — Prewarm fitting model catalogues
+
+Preload immutable model payloads before gameplay when the complete aligned
+catalogue fits the existing 320 KiB model cache. Temple's 300,000 bytes and
+T2's 266,992 bytes fit; larger catalogues retain demand loading. Physical
+caching remains separate from the protected current-room/direct-neighbour
+set, which still controls logical residency. No cache cap, active room, model
+content, save format or GPU eviction fence changes.
+
+A controlled 16,641-state Temple prefix reduces the first boss draw from
+41.770 to 28.442 ms. The entire prefix's worst draw becomes 29.845 ms, with
+8 KiB more observed memory; average draw rises 0.080 ms. Preloading takes
+60.811 ms before the gameplay clock. All 107 host tests pass, including
+preflight refusal and pending-GPU ownership checks. Full Temple/T2 production,
+image and current/older/fallback save validation passes within 8 MiB. Full
+Temple worst draw is 30.919 ms with unchanged 775 images; mean draw rises
+0.056 ms and the late boss-fight dip remains. See
+[scoped evidence](evidence/N5/temple-model-prewarm/RESULT.md). Candidate 16
+remains current until the verified new source is packaged.

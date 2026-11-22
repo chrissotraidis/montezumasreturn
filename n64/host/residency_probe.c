@@ -72,5 +72,34 @@ int main(void) {
         CHECK(c.bytes<=c.limit && c.entries[0].data==protected0 && c.entries[1].data==protected1);
     }
     CHECK(residency_destroy(&c) && !c.entries && !queued_count);
+    // Exact fit includes allocator padding and preserves existing GPU readers.
+    CHECK(residency_init(&c,2,80,true,&c,read_data));c.flush=flush;c.evicted=evicted;
+    c.entries[0]=(residency_entry_t){.offset=11,.size=17,.keep=true};
+    c.entries[1]=(residency_entry_t){.offset=41,.size=33};
+    queue_read(residency_get(&c,0,true),11,17);
+    const uint8_t *warm0=c.entries[0].data;
+    const int before_prewarm=reads;
+    CHECK(residency_prewarm(&c) && c.bytes==80 && reads==before_prewarm+1);
+    CHECK(c.entries[0].data==warm0 && c.entries[0].keep && c.entries[0].gpu);
+    CHECK(!c.entries[1].keep && !c.entries[1].gpu);
+    CHECK(c.entries[1].data && c.entries[1].data[32]==(uint8_t)((41+32)*13+7));
+    CHECK(residency_prewarm(&c) && reads==before_prewarm+1);
+    CHECK(residency_destroy(&c) && !queued_count);
+    // Oversized/invalid catalogues must decline before any mutation or I/O,
+    // even when another entry is already protected and has pending GPU users.
+    CHECK(residency_init(&c,2,80,true,&c,read_data));c.flush=flush;c.evicted=evicted;
+    c.entries[0]=(residency_entry_t){.offset=11,.size=17,.keep=true};
+    c.entries[1]=(residency_entry_t){.offset=41,.size=49};
+    queue_read(residency_get(&c,0,true),11,17);
+    warm0=c.entries[0].data;
+    const int before_decline=reads,decline_flushes=flushes,decline_drops=drops;
+    CHECK(!residency_prewarm(&c) && reads==before_decline && c.bytes==32);
+    c.entries[1].size=UINT32_MAX;
+    CHECK(!residency_prewarm(&c) && reads==before_decline);
+    c.entries[1].size=0;
+    CHECK(!residency_prewarm(&c) && reads==before_decline);
+    CHECK(c.entries[0].data==warm0 && c.entries[0].keep && c.entries[0].gpu);
+    CHECK(!c.entries[1].data && flushes==decline_flushes && drops==decline_drops && queued_count==1);
+    CHECK(residency_destroy(&c) && !queued_count);
     puts(failures ? "FAIL synthetic residency" : "ok synthetic residency");return failures ? 1 : 0;
 }

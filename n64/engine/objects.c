@@ -271,7 +271,16 @@ static void draw_nodes(objects_t *o, level_t *level, int index, const T3DMat4FP 
     }
 }
 
-void objects_prepare(objects_t *o,level_t *level) { (void)o;(void)level; }
+void objects_prepare(objects_t *o,level_t *level) {
+    (void)level;
+    // These immutable payloads already stay warm across frames. If the entire
+    // catalogue fits, move their first ROM reads before active gameplay; keep
+    // logical room protection and the existing larger-catalogue LRU behavior.
+    residency_cache_t *cache=&o->model_stream.cache;
+    if (residency_prewarm(cache))
+        debugf("MR64 model_prewarm count=%d bytes=%lu limit=%lu\n",cache->count,
+               (unsigned long)cache->bytes,(unsigned long)cache->limit);
+}
 
 bool objects_bind_particles(objects_t *o,particles_t *p) {
     o->particles=p;
