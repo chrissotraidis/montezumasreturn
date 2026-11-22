@@ -1,5 +1,21 @@
 # N64 resume plan
 
+**Temple candidate 21 is available for owner playtesting.** Its direct launcher is
+`build/n64/playtests/temple-polish-20261122-21/Launch Temple.command`.
+Clean merged source `ffdd342` comes from [PR #88](https://github.com/chrissotraidis/montezumasreturn/pull/88).
+All 619 packaged source hashes match that commit; all 196 core staged assets
+match the verified lighting bundle. ROM: 5,177,344 bytes, SHA-256
+`8a8f74ae76e444f60e39372d5e01d3fd7f250d96523f275957e0fb63317075cf`.
+The direct launcher renders NGCAVE on its first ROM load without reload;
+the saved TIME 0:34 image was inspected, and normal Quit unloads then closes ares.
+Room lighting includes the WATERWAY darkest-color correction. The matching
+AV benchmark completes at 30.292087 fps / 7,256,064 bytes, but its 72.305-ms
+worst draw and broader fidelity remain open. Start a new save: earlier candidate
+profiles are incompatible; candidate 20 and all earlier folders/saves are preserved.
+The older root Finder shortcut is unchanged. Physical controls, listening, GUI
+Pak save/load and owner acceptance remain unverified. Full N5 remains open.
+Private audit: `cat-lava-20261122-1/owner21-package-audit-1.json`.
+
 **Temple lighting and compact scene saves pass scoped integration checks.**
 Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
 7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927
@@ -9,8 +25,8 @@ Final-source fresh generation-2 and corrupt-newest generation-1 readers each
 match 7,080 states, preserve unrelated notes and leave media unchanged. All
 145 host tests, the final N64 codec and Temple control/Pak failure fixtures pass;
 all 26,528 Temple snapshot hashes remain unchanged. Local hitches and broader
-fidelity remain open. Candidate 20 and its saves are unchanged; next owner
-candidate delivery is being prepared. Full N5 remains open. See
+fidelity remain open. Candidate 21 packages the merged foundation as recorded above; candidate 20
+and its saves are preserved. Full N5 remains open. See
 [compact-save evidence](evidence/N5/compact-scene-saves/RESULT.md) and
 [lighting-cost evidence](evidence/N5/room-lighting-cost/RESULT.md).
 
