@@ -46,7 +46,7 @@ int main(void) {
     snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&player,0x2468ace0};
     uint8_t data[SNAPSHOT_MAX],again[SNAPSHOT_MAX],legacy[SNAPSHOT_MAX],other[SNAPSHOT_MAX];
     const size_t length=snapshot_write(&state,7,data,SNAPSHOT_DENSE_LIMIT);
-    expect(length>SNAPSHOT_HEADER && length<=SNAPSHOT_DENSE_LIMIT && data[39]==15,"large compact record fits Pak cap");
+    expect(length>SNAPSHOT_HEADER && length<=SNAPSHOT_DENSE_LIMIT && data[39]==31,"large compact record fits Pak cap");
     expect(snapshot_write(&state,7,again,sizeof again)==length && !memcmp(data,again,length),"canonical layout independent of buffer capacity");
     uint32_t generation=0;
     expect(snapshot_validate(&state,data,length,&generation) && generation==7,"compact validation");
@@ -86,7 +86,7 @@ int main(void) {
     word(other+used,0x7fc00000);crc(other,length);
     expect(!snapshot_read(&state,other,length,NULL),"valid-CRC compact NaN rejected");
     expect(snapshot_write(&state,7,again,sizeof again)==length && !memcmp(data,again,length),"compact semantic rejection atomicity");
-    memcpy(other,data,length);other[39]|=16;crc(other,length);
+    memcpy(other,data,length);other[39]|=32;crc(other,length);
     expect(!snapshot_read(&state,other,length,NULL),"unknown feature rejected");
     expect(snapshot_write(&state,7,again,sizeof again)==length && !memcmp(data,again,length),"feature rejection atomicity");
     instances[1].path_count=4;

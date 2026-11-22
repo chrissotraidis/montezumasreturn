@@ -1,5 +1,26 @@
 # Current status
 
+**Temple candidate 13 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-13/Launch Temple.command`.
+Clean package source `2edba15`; all **578** source hashes and the ROM match.
+ROM **4,915,200 bytes**, SHA-256
+`fb9105bf81af1e290445f30bf56e3a942e3b60a88bbb3ecb5910d47aeaae1c27`.
+The Finder launcher renders NGCAVE on first launch without reload. Normal ares
+Quit menus unload the ROM and close the app. The guide covers held W/S, release,
+remaining gaps/hitches and save compatibility. This verifies GUI launch/render/
+shutdown; physical input/listening and owner completion remain open. Candidate
+12 and older saves stay preserved. Full N5 stays open.
+
+**Temple camera source passes its verification gates.** The opening fall,
+glance release and drum bounce views preserve the observed automatic target.
+All 102 tests, baseline/control/media/save gates, 26,529-state main and
+21,922-state secret-loop ROM checks pass. Main AV: 31.258224 fps / 6,281,216 bytes,
+with clean audio. All 529 main, 76 focused opening and 246 side images were
+reviewed. Prior small gaps and a 61.177-ms draw hitch remain. See
+[camera evidence](evidence/N5/temple-camera/RESULT.md).
+
+### Earlier Temple evidence (preserved)
+
 **Temple candidate 12 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261121-12/Launch Temple.command`.
 Clean package source `988ffa1`; all **578** source hashes and the ROM match.

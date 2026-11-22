@@ -60,6 +60,7 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     memcpy(pl->p, p, sizeof pl->p);
     pl->yaw = yaw;
     pl->pitch = pitch;
+    pl->fall_view = pitch < 0;
     pl->health = 1;
     pl->air = 1;
     pl->rope = -1;
@@ -567,6 +568,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         player_time_jump += CLOCK() - tj;
         if (launch.count) {
             impulse_up = JUMP_IMPULSE;
+            pl->fall_view = false;
             pl->jump_timer = JUMP_FLOAT_TIME;
             pl->jump_spent = true;
             floating = true;
@@ -704,10 +706,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     pl->room = world_locate(level, pl->room, pl->p);
     pl->health -= pl->surface_rate * h;
     if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
-    // The view tips down at pi rad/s while Max falls faster than 5 units/s
-    // in the air, and levels out at the same rate otherwise.
-    const float look = oriented && wet ? pl->swim_pitch :
-        (!wet && !pl->grounded && pl->v[1] < -PITCH_FALL_SPEED) ? -(float)M_PI / 2 : 0;
+    // The automatic target persists through slow falls and manual glances.
+    // Contact, water or a jump clears it; a fast dry fall sets it. The opening
+    // fall starts looking down, while an ordinary short jump stays level.
+    if (wet || pl->grounded) pl->fall_view=false;
+    else if (pl->v[1] < -PITCH_FALL_SPEED) pl->fall_view=true;
+    const float look = oriented && wet ? pl->swim_pitch : pl->fall_view ? -(float)M_PI / 2 : 0;
     const float step = PITCH_RATE * h;
     if (oriented || pl->water_mode!=2)
         pl->pitch = look < pl->pitch ? fmaxf(look, pl->pitch - step) : fminf(look, pl->pitch + step);
@@ -948,6 +952,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // falling view. Native samples move the view once per tick at
     // pi radians/second, clamp at +/-pi/2 and prefer Up when both are held.
     // A rope has no free-motion substeps to recenter its released glance.
+    if (pl->rope>=0) pl->fall_view=false;
     const uint16_t glance = in->held & (ACT_GLANCE_UP | ACT_GLANCE_DOWN);
     if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
         const float target = glance & ACT_GLANCE_UP ? (float)M_PI / 2 :

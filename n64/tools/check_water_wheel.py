@@ -66,7 +66,7 @@ def check(host,rom,entities,campaign):
         if m:orientation.append((int(m[1]),int(m[2]),float(m[3]),float(m[4]),int(m[5])))
         m=re.fullmatch(r'MR64 drowning snapshot tick=(\d+) bytes=(\d+) health=(\S+) air=(\S+)',line)
         if m:drowning.append((int(m[1]),int(m[2]),float(m[3]),float(m[4])))
-    restored=len(orientation)==1 and orientation[0][1]>0 and abs(orientation[0][2]-orientation[0][3])>.1 and orientation[0][4]==7
+    restored=len(orientation)==1 and orientation[0][1]>0 and abs(orientation[0][2]-orientation[0][3])>.1 and (orientation[0][4]&~16)==7
     restored&=len(drowning)==1 and drowning[0][1]>0 and 0<drowning[0][2]<1 and drowning[0][3]==0 and drowning[0][0] in empty
     if restored:
         restored=orientation[0][0] in angles and all(abs(a-b)<=2e-6 for a,b in zip(orientation[0][2:4],angles[orientation[0][0]][:2]))
