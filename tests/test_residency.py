@@ -54,6 +54,27 @@ class ResidencyTests(unittest.TestCase):
             path.write_bytes(raw)
             self.assertEqual(subprocess.run([str(probe),str(path)],capture_output=True).returncode,2)
 
+    def test_closest_point_initializers_preserve_loop_results(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'closest'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/closest_probe.c'),
+                            *[str(ROOT/'n64/engine'/name) for name in ('bodies.c','world.c','player.c')],
+                            '-o',str(probe)],check=True)
+            report=json.loads(subprocess.run([str(probe)],text=True,capture_output=True,check=True).stdout)
+            self.assertEqual(report,{'cases':524288,'mismatches':0})
+
+    def test_tick_body_cache_preserves_callbacks_and_bounded_lifecycle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            probe=Path(temp)/'body-tick-cache'
+            subprocess.run(['clang','-std=c11','-O2','-ffp-contract=off','-Wall','-Wextra','-Werror',
+                            '-I'+str(ROOT/'n64/engine'),str(ROOT/'n64/host/body_tick_cache_probe.c'),
+                            *[str(ROOT/'n64/engine'/name) for name in ('bodies.c','world.c')],
+                            '-o',str(probe)],check=True)
+            result=subprocess.run([str(probe)],text=True,capture_output=True,check=True)
+            self.assertIn('ok ordered body-query cache lifecycle',result.stdout)
+
     def test_squared_rejection_preserves_triangle_contacts_at_float_boundaries(self):
         import json
         with tempfile.TemporaryDirectory() as temp:

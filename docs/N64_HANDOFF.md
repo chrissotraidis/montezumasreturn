@@ -1,5 +1,19 @@
 # N64 agent handoff
 
+## Current continuation (22 November 2026)
+
+Chris authorized N5 on 18 November. Continue with the
+[N5 loop](N64_SOL61_LOOP.md), current [resume plan](N64_RESUME.md) and
+[status](STATUS.md). Temple polish/playtesting is the current priority;
+candidate 17 remains the verified owner build. The collision-cache source is
+verified in `build/n64/worktrees/temple-seam-20261120-1`, branch
+`codex/n64-temple-boss-pacing`. Its ignored
+`build/n64/diagnostics/temple-boss-source-20261122-1/NEXT.md` records the completed
+Temple/T2 proofs. Validation is terminal; source merge and packaging are next.
+Full N5 is open.
+
+## Historical N4 handoff (18 November)
+
 Prepared 18 November 2026 for the next coding agent. **Mac setup and N0–N4
 are complete and merged. Temple plays from start to finish in ares. N5 has
 not started and requires Chris's explicit new go-ahead.** The latest request
