@@ -1,7 +1,7 @@
 # Late Temple boss pacing investigation
 
 Status: **PASSED — scoped Temple/T2 runtime, visual, memory and save gates.**
-New owner package is pending.
+Candidate 18 packages this verified source.
 Candidate 17 remains the verified owner build. Full N5 remains open.
 
 ## Reproduction and narrower measurement
@@ -205,6 +205,26 @@ candidate 17 and each other exactly.
 All validation sessions are terminal. The frozen 631-file public manifest and
 both 122-file private capture manifests remain unchanged. The shared SDK is
 clean at `39d0d6096130836a65710da6730290701d060272`; protected root source hashes
-remain unchanged. Source merge, a new owner package, GUI launch/render/shutdown,
-physical controls/listening and owner acceptance are pending. Full N5 remains
+remain unchanged. Source merge, owner packaging and GUI launch/render/shutdown pass as recorded
+below. Physical controls/listening and owner acceptance remain pending. Full N5 remains
 open, including later campaign content, ending, full cartridge and fidelity.
+
+
+## Candidate 18 owner package
+
+`build/n64/playtests/temple-polish-20261122-18` comes from clean source
+`bddb7fa712d331d09ab47602e02a00302c420044`, merged in
+[PR #80](https://github.com/chrissotraidis/montezumasreturn/pull/80) as
+`bcfd4bb3c88aa7506d1876bd1ce5e2dc4720ff59`. All **585** package source hashes
+match that commit, current code and merged main. The ROM is **5,046,272 bytes**,
+SHA-256 `434fe90360879ff09951fb4816722d8c0f46a7b1de7efd02266df02bc397ce6b`.
+The root checkout's same relative playtest path contains the Finder shortcut.
+Candidate 17 and its saves remain unchanged. The private guide clarifies the
+shared candidates 16–18 save format and remaining visual/frame-hitch limits.
+
+The actual root Finder shortcut loads the ROM once and renders NGCAVE at
+TIME 0:35 without reload. The saved 03:13:40 screenshot (TIME 0:51) was
+inspected. Normal Quit unloads the ROM, then closes the emulator; final app
+inventory confirms ares stopped. This verifies launch/render/shutdown, not
+physical controls, listening, GUI save/load or owner acceptance. Full N5
+completion remains open.

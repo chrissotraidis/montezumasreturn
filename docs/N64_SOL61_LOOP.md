@@ -1,9 +1,9 @@
 # N64 continuation loop for Sol 6.1
 
 Current source and playtest status: the latest entries in
-[N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 17 remains the
-verified owner build while the verified collision-cache source is merged and
-packaged. Full N5 remains authorized and open.
+[N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 18 packages the
+verified collision-cache source, with normal Finder launch/render/shutdown checked.
+Full N5 remains authorized and open.
 
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
