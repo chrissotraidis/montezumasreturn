@@ -2,7 +2,7 @@
 
 Verified 21 November 2026. Branch `codex/n64-temple-gaps` from merged
 `427dae4` (PR #71). The source slice passes its Temple runtime, save and image
-gates; candidate 13 remains the packaged owner build. Full N5 stays open.
+gates. Candidate 14 is packaged from clean source 35c9a25. Full N5 stays open.
 
 ## Reproduced rendering evidence
 
@@ -120,3 +120,22 @@ Frozen public source (617 files) and each private capture engine (121 files)
 match their recorded hashes after execution. No original inputs were modified.
 TREASURE, local hitches, native contact/AI/reward differences,
 physical input/listening, owner acceptance and full-game N5 coverage remain open.
+
+## Owner package
+
+Candidate 14 is retained at build/n64/playtests/temple-polish-20261121-14,
+also reachable through the root checkout's ignored playtests directory. Source
+35c9a25 and all 578 packaged source hashes match committed and current code.
+ROM size is 4,915,200 bytes; SHA-256
+6602cbd16e01b030d923bf6da75841a4d26e2daa6d6ad82a0eaa4303bd03cb14.
+
+The actual Finder launcher loads the exact candidate URL and renders NGCAVE
+without a ROM reload, showing score 0, hats 3, treasure 0/84 and time 1:04.
+Tools > Capture Screenshot saves the inspected NGCAVE image at time 1:29.
+The initial CUA binding opened a separate unloaded ares instance; after closing
+that extra window and cancelling an inspection menu, the running first-load
+game was visible. No ROM source or launch settings changed. Normal Quit first
+unloads the ROM; a second Quit closes the base window. CUA inventory confirms
+ares stopped. No numeric exit-code, physical-input, listening or owner-completion
+claim is made. The guide lists remaining small gaps and hitches. Candidate 13
+and older media remain intact.
