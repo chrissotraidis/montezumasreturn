@@ -15,10 +15,12 @@
 #include "snapshot.h"
 #include "factories.h"
 #include "particles.h"
+#include "scene_light_frames.h"
 #include <math.h>
 #include <ctype.h>
 #include <stdarg.h>
 static void diagnostic(const char *format,...) { va_list args; va_start(args,format); vfprintf(stderr,format,args); va_end(args); }
+static uint8_t *read_optional_near(const char *level,const char *name,int *size);
 
 static uint8_t *read_file(const char *path, int *size) {
     FILE *f = fopen(path, "rb");
@@ -30,6 +32,11 @@ static uint8_t *read_file(const char *path, int *size) {
     if (fread(data, 1, *size, f) != (size_t)*size) { perror(path); exit(1); }
     fclose(f);
     return data;
+}
+static uint8_t *read_optional_near(const char *level,const char *name,int *size){
+    char path[1024];const char *slash=strrchr(level,'/');
+    snprintf(path,sizeof path,"%.*s%s",slash ? (int)(slash-level+1) : 0,level,name);
+    *size=0;FILE *f=fopen(path,"rb");if(!f)return NULL;fclose(f);return read_file(path,size);
 }
 
 static void swap2(void *p) { uint8_t *b = p, t = b[0]; b[0] = b[1]; b[1] = t; }
@@ -465,6 +472,28 @@ int main(int argc, char **argv) {
             if (!particles_init(&particles,raw,bytes,&world,&events)) return 2;
             free(raw);
         }
+        scene_lights_t scene={0};scene_light_frames_t scene_frames={0};
+        {
+            int light_size=0,message_size=0;uint8_t *light_data=read_optional_near(argv[1],"scene-lights.bin",&light_size);
+            uint8_t *message_data=read_optional_near(argv[1],"light-messages.bin",&message_size);
+            if((light_data!=NULL)!=(message_data!=NULL) || !events_light_messages(&events,message_data,message_size)){
+                fprintf(stderr,"FAIL scene light asset selection\n");return 2;
+            }
+            if(light_data){
+                if(!scene_lights_init(&scene,light_data,(unsigned)light_size,particles.lighting ? (unsigned)particles.capacity : 0,1) ||
+                   !scene_lights_bind_bodies(&scene,&scene_frames,&events) || !scene_lights_bind_messages(&scene,&events)){
+                    fprintf(stderr,"FAIL scene light binding\n");return 2;
+                }
+                if(particles.lighting){
+                    int key_size=0;uint8_t *keys=read_optional_near(argv[1],"particle-lights.bin",&key_size);
+                    const bool good=keys && particles_bind_light_table(&particles,keys,(unsigned)key_size) && particles_bind_light_order(&particles,&scene.order,scene.count);free(keys);
+                    if(!good){fprintf(stderr,"FAIL pooled light binding\n");return 2;}
+                }
+                world.scene_lights=&scene;
+                fprintf(stderr,"MR64 scene controllers=%u messages=%u render=legacy\n",scene.count,events.light_message_count);
+            }else if(particles.lighting){fprintf(stderr,"FAIL missing scene light assets\n");return 2;}
+            free(light_data);free(message_data);
+        }
         static const uint16_t key_actions[11] = {ACT_FORWARD, ACT_BACK, ACT_LEFT, ACT_RIGHT, ACT_JUMP,
                                                  ACT_PUNCH, ACT_KICK, ACT_SLIDE_LEFT, ACT_SLIDE_RIGHT,
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
@@ -660,6 +689,9 @@ int main(int argc, char **argv) {
             }
             campaign_tick(&campaign, &pl, &world, in.dt);
             poses_step(&poses,in.dt,pl.seen,pl.seen_count);
+            if(events.light_failed || (scene.count && (!scene_light_frames_visible(&scene_frames,pl.seen,(unsigned)pl.seen_count) || !scene_lights_tick(&scene,in.dt)))){
+                fprintf(stderr,"FAIL scene light update\n");return 2;
+            }
             if (!factories_tick(&factories)) { fprintf(stderr,"FAIL factory slot occupied\n"); return 2; }
             stage += dt;
         }

@@ -107,7 +107,8 @@ def rope_record(tree, event, room, pos, parent):
                 binding=struct.pack(">hH2f", event, flags, across, along), extended=extended)
 
 
-def compile_events(conv, rooms):
+def compile_events(conv, rooms, *, light_messages=False):
+    conv.light_messages=None
     conv.combat_trees=[]
     objects, actions, targets, unknown = [], [], [], {}
     conv.event_trees, conv.event_rooms = [], []
@@ -115,6 +116,7 @@ def compile_events(conv, rooms):
     conv.event_index = {}
     actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
+    light_parameters = []
 
     def add_object(tree, room, translation, parent, key):
         index = len(objects)
@@ -213,7 +215,24 @@ def compile_events(conv, rooms):
                 for msg in (msgs.children or []) if msgs else []:
                     t = _value(msg, "target", "").lower()
                     c = _value(msg, "contents", "").lower()
-                    if t in TARGET and c in CONTENTS:
+                    if light_messages and t=="light" and c in ("set_intensity_fraction","target_intensity_fraction"):
+                        if len(record["messages"])>=4:
+                            raise ValueError("light message exceeds four-message action budget")
+                        fraction=msg.find("intensity_fraction")
+                        period=msg.find("period")
+                        if fraction is None or len(fraction.args)!=1 or (c=="target_intensity_fraction" and (period is None or len(period.args)!=1)):
+                            raise ValueError("light message needs intensity fraction and fade period")
+                        f=float(fraction.args[0]);p=float(period.args[0]) if c=="target_intensity_fraction" else 0.
+                        original=(f,p)
+                        if not math.isfinite(f) or f<0 or not math.isfinite(p) or (c=="target_intensity_fraction" and p<=0):
+                            raise ValueError("invalid light message fraction or period")
+                        try:f,p=struct.unpack('>2f',struct.pack('>2f',f,p))
+                        except (OverflowError,struct.error) as error:raise ValueError("light message parameter exceeds float range") from error
+                        if any(a!=0 and b==0 for a,b in zip(original,(f,p))) or not math.isfinite(f) or f<0 or not math.isfinite(p) or (c=="target_intensity_fraction" and p<=0):
+                            raise ValueError("invalid light message fraction or period")
+                        light_parameters.append((len(actions),len(record["messages"]),f,p))
+                        record["messages"].append((5,12 if c=="set_intensity_fraction" else 13))
+                    elif t in TARGET and c in CONTENTS:
                         record["messages"].append((TARGET[t], CONTENTS[c]))
                     else:
                         unknown[f"{t}/{c}"] = unknown.get(f"{t}/{c}", 0) + 1
@@ -255,6 +274,17 @@ def compile_events(conv, rooms):
         actions[a]["target"] = (first, len(targets) - first)
 
     actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
+    if light_messages:
+        action_names=dict(pending)
+        for index,slot,_,_ in light_parameters:
+            action=actions[index]
+            if len(action['messages'])>4:raise ValueError("light message exceeds four-message action budget")
+            first,count=action['target']
+            if not count or any(not by_id.get(fnv(name)) for name in action_names[index]) or any(_value(conv.event_trees[t],'object_type','').lower()!='light' or objects[t]['template']
+                                for t in targets[first:first+count]):
+                raise ValueError("light fraction message requires placed light targets")
+        conv.light_messages=b'MR64EM01'+struct.pack('>4H',len(light_parameters),len(objects),len(actions),0)+b''.join(
+            struct.pack('>HHff',*record) for record in light_parameters)
     for action in actions:
         if (2, 11) in action["messages"]:
             first, count = action["target"]

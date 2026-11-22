@@ -16,7 +16,7 @@ ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/room_anchor.o 
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/poses.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o $(BUILD_DIR)/combat.o \
          $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
-         $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/pak.o $(BUILD_DIR)/factories.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/factory_clock.o $(BUILD_DIR)/residency.o $(BUILD_DIR)/stream.o
+         $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/scene_light_frames.o $(BUILD_DIR)/scene_lights.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/pak.o $(BUILD_DIR)/factories.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/factory_clock.o $(BUILD_DIR)/residency.o $(BUILD_DIR)/stream.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
@@ -250,6 +250,47 @@ $(BUILD_DIR)/n5_closest_query.elf: $(BUILD_DIR)/tests/n5_closest_query.o $(ENGIN
 
 # Asset-free full-grid byte/order differential on the actual N64 FPU.
 pointforce: n5_point_force.z64 n5_timed_factory.z64
+# Private supplied waveform, synthetic live-particle sound lifecycle.
+n5_particle_audio.z64: N64_ROM_TITLE = "MR64 Particle Audio"
+n5_particle_audio.z64: $(BUILD_DIR)/particle-audio.dfs
+$(BUILD_DIR)/particle-audio.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/particle-audio
+$(BUILD_DIR)/particle-audio.dfs: $(wildcard $(FS_ROOT)/particle-audio/*) $(wildcard $(FS_ROOT)/particle-audio/effects/*)
+$(BUILD_DIR)/n5_particle_audio.elf: $(BUILD_DIR)/tests/n5_particle_audio.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/effects.o $(BUILD_DIR)/music.o $(BUILD_DIR)/factory_clock.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o
+# Privately supplied isolated room component; separate from campaign staging.
+n5_lit_room.z64: N64_ROM_TITLE = "MR64 Lit Room"
+n5_lit_room.z64: $(BUILD_DIR)/lit-room.dfs
+$(BUILD_DIR)/lit-room.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/lit-room
+$(BUILD_DIR)/lit-room.dfs: $(wildcard $(FS_ROOT)/lit-room/*) $(wildcard $(FS_ROOT)/lit-room/tex/*)
+$(BUILD_DIR)/n5_lit_room.elf: $(BUILD_DIR)/tests/n5_lit_room.o $(ENGINE)
+n5_lit_geometry.z64: N64_ROM_TITLE = "MR64 Lit Geometry"
+$(BUILD_DIR)/n5_lit_geometry.elf: $(BUILD_DIR)/tests/n5_lit_geometry.o $(ENGINE)
+# Authored controller program in isolated private staging.
+n5_scene_lights.z64: N64_ROM_TITLE = "MR64 Scene Lights"
+n5_light_messages.z64: N64_ROM_TITLE = "MR64 Light Messages"
+n5_light_messages.z64: $(BUILD_DIR)/light-messages.dfs
+$(BUILD_DIR)/light-messages.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/light-messages
+$(BUILD_DIR)/light-messages.dfs: $(wildcard $(FS_ROOT)/light-messages/*)
+$(BUILD_DIR)/n5_light_messages.elf: $(BUILD_DIR)/tests/n5_light_messages.o $(ENGINE)
+n5_scene_lights.z64: $(BUILD_DIR)/scene-lights.dfs
+$(BUILD_DIR)/scene-lights.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/scene-lights
+$(BUILD_DIR)/scene-lights.dfs: $(wildcard $(FS_ROOT)/scene-lights/*)
+$(BUILD_DIR)/n5_scene_lights.elf: $(BUILD_DIR)/tests/n5_scene_lights.o $(ENGINE)
+n5_scene_lit_room.z64: N64_ROM_TITLE = "MR64 Scene Lit Room"
+n5_scene_lit_room.z64: $(BUILD_DIR)/scene-lit-room.dfs
+$(BUILD_DIR)/scene-lit-room.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/scene-lit-room
+$(BUILD_DIR)/scene-lit-room.dfs: $(wildcard $(FS_ROOT)/scene-lit-room/*) $(wildcard $(FS_ROOT)/scene-lit-room/tex/*)
+$(BUILD_DIR)/n5_scene_lit_room.elf: $(BUILD_DIR)/tests/n5_scene_lit_room.o $(ENGINE)
+n5_color_program.z64: N64_ROM_TITLE = "MR64 Color Program"
+n5_color_program.z64: $(BUILD_DIR)/color-program.dfs
+$(BUILD_DIR)/color-program.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/color-program
+$(BUILD_DIR)/color-program.dfs: $(wildcard $(FS_ROOT)/color-program/*)
+$(BUILD_DIR)/n5_color_program.elf: $(BUILD_DIR)/tests/n5_color_program.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/harness.o
+n5_light_keys.z64: N64_ROM_TITLE = "MR64 Light Keys"
+$(BUILD_DIR)/n5_light_keys.elf: $(BUILD_DIR)/tests/n5_light_keys.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/harness.o
+n5_sprite_view.z64: N64_ROM_TITLE = "MR64 Sprite View"
+$(BUILD_DIR)/n5_sprite_view.elf: $(BUILD_DIR)/tests/n5_sprite_view.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/camera.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o
+n5_continuous_particles.z64: N64_ROM_TITLE = "MR64 Continuous FX"
+$(BUILD_DIR)/n5_continuous_particles.elf: $(BUILD_DIR)/tests/n5_continuous_particles.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o
 n5_point_force.z64: N64_ROM_TITLE = "MR64 Point force"
 $(BUILD_DIR)/n5_point_force.elf: $(BUILD_DIR)/tests/n5_point_force.o $(ENGINE)
 n5_timed_factory.z64: N64_ROM_TITLE = "MR64 Timed factory"
@@ -295,3 +336,10 @@ $(BUILD_DIR)/n5_room_seam.elf: $(BUILD_DIR)/tests/n5_room_seam.o $(ENGINE)
 n5_effect_pairs.z64: N64_ROM_TITLE = "MR64 Effects parity"
 n5_effect_pairs.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_effect_pairs.elf: $(BUILD_DIR)/tests/n5_effect_pairs.o $(BUILD_DIR)/harness.o
+
+# Asset-free large scene persistence and malformed compact-mask checks.
+n5_scene_compact_save.z64: N64_ROM_TITLE = "MR64 Compact Lights"
+n5_scene_compact_save.z64: $(BUILD_DIR)/scene-compact.dfs
+$(BUILD_DIR)/scene-compact.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/scene-compact
+$(BUILD_DIR)/scene-compact.dfs: $(wildcard $(FS_ROOT)/scene-compact/*)
+$(BUILD_DIR)/n5_scene_compact_save.elf: $(BUILD_DIR)/tests/n5_scene_compact_save.o $(ENGINE)

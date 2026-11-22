@@ -116,8 +116,9 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     if (!data || !stream_cache(s,models,320*1024,true)) return false;
     const object_model_t *table=(const object_model_t *)(data+16);
     const object_node_t **nodes=calloc(models,sizeof *nodes);
+    o->drawable_models=calloc(models,sizeof *o->drawable_models);
     uint8_t *masks=memalign(16,(8*instances+15)&~15);
-    if (!nodes || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    if (!nodes || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
     for (int m=0;m<models;++m) {
         const uint32_t start=table[m].nodes,end=m+1<models ? table[m+1].nodes : masks_offset;
         if (end<start || end>s->size) return false;
@@ -125,6 +126,8 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
         const size_t bytes=64u*table[m].node_count;
         nodes[m]=memalign(16,(bytes+15)&~(size_t)15);
         if (!nodes[m] || !stream_read(s,start,(void *)nodes[m],bytes)) return false;
+        for(unsigned n=0;n<table[m].node_count;++n)
+            o->drawable_models[m]|=nodes[m][n].batch_count!=0;
     }
     o->bodies = calloc(1, sizeof(bodies_t));
     s->owner=o;s->cache.evicted=model_evicted;
@@ -145,6 +148,9 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
         pose_nodes(o, i, o->matrices[i]);
     }
     o->matrix_cache=calloc(count,sizeof(matrix_pose_t));
+    unsigned empty=0;
+    for(int i=0;i<count;++i)empty+=!o->drawable_models[o->bodies->list[i].inst->model];
+    debugf("MR64 objects empty_draw_instances=%u total=%d\n",empty,count);
     return true;
 }
 
@@ -304,6 +310,8 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
         xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
         for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
+        if (p->defs[x->emitter].flags&PARTICLE_SPRITE)
+            assertf(particles_sprite_frame(x,o->forward,&frame),"invalid particle sprite frame");
         const xform_t root=bodies_model_frame(b,&frame);
         const object_model_t *model=model_of(o,index);
         const object_node_t *nodes=bodies_nodes(o->bodies,b->inst->model);
@@ -324,10 +332,12 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
         if (actor >= 0) {
             const actor_t *a = &o->actors->list[actor];
             if (!b->enabled || a->room != room) continue;
+            if(o->drawable_models && !o->drawable_models[b->inst->model])continue;
             body_t posed = *b;
             memcpy(posed.now.t, a->p, sizeof a->p);
             if (!visible(o, &posed)) continue;
-        } else if (b->inst->room != room || !b->enabled || !visible(o, b)) continue;
+        } else if (b->inst->room != room || !b->enabled ||
+                   (o->drawable_models && !o->drawable_models[b->inst->model]) || !visible(o, b)) continue;
         // Prepare shared nodes before opening any still-instance wrapper:
         // recording may not nest, while running a recorded block may nest.
         prepare_geometry(o,level,i);

@@ -1,5 +1,19 @@
 # N64 Controller Pak progress
 
+**Temple lighting and compact scene saves pass scoped integration checks.**
+Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
+7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927
+states at 30.782560 fps / 6,400,000 bytes, with four unchanged inspected AV images.
+The unchanged two-generation cap holds: each earned note is 14,131 bytes.
+Final-source fresh generation-2 and corrupt-newest generation-1 readers each
+match 7,080 states, preserve unrelated notes and leave media unchanged. All
+145 host tests, the final N64 codec and Temple control/Pak failure fixtures pass;
+all 26,528 Temple snapshot hashes remain unchanged. Local hitches and broader
+fidelity remain open. Candidate 20 and its saves are unchanged; next owner
+candidate delivery is being prepared. Full N5 remains open. See
+[compact-save evidence](evidence/N5/compact-scene-saves/RESULT.md) and
+[lighting-cost evidence](evidence/N5/room-lighting-cost/RESULT.md).
+
 The texture-prewarm/command-reuse slice passes a fresh Temple earned-Pak
 writer/reset/load and 2,529-state reboot continuation. Its 13,853-byte record
 retains CRC 45a64b76, preserves the unrelated 512-byte note and does not
@@ -316,3 +330,98 @@ older earned Pak and camera-format Pak match 2,529 continuation states each,
 with media byte-identical and eight inspected images. This adds no codec
 feature or save-write timing claim. See
 [room-precision evidence](evidence/N5/room-precision/RESULT.md).
+
+
+## Continuous-particle prototype (not yet admitted by retail conversion)
+
+The PT02 foundation uses SV05 feature bit 32. This bit is required
+exactly when the loaded scene uses continuous emitters. After emitter clocks,
+the extension stores pool capacity and active count (u16), births/expired/
+rejected counters (u32), peak occupancy (u16), then one 152-byte record per live
+slot. Each record contains slot/emitter indices (u16), remaining lifetime (f32),
+scale (3 f32), sound-active/pending booleans (2 u8), elapsed request time (f32),
+and the existing mutable actor fields
+(126 bytes). Sparse records precede optional swimming/inventory/fall-view data.
+Static actor definitions are rebound from emitter identity; occupied extent
+and collision caches are derived rather than serialized.
+
+Checksum-valid duplicate/out-of-range slots, over-budget per-emitter counts,
+invalid lifetimes/scale/booleans/rooms and non-finite floats fail validation
+before mutation. Float decoding rejects NaN/infinity bit patterns before any
+ordered comparison, avoiding a MIPS exception observed in the first component
+run. PT01 retains its previous clock-only encoding and clears transient
+particles on load. Current and base legacy synthetic fixtures emit identical
+bytes. Actual new-feature Controller Pak, complete scene save-size budgets and
+retail continuation remain open. Synthetic queued-request restoration reproduces
+the same remaining delay and subsequent serialized state. See
+[component evidence](evidence/N5/continuous-particles/RESULT.md).
+
+Configured particle lights additionally require feature bit 64 (and bit 32).
+Each light-bearing live slot appends 29 bytes after the 152-byte base: active
+boolean, clock f32, color 3 f32 and child position 3 f32. Its total is 181 bytes;
+non-light slots retain 152. Position is the light's preceding-parent position,
+not the actor's already-updated pose. Clock bounds, finite fields, nonnegative
+colors and booleans validate before mutation. Births retain white at clock zero,
+so color is explicitly stored. The synthetic N64 probe restores byte-identical
+state and continuation; nine checksum-valid light corruptions reject atomically.
+Legacy serialized bytes remain identical (`legacy-save-compatibility-light`).
+Full retail save budgets and new-feature Controller Pak evidence remain open.
+
+An explicitly bound shared light order additionally requires feature bit 128,
+which requires bit 64. After the sparse particle records, this adds capacity,
+particle-ID base and count (three u16), followed by count ordered scene IDs
+(u16 each). IDs include static and pooled lights; the pool owns the contiguous
+range `[base, base + particle_capacity)`. The header must match that configuration.
+IDs must be unique/in range, and reserved-ID membership must exactly match live
+active particle lights. Bit 128 preserves interleaved IDs; the separate bit-256
+section below preserves authored static-light state.
+
+A synthetic shared order survives restore-plus-eight-tick continuation on N64.
+Eight checksum-valid ordering corruptions reject before mutation. Unbound light
+scenes retain the prior bit-64 layout, and legacy fixture bytes remain identical
+(`legacy-save-compatibility-order`). Full scene budgets, gameplay sequencing and
+new-feature Controller Pak evidence remain open.
+
+## Optional authored scene lights (SV05 bit 256)
+
+Register `world.scene_lights` to include this section. The 16-bit feature word
+now reads both header bytes. Unknown features, missing scene configuration,
+wrong descriptor identity/count/capacity/initial seed, bad fields or inconsistent
+shared static/pooled membership reject before any game state changes. Existing
+records without a scene registration remain byte-identical.
+
+The appended section begins with count/capacity u16, descriptor-byte identity,
+initial seed and current random u32, then a 29-byte default source (position3,
+intensity, direction3 f32 and kind u8). Standalone scenes add count u16 plus
+ordered u16 IDs; shared particle scenes reuse bit 128's validated list. Each
+static descriptor uses 56 bytes for event u16, active/fading u8, fraction/target/
+rate f32, cached position3/intensity/direction3 f32 and RGB3 f32. Optional flicker
+adds two f32. KEY nodes store clock then cached RGB3; CHANNEL nodes store cached RGB3 then
+two f32 per selected channel; MULTIPLY nodes store cached RGB3. Definitions, pointers and scratch stay out of
+saves. Hidden cached poses and valid finite negative fade state are preserved.
+
+The real 37-light component adds 2,657 bytes. Host/N64 restore/replay, malformed
+state rejection, shared-pool ordering and legacy byte compatibility pass. The
+9,858-byte real body/event/light component excludes other full gameplay state;
+complete live/checkpoint budgets and new-feature earned Controller Pak/fresh
+process evidence remain open. See
+[component evidence](evidence/N5/continuous-particles/RESULT.md).
+
+The optional normal Temple controller path now passes an earned ares Pak save at
+input 24,000: **12,810 bytes / 51 pages**, feature word **280**, CRC **86fb438d**.
+Reset/load preserves the writer's complete 26,529-state route; a fresh process
+matches all 2,529 remaining states and leaves the virtual Pak byte-identical.
+This replaces the earlier component-only status for Temple. Complete Cat and
+other new-level budgets, feature-specific missing/full/corrupt/unrelated-note
+checks, and physical hardware retain their separate open status.
+
+
+Experimental LV05 flat room materials retain the LV04 canonical logical level
+identity when scene controllers/messages are identical. Room material and scratch
+bundles do not change that identity. This is rendering compatibility only; the
+experimental visual path still needs native fidelity and full runtime gates.
+
+The subsequent native palette-transfer correction changes only derived drawing
+colors. It does not change converted bundles, canonical asset ID or serialized
+controller state. The corrected normal Temple route is verified separately;
+no corrected-variant earned Pak run is claimed.

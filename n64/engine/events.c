@@ -10,11 +10,11 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
        ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
-enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_CONTROLLER = 6 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5, TO_CONTROLLER = 6 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
-       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11 };
+       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11, MSG_LIGHT_SET = 12, MSG_LIGHT_FADE = 13 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
@@ -23,6 +23,7 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     e->object_count = data[8] << 8 | data[9];
     const int actions = data[10] << 8 | data[11];
     e->action_count = actions;
+    e->target_count = data[12] << 8 | data[13];
     e->objects = (const event_object_t *)(data + 16);
     e->actions = (const event_action_t *)(data + 16 + 80 * e->object_count);
     e->targets = (const uint16_t *)(data + 16 + 80 * e->object_count + 28 * actions);
@@ -55,6 +56,46 @@ static uint16_t bumper_u16(const uint8_t *p) { return (uint16_t)((uint16_t)p[0]<
 static float bumper_f32(const uint8_t *p) {
     const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
     float value;memcpy(&value,&bits,4);return value;
+}
+bool events_light_messages(events_t *e,const uint8_t *data,int size){
+    if(!e || e->action_count<0 || e->object_count<0 || e->target_count<0 || (e->action_count && !e->actions))return false;
+    unsigned expected=0;
+    for(int i=0;i<e->action_count;++i){
+        const event_action_t *a=&e->actions[i];
+        if(a->message_count>4)return false;
+        for(unsigned m=0;m<a->message_count;++m)
+            expected+=a->kind==ACT_MESSAGE && a->messages[m][0]==TO_LIGHT &&
+                      (a->messages[m][1]==MSG_LIGHT_SET || a->messages[m][1]==MSG_LIGHT_FADE);
+    }
+    if(!data){
+        if(size || expected)return false;
+        free(e->light_messages);e->light_messages=NULL;e->light_message_count=0;return true;
+    }
+    if(size<16 || memcmp(data,"MR64EM01",8) || bumper_u16(data+8)!=expected ||
+       bumper_u16(data+10)!=e->object_count || bumper_u16(data+12)!=e->action_count ||
+       bumper_u16(data+14) || size!=16+12*(int)expected)return false;
+    event_light_message_t *list=calloc(expected ? expected : 1,sizeof *list);
+    if(!list)return false;
+    bool good=true;
+    for(unsigned i=0;i<expected;++i){
+        const uint8_t *p=data+16+12*i;event_light_message_t *r=&list[i];
+        r->action=bumper_u16(p);r->slot=bumper_u16(p+2);
+        for(unsigned k=0;k<2;++k){
+            const uint8_t *v=p+4+4*k;
+            if((v[0]&0x7f)==0x7f && (v[1]&0x80)){good=false;break;}
+            if(k)r->period=bumper_f32(v);else r->fraction=bumper_f32(v);
+        }
+        if(!good || r->action>=e->action_count || r->slot>=4 || r->fraction<0 ||
+           (i && (r->action<list[i-1].action || (r->action==list[i-1].action && r->slot<=list[i-1].slot)))){good=false;break;}
+        const event_action_t *a=&e->actions[r->action];
+        if(a->kind!=ACT_MESSAGE || r->slot>=a->message_count || a->messages[r->slot][0]!=TO_LIGHT ||
+           (a->messages[r->slot][1]!=MSG_LIGHT_SET && a->messages[r->slot][1]!=MSG_LIGHT_FADE) ||
+           (a->messages[r->slot][1]==MSG_LIGHT_SET ? r->period!=0 : r->period<=0) ||
+           !a->target_count || !e->targets || a->first_target+a->target_count>e->target_count){good=false;break;}
+        for(unsigned j=0;j<a->target_count;++j)if(e->targets[a->first_target+j]>=e->object_count){good=false;break;}
+    }
+    if(!good){free(list);return false;}
+    free(e->light_messages);e->light_messages=list;e->light_message_count=expected;return true;
 }
 bool events_forces(events_t *e,const uint8_t *data,int size) {
     int expected=0;
@@ -200,6 +241,7 @@ static bool inventory_enter(events_t *e,int event) {
 }
 
 void events_reset(events_t *e) {
+    e->light_failed=false;
     e->bumper_query_valid=false;
     if (e->inventory_counts) memset(e->inventory_counts,0,(size_t)e->inventory_items*sizeof *e->inventory_counts);
     e->points = 0; e->checkpoint = false; e->complete = false;
@@ -396,6 +438,12 @@ static void run(events_t *e, const event_action_t *a) {
                 if (e->factory_message) e->factory_message(e->factory_ctx,target,what);
             } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
                 if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)
+            } else if (to==TO_LIGHT && (what==MSG_LIGHT_SET || what==MSG_LIGHT_FADE)) {
+                const event_light_message_t *parameter=NULL;
+                const unsigned action=(unsigned)(a-e->actions);
+                for(unsigned i=0;i<e->light_message_count;++i)
+                    if(e->light_messages[i].action==action && e->light_messages[i].slot==m){parameter=&e->light_messages[i];break;}
+                if(!parameter || !e->light_message || !e->light_message(e->light_ctx,(unsigned)target,parameter->fraction,parameter->period))e->light_failed=true;
             } else if (to == TO_OBJECT && what == MSG_DIE) {
                 if (e->die) e->die(e->die_ctx,target);
             } else if (to == TO_COUNTER && what == MSG_ADD) {

@@ -66,6 +66,39 @@ class RoomPrecisionTests(unittest.TestCase):
         self.assertEqual(outputs[0][1], outputs[1][1])
         self.assertEqual(outputs[0][0][:12 + 80], outputs[1][0][:12 + 80])
 
+    def test_flat_room_materials_keep_controller_save_identity(self):
+        outputs = []
+        for policy in (None, 'flat'):
+            converter, mesh = self.fixture()
+            converter.objects = lambda **kwargs: (b'objects', {})
+            converter.write_gameplay = lambda *args, **kwargs: {}
+            with tempfile.TemporaryDirectory() as directory:
+                dest = Path(directory) / 'output'
+                with patch.object(mr64conv, 'parse_static_vrx', return_value=mesh):
+                    report = converter.write(dest, scene_lighting=True, room_lighting=policy)
+                data = (dest / 'level.bin').read_bytes()
+                outputs.append((data, converter._identity_level))
+                self.assertEqual(data[:8], b'MR64LV05' if policy else b'MR64LV04')
+                if policy:
+                    self.assertEqual((dest / 'room-lighting.bin').read_bytes(),
+                                     b'MR64RL01' + struct.pack('>II', 2, 0))
+                    materials = (dest / 'room-materials.bin').read_bytes()
+                    self.assertEqual(materials[:16], b'MR64LM01' + struct.pack('>HHI', 1, 0, 0))
+                    self.assertEqual(struct.unpack_from('>3f', materials, 16), (0., 0., 1.))
+                    self.assertEqual(report['room_lighting']['normal_policy'], 'experimental_flat_faces')
+                else:
+                    self.assertFalse((dest / 'room-materials.bin').exists())
+        self.assertNotEqual(outputs[0][0], outputs[1][0])
+        self.assertEqual(outputs[0][1], outputs[1][1])
+
+    def test_room_materials_require_scene_controllers_before_writing(self):
+        converter, _ = self.fixture()
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / 'output'
+            with self.assertRaisesRegex(ValueError, 'requires scene controllers'):
+                converter.write(dest, room_lighting='flat')
+            self.assertFalse(dest.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

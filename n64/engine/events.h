@@ -42,6 +42,7 @@ typedef struct { uint16_t event,item; } event_inventory_pickup_t;
 typedef struct { uint16_t event,item,required,consume; } event_inventory_gate_t;
 #define EVENTS_PENDING 64
 typedef struct { uint16_t event,flags;float origin[3],magnitude; } event_force_t;
+typedef struct { uint16_t action,slot;float fraction,period; } event_light_message_t;
 typedef struct {
     uint16_t event, mode;
     float value, min[3], max[3], local[3][3], velocity[3];
@@ -55,6 +56,7 @@ typedef struct {
     const event_action_t *actions;
     const uint16_t *targets;
     int object_count, action_count;
+    int target_count;
     bodies_t *bodies;
     bool *enabled, *inside;
     int32_t *counter;
@@ -69,6 +71,11 @@ typedef struct {
     void *die_ctx;
     void (*factory_message)(void *ctx,int object,int message);
     void *factory_ctx;
+    event_light_message_t *light_messages;
+    unsigned light_message_count;
+    bool (*light_message)(void *ctx,unsigned event,float fraction,float period);
+    void *light_ctx;
+    bool light_failed;           // sticky dispatch/configuration error until reset
     uint32_t fired;               // actions run (diagnostic)
     int *damage_objects, damage_count;
     int *water_objects, water_count;
@@ -92,6 +99,9 @@ typedef struct {
 } events_t;
 
 bool events_forces(events_t *events,const uint8_t *data,int size);
+// Optional parameter table for new light SET/FADE messages, big-endian. Complete
+// coverage is required; malformed/rebound tables fail without changing state.
+bool events_light_messages(events_t *events,const uint8_t *data,int size);
 
 // data: events.bin in host byte order.
 bool events_init(events_t *events, const uint8_t *data, int size, bodies_t *bodies);

@@ -14,7 +14,7 @@ class SnapshotTests(unittest.TestCase):
             binary=Path(directory)/"snapshot_probe"
             subprocess.run(["clang","-std=c11","-O2","-Wall","-Wextra","-Werror","-ffp-contract=off",
                             "-I"+str(ROOT/"n64/engine"),str(ROOT/"n64/host/snapshot_probe.c"),
-                            str(ROOT/"n64/engine/snapshot.c"),"-o",str(binary)],check=True)
+                            str(ROOT/"n64/engine/snapshot.c"),str(ROOT/"n64/engine/lights.c"),"-o",str(binary)],check=True)
             result=subprocess.run([str(binary)],text=True,capture_output=True,check=True)
             report=json.loads(result.stdout)
             self.assertTrue(report["passed"])
@@ -25,7 +25,7 @@ class SnapshotTests(unittest.TestCase):
             binary=Path(directory)/"sparse_snapshot_probe"
             subprocess.run(["clang","-std=c11","-O2","-Wall","-Wextra","-Werror","-ffp-contract=off",
                             "-I"+str(ROOT/"n64/engine"),str(ROOT/"n64/host/sparse_snapshot_probe.c"),
-                            str(ROOT/"n64/engine/snapshot.c"),"-o",str(binary)],check=True)
+                            str(ROOT/"n64/engine/snapshot.c"),str(ROOT/"n64/engine/lights.c"),"-o",str(binary)],check=True)
             result=subprocess.run([str(binary)],text=True,capture_output=True,check=True)
             report=json.loads(result.stdout)
             self.assertTrue(report["passed"])

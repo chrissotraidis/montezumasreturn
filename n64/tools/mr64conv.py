@@ -40,7 +40,8 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
-def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None):
+def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None,
+                         scene_lights=None, light_messages=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
@@ -54,6 +55,10 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
     for data in (swimming, inventory, bumpers, forces):
         if data is not None:
             signature = zlib.crc32(data, signature)
+    if (scene_lights is None)!=(light_messages is None):
+        raise ValueError("scene lighting requires both descriptors and message parameters")
+    for data in (scene_lights,light_messages):
+        if data is not None:signature=zlib.crc32(data,signature)
     return signature
 
 
@@ -100,7 +105,10 @@ def pack_vertices(verts) -> bytes:
         verts = verts + [verts[-1]]
     out = bytearray()
     for a, b in zip(verts[0::2], verts[1::2]):
-        out += struct.pack(">3hH3hHII2h2h", *a[0], 0, *b[0], 0, a[1], b[1], *a[2], *b[2])
+        normals=[v[3] if len(v)>3 else 0 for v in (a,b)]
+        if any(not isinstance(n,int) or not 0<=n<=0xffff for n in normals):
+            raise ValueError("invalid packed material index")
+        out += struct.pack(">3hH3hHII2h2h", *a[0], normals[0], *b[0], normals[1], a[1], b[1], *a[2], *b[2])
     return bytes(out)
 
 
@@ -129,18 +137,29 @@ def pack_batches(chunks) -> bytes:
         out += bytes(-len(out) % 8)
     return bytes(out)
 
-def pack_prepared(triangles, scale):
+def pack_prepared(triangles, scale, materials=None):
     chunks = []
     texture = None
     verts, tris, keys = [], [], {}
-    for positions, st, (tex, rgba) in triangles:
+    for positions, st, payload in triangles:
+        tex,rgba=payload[:2]
+        if (materials is None and len(payload)!=2) or (materials is not None and len(payload)!=3):
+            raise ValueError("material payload requires an explicit dictionary")
         if texture is not None and tex != texture:
             if tris:
                 chunks.append((texture, verts, tris))
             verts, tris, keys = [], [], {}
         texture = tex
-        packed = [(tuple(round(c * scale) for c in p), rgba, tuple(round(v) for v in uv))
-                  for p, uv in zip(positions, st)]
+        packed=[]
+        for p,uv in zip(positions,st):
+            vertex=(tuple(round(c*scale) for c in p),rgba,tuple(round(v) for v in uv[:2]))
+            if materials is not None:
+                if len(uv)!=5: raise ValueError("lit vertices require three normal attributes")
+                albedo,ambient,diffuse=payload[2]
+                vertex+=materials.add(uv[2:],albedo,ambient,diffuse),
+            elif len(uv)!=2:
+                raise ValueError("unexpected unlit vertex attributes")
+            packed.append(vertex)
         if len(verts) + len({k for k in packed if k not in keys}) > CACHE:
             chunks.append((tex, verts, tris))
             verts, tris, keys = [], [], {}
@@ -216,8 +235,11 @@ class Converter:
         self.images.append((name, shrink(source)))
         return self.textures[name]
 
-    def batches(self, vertices, faces, scale, offset=(0., 0., 0.), *, conform=False, legacy_out=None):
+    def batches(self, vertices, faces, scale, offset=(0., 0., 0.), *, conform=False, legacy_out=None,
+                material_table=None, normal_for_face=None):
         """Pack bounded batches; room boundaries share existing edge vertices."""
+        if material_table is not None and normal_for_face is None:
+            raise ValueError("lit geometry requires explicit source normals")
         world = [tuple(v + o for v, o in zip(vx.xyz, offset)) for vx in vertices]
         by_texture: dict[int, list] = {}
         for face in faces:
@@ -233,16 +255,25 @@ class Converter:
                 for channel in color:
                     rgba = rgba << 8 | max(0, min(255, round(channel * shade * 255)))
                 rgba = rgba << 8 | 255
-                source = ([vertices[i].xyz for i in face.indices],
-                          [vertices[i].uv for i in face.indices])
+                attributes=[vertices[i].uv for i in face.indices]
+                payload=(tex,rgba)
+                if material_table is not None:
+                    normals=normal_for_face(face)
+                    if len(normals)==3 and all(isinstance(v,(int,float)) for v in normals):
+                        normals=[normals]*3
+                    if len(normals)!=3 or any(len(n)!=3 for n in normals):
+                        raise ValueError("source normals must match the face corners")
+                    attributes=[(*uv,*normal) for uv,normal in zip(attributes,normals)]
+                    payload+=(color,face.surface.ambient,face.surface.diffuse),
+                source = ([vertices[i].xyz for i in face.indices],attributes)
                 for positions, uvs in split_for_uv(source, limit):
-                    shift = (math.floor(min(u for u, _ in uvs)), math.floor(min(v for _, v in uvs)))
-                    st = [((u - shift[0]) * w * 32, (v - shift[1]) * h * 32) for u, v in uvs]
-                    prepared.append((positions, st, (tex, rgba)))
-        legacy = pack_prepared(prepared, scale)
+                    shift = (math.floor(min(uv[0] for uv in uvs)),math.floor(min(uv[1] for uv in uvs)))
+                    st = [((uv[0]-shift[0])*w*32,(uv[1]-shift[1])*h*32,*uv[2:]) for uv in uvs]
+                    prepared.append((positions,st,payload))
+        legacy = pack_prepared(prepared,scale,material_table)
         if legacy_out is not None:
             legacy_out.extend(legacy)
-        chunks = pack_prepared(conform_triangles(prepared, scale), scale) if conform else legacy
+        chunks = pack_prepared(conform_triangles(prepared,scale),scale,material_table) if conform else legacy
         return chunks, sum(len(tris) for _, _, tris in chunks)
 
     def room(self, room):
@@ -270,9 +301,19 @@ class Converter:
         lo = [min(p[i] for p in world) for i in range(3)]
         hi = [max(p[i] for p in world) for i in range(3)]
         legacy = []
-        chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation,
-                                        conform=True, legacy_out=legacy if scale == identity_scale else None)
-        if scale != identity_scale:
+        materials=getattr(self,'_room_material_table',None)
+        if materials is not None:
+            def normal(face):
+                a,b,c=[mesh.vertices[i].xyz for i in face.indices]
+                ab=[b[i]-a[i] for i in range(3)];ac=[c[i]-a[i] for i in range(3)]
+                return (ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0])
+            chunks,triangles=self.batches(mesh.vertices,mesh.faces,scale,room.translation,conform=True,
+                                          material_table=materials,normal_for_face=normal)
+            self._room_light_pairs+=sum((len(vertices)+1)//2 for _,vertices,_ in chunks)
+        else:
+            chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation,
+                                            conform=True, legacy_out=legacy if scale == identity_scale else None)
+        if scale != identity_scale or materials is not None:
             legacy, _ = self.batches(mesh.vertices, mesh.faces, identity_scale, room.translation)
         self._legacy_room_chunks[room.name] = legacy
         self._legacy_room_scales[room.name] = identity_scale
@@ -356,13 +397,20 @@ class Converter:
                                0 if effect == "velocity" else 1)
         return bytes(out)
 
-    def objects(self) -> tuple[bytes, dict]:
-        """Models used by room objects and their placed instances (objects.bin)."""
+    def objects(self, *, preserve_light_frames=False) -> tuple[bytes, dict]:
+        """Models and placed instances (objects.bin).
+
+        Scene lighting needs meshless LIGHT instances too: their own placement,
+        path and model-part attachment cannot be recovered from a parent origin.
+        Keep this explicit until normal lighting and its save state are enabled
+        together; legacy exports retain their instance numbering and bytes.
+        """
         from src.formats.model import parse_model
         from mr64factory import discover
         discover(self)
         from mr64particles import discover as discover_particles
         discover_particles(self)
+        self.instance_of = {}
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         models: dict[str, int] = {}
         model_data: list[tuple[str, list]] = []
@@ -430,8 +478,11 @@ class Converter:
             keep_zone|=bool(damage and damage.args and damage.args[0].lower()=="force_zone" and
                             (parent>=0 or (field and field.find("field_type") and
                              field.find("field_type").args[0].lower()=="point_radial")))
+            keep_light=bool(preserve_light_frames and damage and damage.args and
+                            damage.args[0].lower()=="light")
             index = add(script.flatten(tree), tree, room, parent,
-                        bool(children) or attachment>=0 or keep_zone or (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
+                        bool(children) or attachment>=0 or keep_zone or keep_light or
+                        (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
                 self.instance_of[key] = index
                 if damage and damage.args and damage.args[0].lower() in ("normal_water_zone", "water_zone"):
@@ -651,14 +702,26 @@ class Converter:
         data += bytes(body_start - len(data)) + body
         return data, stats
 
-    def write(self, dest: Path, *, viewer_only: bool = False) -> dict:
+    def write(self, dest: Path, *, viewer_only: bool = False, scene_lighting: bool = False, room_lighting=None) -> dict:
+        if viewer_only and scene_lighting:raise ValueError("scene lighting requires gameplay event bindings")
+        if room_lighting not in (None,'flat'):raise ValueError('unsupported room normal policy')
+        if room_lighting and not scene_lighting:raise ValueError('room lighting requires scene controllers')
+        self._room_material_table=None;self._room_light_pairs=0
+        if room_lighting:
+            from n64.tools.mr64lighting import MaterialTable
+            self._room_material_table=MaterialTable()
         dest.mkdir(parents=True)
         (dest / "tex").mkdir()
         rooms = [self.room(room) for room in self.level.rooms]
         # Objects add their textures to the shared table, so export them first.
-        objects, object_report = self.objects()
+        objects, object_report = self.objects(preserve_light_frames=True) if scene_lighting else self.objects()
         payloads = [(self.collision(room), self.force_zones(room)) for room in self.level.rooms]
         data, stats = self._pack_level(rooms, payloads)
+        if room_lighting:
+            if not 1<=self._room_light_pairs<=8192:raise ValueError('room light scratch exceeds packed-pair budget')
+            data=b'MR64LV05'+data[8:]
+            (dest/'room-materials.bin').write_bytes(self._room_material_table.binary())
+            (dest/'room-lighting.bin').write_bytes(b'MR64RL01'+struct.pack('>II',self._room_light_pairs,0))
         legacy_rooms = []
         for source, record in zip(self.level.rooms, rooms):
             lo, hi, camera, scale, _, faces, _ = record
@@ -672,11 +735,13 @@ class Converter:
         (dest / "level.bin").write_bytes(data)
         (dest / "objects.bin").write_bytes(objects)
         (dest / "portals.bin").write_bytes(self.portals())
-        extra = {"viewer_only": True} if viewer_only else self.write_gameplay(dest)
+        extra = {"viewer_only": True} if viewer_only else self.write_gameplay(dest,scene_lighting=True) if scene_lighting else self.write_gameplay(dest)
         for name, image in self.images:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
             "schema": 1,
+            **({'room_lighting':{'normal_policy':'experimental_flat_faces','packed_pairs':self._room_light_pairs,
+                 'materials':len(self._room_material_table.records),'objects':'legacy_baked'}} if room_lighting else {}),
             "inputs": self.inputs,
             "level_bin": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
             "textures": [{"name": name, "size": list(image.size)} for name, image in self.images],
@@ -688,10 +753,19 @@ class Converter:
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         return manifest
 
-    def write_gameplay(self, dest: Path) -> dict:
+    def write_gameplay(self, dest: Path, *, scene_lighting=False) -> dict:
         from mr64events import compile_events
-        events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms)
+        events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms,light_messages=True) if scene_lighting else compile_events(self,self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        scene_data=message_data=None
+        if scene_lighting:
+            from mr64lighting import compile_scene_lights
+            from mr64factory import is_template
+            keys={v:k for k,v in self.event_index.items()}
+            entries=[dict(event=i,room=self.event_rooms[i],parent=self.event_parents[i],instance=self.event_instances[i],
+                          template=is_template(self,keys[i]),tree=tree) for i,tree in enumerate(self.event_trees)]
+            scene_data=compile_scene_lights(entries,self.level.rooms,len(entries),body_frames=True,warnings=self.warnings);message_data=self.light_messages
+            (dest/'scene-lights.bin').write_bytes(scene_data);(dest/'light-messages.bin').write_bytes(message_data)
         from mr64forces import compile_forces
         forces,force_report=compile_forces(self)
         if forces is not None:
@@ -728,9 +802,13 @@ class Converter:
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
         signature = save_asset_signature(dest, canonical_level=self._identity_level,
-                                         swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces)
+                                         swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
+                                         scene_lights=scene_data,light_messages=message_data)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
+            **({"scene_lighting":{"descriptors":int.from_bytes(scene_data[8:10],'big'),
+                 "messages":int.from_bytes(message_data[8:10],'big'),"bytes":len(scene_data)+len(message_data),
+                 "rendering":"experimental_flat_rooms" if getattr(self,'_room_material_table',None) is not None else "legacy_baked"}} if scene_lighting else {}),
             "events": event_report,
             "forces": force_report,
             "swimming": swimming_report,
@@ -759,9 +837,15 @@ def main() -> int:
                         help="level record (default: archive basename followed by .LEV)")
     parser.add_argument("--viewer-only", action="store_true",
                         help="export rooms, static objects, portals and textures for the viewer")
+    parser.add_argument("--scene-lighting",action="store_true",
+                        help="retain light bodies and export authored controllers/messages for gameplay")
+    parser.add_argument('--room-lighting',choices=['flat'],help='experimental dynamic room lighting with flat face normals; objects retain baked shading')
     parser.add_argument("--replace", action="store_true",
                         help="replace an earlier converter output in destination")
     args = parser.parse_args()
+    if args.viewer_only and args.scene_lighting:
+        parser.error("scene lighting requires gameplay event bindings")
+    if args.room_lighting and not args.scene_lighting:parser.error('room lighting requires scene controllers')
     if args.replace and args.destination.exists():
         if not (args.destination / "manifest.json").is_file():
             parser.exit(1, f"{parser.prog}: {args.destination} is not converter output\n")
@@ -772,7 +856,8 @@ def main() -> int:
         level_name = args.level or args.archive.stem.upper() + ".LEV"
         converter = Converter(WprArchive.open(args.archive), level_name, main)
         converter.executable=args.archive.with_name("wmonte.exe")
-        manifest = converter.write(args.destination, viewer_only=args.viewer_only)
+        manifest = converter.write(args.destination, viewer_only=args.viewer_only,**({"scene_lighting":True} if args.scene_lighting else {}),
+                                   **({'room_lighting':args.room_lighting} if args.room_lighting else {}))
     except (KeyError, ResourceError, WprError, OSError, ValueError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     rooms = manifest["rooms"]
