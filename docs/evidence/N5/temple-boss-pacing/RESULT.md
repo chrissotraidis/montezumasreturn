@@ -2,7 +2,7 @@
 
 Status: **PASSED — scoped Temple/T2 runtime, visual, memory and save gates.**
 Candidate 18 packages this verified source.
-Candidate 17 remains the verified owner build. Full N5 remains open.
+Candidate 17 and its saves are preserved. Full N5 remains open.
 
 ## Reproduction and narrower measurement
 
@@ -120,8 +120,8 @@ Focused synthetic tests cover ordered callback fields, exact reach keys,
 eviction, tick reset, empty results, the 64-contact fit and 65-contact overflow.
 All **109 host tests pass**. After correcting the new synthetic test's header
 include path, its eight focused tests pass and the actual N64 FPU differential
-matches all **524,288 cases**. The full production result follows; Paks, dense images, shared T2, delivery
-and owner acceptance remain unverified for this change.
+matches all **524,288 cases**. Full production, Pak, dense-image, shared T2
+and owner-package results follow. Owner acceptance remains open.
 
 ## Full Temple production
 
@@ -146,9 +146,8 @@ packed rendering, enclosed-room clipping, shared-model matrices, cached HUD,
 adjacent-room precision/command binding and allocation-footprint checks.
 Early animated/live steady NGCAVE complete at **31.243879 / 31.259648 fps**
 with real joypad polling and drained queues. Scripted menus/restart and Pak
-failure/media fixtures pass. Earned current/older Pak continuations, 775 dense
-images and shared T2 validation are running serially. Those remaining gates
-and owner delivery have not passed yet.
+failure/media fixtures pass. The earned/older Pak, dense-image and shared T2
+results below come from serialized runs of the same frozen source.
 
 Private diagnostics, ROMs, converted data, logs, captures and traces remain in
 ignored `build/n64/diagnostics/`. Original disc/extraction and candidate 17 are
@@ -167,8 +166,8 @@ states with clean audio. All three reader Pak images remain byte-identical
 to their supplied checkpoint images.
 
 All 26 current-writer/current-reader/older-reader images were inspected and
-match candidate 17 pixel for pixel. Dense main/side captures and shared T2
-AV/Pak/newest/fallback checks remain underway; no new owner build is claimed.
+match candidate 17 pixel for pixel. Dense routes, shared T2 and the owner
+package are recorded below.
 
 
 ## Dense route framebuffer regression
