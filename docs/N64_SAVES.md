@@ -285,4 +285,6 @@ stateless target from dry, unattached, ungrounded downward speed greater than
 glance or slow fall. Older executables reject the new feature explicitly;
 candidate 12 and its media stay preserved. Synthetic legacy fixtures cover
 slow/fast fall and corruption atomicity. Actual new-Pak/reboot and older-Pak
-continuation results belong in the [camera evidence](evidence/N5/temple-camera/RESULT.md).
+continuation pass: the new checkpoint is 13,853 bytes, and both readers match
+all 2,529 remaining states with media unchanged. See the
+[camera evidence](evidence/N5/temple-camera/RESULT.md).

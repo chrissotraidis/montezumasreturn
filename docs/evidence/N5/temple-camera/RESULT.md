@@ -1,9 +1,10 @@
 # Temple automatic camera target
 
 Verified source slice, 21 November 2026. Branch `codex/n64-temple-camera`, based on
-merged `3459cd7`. Candidate 12 remains the delivered owner package. Runtime,
-control, framebuffer and save checks pass. Owner packaging is next;
-this is not polished-level acceptance or full N5 completion.
+merged `3459cd7`; verified source commit `2edba15`. Candidate 13 is packaged
+from that clean source and GUI-checked. Runtime, control, framebuffer and save
+checks pass. Candidate 12 and older saves remain preserved. This is not
+polished-level acceptance or full N5 completion.
 
 ## Independent observations
 
@@ -150,3 +151,25 @@ Remaining Temple requirements include small surface gaps, contact/AI/native
 appearance differences, local draw hitches, physical controls/listening and
 owner acceptance. Full N5 campaign/bonus/progression/hardware requirements
 remain open; later-level expansion is deferred during Temple polish.
+
+
+## Candidate 13 package and launcher
+
+`build/n64/playtests/temple-polish-20261121-13/Launch Temple.command` launches the
+new private owner build. The package records clean source `2edba15`; all 578
+source files match committed blobs and the current worktree. Its 4,915,200-byte
+ROM has SHA-256 fb9105bf81af1e290445f30bf56e3a942e3b60a88bbb3ecb5910d47aeaae1c27.
+The package and root shortcut stay ignored; no game data or ROM is published.
+
+Finder opened the launcher while ares was stopped. The visible ares window URL
+identifies this exact ROM, and its first launch renders NGCAVE at time 0:29,
+score 0, three hats and 0/84 treasure, without reload or gameplay-key attempts.
+Tools > Capture Screenshot retains a NGCAVE image at time 0:55. The first normal
+Quit unloads the ROM, the second closes the remaining base window, and app
+inventory confirms ares stopped. No numerical process exit status is claimed.
+Private `launch-smoke.json` and `source-verification.json` record that scope.
+Physical input, listening and owner completion remain unverified.
+
+The guide describes held W/S, release, current gaps/hitches and one-way save
+compatibility. Earlier candidate folders and media are untouched. Full N5
+campaign/bonus/progression/ending and hardware requirements remain open.
