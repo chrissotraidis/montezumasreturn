@@ -1,5 +1,20 @@
 # Temple polish and owner playtest
 
+**Temple candidate 16 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261121-16/Launch Temple.command`.
+Clean source `c6c934f`, merged in [PR #76](https://github.com/chrissotraidis/montezumasreturn/pull/76).
+All **582** package source hashes match that commit, current source and merged
+main. ROM **5,046,272 bytes**, SHA-256
+`4e05ce5b3acacf51070198717fc5fcbd1d37fa089138232c312fe2cf3dc8d683`.
+The Finder shortcut renders NGCAVE at TIME 0:13 on its first actual ROM load
+after focusing the viewport, with no reload. Its saved screenshot was inspected;
+normal Quit menus unload the ROM and close ares. Physical controls, listening,
+GUI save/load and owner acceptance remain unverified. Candidate 15 and its
+saves are preserved. FLEX improves 27.88 → 31.36 fps without changing effect
+quality; 775 route images remain identical. The 42.608-ms draw hitch, known
+TREASURE opening and full N5 completion remain open. See
+[audio-pacing evidence](evidence/N5/temple-audio-pacing/RESULT.md).
+
 The later [native floor control](evidence/N5/temple-native-coverage/RESULT.md)
 finds the thin TREASURE source-edge opening in retail coverage too. Candidate
 15 remains unchanged. Its retained-background presentation still differs;
