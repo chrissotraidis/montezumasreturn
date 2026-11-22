@@ -1,7 +1,23 @@
 # N5 coverage ledger
 
-Updated 19 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
+Updated 22 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
 defines completion; this ledger keeps the initial `t2` work in full-game context.
+
+Normal-start default-level completion is verified for **2 of 9 campaign stages**:
+Temple and Spikes 'n' Skulls. Seven default stages remain. Normal alternate
+progression, WATERB and all nine bonuses remain unverified; the T2X factory/exit
+component does not establish its ordinary campaign entry. These are coverage
+counts, not a percentage of engineering work completed. Assembled campaign
+progression, menus and ending also remain open.
+
+Temple-first polish remains the current priority. Candidate 18 preserves the
+accepted route and save behavior while improving the boss-fight performance
+window; physical controls, listening, GUI save/load and owner acceptance remain
+open. The known TREASURE source-edge opening and other rendering fidelity
+questions are not closed by level completion. See the current
+[playtest instructions](N64_TEMPLE_PLAYTEST.md),
+[boss-pacing evidence](evidence/N5/temple-boss-pacing/RESULT.md) and
+[native coverage evidence](evidence/N5/temple-native-coverage/RESULT.md).
 
 ## Source inventory
 
@@ -43,7 +59,7 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-code old Temple reader/media controls and earned two-generation T2 Pak/reboot/corrupt-newest fallback pass; live T2 menu-earned save and assembled campaign/bonus continuation remain open |
 | Representative framebuffers and audio | PARTIAL — Temple and full normal-start T2 through T2DOWN have inspected gameplay/AV captures and measured audio; remaining campaign/transitions are open |
-| 8 MiB / 30 completed fps | PARTIAL — elapsed-time cadence Temple passes 30.5160289 completed fps / 5,666,816 bytes; full T2 passes 30.5443354 fps / 5,531,648 bytes and save-inclusive T2 30.4281368 fps / 5,634,048 bytes, with four inspected AV windows per run; other levels and final assembled campaign remain open |
+| 8 MiB / 30 completed fps | PARTIAL — candidate-18 Temple completes all 13,483 frames at 31.258216 fps / 6,436,864 bytes; shared-code, save-inclusive T2 completes all 23,937 frames at 30.879974 fps / 6,289,408 bytes, with four inspected AV windows per run and clean audio. Individual local deadlines remain open; these route averages do not establish sustained 30 fps everywhere. Other levels and final assembled campaign remain open. See [current measurements](evidence/N5/temple-boss-pacing/RESULT.md). |
 | Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
 | Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
