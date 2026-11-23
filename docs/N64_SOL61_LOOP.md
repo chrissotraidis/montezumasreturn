@@ -1,12 +1,13 @@
 # N64 continuation loop for Sol 6.1
 
 Current source and playtest status: the latest entries in
-[N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 20 packages the
-verified [collision-grid source](evidence/N5/collision-grid-bounds/RESULT.md)
-from PR #85. The root Finder shortcut renders NGCAVE on its first ROM load,
-its retained screenshot was inspected, and normal Quit unloads/closes ares.
-Candidate 19 and earlier saves are preserved; owner testing and other native
-fidelity remain open. Full N5 remains authorized and open.
+[N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 23 packages
+PR #92's initial pose preparation from merge `0ddbbc9`. First launch and normal
+quit pass. Its full-route AV benchmark passes, but actual early GUI windows dip
+to 23.74 fps; sustained live performance remains open. Earlier candidates and
+saves are preserved. Native Cat Caves stationary testing reproduces hidden
+fireball growth from 2 to 82; the resource/save policy remains unresolved.
+Full N5 remains authorized and open.
 
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.

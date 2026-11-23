@@ -1,7 +1,8 @@
 # Cold object poses and lighting code placement
 
 Status: **TEMPLE/SPIKES AV, NORMAL IMAGES, FRESH PAK AND CONTROLS PASS.**
-Candidate 22 remains unchanged. No new owner build or source PR is accepted.
+Source PR #92 is merged as `0ddbbc9`; candidate 23 packages that clean merge.
+Candidate 22 remains unchanged.
 Private evidence root: `build/n64/diagnostics/cat-lava-20261122-1`.
 
 The previous production worst draw is 44.515 ms at input 16,608. A private
@@ -89,3 +90,24 @@ unchanged. Evidence: `pose-prewarm-aligned-t2-audit-1.json`,
 `pose-prewarm-aligned-t2-notes-1.json` and
 `pose-prewarm-aligned-t2-readers-audit-1.json`. Candidate 22 is unchanged; broader fidelity, physical testing,
 owner acceptance and full N5 remain open.
+
+## Owner package and actual live limitation
+
+Candidate 23 contains 619 source files matching merge `0ddbbc9` and 196 core
+assets matching candidate 22. Its 5,177,344-byte ROM has SHA-256
+`e9bd170779ad2cecc9a9019b1a9e2a48b396d08e80a0fb31313e45cde2a1b61f`.
+The direct launcher renders NGCAVE on its first load (first observed TIME 0:46),
+without reload. The saved TIME 2:17 screenshot was inspected. Normal Quit first
+unloads the ROM, then closes ares; native inventory confirms it is no longer
+running. Package evidence: `owner23-package-audit-1.json`.
+
+The actual GUI session reports early five-second submitted-draw windows of
+28.11, 23.74, 25.67, 26.59 and 28.33 fps, before reaching approximately 30 fps.
+Candidate 22 also reports early sub-30 windows (minimum 23.91 fps). These live
+counters have a different scope from the drained full-route AV benchmark above.
+The benchmark pass does not close sustained live frame rate or local hitches.
+The GUI build also has different code addresses; cache-placement sensitivity
+remains a hypothesis, not a confirmed explanation for the live slowdown.
+Physical input/listening, GUI Pak, broader visual fidelity and owner acceptance
+remain open. Candidates 21–23 share the profile; builds 20 and earlier need a
+new save when switching. Earlier folders/saves and the root shortcut are preserved.
