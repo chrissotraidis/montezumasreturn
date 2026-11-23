@@ -57,6 +57,11 @@ enum { LIGHT_POINT=0, LIGHT_DIRECTIONAL=1, LIGHT_PLANAR=2, LIGHT_PLANAR_FILL=3, 
 // Legacy point initializers leave kind zero. Direction uses the same frame as
 // geometry; the scene normalizes authored directions when constructing lights.
 typedef struct { float position[3],intensity,direction[3];uint32_t kind; } light_point_t;
+// A checked borrow of selected source fields. Keep the array immutable and
+// alive through every shader call; prepare again after any source change.
+typedef struct { const light_point_t *points;unsigned count; } light_batch_t;
+// Invalid input preserves the previous batch. No allocation or GPU references.
+bool lights_batch_prepare(light_batch_t *batch,const light_point_t *points,unsigned count);
 // Finite scalar contributions; zero-distance planar singularities reject.
 bool lights_source_strength(const light_point_t *light,float material_response,
                             const float position[3],const float normal[3],float *strength);
@@ -98,3 +103,9 @@ bool lights_shade_palette_rgba(const light_material_t *material,const float posi
 bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                       const light_point_t *points,unsigned count,uint8_t alpha,
                                       float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba);
+
+// Same scalar/vertex validation and atomic cache/output contract, using a batch
+// initialized by lights_batch_prepare. Point source checks occur once per batch.
+bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
+                                            const light_batch_t *batch,uint8_t alpha,
+                                            float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba);

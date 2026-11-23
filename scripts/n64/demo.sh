@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Build an interactive Temple demo from the player's extracted retail data.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
+cd "$mr64_repo"
+export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
+if command -v xcrun >/dev/null 2>&1; then export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"; fi
+label="${1:-temple-demo-$(date -u +%Y%m%d-%H%M%S)}"
+[[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Use a simple fresh build label" >&2; exit 2; }
+out="$mr64_repo/build/n64/demo/$label"
+[[ ! -e "$out" ]] || { echo "Existing demo preserved; choose a fresh label: $out" >&2; exit 2; }
+mkdir -p "$out"
+git rev-parse HEAD > "$out/base-commit.txt"
+git diff > "$out/source.diff"
+bash scripts/n64/doctor.sh > "$out/doctor.log"
+MR64_ASSET_OUT="$out/assets" MR64_FS_ROOT="$out/fs" MR64_INCLUDE_TEST_RECORDINGS=0 \
+MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
+    bash scripts/n64/assets.sh t1 T1.LEV > "$out/assets.log" 2>&1
+make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
+mv n64/engine/n4_play.z64 "$out/Temple-Demo.z64"
+python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"
+python3 - "$out" <<'PYCODE'
+from pathlib import Path
+import hashlib,json,subprocess,sys
+out=Path(sys.argv[1])
+rom=out/'Temple-Demo.z64'
+paths=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z','n64','scripts','port'],text=True).split('\0')
+manifest=dict(scope='Interactive Temple N64 demo; visual QA status in Verification.md',
+              rom=rom.name,bytes=rom.stat().st_size,sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
+              base_commit=(out/'base-commit.txt').read_text().strip(),
+              source_sha256={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in sorted(set(paths)) if p and Path(p).is_file()},
+              asset_sha256={p.relative_to(out/'fs/t1').as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/'fs/t1').rglob('*')) if p.is_file()})
+(out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+launcher='#!/bin/bash\nset -euo pipefail\ndemo_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"\nares_bin="${MR64_ARES:-/Applications/ares.app/Contents/MacOS/ares}"\n[[ -x "$ares_bin" ]] || { echo "Set MR64_ARES to your ares executable, or open Temple-Demo.z64 in a compatible emulator."; exit 1; }\ncd "$demo_dir"\nexec /usr/bin/script -aq "$demo_dir/session.log" "$ares_bin" --system "Nintendo 64" --settings-file "$demo_dir/settings.bml" --no-file-prompt "$demo_dir/Temple-Demo.z64"\n'
+p=out/'Launch Temple.command';p.write_text(launcher);p.chmod(0o755)
+(out/'Play Guide.txt').write_text('TEMPLE — N64 DEMO\n\nOpen Launch Temple.command on macOS, then click the game window.\nOr load Temple-Demo.z64 in a compatible N64 emulator with 8 MiB RAM.\nThe generated keyboard profile is for the verified macOS ares setup.\n\nArrows: move forward/back and turn\nA / D: strafe\nW / S: look up/down; release restores automatic view\nSpace: jump / release rope\nZ: punch   X: kick   Enter: pause/resume\nX while paused: restart\nQ / E while paused: Controller Pak save/load\nSpace after completion/game over: play again\n\nQuit the emulator normally to flush saves. Settings, screenshots and saves\nstay in this folder. Earlier demo/playtest folders are preserved.\n\nThis is an experimental first-level demo, not the complete N64 game.\nRead Verification.md for checks actually performed and known limitations.\nThe original macOS port is a separate build path in the source repository.\n')
+(out/'Verification.md').write_text('# Demo verification\n\nBuild complete. Fresh-launch, interactive controls and direct visual QA are pending.\n')
+print(out/'Launch Temple.command')
+print('ROM SHA-256: '+manifest['sha256'])
+PYCODE

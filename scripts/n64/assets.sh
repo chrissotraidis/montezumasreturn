@@ -5,8 +5,8 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 level="${1:-t1}"
 archive="$mr64_repo/local/retail-us/DATA/$level.wpr"
-conv="$mr64_repo/build/n64/assets/$level"
-fs="$mr64_repo/build/n64/fs/$level"
+conv="${MR64_ASSET_OUT:-$mr64_repo/build/n64/assets/$level}"
+fs="${MR64_FS_ROOT:-$mr64_repo/build/n64/fs}/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
 conversion_args=(--level "${2:-$level.LEV}" --replace)
 case "${MR64_SCENE_LIGHTING:-0}" in
@@ -42,6 +42,9 @@ cp "$conv/effects.bin" "$fs/effects.bin"
 cp "$conv/saveid.bin" "$fs/saveid.bin"
 cp "$conv"/effects/*.wav64 "$fs/effects/"
 cp "$conv/portals.bin" "$fs/portals.bin"
+case "${MR64_INCLUDE_TEST_RECORDINGS:-1}" in
+    0) ;;
+    1)
 recording="$mr64_repo/local/retail-us/DATA/$level.rec"
 [[ -f $recording ]] && python3 "$mr64_repo/n64/tools/mr64rec.py" "$recording" "$fs/${level}rec.bin" >/dev/null
 # Optional autopilot path from a native reference run (scripts/verify_native_replays.py).
@@ -56,6 +59,9 @@ if [[ -f $reference ]]; then
     python3 "$mr64_repo/n64/tools/segments.py" --reference "$reference" --replay "$fs/${level}rec.bin" \
         --length 80 --starts 3 443 253 2443 1893 --write-bin "$fs/${level}segs.bin" >/dev/null
 fi
+        ;;
+    *) echo "MR64_INCLUDE_TEST_RECORDINGS must be 0 or 1" >&2; exit 1 ;;
+esac
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null
 done
