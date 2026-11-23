@@ -221,7 +221,11 @@ approach has been measured natively.
 N5 adds bound horizontal ropes with retained gravity, measured radial feedback
 and an outward release impulse. See [the rope controller/AC06 definition](N64_ACTORS.md#bound-horizontal-ropes-n5)
 and [the bounded native/normal-ROM evidence](evidence/N5/bull-rope/RESULT.md).
-The fixed vertical behavior above is preserved.
+The fixed vertical behavior above is preserved for AC05. AC06 vertical ropes
+now integrate authored axial damping and gravity flags, with final vertical
+velocity retained in the existing player state. Released input therefore slows
+naturally instead of stopping immediately. See
+[the native stopping and normal-ROM checks](evidence/N5/vertical-rope-damping/RESULT.md).
 
 The original N4 conversion marked drum-skin triangles `TRI_DRUM`. For those
 legacy assets, a resting-depth contact with

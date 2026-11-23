@@ -2,11 +2,64 @@
 import math
 from fixtures.cat_caves_n64 import CatCavesN64
 from fixtures.cat_caves_complete import CatCavesComplete
+from fixtures.dragonfly_drain import DragonflyDrain
 
 
 class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
+    def __init__(self):
+        self.recovered_checkpoint = False
+        super().__init__()
+
+    def control(self, frame):
+        row = frame.campaign
+        if (row and self.start_lives is not None and
+                int(row['lives']) < self.start_lives and row['room'] == 'CPPUSHZ' and
+                not self.may_respawn and not self.recovered_checkpoint):
+            opened = any(e.get('enabled', e['active']) == '0'
+                         for e in frame.entities.get('PREVENT', ()))
+            if opened:
+                self.frame = frame
+                self.start_lives = int(row['lives'])
+                self.recovered_checkpoint = True
+                self.plan = self.resume_second_checkpoint()
+                self.checkpoint('ordinary earned CPPUSHZ respawn with hatch retained')
+        return super().control(frame)
+
+    def resume_second_checkpoint(self):
+        # Resume ordinary controls after the game itself restores this checkpoint.
+        for step in (self.swim_pipe, self.wind_key, self.leave_key_shelf, self.cross_cart,
+                     self.board_south_wind, self.climb_wind_platforms,
+                     self.revisit_stalactites, self.enter_pushz, self.third_key,
+                     self.leave_pushz, self.return_wind_channel, self.return_to_main_door,
+                     self.install_keys, self.cross_main_door, self.drop_balloon_room,
+                     self.launch_balloon):
+            yield from step()
+        yield from self.hold(3)
+        yield from self.high_balloon()
+        yield from self.far_balloon()
+        yield from self.fight_boss()
+
+    def point(self, x, z, *args, **kwargs):
+        if (x, z) == (86.78, 347.72):
+            # Stop west of the lower rope's capture cylinder before jumping.
+            yield from self.air_point(87.10, 347.69, duration=.9, jump_hold=0)
+            yield from self.hold(.1)
+            self.checkpoint('aligned with lower rope capture cylinder')
+        else:
+            yield from super().point(x, z, *args, **kwargs)
+
     def wait_for(self, predicate, seconds, *keys):
         phase = self.phase
+        if self.recovered_checkpoint and phase == 'swim through CPPIPEZ':
+            # This respawn enters the pool south of the first approach. Align
+            # with the pipe, then keep enough upward pitch to clear its lip.
+            if self.f('player_z') > 346:
+                yield from self.aim(0)
+                self.phase = 'align recovered pipe entrance with east corridor'
+                yield from super().wait_for(lambda: self.f('player_z') < 345.5, 8, 'ctrl')
+                yield from self.aim(math.pi / 2)
+                self.phase = phase
+            yield from DragonflyDrain.pitch_to(self, .16, 1.0)
         phases = {
             'wait for the first turtle near the shelf', 'ride the first turtle',
             'second turtle approaching the third', 'third turtle approaching the fourth',

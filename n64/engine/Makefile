@@ -353,3 +353,6 @@ n5_scene_compact_save.z64: $(BUILD_DIR)/scene-compact.dfs
 $(BUILD_DIR)/scene-compact.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/scene-compact
 $(BUILD_DIR)/scene-compact.dfs: $(wildcard $(FS_ROOT)/scene-compact/*)
 $(BUILD_DIR)/n5_scene_compact_save.elf: $(BUILD_DIR)/tests/n5_scene_compact_save.o $(ENGINE)
+
+n5_vertical_rope.z64: N64_ROM_TITLE = "MR64 Vertical rope"
+$(BUILD_DIR)/n5_vertical_rope.elf: $(BUILD_DIR)/tests/n5_vertical_rope.o $(ENGINE)

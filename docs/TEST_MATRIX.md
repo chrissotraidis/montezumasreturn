@@ -1,5 +1,17 @@
 # Verification matrix
 
+**Vertical ropes now retain native stopping motion.**
+AC06 integrates authored damping and retains vertical velocity; the native
+50-sample stopping check stays within 0.000313 units. All 163 tests and the
+actual N64 dynamics probe pass. Actual Cat retains 16,976 exact states through
+the wind key and upper exit ledge, then stops at the cart. Its 31.253099-fps
+prefix passes audio/residency; full-level/strict AV and local hitches stay open.
+Actual Temple and Spikes complete with exact states and passing shared gates
+at 30.567809 / 30.901846 fps. Their captures were inspected. The public fixture
+reproduces Cat's tested controls and earned recovery. Cart direction semantics
+are the next correction. Candidate 23 is unchanged; full N5 stays open with
+**2/9** completed defaults. See [rope evidence](evidence/N5/vertical-rope-damping/RESULT.md).
+
 **Invisible solid bodies now retain their collision geometry.**
 Actual Cat executes 14,925 exact host/ROM states through the turtle pool, second
 key and earned checkpoint recovery. Its longer prefix averages 31.251252 fps /
