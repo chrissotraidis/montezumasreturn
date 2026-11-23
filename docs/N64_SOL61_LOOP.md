@@ -7,6 +7,9 @@ quit pass. Its full-route AV benchmark passes, but actual early GUI windows dip
 to 23.74 fps; sustained live performance remains open. Earlier candidates and
 saves are preserved. Native Cat Caves stationary testing reproduces hidden
 fireball growth from 2 to 82; the resource/save policy remains unresolved.
+Lossless continuous-product save compaction now passes actual two-generation
+Pak/fresh-reader/fallback checks at 82 products; normal Cat conversion remains
+guarded. See [save evidence](evidence/N5/compact-particle-saves/RESULT.md).
 Full N5 remains authorized and open.
 
 **Temple candidate 9 is ready for owner playtesting.** Open

@@ -291,6 +291,11 @@ n5_sprite_view.z64: N64_ROM_TITLE = "MR64 Sprite View"
 $(BUILD_DIR)/n5_sprite_view.elf: $(BUILD_DIR)/tests/n5_sprite_view.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/camera.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o
 n5_continuous_particles.z64: N64_ROM_TITLE = "MR64 Continuous FX"
 $(BUILD_DIR)/n5_continuous_particles.elf: $(BUILD_DIR)/tests/n5_continuous_particles.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o
+
+n5_continuous_pak.z64 n5_continuous_pak_reader.z64 n5_continuous_pak_fallback.z64: N64_ROM_TITLE = "MR64 Continuous Pak"
+$(BUILD_DIR)/n5_continuous_pak.elf: $(BUILD_DIR)/tests/n5_continuous_pak.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/pak.o
+$(BUILD_DIR)/n5_continuous_pak_reader.elf: $(BUILD_DIR)/tests/n5_continuous_pak_reader.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/pak.o
+$(BUILD_DIR)/n5_continuous_pak_fallback.elf: $(BUILD_DIR)/tests/n5_continuous_pak_fallback.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/pak.o
 n5_point_force.z64: N64_ROM_TITLE = "MR64 Point force"
 $(BUILD_DIR)/n5_point_force.elf: $(BUILD_DIR)/tests/n5_point_force.o $(ENGINE)
 n5_timed_factory.z64: N64_ROM_TITLE = "MR64 Timed factory"

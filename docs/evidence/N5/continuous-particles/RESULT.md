@@ -1,5 +1,11 @@
 # Continuous fireball foundation — in progress
 
+Latest slice: [compact continuous-product saves](../compact-particle-saves/RESULT.md)
+preserves the 82-product stress case in two actual Pak generations, with fresh
+readers/fallback and existing Temple continuation. It does not admit normal
+Cat conversion or establish a production resource bound. Candidate 23 remains
+the owner build; older implementation/timing entries below are historical.
+
 ## Stationary native holds reproduce growing hidden products
 
 Two ordinary controller runs reuse exact prefixes of the existing native
