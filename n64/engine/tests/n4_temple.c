@@ -1259,6 +1259,10 @@ int main(void) {
                 if (!strcmp(a->def->name,"SKB0") || !strcmp(a->def->name,"SKB1") || !strcmp(a->def->name,"SKB2"))
                     av_request(2,replay.next+1,stage);
                 else av_request(1,replay.next+1,stage);
+#elif defined(MR64_CAT_AV)
+                if (!strcmp(a->def->name,"JAG0") || !strcmp(a->def->name,"JAG1") || !strcmp(a->def->name,"JAG2"))
+                    av_request(2,replay.next+1,stage);
+                else av_request(1,replay.next+1,stage);
 #else
                 if (!memcmp(a->def->name,"GOG",4)) av_request(2,replay.next+1,stage);
                 else av_request(1,replay.next+1,stage);

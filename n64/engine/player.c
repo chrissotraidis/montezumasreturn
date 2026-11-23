@@ -385,6 +385,13 @@ void scene_query_parts_cached(const world_t *level,int room,const float p[3],flo
                               bool environment,bool objects,
                               void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
                               scene_empty_region_t *cache) {
+    scene_query_parts_excluding(level,room,p,reach,environment,objects,touch,ctx,cache,-1);
+}
+
+void scene_query_parts_excluding(const world_t *level,int room,const float p[3],float reach,
+                                 bool environment,bool objects,
+                                 void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
+                                 scene_empty_region_t *cache,int owner) {
     if (environment && cache && level->grids) {
         bool fits=cache->valid && cache->world==level && cache->room==room &&
                   cache->epoch==level->collision_epoch && reach<=cache->reach;
@@ -415,7 +422,7 @@ void scene_query_parts_cached(const world_t *level,int room,const float p[3],flo
         }
     }
     body_adapter_t a = {touch, ctx};
-    if (objects) bodies_query(level->bodies, rooms, count, p, reach, body_touch, &a);
+    if (objects) bodies_query_excluding(level->bodies, rooms, count, p, reach, owner, body_touch, &a);
 }
 
 typedef struct {

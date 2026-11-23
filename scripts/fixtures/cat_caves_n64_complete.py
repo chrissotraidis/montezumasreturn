@@ -4,15 +4,36 @@ from fixtures.cat_caves_n64 import CatCavesN64
 from fixtures.cat_caves_complete import CatCavesComplete
 from fixtures.dragonfly_drain import DragonflyDrain
 from fixtures.cat_caves import CatCaves
+from verify_native_feedback import Frame
 
 
 class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
     def __init__(self):
         self.recovered_checkpoint = False
+        self.wind_key_earned = False
+        self.recovered_stal = False
         super().__init__()
 
     def control(self, frame):
         row = frame.campaign
+        if row and row['room'] == 'BALLY' and row['locomotion'] == '4':
+            # The portable observer uses 4 for both rope orientations; the
+            # native route expects horizontal rope mode 5. Copy telemetry only.
+            row = dict(row)
+            row['locomotion'] = '5'
+            frame = Frame(frame.sequence, frame.tick, row, frame.entities)
+        if (row and self.start_lives is not None and
+                0 < int(row['lives']) < self.start_lives and row['room'] == 'STALFALZ' and
+                self.wind_key_earned and not self.recovered_stal and
+                any(e.get('enabled', e['active']) == '0'
+                    for e in frame.entities.get('PREVENT', ()))):
+            self.frame = frame
+            self.start_lives = int(row['lives'])
+            self.may_respawn = False
+            self.heading_offset = 0
+            self.recovered_stal = True
+            self.plan = self.resume_stal_checkpoint()
+            self.checkpoint('ordinary earned STALFALZ recovery with wind key retained')
         if (row and self.start_lives is not None and
                 int(row['lives']) < self.start_lives and row['room'] == 'CPPUSHZ' and
                 not self.may_respawn and not self.recovered_checkpoint):
@@ -25,6 +46,26 @@ class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
                 self.plan = self.resume_second_checkpoint()
                 self.checkpoint('ordinary earned CPPUSHZ respawn with hatch retained')
         return super().control(frame)
+
+    def wind_key(self):
+        yield from super().wind_key()
+        self.wind_key_earned = True
+
+    def resume_stal_checkpoint(self):
+        yield from self.hold(.8)
+        # Finish the pursuing Tony before returning over his landing later.
+        yield from CatCaves.fight(self, 'STTONY', self.f('score') + 1, 64)
+        yield from self.point(72.0, 245.35)
+        yield from self.point(68.4, 245.33)
+        for step in (self.enter_pushz, self.third_key, self.leave_pushz,
+                     self.return_wind_channel, self.return_to_main_door,
+                     self.install_keys, self.cross_main_door,
+                     self.drop_balloon_room, self.launch_balloon):
+            yield from step()
+        yield from self.hold(3)
+        yield from self.high_balloon()
+        yield from self.far_balloon()
+        yield from self.fight_boss()
 
     def resume_second_checkpoint(self):
         # Resume ordinary controls after the game itself restores this checkpoint.
@@ -50,10 +91,85 @@ class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
             yield from super().point(x, z, *args, **kwargs)
 
     def fight_limits(self, name):
-        return (1.8, 1.5, 2.1) if name == 'CPKING' else super().fight_limits(name)
+        if name == 'STTONY':
+            return 1.35, 1.05, 1.65
+        return (1.8, 1.5, 2.1) if name in ('CPKING', 'PZKING') else super().fight_limits(name)
 
     def fight_second_keyholder(self):
-        yield from CatCaves.fight(self, 'CPKING', self.f('score') + 2500, 64)
+        for keys in CatCaves.fight(self, 'CPKING', self.f('score') + 2500, 64):
+            if self.f('player_z') < 346.3:
+                keys = next(self.air_point(55.4, 348.0, duration=.01,
+                            jump_hold=.02 if self.t % .8 < .3 else 0))
+            yield keys
+
+    def fight_third_keyholder(self):
+        yield from CatCaves.fight(self, 'PZKING', self.f('score') + 2500, 64)
+
+    def leave_pushz(self):
+        yield from self.air_point(-12, 235.75, duration=1.3, jump_hold=.45)
+        yield from super().leave_pushz()
+
+    def bally_jump_riser(self, x, nominal_y):
+        self.phase = f'wait for riser at x={x}, nominal y={nominal_y}'
+        prior = self.bally_riser(x, nominal_y)
+        deadline = self.t + 7
+        while self.t < deadline:
+            height = self.bally_riser(x, nominal_y)
+            if height < nominal_y - 1.85 and height < prior:
+                break
+            prior = height
+            yield ()
+        else:
+            raise ValueError('missed riser phase')
+        yield from self.air_point(x, 326.84, duration=1.08, jump_hold=.74, heading=math.pi/2)
+        # A fixed native delay can observe the portable jump while still
+        # airborne. Retain the geometric gate and observe an actual landing.
+        deadline = self.t + 1.5
+        settled = 0
+        while self.t < deadline:
+            landed = (abs(self.f('player_y') - self.bally_riser(x, nominal_y) - .646) < .35
+                      and abs(self.f('player_x') - x) < 1.1)
+            settled = settled + 1 if landed else 0
+            if settled >= 3:
+                self.checkpoint(f'observed landing on BALLY riser nominal y={nominal_y}')
+                return
+            yield from self.air_point(x, 326.84, duration=.01, jump_hold=0, heading=math.pi/2)
+        raise ValueError('missed BALLY riser after observed landing window')
+
+    def bally_jump_slider(self, x, nominal_y):
+        self.phase = f'wait for returning slider x={x}'
+        prior = self.bally_slider(x, nominal_y)
+        deadline = self.t + 7
+        while self.t < deadline:
+            z = self.bally_slider(x, nominal_y)
+            if z < 315.1 and z < prior:
+                break
+            prior = z
+            yield ()
+        else:
+            raise ValueError('missed returning slider phase')
+        # The north wall prevents chasing this slider through its cycle.
+        # Time the observed return and retain the landing point south of it.
+        yield from self.air_point(x, 316.44, duration=1.15, jump_hold=.83, heading=math.pi/2)
+        deadline = self.t + 1.5
+        settled = 0
+        while self.t < deadline:
+            landed = (abs(self.f('player_y') - nominal_y - .646) < .36
+                      and abs(self.f('player_x') - x) < 1.1)
+            settled = settled + 1 if landed else 0
+            if settled >= 3:
+                self.checkpoint(f'observed returning slider landing x={x}')
+                return
+            yield from self.air_point(x, 316.44, duration=.01, jump_hold=0, heading=math.pi/2)
+        raise ValueError('missed returning slider landing')
+
+    def take_exit(self):
+        yield from super().take_exit()
+        # ENDIT's authored completion box starts below the native fixture's
+        # room-entry observation. Let the ordinary fall trigger it explicitly.
+        self.phase = 'wait for authored Cat Caves completion'
+        yield from self.wait_for(lambda: self.row['state'] == '4', 6)
+        self.checkpoint('authored Cat Caves completion', ('ENDIT',))
 
     def wind_alignment_step(self):
         # Retain the observed deck offset while the moving platforms align.

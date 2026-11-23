@@ -117,6 +117,7 @@ def compile_events(conv, rooms, *, light_messages=False):
     actors, pickups, ropes = [], [], []
     pending = []   # (action index, [target ids])
     light_parameters = []
+    particle_roots = tuple(spec["product_key"] for spec in conv.particle_specs)
 
     def add_object(tree, room, translation, parent, key):
         index = len(objects)
@@ -182,6 +183,11 @@ def compile_events(conv, rooms, *, light_messages=False):
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
         elif any(s.get("timed") and s["product_key"]==key for s in conv.factory_specs):
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"timed",body_depth(conv,tree)))
+        elif (kind_word == "intelligent_actor" and controller == "null"
+              and not any(key[:len(root)] == root for root in particle_roots)):
+            # Particle products have their own integrator, including their
+            # descendants. Ordinary null controllers remain physical bodies.
+            actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
         if len(actors)>actor_count:conv.combat_trees.append(tree)
         if is_template(conv,key) and len(actors)>actor_count:
             name,record=actors[-1]

@@ -87,6 +87,10 @@ void scene_query_parts_cached(const world_t *level,int room,const float p[3],flo
                               bool environment,bool objects,
                               void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
                               scene_empty_region_t *cache);
+void scene_query_parts_excluding(const world_t *level,int room,const float p[3],float reach,
+                                 bool environment,bool objects,
+                                 void (*touch)(void *ctx,const float n[3],float distance),void *ctx,
+                                 scene_empty_region_t *cache,int owner);
 void scene_query_parts(const world_t *level,int room,const float p[3],float reach,
                        bool environment,bool objects,
                        void (*touch)(void *ctx,const float n[3],float distance),void *ctx);

@@ -362,3 +362,11 @@ $(BUILD_DIR)/n5_path_direction.elf: $(BUILD_DIR)/tests/n5_path_direction.o $(ENG
 
 n5_path_bounce.z64: N64_ROM_TITLE = "MR64 Parabolic bounce"
 $(BUILD_DIR)/n5_path_bounce.elf: $(BUILD_DIR)/tests/n5_path_bounce.o $(ENGINE)
+
+n5_movable_force.z64: N64_ROM_TITLE = "MR64 Movable forces"
+$(BUILD_DIR)/n5_movable_force.elf: $(BUILD_DIR)/tests/n5_movable_force.o $(ENGINE)
+
+n5_cat_av.z64: N64_ROM_TITLE = "MR64 Cat Caves AV"
+n5_cat_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_cat_av.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_cat_av.elf: $(BUILD_DIR)/tests/n5_cat_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)

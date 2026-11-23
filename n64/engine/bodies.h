@@ -135,6 +135,11 @@ typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const
 // Only bodies placed in the given rooms are tested.
 void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx);
+// A physical owner ignores its own collider and all attached descendants.
+// Other callers (including Max) still collide with those bodies normally.
+void bodies_query_excluding(const bodies_t *bodies, const int *rooms, int room_count,
+                            const float p[3], float reach, int owner,
+                            body_touch_fn touch, void *ctx);
 bool bodies_support(const bodies_t *bodies,const int *rooms,int room_count,
                     const float from[3],const float to[3]);
 
