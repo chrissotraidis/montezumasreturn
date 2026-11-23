@@ -92,7 +92,11 @@ bool particles_init(particles_t *p,const uint8_t *data,int size,world_t *world,e
             if (!isfinite(d->sound_delay) || d->sound_delay<0 || !isfinite(d->light_intensity) || d->light_intensity<0) return false;
             for (int k=0;k<3;++k) if (!isfinite(d->sound_position[k]) || !isfinite(d->light_position[k])) return false;
         }
-        total+=d->maximum;
+        if(continuous){
+            // Continuous emitters share live storage. An idle factory must not
+            // strand slots that another visible factory can allocate.
+            if(d->maximum>(unsigned)p->capacity)return false;
+        }else total+=d->maximum;
     }
     if (total>(unsigned)p->capacity) return false;
     particles_reset(p); world->particles=p; return true;

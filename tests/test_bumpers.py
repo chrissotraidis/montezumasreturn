@@ -34,3 +34,29 @@ class BumperTests(unittest.TestCase):
         conv=SimpleNamespace(event_trees=[tree],event_parents=[-1],event_instances=[0],PATH_KINDS={})
         with self.assertRaisesRegex(ValueError,'unsupported bumper path'):
             compile_bumpers(conv)
+
+    def test_validated_conveyor_parent_retains_moving_bumper(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from src.formats import script
+        from n64.tools.mr64conv import Converter
+        from n64.tools.mr64bumpers import compile_bumpers
+        parent=script.parse('''OBJECT_TYPE body_object
+PATH {
+ TYPE simple_conveyor
+ CENTER_A 0 0 -3
+ CENTER_B 0 0 3
+ AXIS 1 0 0
+ ROTATE_RADIUS .75
+ MOVE_RADIUS .25
+ POSITION -1.25
+ VELOCITY .6
+}
+''')
+        bumper=script.parse('OBJECT_TYPE bumper\nSHAPE TRIANGLE ( 0 0 0 0 0 1 1 0 0 )\nBUMPER_VELOCITY 6\n')
+        conv=SimpleNamespace(event_trees=[parent,bumper],event_parents=[-1,0],event_instances=[0,1],
+            event_rooms=[0,0],level=SimpleNamespace(rooms=[SimpleNamespace(name='ROOM')]),
+            PATH_KINDS=Converter.PATH_KINDS,conveyor_path=Converter.conveyor_path)
+        with patch('n64.tools.mr64bumpers.retail_numbers',return_value=('synthetic',lambda *args:0.1)):
+            data,report=compile_bumpers(conv)
+        self.assertEqual(data[:8],b'MR64BP01');self.assertEqual(report['moving'],1)

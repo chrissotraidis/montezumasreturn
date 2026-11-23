@@ -41,7 +41,7 @@ DIRECTIONS = 6
 
 
 def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None,
-                         scene_lights=None, light_messages=None):
+                         scene_lights=None, light_messages=None, particle_lights=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
@@ -57,7 +57,7 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
             signature = zlib.crc32(data, signature)
     if (scene_lights is None)!=(light_messages is None):
         raise ValueError("scene lighting requires both descriptors and message parameters")
-    for data in (scene_lights,light_messages):
+    for data in (scene_lights,light_messages,particle_lights):
         if data is not None:signature=zlib.crc32(data,signature)
     return signature
 
@@ -405,6 +405,7 @@ class Converter:
         Keep this explicit until normal lighting and its save state are enabled
         together; legacy exports retain their instance numbering and bytes.
         """
+        self.preserve_light_frames=preserve_light_frames
         from src.formats.model import parse_model
         from mr64factory import discover
         discover(self)
@@ -757,7 +758,7 @@ class Converter:
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms,light_messages=True) if scene_lighting else compile_events(self,self.level.rooms)
         (dest / "events.bin").write_bytes(events)
-        scene_data=message_data=None
+        scene_data=message_data=particle_lights=None
         if scene_lighting:
             from mr64lighting import compile_scene_lights
             from mr64factory import is_template
@@ -766,6 +767,10 @@ class Converter:
                           template=is_template(self,keys[i]),tree=tree) for i,tree in enumerate(self.event_trees)]
             scene_data=compile_scene_lights(entries,self.level.rooms,len(entries),body_frames=True,warnings=self.warnings);message_data=self.light_messages
             (dest/'scene-lights.bin').write_bytes(scene_data);(dest/'light-messages.bin').write_bytes(message_data)
+            if self.particle_light_bindings:
+                from mr64lighting import compile_particle_light_keys
+                particle_lights=compile_particle_light_keys(self.particle_light_bindings)
+                (dest/'particle-lights.bin').write_bytes(particle_lights)
         from mr64forces import compile_forces
         forces,force_report=compile_forces(self)
         if forces is not None:
@@ -803,7 +808,7 @@ class Converter:
         effects_report = compile_effects(self, dest)
         signature = save_asset_signature(dest, canonical_level=self._identity_level,
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
-                                         scene_lights=scene_data,light_messages=message_data)
+                                         scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             **({"scene_lighting":{"descriptors":int.from_bytes(scene_data[8:10],'big'),

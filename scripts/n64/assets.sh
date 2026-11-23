@@ -33,7 +33,7 @@ cp "$conv/animations.bin" "$fs/animations.bin"
 cp "$conv/animprog.bin" "$fs/animprog.bin"
 cp "$conv/gameplay.bin" "$fs/gameplay.bin"
 if [[ -f "$conv/swimming.bin" ]]; then cp "$conv/swimming.bin" "$fs/swimming.bin"; fi
-for optional in bumpers inventory forces scene-lights light-messages room-materials room-lighting; do
+for optional in bumpers inventory forces scene-lights light-messages particle-lights room-materials room-lighting; do
     if [[ -f "$conv/$optional.bin" ]]; then cp "$conv/$optional.bin" "$fs/$optional.bin"; fi
 done
 cp "$conv/music.bin" "$fs/music.bin"

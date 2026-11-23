@@ -1,5 +1,20 @@
 # Current status
 
+**Cat Caves now converts and executes from its normal entrance; progression remains open.**
+The continuous profile retains authored sprite/light/sound children and uses a
+1,024-slot shared pool with explicit exhaustion. A stale bumper whitelist now
+validates already-supported conveyors. The actual 2,830-input entrance/fight
+prefix retains **2,831 exact host/ROM states**, **1,490 completed frames**, measured
+**31.240797 fps / 5,470,208 bytes**, and passing residency/audio counters. Four
+images match the inspected prior run. Tony leaves the fight area and drops;
+he is not defeated. No active fireball area or level exit is reached. The short
+run does not pass the full profile gate, and its silent opening leaves the
+four-nonsilent-window AV gate unpassed. BALLYUP's axis-radial force and a texture
+warning also remain unresolved. All 150 host tests, 19 unchanged binary bundles
+each for Temple/Spikes, and 26,529 exact Temple host states pass. Candidate 23
+and the **2/9** default completion count are unchanged. See
+[normal-entry evidence](evidence/N5/continuous-retail-entry/RESULT.md).
+
 **Large continuous-product saves pass scoped host and N64 Pak checks.**
 SV05 bit 1024 losslessly omits positive-zero float groups only when the previous
 encoding exceeds the unchanged Pak target. An 82-product synthetic checkpoint

@@ -15,7 +15,9 @@ def compile_bumpers(conv):
         while ancestor>=0:
             props=script.flatten(conv.event_trees[ancestor])
             path=props.get('path:type',[''])[0].lower()
-            if path and path not in conv.PATH_KINDS:
+            if path=='simple_conveyor':
+                conv.conveyor_path(props,'path:',conv.level.rooms[conv.event_rooms[ancestor]].name)
+            elif path and path not in conv.PATH_KINDS:
                 raise ValueError('unsupported bumper path')
             if props.get('body_subobject_body_part') or props.get('object_type',[''])[0].lower()=='intelligent_actor':
                 raise ValueError('actor-attached bumpers are not supported')
