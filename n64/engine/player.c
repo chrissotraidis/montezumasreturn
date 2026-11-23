@@ -654,6 +654,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // Force zones in the current room (FORCE.OAT velocity fields).
     const level_zone_t *zones = world_zones(level, pl->room);
     for (uint32_t z = 0; z < level->rooms[pl->room].zone_count; ++z) {
+        if (level->zone_enabled && !level->zone_enabled(level->zone_enabled_ctx,pl->room,z)) continue;
         bool in = true;
         for (int i = 0; i < 3; ++i) in &= pl->p[i] >= zones[z].min[i] && pl->p[i] <= zones[z].max[i];
         if (!in) continue;

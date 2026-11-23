@@ -621,8 +621,11 @@ int main(int argc, char **argv) {
                             t,k,x->generation,x->alive,events.enabled[x->def->event],
                             actors_children_enabled(&events,x->def->event),x->death_remaining,x->death_elapsed,
                             x->p[0],x->p[1],x->p[2],x->v[0],x->v[1],x->v[2],x->yaw,x->health,x->pitch,x->pitch_rate,x->yaw_rate);
-                printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s,%d:%u,%.6f,%d\n", x->def->name, x->p[0], x->p[1], x->p[2],
-                       x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name,k,x->generation,x->def->health,x->def->kind);
+                bool enabled=true;
+                if(have_events) for(int event=x->def->event;event>=0;event=events.objects[event].parent)
+                    enabled&=events.enabled[event];
+                printf("ENT,%.16s,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.8s,%d:%u,%.6f,%d,%d\n", x->def->name, x->p[0], x->p[1], x->p[2],
+                       x->v[0], x->v[1], x->v[2], x->health, x->awake ? 1 : 0, world.rooms[x->room].name,k,x->generation,x->def->health,x->def->kind,enabled);
             }
             // Moving bodies (path objects), named when MR64_ENTITY_NAMES lists their ID.
             for (int m = 0; world.bodies && m < world.bodies->moving_count; ++m) {

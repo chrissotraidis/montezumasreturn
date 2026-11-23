@@ -130,6 +130,8 @@ def compile_events(conv, rooms, *, light_messages=False):
         field=tree.find("force_field")
         if kind_word=="force_zone" and (parent>=0 or _value(field,"field_type","").lower()=="point_radial"):
             kind=12
+        elif key in getattr(conv,'static_force_zones',{}):
+            kind=13
         ident = _value(tree, "id", "")
         enabled = _value(tree, "enabled", "true").lower() != "false"
         box = script.zone_box(tree.find("zone").args) if tree.find("zone") else None
@@ -147,6 +149,14 @@ def compile_events(conv, rooms, *, light_messages=False):
         lists = []
         for name in LISTS:
             block = tree.find(name)
+            # Collection fires EV_TRIGGER; passive pickups have no separate
+            # collision-trigger callback in this runtime.
+            if name=="trigger_actions" and _value(tree,"can_pickup","false").lower()=="true":
+                pickup=tree.find("pickup_actions")
+                if pickup and pickup.children:
+                    if block and block.children:
+                        raise ValueError("pickup has both trigger_actions and pickup_actions")
+                    block=pickup
             first = len(actions)
             entries=list(block.children or []) if block else []
             if name=="predeath_actions":entries.extend(die_factory_actions(tree))

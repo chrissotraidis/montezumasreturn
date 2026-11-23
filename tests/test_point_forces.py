@@ -13,6 +13,15 @@ from n64.tools.mr64factory import discover
 
 ROOT=Path(__file__).resolve().parents[1]
 class PointForceTests(unittest.TestCase):
+    def test_static_field_gate_has_explicit_typed_binding(self):
+        conv=SimpleNamespace(event_trees=[script.parse('OBJECT_TYPE force_zone\nFORCE_FIELD {\n FIELD_TYPE directional\n}\n')],
+                             event_parents=[-1],static_force_zones={('ROOM',0):(4,2)},event_index={('ROOM',0):0})
+        raw,report=compile_forces(conv)
+        self.assertEqual(raw[:8],b'MR64FZ02')
+        self.assertEqual(struct.unpack_from('>4H',raw,16),(0,2,4,2))
+        self.assertEqual(raw[24:],bytes(12))
+        self.assertEqual(report['gates'],[dict(event=0,room=4,zone=2)])
+
     def test_timed_product_reserves_die_action_sites_and_rejects_unbounded_motion(self):
         template='''OBJECT_TYPE factory
 ID SPAWNER
