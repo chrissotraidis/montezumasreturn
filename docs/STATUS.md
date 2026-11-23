@@ -1,5 +1,16 @@
 # Current status
 
+**Invisible solid bodies now retain their collision geometry.**
+Actual Cat executes 14,925 exact host/ROM states through the turtle pool, second
+key and earned checkpoint recovery. Its longer prefix averages 31.251252 fps /
+6,330,368 bytes; full-level/strict AV gates remain unpassed, and the shorter
+28.468150-fps window and local hitches remain open. Actual Temple and Spikes
+complete with exact states and passing profile/audio/residency/AV checks at
+30.680465 / 30.939603 fps. Captures were inspected; all 162 tests pass.
+Further host controls reach the wind key and expose missing vertical-rope
+stopping inertia. Candidate 23 is unchanged. Full N5 stays open with **2/9**
+completed defaults. See [hidden-collision evidence](evidence/N5/hidden-collision-bodies/RESULT.md).
+
 **Missing-texture fallback now matches the native source table.**
 The matched Spikes skull-arena capture replaces solid black limbs with the
 existing ASTON128 texture. All 159 tests pass. Actual Spikes retains 33,065 exact

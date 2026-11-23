@@ -47,7 +47,7 @@ class CatCavesSecondKey(CatCavesTurtle):
         deadline = self.t + 10
         while self.t < deadline and self.f("score") < before + 2600:
             key = next((e for e in self.frame.entities.get("KEY", ()) if
-                        e["home_room"] == "CPPUSHZ" and e["active"] == "1" and e["x"]), None)
+                        e["home_room"] == "CPPUSHZ" and e.get("enabled",e["active"]) == "1" and e["x"]), None)
             if key:
                 yield from self.air_point(float(key["x"]), float(key["z"]), duration=.10,
                                           jump_hold=0)

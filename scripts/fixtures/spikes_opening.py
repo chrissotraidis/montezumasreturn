@@ -12,6 +12,7 @@ from fixtures.steering import steer_world
 class SpikesOpening(TempleBoss):
     steer = steer_world
     enemy = CatCaves.enemy
+    fight_limits = CatCaves.fight_limits
 
     def play(self):
         yield from self.wait_for(lambda: self.room == "FOYA" and self.f("player_y") < 6.58,12)
