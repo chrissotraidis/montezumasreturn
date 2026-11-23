@@ -15,13 +15,13 @@ The title uses retail artwork, and the live HUD/menus share the stone skin.
 See [frontend evidence](evidence/N64_FRONTEND/RESULT.md). Physical Enter/Pause
 is owner-confirmed; synthetic pad tests are not full manual play evidence.
 
-**Interactive Temple demo is built and verified for owner playtesting.**
+**Earlier interactive Temple baseline (before frontend replacement).**
 The isolated build command produces a 5,128,192-byte live ROM from retail inputs,
 without private reference recordings. Two fresh builds are byte-identical; the
 final ROM boots in ares v148. Temple completes with 26,526 matching states,
 and 63 target images were inspected across seven rooms. Synthetic live-loop
-controls and Pak save/load pass; physical keyboard/gamepad play remains an
-explicit owner check because desktop key injection did not reach ares.
+controls and Pak save/load pass; physical Enter/Pause was later owner-confirmed. Full manual keyboard/gamepad
+play is still separate from synthetic input tests.
 Use [the demo guide](N64_DEMO.md) and [evidence](evidence/N64_DEMO/RESULT.md).
 Full N5 is deferred; this does not complete the entire N64 game.
 

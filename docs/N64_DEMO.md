@@ -87,8 +87,8 @@ menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-
 The current renderer/gameplay source has completed the Temple controller route
 on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
 audio and memory checks. That is scripted evidence, separate from manual play.
-Two fresh isolated builds produce the same ROM, and the delivery ROM was freshly
-booted in ares v148. A normal-route tour and a separate camera-only sweep retain
+The earlier package had two byte-identical isolated builds. The updated frontend
+was also built into a fresh isolated output and booted in ares v148. A normal-route tour and a separate camera-only sweep retain
 exact gameplay parity, with 63 target images individually inspected across seven
 rooms. Live-loop synthetic controller probes pass movement/view, pause/resume,
 restart and Pak save/load. The frontend follow-up passes all ten menu states,

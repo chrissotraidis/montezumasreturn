@@ -1,4 +1,7 @@
-# Temple demo verification
+# Baseline Temple demo verification
+
+This records the earlier package. The [frontend follow-up](../N64_FRONTEND/RESULT.md)
+replaces its development menu. Physical Enter/Pause was subsequently owner-confirmed.
 
 Ready for an owner playtest in ares v148 on macOS. This is the interactive
 first-level ROM, not an autoplay recording or the complete N64 campaign.
