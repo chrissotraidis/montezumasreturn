@@ -328,5 +328,68 @@ int main(void){
     CHECK(!snapshot_read(&state,expected,combined,NULL));
     CHECK(snapshot_write(&state,81,actual,sizeof actual)==combined && !memcmp(saved,actual,combined));
     printf("MR64 shared scene snapshot bytes=%u extra=%u\n",(unsigned)combined,(unsigned)(combined-before_scene));
+    // Native Cat Caves can accumulate 82 hidden live products in three minutes.
+    // This synthetic visibility fixture exercises that count without injecting
+    // saved poses or claiming a full-level native/ROM comparison.
+    world.scene_lights=NULL;integer(raw+10,128,2);integer(r+6,128,2);real(r+8,.05f);
+    particles_t accumulated;CHECK(particles_init(&accumulated,raw,sizeof raw,&world,&events));
+    CHECK(particles_bind_light(&accumulated,0,&keys));player.seen[0]=1;
+    const size_t accumulated_empty=snapshot_write(&state,91,actual,sizeof actual);
+    for(int tick=0;tick<300 && accumulated.active<82;++tick)CHECK(particles_tick(&accumulated,&player,.016f));
+    CHECK(accumulated.active==82 && accumulated.births==82 && !accumulated.expired);
+    for(int slot=0;slot<82;++slot)CHECK(accumulated.list[slot].remaining==1 && accumulated.list[slot].body.p[0]==4);
+    accumulated.list[0].body.pitch=-0.0f; // signed zero is stored, never omitted
+    accumulated.list[81].body.yaw=0x1p-140f; // subnormal bits also survive
+    const size_t accumulated_size=snapshot_write(&state,91,saved,sizeof saved);
+    CHECK(accumulated_size>SNAPSHOT_HEADER && accumulated_size<SNAPSHOT_DENSE_LIMIT && (saved[38]&4));
+#ifdef CONTINUOUS_CHECKPOINT
+    CHECK(CONTINUOUS_CHECKPOINT(&state,saved,accumulated_size));
+#endif
+    CHECK(!snapshot_write(&state,91,actual,accumulated_size-1));
+    for(int tick=0;tick<20;++tick)CHECK(particles_tick(&accumulated,&player,.016f));
+    const size_t accumulated_later=snapshot_write(&state,91,expected,sizeof expected);
+    particles_clear(&accumulated);CHECK(snapshot_read(&state,saved,accumulated_size,NULL));
+    CHECK(accumulated.active==82 && accumulated.extent==82 && accumulated.births==82);
+    uint32_t signed_zero;memcpy(&signed_zero,&accumulated.list[0].body.pitch,4);CHECK(signed_zero==0x80000000u);
+    uint32_t subnormal;memcpy(&subnormal,&accumulated.list[81].body.yaw,4);CHECK(subnormal==0x200u);
+    CHECK(snapshot_write(&state,91,actual,sizeof actual)==accumulated_size && !memcmp(saved,actual,accumulated_size));
+    for(int tick=0;tick<20;++tick)CHECK(particles_tick(&accumulated,&player,.016f));
+    CHECK(snapshot_write(&state,91,actual,sizeof actual)==accumulated_later && !memcmp(expected,actual,accumulated_later));
+    size_t path_bytes=0;
+    if(saved[39]&8)for(int i=0;i<bodies.count;++i)path_bytes+=(3-body[i].inst->path_count)*8;
+    const size_t first_mask=accumulated_empty-1-path_bytes+4;
+    for(int fault=0;fault<5;++fault){
+        memcpy(actual,saved,accumulated_size);
+        switch(fault){
+        case 0: actual[first_mask]=0x80;break; // unknown mask bit
+        case 1: real(actual+first_mask+1,0);break; // explicitly stored +0
+        case 2: integer(actual+first_mask+1,0x7f800001u,4);break;
+        case 3: actual[38]&=(uint8_t)~4u;break; // missing codec feature
+        case 4: actual[39]&=(uint8_t)~32u;break; // compact requires continuous state
+        }
+        checksum(actual,accumulated_size);CHECK(!snapshot_read(&state,actual,accumulated_size,NULL));
+        CHECK(snapshot_write(&state,91,actual,sizeof actual)==accumulated_later && !memcmp(expected,actual,accumulated_later));
+    }
+    // The storage budget is explicit: reaching it never overwrites a live slot.
+    bool room_left=true;for(int tick=0;tick<500 && room_left;++tick)room_left=particles_tick(&accumulated,&player,.016f);
+    CHECK(!room_left && accumulated.active==128 && accumulated.births==128 && accumulated.rejected==1);
+    CHECK(accumulated.list[0].remaining==1 && accumulated.list[0].body.p[0]==4);
+    printf("MR64 hidden accumulation snapshot products=82 bytes=%u dense=%u pool_bytes=%u\n",
+        (unsigned)accumulated_size,(unsigned)(accumulated_empty+82*181),(unsigned)(128*sizeof(particle_t)));
+    // Select path, scene and particle compaction together, sharing one light order.
+    particles_clear(&accumulated);world.scene_lights=&scene;
+    uint16_t large_order[130];CHECK(lights_order_init(&scene.order,large_order,130));
+    CHECK(lights_order_set(&scene.order,0,true) && lights_order_set(&scene.order,1,true));
+    CHECK(particles_bind_light_order(&accumulated,&scene.order,2));
+    for(int tick=0;tick<300 && accumulated.active<82;++tick)CHECK(particles_tick(&accumulated,&player,.016f));
+    const size_t all_compact=snapshot_write(&state,101,saved,sizeof saved);
+    CHECK(all_compact>SNAPSHOT_HEADER && all_compact<SNAPSHOT_DENSE_LIMIT);
+    CHECK((saved[38]&7)==7 && (saved[39]&136)==136);
+    const scene_light_state_t large_scene=scene_states[0];
+    particles_clear(&accumulated);scene_states[0].fraction=99;scene.random=99;
+    CHECK(snapshot_read(&state,saved,all_compact,NULL) && accumulated.active==82 && scene.order.count==2);
+    CHECK(!memcmp(&large_scene,&scene_states[0],sizeof large_scene));
+    CHECK(snapshot_write(&state,101,actual,sizeof actual)==all_compact && !memcmp(saved,actual,all_compact));
+    printf("MR64 combined compact products=82 bytes=%u features=%u\n",(unsigned)all_compact,(unsigned)saved[38]*256+saved[39]);
     puts(failures ? "FAIL continuous particles" : "ok continuous particles");return failures?1:0;
 }

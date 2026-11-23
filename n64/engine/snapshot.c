@@ -6,8 +6,8 @@
 
 typedef struct {
     uint8_t *data;size_t size,offset;int mode;
-    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene;
-    int32_t scene_savings;
+    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles;
+    int32_t scene_savings,particle_savings;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
 } io_t;
 static uint32_t number(io_t *io, uint32_t value, int bytes) {
@@ -34,12 +34,12 @@ static void reals(io_t *io,float *values,int count) {
 // Compact light groups omit only the exact +0 bit pattern. Signed zero and
 // every other finite f32 retain their original bits. High mask bits and
 // explicitly stored +0 are noncanonical and reject before state application.
-static void light_reals(io_t *io,float *values,unsigned count){
-    if(!io->compact_scene){
+static void sparse_reals(io_t *io,float *values,unsigned count,bool compact,int32_t *saved){
+    if(!compact){
         if(io->mode==2){
             int savings=-1; // one mask byte per group
             for(unsigned k=0;k<count;++k){uint32_t bits;memcpy(&bits,values+k,4);if(!bits)savings+=4;}
-            io->scene_savings+=savings;
+            *saved+=savings;
         }
         reals(io,values,(int)count);return;
     }
@@ -53,6 +53,15 @@ static void light_reals(io_t *io,float *values,unsigned count){
             if(!bits)io->good=false;
         }else values[k]=0;
     }
+}
+static void light_reals(io_t *io,float *values,unsigned count){
+    sparse_reals(io,values,count,io->compact_scene,&io->scene_savings);
+}
+static void particle_reals(io_t *io,float *values,unsigned count){
+    sparse_reals(io,values,count,io->compact_particles,&io->particle_savings);
+}
+static float particle_real(io_t *io,float value){
+    particle_reals(io,&value,1);return value;
 }
 static bool boolean(io_t *io,bool value) {
     const uint32_t result=number(io,value,1);
@@ -235,9 +244,9 @@ static void particle_fields(io_t *io,snapshot_state_t *state) {
         particle_t x=p->list[slot];x.emitter=(uint16_t)number(io,x.emitter,2);
         if (x.emitter>=p->count || ++per_emitter[x.emitter]>p->defs[x.emitter].maximum) { io->good=false;return; }
         const particle_emitter_def_t *d=&p->defs[x.emitter];
-        x.remaining=real(io,x.remaining);reals(io,x.scale,3);
+        x.remaining=particle_real(io,x.remaining);particle_reals(io,x.scale,3);
         x.sound.active=boolean(io,x.sound.active);x.sound.pending=boolean(io,x.sound.pending);
-        x.sound.elapsed=real(io,x.sound.elapsed);
+        x.sound.elapsed=particle_real(io,x.sound.elapsed);
         if (x.sound.elapsed<0 || x.sound.elapsed>d->sound_delay ||
             (!x.sound.active && (x.sound.pending || x.sound.elapsed!=0)) ||
             (x.sound.pending && x.sound.elapsed>=d->sound_delay) ||
@@ -246,21 +255,21 @@ static void particle_fields(io_t *io,snapshot_state_t *state) {
         if (x.remaining<=0 || x.remaining>d->lifetime) io->good=false;
         for (int k=0;k<3;++k) if (x.scale[k]<=0) io->good=false;
         actor_t *a=&x.body;a->def=&d->physical;
-        reals(io,a->p,3);reals(io,a->v,3);a->yaw=real(io,a->yaw);a->health=real(io,a->health);
+        particle_reals(io,a->p,3);particle_reals(io,a->v,3);a->yaw=particle_real(io,a->yaw);a->health=particle_real(io,a->health);
         a->room=(int16_t)number(io,(uint16_t)a->room,2);
         a->alive=boolean(io,a->alive);a->awake=boolean(io,a->awake);a->grounded=boolean(io,a->grounded);
-        a->cooldown=real(io,a->cooldown);a->stun=real(io,a->stun);a->clock=real(io,a->clock);
+        a->cooldown=particle_real(io,a->cooldown);a->stun=particle_real(io,a->stun);a->clock=particle_real(io,a->clock);
         a->bitten=(int32_t)number(io,(uint32_t)a->bitten,4);a->hit_serial=number(io,a->hit_serial,4);
-        reals(io,a->repulsion,3);reals(io,a->friction_normal,3);reals(io,a->bounce_impulse,3);
-        a->pitch=real(io,a->pitch);a->pitch_rate=real(io,a->pitch_rate);a->yaw_rate=real(io,a->yaw_rate);
+        particle_reals(io,a->repulsion,3);particle_reals(io,a->friction_normal,3);particle_reals(io,a->bounce_impulse,3);
+        a->pitch=particle_real(io,a->pitch);a->pitch_rate=particle_real(io,a->pitch_rate);a->yaw_rate=particle_real(io,a->yaw_rate);
         a->generation=number(io,a->generation,4);a->hit_active=boolean(io,a->hit_active);
-        a->pending_damage=real(io,a->pending_damage);a->hit_pulse=number(io,a->hit_pulse,4);
-        a->death_remaining=real(io,a->death_remaining);a->death_elapsed=real(io,a->death_elapsed);
+        a->pending_damage=particle_real(io,a->pending_damage);a->hit_pulse=number(io,a->hit_pulse,4);
+        a->death_remaining=particle_real(io,a->death_remaining);a->death_elapsed=particle_real(io,a->death_elapsed);
         if (!a->alive || a->room<0 || a->room>=state->world->room_count || a->bitten<0 || a->pending_damage<0 ||
             a->death_remaining<0 || a->death_elapsed<0) io->good=false;
         if (io->particle_lights && d->light_event!=0xffff) {
-            x.light.active=boolean(io,x.light.active);x.light.clock=real(io,x.light.clock);
-            reals(io,x.light.color,3);reals(io,x.light.position,3);
+            x.light.active=boolean(io,x.light.active);x.light.clock=particle_real(io,x.light.clock);
+            particle_reals(io,x.light.color,3);particle_reals(io,x.light.position,3);
             if (!d->light_keys.count || x.light.clock<0 || x.light.clock>=d->light_keys.period) io->good=false;
             for (int k=0;k<3;++k) if (x.light.color[k]<0) io->good=false;
             if (x.light.active) light_active[slot/32]|=1u<<(slot%32);
@@ -417,8 +426,8 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
     const uint32_t features=number(io,(io->swimming ? 1u : 0u)|(io->inventory ? 2u : 0u)|
                                    (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u)|
-                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u),2);
-    if ((features&~1023u) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
+                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u)|(io->compact_particles ? 1024u : 0u),2);
+    if ((features&~2047u) || ((features&1024) && !(features&32)) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
         ((features&2) && !s->events->inventory_items) ||
         ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0)) ||
         (((features&32)!=0)!=(s->world->particles && s->world->particles->continuous)) ||
@@ -429,7 +438,7 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     io->swimming=(features&1)!=0;io->inventory=(features&2)!=0;io->swim_orientation=(features&4)!=0;
     io->compact_paths=(features&8)!=0;io->fall_view=(features&16)!=0;
     io->particle_state=(features&32)!=0;io->particle_lights=(features&64)!=0;io->particle_order=(features&128)!=0;
-    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;
+    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;io->compact_particles=(features&1024)!=0;
     return io->good;
 }
 static size_t compact_path_savings(const bodies_t *bodies) {
@@ -470,7 +479,17 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
     io_t final_measure=write_io(s,NULL,SIZE_MAX,2);final_measure.compact_paths=compact;
     if(!fields(&final_measure,&copy))return 0;
     const bool compact_scene=final_measure.scene_lights && final_measure.offset>SNAPSHOT_DENSE_LIMIT && final_measure.scene_savings>0;
-    io_t io=write_io(s,data,capacity,0);io.compact_paths=compact;io.compact_scene=compact_scene;
+    // Frozen continuous products can grow while their factories remain visible.
+    // Preserve every live record; compact only exact +0 float groups, after
+    // path/scene encoding has been selected. Old fitting records stay identical.
+    bool compact_particles=false;
+    if(final_measure.particle_state && final_measure.offset>SNAPSHOT_DENSE_LIMIT){
+        io_t particle_measure=write_io(s,NULL,SIZE_MAX,2);
+        particle_measure.compact_paths=compact;particle_measure.compact_scene=compact_scene;
+        if(!fields(&particle_measure,&copy))return 0;
+        compact_particles=particle_measure.offset>SNAPSHOT_DENSE_LIMIT && particle_measure.particle_savings>0;
+    }
+    io_t io=write_io(s,data,capacity,0);io.compact_paths=compact;io.compact_scene=compact_scene;io.compact_particles=compact_particles;
     if (!fields(&io,&copy)) return 0;
     uint32_t size=(uint32_t)io.offset,crc=0;
     io.offset=0;
@@ -494,7 +513,7 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
     io_t io={.data=(uint8_t *)data,.size=size,.offset=SNAPSHOT_HEADER,.mode=1,.good=true,
         .swimming=(flags&1)!=0,.inventory=(flags&2)!=0,.swim_orientation=(flags&4)!=0,
         .compact_paths=(flags&8)!=0,.fall_view=(flags&16)!=0,.particle_state=(flags&32)!=0,
-        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0};
+        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0,.compact_particles=(flags&1024)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) {

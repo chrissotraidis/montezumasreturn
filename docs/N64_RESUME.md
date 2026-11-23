@@ -1,5 +1,19 @@
 # N64 resume plan
 
+**Large continuous-product saves pass scoped host and N64 Pak checks.**
+SV05 bit 1024 losslessly omits positive-zero float groups only when the previous
+encoding exceeds the unchanged Pak target. An 82-product synthetic checkpoint
+shrinks **15,365 → 9,305 bytes**; two 37-page generations, reset/load, fresh
+newest/fallback readers and a separate 512-byte note pass in ares. Shared
+scene/particle compaction also passes at 9,391 bytes. All 145 host tests pass;
+26,528 full-route Temple host snapshots retain their exact bytes. An actual
+Temple earned-Pak continuation retains 2,529 states/four inspected images,
+clean audio and unchanged media. Existing fitting records and dense-save
+reading remain compatible. This preserves every live product; it changes no
+pool budget or exhaustion policy. Candidate 23 is unchanged. Normal Cat
+conversion/resource policy, live performance, broader fidelity and full N5
+remain open. See [compact-particle evidence](evidence/N5/compact-particle-saves/RESULT.md).
+
 **Temple candidate 23 is available for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-23/Launch Temple.command`.
 Clean merged source `0ddbbc9` includes [PR #92](https://github.com/chrissotraidis/montezumasreturn/pull/92).
