@@ -1,5 +1,17 @@
 # Verification matrix
 
+**Cat’s first key and blade exit now pass on N64.**
+Authored pickup actions execute, and disabled directional fields stop applying
+force. The ordinary route retains 7,129 exact host/ROM states, returns to
+CKWHALLZ with 6,600 points/three lives, and passes host reset/restores. All 155
+tests pass. Temple’s actual regression passes at 30.657527 fps / 7,268,352 bytes;
+Spikes passes at 30.905525 fps / 6,313,984 bytes. Both full runs retain exact
+states and passing audio/residency/AV checks; all eight captures were inspected.
+Cat’s 28.462151-fps prefix and silent opening
+leave performance/strict AV gates unpassed. Further play reaches Turtle but
+fails the first shelf jump. Candidate 23 is unchanged, and full N5 remains open with **2/9** completed defaults. See
+[pickup/field evidence](evidence/N5/pickup-actions-force-gates/RESULT.md).
+
 **Land punch recovery passes shared gameplay regressions.** The authored
 `STUN_WHILE_PUNCHING` override now distinguishes interrupted hits from continued
 nearby attacks. Normal Cat inputs defeat Tony; a longer route earns the first

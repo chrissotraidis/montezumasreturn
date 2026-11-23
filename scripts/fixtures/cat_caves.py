@@ -26,8 +26,12 @@ class CatCaves(Temple):
         return next((e for key, items in self.frame.entities.items() if key.upper() == name
                      for e in items if e["active"] == "1" and e["health"]), None)
 
+    def fight_limits(self, name):
+        return 1.1, .57, 1.47
+
     def fight(self, name, points, seconds=32):
         end = self.t + seconds
+        approach,retreat,strike=self.fight_limits(name)
         attack_start = -5
         while self.f("score") < points and self.t < end:
             e = self.enemy(name)
@@ -41,11 +45,11 @@ class CatCaves(Temple):
             keys = []
             if abs(a) > .11:
                 keys.append("right" if a > 0 else "left")
-            if d > 1.1 and abs(a) < .52:
+            if d > approach and abs(a) < .52:
                 keys.append("up")
-            elif d < .57 and abs(a) < .65:
+            elif d < retreat and abs(a) < .65:
                 keys.append("down")
-            if d < 1.47 and abs(a) < .4 and self.t - attack_start > .25:
+            if d < strike and abs(a) < .4 and self.t - attack_start > .25:
                 attack_start = self.t
             if self.t - attack_start < .092:
                 keys.append("shift")
@@ -162,7 +166,7 @@ class CatCaves(Temple):
         deadline = self.t + 9
         while self.t < deadline and int(self.row["score"]) < start_score + 6600:
             key = next((e for e in self.frame.entities.get("KEY", ()) if
-                        e["home_room"] == "RPPUSHZ" and e["active"] == "1" and e["x"]), None)
+                        e["home_room"] == "RPPUSHZ" and e.get("enabled",e["active"]) == "1" and e["x"]), None)
             if not key:
                 yield ()
                 continue

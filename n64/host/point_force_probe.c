@@ -58,6 +58,23 @@ static int synthetic(void) {
     CHECK(!events_forces(&events,NULL,0));
     put_float(data+32,INFINITY);CHECK(!events_forces(&events,data,sizeof data));
     free(events.forces);events.forces=NULL;
+    // Static directional fields retain their arithmetic and query order, but
+    // their authored event can disable and re-enable the field.
+    memset(data,0,sizeof data);memcpy(data,"MR64FZ02",8);data[9]=1;data[11]=20;
+    data[19]=FORCE_GATE;data[21]=2;data[23]=3;
+    object.kind=EV_FORCE_GATE;object.room=2;
+    CHECK(events_forces(&events,data,sizeof data));events_bind_world(&events,&world);
+    CHECK(world.zone_enabled && !world.zone_acceleration);
+    CHECK(world.zone_enabled(world.zone_enabled_ctx,2,3));
+    enabled=false;CHECK(!world.zone_enabled(world.zone_enabled_ctx,2,3));
+    CHECK(world.zone_enabled(world.zone_enabled_ctx,2,4));
+    enabled=true;CHECK(world.zone_enabled(world.zone_enabled_ctx,2,3));
+    data[21]=3;CHECK(!events_forces(&events,data,sizeof data));data[21]=2;
+    data[24]=1;CHECK(!events_forces(&events,data,sizeof data));data[24]=0;
+    data[19]=3;CHECK(!events_forces(&events,data,sizeof data));data[19]=FORCE_GATE;
+    data[7]='1';CHECK(!events_forces(&events,data,sizeof data));data[7]='2';
+    CHECK(!events_forces(&events,data,sizeof data-1));CHECK(!events_forces(&events,NULL,0));
+    free(events.forces);events.forces=NULL;
     printf("point force synthetic failures=%d\n",failures);return failures?1:0;
 }
 #ifndef MR64_POINT_FORCE_ROM

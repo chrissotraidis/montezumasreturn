@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "bodies.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12, EV_FORCE_GATE = 13 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 enum { EV_INVENTORY = 16 }; // action-zone flag; water kinds use their own bits
@@ -41,7 +41,14 @@ typedef struct {
 typedef struct { uint16_t event,item; } event_inventory_pickup_t;
 typedef struct { uint16_t event,item,required,consume; } event_inventory_gate_t;
 #define EVENTS_PENDING 64
-typedef struct { uint16_t event,flags;float origin[3],magnitude; } event_force_t;
+enum { FORCE_FALLOFF=1, FORCE_GATE=2 };
+typedef struct {
+    uint16_t event,flags;
+    union {
+        struct { float origin[3],magnitude; };
+        struct { uint16_t room,zone;uint32_t reserved[3]; } gate;
+    };
+} event_force_t;
 typedef struct { uint16_t action,slot;float fraction,period; } event_light_message_t;
 typedef struct {
     uint16_t event, mode;

@@ -370,12 +370,12 @@ class Converter:
         return bytes(out)
 
     def force_zones(self, room) -> bytes:
-        """Directional velocity fields: world box, direction and drag factor."""
+        """Bake directional fields and retain their event keys for enable gates."""
         name = room.name + ".RAT"
         if name not in self.entries:
             return b""
         out = bytearray()
-        for obj in script.objects(script.parse(self.archive.read(name).decode("latin-1"))):
+        for ordinal,obj in enumerate(script.objects(script.parse(self.archive.read(name).decode("latin-1")))):
             props = self.library.resolve(obj)
             if props.get("object_type", [""])[0].lower() != "force_zone":
                 continue
@@ -393,6 +393,8 @@ class Converter:
             hi = [base[i] + max(box[i], box[i + 3]) for i in range(3)]
             direction = [float(v) for v in props["force_field:direction"][:3]]
             drag = float(props.get("force_field:drag_factor", ["1"])[0])
+            if not hasattr(self,'static_force_zones'):self.static_force_zones={}
+            self.static_force_zones[(room.name,ordinal)]=(self.level.rooms.index(room),len(out)//44)
             out += struct.pack(">3f3f3ffI", *lo, *hi, *direction, drag,
                                0 if effect == "velocity" else 1)
         return bytes(out)

@@ -57,7 +57,7 @@ def main() -> int:
     trace = args.trace.open("w") if args.trace else None
     ents = args.entities.open("w") if args.entities else None
     if ents:
-        ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind\n")
+        ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind,enabled\n")
     if trace:
         trace.write(",".join(header) + "\n")
     applied, result, row = [], "max ticks", None
@@ -73,7 +73,8 @@ def main() -> int:
                 entities.setdefault(ident, []).append(
                     {"id": ident, "x": x, "y": y, "z": z, "vx": vx, "vy": vy, "vz": vz,
                      "health": health, "active": active, "home_room": home,
-                     "object":identity,"initial_health":initial_health,"kind":kind})
+                     "object":identity,"initial_health":initial_health,"kind":kind,
+                     "enabled":fields[14] if len(fields)>=15 else active})
                 line = sim.stdout.readline()
             if not line:
                 result = "simulator ended"
@@ -84,7 +85,7 @@ def main() -> int:
             if ents:
                 for ident, rows in entities.items():
                     for e in rows:
-                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']}\n")
+                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']},{e['enabled']}\n")
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]

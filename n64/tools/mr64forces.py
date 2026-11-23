@@ -1,4 +1,9 @@
-"""Event-bound point-radial acceleration fields, including factory children."""
+"""Point-radial fields and event gates for baked directional fields.
+
+FZ01 retains its 20-byte point records. FZ02 also permits flag 2: event/flags,
+room/zone (four u16), then twelve reserved zero bytes. Gating leaves the baked
+field's arithmetic and query order intact; only its enabled state is dynamic.
+"""
 import math
 import struct
 from n64.tools.mr64factory import value
@@ -26,5 +31,9 @@ def compile_forces(conv):
         records.append(struct.pack(">HH4f",event,int(falloff),*origin,magnitude))
         report.append(dict(event=event,parent=conv.event_parents[event],origin=origin,
                            magnitude=magnitude,falloff=falloff))
-    return (b"MR64FZ01"+struct.pack(">HHI",len(records),20,0)+b"".join(records)
-            if records else None),dict(fields=report)
+    gates=[]
+    for key,(room,zone) in getattr(conv,'static_force_zones',{}).items():
+        event=conv.event_index[key]
+        records.append(struct.pack('>4H12x',event,2,room,zone))
+        gates.append(dict(event=event,room=room,zone=zone))
+    return ((b"MR64FZ02" if gates else b"MR64FZ01")+struct.pack(">HHI",len(records),20,0)+b"".join(records) if records else None),dict(fields=report,**({'gates':gates} if gates else {}))

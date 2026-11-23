@@ -876,8 +876,11 @@ int main(void) {
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
 #if defined(MR64_PREFIX_PROBE) && defined(MR64_AV)
+        // Retain a late view of the behavior the prefix actually tests. Leave
+        // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
-            if(replay.next==sample*replay.ticks/4)av_request((int)sample,replay.next+1,stage);
+            if(replay.next==(sample==3 && replay.ticks>600 ? replay.ticks-150 : sample*replay.ticks/4))
+                av_request((int)sample,replay.next+1,stage);
 #endif
         TIMED(PROF_PARTICLES,if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles"));
         TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
