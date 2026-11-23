@@ -774,9 +774,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 }
 
 
-// On a rope: gravity is off, up and down climb, the turn keys orbit Max
-// around the rope the opposite way to free movement, and a fresh jump press
-// lets go. He hangs orbit units from the axis, facing it (native EXIT rope).
+// Vertical ropes: up/down climb, turns orbit opposite free movement, and a
+// fresh jump press lets go. AC06 supplies axial damping and gravity flags;
+// AC05 keeps the accepted fixed controller. Max faces the axis at orbit radius.
 static bool rope_sample(const world_t *level,int rope,float fraction,float dt,rope_sample_t *out) {
     if (level->rope_sample) return level->rope_sample(level->rope_ctx,rope,fraction,dt,out);
     if (rope<0 || rope>=level->rope_count) return false;
@@ -802,12 +802,36 @@ static void rope_tick(player_t *pl, const world_t *level, const input_t *in) {
     if (!rope_sample(level,pl->rope,1,in->dt,&sample)) { rope_detach(pl,level);return; }
     const level_rope_t *r = &sample.line;
     const float h = in->dt / PLAYER_SUBSTEPS;
-    for (int s = 0; s < PLAYER_SUBSTEPS; ++s) turn_step(pl, -in->turn, h);
-    const float lo = fminf(r->a[1], r->b[1]) + PLAYER_RADIUS, hi = fmaxf(r->a[1], r->b[1]) - PLAYER_RADIUS;
-    const float y = fminf(hi, fmaxf(lo, pl->p[1] + in->move * ROPE_CLIMB * in->dt));
+    const bool dynamic = level->rope_sample != NULL;
+    float y = pl->p[1], vy = pl->v[1];
+    for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
+        turn_step(pl, -in->turn, h);
+        if (!dynamic) continue;
+        if (!rope_sample(level,pl->rope,(float)(s+1)/PLAYER_SUBSTEPS,in->dt,&sample)) {
+            rope_detach(pl,level);return;
+        }
+        const float relative = vy-sample.velocity[1];
+        const float speed = sqrtf(pl->v[0]*pl->v[0]+vy*vy+pl->v[2]*pl->v[2]);
+        const float drag = speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/MASS/speed : 0;
+        const float acceleration = axis_force(in->move,relative)/MASS-
+            sample.along_damping/MASS*relative-drag*vy-
+            ((sample.flags&ROPE_NO_GRAVITY) ? 0 : GRAVITY);
+        vy += acceleration*h;
+        y += vy*h;
+        const float lo = fminf(r->a[1],r->b[1])+PLAYER_RADIUS;
+        const float hi = fmaxf(r->a[1],r->b[1])-PLAYER_RADIUS;
+        if (y<lo || y>hi) { y=fminf(hi,fmaxf(lo,y));vy=sample.velocity[1]; }
+    }
+    // AC05 retains its accepted fixed controller. AC06 supplies native axial
+    // damping: released input keeps decaying velocity rather than stopping.
+    if (!dynamic) {
+        const float lo = fminf(r->a[1], r->b[1]) + PLAYER_RADIUS, hi = fmaxf(r->a[1], r->b[1]) - PLAYER_RADIUS;
+        y = fminf(hi, fmaxf(lo, pl->p[1] + in->move * ROPE_CLIMB * in->dt));
+    }
     const float fx = sinf(pl->yaw), fz = -cosf(pl->yaw);
     const float p[3] = {r->a[0] - fx * r->orbit, y, r->a[2] - fz * r->orbit};
     for (int i = 0; i < 3; ++i) pl->v[i] = in->dt > 0 ? (p[i] - pl->p[i]) / in->dt : 0;
+    if (dynamic) pl->v[1] = vy;
     memcpy(pl->p, p, sizeof p);
     const bool jump = (in->held & ACT_JUMP) != 0;
     if (!jump) pl->jump_spent = false;

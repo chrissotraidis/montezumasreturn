@@ -27,6 +27,18 @@ class RopeTests(unittest.TestCase):
             result = subprocess.run([str(binary)], text=True, capture_output=True, check=True)
             self.assertTrue(json.loads(result.stdout)['passed'])
 
+    def test_vertical_stopping_damping_and_constraints(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory) / 'vertical-rope-probe'
+            names = ('player', 'world', 'bodies', 'events', 'actors', 'combat')
+            subprocess.run(['clang', '-std=c2x', '-O2', '-Wall', '-Wextra', '-Werror',
+                            '-ffp-contract=off', '-I' + str(ROOT / 'n64/engine'),
+                            str(ROOT / 'n64/host/vertical_rope_probe.c'),
+                            *[str(ROOT / 'n64/engine' / (n + '.c')) for n in names],
+                            '-o', str(binary)], check=True)
+            result = subprocess.run([str(binary)], text=True, capture_output=True, check=True)
+            self.assertTrue(json.loads(result.stdout.splitlines()[-1])['passed'])
+
     def test_parented_rope_uses_extended_record_and_resolved_event(self):
         text = """
 OBJECTS {

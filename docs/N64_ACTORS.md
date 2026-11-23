@@ -393,7 +393,13 @@ event; disabled parents exclude capture.
 
 After a fresh jump's first attached substep, horizontal release adds one
 unit/second away from the rope and starts the existing recapture cooldown.
-The fixed vertical controller retains its accepted climbing and forward push.
+Legacy AC05 retains its accepted fixed vertical controller. AC06 vertical ropes
+integrate movement force, air drag, authored axial damping and gravity flags in
+ten substeps, retaining final vertical velocity after input release. Endpoint
+clamps clear relative axial speed; orbit and forward release remain
+unchanged. The native stopping check matches within 0.000313 units, and ordinary
+Cat input now reaches the upper exit ledge. See
+[vertical-rope evidence](evidence/N5/vertical-rope-damping/RESULT.md).
 Attached player position/velocity/index and event/path state already fit
 SV05; no snapshot extension is needed. Asset IDs distinguish new bindings.
 
