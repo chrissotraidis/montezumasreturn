@@ -36,7 +36,7 @@ combat_def_t *combat_load(const uint8_t *data,int size,int actors) {
     for (int i=0;i<actors;++i) {
         const uint8_t *r=data+16+16*i;combat_def_t *d=&defs[i];
         d->flags=u16(r+2);d->side=f32(r+4);d->back=f32(r+8);d->mode1_frame=f32(r+12);
-        if (u16(r)!=i || (d->flags&~7u) || !isfinite(d->side) || d->side<0 || d->side>1 ||
+        if (u16(r)!=i || (d->flags&~15u) || ((d->flags&COMBAT_STUN_WHILE_PUNCHING) && (d->flags&COMBAT_DELAYED)) || !isfinite(d->side) || d->side<0 || d->side>1 ||
             !isfinite(d->back) || d->back<0 || !isfinite(d->mode1_frame) || d->mode1_frame< -1 ||
             ((d->flags&COMBAT_DELAYED) && d->mode1_frame<0)) { free(defs);return NULL; }
     }

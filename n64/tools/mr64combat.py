@@ -15,6 +15,7 @@ def compile_combat(conv):
         if kind=='land' and any(role_of(s['path'])==HIT and
                 value(s['tree'],'play_type','INDEF').upper()=='TIMES'
                 for s in definitions(conv.library,tree)):flags|=4
+        if kind=='land' and value(tree,'stun_while_punching','false').lower()=='true':flags|=8
         if kind=='bat2':
             flags|=2
             cues=[]

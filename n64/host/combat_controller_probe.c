@@ -29,7 +29,21 @@ int main(void) {
     recipe.flags=0;actors_reset(&actors,&world);contact(&actor);player.attack_serial=4;
     actors_tick(&actors,&world,&player,NULL,.016f);
     CHECK(actor.health==10 && !actor.hit_active && actor.v[2]<0);
-    recipe.flags=COMBAT_HURT_BY_MONTE|COMBAT_DELAYED;recipe.mode1_frame=10;def.kind=ACTOR_FLYER;
+    // A nearby punching walker can lose health without entering HIT. The
+    // authored override requests recovery instead; lurk is not a punch.
+    recipe.flags=COMBAT_HURT_BY_MONTE|COMBAT_RECOVERY;def.reach=1.5f;
+    actors_reset(&actors,&world);contact(&actor);actor.cooldown=.4f;player.attack_serial=5;
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(actor.health<10 && !actor.hit_active && actor.hit_pulse==1);
+    recipe.flags|=COMBAT_STUN_WHILE_PUNCHING;
+    actors_reset(&actors,&world);contact(&actor);actor.cooldown=.9f;player.attack_serial=6;
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(actor.health<10 && actor.hit_active);
+    recipe.flags&=~COMBAT_STUN_WHILE_PUNCHING;
+    actors_reset(&actors,&world);contact(&actor);actor.cooldown=2;actor.stun=2;player.attack_serial=7;
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(actor.health<10 && actor.hit_active);
+    def.reach=0;recipe.flags=COMBAT_HURT_BY_MONTE|COMBAT_DELAYED;recipe.mode1_frame=10;def.kind=ACTOR_FLYER;
     actors_reset(&actors,&world);contact(&actor);player.attack_serial=5;
     actors_tick(&actors,&world,&player,NULL,.016f);
     CHECK(actor.health==10 && actor.hit_active && actor.pending_damage>0);

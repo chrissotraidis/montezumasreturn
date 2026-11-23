@@ -9,6 +9,9 @@ from fixtures.steering import steer_world
 
 class SpikesBoss(TempleBoss):
     steer = steer_world
+    skull_approach = 1.04
+    skull_retreat = .57
+    skull_strike = 1.48
 
     def enter_arena(self):
         self.phase = "approach original skull arena"
@@ -49,11 +52,11 @@ class SpikesBoss(TempleBoss):
             keys = []
             if abs(a) > .11:
                 keys.append("right" if a > 0 else "left")
-            if d > 1.04 and abs(a) < .52:
+            if d > self.skull_approach and abs(a) < .52:
                 keys.append("up")
-            elif d < .57 and abs(a) < .65:
+            elif d < self.skull_retreat and abs(a) < .65:
                 keys.append("down")
-            if d < 1.48 and abs(a) < .43 and self.t - last_punch > .25:
+            if d < self.skull_strike and abs(a) < .43 and self.t - last_punch > .25:
                 last_punch = self.t
             if self.t - last_punch < .092:
                 keys.append("shift")

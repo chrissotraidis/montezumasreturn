@@ -285,7 +285,16 @@ static void strike(actors_t *actors,int slot,player_t *pl) {
         combat_land_damage(direction,forward,impulse,d->side,d->back);
     if ((d->flags&COMBAT_DELAYED) && actors->hit_complete) x->pending_damage=amount;
     else x->health-=amount;
-    x->hit_active=actors->hit_complete && (d->flags&(COMBAT_DELAYED|COMBAT_RECOVERY));
+    // The native punch state takes damage without leaving its attack when
+    // STUN_WHILE_PUNCHING is false and the target remains within reach.
+    // The current controller's attack cooldown includes its wait between bites;
+    // a separate authored lurk timer must not be mistaken for a punch.
+    float target[3];for(int k=0;k<3;++k)target[k]=pl->p[k]-x->p[k];
+    const bool punching=x->def->kind==ACTOR_WALKER && x->stun<=0 &&
+        x->cooldown>0 && x->cooldown<=BITE_COOLDOWN &&
+        dot3(target,target)<=x->def->reach*x->def->reach;
+    const bool recover=!punching || (d->flags&COMBAT_STUN_WHILE_PUNCHING);
+    x->hit_active=actors->hit_complete && ((d->flags&COMBAT_DELAYED) || (recover && (d->flags&COMBAT_RECOVERY)));
     ++x->hit_pulse;
     if (!actors->combat && !x->hit_active) x->stun=HIT_STUN; // isolated unbound controller fixtures
     x->awake=true;
