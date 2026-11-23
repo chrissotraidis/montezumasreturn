@@ -138,6 +138,7 @@ class MeshPackingTests(unittest.TestCase):
             lit=save_asset_signature(root,scene_lights=b'lights',light_messages=b'period .5',**optional)
             self.assertNotEqual(lit,original)
             self.assertNotEqual(lit,save_asset_signature(root,scene_lights=b'lights',light_messages=b'period 1',**optional))
+            self.assertNotEqual(lit,save_asset_signature(root,scene_lights=b'lights',light_messages=b'period .5',particle_lights=b'pooled keys',**optional))
             self.assertNotEqual(lit,save_asset_signature(root,scene_lights=b'other lights',light_messages=b'period .5',**optional))
             with self.assertRaises(ValueError):save_asset_signature(root,scene_lights=b'lights',**optional)
             self.assertNotEqual(save_asset_signature(root, forces=b'point field', **optional), original)

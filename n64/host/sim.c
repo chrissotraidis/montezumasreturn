@@ -21,6 +21,15 @@
 #include <stdarg.h>
 static void diagnostic(const char *format,...) { va_list args; va_start(args,format); vfprintf(stderr,format,args); va_end(args); }
 static uint8_t *read_optional_near(const char *level,const char *name,int *size);
+// Logic-only voice ownership for the host model. Actual PCM, attenuation,
+// channel limits and completion are measured in the N64 effects backend.
+static bool particle_voice(void *ctx,int command,int slot,int event,const float position[3],const player_t *player){
+    bool *playing=ctx;(void)event;(void)position;(void)player;
+    if(slot<0 || slot>=1024)return false;
+    if(command==PARTICLE_SOUND_STOP)playing[slot]=false;
+    if(command==PARTICLE_SOUND_PLAY)playing[slot]=true;
+    return playing[slot];
+}
 
 static uint8_t *read_file(const char *path, int *size) {
     FILE *f = fopen(path, "rb");
@@ -472,6 +481,8 @@ int main(int argc, char **argv) {
             if (!particles_init(&particles,raw,bytes,&world,&events)) return 2;
             free(raw);
         }
+        bool particle_voices[1024]={0};
+        if(particles.continuous)particles_bind_sound(&particles,particle_voice,particle_voices);
         scene_lights_t scene={0};scene_light_frames_t scene_frames={0};
         {
             int light_size=0,message_size=0;uint8_t *light_data=read_optional_near(argv[1],"scene-lights.bin",&light_size);

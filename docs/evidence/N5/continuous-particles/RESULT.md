@@ -1,5 +1,11 @@
 # Continuous fireball foundation — in progress
 
+Current admission: [normal Cat entrance](../continuous-retail-entry/RESULT.md)
+now converts the complete scene and runs an exact host/ROM input prefix. The
+first Tony fight stalls; no fireball area or full-level completion is accepted.
+Older conversion-guard statements below are historical. Candidate 23 remains
+the owner build and full N5 stays open.
+
 Latest slice: [compact continuous-product saves](../compact-particle-saves/RESULT.md)
 preserves the 82-product stress case in two actual Pak generations, with fresh
 readers/fallback and existing Temple continuation. It does not admit normal

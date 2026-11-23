@@ -41,6 +41,14 @@ int main(void){
     events_t events={.objects=object,.object_count=3,.enabled=enabled,.inside=inside,.counter=counter};
     particles_t particles;CHECK(particles_init(&particles,raw,sizeof raw,&world,&events));
     player_t player={.seen={1},.seen_count=1};
+    // Both factories may consume the same live pool. Keeping one factory out
+    // of view must not reserve half the storage away from the other one.
+    uint8_t shared_raw[536];memcpy(shared_raw,raw,sizeof raw);memcpy(shared_raw+276,raw+16,260);
+    integer(shared_raw+8,2,2);integer(shared_raw+276,1,2);
+    particles_t shared;CHECK(particles_init(&shared,shared_raw,sizeof shared_raw,&world,&events));
+    bool shared_room=true;for(int tick=0;tick<20 && shared_room;++tick)shared_room=particles_tick(&shared,&player,.016f);
+    CHECK(!shared_room && shared.active==2 && shared.emitters[0].produced==2 && !shared.emitters[1].produced && shared.rejected==1);
+    world.particles=&particles;
     CHECK(particles_tick(&particles,&player,.016f) && particles.births==1 && particles.active==1);
     CHECK(particles.list[0].body.p[0]==4 && particles.list[0].remaining==.06f);
     const float timer=particles.emitters[0].timer;

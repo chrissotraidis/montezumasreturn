@@ -1,16 +1,11 @@
 # N64 continuation loop for Sol 6.1
 
-Current source and playtest status: the latest entries in
-[N64_RESUME](N64_RESUME.md) and [STATUS](STATUS.md). Candidate 23 packages
-PR #92's initial pose preparation from merge `0ddbbc9`. First launch and normal
-quit pass. Its full-route AV benchmark passes, but actual early GUI windows dip
-to 23.74 fps; sustained live performance remains open. Earlier candidates and
-saves are preserved. Native Cat Caves stationary testing reproduces hidden
-fireball growth from 2 to 82; the resource/save policy remains unresolved.
-Lossless continuous-product save compaction now passes actual two-generation
-Pak/fresh-reader/fallback checks at 82 products; normal Cat conversion remains
-guarded. See [save evidence](evidence/N5/compact-particle-saves/RESULT.md).
-Full N5 remains authorized and open.
+Current source and playtest status: [N64_RESUME](N64_RESUME.md) and
+[STATUS](STATUS.md). Cat Caves now exports its continuous profile and executes
+an exact normal-entrance host/ROM prefix. The first Tony fight stalls; silent
+opening/full profile gates and later force/texture behavior remain open. See
+[normal-entry evidence](evidence/N5/continuous-retail-entry/RESULT.md).
+Candidate 23 remains the owner build; full N5 remains authorized and open.
 
 **Temple candidate 9 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.

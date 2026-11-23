@@ -875,6 +875,10 @@ int main(void) {
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV)
+        for(unsigned sample=1;sample<4;++sample)
+            if(replay.next==sample*replay.ticks/4)av_request((int)sample,replay.next+1,stage);
+#endif
         TIMED(PROF_PARTICLES,if (!particles_tick(&particles,&player,in.dt)) harness_done("fail particles"));
         TIMED(PROF_PLAYER,player_tick(&player, &level.world, &in));
         TIMED(PROF_EVENTS,events_tick(&events, in.dt, player.p));
@@ -1247,6 +1251,7 @@ int main(void) {
                 capture = true;
                 hit_captured[i] = true;
 #ifdef MR64_AV
+#ifndef MR64_PREFIX_PROBE
 #ifdef MR64_T2_AV
                 if (!strcmp(a->def->name,"SKB0") || !strcmp(a->def->name,"SKB1") || !strcmp(a->def->name,"SKB2"))
                     av_request(2,replay.next+1,stage);
@@ -1256,11 +1261,14 @@ int main(void) {
                 else av_request(1,replay.next+1,stage);
 #endif
 #endif
+#endif
             }
         }
         const bool changed = events.points != last_score;
 #ifdef MR64_AV
+#ifndef MR64_PREFIX_PROBE
         if (events.complete) av_request(3,replay.next+1,stage);
+#endif
 #endif
         if (changed && !score_captured[player.room]) {
             capture = true;
@@ -1387,7 +1395,10 @@ int main(void) {
            actors.rope_count, campaign.lives, campaign.deaths, heap.used,
            (unsigned long)logic_ticks,(unsigned long)(logic_total / logic_ticks), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
-#ifdef MR64_TORCH_PROBE
+#ifdef MR64_PREFIX_PROBE
+    harness_done(replay.next==replay.ticks && campaign.lives>0 && !particles.rejected && !factories.rejected ?
+                 "ok direct level input prefix" : "fail direct level input prefix");
+#elif defined(MR64_TORCH_PROBE)
     bool found=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"GCGEORGE2")) {
         const actor_t *a=&actors.list[i];
