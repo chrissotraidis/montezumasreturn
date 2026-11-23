@@ -1,5 +1,12 @@
 # N64 resume plan
 
+**Current user milestone: playable N64 demo within six hours.**
+Follow [the demo goal loop](N64_DEMO_GOAL_LOOP.md), deadline
+**23 November 2026, 16:58:50 UTC / 10:58:50 America/Chicago**.
+Deliver a launchable interactive Temple demo, direct visual QA, controls and a
+reproducible build option alongside the working macOS port. Full-game N5
+coverage is deferred while this milestone is completed.
+
 **Room-light contribution reuse passes scoped ares checks.**
 Cat's prefix improves from 29.779292 to 30.371881 fps; full Cat reaches
 30.716262 fps with 35,886 exact states. Temple and Spikes retain 26,526 /

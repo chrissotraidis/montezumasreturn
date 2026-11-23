@@ -45,6 +45,14 @@ This repository holds the port's source, patches, and build tools. It does
 **not** contain the game, a disc image, extracted game files, translated game
 code, saves, or app downloads. You build your own copy from your own disc.
 
+## N64 Temple demo
+
+The repository also contains a portable N64 implementation. Build an interactive
+Temple ROM from your own retail disc with `bash scripts/n64/demo.sh <fresh-label>`.
+The [N64 demo guide](docs/N64_DEMO.md) covers first-time setup, emulator controls
+and current limitations. This is a first-level demo; the original native macOS
+campaign remains available through the build instructions below.
+
 ## Highlights
 
 - The complete original campaign: all nine stages and the finale played through

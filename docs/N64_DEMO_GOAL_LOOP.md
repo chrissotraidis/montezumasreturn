@@ -1,0 +1,97 @@
+# Playable N64 demo goal loop
+
+Owner: Chris Sotraidis. Requested 23 November 2026.
+Start: **2026-11-23 10:58:50 UTC** (04:58:50 America/Chicago).
+Delivery deadline: **2026-11-23 16:58:50 UTC** (10:58:50 America/Chicago).
+Keep this deadline across retries, restarts and context compaction.
+
+## Current objective
+
+Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64
+emulator within six hours. Keep the working original-game macOS port and the
+N64 port/build option together in this repository. Document the distinction
+between the existing native macOS path and the portable N64 implementation.
+
+This user-requested demo milestone supersedes full-game N5 completion as the
+current goal. The remaining campaign, alternate levels, bonuses and assembled
+full-game requirements stay in the N5 backlog; they do not block this demo.
+
+## Deliverables and acceptance
+
+1. A clearly named **interactive** Temple `.z64` in an ignored demo directory,
+   with ROM SHA-256 and source provenance. It must accept ordinary controller
+   input, rather than automatically replaying a test recording.
+2. A launcher/profile for the verified emulator and a short controls guide.
+   Fresh launch must work. Verify movement, view, jump, combat, pause, restart,
+   death/recovery and the Temple exit. Exercise normal save/load if exposed;
+   document its actual status without expanding into full Pak fault testing.
+3. Direct visual QA of the actual demo: opening/NGCAVE, doorways and corners,
+   combat, WATERWAY, DRUM, PLACE and TREASURE. Capture real screenshots and
+   compare reported corruption with native references where needed. Record
+   reproduced defects and fixes. Severe corruption that prevents navigation
+   is a blocker; minor remaining differences must be plainly listed.
+4. A reproducible source build command and documentation for users with the
+   supported retail inputs. Test a fresh isolated output through that command;
+   it must not depend on the developer's previously staged test files.
+5. Repository entry points for both the working macOS port and N64 demo, with
+   accurate scope and prerequisites. Preserve the existing macOS build path.
+6. Final delivery: exact local ROM/launcher/build-guide links, tested emulator,
+   source/ROM hashes, tests actually run, known limitations and hard remaining
+   work. Completion requires inspecting these artifacts, not merely creating
+   a folder or passing a synthetic test.
+
+## Work order and time limits
+
+- **First 30 minutes:** establish the demo source, stage an isolated interactive
+  build and verify first launch. Finish the already-running regression without
+  restarting it unnecessarily. If an optional optimization fails, preserve its
+  evidence and use the established working base for the demo.
+- **By two hours:** walk/capture the actual first level, reproduce the reported
+  texture popping/overlap where present, and fix the highest-impact defects.
+  Test the real controls and the route, rather than collecting more averages.
+- **By four hours:** freeze demo behavior and finish remaining demo blockers.
+  Defer optional optimizations, new levels, new backends and visual redesign.
+- **By five hours:** verify completion and relaunch on the final build; finish
+  the reproducible build script and the native/N64 repository overview.
+- **Final hour:** perform the fresh-output build, inspect the packaged result,
+  update docs and deliver. Finish earlier if all acceptance checks pass.
+
+Use bounded experiments. An ordinary fix gets one targeted reproduction and
+verification before broader tests. Two attempts without useful evidence require
+changing the diagnostic method. Do not spend the deadline on generic lighting
+microbenchmarks, full-game feature work or repeated unchanged regressions.
+
+## Scope and constraints
+
+A usable demo on the verified compatible emulator is required. Locked 30 fps
+everywhere, perfect native pixels, physical N64 hardware, universal emulator
+support, full campaign/ending, all bonuses, mobile changes and public binary
+releases are outside this deadline. Record observed frame stalls honestly.
+
+Use the isolated worktree while preserving the original root's unrelated dirty
+files. Keep the supplied disc and audited extraction immutable. Use private
+writable play/profile directories. Keep screenshots, disc data, ROMs and
+generated original-derived output ignored; repository code/build tooling must
+support rebuilding from the user's inputs. Avoid exposing machine-specific
+paths in the public build instructions.
+
+The current prepared-point-light candidate has 178 passing host tests and
+verified full Temple/Cat behavior and captures. Spikes regression has also completed successfully.
+Keep that candidate frozen while its run finishes; do not turn it into another
+open-ended performance project. Candidate 23 remains the existing interactive
+fallback until a new demo has been built and booted.
+
+## Repeat this loop until delivered
+
+1. Read this file, current status and the latest private checkpoint. Check the
+   clock against the fixed deadline and inspect actual build/process state.
+2. Select the next missing demo acceptance item. Prefer a visible defect or
+   missing user deliverable over an optional measurement.
+3. Make the smallest complete change, build the relevant interactive artifact,
+   inspect its real output and exercise its controls. Preserve failed evidence.
+4. Update the defect list, build provenance and exact next action. Use actual
+   process handles when waiting; a polling timeout does not mean termination.
+5. Once acceptance is satisfied, stop adding features and deliver immediately.
+   Audit the actual artifact before marking the goal complete. If a blocker
+   survives the deadline, deliver the latest usable build and name the exact
+   blocker; never reset the clock or claim an unverified completion.

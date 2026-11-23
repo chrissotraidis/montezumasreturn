@@ -1,0 +1,91 @@
+# Build and play the N64 Temple demo
+
+This repository contains two build paths: the original game's native Apple
+port and a separate portable N64 implementation. The N64 demo starts directly
+in Temple and accepts controller input. It is not the full N64 campaign.
+The original macOS build remains documented in the [README](../README.md#apple-silicon-mac).
+Both builds read your own U.S. retail 1.29W disc; game data, generated original
+translation, screenshots and playable binaries stay outside Git.
+
+## Build on macOS
+
+The supported development setup is an Apple Silicon Mac with Xcode command-line
+tools and Homebrew. Dependency versions and hashes are in
+[`third_party/deps.lock.json`](../third_party/deps.lock.json).
+
+1. Place your supported ISO at `ref/Montezuma's Return! (USA).iso`.
+   [Input hashes](INPUTS.md) identify the tested release.
+2. Install Python and the verified emulator, then restore pinned sources:
+
+   ```sh
+   brew install python@3.13
+   brew install --cask ares-emulator
+   bash scripts/n64/setup_demo.sh
+   export PATH="$PWD/local/n64/venv/bin:$PATH"
+   export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+   python3 scripts/inventory_inputs.py --extract local/retail-us
+   ```
+
+3. Install the N64 SDK once. This compiles the cross compiler and can take a
+   while. libdragon's installer also installs its Homebrew prerequisites.
+
+   ```sh
+   source scripts/n64/env.sh
+   mkdir -p build/n64/toolchain-build
+   BUILD_PATH="$PWD/build/n64/toolchain-build" bash ref/libdragon/tools/build-toolchain.sh
+   make -C ref/libdragon -j8 install tools-install
+   make -C ref/tiny3d -j8 install
+   bash scripts/n64/doctor.sh
+   ```
+
+4. Build the interactive demo into a fresh directory:
+
+   ```sh
+   bash scripts/n64/demo.sh my-temple-demo
+   open 'build/n64/demo/my-temple-demo/Launch Temple.command'
+   ```
+
+Use a new label for another build; existing demos and saves are preserved.
+The output contains `Temple-Demo.z64`, the launcher, isolated emulator settings
+and saves, `Play Guide.txt`, `Verification.md`, build logs and a SHA-256 manifest.
+The demo conversion does not need native reference traces, developer test
+recordings, a private handoff archive, Ghidra, or the full native build. The
+pinned toolkit supplies only the offline music renderer and SoundFont here.
+
+## Play
+
+Load the ROM with **8 MiB RAM / Expansion Pak** enabled. ares v148 is the current
+verification target. The generated macOS launcher sets this up automatically.
+For another emulator or a gamepad, assign controller port 1 yourself. Broad
+emulator compatibility and physical N64 hardware are not yet verified.
+
+| Keyboard in generated ares profile | N64 control | Action |
+| --- | --- | --- |
+| Arrow keys | Analog stick | Forward/back, turn; climb a rope |
+| A / D | C left/right | Strafe |
+| W / S | C up/down | Look; release restores automatic view |
+| Space | A | Jump / release rope |
+| Z / X | Z / B | Punch / kick |
+| Enter | Start | Pause / resume |
+| X while paused | B | Restart Temple |
+| Q / E while paused | L / R | Save / load Controller Pak |
+| Space after completion/game over | A | Play again |
+
+Click the game window first. Quit normally to flush saves; keep the output's
+`saves` folder between sessions. A missing/full Pak is reported in the pause
+menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-controls).
+
+## Verification and limitations
+
+The current renderer/gameplay source has completed the Temple controller route
+on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
+audio and memory checks. That is scripted evidence, separate from manual play.
+The newly built interactive ROM boots in ares v148; its direct control and visual
+tour is in progress. Consult the delivered folder's `Verification.md` for the
+checks actually completed on that artifact.
+
+Remaining hard work is rendering fidelity at seams and changing views, brief
+frame stalls, and compatibility beyond the tested emulator. The target is a
+usable first-level demo; perfect native pixels, a locked frame rate everywhere,
+all nine levels/bonuses and the assembled campaign are subsequent milestones.
+The [fixed six-hour goal loop](N64_DEMO_GOAL_LOOP.md) records the delivery scope.
