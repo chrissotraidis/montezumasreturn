@@ -7,7 +7,7 @@
 #include "world.h"
 
 enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET, PATH_CONVEYOR };
-enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4, PATH_ROTATE = 8 };
+enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4, PATH_ROTATE = 8, PATH_BACKWARD = 16 };
 
 typedef struct {
     uint32_t kind, flags;

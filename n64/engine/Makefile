@@ -356,3 +356,6 @@ $(BUILD_DIR)/n5_scene_compact_save.elf: $(BUILD_DIR)/tests/n5_scene_compact_save
 
 n5_vertical_rope.z64: N64_ROM_TITLE = "MR64 Vertical rope"
 $(BUILD_DIR)/n5_vertical_rope.elf: $(BUILD_DIR)/tests/n5_vertical_rope.o $(ENGINE)
+
+n5_path_direction.z64: N64_ROM_TITLE = "MR64 Path direction"
+$(BUILD_DIR)/n5_path_direction.elf: $(BUILD_DIR)/tests/n5_path_direction.o $(ENGINE)

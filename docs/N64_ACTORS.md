@@ -407,6 +407,13 @@ SV05; no snapshot extension is needed. Asset IDs distinguish new bindings.
 native parent samples. It isolates the C dynamics from scripted-path fidelity;
 it is not a normal-controller or complete-scene proof. Normal progression and
 attached ROM restoration are checked separately by `bull_rope.sh`.
+Paths retain authored initial forward/backward direction through initialization,
+level reset and event-tree reset. Reverse toggles the current direction of each
+nested path; forward/backward remain absolute commands. The converter keeps
+direction independent of conveyor rotation and rejects invalid explicit values.
+Cat's ordinary trigger now moves its previously clamped fling cart, although the
+later crossing still fails. See [path-direction evidence](evidence/N5/path-directions/RESULT.md).
+
 The production scene samples parent geometry between its once-per-tick body
 poses. Its existing bounce-path sine approximation is retained; native's
 parabolic descent and complete input/contact/camera/end-cap fidelity remain separate

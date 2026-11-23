@@ -14,7 +14,7 @@ enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5,
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
-       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11, MSG_LIGHT_SET = 12, MSG_LIGHT_FADE = 13 };
+       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11, MSG_LIGHT_SET = 12, MSG_LIGHT_FADE = 13, MSG_REVERSE = 14 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
@@ -458,6 +458,7 @@ static void run(events_t *e, const event_action_t *a) {
                     if (what == MSG_OFF) b->on[k] = false;
                     if (what == MSG_FORWARD) b->dir[k] = 1;
                     if (what == MSG_BACKWARD) b->dir[k] = -1;
+                    if (what == MSG_REVERSE) b->dir[k] = -b->dir[k];
                 }
                 b->awake = true;   // messaged paths keep running out of sight (traced BRIDGE segment)
             } else if (to == TO_OBJECT && (what == MSG_ENABLE || what == MSG_DISABLE)) {
@@ -602,7 +603,7 @@ void events_tree(events_t *e,int root,bool reset) {
             b->theta[k]=l->kind==PATH_CONVEYOR ? 0 : l->theta0;
             b->linear[k]=l->kind==PATH_CONVEYOR ? l->conveyor.start : l->position[0];
             b->on[k]=b->inst->path[k].flags&PATH_ON;
-            b->dir[k]=1;
+            b->dir[k]=(b->inst->path[k].flags&PATH_BACKWARD) ? -1 : 1;
         }
     }
 }

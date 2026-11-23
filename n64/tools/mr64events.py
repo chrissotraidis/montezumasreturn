@@ -22,7 +22,7 @@ LISTS = ("enter_actions", "exit_actions", "trigger_actions", "actions", "death_a
 ACTION = {"message": 1, "enable": 2, "disable": 3}
 GAME = {"": 0, "points": 1, "boss_save": 2}
 TARGET = {"path": 1, "object": 2, "counter": 3, "factory": 4, "light": 5, "controller": 6}
-CONTENTS = {"turn_on": 1, "turn_off": 2, "dir_forward": 3, "dir_backward": 4, "dir_reverse": 4,
+CONTENTS = {"turn_on": 1, "turn_off": 2, "dir_forward": 3, "dir_backward": 4, "dir_reverse": 14,
             "enable": 5, "disable": 6, "add": 7, "produce": 8, "points": 9, "wake_up": 10, "die": 11}
 NONE = 0xFFFF
 
