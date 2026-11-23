@@ -430,6 +430,7 @@ class Converter:
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         models: dict[str, int] = {}
         model_data: list[tuple[str, list]] = []
+        hidden_models: dict[str, int] = {}
         self.object_models = models
         self.object_skeletons = {}
         instances = []
@@ -438,11 +439,14 @@ class Converter:
             """Appends a body instance; parent -1 for room objects, -2 when the
             parent has no body (the sub-object is skipped)."""
             body = (props.get("body") or [""])[0].upper()
-            hidden = not body or body in ("NULL", "DUMMY") or \
-                (props.get("body_visible") or ["true"])[0].lower() == "false"
-            if parent == -2 or (hidden and not keep_frame):
+            mesh = bool(body and body not in ("NULL", "DUMMY"))
+            hidden = not mesh or (props.get("body_visible") or ["true"])[0].lower() == "false"
+            collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
+            sphere = (props.get("body_sphere_collide") or ["false"])[0].lower() == "true"
+            hidden_solid = hidden and mesh and collide
+            if parent == -2 or (hidden and not (keep_frame or hidden_solid or sphere)):
                 return None
-            if hidden:
+            if hidden and not hidden_solid:
                 # Invisible parents still define the frame of their children.
                 # One empty node keeps the usual rendering layout valid.
                 body = "_FRAME"
@@ -450,27 +454,30 @@ class Converter:
                     models[body] = len(model_data)
                     identity = (1., 0., 0., 0., 1., 0., 0., 0., 1.)
                     model_data.append((body, [(-1, identity, (0., 0., 0.), 1., False, 255, [])], b""))
-            if body not in models:
+            # Visibility controls draw batches, independently of solid geometry.
+            # Keep separate models when a mesh is both visible and invisible.
+            cache = hidden_models if hidden_solid else models
+            if body not in cache:
                 source = next((a for a in self.library.archives if body + ".VRX" in
                                {e.name for e in a.entries}), None)
                 if source is None:
                     skipped[body] = skipped.get(body, 0) + 1
                     return None
-                models[body] = len(model_data)
+                cache[body] = len(model_data)
                 model = parse_model(source.read(body + ".VRX"))
                 self.object_skeletons[body] = model
-                model_data.append((body, self.model_nodes(model), self.model_collision(model)))
+                nodes = self.model_nodes(model, visible=False) if hidden_solid else self.model_nodes(model)
+                model_data.append((body, nodes, self.model_collision(model)))
             pos, rot, scale = script.object_frame(obj)
             if props.get("body_scale"):
                 scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
             # Room objects are placed in the world, sub-objects in their parent's frame.
             where = pos if parent >= 0 else tuple(p + t for p, t in zip(pos, room.translation))
-            collide = (props.get("body_collide") or ["false"])[0].lower() == "true"
             flags = int(collide) | ((parent + 1) << 16 if parent >= 0 else 0)
             if attachment>=0:
                 if attachment>=63: raise ValueError("body-part attachment exceeds six-bit node index")
                 flags|=(attachment+1)<<2
-            if (props.get("body_sphere_collide") or ["false"])[0].lower() == "true":
+            if sphere:
                 radius = round(float((props.get("radius") or [".5"])[0]) * 100)
                 flags |= 2 | (min(radius, 255) << 8)
             # ADDITIONAL_ACTIVE_ROOMS: rooms whose view also runs this object.
@@ -481,7 +488,7 @@ class Converter:
                     extra |= 1 << names[key]
             if parent >= 0:
                 extra |= instances[parent][7]
-            instances.append((models[body], names[room.name], where, rot, scale,
+            instances.append((cache[body], names[room.name], where, rot, scale,
                               self.path(props, room.name), flags, extra, intrinsic_frame(props)))
             return len(instances) - 1
 
@@ -666,13 +673,13 @@ class Converter:
                                    sum(a * b for a, b in zip(n, p[0])), self.texture(face.surface.texture), 0)
         return bytes(out)
 
-    def model_nodes(self, model):
+    def model_nodes(self, model, *, visible=True):
         from mr64factory import model_depths
         nodes = []
         for node, depth in zip(model.nodes,model_depths(model)):
             part = model.parts.get(node.part) if node.part else None
             chunks, scale = [], 1
-            if part is not None and part.faces:
+            if visible and part is not None and part.faces:
                 extent = max(abs(c) for vx in part.vertices for c in vx.xyz) or 1.
                 scale = MAX_SCALE
                 while extent * scale > 32000:
