@@ -1,17 +1,19 @@
 # N5 coverage ledger
 
-Updated 22 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
+Updated 23 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
 defines completion; this ledger keeps the initial `t2` work in full-game context.
 
-Normal-start default-level completion is verified for **2 of 9 campaign stages**:
-Temple and Spikes 'n' Skulls. Seven default stages remain. Normal alternate
+Normal-start default-level completion is verified for **3 of 9 campaign stages**:
+Temple, Cat Caves and Spikes 'n' Skulls. Six default stages remain. Cat's full
+average passes 30 fps, while its earlier 29.779292-fps prefix, local hitches and
+strict silent-opening AV check remain open. Normal alternate
 progression, WATERB and all nine bonuses remain unverified; the T2X factory/exit
 component does not establish its ordinary campaign entry. These are coverage
 counts, not a percentage of engineering work completed. Assembled campaign
 progression, menus and ending also remain open.
 
-Temple-first polish remains the current priority. Candidate 20 preserves the
-accepted route and save behavior while reducing an early transition hitch.
+Temple-first owner polish remains open. Candidate 23 is still the owner build;
+this newer source-level Cat/physics work does not silently replace it.
 The known TREASURE edge retains the candidate-19 correction; physical controls,
 listening, GUI save/load and owner acceptance remain open. Correcting the TREASURE edge background does not establish whole-scene
 native fidelity or close other texture popping/overlap questions. See the current
@@ -35,7 +37,7 @@ is corroborated by each native trace's `level` column.
 | Campaign stage | Archive and records | Current N64 evidence / next requirement |
 | --- | --- | --- |
 | Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); [authored drums/current-asset Pak regression](evidence/N5/wrapped-bumpers/RESULT.md) passes; T1X normal entry/progression not verified |
-| Cat Caves | rec: REC, RECX | [Factory-force and conveyor components](evidence/N5/factory-force-zones/RESULT.md) in progress; native/C fits and asset-free N64 probes pass. Full conversion explicitly stops at LAVFACT periodic particles; N64 normal entry/completion NOT RUN |
+| Cat Caves | rec: REC, RECX | [Normal-start REC completion passes in ares](evidence/N5/movable-forces/RESULT.md): 35,886 exact recorded states, all three Jaguars and authored exit, 30.428347 fps / 7,346,176 bytes, passing audio/residency and 199 health receipts. Strict silent-opening AV, slower prefix/local hitches, fuller native forces/contact/AI, earned Cat Pak and normal RECX progression remain open |
 | Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |

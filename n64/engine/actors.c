@@ -1,4 +1,5 @@
 #include "actors.h"
+#include "bodies.h"
 #include <math.h>
 #include "math_compat.h"
 #include <stdlib.h>
@@ -190,10 +191,14 @@ static void cap_velocity(float v[3],float cap) {
     const float speed=sqrtf(dot3(v,v));
     if (speed>cap && speed>0) for (int k=0;k<3;++k) v[k]*=cap/speed;
 }
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner);
 void actors_passive_step(actor_t *x,const world_t *world,float step) {
     actors_passive_step_cached(x,world,step,NULL);
 }
 void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache) {
+    passive_step(x,world,step,cache,-1);
+}
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner) {
     const float cap=50*x->def->radius;
     for (int k=0;k<3;++k) { x->v[k]+=x->bounce_impulse[k]; x->bounce_impulse[k]=0; }
     cap_velocity(x->v,cap);
@@ -201,6 +206,28 @@ void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene
     const float gravity=x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON) ?
                         ACTOR_GRAVITY*x->def->gravity_factor : 0;
     float passive[3]={0,-gravity,0};
+    if (x->def->kind==ACTOR_MOVABLE && world && x->room>=0 && x->room<world->room_count) {
+        if (world->rooms[x->room].zone_count) {
+            const level_zone_t *zones=world_zones(world,x->room);
+            for (unsigned z=0;z<world->rooms[x->room].zone_count;++z) {
+                if (world->zone_enabled && !world->zone_enabled(world->zone_enabled_ctx,x->room,z)) continue;
+                bool inside=true;
+                for (int k=0;k<3;++k) inside &= x->p[k]>=zones[z].min[k] && x->p[k]<=zones[z].max[k];
+                if (!inside) continue;
+                const float *d=zones[z].direction;
+                if (zones[z].effect==ZONE_ACCELERATION) {
+                    for(int k=0;k<3;++k)passive[k]+=d[k];
+                } else {
+                    const float len=sqrtf(dot3(d,d));
+                    if(len>1e-6f){const float along=dot3(x->v,d)/len;
+                        for(int k=0;k<3;++k)passive[k]+=zones[z].drag*(len-along)*d[k]/len;}
+                }
+            }
+        }
+        if(world->zone_acceleration){float acceleration[3]={0};
+            world->zone_acceleration(world->zone_acceleration_ctx,x->p,acceleration);
+            for(int k=0;k<3;++k)passive[k]+=acceleration[k];}
+    }
     if (speed>0) {
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
         for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
@@ -215,8 +242,8 @@ void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene
     cap_velocity(wanted,cap);
     passive_contacts_t contacts={.radius=x->def->radius};
     if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
-        scene_query_parts_cached(world,x->room,x->p,x->def->radius,
-                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache);
+        scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
+                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache,owner);
     float projected[3]; project_velocity(&contacts,wanted,projected);
     float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
     const float amount=sqrtf(dot3(blocked,blocked));
@@ -235,8 +262,10 @@ void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene
     x->pitch=fmaxf(-(float)M_PI/2,fminf((float)M_PI/2,x->pitch+x->pitch_rate*step));
     x->yaw=wrap(x->yaw+x->yaw_rate*step);
 }
-static void free_motion(actor_t *x,const world_t *world,float dt) {
-    for (int n=0;n<10;++n) actors_passive_step(x,world,dt/10);
+static void free_motion(actor_t *x,const world_t *world,const events_t *events,float dt) {
+    const int event=x->def->event;
+    const int owner=events && event>=0 && event<events->object_count ? events->objects[event].instance : -1;
+    for (int n=0;n<10;++n) passive_step(x,world,dt/10,NULL,owner);
 }
 
 static float wrap(float a) {
@@ -490,6 +519,13 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         if (!x->alive && x->death_remaining<=0) continue;
         bool seen = false;
         for (int k = 0; k < pl->seen_count; ++k) seen |= pl->seen[k] == x->room;
+        if (!seen && events && level->bodies && x->def->event>=0) {
+            const int instance=events->objects[x->def->event].instance;
+            if (instance>=0 && instance<level->bodies->count) {
+                const uint64_t also=level->bodies->list[instance].also;
+                for(int k=0;k<pl->seen_count;++k)if(pl->seen[k]>=0 && pl->seen[k]<64)seen|=(also>>pl->seen[k])&1;
+            }
+        }
         // Like objects, actors only run while their room is seen (the JEFFER
         // rat stays home).
         if (!seen) continue;
@@ -506,17 +542,17 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             const float amount=x->pending_damage;
             x->health-=amount;x->pending_damage=0;x->hit_active=false;
             if (a->audit_write) a->audit_write("MR64HD %lu %d %lu %.9g %.9g\n",(unsigned long)a->audit_tick,i,(unsigned long)x->hit_pulse,x->health,amount);
-            if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,dt);continue; }
+            if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,events,dt);continue; }
         }
         if (!x->alive) {
-            free_motion(x,level,dt);
+            free_motion(x,level,events,dt);
             x->death_elapsed+=dt;
             x->death_remaining=fmaxf(0,x->death_remaining-dt);
             if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
             continue;
         }
         if (x->def->kind==ACTOR_TIMED) continue;
-        if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,dt); continue; }
+        if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,events,dt); continue; }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;

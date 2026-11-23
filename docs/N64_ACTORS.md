@@ -421,3 +421,17 @@ poses. Bounce paths now use the native periodic parabolic arc; the local cart
 displacement check stays within 0.000211 units. Complete input/contact/camera/
 end-cap fidelity remains open. The measured no-input windows do not establish
 all rope states.
+
+## Ordinary null controllers and force ownership
+
+Ordinary intelligent actors with a null controller use ACTOR_MOVABLE; particle
+product subtrees retain their own backend, and typed pickup/timed factories
+retain priority. Movables sample enabled directional fields and event-bound
+acceleration during their ten physical substeps. Actor activity includes the
+body's authored additional active rooms. Native force participation of other
+AI/corpse controllers remains open. See the scoped
+[movable evidence](evidence/N5/movable-forces/RESULT.md).
+
+Passive actor queries derive the physical owner's body from its event and
+exclude that body plus attached descendants. Other objects still query those
+solid meshes. No additional persistent actor or snapshot fields are needed.

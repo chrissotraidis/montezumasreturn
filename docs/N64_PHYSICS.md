@@ -385,3 +385,22 @@ remain direct. A padded squared-distance rejection retains the original square
 root/comparison near sphere boundaries. Host/N64 differential probes cover
 float boundaries; the room-cache probe covers order, metadata, radius changes
 and overflow. See [Temple polish](evidence/N5/temple-polish/RESULT.md).
+
+## Movable force fields and owned colliders
+
+ACTOR_MOVABLE samples enabled static velocity/acceleration fields and the
+event-bound acceleration callback in its existing ten substeps. The velocity
+field drives the component along its direction; other components remain free.
+Native isolated balloon response agrees across 40 samples with zero reported
+position error and at most 0.00000549 velocity error. This is a seeded force
+check, separate from native environment/contact fidelity.
+
+`bodies_query_excluding` omits an owner and all attached descendants; ordinary
+queries retain all geometry. `scene_query_parts_excluding` preserves static
+empty-region caching and applies ownership only to moving-body queries. Passive
+actors derive the owner from event bindings, including after reset/load. This
+prevents a moving balloon's own hidden hull from pushing it down while retaining
+that hull for Max. No radius, position or snapshot-layout changes are used.
+See [movable evidence](evidence/N5/movable-forces/RESULT.md); strict Cat opening AV,
+sustained/local performance, broader AI/corpse forces and full native contacts
+remain open.

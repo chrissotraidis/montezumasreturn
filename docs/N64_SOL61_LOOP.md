@@ -1,5 +1,18 @@
 # N64 continuation loop for Sol 6.1
 
+**Cat Caves now reaches its normal exit in ares.**
+The movable-body/force/ownership change retains 35,886 exact recorded states
+through both balloon rides, all three Jaguars and the authored exit. Full Cat
+averages 30.428347 fps / 7,346,176 bytes with passing profile/audio/residency and
+199 matching enemy-health receipts. Its strict silent-opening AV check and the
+earlier 29.779292-fps prefix/local-hitch requirements remain open. All 172 host
+tests and the actual ownership probe pass. Fresh Temple/Spikes retain 26,526 /
+34,836 exact states and pass shared gates at 30.565051 / 30.961069 fps. All sixteen
+raw PNGs (Cat prefix/full plus both shared routes) were inspected. Normal-start
+exits are now verified for **3/9 defaults**; full N5 and native fidelity remain
+open. Candidate 23 is unchanged. See
+[movable evidence](evidence/N5/movable-forces/RESULT.md).
+
 **Native parabolic bounce paths now cross Cat's cart.**
 Actual C follows 108 native cart displacements within 0.000211 units; all 168
 host tests and the N64 bounce probe pass. Actual Cat retains 25,094 exact states

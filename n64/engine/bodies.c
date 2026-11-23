@@ -458,11 +458,22 @@ void bodies_drop_model_boxes(bodies_t *bs,int model) {
 
 void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const float p[3],
                   float reach, body_touch_fn touch, void *ctx) {
+    bodies_query_excluding(bs,rooms,room_count,p,reach,-1,touch,ctx);
+}
+
+void bodies_query_excluding(const bodies_t *bs, const int *rooms, int room_count,
+                            const float p[3], float reach, int owner,
+                            body_touch_fn touch, void *ctx) {
     if (!bs) return;
+    const body_t *excluded=owner>=0 && owner<bs->count ? &bs->list[owner] : NULL;
     for (int r = 0; r < room_count; ++r)
     for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
         body_t *b = &bs->list[bs->by_room[k]];
         if (!b->enabled) continue;
+        bool own=false;
+        if (excluded) for (const body_t *ancestor=b;ancestor;ancestor=ancestor->parent)
+            if (ancestor==excluded) { own=true;break; }
+        if (own) continue;
         const xform_t *x = &b->now;
         float d[3];
         for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];
