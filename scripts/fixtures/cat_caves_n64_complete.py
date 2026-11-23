@@ -3,6 +3,7 @@ import math
 from fixtures.cat_caves_n64 import CatCavesN64
 from fixtures.cat_caves_complete import CatCavesComplete
 from fixtures.dragonfly_drain import DragonflyDrain
+from fixtures.cat_caves import CatCaves
 
 
 class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
@@ -47,6 +48,22 @@ class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
             self.checkpoint('aligned with lower rope capture cylinder')
         else:
             yield from super().point(x, z, *args, **kwargs)
+
+    def fight_limits(self, name):
+        return (1.8, 1.5, 2.1) if name == 'CPKING' else super().fight_limits(name)
+
+    def fight_second_keyholder(self):
+        yield from CatCaves.fight(self, 'CPKING', self.f('score') + 2500, 64)
+
+    def wind_alignment_step(self):
+        # Retain the observed deck offset while the moving platforms align.
+        yield from self.air_point(128.12, self.wind_platform(39.239)[1] + 1.30,
+                                  duration=.025, jump_hold=0)
+
+    def leave_west_wind_platform(self):
+        yield from self.air_point(108.1, 288.7, duration=1.85, jump_hold=.8)
+        yield from self.hold(.2)
+        self.checkpoint('controlled west wind exit jump')
 
     def wait_for(self, predicate, seconds, *keys):
         phase = self.phase

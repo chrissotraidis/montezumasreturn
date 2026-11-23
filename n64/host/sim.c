@@ -643,8 +643,13 @@ int main(int argc, char **argv) {
                     }
                     if (!visible_attachment) continue;
                 }
-                printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,%d,%.8s,body:%d,0,0\n", body_names[b] ? body_names[b] : "", body->now.t[0],
+                printf("ENT,%s,%.4f,%.4f,%.4f,0,0,0,0,%d,%.8s,body:%d,0,0", body_names[b] ? body_names[b] : "", body->now.t[0],
                        body->now.t[1], body->now.t[2],body->enabled,world.rooms[body->inst->room].name,b);
+                if (getenv("MR64_ENTITY_FRAMES")) {
+                    printf(",%d",body->enabled);
+                    for (int k=0;k<9;++k) printf(",%.9g",body->now.r[k]/fmaxf(body->scale,1e-6f));
+                }
+                putchar('\n');
             }
             for (int i=0;i<events.object_count && i<4096;++i)
                 if (event_names[i] && (events.objects[i].instance<0 ||

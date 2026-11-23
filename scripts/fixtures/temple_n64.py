@@ -8,6 +8,7 @@ route until the platform reaches the phase the native run met it in
 (measured in build/n64/ref/vis-tc). Drive it with n64/tools/sim_feedback.py.
 """
 import math
+from fixtures.cat_caves_turtle import CatCavesTurtle
 
 from fixtures.temple_boss import TempleBoss
 from fixtures.temple_complete import CompleteTemple, verify  # noqa: F401
@@ -194,24 +195,14 @@ class N64Temple(CompleteTemple):
         yield from self.nudge(-48.87, -10.31)
         yield from self.aim(.53)
         yield from self.wait_skull(SKULL_MIDDLE, -47.2, False)
-        yield from self.seq((.89, "up"), (.22,))
+        yield from CatCavesTurtle.air_point(self, *SKULL_MIDDLE, duration=1.11, jump_hold=0)
         self.checkpoint("second gap in lower cavern")
-        # Native slides off the edge toward the rising skull and is launched up
-        # (Max at y -46.5), then jumps off near the top of the bounce.
+        # Track the skull's centre while it rises, then leave near the peak.
         end = self.t + 3
         while self.f("player_y") <= -46.75:
             if self.t > end or on_floor():
                 return False
-            keys = []
-            if -49.7 < self.skull_y(SKULL_MIDDLE) < -48.6:
-                x, _, z, h = self.xyzh()
-                dx, dz = -47.55 - x, -13.74 - z
-                if dx * math.sin(h) - dz * math.cos(h) > .05:
-                    keys.append("up")
-                side = dx * math.cos(h) + dz * math.sin(h)
-                if abs(side) > .05:
-                    keys.append("x" if side > 0 else "z")
-            yield keys
+            yield from CatCavesTurtle.air_point(self, *SKULL_MIDDLE, duration=.025, jump_hold=0)
         # Native jumps for the ramp as Max lands back on the skull's top.
         yield from self.aim(-.08)
         end = self.t + 2
@@ -254,9 +245,10 @@ class N64Temple(CompleteTemple):
     def ride_floats(self):
         # Native boards the first float as it moves south past z -50.08 and
         # leaves it as the second turns at its north end (z -56.35).
-        yield from self.go(-55.62, -42.5, 2.5, .22)
+        # Centre Max on the narrow plank before boarding the first float.
+        yield from CatCavesTurtle.air_point(self, -55.62, -42.5, duration=1.35, jump_hold=.65)
         self.phase = "Waterway plank"
-        yield from self.wait_for(lambda: self.f("player_z") <= -47.16, 4, "up")
+        yield from CatCavesTurtle.air_point(self, -55.60, -47.16, duration=1.45, jump_hold=0)
         self.checkpoint("reached Waterway plank")
         yield from self.wait_float(-50.3, -48.8, -50.08, True)
         self.phase = "first moving float"
@@ -304,11 +296,17 @@ class N64Temple(CompleteTemple):
         # damage through the data-driven regeneration point.
         lives = int(self.row["lives"])
         if lives == 3:
+            hp = float(self.frame.entities["GOG"][0]["health"])
             for keys in TempleBoss.fight(self, "GOG", 126):
-                if float(self.frame.entities["GOG"][0]["health"]) <= 5:
+                # A natural death can precede the planned damage threshold.
+                # Keep the last pre-death sample and inspect the first respawn
+                # row before the fight generator resumes attacking.
+                if int(self.row["lives"]) < lives:
+                    break
+                hp = float(self.frame.entities["GOG"][0]["health"])
+                if hp <= 5:
                     break
                 yield keys
-            hp = float(self.frame.entities["GOG"][0]["health"])
             self.phase = "waiting for Gog to take the reference hat"
             yield from self.wait_for(lambda: int(self.row["lives"]) == lives - 1, 24)
             after = float(self.frame.entities["GOG"][0]["health"])

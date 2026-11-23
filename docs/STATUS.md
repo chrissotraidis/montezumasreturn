@@ -1,5 +1,18 @@
 # Current status
 
+**Native parabolic bounce paths now cross Cat's cart.**
+Actual C follows 108 native cart displacements within 0.000211 units; all 168
+host tests and the N64 bounce probe pass. Actual Cat retains 25,094 exact states
+through all three keys, the main door and balloon shelf at 31.246222 fps /
+6,891,520 bytes. Its balloon capture, full-level and silent-opening AV gates
+remain open. Actual Temple and Spikes complete with 26,526 / 34,836 exact states
+and passing shared gates at 30.601093 / 30.971064 fps; all twelve PNGs were
+inspected. Six host restores preserve both recordings exactly. New ordinary
+controls retain landing checks; Spikes observes pad orientation and finishes
+without a death. Balloon parent physics is the next missing behavior.
+Candidate 23 is unchanged; full N5 stays open with **2/9** completed defaults.
+See [bounce evidence](evidence/N5/parabolic-bounce/RESULT.md).
+
 **Authored path directions and reversal now work.**
 Backward paths initialize/reset correctly; reverse toggles current direction.
 All 167 tests and the actual N64 probe pass. Actual Cat retains 16,976 exact

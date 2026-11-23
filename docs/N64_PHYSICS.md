@@ -151,16 +151,21 @@ invalidates this derived flag; reset and progress refresh establish both
 frames together. Save data and path arithmetic are unchanged.
 
 - **Path offsets are in world units**: FALL's 0.75-scale skulls bounce the
-  full 5 (amplitude 3 per |sin|), so translations skip the body's scale.
-- **Bounce** paths repeat every 2π/ω: amplitude × |sin(θ/2)| (all three FALL
-  skulls: 135, 162 and 193 ticks for ω 2.911, 2.423 and 2.035).
+  full authored distance, so translations skip the body's scale.
+- **Bounce** paths use a periodic parabolic arc: for phase wrapped positively
+  into [0, 2π), displacement is amplitude × (phase/π) × (2 − phase/π) along the
+  normalized axis. The period remains 2π/ω (FALL's three skulls: 135, 162 and
+  193 ticks for ω 2.911, 2.423 and 2.035). Actual C follows 108 native cart
+  displacements within 0.000211 units; this local check does not prove all
+  contacts. See [bounce evidence](evidence/N5/parabolic-bounce/RESULT.md).
 - **Sub-objects with bodies** (SPINTOY's counter-rotating platter) sit in their
   parent's current frame; objects.bin flags >> 16 holds the parent + 1.
 - **BODY_SPHERE_COLLIDE** bodies (the skulls) collide as a sphere of the
   script's RADIUS (0.5, unscaled), radius in hundredths at flags >> 8.
 - **Moving surfaces carry Max**: collisions remove his velocity into a
   surface relative to its own motion, so a rising skull launches him at its
-  speed (4.84 against the original's 4.80 units/s).
+  contact speed. The earlier sine-path probe measured 4.84 against native's
+  4.80 units/s; it is historical evidence, not a current parabolic contact check.
 - Max walks along **(sin yaw, 0, −cos yaw)**; turning right raises yaw; the
   world is drawn unmirrored (native frames).
 - With no movement input the friction factor is 2 (`0x00457320`); Max's

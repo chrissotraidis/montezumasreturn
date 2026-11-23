@@ -2,6 +2,7 @@
 
 Observe moving hazards rather than inheriting the previous fight's timing.
 The skull fight keeps distance using movement and attack buttons only.
+The pad approach requires MR64_ENTITY_FRAMES=1 to observe its orientation.
 """
 from fixtures.spikes_n64_complete import SpikesN64Complete
 
@@ -10,6 +11,27 @@ class SpikesN64CombatRecovery(SpikesN64Complete):
     skull_approach = 1.8
     skull_retreat = 1.5
     skull_strike = 2.1
+
+    def first_pad_normal(self):
+        rows = [e for e in self.frame.entities.get('', ()) if
+                e['home_room'] == 'BOOJUMP' and float(e['y']) < -3 and
+                45.2 < float(e['z']) < 45.5 and 'm11' in e]
+        if not rows:
+            raise ValueError('BOOJUMP orientation observations require MR64_ENTITY_FRAMES=1')
+        return float(rows[0]['m11'])
+
+    def wait_first_pad(self):
+        self.phase = 'observe first rotating pad opening north'
+        prior, end = self.first_pad_normal(), self.t + 14
+        while self.t < end:
+            now = self.first_pad_normal()
+            if now >= .54 and prior < .54:
+                break
+            prior = now
+            yield ()
+        else:
+            raise ValueError('first rotating pad phase not observed')
+        self.checkpoint('observed first pad opening north')
 
     def wait_for(self, predicate, seconds, *keys):
         if self.phase != "jump from the second pad to the north ledge":
