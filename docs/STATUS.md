@@ -1,11 +1,19 @@
 # Current status
 
-**Current user milestone: playable N64 demo within six hours.**
+**Current milestone: finish the Temple demo frontend.**
 Follow [the demo goal loop](N64_DEMO_GOAL_LOOP.md), deadline
 **23 November 2026, 16:58:50 UTC / 10:58:50 America/Chicago**.
-Deliver a launchable interactive Temple demo, direct visual QA, controls and a
-reproducible build option alongside the working macOS port. Full-game N5
-coverage is deferred while this milestone is completed.
+The earlier development menu was rejected. Follow [the finish plan](N64_DEMO_FINISH_PLAN.md):
+retail title artwork, controller navigation, matching HUD, safe confirmations
+and verified menu/Pak flows. The original deadline has passed; do not reset it.
+Full-game N5 remains deferred.
+
+**The controller-driven frontend is implemented and passes emulator checks.**
+All ten screens, a real Pak save and two exact restores pass, with menu clock
+freezing asserted. All 179 host tests and 72 legacy HUD pixel cases pass.
+The title uses retail artwork, and the live HUD/menus share the stone skin.
+See [frontend evidence](evidence/N64_FRONTEND/RESULT.md). Physical Enter/Pause
+is owner-confirmed; synthetic pad tests are not full manual play evidence.
 
 **Interactive Temple demo is built and verified for owner playtesting.**
 The isolated build command produces a 5,128,192-byte live ROM from retail inputs,

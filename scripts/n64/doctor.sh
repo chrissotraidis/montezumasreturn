@@ -8,6 +8,8 @@ check "mips64-elf-gcc" "[[ -x $N64_INST/bin/mips64-elf-gcc ]]" \
     "N64_INST=$N64_INST BUILD_PATH=build/n64/toolchain-build ref/libdragon/tools/build-toolchain.sh"
 check "libdragon" "[[ -f $N64_INST/mips64-elf/lib/libdragon.a ]]" \
     "make -C ref/libdragon install tools-install with N64_INST set"
+check "mkfont" "[[ -x $N64_INST/bin/mkfont ]]" "make -C ref/libdragon tools-install with N64_INST set"
+check "menu fonts" "[[ -f $mr64_repo/ref/libdragon/examples/fontgallery/assets/Lato.ttf && -f $mr64_repo/ref/libdragon/examples/fontgallery/assets/abaddon.ttf ]]" "bash scripts/n64/setup_demo.sh"
 check "audioconv64" "[[ -x $N64_INST/bin/audioconv64 ]]" "make -C ref/libdragon tools-install with N64_INST set"
 check "TinySoundFont and bank" "[[ -f $mr64_repo/local/tools/recomp-toolkit/third_party/tsf/tsf.h && -f $mr64_repo/local/tools/recomp-toolkit/third_party/soundfonts/generaluser-gs/GeneralUser-GS.sf2 ]]" \
     "run scripts/build_native.sh to restore the pinned toolkit"

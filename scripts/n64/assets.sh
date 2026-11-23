@@ -65,4 +65,18 @@ esac
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null
 done
+frontend_default=0
+[[ "$level" != t1 ]] || frontend_default=1
+if [[ ${MR64_FRONTEND_ASSETS:-$frontend_default} == 1 ]]; then
+    python3 "$mr64_repo/n64/tools/menu_assets.py" "$mr64_repo/local/retail-us" "$conv/menu"
+    mkdir -p "$fs/menu" "$conv/menu/body" "$conv/menu/heading" "$conv/menu/small"
+    "$N64_INST/bin/mksprite" --format RGBA16 --output "$fs/menu" "$conv/menu/title.png" "$conv/menu/stone.png" >/dev/null
+    fonts="$mr64_repo/ref/libdragon/examples/fontgallery/assets"
+    "$N64_INST/bin/mkfont" --size 14 --outline 1 --output "$conv/menu/body" "$fonts/Lato.ttf" >/dev/null
+    "$N64_INST/bin/mkfont" --size 22 --outline 1 --output "$conv/menu/heading" "$fonts/abaddon.ttf" >/dev/null
+    "$N64_INST/bin/mkfont" --size 11 --outline 1 --output "$conv/menu/small" "$fonts/Lato.ttf" >/dev/null
+    cp "$conv/menu/body/Lato.font64" "$fs/menu/body.font64"
+    cp "$conv/menu/heading/abaddon.font64" "$fs/menu/heading.font64"
+    cp "$conv/menu/small/Lato.font64" "$fs/menu/small.font64"
+fi
 du -sh "$fs"

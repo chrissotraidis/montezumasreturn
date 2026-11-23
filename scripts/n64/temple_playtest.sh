@@ -36,17 +36,18 @@ p=out/'Launch Temple.command';p.write_text(launcher);p.chmod(0o755)
 (out/'Playtest Guide.txt').write_text('''TEMPLE — PRIVATE POLISH CANDIDATE
 
 Open Launch Temple.command, then click the game window.
-Enter pauses; X while paused restarts Temple.
+Enter opens the title menu or pauses. Space confirms; X goes back.
+Choose Restart Temple in the pause menu and confirm it.
 
 Arrow keys: forward/back and turn
 A / D: strafe left/right
 W / S: hold to look up/down; release returns to the automatic view
 Space: jump / release rope
-X: kick
+X: kick in play / back in menus
 Z: punch
 Enter: pause/resume
 Q while paused: save to Controller Pak
-E while paused: load from Controller Pak
+E while paused: open load confirmation
 Space after completion/game over: play again
 
 The keyboard profile, audio, screenshots and saves are isolated in this folder.

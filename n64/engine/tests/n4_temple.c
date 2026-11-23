@@ -40,6 +40,11 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #include "../level.h"
 #include "../objects.h"
 #include "../hud.h"
+#ifdef MR64_FRONTEND
+#include "../frontend.h"
+static frontend_t frontend;
+#endif
+static surface_t *previous_frame;
 #include "../session.h"
 #include "../music.h"
 #include "../effects.h"
@@ -201,6 +206,18 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
                      bool paused, bool live) {
     const uint32_t start = (uint32_t)get_ticks_us();
     music_pump();
+#ifdef MR64_FRONTEND
+    if(live && frontend_blocked(&frontend)){
+        // Menu buffers must never become retained scene framebuffer history.
+        previous_frame=NULL;
+        surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
+        frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total);
+        const bool dumping=harness_wants_dump();
+        if(dumping){rdpq_detach_wait();harness_frame(menu_fb);display_show(menu_fb);}
+        else {harness_frame(NULL);rdpq_detach_show();}
+        return (uint32_t)get_ticks_us()-start;
+    }
+#endif
     level_resident(level,p->room);
     float eye[3];
     player_eye(p, eye);
@@ -224,7 +241,6 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     profile_step(PROF_DISPLAY,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();
 #endif
-    static surface_t *previous_frame;
     rdpq_attach(fb, display_get_zbuf());
     if (previous_frame && previous_frame!=fb) {
         rdpq_set_mode_copy(false);
@@ -329,6 +345,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     uint16_t last_held = 0;
     joypad_buttons_t last_buttons = {};
     bool paused = false;
+#ifdef MR64_FRONTEND
+    frontend_init(&frontend);frontend_art_init();paused=true;
+    bool suppress_gameplay=true;
+#ifdef MR64_FRONTEND_PROBE
+    unsigned menu_seen=0,menu_saves=0,menu_loads=0;
+    float menu_saved_stage=0,menu_saved_position[3]={0};
+    harness_dump_at(0);
+#endif
+#endif
 #ifdef MR64_LIVE_IDLE_PROBE
     uint32_t idle_start=0,idle_frames=0;
     bool idle_room_ok=true;
@@ -399,10 +424,84 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks == 630) pad.btn.r = 1;
 #endif
 #endif
+#ifdef MR64_FRONTEND_PROBE
+        // Synthetic controller samples run the production frontend and Pak path.
+        pad=(joypad_inputs_t){};
+        if(ticks==30 || ticks==300 || ticks==370 || ticks==430 || ticks==500 || ticks==540)pad.btn.start=1;
+        if(ticks>=90 && ticks<150)pad.stick_x=40;
+        if(ticks>=150 && ticks<240)pad.stick_y=60;
+        if(ticks==250 || ticks==60 || ticks==322 || ticks==342 || ticks==346 || ticks==398 || ticks==402 ||
+           ticks==446 || ticks==520 || ticks==524 || ticks==552 || ticks==580 || ticks==600)pad.btn.a=1;
+        if(ticks==320 || ticks==340 || ticks==344 || ticks==390 || ticks==392 || ticks==394 || ticks==396 ||
+           ticks==400 || ticks==440 || ticks==442 || ticks==444 || ticks==510 || ticks==512 || ticks==514 ||
+           ticks==516 || ticks==518 || ticks==522 || ticks==550)pad.stick_y=-60;
+        if(ticks==460)pad.btn.r=1;
+        if(ticks==470 || ticks==480)pad.btn.b=1;
+        if(ticks==570 || ticks==590){
+            // Explicit end-screen fixtures; these do not claim gameplay exits.
+            frontend_finish(&frontend,ticks==570);harness_dump_at(harness_frame_number());
+            debugf("MR64 menu synthetic_end_screen complete=%d\n",ticks==570);
+        }
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
         bool changed = false, restarted_now = false;
+#ifdef MR64_FRONTEND
+        const menu_screen_t previous_menu=frontend.screen;
+#ifdef MR64_FRONTEND_PROBE
+        const float before_menu_stage=campaign->seconds;
+#endif
+        const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
+        if(events->complete || campaign->game_over)frontend_finish(&frontend,events->complete);
+        unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
+            (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
+        const int vertical=(pad.btn.d_up || pad.stick_y>35) ? -1 :
+                           (pad.btn.d_down || pad.stick_y < -35) ? 1 : 0;
+        const menu_action_t action=frontend_step(&frontend,buttons,vertical);
+        if(action==MENU_NEW_GAME){
+            session_restart(&level->world,events,actors,&objects->animations,campaign,player);
+            prime_scene_lights(player);music_reset();effects_reset(player,actors);music_room(player->room);
+            restarted_now=true;changed=true;
+            debugf("MR64 menu new_game stage=%.6f score=%d\n",campaign->seconds,events->points);
+        }
+        if(action==MENU_SAVE_GAME || action==MENU_LOAD_GAME){
+            const bool saving=action==MENU_SAVE_GAME;uint32_t generation=0;
+            music_io_hold(true);
+#ifdef MR64_FRONTEND_PROBE
+            if(saving){menu_saved_stage=campaign->seconds;memcpy(menu_saved_position,player->p,sizeof menu_saved_position);}
+#endif
+            const pak_result_t result=saving ? pak_save(save_state,&generation) : pak_load(save_state,&generation);
+#ifdef MR64_FRONTEND_PROBE
+            if(result!=PAK_OK)harness_done("fail frontend Pak operation");
+            if(saving)++menu_saves;
+            else {
+                ++menu_loads;
+                if(campaign->seconds!=menu_saved_stage || memcmp(menu_saved_position,player->p,sizeof menu_saved_position))
+                    harness_done("fail frontend Pak restore");
+            }
+#endif
+            if(!saving && result==PAK_OK){
+                music_reset();effects_loaded(player,actors,campaign);music_room(player->room);restarted_now=true;
+            }
+            music_io_hold(false);
+            frontend_result(&frontend,!saving,result==PAK_OK,result==PAK_OK ? "Game saved to Controller Pak" : pak_message(result,saving));
+            due=(uint32_t)get_ticks_us()+16000;changed=true;
+            debugf("MR64 menu pak saving=%d result=%d generation=%lu stage=%.6f\n",saving,result,(unsigned long)generation,campaign->seconds);
+        }
+        paused=frontend_blocked(&frontend);
+        if(previous_menu!=frontend.screen || previous_selection!=frontend.selected || previous_page!=frontend.controls_page){
+            changed=true;suppress_gameplay=true;
+            debugf("MR64 menu screen=%d selection=%u stage=%.6f\n",frontend.screen,frontend.selected,campaign->seconds);
+#ifdef MR64_FRONTEND_PROBE
+            harness_dump_at(harness_frame_number());
+#endif
+        }
+        if(suppress_gameplay){
+            input.held=0;input.move=0;input.turn=0;
+            if(!pad.btn.raw)suppress_gameplay=false;
+        }
+#else
         if (pressed.start && !events->complete && !campaign->game_over) {
             paused = !paused; changed = true;
             debugf("MR64 live pause=%d stage=%.6f\n", paused, campaign->seconds);
@@ -443,6 +542,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 live pak saving=%d result=%d generation=%lu score=%d stage=%.6f\n",
                    saving,result,(unsigned long)generation,events->points,campaign->seconds);
         }
+#endif
 #ifdef MR64_PAK_CONTROL_PROBE
         if (ticks==620) {
             // Synthetic reset between real L-save and R-load menu presses.
@@ -501,6 +601,24 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 controls synthetic=1 ticks=%lu emulated_us=%lu paused_seconds=%.6f fresh_seconds=%.6f\n",
                    (unsigned long)ticks, (unsigned long)(now - probe_start), paused_stage, campaign->seconds);
             harness_done("ok controller samples pause resume restart");
+        }
+#endif
+#ifdef MR64_FRONTEND
+        if(events->complete || campaign->game_over){
+            frontend_finish(&frontend,events->complete);paused=frontend_blocked(&frontend);
+        }
+#endif
+#ifdef MR64_FRONTEND_PROBE
+        if(previous_menu!=MENU_PLAY && frontend_blocked(&frontend) &&
+           action!=MENU_NEW_GAME && action!=MENU_LOAD_GAME && campaign->seconds!=before_menu_stage)
+            harness_done("fail frontend menu advanced game clock");
+        menu_seen|=1u<<frontend.screen;
+        if(ticks<60 && campaign->seconds!=0)harness_done("fail frontend title advanced game clock");
+        if(ticks==460 || ticks==322)harness_dump_at(harness_frame_number());
+        if(ticks==610){
+            music_report();effects_report();
+            debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
+            harness_done(menu_seen==1023 && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
         }
 #endif
         if (input.held != last_held) {

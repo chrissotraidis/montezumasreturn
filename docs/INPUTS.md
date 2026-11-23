@@ -35,10 +35,16 @@ replays normally run faster, with a separate synchronized live pacing proof.
 | C up/down | Look up/down |
 | C left/right | Strafe |
 | Start | Pause/resume |
-| B while paused | Restart Temple from its original start |
+| Stick or D-pad up/down in menus | Select an item |
+| A in menus | Confirm selected item |
+| B in menus | Back; resume from Pause |
 | L while paused | Save current Temple progress to Controller Pak |
-| R while paused | Load the newest valid Temple save from Controller Pak |
-| A after completion or game over | Play Temple again |
+| R while paused | Open the saved-game load confirmation |
+| A after completion or game over | Confirm Play Again or Title Screen |
+
+The interactive ROM opens at its title screen. Start opens the menu; choose
+Start Temple, Load Game or Controls. Restart and return-to-title are selected
+from Pause, with safe confirmations that default to Go Back.
 
 Pause freezes gameplay and the stage clock. Restart restores health, hats,
 score, treasure, enemies, triggers, moving-body clocks, animation clocks and
