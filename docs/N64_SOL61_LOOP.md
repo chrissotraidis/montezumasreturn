@@ -1,5 +1,18 @@
 # N64 continuation loop for Sol 6.1
 
+**Room-light contribution reuse passes scoped ares checks.**
+Cat's prefix improves from 29.779292 to 30.371881 fps; full Cat reaches
+30.716262 fps with 35,886 exact states. Temple and Spikes retain 26,526 /
+34,836 exact states at 30.308880 / 30.923829 fps. Temple is slightly slower
+than its 30.565051-fps baseline; this is a route-specific tradeoff. All four
+route averages pass 30 fps within 8 MiB. All 177 host tests, the actual MIPS
+probe, 10,000 original-shader comparisons and fresh native Temple event order
+pass. All sixteen inspected PNGs and four DFS payloads match their baselines.
+Cat's silent-opening AV failure and sub-30 sustained windows/local hitches
+remain open. Normal exits stay **3/9 defaults**; full N5 and native fidelity
+remain open. Candidate 23 is unchanged. See
+[lighting evidence](evidence/N5/light-contributions/RESULT.md).
+
 **Cat Caves now reaches its normal exit in ares.**
 The movable-body/force/ownership change retains 35,886 exact recorded states
 through both balloon rides, all three Jaguars and the authored exit. Full Cat

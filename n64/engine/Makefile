@@ -370,3 +370,7 @@ n5_cat_av.z64: N64_ROM_TITLE = "MR64 Cat Caves AV"
 n5_cat_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_cat_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_cat_av.elf: $(BUILD_DIR)/tests/n5_cat_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+# Exact scalar contribution reuse; ordinary scene rendering is checked separately.
+n5_light_cache.z64: N64_ROM_TITLE = "MR64 Light cache"
+$(BUILD_DIR)/n5_light_cache.elf: $(BUILD_DIR)/tests/n5_light_cache.o $(ENGINE)
