@@ -1,5 +1,46 @@
 # Continuous fireball foundation — in progress
 
+## Stationary native holds reproduce growing hidden products
+
+Two ordinary controller runs reuse exact prefixes of the existing native
+wind-gate route, then release every key for 180 game seconds. No player or
+product poses are injected. Both remain in CCBHALLZ with three lives and
+unchanged health. They use the same read-only BLOW2Z entity observer.
+
+- Hold at input 5,082 preserves 5,081 prefix states exactly. Over 180.028 seconds,
+  the observed live product count peaks at three and ends at two, with active
+  product updates. This position does not reproduce accumulation.
+- Hold at input 5,244 preserves 5,243 prefix states exactly. Over 180.027 seconds,
+  live products grow from **2 to 82**, all at distinct observed addresses. Both
+  factories are active/on throughout all 11,250 held ticks; products have
+  **zero active updates**. Existing products retain identical position/velocity
+  across adjacent ticks. This position reproduces continued spawning while
+  hidden products freeze. The 82 includes the two initial products.
+
+The second held player settles at approximately `(60.8585, 36.5116, 249.6104)`;
+these are observed coordinates, not injected setup. The original route contains
+both factory-active/product-inactive and factory-inactive/product-active rows.
+Newborn inactivity also contributes to raw mismatch counts; it does not explain
+the sustained frozen span. A shared visibility mask is therefore invalid.
+
+This disproves a small pool bound inferred from the moving route or first hold.
+It does not establish infinite growth or the original allocator's eventual
+failure policy. Keep the full Cat conversion guard and explicit exhaustion;
+never overwrite a live product to conceal capacity loss. Next determine the
+native allocation and checkpoint/transient behavior before selecting an N64
+resource/save policy. Full Cat gameplay and N5 remain open; this is native
+behavior evidence, not a new N64 level completion.
+
+Private evidence: `native-hidden-camp-{1,2}/hold-route-audit.json`,
+`native-hidden-camp-{1,2}/accumulation-audit.json`, both original entity/campaign
+CSVs, `native-hidden-camp-route-{1,2}.py` and
+`native-activation-direction-audit-1.json`. An initial first-hold report had an
+incorrect frozen-accumulation label; that report is preserved as
+`accumulation-audit-initial-label-invalid.json`, and the corrected report records
+the bounded observed outcome. Current owner package is candidate 23; older
+variant/timing entries below are historical.
+
+
 Latest scoped Temple lighting results are in the [lighting-cost report](../room-lighting-cost/RESULT.md):
 30.292087 completed fps / 7,256,064 bytes on the latest frozen source, exact
 states and four reference AV images, with local hitches/fidelity still open.

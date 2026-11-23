@@ -1,5 +1,32 @@
 # N64 resume plan
 
+**Temple candidate 23 is available for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261122-23/Launch Temple.command`.
+Clean merged source `0ddbbc9` includes [PR #92](https://github.com/chrissotraidis/montezumasreturn/pull/92).
+All 619 source hashes match that commit; all 196 core assets match candidate 22.
+ROM: **5,177,344 bytes**, SHA-256
+`e9bd170779ad2cecc9a9019b1a9e2a48b396d08e80a0fb31313e45cde2a1b61f`.
+The first ROM load renders NGCAVE without reload; the retained TIME 2:17 image
+was inspected, and normal Quit unloads the ROM and closes ares. The matching
+full-route AV benchmark passes at **30.672495 completed fps / 7,260,160 bytes**,
+with worst draw **40.365 ms**. However, actual idle GUI play has early five-second
+submitted-draw windows as low as **23.74 fps**, later settling around 30 fps.
+This is **not sustained live 30-fps acceptance** or hardware evidence. Candidate
+22 also has early sub-30 windows. Broader visual fidelity, physical controls,
+listening, GUI Pak interaction and owner acceptance remain open. Candidates
+21–23 share the lighting profile; switching from 20 or earlier needs a new save.
+All earlier folders/saves and the older root Finder shortcut are preserved.
+Full N5 remains open. See [object-pose evidence](evidence/N5/object-pose-prewarm/RESULT.md).
+
+**Cat Caves hidden-product accumulation is reproduced natively.** Two ordinary
+180-second stationary holds preserve their route prefixes exactly. One peaks
+at three fireballs; at the second position, live products grow **2 → 82** while
+both factories remain active and products receive zero active updates. A small
+fixed pool inferred from moving-route observations is therefore unsafe. The
+native allocation/save policy still needs evidence; full conversion remains
+guarded. This adds no normal-start completion. See
+[continuous-particle evidence](evidence/N5/continuous-particles/RESULT.md).
+
 **Initial object pose preparation passes Temple and shared Spikes gates.**
 Temple worst draw improves **44.515 → 40.365 ms**, with **30.672495 fps** /
 **7,260,160 bytes**, 26,529 exact states, 14 unchanged normal images and four
@@ -10,7 +37,7 @@ the N64 lighting primitive, Temple fresh-Pak continuation and menu controls pass
 Shared Spikes completes 33,927 states at **30.717955 fps / 6,445,056 bytes**,
 with unchanged AV images and byte-identical earned two-generation Pak media.
 Both fresh 7,080-state readers retain eight images each and unchanged media.
-Candidate 22 is preserved; the next package is being prepared. Broader fidelity,
+Candidate 23 packages this source; candidate 22 is preserved. Broader fidelity,
 physical input/listening, owner acceptance and full N5 remain open. See
 [object-pose evidence](evidence/N5/object-pose-prewarm/RESULT.md).
 
