@@ -212,16 +212,17 @@ bool level_lighting_init(level_t *level,const uint8_t *data,size_t size,unsigned
     for (unsigned i=0;i<count;++i) if (!lights_material_decode(data+16+32*i,&materials[i])) { free(materials);return false; }
     T3DVertPacked *vertices=malloc_uncached(2u*packed_pairs*sizeof *vertices);
     if (!vertices) { free(materials);return false; }
-    room_light_cache_t *cache=NULL;uint32_t *colors=NULL;room_light_frame_t *frames=NULL;
+    room_light_cache_t *cache=NULL;uint32_t *colors=NULL;room_light_frame_t *frames=NULL;float *contributions=NULL;
     if(level->world.room_lighting){
         cache=calloc(level->world.room_count,sizeof *cache);
         colors=malloc(2u*packed_pairs*sizeof *colors);
         frames=malloc(2u*packed_pairs*sizeof *frames);
-        if(!cache || !colors || !frames){free(cache);free(colors);free(frames);free_uncached(vertices);free(materials);return false;}
+        contributions=malloc(2u*packed_pairs*LIGHT_MAX_RENDER*sizeof *contributions);
+        if(!cache || !colors || !frames || !contributions){free(cache);free(colors);free(frames);free(contributions);free_uncached(vertices);free(materials);return false;}
     }
     level->light_materials=materials;level->light_material_count=count;
     level->light_vertices=vertices;level->light_capacity=packed_pairs;
-    level->room_light_cache=cache;level->room_light_colors=colors;level->room_light_frames=frames;return true;
+    level->room_light_cache=cache;level->room_light_colors=colors;level->room_light_frames=frames;level->room_light_contributions=contributions;return true;
 }
 void level_lighting_begin(level_t *level) {
     room_require(level->light_materials!=NULL,"lighting frame without materials");
@@ -236,7 +237,8 @@ void level_lighting_begin(level_t *level) {
 }
 static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count,uint32_t *colors,bool reuse,
-                            T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames) {
+                            T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames,
+                            float *contributions,unsigned changed) {
     if (!level->light_started || !world || count<0 || level->light_used>level->light_capacity ||
         light_count>LIGHT_MAX_RENDER || (light_count && !points) || (reuse_frames && !frames)) return false;
     for (unsigned i=0;i<light_count;++i) {
@@ -286,7 +288,9 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 if (!isfinite(length) || length<=0) return false;
                 for (int k=0;k<3;++k) frame->normal[k]*=(determinant<0 ? -1 : 1)/length;
             }
-            const bool good=level->world.room_lighting ?
+            const bool good=contributions ?
+                lights_shade_palette_cached_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,
+                                                 contributions+i*LIGHT_MAX_RENDER,changed,rgba) : level->world.room_lighting ?
                 lights_shade_palette_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba) :
                 lights_shade_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba);
             if(!good)return false;
@@ -294,6 +298,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
         }
         if(colors)colors+=2*((batch->vertex_count+1)/2);
         if(frames)frames+=2*((batch->vertex_count+1)/2);
+        if(contributions)contributions+=2*((batch->vertex_count+1)/2)*LIGHT_MAX_RENDER;
         target+=(batch->vertex_count+1)/2;
     }
     // No command references the scratch vertices until the complete draw is valid.
@@ -304,7 +309,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
 }
 bool level_draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count) {
-    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false);
+    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0);
 }
 
 // Immutable room frames and no-light colors can be prepared before gameplay.
@@ -333,7 +338,7 @@ static void prepare_room_lighting(level_t *level) {
         T3DVertPacked *prepared=NULL;
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,NULL,0,
                      level->room_light_colors+2*cache->offset,false,&prepared,
-                     level->room_light_frames+2*cache->offset,false),
+                     level->room_light_frames+2*cache->offset,false,NULL,0),
                      "invalid room lighting prewarm");
         cache->valid=true;cache->count=0;cache->frames_ready=true;
     }
@@ -395,18 +400,24 @@ void level_draw_room(level_t *level, int room) {
             room_require(pairs && pairs<=level->light_capacity-level->room_light_allocated,"room light color budget exceeded");
             cache->offset=level->room_light_allocated;cache->pairs=pairs;level->room_light_allocated+=pairs;
         }
-        const bool reuse=cache->valid && cache->count==count && !memcmp(cache->lights,lights,count*sizeof *lights);
+        // Room vertices/materials are immutable. A contribution remains exact
+        // only while the complete source at that ordered slot is unchanged.
+        unsigned changed=0;
+        for(unsigned i=0;i<count;++i)
+            if(!cache->valid || i>=cache->count || memcmp(cache->lights+i,lights+i,sizeof *lights))changed|=1u<<i;
+        const bool reuse=cache->valid && cache->count==count && !changed;
         if(reuse){++level->room_light_hits;++cache->hits;}
         else{
             ++level->room_light_misses;++cache->misses;
             for(unsigned i=0;i<count;++i)
-                if(!cache->valid || i>=cache->count || memcmp(cache->lights+i,lights+i,sizeof *lights))++cache->source_changes[i];
+                if(changed&(1u<<i))++cache->source_changes[i];
         }
         T3DVertPacked *vertices=NULL;
         const uint32_t shade_start=(uint32_t)get_ticks_us();
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,lights,count,
                      level->room_light_colors+2*cache->offset,reuse,&vertices,
-                     level->room_light_frames+2*cache->offset,cache->frames_ready),"invalid dynamic room draw");
+                     level->room_light_frames+2*cache->offset,cache->frames_ready,
+                     level->room_light_contributions+2*cache->offset*LIGHT_MAX_RENDER,changed),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
         memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;
@@ -497,6 +508,8 @@ static void report_cache(const char *name,const residency_cache_t *c) {
            (unsigned long)c->loads,(unsigned long)c->evictions,(unsigned long)c->read_bytes);
 }
 void level_report(const level_t *level) {
+    if(level->room_light_contributions)debugf("MR64 room contribution cache bytes=%u slots=%u\n",
+        (unsigned)(2u*level->light_capacity*LIGHT_MAX_RENDER*sizeof *level->room_light_contributions),LIGHT_MAX_RENDER);
     if(level->room_light_frames)debugf("MR64 room world frames bytes=%u capacity=%u\n",
         (unsigned)(2u*level->light_capacity*sizeof *level->room_light_frames),2u*level->light_capacity);
     if(level->room_light_cache)debugf("MR64 room lighting cache hits=%u misses=%u pairs=%u/%u scratch_peak=%u\n",

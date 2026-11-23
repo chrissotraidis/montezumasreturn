@@ -5,9 +5,10 @@ defines completion; this ledger keeps the initial `t2` work in full-game context
 
 Normal-start default-level completion is verified for **3 of 9 campaign stages**:
 Temple, Cat Caves and Spikes 'n' Skulls. Six default stages remain. Cat's full
-average passes 30 fps, while its earlier 29.779292-fps prefix, local hitches and
-strict silent-opening AV check remain open. Normal alternate
-progression, WATERB and all nine bonuses remain unverified; the T2X factory/exit
+and prefix averages now pass 30 fps under the
+[lighting regression](evidence/N5/light-contributions/RESULT.md), while sustained
+slow sections, local hitches and its strict silent-opening AV check remain open.
+Normal alternate progression, WATERB and all nine bonuses remain unverified; the T2X factory/exit
 component does not establish its ordinary campaign entry. These are coverage
 counts, not a percentage of engineering work completed. Assembled campaign
 progression, menus and ending also remain open.
@@ -37,8 +38,8 @@ is corroborated by each native trace's `level` column.
 | Campaign stage | Archive and records | Current N64 evidence / next requirement |
 | --- | --- | --- |
 | Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); [authored drums/current-asset Pak regression](evidence/N5/wrapped-bumpers/RESULT.md) passes; T1X normal entry/progression not verified |
-| Cat Caves | rec: REC, RECX | [Normal-start REC completion passes in ares](evidence/N5/movable-forces/RESULT.md): 35,886 exact recorded states, all three Jaguars and authored exit, 30.428347 fps / 7,346,176 bytes, passing audio/residency and 199 health receipts. Strict silent-opening AV, slower prefix/local hitches, fuller native forces/contact/AI, earned Cat Pak and normal RECX progression remain open |
-| Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
+| Cat Caves | rec: REC, RECX | [Normal-start REC completion passes in ares](evidence/N5/movable-forces/RESULT.md): 35,886 exact recorded states, all three Jaguars and authored exit, 30.716262 fps / 7,546,880 bytes under the [lighting regression](evidence/N5/light-contributions/RESULT.md), passing audio/residency and 199 health receipts. Strict silent-opening AV, sustained slow sections/local hitches, fuller native forces/contact/AI, earned Cat Pak and normal RECX progression remain open |
+| Lair of the Lavalord | un: UN, UNX | [Initial UN scene-lighting conversion rejects zero-period MINEFACT in HBOSS](evidence/N5/lair-conversion-survey/RESULT.md); HOT uses the unimplemented cobra controller. Native boss/mine scheduling and gameplay ownership need investigation; N64 gameplay NOT RUN |
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
@@ -60,10 +61,10 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-code old Temple reader/media controls and earned two-generation T2 Pak/reboot/corrupt-newest fallback pass; live T2 menu-earned save and assembled campaign/bonus continuation remain open |
-| Representative framebuffers and audio | PARTIAL — Temple and full normal-start T2 through T2DOWN have inspected gameplay/AV captures and measured audio; remaining campaign/transitions are open |
-| 8 MiB / 30 completed fps | PARTIAL — frame-history source Temple completes all 13,483 frames at 31.258280 fps / 6,449,152 bytes; shared-code, save-inclusive T2 completes all 23,937 frames at 30.973404 fps / 6,301,696 bytes, with four inspected AV windows per run and clean audio. Individual local deadlines remain open; these route averages do not establish sustained 30 fps everywhere. Other levels and final assembled campaign remain open. See [current measurements](evidence/N5/temple-history-rendering/RESULT.md). |
+| Representative framebuffers and audio | PARTIAL — Temple/Spikes strict AV and Cat framebuffer/audio-counter regressions pass at their scoped routes; Cat strict silent-opening AV still fails. Remaining campaign/transitions are open. |
+| 8 MiB / 30 completed fps | PARTIAL — current lighting regressions pass whole-run averages: Temple 30.308880 fps / 7,493,632 bytes, full Cat 30.716262 / 7,546,880, Cat prefix 30.371881 / 7,141,376, Spikes 30.923829 / 6,408,192. Temple is slightly slower than its prior 30.565051-fps baseline. All sixteen inspected captures match their baselines. Sustained/local deadlines remain open, including Cat windows at 19.996842 / 21.742005 fps; full assembled campaign and hardware remain open. See [lighting evidence](evidence/N5/light-contributions/RESULT.md). |
 | Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
-| Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
+| Regressions and reproducible handoff | OPEN — 177 host tests and current Cat/Temple/Spikes regressions pass; native Temple event order has a reproducible checker. Remaining full-game requirements still need evidence. |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
 
 ## T2 factory slice and immediate dependencies

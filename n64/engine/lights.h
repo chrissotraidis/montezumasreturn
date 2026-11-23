@@ -91,3 +91,10 @@ bool lights_shade_rgba(const light_material_t *material,const float position[3],
 // The linear component shader above keeps its existing contract.
 bool lights_shade_palette_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba);
+
+// Each clear bit reuses a previously successful contribution at that slot.
+// Caller must keep the entire source, material, position and normal identical;
+// new/replaced slots require a set bit. Invalid calls preserve cache and output.
+bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
+                                      const light_point_t *points,unsigned count,uint8_t alpha,
+                                      float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba);
