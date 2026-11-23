@@ -1,5 +1,17 @@
 # N64 continuation loop for Sol 6.1
 
+**Missing-texture fallback now matches the native source table.**
+The matched Spikes skull-arena capture replaces solid black limbs with the
+existing ASTON128 texture. All 159 tests pass. Actual Spikes retains 33,065 exact
+states at 30.943807 fps / 6,318,080 bytes, with passing audio/residency/AV and enemy
+health checks; all four images were inspected. Temple's rebuilt ROM is identical
+to the verified PR97 ROM. Actual Cat retains 7,129 exact key-route states;
+28.450730 fps and its silent opening leave performance/strict AV gates unpassed.
+All four Cat images were inspected. A longer native timing trace lets the host
+route reach Turtle's first shelf; the next timed moving-platform jump fails.
+Candidate 23 is unchanged. Full N5 stays open with **2/9** completed defaults.
+See [fallback evidence](evidence/N5/missing-texture-fallback/RESULT.md).
+
 **Cat’s first key and blade exit now pass on N64.**
 Authored pickup actions execute, and disabled directional fields stop applying
 force. The ordinary route retains 7,129 exact host/ROM states, returns to
