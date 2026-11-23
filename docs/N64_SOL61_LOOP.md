@@ -1,5 +1,25 @@
 # N64 continuation loop for Sol 6.1
 
+**Land punch recovery passes shared gameplay regressions.** The authored
+`STUN_WHILE_PUNCHING` override now distinguishes interrupted hits from continued
+nearby attacks. Normal Cat inputs defeat Tony; a longer route earns the first
+key's 6,600 points
+and retains 7,210 exact host/ROM states. Its 29.022417 fps fails the performance
+target; missing pickup-action conversion prevents blade verification. Actual
+Temple completes with 26,196 exact host/ROM
+states at 30.726275 fps / 7,276,544 bytes; native event order, audio, residency and
+four inspected AV images pass. A fresh ordinary Spikes controller completes in
+the host with 18,000 points/two lives; its actual N64 replay matches all 33,065
+states at 30.868081 fps / 6,313,984 bytes, with passing audio/residency/four AV
+windows and 55 exact enemy-health observations. All four images were inspected;
+native gray/textured skull limbs contrast with black N64 limbs in different
+poses, leaving a concrete visual follow-up.
+All 152 tests, 19 unchanged converted bundles per baseline level and nine host
+reset/restores pass. Previous fixed recordings diverge after the combat change;
+these are fresh adaptive completions. Candidate 23, its known GUI dips, and the
+**2/9** completed-default count are unchanged. Full N5 remains open. See
+[punch-recovery evidence](evidence/N5/land-punch-recovery/RESULT.md).
+
 Current source and playtest status: [N64_RESUME](N64_RESUME.md) and
 [STATUS](STATUS.md). Cat Caves now exports its continuous profile and executes
 an exact normal-entrance host/ROM prefix. The first Tony fight stalls; silent
