@@ -106,3 +106,13 @@ fixtures pass, including the three reproduced CANNY camera views and clean audio
 (`compact-save-controls-audit-1.json`). These are virtual-Pak/synthetic-input
 checks, not physical hardware or owner acceptance. Temple candidate 21 packages the merged source, with its first-load scene and
 normal quit verified. GUI Pak interaction and owner acceptance remain open.
+
+## Later final-selector full runtime
+
+The [object pose/alignment slice](../object-pose-prewarm/RESULT.md) supplies a
+new full actual Spikes writer using the finalized selector: 33,927 exact states,
+23,937 completed frames, 30.717955 fps / 6,445,056 bytes and four unchanged
+inspected AV images. Both 14,131-byte notes and the entire earned Pak equal the
+prototype's media. Its fresh newest/fallback readers each retain 7,080 states,
+eight unchanged images and all media bytes. This closes the prior full-writer
+binary attribution gap while preserving the older prototype's provenance.

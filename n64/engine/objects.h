@@ -44,7 +44,7 @@ bool objects_load(objects_t *objects, world_t *world, const char *path);
 void objects_bind_actors(objects_t *objects, actors_t *actors, const events_t *events);
 bool objects_load_animations(objects_t *objects, const char *path);
 void objects_step_animations(objects_t *objects, float dt, const int *seen, int seen_count);
-// Records the draw lists of still objects now (after level textures load).
+// Preload bounded model payloads and prime both initial pose-matrix sets.
 bool objects_bind_particles(objects_t *objects,particles_t *particles);
 void objects_prepare(objects_t *objects, level_t *level);
 // Call once per displayed frame before drawing.

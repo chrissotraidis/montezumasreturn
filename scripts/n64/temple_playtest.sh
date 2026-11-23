@@ -70,7 +70,7 @@ went wrong and whether it repeats. A screenshot or short recording helps.
 if (out/'fs/t1/scene-lights.bin').is_file():
     guide=out/'Playtest Guide.txt';text=guide.read_text()
     text=text.replace('This candidate uses the same save format as candidates 16-18. Much older builds\nthat predate camera-state save support cannot read these records.',
-        'Start a new save for this lighting candidate. Earlier candidate saves use a\ndifferent profile; keep their folders and use their original builds to continue them.')
+        'Start a new save when switching from a build without this lighting profile.\nCandidates 20 and earlier use a different profile; keep their folders to\ncontinue those saves with their original builds.')
     text=text.replace('The normal Temple route completes in automated tests. The opening fall,',
         'This experimental lighting candidate completes Temple in automated tests.\nThe WATERWAY ledge now retains its texture. Other visual differences and brief\nhitches remain; objects can still look different from the original.\nThe opening fall,')
     guide.write_text(text)

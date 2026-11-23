@@ -1,5 +1,19 @@
 # Verification matrix
 
+**Initial object pose preparation passes Temple and shared Spikes gates.**
+Temple worst draw improves **44.515 → 40.365 ms**, with **30.672495 fps** /
+**7,260,160 bytes**, 26,529 exact states, 14 unchanged normal images and four
+unchanged inspected AV images. Memory rises 40 KiB; local hitches remain open.
+The actual source uses existing matrix sets and N64-only point-kernel alignment;
+it changes no scalar lighting math or command-cache policy. All 145 host tests,
+the N64 lighting primitive, Temple fresh-Pak continuation and menu controls pass.
+Shared Spikes completes 33,927 states at **30.717955 fps / 6,445,056 bytes**,
+with unchanged AV images and byte-identical earned two-generation Pak media.
+Both fresh 7,080-state readers retain eight images each and unchanged media.
+Candidate 22 is preserved; the next package is being prepared. Broader fidelity,
+physical input/listening, owner acceptance and full N5 remain open. See
+[object-pose evidence](evidence/N5/object-pose-prewarm/RESULT.md).
+
 **Temple candidate 22 is ready for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-22/Launch Temple.command`.
 Clean merged source `cbb9d05` comes from [PR #90](https://github.com/chrissotraidis/montezumasreturn/pull/90).
