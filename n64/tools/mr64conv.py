@@ -219,7 +219,7 @@ class Converter:
                        for name in (level_name, "LEVEL001.TXL", "MAPPAL.PAL")}
 
     def texture(self, name: str | None) -> int:
-        if not name:
+        if not name or name.upper()=="NULL":
             return NO_TEXTURE
         if name in self.textures:
             return self.textures[name]
@@ -228,9 +228,22 @@ class Converter:
         elif name + ".3DF" in self.entries:
             source = parse_3df(self.archive.read(name + ".3DF"), indexed_palette=self.palette)
         else:
-            self.warnings.append(f"texture {name!r} not found; drawn flat")
-            self.textures[name] = NO_TEXTURE
-            return NO_TEXTURE
+            if not self.txl:
+                raise ValueError(f"texture {name!r} missing without a loaded fallback texture")
+            fallback=next(iter(self.txl))
+            self.warnings.append(f"texture {name!r} not found; using first loaded texture {fallback!r}")
+            # Native lookup failure selects source table slot zero. Converted
+            # images have first-use order, so their index zero can differ.
+            index=getattr(self,'_missing_texture_fallback',None)
+            if index is None:
+                if fallback.upper()=="NULL":
+                    index=len(self.images)
+                    self.images.append((fallback,shrink(self.txl[fallback])))
+                else:
+                    index=self.texture(fallback)
+                self._missing_texture_fallback=index
+            self.textures[name]=index
+            return index
         self.textures[name] = len(self.images)
         self.images.append((name, shrink(source)))
         return self.textures[name]
