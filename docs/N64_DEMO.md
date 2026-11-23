@@ -71,6 +71,7 @@ emulator compatibility and physical N64 hardware are not yet verified.
 | Q / E while paused | L / R | Save / load Controller Pak |
 | Space after completion/game over | A | Play again |
 
+The opening drops through CANNY/FUNNEL into NGCAVE over roughly nine seconds.
 Click the game window first. Quit normally to flush saves; keep the output's
 `saves` folder between sessions. A missing/full Pak is reported in the pause
 menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-controls).
@@ -80,9 +81,14 @@ menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-
 The current renderer/gameplay source has completed the Temple controller route
 on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
 audio and memory checks. That is scripted evidence, separate from manual play.
-The newly built interactive ROM boots in ares v148; its direct control and visual
-tour is in progress. Consult the delivered folder's `Verification.md` for the
-checks actually completed on that artifact.
+Two fresh isolated builds produce the same ROM, and the delivery ROM was freshly
+booted in ares v148. A normal-route tour and a separate camera-only sweep retain
+exact gameplay parity, with 63 target images individually inspected across seven
+rooms. Live-loop synthetic controller probes pass movement/view, pause/resume,
+restart and Pak save/load. Desktop automation could not inject polled keyboard
+input, so physical keyboard/gamepad play remains an owner check. The
+[demo evidence](evidence/N64_DEMO/RESULT.md) and delivered folder's
+`Verification.md` separate those checks and limitations.
 
 Remaining hard work is rendering fidelity at seams and changing views, brief
 frame stalls, and compatibility beyond the tested emulator. The target is a
