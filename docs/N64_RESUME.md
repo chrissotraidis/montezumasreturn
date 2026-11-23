@@ -1,5 +1,17 @@
 # N64 resume plan
 
+**Authored path directions and reversal now work.**
+Backward paths initialize/reset correctly; reverse toggles current direction.
+All 167 tests and the actual N64 probe pass. Actual Cat retains 16,976 exact
+states at 31.253103 fps / 6,457,344 bytes and launches its cart, but the later
+landing, full-level and silent-opening AV gates remain open. Actual Temple and
+Spikes complete with 26,196 / 33,043 exact states and passing profile/audio/
+residency/AV checks at 30.564730 / 30.940202 fps. All twelve PNGs were inspected;
+Temple's four remain byte identical to PR100. Three host restores preserve the
+cart recording exactly. Bounce fidelity and balloon parent motion remain next.
+Candidate 23 is unchanged; full N5 stays open with **2/9** completed defaults.
+See [path-direction evidence](evidence/N5/path-directions/RESULT.md).
+
 **Vertical ropes now retain native stopping motion.**
 AC06 integrates authored damping and retains vertical velocity; the native
 50-sample stopping check stays within 0.000313 units. All 163 tests and the

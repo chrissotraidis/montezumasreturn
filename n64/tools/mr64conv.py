@@ -587,6 +587,13 @@ class Converter:
     PATH_KINDS = {"rocking_rotation": 1, "uniform_rotation": 2, "linear_sin": 3, "bounce": 4,
                   "linear": 5, "offset": 6}
 
+    @staticmethod
+    def path_direction_flag(props, prefix, room_name):
+        values = props.get(prefix + "direction", ["forward"])
+        if len(values) != 1 or values[0].lower() not in ("forward", "forwards", "backward", "backwards"):
+            raise ValueError(f"{room_name}: invalid path direction {values!r}")
+        return 16 if values[0].lower() in ("backward", "backwards") else 0
+
     def path(self, props, room_name):
         """Up to three nested path levels (see n64/engine/bodies.h), parent first."""
         levels, prefix = [], "path:"
@@ -605,6 +612,7 @@ class Converter:
             position += [0.] * (3 - len(position))
             flag = lambda key, default: (props.get(prefix + key) or [default])[0].lower() == "true"
             flags = (flag("on", "true") << 0) | (flag("end_stop", "false") << 1) | (flag("loop", "false") << 2)
+            flags |= self.path_direction_flag(props, prefix, room_name)
             levels.append((self.PATH_KINDS[kind], flags, get("amplitude"), get("angular_velocity"),
                            get("angular_position"), get("center_angular_position"), axis,
                            get("range_low"), get("range_high"), tuple(position), get("velocity")))
@@ -637,6 +645,7 @@ class Converter:
         if boolean("orient_along_length", "false") or boolean("end_stop", "false"):
             raise ValueError(f"{room_name}: unsupported conveyor orientation/end stop")
         flags = int(boolean("on", "true")) | (int(boolean("rotate", "true")) << 3)
+        flags |= Converter.path_direction_flag(props, prefix, room_name)
         start %= 2*(math.pi*rotate + length)
         return struct.pack(">II13fI", 7, flags, rotate, move, start, speed, *axis, *a, *b, 0)
 

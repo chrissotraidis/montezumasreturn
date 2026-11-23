@@ -199,7 +199,7 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
             b->theta[k] = inst[i].path[k].kind==PATH_CONVEYOR ? 0 : inst[i].path[k].theta0;
             b->linear[k] = initial_linear(&inst[i].path[k]);
             b->on[k] = inst[i].path[k].flags & PATH_ON;
-            b->dir[k] = 1;
+            b->dir[k] = (inst[i].path[k].flags&PATH_BACKWARD) ? -1 : 1;
             const path_level_t *l = &inst[i].path[k];
             if (l->kind == PATH_LINEAR_SIN || l->kind == PATH_BOUNCE) b->radius += fabsf(l->amplitude);
             if (l->kind == PATH_LINEAR) b->radius += fmaxf(fabsf(l->range_low), fabsf(l->range_high));
@@ -253,7 +253,7 @@ void bodies_reset(bodies_t *bs) {
             b->theta[k] = b->inst->path[k].kind==PATH_CONVEYOR ? 0 : b->inst->path[k].theta0;
             b->linear[k] = initial_linear(&b->inst->path[k]);
             b->on[k] = b->inst->path[k].flags & PATH_ON;
-            b->dir[k] = 1;
+            b->dir[k] = (b->inst->path[k].flags&PATH_BACKWARD) ? -1 : 1;
         }
         pose(bs,b);
         b->before = b->now;b->before_current=true;
