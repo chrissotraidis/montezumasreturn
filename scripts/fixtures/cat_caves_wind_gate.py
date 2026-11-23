@@ -57,7 +57,7 @@ class CatCavesWindGate(CatCavesWindReturn):
             if west_x > last_x and 124.38 < west_x < 124.79 and 293.8 < self.f("player_z") < 295.1:
                 break
             last_x = west_x
-            yield ()
+            yield from self.wind_alignment_step()
         else:
             raise ValueError("east and west wind platform timing did not align")
         self.checkpoint("repeat east-to-west platform transfer")
@@ -70,7 +70,13 @@ class CatCavesWindGate(CatCavesWindReturn):
         yield from self.aim(-.90)
         self.phase = "ride BLHL1 west"
         yield from self.wait_for(lambda: self.f("player_x") < 112.6, 11)
+        yield from self.leave_west_wind_platform()
+
+    def leave_west_wind_platform(self):
         yield from self.point(108.1, 288.7, True, tol=.25, seconds=1.12)
+
+    def wind_alignment_step(self):
+        yield ()
 
     def revisit_stalactites(self):
         yield from self.point(108.0, 284.6)

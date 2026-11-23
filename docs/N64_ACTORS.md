@@ -411,10 +411,13 @@ Paths retain authored initial forward/backward direction through initialization,
 level reset and event-tree reset. Reverse toggles the current direction of each
 nested path; forward/backward remain absolute commands. The converter keeps
 direction independent of conveyor rotation and rejects invalid explicit values.
-Cat's ordinary trigger now moves its previously clamped fling cart, although the
-later crossing still fails. See [path-direction evidence](evidence/N5/path-directions/RESULT.md).
+Cat's ordinary trigger now moves its previously clamped fling cart. The
+subsequent parabolic correction passes the crossing and reaches the balloon
+shelf. See [path-direction evidence](evidence/N5/path-directions/RESULT.md) and
+[bounce evidence](evidence/N5/parabolic-bounce/RESULT.md).
 
 The production scene samples parent geometry between its once-per-tick body
-poses. Its existing bounce-path sine approximation is retained; native's
-parabolic descent and complete input/contact/camera/end-cap fidelity remain separate
-requirements. The measured no-input windows do not establish all rope states.
+poses. Bounce paths now use the native periodic parabolic arc; the local cart
+displacement check stays within 0.000211 units. Complete input/contact/camera/
+end-cap fidelity remains open. The measured no-input windows do not establish
+all rope states.

@@ -39,7 +39,7 @@ class CatCavesSecondKey(CatCavesTurtle):
         yield from self.point(55.41, 345.48, seconds=2)
         before = self.f("score")
         self.may_respawn = True
-        yield from TempleBoss.fight(self, "CPKING", 64)
+        yield from self.fight_second_keyholder()
         self.phase = "CPKING original award"
         yield from self.wait_for(lambda: self.f("score") >= before + 2500, 5)
         self.checkpoint("CPKING defeated")
@@ -58,6 +58,9 @@ class CatCavesSecondKey(CatCavesTurtle):
         yield from self.hold(1.5)
         self.may_respawn = False
         self.checkpoint("second KEY collected and hatch opened")
+
+    def fight_second_keyholder(self):
+        yield from TempleBoss.fight(self, "CPKING", 64)
 
 
 

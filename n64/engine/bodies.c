@@ -108,10 +108,19 @@ MR64_POSE_TEXT static void apply_level(xform_t *x, const path_level_t *l, float 
     case PATH_LINEAR_SIN:
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * sinf(theta);
         break;
-    case PATH_BOUNCE:
-        // One bounce per turn of theta: FALL's skulls bounce every 2 pi / omega.
-        for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * fabsf(sinf(theta * 0.5f));
+    case PATH_BOUNCE: {
+        // A periodic parabolic arc: zero at each turn, amplitude at pi.
+        const float pi=3.14159265358979323846f,turn=2*pi;
+        float phase=fmodf(theta,turn);
+        if (phase<0) phase+=turn;
+        const float quadratic=-l->amplitude/(pi*pi);
+        const float linear=2*l->amplitude/pi;
+        const float distance=linear*phase+phase*phase*quadratic;
+        const float length=sqrtf(l->axis[0]*l->axis[0]+l->axis[1]*l->axis[1]+l->axis[2]*l->axis[2]);
+        if (length>1e-6f)
+            for (int i=0;i<3;++i) t[i]=l->axis[i]/length*distance;
         break;
+    }
     case PATH_LINEAR:
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * linear;
         break;

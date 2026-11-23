@@ -359,3 +359,6 @@ $(BUILD_DIR)/n5_vertical_rope.elf: $(BUILD_DIR)/tests/n5_vertical_rope.o $(ENGIN
 
 n5_path_direction.z64: N64_ROM_TITLE = "MR64 Path direction"
 $(BUILD_DIR)/n5_path_direction.elf: $(BUILD_DIR)/tests/n5_path_direction.o $(ENGINE)
+
+n5_path_bounce.z64: N64_ROM_TITLE = "MR64 Parabolic bounce"
+$(BUILD_DIR)/n5_path_bounce.elf: $(BUILD_DIR)/tests/n5_path_bounce.o $(ENGINE)

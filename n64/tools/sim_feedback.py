@@ -10,6 +10,7 @@ import argparse
 import csv
 import importlib
 import io
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -57,7 +58,8 @@ def main() -> int:
     trace = args.trace.open("w") if args.trace else None
     ents = args.entities.open("w") if args.entities else None
     if ents:
-        ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind,enabled\n")
+        ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind,enabled"+
+                   (",m00,m01,m02,m10,m11,m12,m20,m21,m22" if os.getenv("MR64_ENTITY_FRAMES") else "")+"\n")
     if trace:
         trace.write(",".join(header) + "\n")
     applied, result, row = [], "max ticks", None
@@ -75,6 +77,8 @@ def main() -> int:
                      "health": health, "active": active, "home_room": home,
                      "object":identity,"initial_health":initial_health,"kind":kind,
                      "enabled":fields[14] if len(fields)>=15 else active})
+                if len(fields)>=24:
+                    entities[ident][-1].update(zip((f"m{i}{j}" for i in range(3) for j in range(3)),fields[15:24]))
                 line = sim.stdout.readline()
             if not line:
                 result = "simulator ended"
@@ -85,7 +89,8 @@ def main() -> int:
             if ents:
                 for ident, rows in entities.items():
                     for e in rows:
-                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']},{e['enabled']}\n")
+                        ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']},{e['enabled']}"+
+                                   (","+",".join(e.get(f"m{i}{j}","") for i in range(3) for j in range(3)) if os.getenv("MR64_ENTITY_FRAMES") else "")+"\n")
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]

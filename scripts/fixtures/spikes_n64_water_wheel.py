@@ -4,6 +4,9 @@ from fixtures.spikes_n64_route_base import SpikesN64RouteBase
 
 
 class SpikesN64WaterRoute(SpikesN64RouteBase):
+    def wait_first_pad(self):
+        return ()
+
     def steer(self,target,seconds,**kwargs):
         yield from super().steer(target,seconds,**kwargs)
         if target==(99.44,49.63) and self.room=='DUH':
@@ -17,6 +20,7 @@ class SpikesN64WaterRoute(SpikesN64RouteBase):
         self.checkpoint("at the south BOOJUMP ledge")
         yield from self.aim(0)
         yield from self.hold(.12, "up")
+        yield from self.wait_first_pad()
         self.phase = "jump onto the south rotating pad"
         start = self.t
         while self.t < start + 3:
