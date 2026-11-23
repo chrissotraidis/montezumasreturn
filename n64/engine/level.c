@@ -241,6 +241,10 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                             float *contributions,unsigned changed) {
     if (!level->light_started || !world || count<0 || level->light_used>level->light_capacity ||
         light_count>LIGHT_MAX_RENDER || (light_count && !points) || (reuse_frames && !frames)) return false;
+    // The local selected-source snapshot stays unchanged until this CPU draw
+    // returns. Queued commands reference only the fenced output vertices.
+    light_batch_t source_batch={0};
+    if(contributions && !reuse && !lights_batch_prepare(&source_batch,points,light_count))return false;
     for (unsigned i=0;i<light_count;++i) {
         if (!isfinite(points[i].intensity) || points[i].intensity<0) return false;
         for (int k=0;k<3;++k) if (!isfinite(points[i].position[k])) return false;
@@ -289,7 +293,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 for (int k=0;k<3;++k) frame->normal[k]*=(determinant<0 ? -1 : 1)/length;
             }
             const bool good=contributions ?
-                lights_shade_palette_cached_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,
+                lights_shade_palette_batch_cached_rgba(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
                                                  contributions+i*LIGHT_MAX_RENDER,changed,rgba) : level->world.room_lighting ?
                 lights_shade_palette_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba) :
                 lights_shade_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba);

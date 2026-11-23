@@ -44,6 +44,22 @@ bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[
     *clock=next;memcpy(color,result,sizeof result);return true;
 }
 
+// Both entry points share the exact rounded arithmetic and derived checks.
+static inline bool point_strength_delta(float intensity,float material_response,const float delta[3],
+                                       const float normal[3],float *strength) {
+    const float facing=normal[2]*delta[2]+normal[0]*delta[0]+normal[1]*delta[1];
+    if (!isfinite(facing)) return false;
+    if (facing<=0 || intensity==0 || material_response==0) { *strength=0;return true; }
+    const float squared=delta[2]*delta[2]+delta[0]*delta[0]+delta[1]*delta[1];
+    if (!isfinite(squared)) return false;
+    uint32_t bits;memcpy(&bits,&squared,4);bits&=0xfffff800u;
+    float quantized;memcpy(&quantized,&bits,4);
+    if (quantized<=0) return false;
+    const float value=material_response*intensity*facing*(1.0f/quantized);
+    if (!isfinite(value)) return false;
+    *strength=value;return true;
+}
+
 #ifdef N64
 __attribute__((aligned(4096))) // Avoid the measured slow room-loop code layout.
 #endif
@@ -56,17 +72,16 @@ bool lights_point_strength(float intensity,float material_response,const float l
         if (!isfinite(light[k]) || !isfinite(position[k]) || !isfinite(normal[k])) return false;
         delta[k]=light[k]-position[k];if (!isfinite(delta[k])) return false;
     }
-    const float facing=normal[2]*delta[2]+normal[0]*delta[0]+normal[1]*delta[1];
-    if (!isfinite(facing)) return false;
-    if (facing<=0 || intensity==0 || material_response==0) { *strength=0;return true; }
-    const float squared=delta[2]*delta[2]+delta[0]*delta[0]+delta[1]*delta[1];
-    if (!isfinite(squared)) return false;
-    uint32_t bits;memcpy(&bits,&squared,4);bits&=0xfffff800u;
-    float quantized;memcpy(&quantized,&bits,4);
-    if (quantized<=0) return false;
-    const float value=material_response*intensity*facing*(1.0f/quantized);
-    if (!isfinite(value)) return false;
-    *strength=value;return true;
+    return point_strength_delta(intensity,material_response,delta,normal,strength);
+}
+
+// Source fields come from a checked immutable batch. The shader separately
+// validates this vertex, normal and material response before reaching here.
+static inline bool point_strength_prepared(float intensity,float response,const float light[3],
+                                          const float position[3],const float normal[3],float *strength) {
+    float delta[3];
+    for(int k=0;k<3;++k){delta[k]=light[k]-position[k];if(!isfinite(delta[k]))return false;}
+    return point_strength_delta(intensity,response,delta,normal,strength);
 }
 
 bool lights_flicker_decode(const uint8_t record[24],light_flicker_def_t *definition) {
@@ -195,6 +210,13 @@ bool lights_select(const light_point_t *default_light,const light_candidate_t *c
     memcpy(output,result,used*sizeof *output);*selected=used;return true;
 }
 
+bool lights_batch_prepare(light_batch_t *batch,const light_point_t *points,unsigned count) {
+    if(!batch || count>LIGHT_MAX_RENDER || (count && !points))return false;
+    for(unsigned i=0;i<count;++i)
+        if(!valid_source(points+i) || points[i].intensity<0)return false;
+    *batch=(light_batch_t){.points=points,.count=count};return true;
+}
+
 bool lights_material_decode(const uint8_t record[32],light_material_t *material) {
     if (!record || !material) return false;
     float fields[8];
@@ -221,7 +243,7 @@ static inline bool shade_channel(float value,uint32_t *channel){
 }
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
-                       float *cached,unsigned changed) {
+                       float *cached,unsigned changed,bool source_prepared) {
     if (!material || !position || !normal || !rgba || count>LIGHT_MAX_RENDER || (count && !points) ||
         !isfinite(material->ambient) || !isfinite(material->response)) return false;
     for (int k=0;k<3;++k) if (!isfinite(position[k]) || !isfinite(normal[k]) ||
@@ -230,7 +252,10 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
     for (unsigned i=0;i<count;++i) {
         float contribution;
         if (!cached || (changed&(1u<<i))) {
-            if (!lights_source_strength(&points[i],material->response,position,normal,&contribution)) return false;
+            const bool good=source_prepared && points[i].kind==LIGHT_POINT ?
+                point_strength_prepared(points[i].intensity,material->response,points[i].position,position,normal,&contribution) :
+                lights_source_strength(&points[i],material->response,position,normal,&contribution);
+            if(!good)return false;
         } else {
             contribution=cached[i];
             if (!isfinite(contribution)) return false;
@@ -269,18 +294,25 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
 }
 bool lights_shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,false);
 }
 bool lights_shade_palette_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,false);
 }
 
 bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                       const light_point_t *points,unsigned count,uint8_t alpha,
                                       float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
     if(!cached)return false;
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,changed);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,changed,false);
+}
+
+bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
+                                            const light_batch_t *batch,uint8_t alpha,
+                                            float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
+    if(!batch || !cached)return false;
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,changed,true);
 }
 
 static unsigned color_half(const uint8_t *p){return (unsigned)p[0]<<8|p[1];}

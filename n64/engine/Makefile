@@ -374,3 +374,6 @@ $(BUILD_DIR)/n5_cat_av.elf: $(BUILD_DIR)/tests/n5_cat_av.o $(BUILD_DIR)/profile.
 # Exact scalar contribution reuse; ordinary scene rendering is checked separately.
 n5_light_cache.z64: N64_ROM_TITLE = "MR64 Light cache"
 $(BUILD_DIR)/n5_light_cache.elf: $(BUILD_DIR)/tests/n5_light_cache.o $(ENGINE)
+
+n5_prepared_lights.z64: N64_ROM_TITLE = "MR64 Prepared lights"
+$(BUILD_DIR)/n5_prepared_lights.elf: $(BUILD_DIR)/tests/n5_prepared_lights.o $(ENGINE)
