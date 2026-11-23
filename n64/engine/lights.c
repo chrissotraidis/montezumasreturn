@@ -44,6 +44,9 @@ bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[
     *clock=next;memcpy(color,result,sizeof result);return true;
 }
 
+#ifdef N64
+__attribute__((aligned(4096))) // Avoid the measured slow room-loop code layout.
+#endif
 bool lights_point_strength(float intensity,float material_response,const float light[3],
                            const float position[3],const float normal[3],float *strength) {
     if (!light || !position || !normal || !strength || !isfinite(intensity) || intensity<0 ||
