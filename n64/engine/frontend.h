@@ -1,0 +1,30 @@
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef enum {
+    MENU_ATTRACT, MENU_TITLE, MENU_PLAY, MENU_PAUSE, MENU_CONTROLS,
+    MENU_RESTART, MENU_LEAVE, MENU_LOAD, MENU_COMPLETE, MENU_GAME_OVER
+} menu_screen_t;
+enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
+typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME } menu_action_t;
+typedef struct {
+    menu_screen_t screen, parent;
+    unsigned selected, repeat, controls_page;
+    int direction;
+    bool wait_neutral;
+    const char *notice;
+} frontend_t;
+
+void frontend_init(frontend_t *menu);
+bool frontend_blocked(const frontend_t *menu);
+unsigned frontend_count(const frontend_t *menu);
+menu_action_t frontend_step(frontend_t *menu, unsigned pressed, int vertical);
+void frontend_result(frontend_t *menu, bool loading, bool success, const char *message);
+void frontend_finish(frontend_t *menu, bool complete);
+const char *frontend_item(const frontend_t *menu, unsigned item);
+
+// N64 renderer, separate from the portable navigation state machine.
+void frontend_art_init(void);
+void frontend_draw(const frontend_t *menu, int score, int lives, int treasure, int total);
+void frontend_hud_background(void);

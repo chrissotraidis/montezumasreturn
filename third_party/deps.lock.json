@@ -70,5 +70,19 @@
     "license": "GeneralUser GS License v2.0",
     "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
     "purpose": "Same private offline SoundFont input as the native port; supplied by the pinned toolkit. The bank is not embedded in the N64 ROM."
+  },
+  "n64-menu-fonts": {
+    "source": "examples/fontgallery/assets at the pinned libdragon revision",
+    "Lato": {
+      "author": "Łukasz Dziedzic",
+      "license": "SIL Open Font License 1.1",
+      "file": "Lato.ttf"
+    },
+    "Abaddon": {
+      "author": "Nathan Scott",
+      "license": "CC0",
+      "file": "abaddon.ttf"
+    },
+    "purpose": "Offline menu/HUD font conversion with mkfont; fonts and generated sprites remain in ignored build/dependency directories."
   }
 }

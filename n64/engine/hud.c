@@ -1,4 +1,5 @@
 #include "hud.h"
+#include "frontend.h"
 #include <libdragon.h>
 #include <math.h>
 #include <stdarg.h>
@@ -18,13 +19,14 @@ typedef struct {
 static hud_label_t labels[HUD_LABELS];
 static rspq_syncpoint_t labels_last_use;
 static bool labels_submitted;
+static bool retail_skin;
 static void label(int slot,float x,float y,const char *format,...) {
     char text[HUD_TEXT_BYTES];
     va_list args;va_start(args,format);
     const int length=vsnprintf(text,sizeof text,format,args);va_end(args);
     if (length<0) return;
     if (length>=(int)sizeof text) {
-        va_start(args,format);rdpq_text_vprintf(NULL,1,x,y,format,args);va_end(args);
+        va_start(args,format);rdpq_text_vprintf(NULL,retail_skin ? 4 : 1,x,y,format,args);va_end(args);
         return;
     }
     hud_label_t *cache=&labels[slot];
@@ -38,7 +40,7 @@ static void label(int slot,float x,float y,const char *format,...) {
             rspq_block_free(cache->commands);cache->commands=NULL;
         }
         layout->capacity=HUD_TEXT_BYTES;
-        rdpq_paragraph_builder_begin(NULL,1,layout);
+        rdpq_paragraph_builder_begin(NULL,retail_skin ? 4 : 1,layout);
         rdpq_paragraph_builder_span(text,length);
         rdpq_paragraph_builder_end();
         memcpy(cache->text,text,(size_t)length+1);cache->valid=true;
@@ -52,6 +54,7 @@ static void label(int slot,float x,float y,const char *format,...) {
 static const char *notice;
 static const char *complete_title, *play_again, *restart_label;
 void hud_notice(const char *message) { notice=message; }
+void hud_use_retail_skin(void) { retail_skin=true; }
 
 void hud_init(bool generic_level) {
     complete_title=generic_level ? "LEVEL COMPLETE" : "TEMPLE COMPLETE";
@@ -71,8 +74,11 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
               const campaign_t *c, const char *room, bool paused, bool live) {
     rdpq_mode_push();
     const color_t dark = RGBA32(35,24,17,255), gold = RGBA32(182,131,49,255);
-    box(0,0,320,34,dark); box(0,33,320,35,gold);
-    box(0,221,320,240,dark); box(0,220,320,222,gold);
+    if(retail_skin)frontend_hud_background();
+    else {
+        box(0,0,320,34,dark); box(0,33,320,35,gold);
+        box(0,221,320,240,dark); box(0,220,320,222,gold);
+    }
     const unsigned seconds = (unsigned)c->seconds;
     label(0,8,12,"SCORE %06d",e->points);
     label(1,136,12,"HATS %d",c->lives);

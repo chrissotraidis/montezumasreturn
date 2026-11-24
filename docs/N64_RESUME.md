@@ -1,19 +1,27 @@
 # N64 resume plan
 
-**Current user milestone: playable N64 demo within six hours.**
+**Current milestone: finish the Temple demo frontend.**
 Follow [the demo goal loop](N64_DEMO_GOAL_LOOP.md), deadline
 **23 November 2026, 16:58:50 UTC / 10:58:50 America/Chicago**.
-Deliver a launchable interactive Temple demo, direct visual QA, controls and a
-reproducible build option alongside the working macOS port. Full-game N5
-coverage is deferred while this milestone is completed.
+The earlier development menu was rejected. Follow [the finish plan](N64_DEMO_FINISH_PLAN.md):
+retail title artwork, controller navigation, matching HUD, safe confirmations
+and verified menu/Pak flows. The original deadline has passed; do not reset it.
+Full-game N5 remains deferred.
 
-**Interactive Temple demo is built and verified for owner playtesting.**
+**The controller-driven frontend is implemented and passes emulator checks.**
+All ten screens, a real Pak save and two exact restores pass, with menu clock
+freezing asserted. All 179 host tests and 72 legacy HUD pixel cases pass.
+The title uses retail artwork, and the live HUD/menus share the stone skin.
+See [frontend evidence](evidence/N64_FRONTEND/RESULT.md). Physical Enter/Pause
+is owner-confirmed; synthetic pad tests are not full manual play evidence.
+
+**Earlier interactive Temple baseline (before frontend replacement).**
 The isolated build command produces a 5,128,192-byte live ROM from retail inputs,
 without private reference recordings. Two fresh builds are byte-identical; the
 final ROM boots in ares v148. Temple completes with 26,526 matching states,
 and 63 target images were inspected across seven rooms. Synthetic live-loop
-controls and Pak save/load pass; physical keyboard/gamepad play remains an
-explicit owner check because desktop key injection did not reach ares.
+controls and Pak save/load pass; physical Enter/Pause was later owner-confirmed. Full manual keyboard/gamepad
+play is still separate from synthetic input tests.
 Use [the demo guide](N64_DEMO.md) and [evidence](evidence/N64_DEMO/RESULT.md).
 Full N5 is deferred; this does not complete the entire N64 game.
 

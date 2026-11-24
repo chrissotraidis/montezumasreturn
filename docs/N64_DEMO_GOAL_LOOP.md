@@ -5,6 +5,14 @@ Start: **2026-11-23 10:58:50 UTC** (04:58:50 America/Chicago).
 Delivery deadline: **2026-11-23 16:58:50 UTC** (10:58:50 America/Chicago).
 Keep this deadline across retries, restarts and context compaction.
 
+## Frontend follow-up
+
+The owner rejected the development menu after the first package. Continue with
+[the finish plan](N64_DEMO_FINISH_PLAN.md): retail artwork, controller navigation,
+controls, safe confirmations, a matching HUD and complete emulator flow checks.
+The original fixed deadline has passed; do not reset it or call packaging alone
+completion. Physical Enter/Pause is now owner-confirmed.
+
 ## Current objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

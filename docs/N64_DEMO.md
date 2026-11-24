@@ -1,8 +1,8 @@
 # Build and play the N64 Temple demo
 
 This repository contains two build paths: the original game's native Apple
-port and a separate portable N64 implementation. The N64 demo starts directly
-in Temple and accepts controller input. It is not the full N64 campaign.
+port and a separate portable N64 implementation. The N64 demo opens with the retail title artwork and a controller-driven menu,
+then starts Temple. It is not the full N64 campaign.
 The original macOS build remains documented in the [README](../README.md#apple-silicon-mac).
 Both builds read your own U.S. retail 1.29W disc; game data, generated original
 translation, screenshots and playable binaries stay outside Git.
@@ -67,9 +67,15 @@ emulator compatibility and physical N64 hardware are not yet verified.
 | Space | A | Jump / release rope |
 | Z / X | Z / B | Punch / kick |
 | Enter | Start | Pause / resume |
-| X while paused | B | Restart Temple |
-| Q / E while paused | L / R | Save / load Controller Pak |
-| Space after completion/game over | A | Play again |
+| Up / Down in menus | Stick / D-pad | Select an item |
+| Space in menus | A | Confirm |
+| X in menus | B | Back; resume from Pause |
+| Q / E while paused | L / R | Save / open load confirmation |
+| Space after completion/game over | A | Choose Play Again or Title Screen |
+
+Press Enter at the title, then choose Start Temple with Space or Enter. Restart,
+return-to-title and loading during play have confirmations that default to Go Back.
+Controls has Nintendo 64 and default-keyboard pages, switched with Q/E.
 
 The opening drops through CANNY/FUNNEL into NGCAVE over roughly nine seconds.
 Click the game window first. Quit normally to flush saves; keep the output's
@@ -81,12 +87,14 @@ menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-
 The current renderer/gameplay source has completed the Temple controller route
 on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
 audio and memory checks. That is scripted evidence, separate from manual play.
-Two fresh isolated builds produce the same ROM, and the delivery ROM was freshly
-booted in ares v148. A normal-route tour and a separate camera-only sweep retain
+The earlier package had two byte-identical isolated builds. The updated frontend
+was also built into a fresh isolated output and booted in ares v148. A normal-route tour and a separate camera-only sweep retain
 exact gameplay parity, with 63 target images individually inspected across seven
 rooms. Live-loop synthetic controller probes pass movement/view, pause/resume,
-restart and Pak save/load. Desktop automation could not inject polled keyboard
-input, so physical keyboard/gamepad play remains an owner check. The
+restart and Pak save/load. The frontend follow-up passes all ten menu states,
+real Pak writes and two exact restores in emulation, plus 179 host tests and the
+legacy HUD pixel-equivalence probe. The owner confirmed physical Enter opens
+Pause. Full manual keyboard/gamepad play remains distinct from synthetic tests. The
 [demo evidence](evidence/N64_DEMO/RESULT.md) and delivered folder's
 `Verification.md` separate those checks and limitations.
 
@@ -95,3 +103,12 @@ frame stalls, and compatibility beyond the tested emulator. The target is a
 usable first-level demo; perfect native pixels, a locked frame rate everywhere,
 all nine levels/bonuses and the assembled campaign are subsequent milestones.
 The [fixed six-hour goal loop](N64_DEMO_GOAL_LOOP.md) records the delivery scope.
+
+
+## Menu artwork and fonts
+
+The converter reads `TITLEB.BMP` and `BACKTILE.BMP` from the owner's `main.wpr`.
+It scales the illustration for the 320x240 screen and derives the darker stone
+skin locally. No retail artwork is committed. Menu typography uses Lato
+(Łukasz Dziedzic, SIL OFL 1.1) and Abaddon (Nathan Scott, CC0), from the pinned
+libdragon font gallery. Font metadata is in the dependency lock file.

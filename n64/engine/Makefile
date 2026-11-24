@@ -15,7 +15,7 @@ N64_ROM_CONTROLLER1 = n64,pak=controller
 ENGINE = $(BUILD_DIR)/harness.o $(BUILD_DIR)/level.o $(BUILD_DIR)/room_anchor.o $(BUILD_DIR)/world.o $(BUILD_DIR)/camera.o \
          $(BUILD_DIR)/objects.o $(BUILD_DIR)/poses.o $(BUILD_DIR)/bodies.o $(BUILD_DIR)/events.o \
          $(BUILD_DIR)/input.o $(BUILD_DIR)/player.o $(BUILD_DIR)/autopilot.o $(BUILD_DIR)/actors.o $(BUILD_DIR)/combat.o \
-         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
+         $(BUILD_DIR)/animation.o $(BUILD_DIR)/campaign.o $(BUILD_DIR)/session.o $(BUILD_DIR)/hud.o $(BUILD_DIR)/frontend.o $(BUILD_DIR)/frontend_draw.o $(BUILD_DIR)/music.o $(BUILD_DIR)/effects.o \
          $(BUILD_DIR)/snapshot.o $(BUILD_DIR)/scene_light_frames.o $(BUILD_DIR)/scene_lights.o $(BUILD_DIR)/lights.o $(BUILD_DIR)/pak.o $(BUILD_DIR)/factories.o $(BUILD_DIR)/particles.o $(BUILD_DIR)/factory_clock.o $(BUILD_DIR)/residency.o $(BUILD_DIR)/stream.o
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
@@ -377,3 +377,7 @@ $(BUILD_DIR)/n5_light_cache.elf: $(BUILD_DIR)/tests/n5_light_cache.o $(ENGINE)
 
 n5_prepared_lights.z64: N64_ROM_TITLE = "MR64 Prepared lights"
 $(BUILD_DIR)/n5_prepared_lights.elf: $(BUILD_DIR)/tests/n5_prepared_lights.o $(ENGINE)
+
+n4_frontend.z64: N64_ROM_TITLE = "MR64 Frontend checks"
+n4_frontend.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_frontend.elf: $(BUILD_DIR)/tests/n4_frontend.o $(ENGINE)

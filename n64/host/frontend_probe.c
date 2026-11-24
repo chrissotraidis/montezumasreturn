@@ -1,0 +1,49 @@
+#include "../engine/frontend.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+static menu_action_t key(frontend_t *m,unsigned button){return frontend_step(m,button,0);}
+static void down(frontend_t *m){frontend_step(m,0,0);frontend_step(m,0,1);}
+int main(void){
+    frontend_t m;frontend_init(&m);
+    assert(frontend_blocked(&m));
+    assert(key(&m,MENU_START)==MENU_NONE && m.screen==MENU_TITLE);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME && !frontend_blocked(&m));
+    key(&m,MENU_START);assert(m.screen==MENU_PAUSE);
+    // Returning from a screen while the stick is held must not select a
+    // destructive option. Each confirmation starts on Go Back.
+    frontend_step(&m,0,1);assert(m.selected==0);
+    for(int i=0;i<4;++i)down(&m);
+    assert(!strcmp(frontend_item(&m,m.selected),"Restart Temple"));
+    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_RESTART && m.selected==0);
+    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_PAUSE);
+    for(int i=0;i<4;++i)down(&m);
+    key(&m,MENU_A);down(&m);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME && m.screen==MENU_PLAY);
+    key(&m,MENU_START);down(&m);
+    assert(key(&m,MENU_A)==MENU_SAVE_GAME && m.screen==MENU_PAUSE);
+    frontend_result(&m,false,true,"Game saved");assert(m.notice);
+    down(&m);key(&m,MENU_A);assert(m.screen==MENU_LOAD);
+    down(&m);assert(key(&m,MENU_A)==MENU_LOAD_GAME);
+    frontend_result(&m,true,false,"No saved game");assert(m.screen==MENU_PAUSE && m.notice);
+    key(&m,MENU_R);down(&m);assert(key(&m,MENU_A)==MENU_LOAD_GAME);
+    frontend_result(&m,true,true,"Loaded");assert(m.screen==MENU_PLAY);
+    key(&m,MENU_START);for(int i=0;i<3;++i)down(&m);key(&m,MENU_A);
+    assert(m.screen==MENU_CONTROLS);key(&m,MENU_R);assert(m.controls_page==1);
+    key(&m,MENU_B);assert(m.screen==MENU_PAUSE);
+    for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);assert(m.screen==MENU_LEAVE);
+    key(&m,MENU_B);assert(m.screen==MENU_PAUSE);
+    for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);down(&m);key(&m,MENU_A);
+    assert(m.screen==MENU_ATTRACT);key(&m,MENU_START);down(&m);
+    assert(key(&m,MENU_A)==MENU_LOAD_GAME);
+    frontend_result(&m,true,false,"No Pak");assert(m.screen==MENU_TITLE && m.notice);
+    frontend_result(&m,true,true,"Loaded");assert(m.screen==MENU_PLAY);
+    frontend_finish(&m,true);assert(m.screen==MENU_COMPLETE);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,false);assert(m.screen==MENU_GAME_OVER);
+    down(&m);key(&m,MENU_A);assert(m.screen==MENU_ATTRACT);
+    // Navigation repeats after a delay and always stays in range.
+    key(&m,MENU_START);frontend_step(&m,0,0);
+    for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}
+    puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
+}
