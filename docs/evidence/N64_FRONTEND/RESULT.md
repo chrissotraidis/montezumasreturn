@@ -16,8 +16,9 @@ feedback. The original macOS build and the shared Temple gameplay are preserved.
 - Title and menu time do not advance the game clock. Loading restores the exact
   saved clock and position. Controller and default-keyboard help have separate
   pages. Completion/game-over offer replay and title choices.
-- Menu framebuffers are invalidated as scene history before returning to play,
-  preventing menu artwork from being retained in an uncovered scene pixel.
+- The last gameplay framebuffer is retained separately before menus reuse the
+  display buffers, preventing menu artwork or a new black clear from replacing
+  uncovered scene pixels on resume. A new session clears its scene history.
 - Retail TITLEB.BMP and BACKTILE.BMP are converted locally. Lato (SIL OFL 1.1)
   and Abaddon (CC0) come from the pinned libdragon font gallery. The live HUD
   keeps its cached text layouts; the legacy probe remains unchanged in style.

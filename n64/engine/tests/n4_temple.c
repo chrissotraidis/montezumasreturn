@@ -43,6 +43,7 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #ifdef MR64_FRONTEND
 #include "../frontend.h"
 static frontend_t frontend;
+static surface_t menu_scene_history;
 #endif
 static surface_t *previous_frame;
 #include "../session.h"
@@ -208,8 +209,16 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     music_pump();
 #ifdef MR64_FRONTEND
     if(live && frontend_blocked(&frontend)){
-        // Menu buffers must never become retained scene framebuffer history.
-        previous_frame=NULL;
+        // Preserve the last 3D frame before menus reuse the display buffers.
+        // The original renderer retains uncovered pixels; neither menu pixels
+        // nor a new black clear should replace that scene history on resume.
+        if(previous_frame && previous_frame!=&menu_scene_history){
+            if(!menu_scene_history.buffer)menu_scene_history=surface_alloc(FMT_RGBA16,320,240);
+            assertf(menu_scene_history.buffer,"frontend: scene history allocation");
+            rdpq_attach(&menu_scene_history,NULL);rdpq_set_mode_copy(false);
+            rdpq_tex_blit(previous_frame,0,0,NULL);rdpq_detach_wait();
+            previous_frame=&menu_scene_history;
+        }
         surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
         frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total);
         const bool dumping=harness_wants_dump();
@@ -460,6 +469,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                            (pad.btn.d_down || pad.stick_y < -35) ? 1 : 0;
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
         if(action==MENU_NEW_GAME){
+            previous_frame=NULL; // A fresh session starts with fresh scene history.
             session_restart(&level->world,events,actors,&objects->animations,campaign,player);
             prime_scene_lights(player);music_reset();effects_reset(player,actors);music_room(player->room);
             restarted_now=true;changed=true;
