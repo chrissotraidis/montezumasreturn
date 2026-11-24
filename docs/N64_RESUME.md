@@ -1,5 +1,13 @@
 # N64 resume plan
 
+**Delivered for review on another machine.** The latest Temple demo and frontend
+are on `main` (PR #106). Use [the review handoff](REVIEW_HANDOFF.md) for the private
+playable download, checksums, portable launcher and both source build paths.
+The original checkout's older uncommitted experiments are preserved on a
+separate source-checkpoint branch. Full N64 campaign work remains deferred.
+The older milestone/deadline notes below are retained as history.
+
+
 **Current milestone: finish the Temple demo frontend.**
 Follow [the demo goal loop](N64_DEMO_GOAL_LOOP.md), deadline
 **23 November 2026, 16:58:50 UTC / 10:58:50 America/Chicago**.
