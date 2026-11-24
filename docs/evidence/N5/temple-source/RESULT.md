@@ -74,3 +74,20 @@ it comes from the original integration working tree and retains its own hash,
 30.510595-fps early gate and observed 29.92-fps launch window. Do not substitute
 this branch's faster early result for that package's measured behavior.
 Full-game N5, later-level radial forces and campaign expansion remain open.
+
+## Merge and preserved continuation
+
+Profiler PR #60 is merged at `a289f9b`; Temple PR #61 is merged at
+`3bdf0392ada1c241d2484b6e0c4811cca84846b2`, containing tested source commit
+`f44aab8552eec3aaf3ae55b49027209aa2371e94`. The remote merged tree matches the
+verified isolated source tree. The isolated worktree remains clean.
+
+Original working branch `codex/n64-axis-radial` now uses merged `3bdf039` as its
+base. Its index was empty before alignment. All existing working files were
+hash-verified unchanged during the metadata update; the merged private-path
+ignore rule was then accepted and the previously absent heap-observer evidence
+file populated. Later-level uncommitted code remains present. Candidate 6's ROM
+and all 572 package source hashes remain unchanged. Preservation audit:
+`build/n64/diagnostics/temple-merge-preserve-20261120-1.json` in the original
+workspace. Source provenance is now committed; owner playtest acceptance and
+full-game N5 remain open.

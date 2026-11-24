@@ -101,8 +101,7 @@ own base selection. Transient models remain direct and all invalidation,
 GPU drains and payload budgets remain unchanged. The shared-instance synthetic
 regression and its negative control pass. Full normal Temple verification passes
 at 31.258272 completed fps / 5,769,216 bytes; all payload budgets and 13,511
-frame-boundary prune audits pass. That historical measurement included profiler overhead; current integration
-validation records 44.130 ms worst draw after the HUD-fence correction.
-The isolated source branch independently records 44.826 ms; see
-[its source evidence](evidence/N5/temple-source/RESULT.md).
+frame-boundary prune audits pass. That historical value included observer overhead. Candidate 6 records
+44.130 ms worst draw; the independently merged source records 44.826 ms.
+See [source verification](evidence/N5/temple-source/RESULT.md).
 See [transition evidence](evidence/N5/temple-hitch/RESULT.md).

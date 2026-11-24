@@ -1,3 +1,4 @@
+#include "force_zone.h"
 #include "player.h"
 #include "bodies.h"
 #include <math.h>
@@ -586,6 +587,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         bool in = true;
         for (int i = 0; i < 3; ++i) in &= pl->p[i] >= zones[z].min[i] && pl->p[i] <= zones[z].max[i];
         if (!in) continue;
+        if (zones[z].effect==ZONE_AXIS_RADIAL_ACCELERATION || zones[z].effect==ZONE_AXIS_RADIAL_FALLOFF) {
+            float added[3];force_radial_zone(&zones[z],pl->p,MASS,added);
+            for (int k=0;k<3;++k) force[k]+=added[k];
+            continue;
+        }
         const float *d = zones[z].direction;
         if (zones[z].effect != ZONE_VELOCITY) {
             for (int i = 0; i < 3; ++i) force[i] += MASS * d[i];

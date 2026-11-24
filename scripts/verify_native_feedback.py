@@ -91,6 +91,12 @@ def relink(output, host):
         compile_source("input_script_host.cpp", ROOT / "scripts/fixtures/feedback_input.cpp",
                        "feedback_input.cpp.o", ("-I" + str(native),)),
     ]
+    if os.environ.get("MONTE_AXIS_RADIAL_TRACE"):
+        # Observe one original field evaluator in the private fixture only.
+        # Recompile its dispatch member, preserving the GUI/archive originals.
+        source = host.parent / "recomp/gen/chunk_entries_00460000.c"
+        objects.append(compile_source(source.name, source, source.name + ".o",
+                                      ("-DFN_00468f54=montezuma_observe_axis_radial",)))
     archive = output / "librecomp_gen-feedback.a"
     shutil.copyfile(host / "lib/librecomp_gen.a", archive)
     subprocess.run(["xcrun", "ar", "-r", str(archive), *objects], check=True)
