@@ -1,8 +1,9 @@
 # Montezuma's Return! port
 
-Current priority: [the six-hour playable N64 demo loop](docs/N64_DEMO_GOAL_LOOP.md).
-The user superseded full-game N5 completion with this demo milestone on
-23 November 2026. Follow its fixed deadline and acceptance checks first.
+For the delivered Temple demo and another-machine review, start with
+[the review handoff](docs/REVIEW_HANDOFF.md). The frontend milestone is delivered
+in PR #106. The original six-hour loop and finish plan are historical evidence;
+do not reset their deadline or silently restart full-campaign work.
 
 Use [the goal loop](docs/MONTEZUMA_APPLE_GOAL_LOOP.md) and [current status](docs/STATUS.md).
 For the N64 ROM ("the N64 goal"), start with [the N64 resume plan](docs/N64_RESUME.md),

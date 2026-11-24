@@ -7,6 +7,10 @@ The original macOS build remains documented in the [README](../README.md#apple-s
 Both builds read your own U.S. retail 1.29W disc; game data, generated original
 translation, screenshots and playable binaries stay outside Git.
 
+For a ready-to-play private review copy on another machine, use the
+[review handoff](REVIEW_HANDOFF.md). It includes a portable launcher that generates
+settings locally; the development build folder itself has machine-specific paths.
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line

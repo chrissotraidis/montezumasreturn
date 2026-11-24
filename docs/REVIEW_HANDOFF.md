@@ -1,0 +1,123 @@
+# Review on another machine
+
+The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
+It includes the retail-art title, controller-driven menus, matching HUD,
+controls pages, safe confirmations, Pak feedback and retained scene history.
+This is the first-level N64 demo. The rest of the N64 campaign remains unfinished.
+The original-engine macOS build path remains in the same repository.
+
+## Download and play
+
+Download the ZIP and checksum from the private
+[Temple review release](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124).
+Sign into a GitHub account with repository access. With the GitHub CLI:
+
+```sh
+mkdir -p monte-review
+cd monte-review
+gh release download n64-temple-demo-20261124 \
+  --repo chrissotraidis/montezumasreturn \
+  --pattern 'Temple-N64-Review-20261124.zip' \
+  --pattern 'Temple-N64-Review-20261124.zip.sha256'
+shasum -a 256 -c Temple-N64-Review-20261124.zip.sha256
+unzip Temple-N64-Review-20261124.zip
+```
+
+The ZIP contains the standalone ROM, macOS launcher, controls guide, verification
+notes, build/source hashes and five actual emulator preview images. It excludes
+personal saves, session logs, the source disc and the developer's absolute-path
+settings. No N64 SDK or source build is needed to play this review copy.
+
+On macOS, install ares and Python 3, then launch:
+
+```sh
+brew install --cask ares-emulator
+brew install python@3.13
+cd Temple-N64-Review
+bash 'Launch Temple.command'
+```
+
+The launcher generates its own settings and save/screenshot paths. Moving the
+folder updates those paths on the next launch while preserving custom controls.
+Use `MR64_ARES` if ares is installed elsewhere. On another host or with another
+emulator, load `Temple-Demo.z64` directly and configure **8 MiB RAM / Expansion
+Pak** and controller port 1. The tested setup is ares v148 on macOS; other hosts
+and emulators are not newly certified.
+
+Enter opens the title menu. Arrows select, Space confirms and X goes back.
+Choose Start Temple. The opening fall takes roughly nine seconds. During play,
+arrows move/turn, Space jumps, Z punches, X kicks and Enter pauses. The packaged
+Play Guide has the remaining mappings. Quit normally to flush Controller Pak
+saves, and retain the review folder's `saves` directory.
+
+ROM SHA-256:
+
+```text
+39f8850ce694bbb8094fab2d75f9a56679f7b4a470c040671fcdb679cd2784d1
+```
+
+The 5,259,264-byte ROM was built from
+`76bfa23904601db0a60d41af9a3d0cddabd83ad0`. Packaging and handoff documentation
+are subsequent changes; they do not change the ROM. The archive has its own
+checksum, and `review-build.json` records hashes for the packaged files.
+
+## Review and rebuild the source
+
+```sh
+gh repo clone chrissotraidis/montezumasreturn
+cd montezumasreturn
+git switch main
+git pull --ff-only
+```
+
+| Build path | Instructions | Scope |
+| --- | --- | --- |
+| Native Apple port | [README macOS build](../README.md#apple-silicon-mac) | Original executable translated locally to native ARM64; full native Mac campaign baseline verified. |
+| Portable N64 engine | [N64 demo guide](N64_DEMO.md) | Interactive Temple demo, original asset conversion and emulator setup. |
+
+Both source build paths require the supported U.S. retail disc. Generated
+original-derived translation, extracted game data, toolchains, screenshots and
+game-bearing builds stay outside Git. The N64 demo build does not require the
+private native reference traces or a full macOS translation/build.
+
+To reproduce a review ZIP after building your own demo:
+
+```sh
+python3 scripts/n64/package_demo.py \
+  build/n64/demo/my-temple-demo \
+  build/n64/review/My-Temple-Review.zip
+```
+
+`--screenshots <probe-output-directory>` optionally adds the known title/menu/
+HUD captures. Review archives stay in the ignored build directory and are
+attached separately to the private GitHub release.
+
+## Preserved earlier source checkpoint
+
+The original checkout contained 33 uncommitted source/notes files from an older
+physics and instrumentation experiment. They are all preserved on
+[`codex/source-checkpoint-20261124`](https://github.com/chrissotraidis/montezumasreturn/tree/codex/source-checkpoint-20261124),
+commit `45f0c3b`, with a per-file hash manifest. Review the
+[checkpoint changes](https://github.com/chrissotraidis/montezumasreturn/compare/3bdf039...45f0c3b).
+
+This is an unvalidated checkpoint based on the older `3bdf039` tree, not the
+current demo implementation. Its older files were not applied over the newer
+verified `main`. Inspect it in a separate checkout or worktree. The original
+local checkout and index remain unchanged.
+
+## Verification and limits
+
+The demo's original gameplay source completed Temple with 26,526 matching
+host/ROM states and 63 inspected scene-tour images. The frontend passed 179 host
+tests, all ten menu screens, a real Pak write and two exact restores, clock
+freezing, audio checks and 72 legacy HUD pixel cases. Final frontend probe pairs
+have 42 byte-identical PNGs. The owner confirmed physical Enter/Pause; synthetic
+pad tests are not a full manual keyboard/gamepad playthrough. See
+[frontend evidence](evidence/N64_FRONTEND/RESULT.md) and the package's
+Verification.md for the distinctions.
+
+The portable packaging test covers archive/file hashes, executable launcher
+metadata, first-launch configuration, movement between folders with spaces and
+preservation of custom input settings. It does not certify a second physical
+machine. Remaining work includes native rendering differences, brief gameplay
+stalls, additional emulator/hardware checks and the remaining N64 campaign.
