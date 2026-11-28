@@ -105,7 +105,9 @@ static const uint8_t *program_definition(const animations_t *a, int index) {
 }
 
 bool animations_program(animations_t *a, const uint8_t *data, int size) {
-    if (!data || size < 16 || memcmp(data, "MR64AP01", 8) || u16(data + 12) != ANIM_ROLES) return false;
+    if (!data || size < 16 || u16(data + 12) != ANIM_ROLES) return false;
+    const bool weighted_program = !memcmp(data, "MR64AP02", 8);
+    if (!weighted_program && memcmp(data, "MR64AP01", 8)) return false;
     const int bindings = u16(data + 8), definitions = u16(data + 10);
     if (size != 16 + 56 * bindings + 24 * definitions) return false;
     a->program = data; a->program_bindings = bindings; a->program_definitions = definitions;
@@ -116,16 +118,25 @@ bool animations_program(animations_t *a, const uint8_t *data, int size) {
         const uint8_t *b = program_binding(a, i);
         const int instance = u16(b);
         if (!animations_bound(a, instance) || a->program_of[instance] >= 0) return false;
+        const int flags = u16(b + 2);
+        if (flags > (weighted_program ? 2 : 1)) return false;
         a->program_of[instance] = (int16_t)i;
         for (int role = 0; role < ANIM_ROLES; ++role) {
             const int first = u16(b + 4 + 4 * role), count = u16(b + 6 + 4 * role);
             if (first + count > definitions) return false;
+            if (flags == 2 && role == ANIM_IDLE) {
+                if (count < 2) return false;
+                for (int k = 0; k < count; ++k) {
+                    const uint16_t bits = u16(program_definition(a, first + k) + 2);
+                    if (!(bits >> 1) || (bits & 1)) return false;
+                }
+            }
         }
         for (int k = 0; k < 6; ++k) if (!isfinite(f32(b + 32 + 4*k)) || f32(b + 32 + 4*k) < 0) return false;
     }
     for (int i = 0; i < definitions; ++i) {
         const uint8_t *d = program_definition(a, i);
-        if (u16(d) >= a->clip_count || u16(d + 2) > 1 ||
+        if (u16(d) >= a->clip_count || (!weighted_program && u16(d + 2) > 1) ||
             !isfinite(f32(d + 4)) || f32(d + 4) < 0 ||
             !isfinite(f32(d + 8)) || f32(d + 8) < f32(d + 4) ||
             !isfinite(f32(d + 12)) || f32(d + 12) < 0 ||
@@ -171,6 +182,22 @@ static void select_definition(animations_t *a, animation_state_t *s, int definit
     s->duration = f32(d + 16) + fmaxf(0, f32(d + 20) - f32(d + 16)) * unit;
 }
 
+// Each candidate has MAX_REPEAT 1. The number of traversals inside the
+// selected clip is independent and is handled by the finite playback clock.
+static int weighted_choice(const animations_t *a, int first, int count, int exclude, uint32_t random) {
+    uint32_t total = 0;
+    for (int i = 0; i < count; ++i)
+        if (i != exclude) total += u16(program_definition(a, first + i) + 2) >> 1;
+    uint32_t draw = (uint32_t)(((uint64_t)random * total) >> 32);
+    for (int i = 0; i < count; ++i) {
+        if (i == exclude) continue;
+        uint32_t weight = u16(program_definition(a, first + i) + 2) >> 1;
+        if (draw < weight) return i;
+        draw -= weight;
+    }
+    return 0;
+}
+
 void animations_control(animations_t *a, int instance, int role, float dt, float speed, uint32_t pulse) {
     if (!animations_bound(a, instance) || role < 0 || role >= ANIM_ROLES) return;
     const int binding = a->binding_of[instance];
@@ -185,9 +212,12 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
         if (retain && s->definition == 0xffff) return;
         if (!count && !retain) { s->clip = 0xffff; s->definition = 0xffff; return; }
         const bool sequence = !retain && role == ANIM_IDLE && (u16(b + 2) & 1);
-        if (!retain && (s->definition == 0xffff || s->role != role || s->pulse != pulse)) {
+        const bool weighted = !retain && role == ANIM_IDLE && u16(b + 2) == 2;
+        const bool advance = weighted && s->role == role && s->finished;
+        if (!retain && (advance || s->definition == 0xffff || s->role != role || s->pulse != pulse)) {
             s->random = s->random * 1664525u + 1013904223u;
-            const int choice = sequence ? 0 : (int)(s->random % (uint32_t)count);
+            int choice = sequence ? 0 : (int)(s->random % (uint32_t)count);
+            if (weighted) choice = weighted_choice(a, first, count, advance ? s->choice : -1, s->random);
             select_definition(a, s, first + choice, role, choice,dt);
             s->pulse = pulse;
             return;
@@ -215,7 +245,10 @@ void animations_control(animations_t *a, int instance, int role, float dt, float
             s->loops += wraps;
             s->finished = s->loops >= repetitions;
             s->frame = s->finished ? last : fmodf(s->frame, last);
-        } else s->frame = last;
+        } else {
+            s->frame = last;
+            if (weighted && last == 0) s->finished = true;
+        }
         return;
     }
     if (role >= ANIM_LEGACY_ROLES) role = ANIM_IDLE;

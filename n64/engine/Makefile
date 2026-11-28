@@ -381,3 +381,7 @@ $(BUILD_DIR)/n5_prepared_lights.elf: $(BUILD_DIR)/tests/n5_prepared_lights.o $(E
 n4_frontend.z64: N64_ROM_TITLE = "MR64 Frontend checks"
 n4_frontend.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_frontend.elf: $(BUILD_DIR)/tests/n4_frontend.o $(ENGINE)
+
+n5_lair_timeline.z64: N64_ROM_TITLE = "MR64 Lair timeline"
+n5_lair_timeline.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_lair_timeline.elf: $(BUILD_DIR)/tests/n5_lair_timeline.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/animation.o

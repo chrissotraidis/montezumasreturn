@@ -1,12 +1,14 @@
 # N64 resume plan
 
+**Active campaign continuation, 27 November.** The standalone Temple demo is available for hardware review. The normal-entry native Lair reference now covers ten mine throws through the earned exit. A Lair viewer ROM renders ASTARTT and a focused MIPS ROM verifies the boss's finite weighted animation selection. Next connect the throw's delayed factory event and verify overlapping mines. N64 default exit coverage remains 3/9. [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
+
 **Temple HUD and menu upload cost reduced.** All 42 frontend views and Pak checks pass. The HUD background takes 274 µs through RDP completion in the scoped test, down from 949.5 µs. [Timing and ROM evidence](evidence/N64_DEMO/hud-uploads/RESULT.md).
 
 **Delivered for review on another machine.** The latest Temple demo and frontend
 are on `main` (PR #106). Use [the review handoff](REVIEW_HANDOFF.md) for the private
 playable download, checksums, portable launcher and both source build paths.
 The original checkout's older uncommitted experiments are preserved on a
-separate source-checkpoint branch. Full N64 campaign work remains deferred.
+separate source-checkpoint branch. The earlier campaign deferral ended with the November 27 continuation.
 The older milestone/deadline notes below are retained as history.
 
 

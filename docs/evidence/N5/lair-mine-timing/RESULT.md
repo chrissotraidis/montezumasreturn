@@ -24,3 +24,31 @@ ares at ASTARTT, rendered the stone corridor and finished at frame 21. The
 private image, emulator log and result are under build/lair-viewer-test-01.
 Lair gameplay conversion still requires animation-triggered detached mine
 production, object motion and ownership, boss interaction and a normal exit.
+
+## N64 boss animation selection
+
+The portable timeline reads the three finite cobra default clips and their
+weights, excludes the previous selection at MAX_REPEAT 1, and finishes each
+clip's authored traversal count. The existing persisted animation state carries
+the choice, random state, revision, frame and loop count. The converter writes
+AP02 for a weighted cobra binding and retains AP01 for legacy bindings alone.
+
+The focused MIPS ROM uses the normal UN animation conversion and runs 50,000
+16-ms simulation steps in ares. It checked every selection and completed clip
+duration against the authored 4 s, 8 s and 115/30 s timelines, allowing two
+updates for the final frame and selection. It recorded 46 beckons, 42 breathing
+clips and 74 throws. An earlier low-bit random draw disproportionately selected
+beckon; scaling the entire random word passed. This checks the authored weight
+rules using the port's RNG. Exact PC random sequences and combat interrupts
+remain open. The ROM exercises timeline code without drawing frames.
+
+Reproduce from the worktree with a fresh ignored output directory:
+
+```bash
+out="$PWD/build/lair-timeline-new"
+local/n64/venv/bin/python n64/tools/lair_timeline_assets.py local/audit-disc/DATA/un.wpr "$out/fs/t1"
+source scripts/n64/env.sh
+make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n5_lair_timeline.z64
+mv n64/engine/n5_lair_timeline.z64 "$out/"
+local/n64/venv/bin/python scripts/n64/run_ares.py "$out/n5_lair_timeline.z64" "$out/ares"
+```
