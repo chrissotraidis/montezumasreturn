@@ -71,7 +71,7 @@ static void box(int x0, int y0, int x1, int y1, color_t color) {
 
 static struct {
     bool initialized, checkpoint;
-    int treasure;
+    int treasure, pickup_count;
     float pickup_until, checkpoint_until;
 } feedback;
 
@@ -84,7 +84,11 @@ void hud_reset_feedback(void) {
 // history-preserving renderer. All live indicators sit inside TV margins.
 static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, float seconds) {
     if (feedback.initialized) {
-        if (a->treasure > feedback.treasure) feedback.pickup_until=seconds+1.25f;
+        if (a->treasure > feedback.treasure) {
+            const int gained=a->treasure-feedback.treasure;
+            feedback.pickup_count=seconds<feedback.pickup_until ? feedback.pickup_count+gained : gained;
+            feedback.pickup_until=seconds+1.25f;
+        }
         if (checkpoint && !feedback.checkpoint) feedback.checkpoint_until=seconds+2.5f;
     }
     feedback.initialized=true;
@@ -129,7 +133,10 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
         box(251,21,258,28,RGBA32(15,105,110,255));
         box(253,19,256,30,RGBA32(61,202,179,255));
         box(251,22,255,24,RGBA32(187,255,217,255));
-        label(1,262,29,"%d/%d",a->treasure,a->treasure_total);
+        if (pickup && feedback.pickup_count>1)
+            label(1,262,29,"+%d",feedback.pickup_count);
+        else
+            label(1,262,29,"%d/%d",a->treasure,a->treasure_total);
     }
 }
 
