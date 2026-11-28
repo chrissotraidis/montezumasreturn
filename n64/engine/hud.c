@@ -119,7 +119,7 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
         label(0,250,29,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
     }else if(seconds<feedback.checkpoint_until){
         box(247,17,305,18,brass);
-        label(2,249,29,"Checkpoint");
+        label(2,248,29,"Checkpoint");
     }else{
         if(pickup){
             box(247,17,305,18,brass);
