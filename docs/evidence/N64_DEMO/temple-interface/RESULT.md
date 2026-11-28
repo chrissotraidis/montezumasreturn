@@ -15,4 +15,5 @@ Nintendo’s Super Mario 64 manual illustrates separate power and collection ind
 | Gopher64 v1.2.2 | Direct cold open of the production .n64 with 8 MiB. Keyboard Start opened the main menu, entered the opening, paused in the cave and resumed the same scene. |
 | ares v148 frontend probe | All 10 screens, 42 captures, 344 frames. One Pak save and two exact stage/position restores. Completion and game-over screens used explicit fixtures. 122,880 mixer samples audited, zero mismatches, clips or underruns. |
 | Host checks | 183 tests passed using the installed macOS 12.1 SDK. |
-| Physical evidence | N64, analog video, viewing distance, physical controller, flash cartridge and Pak power-cycle pending. Low-health and underwater HUD readability still need dedicated cartridge captures. |
+| HUD condition fixtures | Seven sequential draws to one retained framebuffer in ares. Full, 68% and 15% health, underwater with 100% and 18% air, then 75% during recovery. The final recovered frame matches the initial frame pixel for pixel. Raw captures in build/ui/conditions. |
+| Physical evidence | N64, analog video, viewing distance, physical controller, flash cartridge and Pak power-cycle pending. Low-health and underwater feedback in a moving scene still need a route playtest. |
