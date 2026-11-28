@@ -33,6 +33,14 @@ end screens, return to title, Play Again, and the original gameplay
 frame after a regular pause. Compare the panels and their surroundings
 separately before promoting a new cartridge.
 
+For local playtest work, run one emulator at a time across worktrees. The
+ares command-line runner takes a nonblocking per-user lock until cleanup.
+Avoid repeated macOS Open New Instance launches. Gopher64 has both a GUI
+launcher and a game process. Quit the owned launcher and check both processes
+have exited at the end of the session. The gameplay HUD is the current design
+priority. Evaluate lives and score during movement, recent health loss,
+pickup totals, breathing and checkpoint feedback at cartridge resolution.
+
 ## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

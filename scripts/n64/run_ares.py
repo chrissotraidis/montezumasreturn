@@ -10,14 +10,17 @@ Every other line is kept in log.txt. Dumps become frame-<n>.png.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
 import pty
 import select
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 from PIL import Image
@@ -189,6 +192,7 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
             proc.wait(5)
         except subprocess.TimeoutExpired:
             proc.kill()
+            proc.wait()
         os.close(master)
         log.close()
     # Record the configured request, not a claim that a physical audio device
@@ -225,8 +229,20 @@ def main() -> int:
     if not shutil.which(ARES) and not Path(ARES).exists():
         print(f"ares not found: {ARES}", file=sys.stderr)
         return 1
-    result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
-                 args.save_memory, args.save_dir, expansion_pak=not args.check_expansion_pak)
+    # All worktrees share the per-user test slot. A busy slot leaves no
+    # queued launch behind. Closing the descriptor releases it after errors.
+    lock_path = Path(tempfile.gettempdir()) / f"montezuma-n64-{os.getuid()}.lock"
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "r+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.exit(1, "An N64 test is already running. No emulator was started.\n")
+        def stop(signum, frame):
+            raise SystemExit(128 + signum)
+        signal.signal(signal.SIGTERM, stop)
+        result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
+                     args.save_memory, args.save_dir, expansion_pak=not args.check_expansion_pak)
     print(json.dumps(result, indent=2))
     if args.check_expansion_pak:
         passed = (result.get("begin") == "MR64 BEGIN n4_play ram=4" and
