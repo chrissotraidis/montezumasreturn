@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import json
 import sys
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from src.formats.wpr import WprArchive
 
@@ -34,6 +34,31 @@ def health_atlas(frame, strip):
     return atlas
 
 
+def inventory_art(hat, star):
+    """Two 80×32 HUD plates retain the translucent outer silhouette."""
+    atlas = Image.new("RGBA", (80, 64))
+    for row in (0, 32):
+        tile = Image.new("RGBA", (80, 32))
+        pen = ImageDraw.Draw(tile)
+        pen.polygon([(4, 0), (76, 0), (79, 3), (79, 27), (75, 31),
+                     (3, 31), (0, 28), (0, 4)], fill="#422c1e")
+        pen.polygon([(4, 1), (75, 1), (78, 4), (78, 26), (74, 30),
+                     (4, 30), (1, 27), (1, 5)], fill="#211a17")
+        pen.line([(2, 6), (6, 2), (72, 2)], fill="#a07b47")
+        pen.line([(7, 29), (73, 29), (77, 25)], fill="#63492d")
+        atlas.alpha_composite(tile, (0, row))
+    def place(source, size, x, y):
+        icon = source.convert("RGBA")
+        icon.putalpha(source.convert("L").point(lambda v: 255 if v else 0))
+        atlas.alpha_composite(icon.resize(size, Image.Resampling.LANCZOS), (x, y))
+    place(hat, (26, 26), 3, -2)
+    place(star, (15, 15), 4, 33)
+    pen = ImageDraw.Draw(atlas)
+    pen.polygon([(10, 49),(16, 54),(10, 60),(4, 54)], fill="#219e90")
+    pen.polygon([(10, 49),(11, 54),(4, 54)], fill="#d0fff0")
+    pen.polygon([(11, 54),(16, 54),(10, 60)], fill="#155953")
+    return atlas
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('retail',type=Path);parser.add_argument('output',type=Path)
@@ -57,6 +82,7 @@ def main():
     hat=retail_bitmap("HAT.BMP").convert("RGBA")
     hat.putalpha(hat.convert("RGB").convert("L").point(lambda v: 255 if v else 0))
     hat.resize((24,24),Image.Resampling.LANCZOS).save(args.output/"hat.png")
+    inventory_art(retail_bitmap("HAT.BMP"), retail_bitmap("STAR.BMP")).save(args.output/"inventory.png")
     meter = health_atlas(retail_bitmap("HEALTHFR.BMP"), retail_bitmap("HEALTH2.BMP"))
     meter.save(args.output/"health.png")
     (args.output/'inputs.json').write_text(json.dumps(inputs,indent=2)+'\n')

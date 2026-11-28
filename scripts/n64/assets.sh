@@ -75,7 +75,7 @@ frontend_default=0
 if [[ ${MR64_FRONTEND_ASSETS:-$frontend_default} == 1 ]]; then
     python3 "$mr64_repo/n64/tools/menu_assets.py" "$mr64_repo/local/retail-us" "$conv/menu"
     mkdir -p "$fs/menu" "$conv/menu/body" "$conv/menu/heading" "$conv/menu/small"
-    "$N64_INST/bin/mksprite" --format RGBA16 --output "$fs/menu" "$conv/menu/title.png" "$conv/menu/stone.png" "$conv/menu/temple.png" "$conv/menu/hat.png" "$conv/menu/health.png" >/dev/null
+    "$N64_INST/bin/mksprite" --format RGBA16 --output "$fs/menu" "$conv/menu/title.png" "$conv/menu/stone.png" "$conv/menu/temple.png" "$conv/menu/hat.png" "$conv/menu/health.png" "$conv/menu/inventory.png" >/dev/null
     fonts="$mr64_repo/ref/libdragon/examples/fontgallery/assets"
     "$N64_INST/bin/mkfont" --size 14 --outline 1 --output "$conv/menu/body" "$fonts/Lato.ttf" >/dev/null
     "$N64_INST/bin/mkfont" --size 22 --outline 1 --output "$conv/menu/heading" "$fonts/abaddon.ttf" >/dev/null

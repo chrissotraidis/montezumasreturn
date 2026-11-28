@@ -246,3 +246,57 @@ The ZIP passed CRC, per-member SHA-256 and extracted-ROM comparisons.
 Stock Gopher64 v1.2.2 opened the exact .n64 and accepted Start,
 Pause, Load, cancel and Resume. Ares v148 passed the 4 MiB Expansion Pak
 check on the same file. The merged-source host suite passed 194 tests.
+
+## In-game health, lives and collection
+
+The previous gameplay display used a tiny heart beside the health rail and
+a separate treasure count. Max's hats and score required opening Pause.
+The revised display keeps the center of the 320×240 scene clear. The left
+corner pairs the original hat artwork and remaining lives with the health
+rail. The right pairs the original gold star with stage points and a turquoise
+gem with the collected/available treasure count. Large numerals use the same
+14-pixel outlined typeface as the menus. The original HAT, STAR, HEALTHFR and
+HEALTH2 bitmaps are converted locally. The source repository contains the
+conversion and drawing code.
+
+A hit immediately reduces health. A short red trailing segment shows how
+much Max lost and clears within 0.65 stage seconds. A subsequent hit can
+extend the trail. Healing and a fresh session clear it. Collecting treasure
+briefly replaces the score with the number just gained. The treasure total
+stays readable during pickups, air warnings and checkpoint notices. The
+Nintendo reference separates remaining power and collection counters and
+describes health loss in proportion to damage. [Super Mario 64 booklet, pp. 16–17](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_SuperMario64_EN.pdf)
+
+The cartridge renderer drew 26 successive HUD states onto a retained
+framebuffer. The checks cover single and grouped pickups, a save restore
+during a notice, checkpoint and air priority, changing health by a single
+display step, healing, and the damage trail shrinking and clearing.
+Completion and game-over now keep a crop of the last room behind the score
+tablet. Cropping below the in-game counters keeps fragments of old numbers
+out of that screen. The standalone save identity remains `2c05e38f`.
+
+The full native-timed Temple route matched the host through 26,526 states
+with zero position error. The cartridge rendered 13,484 frames at 30.39 fps
+and peaked at 7,743,488 bytes. The preceding matrix-packing build recorded
+30.75 fps and 7,731,200 bytes. This HUD costs about 0.36 fps on this route.
+Guest audio submitted 14,208,512 stereo frames with zero underruns, clipped
+samples or audited mismatches. Native campaign and regeneration, music/effect
+order and room residency checks passed. All four completed framebuffer
+captures matched the preceding build pixel-for-pixel outside the HUD areas.
+The final room was SEEYA with 12,700 stage points, eight treasures and two
+hats. This full-stage replay and the separate controller/menu checks cover
+different entry points.
+
+Source `3061b99` built identical .n64 and .z64 images in two independent
+clean worktrees. All 201 existing assets matched the prior cartridge. The
+new inventory atlas is the 202nd asset. The exact raw .n64 reached the
+paused interactive loop with three hats and a zero stage clock on an 8 MiB
+ares cold boot. At 4 MiB it showed the Expansion Pak requirement. The
+48-frame navigation test saved once and restored twice. The .n64 SHA-256
+is `239d17ceddf610551c5877bcbd64d3e98a2cf7efcf46a2f5cb1c57e6810c0d64`
+and the review ZIP SHA-256 is
+`634a717ba6812c58b7fa7ae6779cb4c3dd0a0598fcf4569b042eeb1ec0aee6ff`.
+Both byte orders and all ZIP file hashes passed after extraction. The
+private package and four-image gameplay sheet are under
+`build/n64/review/temple-in-game-20261128/`. Physical console controls,
+CRT readability and the owner's Mac playtest remain pending.

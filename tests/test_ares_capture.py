@@ -1,6 +1,9 @@
 """Capture integrity at the emulator's stdout/stderr boundary."""
+import fcntl
 import importlib.util
 import json
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -15,6 +18,21 @@ spec.loader.exec_module(runner)
 
 
 class AresCaptureTests(unittest.TestCase):
+    def test_busy_slot_exits_before_creating_a_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lock_path = root / f"montezuma-n64-{os.getuid()}.lock"
+            with lock_path.open("w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts/n64/run_ares.py"),
+                     str(root / "test.z64"), str(root / "run")],
+                    env=dict(os.environ, TMPDIR=directory, MR64_ARES=sys.executable),
+                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("already running", result.stderr)
+            self.assertFalse((root / "run").exists())
+
     def test_incomplete_or_malformed_rows_cannot_become_black_pixels(self):
         cases = [(["0", "2", "2", "2"], {0: "f801f801"}),
                  (["0", "2", "1", "2"], {0: "f801"}),

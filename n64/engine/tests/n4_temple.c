@@ -224,7 +224,14 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         }
         surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
         if(frontend_over_scene(frontend.screen)){
-            if(menu_scene_history.buffer){
+            if(menu_scene_history.buffer && (frontend.screen==MENU_COMPLETE || frontend.screen==MENU_GAME_OVER)){
+                // Frame the room below the gameplay HUD so no clipped hearts
+                // or treasure digits peek out around the results tablet.
+                rdpq_set_mode_standard();
+                rdpq_tex_blit(&menu_scene_history,0,0,&(rdpq_blitparms_t){
+                    .s0=32,.t0=48,.width=256,.height=192,.scale_x=1.25f,.scale_y=1.25f
+                });
+            }else if(menu_scene_history.buffer){
                 rdpq_set_mode_copy(false);
                 rdpq_tex_blit(&menu_scene_history,0,0,NULL);
             }else rdpq_clear(RGBA32(0,0,0,255));

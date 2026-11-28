@@ -56,7 +56,7 @@ int main(void) {
         if (frame==11) assert(memcmp(active,scene.buffer,bytes)!=0); // +5
         if (frame==12) memcpy(normal,scene.buffer,bytes); // 6/84 after expiry
         if (frame==13 || frame==15) assert(memcmp(normal,scene.buffer,bytes)==0);
-        if (frame==14) assert(memcmp(active,scene.buffer,bytes)==0); // new +2
+        if (frame==14) assert(memcmp(active,scene.buffer,bytes)!=0); // +2 now has a different running total
         harness_dump_saved(&scene,frame);
     }
     // Verify partial-cell motion, both endpoints and recovery on the same
@@ -64,6 +64,8 @@ int main(void) {
     const float health[]={1,.68f,.15f,.14f,0,.14f,1};
     for(unsigned i=0;i<sizeof health/sizeof health[0];++i){
         player.health=health[i];
+        campaign.seconds+=1;
+        hud_reset_feedback();
         rdpq_attach(&scene,NULL);
         hud_draw(&player,&events,&actors,&campaign,"ROOM",false,true);
         rdpq_detach_wait();
@@ -76,6 +78,16 @@ int main(void) {
         if(i==5)assert(memcmp(active,scene.buffer,bytes)==0);
         if(i==6)assert(memcmp(normal,scene.buffer,bytes)==0);
         harness_dump_saved(&scene,16+i);
+    }
+    player.health=.4f;
+    for(unsigned i=0;i<3;++i){
+        campaign.seconds+=i==1 ? .5f : .25f;
+        rdpq_attach(&scene,NULL);
+        hud_draw(&player,&events,&actors,&campaign,"ROOM",false,true);
+        rdpq_detach_wait();
+        if(i>0)assert(memcmp(active,scene.buffer,bytes)!=0);
+        memcpy(active,scene.buffer,bytes);
+        harness_dump_saved(&scene,23+i);
     }
     harness_done("ok retained HUD feedback");
 }

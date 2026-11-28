@@ -25,6 +25,22 @@ The pause-confirmation pass retained the frozen cave on Load, Restart and Return
 
 The Pak feedback pass restored the button prompts after both failed and successful operations. The next results pass asks whether a player can explain the final score and start another game. Use the native saved score as the scoring reference. Drive Start, the full fixed-clock Temple route, and Play Again through the production input loop. Inspect the framebuffer captured at the earned exit. Use the same 320×240 frontend fixtures to check that the menu and save flows still work. [Earned-score evidence](evidence/N64_DEMO/temple-interface/RESULT.md#earned-temple-score)
 
+After the earned-score pass, inspect the edge of the 320×240 finish capture.
+The title-screen logo and publisher credits reappear behind the results
+tablet the instant Max exits the level. Test keeping the final game frame
+behind completion and game over, as Pause already does. Verify both
+end screens, return to title, Play Again, and the original gameplay
+frame after a regular pause. Compare the panels and their surroundings
+separately before promoting a new cartridge.
+
+For local playtest work, run one emulator at a time across worktrees. The
+ares command-line runner takes a nonblocking per-user lock until cleanup.
+Avoid repeated macOS Open New Instance launches. Gopher64 has both a GUI
+launcher and a game process. Quit the owned launcher and check both processes
+have exited at the end of the session. The gameplay HUD is the current design
+priority. Evaluate lives and score during movement, recent health loss,
+pickup totals, breathing and checkpoint feedback at cartridge resolution.
+
 ## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

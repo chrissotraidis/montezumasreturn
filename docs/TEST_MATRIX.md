@@ -1,6 +1,6 @@
 # Verification matrix
 
-**Current Temple cartridge.** The private review directory is `build/n64/review/temple-earned-score-20261128/`. The ordinary controller loop earned the SEEYA exit after 27,246 fixed-clock inputs, displayed 20,200 points and started a fresh game with Play Again. The actual 320×240 capture is `earned-score.png` next to the ZIP. The previous Controller Pak feedback and two exact restores passed. [Earned-score evidence](evidence/N64_DEMO/temple-interface/RESULT.md#earned-temple-score)
+**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-in-game-20261128/`. During gameplay the HUD shows hats, health, score and treasure. A recent hit leaves a short trail on the meter, and pickup feedback keeps the new treasure total visible. The cartridge completed Temple at 30.39 fps. Four actual gameplay captures are beside the ZIP in `gameplay.png`. [In-game HUD evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-health-lives-and-collection)
 
 **Six of nine default exits now pass on N64.** Monkey Madness reaches GONER from its ordinary entrance after earning both teeth and defeating Taylor. All 44,801 host and cartridge states matched. The run averaged 31.26 fps with 7,251,968 bytes peak RAM. Dragonfly Dungeon, Aztec Circus and Halls of Montezuma still need their default exits. [Monkey Madness evidence](evidence/N5/monkey-madness/RESULT.md) · [16-stage asset ROM](evidence/N5/campaign-assets/RESULT.md)
 

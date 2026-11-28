@@ -21,12 +21,13 @@ static rspq_syncpoint_t labels_last_use;
 static bool labels_submitted;
 static bool retail_skin;
 static void label(int slot,float x,float y,const char *format,...) {
+    int font=retail_skin ? ((slot==1 || slot==5 || slot==6) ? 2 : 4) : 1;
     char text[HUD_TEXT_BYTES];
     va_list args;va_start(args,format);
     const int length=vsnprintf(text,sizeof text,format,args);va_end(args);
     if (length<0) return;
     if (length>=(int)sizeof text) {
-        va_start(args,format);rdpq_text_vprintf(NULL,retail_skin ? 4 : 1,x,y,format,args);va_end(args);
+        va_start(args,format);rdpq_text_vprintf(NULL,font,x,y,format,args);va_end(args);
         return;
     }
     hud_label_t *cache=&labels[slot];
@@ -40,7 +41,7 @@ static void label(int slot,float x,float y,const char *format,...) {
             rspq_block_free(cache->commands);cache->commands=NULL;
         }
         layout->capacity=HUD_TEXT_BYTES;
-        rdpq_paragraph_builder_begin(NULL,retail_skin ? 4 : 1,layout);
+        rdpq_paragraph_builder_begin(NULL,font,layout);
         rdpq_paragraph_builder_span(text,length);
         rdpq_paragraph_builder_end();
         memcpy(cache->text,text,(size_t)length+1);cache->valid=true;
@@ -54,10 +55,12 @@ static void label(int slot,float x,float y,const char *format,...) {
 static const char *notice;
 static const char *complete_title, *play_again, *restart_label;
 void hud_notice(const char *message) { notice=message; }
-static sprite_t *health_atlas;
+static sprite_t *health_atlas, *inventory_art;
 void hud_use_retail_skin(void) {
     if (!health_atlas) health_atlas=sprite_load(MENU_ROM("health.sprite"));
     assertf(health_atlas,"HUD: missing retail health rail");
+    if (!inventory_art) inventory_art=sprite_load(MENU_ROM("inventory.sprite"));
+    assertf(inventory_art,"HUD: missing inventory artwork");
     retail_skin=true;
 }
 
@@ -77,7 +80,8 @@ static void box(int x0, int y0, int x1, int y1, color_t color) {
 
 static struct {
     bool initialized, checkpoint;
-    int treasure, pickup_count;
+    int treasure, pickup_count, health, damage_from;
+    float damage_until;
     float pickup_until, checkpoint_until;
 } feedback;
 
@@ -88,8 +92,14 @@ void hud_reset_feedback(void) {
 
 // Fixed silhouettes keep changing digits and meter fills clean on the
 // history-preserving renderer. All live indicators sit inside TV margins.
-static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, float seconds) {
+static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, float seconds, int hats, int score) {
+    const int health=(int)ceilf(50*fminf(1,fmaxf(0,p->health)));
     if (feedback.initialized) {
+        if(health<feedback.health){
+            feedback.damage_from=seconds<feedback.damage_until ? feedback.damage_from : feedback.health;
+            feedback.damage_until=seconds+.65f;
+        }
+        if(health>feedback.health)feedback.damage_until=0;
         if (a->treasure > feedback.treasure) {
             const int gained=a->treasure-feedback.treasure;
             feedback.pickup_count=seconds<feedback.pickup_until ? feedback.pickup_count+gained : gained;
@@ -97,48 +107,44 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
         }
         if (checkpoint && !feedback.checkpoint) feedback.checkpoint_until=seconds+2.5f;
     }
+    feedback.health=health;
     feedback.initialized=true;
     feedback.checkpoint=checkpoint;
     feedback.treasure=a->treasure;
     const bool pickup=seconds<feedback.pickup_until;
 
-    const color_t shadow=RGBA32(35,22,17,255), brass=RGBA32(190,140,62,255);
-    const int health=(int)ceilf(50*fminf(1,fmaxf(0,p->health)));
-    // One upload holds the empty and full rail. Restore the entire meter on
-    // every retained frame, then reveal the gradient across its five cells.
+    // Draw each half of the atlas at its own corner. The opaque interior
+    // clears old numbers on the retained framebuffer.
+    rdpq_set_mode_standard();
+    rdpq_mode_alphacompare(1);
+    rdpq_sprite_blit(inventory_art,18,17,&(rdpq_blitparms_t){.width=80,.height=32});
+    rdpq_sprite_blit(inventory_art,222,17,&(rdpq_blitparms_t){.t0=32,.width=80,.height=32});
+    label(5,48,32,"x %d",hats);
+
     const surface_t meter=sprite_get_pixels(health_atlas);
     rdpq_set_mode_standard();
     rdpq_tex_upload(TILE0,&meter,NULL);
-    rdpq_texture_rectangle(TILE0,20,18,92,32,0,0);
+    rdpq_texture_rectangle(TILE0,22,34,94,48,0,0);
     if(health>0){
         const int width=health+(health-1)/10;
-        rdpq_texture_rectangle(TILE0,29,23,29+width,28,9,19);
+        rdpq_texture_rectangle(TILE0,31,39,31+width,44,9,19);
     }
-    // Stepped heart and faceted turquoise stone read at native resolution.
-    box(13,18,17,21,shadow);box(18,18,22,21,shadow);
-    box(12,20,23,25,shadow);box(14,25,21,27,shadow);box(16,27,19,29,shadow);
-    box(14,20,17,22,RGBA32(255,167,116,255));
-    box(19,20,21,22,RGBA32(255,167,116,255));
-    box(14,22,21,24,RGBA32(215,63,45,255));box(16,24,19,26,RGBA32(215,63,45,255));
-    box(247,17,305,33,shadow);
+    if(seconds<feedback.damage_until){
+        const int lost=feedback.damage_from-health;
+        const int trail=health+(int)ceilf(lost*fminf(1,(feedback.damage_until-seconds)/.45f));
+        const int left=health+(health>0 ? (health-1)/10 : 0);
+        const int right=trail+(trail>0 ? (trail-1)/10 : 0);
+        if(right>left)box(31+left,39,31+right,44,RGBA32(224,98,53,255));
+    }
+    label(1,244,45,"%d/%d",a->treasure,a->treasure_total);
     if(p->water_mode || p->air<1){
-        label(0,250,29,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+        label(0,242,30,"Air %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
     }else if(seconds<feedback.checkpoint_until){
-        box(247,17,305,18,brass);
-        label(2,248,29,"Checkpoint");
+        label(2,242,30,"Checkpoint");
+    }else if(pickup){
+        label(3,242,30,"Found +%d",feedback.pickup_count);
     }else{
-        if(pickup){
-            box(247,17,305,18,brass);
-            box(247,32,305,33,brass);
-            box(249,24,260,25,RGBA32(255,232,138,255));
-        }
-        box(251,21,258,28,RGBA32(15,105,110,255));
-        box(253,19,256,30,RGBA32(61,202,179,255));
-        box(251,22,255,24,RGBA32(187,255,217,255));
-        if (pickup && feedback.pickup_count>1)
-            label(1,262,29,"+%d",feedback.pickup_count);
-        else
-            label(1,262,29,"%d/%d",a->treasure,a->treasure_total);
+        label(6,244,32,"%d",score);
     }
 }
 
@@ -146,7 +152,7 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
               const campaign_t *c, const char *room, bool paused, bool live) {
     rdpq_mode_push();
     const color_t dark = RGBA32(35,24,17,255), gold = RGBA32(182,131,49,255);
-    if(retail_skin)temple_hud(p,a,e->checkpoint,c->seconds);
+    if(retail_skin)temple_hud(p,a,e->checkpoint,c->seconds,c->lives,e->points);
     else {
         box(0,0,320,34,dark); box(0,33,320,35,gold);
         box(0,221,320,240,dark); box(0,220,320,222,gold);
