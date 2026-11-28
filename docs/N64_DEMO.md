@@ -58,7 +58,7 @@ pinned toolkit supplies only the offline music renderer and SoundFont here.
 
 ## Play
 
-Load the ROM with **8 MiB RAM / Expansion Pak** enabled. ares v148 is the current
+Load the ROM with **8 MiB RAM / Expansion Pak** enabled. On a 4 MiB configuration, the current source displays an Expansion Pak requirement screen before loading Temple. ares v148 is the current
 verification target. The generated macOS launcher sets this up automatically.
 For another emulator or a gamepad, assign controller port 1 yourself. Broad
 emulator compatibility and physical N64 hardware remain open. Gopher64 v1.2.2 on Apple Silicon also passed the title, Temple opening and a fresh-process Controller Pak load using the stock app. Open the ROM with the app in Finder and close the gameplay window normally to flush the Pak. For a flash cartridge, use the byte order its firmware supports. See the [cartridge evidence](evidence/N64_DEMO/cartridge/RESULT.md).

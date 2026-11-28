@@ -1,6 +1,6 @@
 # Temple polish and owner playtest
 
-**November 28 Temple interface candidate.** The revised standalone cartridge boots into gameplay, pauses and resumes in Gopher64. The ares frontend run covers all ten screens and two Pak restores. The local review bundle is under `build/n64/review/temple-interface-20261128/` in the main checkout. [Screens, test scope and fingerprints](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current owner playtest.** Use the current standalone cartridge and launcher linked in the [review handoff](REVIEW_HANDOFF.md). That page identifies the exact build and its checksum. The numbered candidates below are historical. Record the emulator or flash cartridge, controller, available memory and the first room or menu where the observed behavior differs from the [verified interface](evidence/N64_DEMO/temple-interface/RESULT.md).
 
 **Temple candidate 23 is available for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-23/Launch Temple.command`.
