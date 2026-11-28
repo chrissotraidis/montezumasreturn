@@ -168,6 +168,7 @@ typedef struct {
     int count;
     float repulsion[3], friction_normal[3];
     float radius, support;
+    uint16_t texture;
 } passive_contacts_t;
 static void passive_touch(void *ctx,const float n[3],float distance) {
     passive_contacts_t *c=ctx;
@@ -178,7 +179,7 @@ static void passive_touch(void *ctx,const float n[3],float distance) {
     memcpy(c->normal[c->count++],n,3*sizeof(float));
     const float penetration=fmaxf(0,.8f*c->radius-distance);
     for (int k=0;k<3;++k) c->repulsion[k]+=n[k]*(2500*penetration);
-    if (n[1]>c->support) { c->support=n[1]; memcpy(c->friction_normal,n,3*sizeof(float)); }
+    if (n[1]>c->support) { c->texture=world_contact_texture; c->support=n[1]; memcpy(c->friction_normal,n,3*sizeof(float)); }
 }
 static bool feasible(const passive_contacts_t *c,const float v[3]) {
     for (int i=0;i<c->count;++i) if (dot3(c->normal[i],v)<-1e-5f) return false;
@@ -262,7 +263,15 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
         for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
     }
-    const float friction=.5f*x->def->surface_friction*fmaxf(0,-dot3(x->friction_normal,passive));
+    passive_contacts_t contacts={.radius=x->def->radius,.texture=LEVEL_NO_TEXTURE};
+    if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
+        scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
+                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache,owner);
+    const bool frictionless=x->def->kind==ACTOR_MOVABLE && world && world->frictionless &&
+        contacts.texture<world->texture_count &&
+        (world->frictionless[contacts.texture/8] & (1u << (contacts.texture%8)));
+    const float kinetic=frictionless ? 0 : .5f;
+    const float friction=kinetic*x->def->surface_friction*fmaxf(0,-dot3(x->friction_normal,passive));
     float before[3],wanted[3];
     for (int k=0;k<3;++k) {
         before[k]=x->v[k]+x->repulsion[k]*step;
@@ -270,10 +279,6 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         wanted[k]=before[k]+(passive[k]-loss)*step;
     }
     cap_velocity(wanted,cap);
-    passive_contacts_t contacts={.radius=x->def->radius};
-    if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
-        scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
-                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache,owner);
     float projected[3]; project_velocity(&contacts,wanted,projected);
     float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
     const float amount=sqrtf(dot3(blocked,blocked));

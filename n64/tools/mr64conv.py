@@ -40,7 +40,7 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
-def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None,
+def save_asset_signature(dest, *, canonical_level=None, canonical_gameplay=None, swimming=None, inventory=None, bumpers=None, forces=None,
                          scene_lights=None, light_messages=None, particle_lights=None, clip_actions=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
@@ -48,9 +48,10 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
     links and transforms. Logical asset changes therefore continue to change ID.
     """
     signature = 0
+    canonical = {"level": canonical_level, "gameplay": canonical_gameplay}
     for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay",
                    "portals", "factories", "particles", "combat"):
-        data = canonical_level if bundle == "level" else None
+        data = canonical.get(bundle)
         signature = zlib.crc32(data if data is not None else (dest / f"{bundle}.bin").read_bytes(), signature)
     for data in (swimming, inventory, bumpers, forces):
         if data is not None:
@@ -194,6 +195,7 @@ def split_for_uv(tri, limit):
 
 class Converter:
     def __init__(self, archive: WprArchive, level_name: str, main: WprArchive | None = None):
+        self.level_name = level_name
         self.archive = archive
         self.library = script.Library(archive, *(m for m in (main,) if m))
         self.entries = {e.name for e in archive.entries}
@@ -879,14 +881,17 @@ class Converter:
         from mr64combat import compile_combat
         combat,combat_report=compile_combat(self)
         (dest / "combat.bin").write_bytes(combat)
-        from mr64gameplay import compile_gameplay
+        from mr64gameplay import compile_gameplay, frictionless_surfaces
         gameplay, gameplay_report = compile_gameplay(self)
-        (dest / "gameplay.bin").write_bytes(gameplay)
+        # Friction supplements existing texture keys and has no saved indices.
+        friction = frictionless_surfaces(self, self.level_name)
+        gameplay_report["bytes"] += len(friction)
+        (dest / "gameplay.bin").write_bytes(gameplay + friction)
         from mr64music import compile_music
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
-        signature = save_asset_signature(dest, canonical_level=self._identity_level,
+        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_gameplay=gameplay,
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
                                          scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))

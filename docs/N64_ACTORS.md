@@ -435,3 +435,7 @@ AI/corpse controllers remains open. See the scoped
 Passive actor queries derive the physical owner's body from its event and
 exclude that body plus attached descendants. Other objects still query those
 solid meshes. No additional persistent actor or snapshot fields are needed.
+
+### Frictionless room surfaces
+
+Ordinary movable actors can slide on static room triangles whose level TSM/SAT pair specifies zero kinetic friction. The optional `ICE1` gameplay trailer stores one bit per texture after any bonus objectives. Existing gameplay records and save IDs remain compatible. The proven Circus launcher behavior, native return-side difference and six-stage regression results are recorded in the [ice ramp evidence](evidence/N5/frictionless-surfaces/RESULT.md).

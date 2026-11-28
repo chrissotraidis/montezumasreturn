@@ -1061,6 +1061,16 @@ int main(void) {
     int boss_entry_score=-1;
     bool earned_award=false;
 #endif
+#ifdef MR64_CIRCUS_GONG
+    const actor_t *ball=NULL;
+    int west_gate=-1;
+    bool hit_ramp=false;
+    for (int i=0;i<actors.count;++i)
+        if (!strcmp(actors.list[i].def->name,"TOSSBLOK")) ball=&actors.list[i];
+    for (int i=0;i<events.object_count;++i)
+        if (events.objects[i].id==0x6ed3b98eu) west_gate=i;  // WLINK
+    if (!ball || west_gate<0 || !events.enabled[west_gate]) harness_done("fail Circus launcher setup");
+#endif
 #ifdef MR64_MONKEY_SOCKET
     const uint32_t arrow_id=0xb35f0dd1; // TWOARRO
     const uint32_t socket_ids[]={0xe0c7537a,0x40122219,0x3d121d60}; // TARB, TLIZ1, TLIZ2
@@ -1503,6 +1513,13 @@ int main(void) {
         if (events.complete) av_request(3,replay.next+1,stage);
 #endif
 #endif
+#ifdef MR64_CIRCUS_GONG
+        if (!hit_ramp && !events.enabled[west_gate] && ball->p[2]>126) {
+            hit_ramp=true;
+            debugf("MR64 Circus west gong tick=%lu ball=%.4f,%.4f,%.4f\n",
+                   (unsigned long)replay.next,ball->p[0],ball->p[1],ball->p[2]);
+        }
+#endif
 #ifdef MR64_MONKEY_SOCKET
         const char *room_name=level.world.rooms[player.room].name;
         if (!strncmp(room_name,"HUBEAST",sizeof level.world.rooms[0].name)) av_request(1,replay.next+1,stage);
@@ -1682,6 +1699,13 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_CIRCUS_GONG)
+    debugf("MR64 Circus returned ball=%.4f,%.4f,%.4f speed=%.4f,%.4f,%.4f\n",
+           ball->p[0],ball->p[1],ball->p[2],ball->v[0],ball->v[1],ball->v[2]);
+    harness_done(replay.next==replay.ticks && hit_ramp && !events.enabled[west_gate] &&
+                 ball->p[2]<110 && ball->p[1]<-5.6f && fabsf(ball->v[2])<.05f &&
+                 !strncmp(level.world.rooms[player.room].name,"BASHOOT2",8) && !campaign.deaths &&
+                 !particles.rejected && !factories.rejected ? "ok normal Circus gong and ball return" : "fail Circus gong return");
 #elif defined(MR64_MONKEY_COMPLETION)
     bool taylor_dead=false;
     for (int i=0;i<actors.count;++i) if (!strncmp(actors.list[i].def->name,"TAYLOR",16))
