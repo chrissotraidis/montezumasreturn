@@ -197,7 +197,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             assertf(stage_portrait,"Missing stage portrait");
             portrait_stage=m->stage;
         }
-        if (m->stage==STAGE_CAT) stage_name="CAT CAVES";
+        stage_name=m->stage==STAGE_CAT ? "CAT CAVES" : "LAVALORD";
         portrait=stage_portrait;
     }
     if (m->screen==MENU_STAGE_MAP) { stage_map(m,score,treasure,total);rdpq_mode_pop();return; }
@@ -241,12 +241,6 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         // the letters. The left column is the current expedition's inventory.
         box(136,48,289,180,ink);
         left(3,2,146,43,"Paused");
-        #ifdef MR64_ASSEMBLED
-        if (m->stage==STAGE_LAIR) {
-            text(4,2,27,31,100,"LAIR OF THE");
-            text(4,2,27,44,100,"LAVALORD");
-        } else
-#endif
         text(4,2,27,42,100,stage_name);
         rdpq_set_mode_standard();
         rdpq_sprite_blit(portrait,37,49,NULL);
@@ -269,12 +263,16 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         button(145,211,'A',"Select");button(217,211,'B',"Resume");
     }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
         temple_tablet(22,22,276,196);
+        int result_font=3;
         const char *complete="Temple Complete!";
 #ifdef MR64_ASSEMBLED
         if (m->stage==STAGE_CAT) complete="Cat Caves Complete!";
-        if (m->stage==STAGE_LAIR) complete="Lair Complete!";
+        if (m->stage==STAGE_LAIR && m->screen==MENU_COMPLETE) {
+            complete="Lair of the Lavalord Complete!";
+            result_font=2;
+        }
 #endif
-        text(3,2,30,50,260,m->screen==MENU_COMPLETE ? complete : "Game Over");
+        text(result_font,2,30,50,260,m->screen==MENU_COMPLETE ? complete : "Game Over");
         if(m->stage_bonus){
             rdpq_set_mode_standard();
             rdpq_sprite_blit(portrait,39,57,&(rdpq_blitparms_t){.scale_x=.8f,.scale_y=.8f});
