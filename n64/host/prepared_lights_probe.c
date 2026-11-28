@@ -16,6 +16,22 @@ static int checks(void){
     for(unsigned i=0;i<LIGHT_MAX_RENDER;++i){
         points[i]=(light_point_t){.position={(float)i*.13f,.4f,2.f+i*.2f},.intensity=.3f+i*.01f,.direction={0,0,-1},.kind=i%5};
     }
+    // Exercise every encoded high byte, including the signed-response wrap.
+    for(unsigned row=0;row<256;row++){
+        const unsigned high=255-row;
+        const unsigned coordinate=(high ? high*256 : 65536)+128;
+        const float ambient=(float)((65280.0-coordinate)/65024.0);
+        const double darkest=(double).17f;
+        const unsigned scale=(unsigned)((darkest+(1-darkest)*row/255)*256+.5);
+        for(unsigned tint=0;tint<2;tint++){
+            const light_material_t test={.albedo={1,tint ? .5f : 1,1},.ambient=ambient};
+            const unsigned white=(unsigned)((float)scale/256*255+.5);
+            const unsigned green=(unsigned)(test.albedo[1]*(float)scale/256*255+.5);
+            uint32_t actual=0;
+            CHECK(lights_shade_palette_rgba(&test,position,normal,NULL,0,(uint8_t)row,&actual));
+            CHECK(actual==((white<<24)|(green<<16)|(white<<8)|row));
+        }
+    }
     unsigned old_count=0;
     for(unsigned tick=0;tick<2000;++tick){
         const unsigned count=(tick/19)%9,slot=tick%LIGHT_MAX_RENDER;
