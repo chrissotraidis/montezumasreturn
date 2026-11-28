@@ -10,7 +10,7 @@ enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
 typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME } menu_action_t;
 typedef struct {
     menu_screen_t screen, parent;
-    unsigned selected, repeat, controls_page;
+    unsigned selected, parent_selection, repeat, controls_page;
     int direction, stick_direction;
     bool wait_neutral;
     const char *notice;
