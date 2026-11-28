@@ -82,6 +82,10 @@ n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
+# GNU addr2line 2.45 can report different inline caller chains for the same
+# address. Ship function and source-line diagnostics for all exception sites.
+# The unstripped ELF and the development cartridges retain inline information.
+n4_play.z64: N64_SYM += --no-inlines
 n4_play.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_play.elf: $(BUILD_DIR)/tests/n4_play.o $(ENGINE)
 
