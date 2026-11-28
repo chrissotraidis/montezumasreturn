@@ -355,16 +355,16 @@ static bool strike_motion(actor_t *x,const player_t *pl,float impulse[3]) {
 void actors_strike_movable(actor_t *x,const player_t *pl) {
     if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl,NULL);
 }
-static void strike(actors_t *actors,int slot,player_t *pl) {
+static bool strike(actors_t *actors,int slot,player_t *pl) {
     actor_t *x=&actors->list[slot];float impulse[3];
-    if (!strike_motion(x,pl,impulse)) return;
+    if (!strike_motion(x,pl,impulse)) return false;
     const combat_def_t fallback={.flags=COMBAT_HURT_BY_MONTE,.back=1,.mode1_frame=-1};
     const combat_def_t *d=actors->combat ? &actors->combat[slot] : &fallback;
-    if (!(d->flags&COMBAT_HURT_BY_MONTE)) return;
+    if (!(d->flags&COMBAT_HURT_BY_MONTE)) return false;
     // Land recovery absorbs additional blows without restarting its clip.
     if (x->hit_active && !(d->flags&COMBAT_DELAYED)) {
         if (actors->audit_write) actors->audit_write("MR64HI %lu %d %lu %lu %.9g\n",(unsigned long)actors->audit_tick,slot,(unsigned long)x->hit_serial,(unsigned long)x->hit_pulse,x->health);
-        return;
+        return false;
     }
     // The existing box/contact-point and impulse proxies remain approximate.
     // Apply the observed damage operator to the impulse this proxy delivers.
@@ -374,7 +374,8 @@ static void strike(actors_t *actors,int slot,player_t *pl) {
     const float forward[3]={sinf(x->yaw),0,-cosf(x->yaw)};
     const float amount=x->def->kind==ACTOR_FLYER ? combat_air_damage(direction,forward,impulse) :
         combat_land_damage(direction,forward,impulse,d->side,d->back);
-    if ((d->flags&COMBAT_DELAYED) && actors->hit_complete) x->pending_damage=amount;
+    const bool deferred=(d->flags&COMBAT_DELAYED) && actors->hit_complete;
+    if (deferred) x->pending_damage=amount;
     else x->health-=amount;
     // The native punch state takes damage without leaving its attack when
     // STUN_WHILE_PUNCHING is false and the target remains within reach.
@@ -397,6 +398,7 @@ static void strike(actors_t *actors,int slot,player_t *pl) {
         for (int k=0;k<3;++k) actors->audit_write(" %.9g",impulse[k]);
         actors->audit_write(" %.9g %.9g\n",d->side,d->back);
     }
+    return !deferred;
 }
 
 // For finite flyers the stored lifetime is a birth clock. A strike or
@@ -528,9 +530,16 @@ static bool walk_support(const actor_t *x,const world_t *world,float vx,float vz
     const float acceleration=x->def->force/x->def->mass;
     const float current=sqrtf(x->v[0]*x->v[0]+x->v[2]*x->v[2]);
     const float ahead=x->def->radius+speed*dt+(acceleration>0 ? current*current/(2*acceleration) : 0);
-    const float foot[3]={x->p[0]+vx/speed*ahead,x->p[1]-x->def->radius,x->p[2]+vz/speed*ahead};
-    return scene_support(world,x->room,foot,x->def->radius*.5f,x->def->radius*2,
-                         x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE);
+    float foot[3]={x->p[0]+vx/speed*ahead,x->p[1]-x->def->radius,x->p[2]+vz/speed*ahead};
+    // A single ray can land in the joint between two supporting decks.
+    // Check the leading edge of the same footprint before braking.
+    for (int sample=0;sample<2;++sample) {
+        if (scene_support(world,x->room,foot,x->def->radius*.5f,x->def->radius*2,
+                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE)) return true;
+        foot[0]+=vx/speed*x->def->radius;
+        foot[2]+=vz/speed*x->def->radius;
+    }
+    return false;
 }
 
 static void walker(actor_t *x, const world_t *world, player_t *pl, float dt, float dist, const float to[3]) {
@@ -660,7 +669,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             continue;
         }
         move(x, level, dt);
-        strike(a,i,pl);
+        const bool received_damage=strike(a,i,pl);
         // Bites and punches at Max.
         if (!asleep && !x->hit_active && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
             pl->health -= x->def->damage;
@@ -673,7 +682,9 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
                 for (int k = 0; k < 3; k += 2) x->v[k] = -to[k] / fmaxf(dist, 1e-3f) * x->def->walk_speed;
             }
         }
-        if (x->health <= 0) begin_death(x,events,dt);
+        // Check for death when a hit delivers health damage. Some authored
+        // walkers start at zero and remain active until a hit or a script.
+        if (received_damage && x->health <= 0) begin_death(x,events,dt);
     }
 }
 
