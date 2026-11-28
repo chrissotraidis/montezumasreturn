@@ -117,13 +117,13 @@ done:
 }
 const char *pak_message(pak_result_t result,bool saved) {
     switch (result) {
-    case PAK_OK:return saved ? "SAVED TO PAK" : "LOADED FROM PAK";
-    case PAK_MISSING:return "INSERT CONTROLLER PAK";
-    case PAK_INVALID:return "PAK FILESYSTEM INVALID";
-    case PAK_FULL:return "CONTROLLER PAK FULL";
-    case PAK_EMPTY:return "NO TEMPLE SAVE";
-    case PAK_BAD_SAVE:return "SAVE INVALID OR DIFFERENT BUILD";
-    case PAK_TOO_LARGE:return "SAVE TOO LARGE";
-    default:return "PAK READ/WRITE FAILED";
+    case PAK_OK:return saved ? "Saved to Controller Pak" : "Loaded from Controller Pak";
+    case PAK_MISSING:return "Insert a Controller Pak";
+    case PAK_INVALID:return "Cannot read this Pak";
+    case PAK_FULL:return "Controller Pak is full";
+    case PAK_EMPTY:return "No Temple save on this Pak";
+    case PAK_BAD_SAVE:return "Incompatible or damaged save";
+    case PAK_TOO_LARGE:return "Save exceeds the note limit";
+    default:return "Controller Pak I/O failed";
     }
 }

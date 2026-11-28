@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The private playable bundle is in `build/n64/review/temple-pause-scenes-20261128/`. Load, Restart and Title confirmations keep the paused Temple scene visible. Two clean checkouts produced identical ROMs. Gopher64 entered the cave, opened Load, cancelled and resumed. Ares verified the 4 MiB startup message and, on the 8 MiB frontend probe, all ten screens, one save and two restores. The included health HUD and room shader passed the ordinary Temple route at 30.72 fps overall. [Review evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-pause-confirmations)
+**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-pak-feedback-20261128/`. Controller Pak results appear alongside the button prompts. Ares exercised a fresh empty Pak at Title and in Pause, a verified save and two exact restores. Gopher64 cold-booted the production ROM and resumed the cave after cancelling Load. [Pak feedback evidence](evidence/N64_DEMO/temple-interface/RESULT.md#controller-pak-result-and-recovery)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-pause-scenes-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `2cac8aa9c16bc691f507eb33a594c0602979ade55ae043d3d2217a55d0af49d0`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-pak-feedback-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `f364ac9ac68f12531e0c2e4ed0bc412c4ba58e0a58447d1525974379027ab6d8`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Download the 24 November baseline
 
