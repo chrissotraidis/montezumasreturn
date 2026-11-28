@@ -1,5 +1,7 @@
 # Montezuma’s Return! release and N64 continuation loop
 
+**28 November 2026.** Five of nine default stages now have verified normal exits. Rat Race reaches the boss, earns its 5,000-point award and exits through RATEND with 26,833 matching host/cartridge states. Its 29.79 fps average misses the 30 fps target. Lair previously reached its normal exit with 19,200 points at 28.96 fps. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) · [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md) The three moving platforms in CONMAN now match 2,778 native transforms across their first activation and outbound passage. [Halls conveyor comparison](evidence/N5/conveyors/RESULT.md)
+
 Active from 27 November 2026. Starting revision `e73f1bb`.
 
 Prepare a general release of the Apple port and finish the full N64 campaign. Use the verified native macOS retail playthrough as the behavior reference. Work from current main in an isolated worktree. The older axis-radial checkout has an independent source checkpoint. Start with the [review handoff](REVIEW_HANDOFF.md), [Apple loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [N64 resume plan](N64_RESUME.md) and [N5 coverage ledger](N64_N5_COVERAGE.md).

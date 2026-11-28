@@ -173,3 +173,11 @@ This accepted component leaves the full-game goal active. Full-game coverage, ot
 FUNNEL radial force, texture triggers, inventory UI/other fades, moving bumper
 activation, surface mappings, broader rope/fluid/contact parity, T2 Pak
 capacity and all remaining N5 completion gates stay open.
+
+## Halls of Montezuma outbound passage, 28 November 2026
+
+The three CONNIE platforms in CONMAN translate along a straight segment and rotate in place at its ends. The authored zero translation radius and positive turn radius set distinct geometry and timing. Their local X follows the tangent and local Z follows the turn axis. TOCONMAN issues the reverse-direction command before Max enters CONMAN.
+
+The native Halls playthrough and production host C kernel agree on 926 consecutive ticks per platform (19068–19993, instances 178–180). These 2,778 position/matrix comparisons include the first activation and outbound traversal, up to the next direction change. Maximum position error was 0.000016 and maximum matrix element error was 0.000001744, within the existing 0.001 and 0.0001 limits. Private receipt: `build/halls-entry/outbound-check/result.json`. All 185 host tests passed.
+
+Full WOOD conversion now gets past the conveyor. Scene lighting conversion encounters a DLIGHT message targeting objects 422 and 437 that the compiler cannot resolve as placed lights. The baked-light path encounters OBJECT/DIE on EXPLODE objects 425 and 440 without an authored positive lifetime. Full stage loading, a cartridge playthrough and subsequent direction changes remain open.

@@ -53,7 +53,7 @@ static void placement(xform_t *x, const object_instance_t *in) {
 }
 
 // Capsule path: A half-turn, outbound straight, B half-turn, return straight.
-// The converter admits the measured equal-radius, perpendicular-axis profile.
+// Rotation radius sets the clock period. Move radius sets the arc displacement.
 static float conveyor_length(const path_level_t *l, float tangent[3]) {
     float length2=0;
     for (int i=0;i<3;++i) {
@@ -91,6 +91,14 @@ static void conveyor_pose(const path_level_t *l,float distance,float r[9],float 
     }
     for (int i=0;i<3;++i) t[i]=center[i]+normal[i]*across+tangent[i]*along;
     if (l->flags&PATH_ROTATE) axis_angle(r,axis,angle);
+    if (l->flags&PATH_ORIENT_ALONG_LENGTH) {
+        // Local X follows the straight section. Local Z is the turn axis.
+        float basis[9];
+        for (int i=0;i<3;++i) {
+            basis[3*i]=tangent[i]; basis[3*i+1]=normal[i]; basis[3*i+2]=axis[i];
+        }
+        mat_mul(r,r,basis);
+    }
 }
 
 static float initial_linear(const path_level_t *l) {
