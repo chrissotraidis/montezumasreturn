@@ -680,7 +680,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_LIVE_FINISH_PROBE
         if(route_used && (route_used%500==0 || (frontend.screen==MENU_COMPLETE && !result_ticks)))
-            debugf("MR64 live-route samples=%u room=%s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
+            debugf("MR64 live-route samples=%u room=%.8s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
                    route_used,level->world.rooms[player->room].name,player->p[0],player->p[1],player->p[2],
                    events->points,campaign->lives,actors->treasure,campaign->seconds);
         if(frontend.screen==MENU_COMPLETE && !result_ticks){
