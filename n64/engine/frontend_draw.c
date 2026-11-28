@@ -96,7 +96,7 @@ static void c_buttons(int x,int y,bool vertical) {
 static void controls_page(bool keyboard) {
     const color_t shoulder=RGBA32(81,78,83,255);
     const int left_x=32, right_x=174;
-    left(4,2,left_x,73,keyboard ? "KEYBOARD" : "NINTENDO 64 CONTROLLER");
+    left(4,2,left_x,73,keyboard ? "ARES KEYBOARD PRESET" : "NINTENDO 64 CONTROLLER");
     if(keyboard){
         const char *keys[]={"Arrow keys","Space","X / Z","A / D","W / S","Enter","Q / E in Pause"};
         const char *actions[]={"Move / turn / climb","Jump / let go","Kick / punch","Strafe","Look up / down","Pause / resume","Save / load"};
@@ -118,7 +118,7 @@ static void controls_page(bool keyboard) {
     left(4,2,left_x,176,"WHILE PAUSED");
     keycap(left_x,192,17,"L",shoulder);left(2,0,54,192,"Save game");
     keycap(right_x,192,17,"R",shoulder);left(2,0,196,192,"Load game");
-    left(4,1,left_x,211,"L / R   Keyboard");button(226,211,'B',"Back");
+    left(4,1,left_x,211,"L / R   Ares keys");button(226,211,'B',"Back");
 }
 
 void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int total, unsigned seconds, bool checkpoint) {
