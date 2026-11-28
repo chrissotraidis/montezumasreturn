@@ -39,6 +39,24 @@ class PathDirectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"three clock slots"):
             converter.path(props,"ROOM")
 
+    def test_five_clocks_keep_the_two_child_phases_and_rates(self):
+        c=Converter.__new__(Converter)
+        kinds=("bounce","linear_sin","linear_sin","linear_sin","uniform_rotation")
+        props={}
+        for i,kind in enumerate(kinds):
+            prefix="path:"+"child:"*i
+            props.update({prefix+"type":[kind],prefix+"angular_position":[str(i+.5)],
+                          prefix+"angular_velocity":[str(2*i+1)]})
+        paths=c.path(props,"ROOM")
+        self.assertEqual(len(paths),3)
+        for record,kind,first,second in ((paths[1],9,1,2),(paths[2],10,3,4)):
+            fields=struct.unpack(">II13fI",record)
+            self.assertEqual((fields[0],fields[3],fields[4],fields[10],fields[11]),
+                             (kind,2*first+1,first+.5,2*second+1,second+.5))
+        props["path:child:child:direction"]=["backward"]
+        with self.assertRaisesRegex(ValueError,"three clock slots"):
+            c.path(props,"ROOM")
+
     def test_conveyor_retains_independent_rotation_and_direction(self):
         props={f'path:{k}':v.split() for k,v in dict(rotate_radius='1',move_radius='1',
             position='0',velocity='1',center_a='0 0 -2',center_b='0 0 2',axis='0 1 0',

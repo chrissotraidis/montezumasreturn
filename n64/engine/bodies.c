@@ -117,8 +117,14 @@ MR64_POSE_TEXT static void apply_level(xform_t *x, const path_level_t *l, float 
         axis_angle(r, l->axis, theta);
         break;
     case PATH_UNIFORM: axis_angle(r, l->axis, theta); break;
+    case PATH_SINE_ROTATION:
+        axis_angle(r,l->paired.child_axis,linear);
+        /* fall through */
+    case PATH_SINE_SINE:
     case PATH_LINEAR_SIN:
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * sinf(theta);
+        if (l->kind==PATH_SINE_SINE)
+            for (int i=0;i<3;++i) t[i]+=l->paired.child_axis[i]*l->paired.child_amplitude*sinf(linear);
         break;
     case PATH_BOUNCE: {
         // A periodic parabolic arc: zero at each turn, amplitude at pi.
@@ -222,6 +228,12 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
             b->on[k] = inst[i].path[k].flags & PATH_ON;
             b->dir[k] = (inst[i].path[k].flags&PATH_BACKWARD) ? -1 : 1;
             const path_level_t *l = &inst[i].path[k];
+            if (l->kind==PATH_SINE_SINE || l->kind==PATH_SINE_ROTATION) {
+                for (int j=0;j<3;++j) {
+                    b->radius+=fabsf(l->axis[j]*l->amplitude);
+                    if (l->kind==PATH_SINE_SINE) b->radius+=fabsf(l->paired.child_axis[j]*l->paired.child_amplitude);
+                }
+            }
             if (l->kind == PATH_LINEAR_SIN || l->kind == PATH_BOUNCE) b->radius += fabsf(l->amplitude);
             if (l->kind == PATH_LINEAR) b->radius += fmaxf(fabsf(l->range_low), fabsf(l->range_high));
             if (l->kind == PATH_OFFSET || l->kind == PATH_OFFSET_ROTATION) b->radius += sqrtf(l->position[0] * l->position[0] +
@@ -371,6 +383,8 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
                 }
                 continue;
             }
+            if (l->kind==PATH_SINE_SINE || l->kind==PATH_SINE_ROTATION)
+                b->linear[k]+=b->dir[k]*l->paired.child_omega*dt;
             b->theta[k] += b->dir[k] * l->omega * dt;
             if ((l->flags & PATH_END_STOP) && l->range_high > l->range_low)
                 b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);

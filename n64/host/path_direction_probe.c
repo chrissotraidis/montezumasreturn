@@ -53,6 +53,28 @@ static int checks(void) {
     CHECK(body->dir[0]==-1 && body->dir[1]==1 && body->dir[2]==-1 && body->theta[2]==pi);
     instance->path[0].flags&=~PATH_BACKWARD;bodies_reset(&bodies);
     CHECK(body->dir[0]==1 && body->dir[1]==1);
+    // The two angular clocks in each paired slot retain independent initial
+    // phases and rates, travel backward together, and reset on a tree restart.
+    instance->path_count=2;
+    instance->path[0]=(path_level_t){.kind=PATH_SINE_SINE,.flags=PATH_ON,
+        .paired={.amplitude=2,.omega=1,.theta0=.25f,.axis={1,0,0},
+                 .child_amplitude=3,.child_omega=2,.child_theta0=.75f,.child_axis={0,1,0}}};
+    instance->path[1]=(path_level_t){.kind=PATH_SINE_ROTATION,.flags=PATH_ON,
+        .paired={.amplitude=4,.omega=3,.theta0=.5f,.axis={0,0,1},
+                 .child_omega=4,.child_theta0=.125f,.child_axis={0,1,0}}};
+    bodies_reset(&bodies);
+    bodies_step(&bodies,.25f,&room,1);
+    CHECK(fabsf(body->now.t[0]-2*sinf(.5f))<1e-5f);
+    CHECK(fabsf(body->now.t[1]-3*sinf(1.25f))<1e-5f);
+    CHECK(fabsf(body->now.t[2]-4*sinf(1.25f))<1e-5f);
+    CHECK(fabsf(body->now.r[0]-cosf(1.125f))<1e-5f);
+    events_fire(&events,0,EV_TRIGGER,false);
+    bodies_step(&bodies,.25f,&room,1);
+    CHECK(body->linear[0]==.75f && body->linear[1]==.125f);
+    bodies_step(&bodies,.25f,&room,1);
+    events_tree(&events,1,true);
+    CHECK(body->theta[0]==.25f && body->linear[0]==.75f &&
+          body->theta[1]==.5f && body->linear[1]==.125f);
     free(bodies.list);free(bodies.model_boxes);free(bodies.moving);free(bodies.by_room);free(bodies.room_first);
     printf("path direction failures=%u\n",failures);return failures?1:0;
 }
