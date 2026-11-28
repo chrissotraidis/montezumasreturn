@@ -23,3 +23,13 @@ local/n64/venv/bin/python scripts/n64/run_ares.py \
 All sixteen records passed. There are 264 rooms, including the two-room and three-room bonus stages. The Temple first room is CANNY, Cat starts in SEEYA, Lair in ASTARTT, Monkey in INAPE, Circus in FIVEJUMP, Spikes in INCOME and Rat Race in WELCOME. The diagnostic performs file checks only. Ordinary in-ROM transitions between levels, campaign unlocks, stage-scoped save/load and the ending remain open.
 
 Aztec Circus contributes 35 rooms, 79 textures, 15 music tracks and 77 effects. The probe read its existing save identity, `4158e75a`. All 200 staged Temple files (4,719,665 bytes) match the reviewed standalone controls-preset build byte for byte.
+
+## Playable Temple entry from the shared filesystem
+
+The production cartridge starts through the ordinary Temple title, controls and cave. The same DragonFS contains seven default stages and nine bonuses. Each stage-local request uses its selected directory, including streamed sound, texture and model paths. The menu artwork stays under Temple. The boot diagnostic exercises the same directory selector across all sixteen stages and verifies the individual save identities.
+
+The clean conversion staged 1,717 files (36,238,344 bytes). The filesystem is 36,351,534 bytes, SHA-256 `2e9dff88a0e7095bc7e206389f6dcef87c6472e0f553740200b0d11236023e27`. The interactive cartridge is 36,896,768 bytes in either byte order. The little-endian `Campaign-Entry.n64` in the private `campaign-entry-01` build has SHA-256 `66eed471f48a615b956dbc177b7b33bd7e7e5409d88cc61fb35644c38d6d09e7`.
+
+Gopher64 accepted ordinary input through title, Controls, its second page, Back, Start Temple, Pause and Resume on the production .n64. Ares detected a 4 MiB guest and displayed the Expansion Pak requirement on the same file. With 8 MiB the frontend diagnostic exercised all ten screens, saved once and loaded twice. Its 48 captured frames match the reviewed standalone health build byte for byte.
+
+Run `bash scripts/n64/campaign_assets.sh <fresh-label>` to build the private interactive ROM and the asset diagnostic. Reaching another level from Temple through normal play, campaign-wide Pak continuation, Dragonfly Dungeon, Halls of Montezuma and the ending remain open.

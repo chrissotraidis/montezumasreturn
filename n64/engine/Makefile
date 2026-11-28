@@ -299,12 +299,28 @@ n5_monkey_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_monkey_complete.elf: $(BUILD_DIR)/tests/n5_monkey_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 # Partial multi-stage cartridge filesystem, built by campaign_assets.sh.
-n5_campaign_assets.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
+n5_campaign_assets.z64 n5_campaign_play.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
 n5_campaign_assets.z64: N64_ROM_TITLE = "MR64 Campaign assets"
 n5_campaign_assets.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/campaign.dfs: N64_MKDFS_ROOT = $(FS_ROOT)
 $(BUILD_DIR)/campaign.dfs: $(wildcard $(FS_ROOT)/*/* $(FS_ROOT)/*/*/*)
-$(BUILD_DIR)/n5_campaign_assets.elf: $(BUILD_DIR)/tests/n5_campaign_assets.o $(BUILD_DIR)/harness.o
+$(BUILD_DIR)/n5_campaign_assets.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_assets.o $(BUILD_DIR)/assembled/stage_paths.o $(BUILD_DIR)/harness.o
+
+# Only stage-local file lookups need a different object in the campaign build.
+STAGED_NAMES = level objects effects music frontend_draw hud
+STAGED_ENGINE = $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
+                $(addprefix $(BUILD_DIR)/assembled/,$(addsuffix .o,$(STAGED_NAMES) stage_paths))
+$(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -c $(CFLAGS) -DMR64_ASSEMBLED -o $@ $<
+
+n5_campaign_play.z64: N64_ROM_TITLE = "Montezuma Campaign"
+n5_campaign_play.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64: $(BUILD_DIR)/campaign.dfs
+$(BUILD_DIR)/n5_campaign_play.elf: $(BUILD_DIR)/assembled/tests/n4_play.o $(STAGED_ENGINE)
+$(BUILD_DIR)/n5_campaign_frontend.elf: $(BUILD_DIR)/assembled/tests/n4_frontend.o $(STAGED_ENGINE)
+n5_campaign_temple_hud.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+$(BUILD_DIR)/n5_campaign_temple_hud.elf: $(BUILD_DIR)/assembled/tests/n4_temple_hud.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(STAGED_ENGINE)
+-include $(wildcard $(BUILD_DIR)/assembled/*.d $(BUILD_DIR)/assembled/tests/*.d)
 
 # Pure synthetic FPU/contact equivalence; no game assets in this ROM.
 n5_closest_query.z64: N64_ROM_TITLE = "MR64 Closest check"

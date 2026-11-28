@@ -1,3 +1,4 @@
+#include "stage_paths.h"
 #include "level.h"
 #include "camera.h"
 #include "objects.h"
@@ -140,7 +141,7 @@ static void free_sprite(level_t *level,int texture) {
 static sprite_t *get_sprite(level_t *level,int texture) {
     level->sprite_used[texture]=++level->sprite_clock;
     if (level->sprites[texture]) return level->sprites[texture];
-    char name[40];snprintf(name,sizeof name,"rom:/tex/%.8s.sprite",level->world.textures[texture].name);
+    char name[40];snprintf(name,sizeof name,"%stex/%.8s.sprite",stage_rom_root(),level->world.textures[texture].name);
     int size;void *buf=asset_load(name,&size);
     assertf(buf && size>0,"stream: missing texture %s",name);
     while (level->sprite_bytes+(size_t)size>256*1024) {
@@ -354,7 +355,7 @@ void level_prepare(level_t *level) {
     if (level->textures_prewarmed) return;
     size_t bytes=0;
     for (int t=0;t<level->world.texture_count;++t) {
-        char name[40];snprintf(name,sizeof name,"rom:/tex/%.8s.sprite",level->world.textures[t].name);
+        char name[40];snprintf(name,sizeof name,"%stex/%.8s.sprite",stage_rom_root(),level->world.textures[t].name);
         int size=0;FILE *file=asset_fopen(name,&size);
         room_require(file && size>0,"texture prewarm asset unavailable");
         fclose(file);

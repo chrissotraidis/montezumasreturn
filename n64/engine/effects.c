@@ -1,4 +1,5 @@
 // Stream effects from original script descriptors. No game assets embedded.
+#include "stage_paths.h"
 #include "effects.h"
 #include "music.h"
 #include "factory_clock.h"
@@ -220,7 +221,7 @@ static int play_slot(int cue, int owner, int priority, const float position[3], 
     if (slot<0) { slot=victim; if (slot>=0) { ++stolen; close_voice(slot); } }
     if (slot<0) { ++rejected; return -1; }
     voice_t *v=&voices[slot];
-    char path[48]; snprintf(path,sizeof path,"rom:/effects/s%03d.wav64",u16(c));
+    char path[48]; snprintf(path,sizeof path,"%seffects/s%03d.wav64",stage_rom_root(),u16(c));
     wav64_open(&v->wave,path); v->open=true; v->cue=cue; v->owner=owner; v->priority=priority;
     v->left=left; v->right=right; v->frequency=v->wave.wave.frequency*f32(c+8);
     wav64_set_loop(&v->wave,false);

@@ -1,5 +1,6 @@
 // N4 integration probe: replay controller actions from the host Temple run.
 // No player positions or enemy outcomes are supplied by the replay.
+#include "../stage_paths.h"
 #include <libdragon.h>
 #include <math.h>
 #include "../actors.h"
@@ -757,6 +758,9 @@ int main(void) {
 #else
     harness_init("n4_temple");
 #endif
+#ifdef MR64_ASSEMBLED
+    stage_directory("t1");
+#endif
     dfs_init(DFS_DEFAULT_LOCATION);
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
     rdpq_init();
@@ -779,11 +783,11 @@ int main(void) {
     static objects_t objects;
     static events_t events;
     static actors_t actors;
-    if (!level_load(&level, "rom:/level.bin") ||
-        !objects_load(&objects, &level.world, "rom:/objects.bin")) harness_done("fail load");
+    if (!level_load(&level, STAGE_ROM("level.bin")) ||
+        !objects_load(&objects, &level.world, STAGE_ROM("objects.bin"))) harness_done("fail load");
 #ifndef MR64_LIVE
     replay_t replay;
-    if (!replay_open(&replay, "rom:/temple.bin")) harness_done("fail replay load");
+    if (!replay_open(&replay, STAGE_ROM("temple.bin"))) harness_done("fail replay load");
 #ifdef MR64_PROFILE
     trace_capacity=replay.ticks+1;
     trace_rows=malloc(trace_capacity*sizeof *trace_rows);
@@ -791,29 +795,29 @@ int main(void) {
 #endif
 #endif
     int size;
-    uint8_t *data = asset_load("rom:/portals.bin", &size);
+    uint8_t *data = asset_load(STAGE_ROM("portals.bin"), &size);
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
-    data = asset_load("rom:/events.bin", &size);
+    data = asset_load(STAGE_ROM("events.bin"), &size);
     if (!events_init(&events, data, size, objects.bodies)) harness_done("fail events");
-    const int force_file=dfs_open("/forces.bin");
+    const int force_file=dfs_open(STAGE_DFS("forces.bin"));
     uint8_t *force_data=NULL;int force_size=0;
-    if (force_file>=0) { dfs_close(force_file);force_data=asset_load("rom:/forces.bin",&force_size); }
+    if (force_file>=0) { dfs_close(force_file);force_data=asset_load(STAGE_ROM("forces.bin"),&force_size); }
     const bool forces_loaded=events_forces(&events,force_data,force_size);free(force_data);
     if (!forces_loaded) harness_done("fail force config");
-    const int bumper_file=dfs_open("/bumpers.bin");
+    const int bumper_file=dfs_open(STAGE_DFS("bumpers.bin"));
     uint8_t *bumper_data=NULL;int bumper_size=0;
-    if (bumper_file>=0) { dfs_close(bumper_file);bumper_data=asset_load("rom:/bumpers.bin",&bumper_size); }
+    if (bumper_file>=0) { dfs_close(bumper_file);bumper_data=asset_load(STAGE_ROM("bumpers.bin"),&bumper_size); }
     const bool bumpers_loaded=events_bumpers(&events,bumper_data,bumper_size);free(bumper_data);
     if (!bumpers_loaded) harness_done("fail bumper config");
-    const int inventory_file=dfs_open("/inventory.bin");
+    const int inventory_file=dfs_open(STAGE_DFS("inventory.bin"));
     uint8_t *inventory_data=NULL;int inventory_size=0;
-    if (inventory_file>=0) { dfs_close(inventory_file);inventory_data=asset_load("rom:/inventory.bin",&inventory_size); }
+    if (inventory_file>=0) { dfs_close(inventory_file);inventory_data=asset_load(STAGE_ROM("inventory.bin"),&inventory_size); }
     const bool inventory_loaded=events_inventory(&events,inventory_data,inventory_size);free(inventory_data);
     if (!inventory_loaded) harness_done("fail inventory config");
     events_bind_world(&events,&level.world);
-    data = asset_load("rom:/actors.bin", &size);
+    data = asset_load(STAGE_ROM("actors.bin"), &size);
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
-    data=asset_load("rom:/combat.bin",&size);
+    data=asset_load(STAGE_ROM("combat.bin"),&size);
     actors.combat=combat_load(data,size,actors.count);free(data);
     if (!actors.combat) harness_done("fail combat recipes");
     level.world.ropes = actors.ropes;
@@ -821,7 +825,7 @@ int main(void) {
     actors_bind_events(&actors,&events);
     if (!actors_bind_ropes(&actors,&level.world)) harness_done("fail rope bindings");
 #ifdef MR64_SWIM_PROBE
-    data=asset_load("rom:/swim-targets.bin",&size);
+    data=asset_load(STAGE_ROM("swim-targets.bin"),&size);
     if (!data || size<=0 || size>64 || size%4) harness_done("fail swimming targets");
     swim_target_count=size/4;
     for (int i=0;i<swim_target_count;++i) {
@@ -836,51 +840,51 @@ int main(void) {
     free(data);
 #endif
     objects_bind_actors(&objects, &actors, &events);
-    if (!objects_load_animations(&objects, "rom:/animations.bin")) harness_done("fail animations");
+    if (!objects_load_animations(&objects, STAGE_ROM("animations.bin"))) harness_done("fail animations");
     debugf("MR64 animations clips=%d bindings=%d\n", objects.animations.clip_count,
            objects.animations.binding_count);
-    data=asset_load("rom:/factories.bin",&size);
+    data=asset_load(STAGE_ROM("factories.bin"),&size);
     if (!factories_init(&factories,data,size,&level.world,&events,&actors,&objects.animations)) harness_done("fail factories");
     free(data);
-    const int clip_file = dfs_open("/clip-actions.bin");
+    const int clip_file = dfs_open(STAGE_DFS("clip-actions.bin"));
     if (clip_file >= 0) {
         dfs_close(clip_file);
-        data = asset_load("rom:/clip-actions.bin", &size);
+        data = asset_load(STAGE_ROM("clip-actions.bin"), &size);
         if (!data || !factories_bind_clips(&factories, data, size)) harness_done("fail animation factory bindings");
     }
-    data=asset_load("rom:/particles.bin",&size);
+    data=asset_load(STAGE_ROM("particles.bin"),&size);
     if (!particles_init(&particles,data,size,&level.world,&events)) harness_done("fail particles init");
     free(data);
     if (!objects_bind_particles(&objects,&particles)) harness_done("fail particles render memory");
-    const int scene_file=dfs_open("/scene-lights.bin"),messages_file=dfs_open("/light-messages.bin");
+    const int scene_file=dfs_open(STAGE_DFS("scene-lights.bin")),messages_file=dfs_open(STAGE_DFS("light-messages.bin"));
     if(scene_file>=0)dfs_close(scene_file);
     if(messages_file>=0)dfs_close(messages_file);
     if((scene_file>=0)!=(messages_file>=0))harness_done("fail partial scene light assets");
     uint8_t *message_data=NULL;int message_size=0;
-    if(messages_file>=0)message_data=asset_load("rom:/light-messages.bin",&message_size);
+    if(messages_file>=0)message_data=asset_load(STAGE_ROM("light-messages.bin"),&message_size);
     const bool messages_loaded=events_light_messages(&events,message_data,message_size);free(message_data);
     if(!messages_loaded)harness_done("fail light message parameters");
     if(scene_file>=0){
-        data=asset_load("rom:/scene-lights.bin",&size);
+        data=asset_load(STAGE_ROM("scene-lights.bin"),&size);
         const bool loaded=data && size>=0 && scene_lights_init(&scene_lights,data,(unsigned)size,particles.lighting ? (unsigned)particles.capacity : 0,1);free(data);
         if(!loaded || !scene_lights_bind_bodies(&scene_lights,&scene_frames,&events) || !scene_lights_bind_messages(&scene_lights,&events))harness_done("fail scene light binding");
         if(particles.lighting){
-            data=asset_load("rom:/particle-lights.bin",&size);
+            data=asset_load(STAGE_ROM("particle-lights.bin"),&size);
             const bool bound=data && size>=0 && particles_bind_light_table(&particles,data,(unsigned)size) && particles_bind_light_order(&particles,&scene_lights.order,scene_lights.count);free(data);
             if(!bound)harness_done("fail pooled light binding");
         }
         level.world.scene_lights=&scene_lights;
         debugf("MR64 scene controllers=%u messages=%u pooled=%u render=%s\n",scene_lights.count,events.light_message_count,particles.lighting ? (unsigned)particles.capacity : 0,level.world.room_lighting ? "experimental_flat_rooms":"legacy");
     }else if(particles.lighting)harness_done("fail missing scene light assets");
-    const int material_file=dfs_open("/room-materials.bin"),room_light_file=dfs_open("/room-lighting.bin");
+    const int material_file=dfs_open(STAGE_DFS("room-materials.bin")),room_light_file=dfs_open(STAGE_DFS("room-lighting.bin"));
     if(material_file>=0)dfs_close(material_file);
     if(room_light_file>=0)dfs_close(room_light_file);
     if((material_file>=0)!=level.world.room_lighting || (room_light_file>=0)!=level.world.room_lighting)harness_done("fail room material asset selection");
     if(level.world.room_lighting){
-        data=asset_load("rom:/room-lighting.bin",&size);
+        data=asset_load(STAGE_ROM("room-lighting.bin"),&size);
         if(!data || size!=16 || memcmp(data,"MR64RL01",8) || data[12] || data[13] || data[14] || data[15] || !level.world.scene_lights)harness_done("fail room lighting metadata");
         const unsigned pairs=(unsigned)data[8]<<24|(unsigned)data[9]<<16|(unsigned)data[10]<<8|data[11];free(data);
-        data=asset_load("rom:/room-materials.bin",&size);
+        data=asset_load(STAGE_ROM("room-materials.bin"),&size);
         const bool loaded=data && size>=0 && level_lighting_init(&level,data,(unsigned)size,pairs);free(data);
         if(!loaded)harness_done("fail room material dictionary");
         render_scene_lights=true;
@@ -889,10 +893,10 @@ int main(void) {
     objects_prepare(&objects, &level);
     level_prepare(&level);
     player_t player;
-    const int swim_file=dfs_open("/swimming.bin");
+    const int swim_file=dfs_open(STAGE_DFS("swimming.bin"));
     if (swim_file>=0) {
         dfs_close(swim_file);
-        data=asset_load("rom:/swimming.bin",&size);
+        data=asset_load(STAGE_ROM("swimming.bin"),&size);
         if (!player_swim_config(&level.world,data,size)) harness_done("fail swimming config");
         free(data);
     }
@@ -904,7 +908,7 @@ int main(void) {
 #endif
     player_spawn(&player, &level.world, start->camera, start->camera[3], start->camera[4]);
     campaign_t campaign;
-    data = asset_load("rom:/gameplay.bin", &size);
+    data = asset_load(STAGE_ROM("gameplay.bin"), &size);
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     prime_scene_lights(&player);
     T3DViewport viewport = t3d_viewport_create_buffered(3);
@@ -916,13 +920,13 @@ int main(void) {
 #ifdef MR64_HUD_ROUTE
     frontend_art_init();
 #endif
-    if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
-    if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
+    if (!music_init(STAGE_ROM("music.bin"), level.world.room_count)) harness_done("fail music");
+    if (!effects_init(STAGE_ROM("effects.bin"), &objects, &events)) harness_done("fail effects");
     effects_reset(&player,&actors);
 #ifdef MR64_SOUND_FACTORY_PROBE
     effects_audit_factories(true);
 #endif
-    data=asset_load("rom:/saveid.bin",&size);
+    data=asset_load(STAGE_ROM("saveid.bin"),&size);
     if (!data || size!=4) harness_done("fail save asset id");
     const uint32_t asset_id=(uint32_t)data[0]<<24 | (uint32_t)data[1]<<16 | (uint32_t)data[2]<<8 | data[3];
     snapshot_state_t save_state={&level.world,&events,&actors,&objects.animations,&campaign,&player,asset_id};
@@ -936,7 +940,7 @@ int main(void) {
     uint32_t generation=0;
     if (pak_load(&save_state,&generation)!=PAK_OK) harness_done("fail previous Temple Pak");
     int previous_size=0;
-    const uint8_t *previous=asset_load("rom:/previous.sav",&previous_size);
+    const uint8_t *previous=asset_load(STAGE_ROM("previous.sav"),&previous_size);
     uint8_t *restored=malloc(SNAPSHOT_MAX);
     if (!previous || previous_size<SNAPSHOT_HEADER || !restored ||
         snapshot_write(&save_state,generation,restored,SNAPSHOT_MAX)!=(size_t)previous_size ||

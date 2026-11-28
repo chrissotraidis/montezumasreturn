@@ -1,4 +1,5 @@
 // Stream the original room music pre-rendered from XMIDI. No score data here.
+#include "stage_paths.h"
 #include "music.h"
 #include <libdragon.h>
 #include <math.h>
@@ -106,7 +107,7 @@ void music_room(int room) {
     if (track == -2) { debugf("MR64 music room=%d stop\n", room); return; }
     close_slot(next);
     char path[40];
-    snprintf(path, sizeof path, "rom:/music/m%02d.wav64", track);
+    snprintf(path, sizeof path, "%smusic/m%02d.wav64",stage_rom_root(), track);
     wav64_open(&slots[next].wave, path);
     slots[next].open = true; slots[next].track = track;
     wav64_set_loop(&slots[next].wave, false);

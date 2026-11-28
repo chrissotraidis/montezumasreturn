@@ -1,3 +1,4 @@
+#include "stage_paths.h"
 #include "objects.h"
 #include "camera.h"
 #include <math.h>
@@ -182,7 +183,7 @@ bool objects_load_animations(objects_t *o, const char *path) {
     }
     if (!animations_init_stream(&o->animations,data,header,s->size,o->bodies->count,s,animation_payload)) return false;
     if (!residency_trim(&s->cache)) return false;
-    data = asset_load("rom:/animprog.bin", &size);
+    data = asset_load(STAGE_ROM("animprog.bin"), &size);
     if (!animations_program(&o->animations,data,size)) return false;
     // Some animated bodies have no actor. Their descendants must also update.
     o->bodies->moving_count=0;
