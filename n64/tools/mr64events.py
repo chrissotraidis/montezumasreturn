@@ -312,6 +312,21 @@ def compile_events(conv, rooms, *, light_messages=False):
                 missing.add(name.upper())
         actions[a]["target"] = (first, len(targets) - first)
 
+    for obj, tree in zip(objects, conv.event_trees):
+        block = tree.find("activators")
+        if obj["kind"] not in (KINDS["action_zone"], KINDS["touch_sensor"]) or not block:
+            continue
+        names = [(n.args[0] if n.args else n.key).upper() for n in block.children or ()]
+        named = [name for name in names if name != "PLAYER"]
+        if named:
+            first = len(targets)
+            for name in named:
+                found = by_id.get(fnv(name), ())
+                if not found:
+                    missing.add(name)
+                targets.extend(found)
+            obj["activators"] = (first, len(targets) - first)
+
     actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
     if light_messages:
         action_names=dict(pending)
@@ -340,6 +355,8 @@ def compile_events(conv, rooms, *, light_messages=False):
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
         flags |= 8 if o["template"] else 0
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
+        if "activators" in o:
+            flags |= 32 | (64 if o["player_damage"] else 0)
         if o["inventory"]: flags |= 16
         if o["kind"] in (9,10):
             flags |= o["water_flags"] | (128 if o["player_damage"] else 0)
@@ -347,7 +364,8 @@ def compile_events(conv, rooms, *, light_messages=False):
                            o["instance"], *o["pos"], *box, o["counter"])
         for first, count in o["lists"]:
             out += struct.pack(">HH", first, count)
-        out += struct.pack(">f",o["damage"])
+        out += (struct.pack(">HH", *o["activators"]) if "activators" in o
+                else struct.pack(">f", o["damage"]))
     for a in actions:
         msgs = (a["messages"] + [(0, 0)] * 4)[:4]
         out += struct.pack(">fiBB2xfHH", a["delay"], a["condition"], a["kind"], len(a["messages"][:4]),
@@ -405,6 +423,8 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
         values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
+    if controller == "movable" and _value(tree, "collide_with_other", "false").lower() == "true":
+        physics |= 16
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
     if controller in ("timed", "finite_movable"):life=num("lifetime",0)
     if controller == "finite_movable": values["flags"] |= 16

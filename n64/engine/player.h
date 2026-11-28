@@ -50,6 +50,7 @@ enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
 #define ATTACK_RECOVER 0.256f    // 16 ticks
 
+#define PLAYER_MASS 100.0f
 #define PLAYER_RADIUS 0.5f      // PLAYER.OAT RADIUS
 #define PLAYER_SUBSTEPS 10
 

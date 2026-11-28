@@ -9,7 +9,7 @@
 enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12, EV_FORCE_GATE = 13 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
-enum { EV_INVENTORY = 16 }; // action-zone flag; water kinds use their own bits
+enum { EV_INVENTORY = 16, EV_NAMED_ACTIVATORS = 32, EV_ALSO_PLAYER = 64 }; // action-zone flag; water kinds use their own bits
 enum { EV_WATER_UNDER = 16, EV_WATER_SURFACE = 32, EV_WATER_BUOYANCY = 64, EV_WATER_PLAYER = 128 };
 
 typedef struct {
@@ -21,7 +21,10 @@ typedef struct {
     float box[6];                 // zone corners relative to pos
     int32_t counter;
     uint16_t lists[EV_LISTS][2];  // first action, count
-    float damage;                 // HEALTH_PENALTY per second, damage zones only
+    union {
+        float damage;             // HEALTH_PENALTY per second in damage zones
+        uint32_t activator_range; // named zone activators in targets (first:count)
+    };
 } event_object_t;
 
 typedef struct {

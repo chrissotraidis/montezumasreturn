@@ -99,6 +99,7 @@ typedef struct {
     bool (*water_at)(void *ctx,const float p[3],float band,float *surface);
     void *water_ctx;
     void (*water_sample)(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
+    void (*movable_bumper_at)(void *ctx,const float p[3],float v[3],float radius,float dt,int owner);
     void (*bumper_at)(void *ctx,const float p[3],float v[3],float radius,float dt);
     void *bumper_ctx;
     void (*zone_acceleration)(void *ctx,const float p[3],float acceleration[3]);

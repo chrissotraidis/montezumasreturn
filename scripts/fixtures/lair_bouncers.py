@@ -14,6 +14,10 @@ class LairBouncers(LairShaft):
         yield from super().play()
         yield from self.cross_spinning_bouncer()
 
+    def west_release(self):
+        return (self.f("player_x") < -59.62 and self.f("player_y") > 27.15 and
+                self.player_velocity("x") < -1.2 and self.player_velocity("y") > 1.3)
+
     def leave_shaft(self):
         # The east jump catches the horizontal rope as it crosses PENDROPT.
         self.phase = "jumping east through the upper shaft portal"
@@ -27,10 +31,7 @@ class LairBouncers(LairShaft):
         self.phase = "riding the original horizontal rope upward"
         yield from self.wait_for(lambda: float(self.room_entity("PENROPE", "PENDROPT")["y"]) > 27.52, 6, "up")
         self.phase = "waiting for the west swing toward the inclined bouncer"
-        yield from self.wait_for(lambda: self.f("player_x") < -59.62 and
-                                self.f("player_y") > 27.15 and
-                                self.player_velocity("x") < -1.2 and
-                                self.player_velocity("y") > 1.3, 6, "down")
+        yield from self.wait_for(self.west_release, 6, "down")
         yield from self.hold(.095, "down", "ctrl")
         self.phase = "falling onto the original west bouncer"
         yield from self.wait_for(lambda: self.f("player_x") < -61.5 and
@@ -45,8 +46,13 @@ class LairBouncers(LairShaft):
         yield from self.exact(-53.03, 78.32, 1.2)
         self.checkpoint("entered the spinning bouncer room", ("ROBOINGT",))
 
+    def spinning_bouncer_ready(self):
+        return True
+
     def cross_spinning_bouncer(self):
         yield from self.exact(-51.38, 78.32, 1)
+        if not self.spinning_bouncer_ready():
+            yield from self.wait_for(self.spinning_bouncer_ready, 4)
         yield from self.hold(.73, "up", "ctrl")
         self.phase = "dropping onto the spinning bouncer"
         end = self.t + 2

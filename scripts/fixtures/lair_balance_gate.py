@@ -39,6 +39,13 @@ class LairBalanceGate(LairBasket):
             yield keys
         yield from self.hold(.65)
 
+    def weight_on_lowered_beam(self):
+        bx, by, _ = self.weight()
+        return bx <= -45.8 and by >= 12.8
+
+    def settle_fallen_weight(self):
+        yield from self.hold(.7)
+
     def open_balance_gate(self):
         # The divider deflects the weight off the north side of the beam.
         self.phase = "rolling the weight from the beam to the floor"
@@ -50,7 +57,7 @@ class LairBalanceGate(LairBasket):
             if abs(steering) > .35:
                 keys.append("x" if steering > 0 else "z")
             yield keys
-        yield from self.hold(.7)
+        yield from self.settle_fallen_weight()
         self.checkpoint("rolled the original weight onto the floor", ("BASKTETT",))
         bx, by, bz = self.weight()
         if by > 9.3:
@@ -79,8 +86,7 @@ class LairBalanceGate(LairBasket):
         self.phase = "waiting for the balance door to lower"
         yield from self.wait_for(lambda: float(self.room_entity("BASKDOOR", "BASKTETT")["y"]) < 10.1, 8)
         self.checkpoint("opened the original balance gate", ("BASKTETT",))
-        bx, by, _ = self.weight()
-        if bx > -45.8 or by < 12.8:
+        if not self.weight_on_lowered_beam():
             raise ValueError("the original weight is missing from the west balance beam")
 
 

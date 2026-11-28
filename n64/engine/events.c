@@ -24,9 +24,18 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     const int actions = data[10] << 8 | data[11];
     e->action_count = actions;
     e->target_count = data[12] << 8 | data[13];
+    if (size < 16 + 80 * e->object_count + 28 * actions + 2 * e->target_count) return false;
     e->objects = (const event_object_t *)(data + 16);
     e->actions = (const event_action_t *)(data + 16 + 80 * e->object_count);
     e->targets = (const uint16_t *)(data + 16 + 80 * e->object_count + 28 * actions);
+    for (int i = 0; i < e->object_count; ++i) {
+        const event_object_t *o = &e->objects[i];
+        if ((o->kind != EV_ZONE && o->kind != EV_TOUCH) || !(o->flags & EV_NAMED_ACTIVATORS)) continue;
+        unsigned first = o->activator_range >> 16, count = o->activator_range & 0xffff;
+        if (first + count > (unsigned)e->target_count) return false;
+        for (unsigned k = first; k < first + count; ++k)
+            if (e->targets[k] >= e->object_count) return false;
+    }
     e->bodies = bodies;
     const size_t n = (size_t)(e->object_count > 0 ? e->object_count : 1);
     e->enabled = calloc(n, sizeof(bool));
@@ -274,7 +283,10 @@ void events_reset(events_t *e) {
 
 static bool water_at(void *ctx,const float p[3],float band,float *surface);
 static void water_sample(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample);
-static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt);
+static void bumper_contact(void *ctx,const float p[3],float v[3],float radius,float dt,int owner);
+static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt) {
+    bumper_contact(ctx,p,v,radius,dt,-1);
+}
 static void force_at(void *ctx,const float p[3],float acceleration[3]);
 static bool force_enabled(void *ctx,int room,unsigned zone) {
     const events_t *e=ctx;
@@ -289,6 +301,7 @@ void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
     if (e->water_count) { world->water_at=water_at;world->water_sample=water_sample;world->water_ctx=e; }
+    world->movable_bumper_at=e->bumper_count ? bumper_contact : NULL;
     world->bumper_at=e->bumper_count ? bumper_at : NULL;world->bumper_ctx=e;
     bool points=false,gates=false;
     for(int i=0;i<e->force_count;++i) {
@@ -552,6 +565,13 @@ static void zone_box(const events_t *e, int i, float lo[3], float hi[3]) {
     }
 }
 
+static bool zone_contains(const events_t *e, int i, const float p[3], const float lo[3], const float hi[3]) {
+    float local[3];
+    if (!zone_local(e,i,p,local)) return false;
+    for (int k=0; k<3; ++k) if (local[k]<lo[k] || local[k]>hi[k]) return false;
+    return true;
+}
+
 void events_tick(events_t *e, float dt, const float p[3]) {
     for (int i = 0; i < e->object_count; ++i) {
         const event_object_t *o = &e->objects[i];
@@ -562,9 +582,20 @@ void events_tick(events_t *e, float dt, const float p[3]) {
         if (enabled) {
             float lo[3], hi[3];
             zone_box(e, i, lo, hi);
-            float local[3];
-            now = zone_local(e,i,p,local) && local[0] >= lo[0] && local[0] <= hi[0] &&
-                  local[1] >= lo[1] && local[1] <= hi[1] && local[2] >= lo[2] && local[2] <= hi[2];
+            if (!(o->flags & EV_NAMED_ACTIVATORS) || (o->flags & EV_ALSO_PLAYER))
+                now = zone_contains(e,i,p,lo,hi);
+            if (o->flags & EV_NAMED_ACTIVATORS) {
+                unsigned first = o->activator_range >> 16, count = o->activator_range & 0xffff;
+                for (unsigned k=first; !now && k<first+count; ++k) {
+                    int target = e->targets[k];
+                    bool active = true;
+                    for (int j=target; j>=0; j=e->objects[j].parent) active &= e->enabled[j];
+                    if (!active) continue;
+                    float position[3];
+                    events_position(e,target,position);
+                    now = zone_contains(e,i,position,lo,hi);
+                }
+            }
         }
         if (now && !e->inside[i]) {
             if (inventory_enter(e,i)) {
@@ -619,7 +650,7 @@ void events_tree(events_t *e,int root,bool reset) {
     }
 }
 
-static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float dt) {
+static void bumper_contact(void *ctx,const float p[3],float v[3],float radius,float dt,int owner) {
     events_t *e=ctx;
     bool fits=e->bumper_query_valid && e->bumper_query_epoch==e->bodies->pose_epoch;
     for (int k=0;fits && k<3;++k)
@@ -644,7 +675,7 @@ static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float d
         event_bumper_t *b=&e->bumpers[i];
         bool inside=true;
         for (int k=0;k<3;++k) inside&=p[k]>=b->min[k]-radius && p[k]<=b->max[k]+radius;
-        for (int parent=b->event;inside && parent>=0;parent=e->objects[parent].parent) inside=e->enabled[parent];
+        for (int parent=b->event;inside && parent>=0;parent=e->objects[parent].parent) inside=e->enabled[parent] && parent!=owner;
         if (!inside) continue;
         const level_tri_t *t=&b->triangle;const float *n=t->n;
         const float distance=n[0]*p[0]+n[1]*p[1]+n[2]*p[2]-t->d;

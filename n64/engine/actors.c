@@ -265,7 +265,34 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
 static void free_motion(actor_t *x,const world_t *world,const events_t *events,float dt) {
     const int event=x->def->event;
     const int owner=events && event>=0 && event<events->object_count ? events->objects[event].instance : -1;
-    for (int n=0;n<10;++n) passive_step(x,world,dt/10,NULL,owner);
+    const bool bump = world->movable_bumper_at && x->def->kind==ACTOR_MOVABLE &&
+                      (x->def->physics & ACTOR_BODY_COLLIDE);
+    for (int n=0;n<10;++n) {
+        passive_step(x,world,dt/10,NULL,owner);
+        if (bump) world->movable_bumper_at(world->bumper_ctx,x->p,x->v,x->def->radius,dt,event);
+    }
+}
+
+// Exchange momentum along the contact normal. The bias relieves existing
+// overlap through the normal movement solvers, so both bodies still hit walls.
+static void push_movable(actor_t *actor, player_t *player, float dt) {
+    float normal[3], relative[3];
+    for (int k = 0; k < 3; ++k) {
+        normal[k] = actor->p[k] - player->p[k];
+        relative[k] = player->v[k] - actor->v[k];
+    }
+    float distance2 = dot3(normal, normal);
+    float reach = actor->def->radius + PLAYER_RADIUS;
+    if (distance2 >= reach * reach || distance2 < 1e-12f || dt <= 0) return;
+    float distance = sqrtf(distance2);
+    for (int k = 0; k < 3; ++k) normal[k] /= distance;
+    float closing = dot3(relative, normal);
+    float correction = fmaxf(0, reach - distance - .0127f) * .25f / dt;
+    float impulse = fmaxf(0, closing + correction) / (1 / PLAYER_MASS + 1 / actor->def->mass);
+    for (int k = 0; k < 3; ++k) {
+        actor->v[k] += normal[k] * impulse / actor->def->mass;
+        player->v[k] -= normal[k] * impulse / PLAYER_MASS;
+    }
 }
 
 static float wrap(float a) {
@@ -552,7 +579,12 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             continue;
         }
         if (x->def->kind==ACTOR_TIMED) continue;
-        if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,events,dt); continue; }
+        if (x->def->kind==ACTOR_MOVABLE) {
+            actors_strike_movable(x,pl);
+            if (x->def->physics & ACTOR_OTHER_COLLIDE) push_movable(x,pl,dt);
+            free_motion(x,level,events,dt);
+            continue;
+        }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;

@@ -111,3 +111,54 @@ followed by a rotation can share one transformation record without sharing
 two clocks. This preserves the orbital translation, counter-rotation and
 vertical sine independently. The host route with the corrected geometry rode
 the platform to THALLT, climbed four lifts and reached the BOUNCE room.
+
+The private orbit replay (`build/lair-orbit`) confirmed the same crossing
+on the emulated N64. All 9,733 host/ROM states matched exactly. The run
+finished with three lives and 5,100 points, rendered 6,512 frames in
+208.289 seconds (31.26 fps) and peaked at 5,253,120 bytes. The mixer
+streamed 6,673,920 frames with no clips or underruns.
+
+## Carrot, Francis and the balance gate
+
+The native BOUNCE trace records two sphere centres 1.23–1.26 units apart
+horizontally with Max 0.30 lower during a sustained push. The block coasts
+after release. The portable runtime now exchanges normal momentum with
+authored movable spheres and applies a small overlap correction. The host
+and MIPS replay pushed the block north and west, used its attached bumper,
+collected the 100-point carrot and carried it to Francis. Francis cleared
+the north doorway. In the private `build/lair-push` run all 15,548 states
+agreed, with three lives and 5,200 points. The final captured view shows
+the balance weight, HUD and BASKTETT room.
+
+BASKZONE names the movable BASKPUSH as its activator. Now the runtime tests
+the named object's position against the moving zone. Max can cross the beam
+without tipping it. Movable spheres also query authored bumpers after each
+physics substep, excluding bumpers in their own subtree. This launches the
+weight onto the west beam, tips the beam and lowers the door. The portable
+ball lands farther west than the native run, about 0.85 units near the lowered
+end. A controller-only host replay crossed the door into EXBASKT.
+
+With a fresh private stage populated by `scripts/n64/assets.sh un UN.LEV`
+(scene lighting enabled), run `n64/tools/sim_feedback.py fixtures.lair_n64_complete`
+with the native normal-entry campaign dt stream, first-room spawn and UN level
+name. Copy its applied input stream to `temple.bin` in a separate diagnostic
+filesystem and build `n5_level_prefix_av.z64`. Private run
+`build/lair-balance` reproduced all 16,872 states through the lowered door,
+rendered 11,868 frames in 379.657 seconds (31.26 fps) and peaked at
+5,634,048 bytes. Audio submitted 12,158,976 frames with zero underruns and
+zero clipped samples. The host suite passed 181 tests.
+
+The later host replay fought GBASK, returned to the fuse socket, crossed
+the restored bridge and climbed seven platforms. It used the rising horizontal
+rope to launch off the west bumper onto the upper east ledge of PENDROPT.
+It entered ROBOINGT with three lives, 9,200 points and 70% health. Native
+combat/score parity, the spinning bouncer, normal boss fight and exit remain
+open. The standalone Controller 1 cartridge has no input recording. Its
+private little-endian image is `build/lair-live-balance/Lair.n64`, SHA-256
+`25f1b694ec74e0aec8fd3281975c94595ed142c552de0734475404ae7a60e3cd`.
+The standalone image cold-booted in ares and advanced 25 simulated seconds
+with three hats (31.14–31.35 fps in the stationary opening samples).
+The current Temple frontend regression reproduced all 42 prior framebuffers
+byte-for-byte and performed one Pak write and two loads. Its freshly
+converted Temple asset fingerprint differs from the delivered demo, so
+cross-revision Pak loading requires its own check.
