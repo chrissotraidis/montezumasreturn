@@ -53,7 +53,7 @@ The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
 safe confirmations and Controller Pak save/load.
 
-**Play the current Temple cartridge.** The November 28 build uses the carved Temple menus and the revised controller navigation. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
+**Play the current Temple cartridge.** The November 28 build uses the retail carved health meter, Temple menus and revised controller navigation. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
 
 The downloadable November 24 release contains the earlier interface. [Archived November 24 build](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
 
