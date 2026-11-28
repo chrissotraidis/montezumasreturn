@@ -19,6 +19,8 @@ Start each pass from the current playable Temple cartridge in [the handoff](REVI
 
 For a retained change, rerun the affected input sequence, the frontend captures and Pak restore checks. For an in-play HUD change, rerun the full Temple route with timing, memory and audio checks. Cold-boot the production ROM separately and update the handoff so the owner receives the version just tested. Physical stick, analog display and Pak power-cycle impressions belong in the hardware record when available. Continue independent [campaign work](N64_N5_COVERAGE.md) between hardware reviews.
 
+The November 28 tablet pass exercised title selection, Pause, both results, controller help, and returning from a submenu. For the next review, start with the exact playable ROM linked in the handoff. Check whether a player can identify health after a hit, see the treasure count after consecutive pickups, find the controller help, and return to the same action. Compare moving-scene and paused captures at 320×240. Record which task was difficult and in which room. Use that observation for the next change. The existing N64 and native Temple controller routes provide repeatable events while physical viewing-distance and stick impressions are pending. [Tablet and navigation evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
+
 ## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

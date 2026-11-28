@@ -33,3 +33,21 @@ Fresh scene-lighting conversion of the private water archive reached the followi
 The inspected BMlighter in WATER and WATERX has a zero production period and produces a noncolliding dummy body with a bmlight point-light child at intensity 1,500. The product declares no lifetime. Its spawn trigger, lifetime and light activation still need a native comparison. Passing this discovery step will expose any subsequent conversion requirements.
 
 Particle admission now matches the exact room/object path. Previously, a supported particle could clear the diagnostic for another factory sharing its textual ID. A synthetic test exercises that collision and checks that the rejected product’s location, ID, controller and body reach the caller. Run the converter with `--level WATER.LEV --scene-lighting --room-lighting flat` and repeat for WATERB.LEV and WATERX.LEV. All three still stop explicitly at unsupported products. No playable Dragonfly cartridge is claimed.
+
+## Native boss light after BIGMIKE’s defeat
+
+The original WATERX boss-entry layout was run from DROPITX with ordinary movement and combat. BIGMIKE’s health first fell below zero on tick 875 at 16.968 seconds. A single named BMLIGHT child first appeared on tick 917 at 17.976 seconds, 1.008 seconds later. Its update-active flag was zero on its birth tick and one on tick 918. The producing factory and BIGMIKE were last present on tick 945. The light child remained in the original object list on all 9,966 ticks from 917 through the WATENDX exit at tick 10,882. It retained one address and one world position, (−21.2330, 8.2033, −56.7308), for at least 182.226 seconds of stage time. The update-active flag fell while Max was away and rose again on his return. Max defeated the swarm and exited at 200.202 seconds with two lives and 2,500 points.
+
+In WATER, WATERB and WATERX, BIGMIKE’s authored death actions request production after one second and request a light intensity fraction of zero after 1.25 seconds with a one-second transition. The trace proves the light child's creation, position and survival after its producer disappears. It does not sample intensity or identify the anonymous carrier by parent pointer. A cartridge implementation must distinguish fading from deletion. The next native comparison should record the child’s intensity fraction across the fade, and repeat in the earned WATER boss room before attributing this result to the default campaign.
+
+Repeat with a fresh ignored output directory:
+
+```sh
+MONTE_ENTITY_FACTORY_STATE=1 MONTE_ENTITY_WORLD_FRAME=1 MONTE_ENTITY_ANONYMOUS_ROOM=BMIKESX \
+  python3 scripts/verify_native_feedback.py build/native/dragonfly-bmlighter-recheck \
+    --route scripts/fixtures/dragonfly_boss.py --clock-step 8 --seconds 150 \
+    --guest-args='-wwater.wpr waterx' --frame-every 10000 \
+    --entity-ids='PLAYER,BIGMIKE,MMIKE*,LMIKE*,WEXIT,OPENWATER,BMLIGHT*'
+```
+
+Private evidence is in `build/native/dragonfly-bmlighter` in the campaign-links worktree. Join the campaign and entity CSVs on level and tick. Later levels restart tick numbering. The recorded run also passed the boss fixture’s exit and nine-enemy verifier directly on those CSVs. An extra `--accept-level-exit waterx` on that first invocation returned failure after the native process advanced to the bonus stage. That option checks the last row across levels. The command above uses the fixture’s own WATERX exit check.
