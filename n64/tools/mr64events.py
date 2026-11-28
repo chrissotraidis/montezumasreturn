@@ -257,6 +257,12 @@ def compile_events(conv, rooms, *, light_messages=False):
                             raise ValueError("invalid light message fraction or period")
                         light_parameters.append((len(actions),len(record["messages"]),f,p))
                         record["messages"].append((5,12 if c=="set_intensity_fraction" else 13))
+                    elif t == "counter" and c == "add":
+                        amount = float(_value(msg, "value", "1"))
+                        if not amount.is_integer() or not -128 <= amount <= 127:
+                            raise ValueError(f"counter delta outside signed byte range: {amount}")
+                        # Preserve the existing +1 encoding and save identity.
+                        record["messages"].append((3, 7) if amount == 1 else (7, int(amount) & 255))
                     elif t in TARGET and c in CONTENTS:
                         record["messages"].append((TARGET[t], CONTENTS[c]))
                     else:

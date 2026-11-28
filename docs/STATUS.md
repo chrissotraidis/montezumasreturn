@@ -1,6 +1,6 @@
 # Current status
 
-**28 November 2026.** Ares verified the normal Lair exit with three lives and 19,200 points. All 39,078 host and cartridge states agreed. Default exits now cover four of nine stages. Lair averaged 28.96 completed fps, below the 30 fps target. The standalone Temple demo remains available for physical review. [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
+**28 November 2026.** Ares verified the normal Lair exit with three lives and 19,200 points. All 39,078 host and cartridge states agreed. Default exits now cover four of nine stages. Lair averaged 28.96 completed fps, below the 30 fps target. Rat Race now reaches the placement key after its two-weight lift and sweep corridor in ares, with 8,254 matching states. [Rat Race evidence](evidence/N5/rat-race-lift/RESULT.md) The standalone Temple demo remains available for physical review. [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
 
 **Temple HUD and menu upload cost reduced.** All 42 frontend views and Pak checks pass. The HUD background takes 274 µs through RDP completion in the scoped test, down from 949.5 µs. [Timing and ROM evidence](evidence/N64_DEMO/hud-uploads/RESULT.md).
 

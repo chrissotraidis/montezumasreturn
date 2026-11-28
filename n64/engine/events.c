@@ -10,7 +10,7 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
        ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
-enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5, TO_CONTROLLER = 6 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5, TO_CONTROLLER = 6, TO_COUNTER_DELTA = 7 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
@@ -510,8 +510,10 @@ static void run(events_t *e, const event_action_t *a) {
                 if(!parameter || !e->light_message || !e->light_message(e->light_ctx,(unsigned)target,parameter->fraction,parameter->period))e->light_failed=true;
             } else if (to == TO_OBJECT && what == MSG_DIE) {
                 if (e->die) e->die(e->die_ctx,target);
-            } else if (to == TO_COUNTER && what == MSG_ADD) {
-                queue_list(e, target, EV_ACTIONS, ++e->counter[target]);
+            } else if ((to == TO_COUNTER && what == MSG_ADD) || to == TO_COUNTER_DELTA) {
+                const int delta = to == TO_COUNTER ? 1 : (int8_t)what;
+                e->counter[target] = (int32_t)((uint32_t)e->counter[target] + (uint32_t)delta);
+                queue_list(e, target, EV_ACTIONS, e->counter[target]);
             }
         }
     }
