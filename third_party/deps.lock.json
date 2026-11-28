@@ -45,6 +45,13 @@
     "license": "ISC",
     "purpose": "N64 test emulator; not distributed."
   },
+  "gopher64": {
+    "release": "v1.2.2",
+    "source": "https://github.com/gopher64/gopher64/releases/tag/v1.2.2",
+    "macos_aarch64_zip_sha256": "8aa8fc44e0f41b0306d5e441a3413a0d1a3d3e7016257d2a57c88d5229284e2c",
+    "license": "GPL-3.0",
+    "purpose": "Standalone Temple gameplay and Controller Pak compatibility checks."
+  },
   "retroarch": {
     "release": "1.22.2",
     "source": "Homebrew cask retroarch-metal (universal)",
