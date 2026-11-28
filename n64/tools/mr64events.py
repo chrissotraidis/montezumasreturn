@@ -263,6 +263,11 @@ def compile_events(conv, rooms, *, light_messages=False):
                             raise ValueError(f"counter delta outside signed byte range: {amount}")
                         # Preserve the existing +1 encoding and save identity.
                         record["messages"].append((3, 7) if amount == 1 else (7, int(amount) & 255))
+                    elif t == "counter" and c in ("xor", "set"):
+                        amount = float(_value(msg, "value", "0"))
+                        if not amount.is_integer() or not 0 <= amount <= 255:
+                            raise ValueError(f"counter {c} outside unsigned byte range: {amount}")
+                        record["messages"].append((8 if c == "xor" else 9, int(amount)))
                     elif t in TARGET and c in CONTENTS:
                         record["messages"].append((TARGET[t], CONTENTS[c]))
                     else:

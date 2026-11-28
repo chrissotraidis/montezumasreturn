@@ -10,7 +10,7 @@ _Static_assert(sizeof(event_action_t) == 28, "event action layout");
 
 enum { ACT_MESSAGE = 1, ACT_ENABLE = 2, ACT_DISABLE = 3, ACT_COMPLETE = 16,
        ACT_POINTS = 17, ACT_BOSS_SAVE = 18 };
-enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5, TO_CONTROLLER = 6, TO_COUNTER_DELTA = 7 };
+enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5, TO_CONTROLLER = 6, TO_COUNTER_DELTA = 7, TO_COUNTER_XOR = 8, TO_COUNTER_SET = 9 };
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
@@ -113,11 +113,13 @@ bool events_forces(events_t *e,const uint8_t *data,int size) {
     for (int i=0;i<e->object_count;++i) expected+=e->objects[i].kind==EV_FORCE || e->objects[i].kind==EV_FORCE_GATE;
     if (!data) return size==0 && expected==0;
     if (size<16 || bumper_u16(data+10)!=20) return false;
-    const bool gates=!memcmp(data,"MR64FZ02",8);
+    const bool additional=!memcmp(data,"MR64FZ03",8);
+    const bool gates=additional || !memcmp(data,"MR64FZ02",8);
     if (!gates && memcmp(data,"MR64FZ01",8)) return false;
     if (gates && (bumper_u16(data+12) || bumper_u16(data+14))) return false;
     const int count=bumper_u16(data+8);
-    if (count!=expected || size!=16+20*count) return false;
+    if (count<expected || size!=16+20*count) return false;
+    int aliases=0;
     event_force_t *forces=calloc((size_t)(count ? count : 1),sizeof *forces);
     if (!forces) return false;
     bool good=true;
@@ -127,10 +129,16 @@ bool events_forces(events_t *e,const uint8_t *data,int size) {
         if (f->event>=e->object_count) good=false;
         else {
             const event_object_t *o=&e->objects[f->event];
-            if (f->flags==FORCE_GATE) {
+            if (f->flags==FORCE_GATE || f->flags==FORCE_ADDITIONAL_ROOM) {
                 f->gate.room=bumper_u16(raw+4);f->gate.zone=bumper_u16(raw+6);
                 good&=gates && o->kind==EV_FORCE_GATE && (o->flags&EV_HAS_ZONE) && o->parent<0 &&
-                    o->room>=0 && f->gate.room==o->room;
+                    o->room>=0;
+                if (f->flags==FORCE_ADDITIONAL_ROOM) {
+                    bool primary=false;
+                    for (int j=0;j<i;++j) primary |= forces[j].event==f->event && forces[j].flags==FORCE_GATE;
+                    good &= additional && primary && f->gate.room!=o->room && e->bodies && f->gate.room<e->bodies->room_count;
+                    ++aliases;
+                } else good &= f->gate.room==o->room;
                 for (int k=8;k<20;++k) good&=raw[k]==0;
             } else {
                 for (int k=0;k<3;++k) { f->origin[k]=bumper_f32(raw+4+4*k);good&=isfinite(f->origin[k]); }
@@ -139,12 +147,12 @@ bool events_forces(events_t *e,const uint8_t *data,int size) {
             }
         }
         for (int j=0;j<i;++j) {
-            if (forces[j].event==f->event) good=false;
-            if (f->flags==FORCE_GATE && forces[j].flags==FORCE_GATE &&
+            if (forces[j].event==f->event && f->flags!=FORCE_ADDITIONAL_ROOM) good=false;
+            if (f->flags>=FORCE_GATE && forces[j].flags>=FORCE_GATE &&
                 forces[j].gate.room==f->gate.room && forces[j].gate.zone==f->gate.zone) good=false;
         }
     }
-    if (!good) { free(forces);return false; }
+    if (!good || count-aliases!=expected) { free(forces);return false; }
     free(e->forces);e->forces=forces;e->force_count=count;return true;
 }
 static bool bumper_refresh(const events_t *e,event_bumper_t *out,float dt) {
@@ -294,7 +302,7 @@ static bool force_enabled(void *ctx,int room,unsigned zone) {
     const events_t *e=ctx;
     for (int n=0;n<e->force_count;++n) {
         const event_force_t *f=&e->forces[n];
-        if (f->flags!=FORCE_GATE || f->gate.room!=room || f->gate.zone!=zone) continue;
+        if (f->flags<FORCE_GATE || f->gate.room!=room || f->gate.zone!=zone) continue;
         for (int i=f->event;i>=0;i=e->objects[i].parent) if (!e->enabled[i]) return false;
     }
     return true;
@@ -307,7 +315,7 @@ void events_bind_world(events_t *e,world_t *world) {
     world->bumper_at=e->bumper_count ? bumper_at : NULL;world->bumper_ctx=e;
     bool points=false,gates=false;
     for(int i=0;i<e->force_count;++i) {
-        gates|=e->forces[i].flags==FORCE_GATE;points|=e->forces[i].flags!=FORCE_GATE;
+        gates|=e->forces[i].flags>=FORCE_GATE;points|=e->forces[i].flags<FORCE_GATE;
     }
     world->zone_acceleration=points ? force_at : NULL;world->zone_acceleration_ctx=e;
     world->zone_enabled=gates ? force_enabled : NULL;world->zone_enabled_ctx=e;
@@ -352,7 +360,7 @@ static void force_at(void *ctx,const float p[3],float acceleration[3]) {
     for (int k=0;k<3;++k) acceleration[k]=0;
     for (int n=0;n<e->force_count;++n) {
         const event_force_t *f=&e->forces[n];
-        if (f->flags==FORCE_GATE) continue;
+        if (f->flags>=FORCE_GATE) continue;
         bool enabled=true;
         for (int i=f->event;i>=0;i=e->objects[i].parent) enabled&=e->enabled[i];
         if (!enabled || !damage_contains(e,f->event,p)) continue;
@@ -510,9 +518,14 @@ static void run(events_t *e, const event_action_t *a) {
                 if(!parameter || !e->light_message || !e->light_message(e->light_ctx,(unsigned)target,parameter->fraction,parameter->period))e->light_failed=true;
             } else if (to == TO_OBJECT && what == MSG_DIE) {
                 if (e->die) e->die(e->die_ctx,target);
-            } else if ((to == TO_COUNTER && what == MSG_ADD) || to == TO_COUNTER_DELTA) {
-                const int delta = to == TO_COUNTER ? 1 : (int8_t)what;
-                e->counter[target] = (int32_t)((uint32_t)e->counter[target] + (uint32_t)delta);
+            } else if ((to == TO_COUNTER && what == MSG_ADD) || to == TO_COUNTER_DELTA ||
+                       to == TO_COUNTER_XOR || to == TO_COUNTER_SET) {
+                if (to == TO_COUNTER_XOR) e->counter[target] ^= what;
+                else if (to == TO_COUNTER_SET) e->counter[target] = what;
+                else {
+                    const int delta = to == TO_COUNTER ? 1 : (int8_t)what;
+                    e->counter[target] = (int32_t)((uint32_t)e->counter[target] + (uint32_t)delta);
+                }
                 queue_list(e, target, EV_ACTIONS, e->counter[target]);
             }
         }

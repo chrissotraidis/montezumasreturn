@@ -1104,6 +1104,12 @@ int main(void) {
 #ifdef MR64_CIRCUS_WEST_KEY
     const uint32_t west_key=0xa789e055u;
     bool earned_key=false;
+#ifdef MR64_CIRCUS_ARENA
+    int block_counter=-1;
+    bool raised_blocks=false,reset_blocks=false,cleared_shaft=false;
+    for (int i=0;i<events.object_count;++i) if (events.objects[i].id==0x5dfe7868u) block_counter=i;
+    if (block_counter<0 || events.counter[block_counter]) harness_done("fail initial Circus block counter");
+#endif
     if (inventory_stock(&events,west_key)) harness_done("fail Circus key already present");
 #endif
     for (int i=0;i<events.object_count;++i) {
@@ -1565,7 +1571,9 @@ int main(void) {
                    (unsigned long)replay.next,ball->p[0],ball->p[1],ball->p[2]);
         }
 #ifdef MR64_CIRCUS_SHAFT
+#ifndef MR64_CIRCUS_ARENA
         if (hit_ramp) av_request(1,replay.next+1,stage);
+#endif
         if (!hit_south && !events.enabled[south_gate]) {
             if (!hit_ramp || !events.enabled[east_gate]) harness_done("fail Circus south shot order");
             hit_south=true;
@@ -1579,15 +1587,30 @@ int main(void) {
         const char *circus_room=level.world.rooms[player.room].name;
         if (hit_east && !strncmp(circus_room,"SQUIRTUP",8) && !guard->alive && player.p[1]>9) {
             rode_elevator=true;
+#ifndef MR64_CIRCUS_ARENA
             av_request(2,replay.next+1,stage);
+#endif
         }
 #ifdef MR64_CIRCUS_WEST_KEY
         if (!earned_key && inventory_stock(&events,west_key)) {
             if (!rode_elevator || strncmp(circus_room,"LAVA",8)) harness_done("fail Circus key origin");
             earned_key=true;
             debugf("MR64 Circus earned west key tick=%lu\n",(unsigned long)replay.next);
+#ifdef MR64_CIRCUS_ARENA
+            av_request(1,replay.next+1,stage);
+#else
             av_request(3,replay.next+1,stage);
+#endif
         }
+#ifdef MR64_CIRCUS_ARENA
+        if (earned_key && !strncmp(circus_room,"HELP",8) && events.counter[block_counter]==7) {
+            raised_blocks=true;
+            av_request(2,replay.next+1,stage);
+        }
+        if (raised_blocks && !events.counter[block_counter]) reset_blocks=true;
+        if (reset_blocks && !strncmp(circus_room,"GONE2",8) && player.p[1]>30) cleared_shaft=true;
+        if (cleared_shaft && !strncmp(circus_room,"KGROOM",8)) av_request(3,replay.next+1,stage);
+#endif
 #else
         if (rode_elevator && !strncmp(circus_room,"THWACK",8) && player.p[1]>9)
             av_request(3,replay.next+1,stage);
@@ -1744,7 +1767,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_CIRCUS_WEST_KEY
+#ifdef MR64_CIRCUS_ARENA
+    av_dump((const char *[]){"opening","west_key","blocks","arena"});
+#elif defined(MR64_CIRCUS_WEST_KEY)
     av_dump((const char *[]){"opening","west_gong","elevator","west_key"});
 #elif defined(MR64_CIRCUS_SHAFT)
     av_dump((const char *[]){"opening","west_gong","elevator","thwack"});
@@ -1777,6 +1802,10 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_CIRCUS_ARENA)
+    harness_done(replay.next==replay.ticks && cleared_shaft && !inventory_stock(&events,west_key) &&
+                 !strncmp(level.world.rooms[player.room].name,"KGROOM",8) && campaign.lives>0 &&
+                 !particles.rejected && !factories.rejected ? "ok normal Circus arena entry" : "fail Circus arena entry");
 #elif defined(MR64_CIRCUS_WEST_KEY)
     harness_done(replay.next==replay.ticks && hit_east && earned_key && !inventory_stock(&events,west_key) &&
                  !strncmp(level.world.rooms[player.room].name,"SWINGHAL",8) && campaign.lives>0 &&

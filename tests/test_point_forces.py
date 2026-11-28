@@ -22,6 +22,18 @@ class PointForceTests(unittest.TestCase):
         self.assertEqual(raw[24:],bytes(12))
         self.assertEqual(report['gates'],[dict(event=0,room=4,zone=2)])
 
+    def test_additional_room_uses_the_original_field_event(self):
+        key = ("ROOM", 0)
+        conv = SimpleNamespace(event_trees=[script.parse("OBJECT_TYPE force_zone")],
+                               event_parents=[-1], event_index={key: 0},
+                               static_force_zones={key: (4, 2)},
+                               additional_force_gates=[(key, 7, 1)])
+        raw, report = compile_forces(conv)
+        self.assertEqual(raw[:8], b"MR64FZ03")
+        self.assertEqual(struct.unpack_from(">4H", raw, 16), (0, 2, 4, 2))
+        self.assertEqual(struct.unpack_from(">4H", raw, 36), (0, 3, 7, 1))
+        self.assertTrue(report["gates"][1]["additional"])
+
     def test_timed_product_reserves_die_action_sites_and_rejects_unbounded_motion(self):
         template='''OBJECT_TYPE factory
 ID SPAWNER
