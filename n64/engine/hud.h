@@ -3,6 +3,7 @@
 #include "campaign.h"
 
 void hud_init(bool generic_level);
+void hud_reset_feedback(void);
 void hud_notice(const char *message);
 // Called only after the frontend's retail artwork and font 4 are resident.
 void hud_use_retail_skin(void);

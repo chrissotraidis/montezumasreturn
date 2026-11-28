@@ -58,7 +58,7 @@ def main() -> int:
     if names:
         names.extend(filter(None, env.get("MR64_ENTITY_NAMES", "").split(",")))
         env["MR64_ENTITY_NAMES"] = ",".join(dict.fromkeys(names))
-    sim = subprocess.Popen([str(ROOT / "build/n64/sim"), str(args.assets / "level.bin"),
+    sim = subprocess.Popen([os.environ.get("MR64_SIM_BINARY", str(ROOT / "build/n64/sim")), str(args.assets / "level.bin"),
                             str(args.recording or args.assets / "t1rec.bin"), "feedback"],
                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
     header = sim.stdout.readline().strip().split(",")

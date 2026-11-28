@@ -28,6 +28,17 @@ class PathDirectionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'invalid path direction'):
                 c.path({'path:type':['bounce'],'path:direction':words},'ROOM')
 
+    def test_four_clock_skull_keeps_legacy_motion_and_reports_omitted_rocking(self):
+        converter=Converter.__new__(Converter)
+        converter.warnings=[]
+        kinds=("linear_sin","bounce","uniform_rotation","rocking_rotation")
+        props={"path:"+depth*"child:"+"type":[kind] for depth,kind in enumerate(kinds)}
+        self.assertEqual([p[0] for p in converter.path(props,"ROOM")],[3,4,2])
+        self.assertEqual(converter.warnings,["ROOM: fourth rocking rotation omitted from skull path"])
+        props["path:child:child:child:type"]=["linear"]
+        with self.assertRaisesRegex(ValueError,"three clock slots"):
+            converter.path(props,"ROOM")
+
     def test_conveyor_retains_independent_rotation_and_direction(self):
         props={f'path:{k}':v.split() for k,v in dict(rotate_radius='1',move_radius='1',
             position='0',velocity='1',center_a='0 0 -2',center_b='0 0 2',axis='0 1 0',

@@ -402,7 +402,21 @@ def compile_events(conv, rooms, *, light_messages=False):
               "actors": [a[0] for a in actors], "pickups": len(pickups), "ropes": len(ropes)}
     extended_ropes = any(r["extended"] for r in ropes)
     report["extended_ropes"] = extended_ropes
-    actors_bin = bytearray((b"MR64AC06" if extended_ropes else b"MR64AC05") + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), 0))
+    # A placed movable starts with its OBJSTR linear/angular velocity. Pool
+    # slots take their velocity from the producer when they are born.
+    motion = []
+    for (_, record), tree in zip(actors, conv.combat_trees):
+        frame = tree.find("objstr")
+        values = [0.] * 5
+        if record[20] == 3 and not record[21] & 8 and frame:
+            f = list(map(float, frame.args[1:]))
+            if len(f) == 15:
+                values = f[3:6] + f[9:11]
+        if not all(math.isfinite(v) for v in values):
+            raise ValueError("nonfinite placed actor motion")
+        motion.append(values)
+    has_motion = any(any(row) for row in motion)
+    actors_bin = bytearray((b"MR64AC06" if extended_ropes else b"MR64AC05") + struct.pack(">HHHH", len(actors), len(pickups), len(ropes), int(has_motion)))
     for _, record in actors:
         actors_bin += record
     for record in pickups:
@@ -411,6 +425,9 @@ def compile_events(conv, rooms, *, light_messages=False):
         actors_bin += record["base"]
         if extended_ropes:
             actors_bin += record["binding"]
+    if has_motion:
+        for row in motion:
+            actors_bin += struct.pack(">5f", *row)
     factories, factory_report=compile_factories(conv,actors,objects,actions,targets,clip_sites)
     from n64.tools.mr64particles import compile_particles
     particles,particle_report=compile_particles(conv,objects,actions,targets,actors,actor_record)

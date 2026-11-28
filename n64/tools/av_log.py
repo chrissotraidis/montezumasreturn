@@ -7,11 +7,10 @@ import re
 from audio_log import extract
 
 
-def captures(log,out):
+def captures(log,out,names=("opening","enemy","boss","exit")):
     text=log.read_text()
     out.mkdir(parents=True,exist_ok=True)
     result=[]
-    names=("opening","enemy","boss","exit")
     blocks=re.findall(r"MR64AV BEGIN (\w+) ([^\n]+)\n(.*?)MR64AV END \1",text,re.S)
     if tuple(name for name,_,_ in blocks)!=names:
         raise ValueError("missing or reordered AV windows")
@@ -33,5 +32,12 @@ def captures(log,out):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log",type=Path);parser.add_argument("out",type=Path)
+    windows=parser.add_mutually_exclusive_group()
+    windows.add_argument("--temple-hud",dest="names",action="store_const",
+                         const=("opening","treasure","low_health","checkpoint"))
+    windows.add_argument("--swim-hud",dest="names",action="store_const",
+                         const=("opening","swimming","depleted","surfaced"))
+    parser.set_defaults(names=("opening","enemy","boss","exit"))
     args=parser.parse_args()
-    print(json.dumps(captures(args.log,args.out),indent=2))
+    result=captures(args.log,args.out,args.names)
+    print(json.dumps(result,indent=2))

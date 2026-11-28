@@ -30,6 +30,8 @@ class Room:
 class Level:
     rooms: tuple[Room, ...]
     movies: dict[str, str]
+    timer: int = 0
+    messages: tuple[str, str] = ("", "")
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,8 @@ def _floats(tokens: list[str]) -> tuple[float, ...]:
 def parse_level(data: bytes) -> Level:
     rooms = {}
     movies = {}
+    timer = 0
+    messages = ["", ""]
     for line_no, line in enumerate(_text(data).splitlines(), 1):
         fields = line.partition("#")[0].split()
         if not fields:
@@ -118,6 +122,12 @@ def parse_level(data: bytes) -> Level:
                 neighbors = tuple(None if item.upper() == "NULL" else _asset_name(item)
                                   for item in args[4:])
                 rooms[name] = Room(name, _floats(args[1:4]), neighbors)
+            elif op in {"MESSAGE", "MESSAG1"} and len(args) == 1:
+                messages[int(op == "MESSAG1")] = args[0].replace("x", " ")
+            elif op == "TIMER" and len(args) == 1:
+                timer = int(args[0])
+                if not 1 <= timer <= 65535:
+                    raise ResourceError("TIMER outside cartridge clock range")
             elif op in {"PREFLICL", "POSTFLIC", "POSTFLIC_PERFECT"} and len(args) == 1:
                 if args[0].upper() == "NULL":
                     movies.pop(op, None)
@@ -136,7 +146,7 @@ def parse_level(data: bytes) -> Level:
         for neighbor in room.neighbors:
             if neighbor is not None and neighbor not in rooms:
                 raise ResourceError(f"{room.name}: link references absent room {neighbor}")
-    return Level(tuple(rooms.values()), movies)
+    return Level(tuple(rooms.values()), movies, timer, tuple(messages))
 
 
 def parse_static_vrx(data: bytes) -> Mesh:

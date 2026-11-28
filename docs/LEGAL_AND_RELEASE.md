@@ -33,6 +33,10 @@ ownership or publication rights.
 
 ## Source review snapshot
 
+The private source bundle for `618a72c` passed a byte-for-byte check of all 1,074 ZIP members against their Git blobs. The reachable-history audit covered 580 commits, 3,483 entries and the 154-file retail manifest with zero issues. The archive is 5,262,160 bytes at `build/source-review-618a72c/Source.zip` in the Lair worktree. Its SHA-256 is `61eef0a61b9db1ebea0da65022b000c493f253e52f212a324306ebd522b5b862`.
+
+The updated source archive for revision `10458d7` contains all 1,072 tracked files, with every ZIP member verified. The reachable-history audit covered 574 commits and 3,466 entries against the 154-file retail manifest and reported zero issues. The 5,257,185-byte archive is in the Lair worktree at `build/source-review-10458d7/Source.zip`, SHA-256 `7a8d78980e631e3ebf5b6390effa19b6d0e25bab474958631a658eaf59c0102d`.
+
 Revision `27f0e49` passed the reachable-history audit across 558 commits and
 3,358 path/blob entries against all 154 files in the pinned retail manifest.
 The private archive at `build/source-review-27f0e49/Source.zip` in the Lair

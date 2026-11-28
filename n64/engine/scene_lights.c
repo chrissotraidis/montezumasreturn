@@ -23,6 +23,8 @@ void scene_lights_reset(scene_lights_t *scene){
             .affected=d->affected,.home=d->home,.override_rooms=(d->flags&SCENE_LIGHT_AFFECTED)!=0};
         memcpy(s->candidate.light.position,d->position,12);memcpy(s->candidate.light.direction,d->direction,12);memcpy(s->color,d->color,12);
         lights_color_reset(&s->program);
+        if(d->program) for(unsigned n=0;n<d->program->count;++n)
+            s->program.nodes[n].clock=d->program->nodes[n].initial_clock;
     }
     if(lights_order_valid(&scene->order)){
         unsigned kept=0;for(unsigned i=0;i<scene->order.count;++i)if(scene->order.ids[i]>=scene->count)scene->order.ids[kept++]=scene->order.ids[i];
@@ -64,7 +66,7 @@ bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,u
         const unsigned program_size=word(raw+92);
         for(unsigned k=0;k<3;++k)if(!real(raw+96+4*k,&d->scale[k]) || d->scale[k]<=0)goto fail;
         for(unsigned j=108;j<112;++j)if(raw[j])goto fail;
-        if(program_size>size-offset-112 || program_size>912 || ((program_size!=0)!=((d->flags&SCENE_LIGHT_COLOR)!=0)))goto fail;
+        if(program_size>size-offset-112 || program_size>16+116*LIGHT_MAX_COLOR_NODES || ((program_size!=0)!=((d->flags&SCENE_LIGHT_COLOR)!=0)))goto fail;
         if(program_size){d->program=malloc(sizeof *d->program);if(!d->program || !lights_color_decode(raw+112,program_size,d->program))goto fail;}
         offset+=112+program_size;
     }

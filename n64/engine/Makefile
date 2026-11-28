@@ -211,6 +211,17 @@ n4_av_pipeline.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --w
 n4_av_pipeline.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_av_pipeline.elf: $(BUILD_DIR)/tests/n4_av_pipeline.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+templehud: n4_temple_hud.z64
+n4_temple_hud.z64: N64_ROM_TITLE = "MR64 Temple HUD"
+n4_temple_hud.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_temple_hud.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_temple_hud.elf: $(BUILD_DIR)/tests/n4_temple_hud.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_swim_hud.z64: N64_ROM_TITLE = "MR64 Swimming HUD"
+n5_swim_hud.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_swim_hud.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_swim_hud.elf: $(BUILD_DIR)/tests/n5_swim_hud.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_inventory.z64: N64_ROM_TITLE = "MR64 Inventory probe"
 n5_inventory.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_inventory.elf: $(BUILD_DIR)/tests/n5_inventory.o $(ENGINE)
@@ -243,6 +254,16 @@ n5_t2_pak_av.z64: N64_ROM_TITLE = "MR64 Spikes Pak AV"
 n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_bonus_finish.z64: N64_ROM_TITLE = "MR64 Bonus result"
+n5_bonus_finish.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_bonus_finish.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_bonus_finish.elf: $(BUILD_DIR)/tests/n5_bonus_finish.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_bonus_timeout.z64: N64_ROM_TITLE = "MR64 Bonus clock"
+n5_bonus_timeout.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_bonus_timeout.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_bonus_timeout.elf: $(BUILD_DIR)/tests/n5_bonus_timeout.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 n5_lair_complete.z64: N64_ROM_TITLE = "MR64 Lair exit"
 n5_lair_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
@@ -386,6 +407,10 @@ $(BUILD_DIR)/n5_prepared_lights.elf: $(BUILD_DIR)/tests/n5_prepared_lights.o $(E
 n4_previous_pak.z64: N64_ROM_TITLE = "MR64 Prior Temple"
 n4_previous_pak.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_previous_pak.elf: $(BUILD_DIR)/tests/n4_previous_pak.o $(ENGINE)
+
+n4_hud_feedback.z64: N64_ROM_TITLE = "MR64 HUD feedback"
+n4_hud_feedback.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_hud_feedback.elf: $(BUILD_DIR)/tests/n4_hud_feedback.o $(ENGINE)
 
 n4_frontend.z64: N64_ROM_TITLE = "MR64 Frontend checks"
 n4_frontend.z64: $(BUILD_DIR)/t1.dfs

@@ -7,12 +7,22 @@ typedef struct {
     const uint8_t *regens;
     int regen_count;
     int lives, deaths;
-    bool game_over;
-    float seconds;
+    bool game_over, bonus_perfect;
+    float seconds, remaining;
+    uint16_t time_limit;
+    const char *objective[2];
     float spawn[3], yaw, pitch;
     float initial_spawn[3], initial_yaw, initial_pitch;
     int initial_lives;
 } campaign_t;
+
+static inline bool campaign_timed_out(const campaign_t *c) {
+    return c->time_limit && c->remaining <= 0;
+}
+
+static inline bool campaign_finished(const campaign_t *c) {
+    return c->game_over || c->bonus_perfect || campaign_timed_out(c);
+}
 
 // Loads contact damage tables into the world and starts at the current player
 // spawn. The caller supplies the starting hat/life count.
@@ -20,5 +30,5 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
                    int lives, const uint8_t *data, int size);
 // Run after player, events and actors. Regeneration preserves enemies, score,
 // inventory and elapsed stage time, as in the native boss-death trace.
-void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt);
+void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt, int treasure, int total);
 void campaign_reset(campaign_t *c, player_t *player, const world_t *world);

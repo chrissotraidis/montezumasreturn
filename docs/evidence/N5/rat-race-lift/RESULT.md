@@ -42,3 +42,13 @@ clips or underruns. Conversion of Temple produced byte-identical event
 and save-identity files. The native guard reference in
 `build/rat-native-guards` entered PURDIE with 54% health and returned to
 the high DROPS ledge. On this portable run Max lost a life leaving PURDIE.
+
+## Ring, rocking plank and flower key
+
+The placement key survives the authored regeneration on the west DROPS ledge. The controller returns through FLEFT, installs the key at SPIRAL, crosses the timed SPINDY ramps and collects the CIRCK ring. After installing the ring in LOCRICK, it waits to land and follows the north lip of the shaft to the rocking plank. From the rising west end it jumps to the flower key and rides the return lift.
+
+The cartridge replay in `build/rat-conch` matched all 15,269 host states. At 280.801 seconds Max was riding the KEY1 lift with 10,400 points, 13 treasures, 40% health and two hats. In ares it rendered 8,778 frames in 280.802 seconds and peaked at 5,654,528 bytes. There were zero audio underruns, clipped samples or audited mismatches.
+
+The next cartridge replay in `build/rat-island` carried the key back through SHOOT, the MRBUMP platforms and SPIRAL, installed it, crossed the FLOWER petals and mounted the normal boss island. The entrance through RBOSS matches 25,103 consecutive host states at zero position error. It ended with 11,800 points, 13 treasures, checkpoint set, two hats and 40% health. The cartridge completed 15,291 frames in 497.278 seconds, peaked at 6,100,992 bytes and submitted 15,923,712 audio frames without underruns or clipping. The host simulator now reports the player's actual attack phase.
+
+In the native reference, all 1,898 sampled Boss Rat centers in the RBOSS room lie between y=6.626 and 6.818. The portable boss can walk off the island and settle below y=4.95, out of reach of Max's kicks from the upper edge. A private experiment limiting walker support depth to one radius kept the rat at island height, but Max lost the fight. That change remains experimental. The normal boss award, hatch and exit are still open.

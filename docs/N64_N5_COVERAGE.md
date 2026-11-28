@@ -8,7 +8,7 @@ Temple, Cat Caves, Lair of the Lavalord and Spikes 'n' Skulls. Five default stag
 and prefix averages now pass 30 fps under the
 [lighting regression](evidence/N5/light-contributions/RESULT.md), while sustained
 slow sections, local hitches and its strict silent-opening AV check remain open.
-Normal alternate progression, WATERB and all nine bonuses remain unverified; the T2X factory/exit
+Normal alternate progression, WATERB and campaign entry into the bonus stages remain unverified; the T2X factory/exit
 component does not establish its ordinary campaign entry. These are coverage
 counts, not a percentage of engineering work completed. Assembled campaign
 progression, menus and ending also remain open.
@@ -44,9 +44,9 @@ is corroborated by each native trace's `level` column.
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX converts (3 rooms). Play remains unverified |
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default has absent TRAPSEC link; alternate has absent TOBOSS link; conversion/gameplay NOT RUN |
 | Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); [wrapped FUNNEL bumpers/return to MCEAST passes](evidence/N5/wrapped-bumpers/RESULT.md); [timed maze/two hidden-key locks/brass ring pass](evidence/N5/maze-ring/RESULT.md); [SW03 steering/air, post-ring recovery, earned WATKEY/TANK wheel, two actual ROM restores and 91 captures pass](evidence/N5/swim-orientation/RESULT.md); [earned appearances/rope pass](evidence/N5/bull-rope/RESULT.md); [CONVOY boarding/ride/moving restore/SWITCHD pass](evidence/N5/conveyors/RESULT.md); [normal full T2/exit component passes](evidence/N5/t2-completion/RESULT.md), with native fidelity limits explicit; [earned compact T2 Pak/reboot/fallback passes](evidence/N5/sparse-pak/RESULT.md) |
-| Rat Race | christ: CHRIST, CHRISTX | Both records convert. [Ares verifies the two-weight ascent, washer platforms, sweep beams and placement key](evidence/N5/rat-race-lift/RESULT.md), with 8,254 exact states into PURDIE. Normal exit remains open. |
+| Rat Race | christ: CHRIST, CHRISTX | Both records convert. [Ares verifies both keys, the ring, moving platforms, flower and boss island](evidence/N5/rat-race-lift/RESULT.md), with 25,103 exact states from WELCOME to RBOSS. Normal exit remains open. |
 | Halls of Montezuma | wood: WOOD, WOODX | WOOD conversion stops at the conveyor in CONMAN. WOODX has six rooms and explicitly omits the ordinary post-movie. Conversion next stops at light-action target resolution. |
-| Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine retained; all nine conversion attempts stop at the timer directive; gameplay unverified. Source filename `Bonus5.wpr` has mixed case. |
+| Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine convert and reach a timed-stage terminal result in ares. Bonuses 1 and 5 also pass perfect collection. Campaign unlock and return remain open. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md) Source filename `Bonus5.wpr` has mixed case. |
 
 Record names above omit `.LEV`. Parser failures must be investigated against
 native behavior; do not drop records or relax validation to claim support.

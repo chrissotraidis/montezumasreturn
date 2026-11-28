@@ -56,6 +56,14 @@ class TempleFormatTests(unittest.TestCase):
         self.assertEqual(level.rooms[0].neighbors[1], "SECOND")
         self.assertEqual(level.rooms[1].translation, (2.5, -4., 6.))
 
+    def test_timed_level_preserves_objectives(self):
+        level = parse_level(b"TIMER 50\nMESSAGE CROSSxBRIDGE\nMESSAG1 ALT\n"
+                            b"ROOM A 0 0 0 NULL NULL NULL NULL NULL NULL")
+        self.assertEqual((level.timer, level.messages), (50, ("CROSS BRIDGE", "ALT")))
+        for limit in (b"0", b"-1", b"65536", b"nan"):
+            with self.subTest(limit=limit), self.assertRaises(ResourceError):
+                parse_level(b"TIMER " + limit + b"\nROOM A 0 0 0 NULL NULL NULL NULL NULL NULL")
+
     def test_null_movie_clears_only_its_own_slot(self):
         room = b"ROOM A 0 0 0 NULL NULL NULL NULL NULL NULL\n"
         movies = b"POSTFLIC FIRST.FLM\nPOSTFLIC_PERFECT OTHER.FLM\nPOSTFLIC NULL\n"

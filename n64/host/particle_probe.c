@@ -41,6 +41,9 @@ int main(void) {
     const uint32_t rng=p.emitters[0].random,births=p.births;const float timer=p.emitters[0].timer;
     particles_reset(&p);failed+=check(particles_tick(&p,&player,.09f) && p.births==births && p.emitters[0].random==rng && p.emitters[0].timer==timer,"deterministic restart");
     failed+=check(!particles_tick(&p,&player,.101f) && !particles_tick(&p,&player,NAN),"oversize/nonfinite tick rejected");
+    particles_t empty={.max_tick=.1f};
+    failed+=check(particles_tick(&empty,&player,.2f) && !particles_tick(&empty,&player,NAN),
+                  "emitter-free retail recording accepts a finite 200 ms step");
     // A large sparse pool must retain occupied slots across holes, expiration
     // and lowest-slot reuse. Tail bounds are derived and clear on reset.
     integer(raw+10,1024,2);integer(r+6,501,2);real(r+8,.013f);real(r+20,.055f);

@@ -4,10 +4,12 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 out="${1:-$mr64_repo/build/n64/sim.log}"
-clang -std=c2x -O2 -Wall -Werror -ffp-contract=off -I"$mr64_repo/n64/engine" -o "$mr64_repo/build/n64/sim" \
+binary="${MR64_SIM_BINARY:-$mr64_repo/build/n64/sim}"
+mkdir -p "$(dirname -- "$binary")"
+clang -std=c2x -O2 -Wall -Werror -ffp-contract=off -I"$mr64_repo/n64/engine" -o "$binary" \
     "$mr64_repo/n64/host/sim.c" "$mr64_repo/n64/engine/player.c" "$mr64_repo/n64/engine/world.c" \
     "$mr64_repo/n64/engine/autopilot.c" "$mr64_repo/n64/engine/bodies.c" "$mr64_repo/n64/engine/events.c" \
     "$mr64_repo/n64/engine/particles.c" "$mr64_repo/n64/engine/scene_lights.c" "$mr64_repo/n64/engine/scene_light_frames.c" "$mr64_repo/n64/engine/lights.c" "$mr64_repo/n64/engine/factories.c" "$mr64_repo/n64/engine/poses.c" "$mr64_repo/n64/engine/actors.c" "$mr64_repo/n64/engine/combat.c" "$mr64_repo/n64/engine/campaign.c" \
     "$mr64_repo/n64/engine/animation.c" "$mr64_repo/n64/engine/session.c" "$mr64_repo/n64/engine/snapshot.c"
-"$mr64_repo/build/n64/sim" "$mr64_repo/build/n64/fs/t1/level.bin" "$mr64_repo/build/n64/fs/t1/t1rec.bin" "${@:2}" >"$out"
+"$binary" "${MR64_SIM_LEVEL:-$mr64_repo/build/n64/fs/t1/level.bin}" "${MR64_SIM_RECORDING:-$mr64_repo/build/n64/fs/t1/t1rec.bin}" "${@:2}" >"$out"
 echo "$out"

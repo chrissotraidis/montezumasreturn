@@ -131,7 +131,9 @@ def compile_color_program(controller):
     """
     from n64.tools.mr64factory import value
     records=[]
+    positions=[]
     def visit(tree,depth=0):
+        position = 0.0
         if depth>=8:raise ValueError('color program depth budget exceeded')
         kind=value(tree,'type').lower()
         if kind=='multiply':
@@ -156,7 +158,12 @@ def compile_color_program(controller):
             # Reuse the validated controller encoding; discard its event prefix.
             from src.formats import script
             keys = tree.find("keys")
-            children = tree.children
+            position = float(value(tree, 'position', '0'))
+            period = float(value(tree, 'period', '0'))
+            if not math.isfinite(position) or not math.isfinite(period) or period <= 0:
+                raise ValueError('invalid color key clock')
+            position %= period
+            children = [n for n in tree.children if n.key != 'position']
             kind, intervals = 1, 0xffff
             if keys and len(keys.children or ()) > 8:
                 # Repeated final keys still consume full time intervals before
@@ -174,9 +181,11 @@ def compile_color_program(controller):
             record=struct.pack('>4H',kind,intervals,0xffff,0xffff)+payload
         else:raise ValueError('unsupported color program node')
         if len(records)>=8:raise ValueError('color program node budget exceeded')
-        index=len(records);records.append(record);return index
+        index=len(records);records.append(record);positions.append(position);return index
     root=visit(controller)
-    return b'MR64CP01'+struct.pack('>HHI',len(records),root,0)+b''.join(records)
+    header = b'MR64CP02' if any(positions) else b'MR64CP01'
+    clocks = struct.pack(f'>{len(records)}f', *positions) if any(positions) else b''
+    return header + struct.pack('>HHI',len(records),root,0) + b''.join(records) + clocks
 
 
 def compile_scene_lights(entries,rooms,event_count,*,body_frames=False,warnings=None):

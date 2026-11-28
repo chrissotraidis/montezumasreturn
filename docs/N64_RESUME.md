@@ -1,6 +1,8 @@
 # N64 resume plan
 
-**November 28 Temple interface candidate.** The revised standalone cartridge boots into gameplay, pauses and resumes in Gopher64. The ares frontend run covers all ten screens and two Pak restores. The local review bundle is under `build/n64/review/temple-interface-20261128/` in the main checkout. [Screens, test scope and fingerprints](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Bonus-stage cartridge checks.** All nine archives convert and reach a normal-start terminal outcome in ares. Bonuses 1 and 5 also earn perfect collection. The integrated Temple frontend retains all 42 reviewed frames and both Pak restores. [Detailed checks](evidence/N5/bonus-stages/RESULT.md)
+
+**November 28 Temple feedback candidate.** The current standalone review is in `build/n64/review/temple-feedback-20261128/` in the main checkout. It includes both ROM byte orders. Ares completed the full Temple with the gameplay HUD, and Gopher64 cold-booted the .n64 into ordinary play, pause and resume. [Visual checks, timings and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 **28 November 2026.** Ares verified the normal Lair exit with three lives and 19,200 points. All 39,078 host and cartridge states agreed. Default exits now cover four of nine stages. Lair averaged 28.96 completed fps, below the 30 fps target. Rat Race now reaches the placement key after its two-weight lift and sweep corridor in ares, with 8,254 matching states. [Rat Race evidence](evidence/N5/rat-race-lift/RESULT.md) The standalone Temple demo remains available for physical review. [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
 
