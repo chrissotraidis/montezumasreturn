@@ -566,6 +566,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_COLD_PAK_PROBE
         pad=cold_pad();
 #endif
+#ifdef MR64_CAT_LAIR_TRANSFER
+        pad=cat_lair_pad(&frontend,ticks);
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
@@ -752,6 +755,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(events->complete || campaign_finished(campaign)){
             finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
         }
+#endif
+#ifdef MR64_CAT_LAIR_TRANSFER
+        if (cat_lair_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_FRONTEND_PROBE
         if(previous_menu!=MENU_PLAY && frontend_blocked(&frontend) &&
