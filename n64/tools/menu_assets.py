@@ -21,5 +21,17 @@ def main():
         image=Image.open(BytesIO(data)).convert('RGB').resize(size,Image.Resampling.LANCZOS)
         if target=='stone':image=ImageEnhance.Brightness(image).enhance(.30)
         image.save(args.output/(target+'.png'))
+    def retail_bitmap(name):
+        data=archive.read(name)
+        inputs[name]=hashlib.sha256(data).hexdigest()
+        return Image.open(BytesIO(data)).convert("RGB")
+
+    # The original level portrait sits inside its own carved 80px tile.
+    tile=retail_bitmap("LEVFRAME.BMP")
+    tile.paste(retail_bitmap("LVICON0.BMP"),(8,8))
+    tile.save(args.output/"temple.png")
+    hat=retail_bitmap("HAT.BMP").convert("RGBA")
+    hat.putalpha(hat.convert("RGB").convert("L").point(lambda v: 255 if v else 0))
+    hat.resize((24,24),Image.Resampling.LANCZOS).save(args.output/"hat.png")
     (args.output/'inputs.json').write_text(json.dumps(inputs,indent=2)+'\n')
 if __name__=='__main__':main()

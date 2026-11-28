@@ -220,7 +220,14 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
             previous_frame=&menu_scene_history;
         }
         surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
-        frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total);
+        if(frontend.screen==MENU_PAUSE){
+            if(menu_scene_history.buffer){
+                rdpq_set_mode_copy(false);
+                rdpq_tex_blit(&menu_scene_history,0,0,NULL);
+            }else rdpq_clear(RGBA32(0,0,0,255));
+        }
+        frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total,
+                      (unsigned)campaign->seconds,events->checkpoint);
         const bool dumping=harness_wants_dump();
         if(dumping){rdpq_detach_wait();harness_frame(menu_fb);display_show(menu_fb);}
         else {harness_frame(NULL);rdpq_detach_show();}
