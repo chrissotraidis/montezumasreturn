@@ -44,7 +44,7 @@ typedef struct {
 typedef struct { uint16_t event,item; } event_inventory_pickup_t;
 typedef struct { uint16_t event,item,required,consume; } event_inventory_gate_t;
 #define EVENTS_PENDING 64
-enum { FORCE_FALLOFF=1, FORCE_GATE=2 };
+enum { FORCE_FALLOFF=1, FORCE_GATE=2, FORCE_ADDITIONAL_ROOM=3 };
 typedef struct {
     uint16_t event,flags;
     union {

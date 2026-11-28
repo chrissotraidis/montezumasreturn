@@ -26,6 +26,8 @@ class DemoPackageTests(unittest.TestCase):
                 z.extractall(root/'first machine')
             original=root/'first machine/Temple-N64-Review'
             subprocess.run([sys.executable,str(original/'configure.py'),str(original)],check=True)
+            self.assertEqual((original/'Runtime and Font Notices.txt').read_bytes(),
+                             (ROOT/'n64/REVIEW_NOTICES.txt').read_bytes())
             little=(original/'Temple-Demo.n64').read_bytes()
             self.assertEqual(little[:4], bytes.fromhex("40123780"))
             restored=b''.join(little[i:i+4][::-1] for i in range(0,len(little),4))

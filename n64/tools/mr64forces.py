@@ -2,7 +2,8 @@
 
 FZ01 retains its 20-byte point records. FZ02 also permits flag 2: event/flags,
 room/zone (four u16), then twelve reserved zero bytes. Gating leaves the baked
-field's arithmetic and query order intact; only its enabled state is dynamic.
+field's arithmetic and query order intact. FZ03 adds flag 3 for another
+room in which the same authored field is active.
 """
 import math
 import struct
@@ -36,4 +37,10 @@ def compile_forces(conv):
         event=conv.event_index[key]
         records.append(struct.pack('>4H12x',event,2,room,zone))
         gates.append(dict(event=event,room=room,zone=zone))
-    return ((b"MR64FZ02" if gates else b"MR64FZ01")+struct.pack(">HHI",len(records),20,0)+b"".join(records) if records else None),dict(fields=report,**({'gates':gates} if gates else {}))
+    aliases = getattr(conv, "additional_force_gates", ())
+    for key,room,zone in aliases:
+        event=conv.event_index[key]
+        records.append(struct.pack(">4H12x",event,3,room,zone))
+        gates.append(dict(event=event,room=room,zone=zone,additional=True))
+    version = b"MR64FZ03" if aliases else b"MR64FZ02" if gates else b"MR64FZ01"
+    return (version+struct.pack(">HHI",len(records),20,0)+b"".join(records) if records else None),dict(fields=report,**({'gates':gates} if gates else {}))

@@ -41,6 +41,8 @@ if __name__=="__main__":
                          const=("opening","swimming","depleted","surfaced"))
     windows.add_argument("--circus-shaft",dest="names",action="store_const",
                          const=("opening","west_gong","elevator","thwack"))
+    windows.add_argument("--circus-arena",dest="names",action="store_const",
+                         const=("opening","west_key","blocks","arena"))
     windows.add_argument("--circus-west-key",dest="names",action="store_const",
                          const=("opening","west_gong","elevator","west_key"))
     windows.add_argument("--monkey-socket",dest="names",action="store_const",
