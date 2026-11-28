@@ -206,7 +206,7 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
     const float gravity=x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON) ?
                         ACTOR_GRAVITY*x->def->gravity_factor : 0;
     float passive[3]={0,-gravity,0};
-    if (x->def->kind==ACTOR_MOVABLE && world && x->room>=0 && x->room<world->room_count) {
+    if ((x->def->kind==ACTOR_MOVABLE || x->def->kind==ACTOR_COBRA) && world && x->room>=0 && x->room<world->room_count) {
         if (world->rooms[x->room].zone_count) {
             const level_zone_t *zones=world_zones(world,x->room);
             for (unsigned z=0;z<world->rooms[x->room].zone_count;++z) {
@@ -227,6 +227,15 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if(world->zone_acceleration){float acceleration[3]={0};
             world->zone_acceleration(world->zone_acceleration_ctx,x->p,acceleration);
             for(int k=0;k<3;++k)passive[k]+=acceleration[k];}
+    }
+    if (x->def->kind==ACTOR_COBRA) {
+        float offset[3];
+        for (int k=0;k<3;++k) offset[k]=x->def->pos[k]-x->p[k];
+        // Native cobra controller at 00480234 restores its horizontal anchor.
+        if (dot3(offset,offset)>.2f) {
+            passive[0]+=offset[0]*x->def->force;
+            passive[2]+=offset[2]*x->def->force;
+        }
     }
     if (speed>0) {
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
@@ -579,6 +588,14 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             continue;
         }
         if (x->def->kind==ACTOR_COBRA) {
+            float delta[3];
+            for (int k=0;k<3;++k) delta[k]=pl->p[k]-x->p[k];
+            float target=x->def->default_target_yaw;
+            if (dot3(delta,delta)<=x->def->attack_dist*x->def->attack_dist &&
+                delta[0]*delta[0]+delta[2]*delta[2]>1e-10f)
+                target=atan2f(-delta[0],-delta[2]);
+            const float turn=x->def->turn_rate*dt;
+            x->yaw=wrap(x->yaw+fmaxf(-turn,fminf(turn,wrap(target-x->yaw))));
             free_motion(x,level,events,dt);
             if (events) x->health-=events_actor_damage(events,x->def->event,x->p)*dt;
             if (x->health<=0) begin_death(x,events,dt);

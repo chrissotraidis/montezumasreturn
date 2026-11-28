@@ -29,9 +29,13 @@ class LairPortable(LairComplete):
                 else:
                     # Meet the ball on the bridge, then keep driving it back
                     # toward the boss until it enters the explosion range.
-                    yield self.steer(max(-69.2, min(-67.3, x)), min(128.4, z + 1.1))
+                    target_x = max(-69.2, min(-67.3, x))
+                    player_z = self.f("player_z")
+                    line_up = abs(self.f("player_x") - target_x) > .17 and z > player_z + 1.6
+                    target_z = player_z if line_up else min(128.4, z + 1.1)
+                    yield self.steer(target_x, target_z)
                     continue
-            yield self.steer(-67.48, 122.8 if not live else 120.5)
+            yield self.steer(-68.42, 120.2)
         if self.f("score") != start_score + 5000:
             raise ValueError("returned mines did not earn the boss defeat award")
         self.checkpoint("defeated the Lavalord with his own mines", ("HBOSS",))

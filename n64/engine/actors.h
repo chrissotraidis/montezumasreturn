@@ -22,8 +22,9 @@ typedef struct {
     uint16_t physics;
     float pos[3], yaw;
     float health, radius, mass;
-    float force;               // MAX_FORCE (walkers) or attack acceleration force (flyers)
-    float speed, walk_speed;   // run and walk limits (flyers use speed)
+    float force;               // Walker/flyer force or cobra horizontal anchor stiffness
+    float speed;
+    union { float walk_speed; float default_target_yaw; }; // Serialized by controller kind
     float turn_rate;           // rad/s while attacking
     float attack_dist;         // starts chasing Max inside this distance
     float reach;               // bites or punches Max inside this distance

@@ -212,3 +212,17 @@ The separate interactive little-endian cartridge at
 `f52f93e21d5aa20f6673a9062452e345e4f25042f6f859b316ba963adbeb4c72`.
 A fresh ares profile booted the actual .n64 file and advanced beyond 25
 stage seconds with three hats. The full route above used the replay build.
+
+## Turning cobra and returned mines
+
+The native cobra controller (00480234) turns toward Max within its activation
+distance and restores its horizontal anchor under displacement. UN authors a
+0.35 radian/second turn limit. The portable controller follows the shortest
+yaw arc. The ordinary route waits on the bridge centerline and lines up behind
+each oncoming mine before running it back toward HOT. The host finished in
+38,092 input updates with three lives. Ares matched all 38,093 states exactly
+and passed the normal boss award and exit gate in `build/lair-facing`.
+It completed 23,590 frames in 816.792 seconds and peaked at 6,703,104 bytes.
+All 26,163,712 audio frames passed the counter check, with zero clips or
+underruns. The full host suite passed 183 tests. Stun, bite, native score
+and the 30 completed-fps target remain open.

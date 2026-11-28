@@ -436,7 +436,11 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
     if controller in ("movable", "finite_movable"):
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     if controller == "cobra":
-        values.update(kind=5, flags=0, force=0, speed=0, walk=0, turn=0, attack=0, reach=0, damage=0)
+        values.update(kind=5, flags=0, force=200, speed=0, walk=num("default_target_yaw", 0),
+                      turn=num("yaw_change_speed", 0), attack=num("activate_distance", 0),
+                      reach=num("attack_distance", 0), damage=0)
+        if num("yaw_vary_mag", 0) != 0:
+            raise ValueError("cobra oscillating yaw requires a controller clock")
     if controller=="timed":
         values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
