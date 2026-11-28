@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple controls candidate.** The private playable bundle is in `build/n64/review/temple-controls-preset-20261128/`. It includes the physical-button guide, keyboard Back correction and rapid-pickup HUD. Ares exercised all ten screens, one Pak save and two exact restores. Gopher64 cold-booted the production ROM. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current Temple cartridge.** The title, pause and results use the original carved level frame. Pause now shows collected and available treasure. The private bundle is in `build/n64/review/temple-integrated-20261128/`. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-controls-preset-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `a13c34eb73942a6ee74ba5a7fa2d827898c041cf35c1c57c1a9157ceba469596`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-integrated-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `9c2beb6213bbcfb75eb1b21af7ea8c25c70ed42613932577a5455423e8eb7a93`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Download the 24 November baseline
 

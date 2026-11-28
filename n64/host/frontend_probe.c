@@ -16,8 +16,7 @@ int main(void){
     for(int i=0;i<4;++i)down(&m);
     assert(!strcmp(frontend_item(&m,m.selected),"Restart Temple"));
     assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_RESTART && m.selected==0);
-    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_PAUSE);
-    for(int i=0;i<4;++i)down(&m);
+    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_PAUSE && m.selected==4);
     key(&m,MENU_A);down(&m);
     assert(key(&m,MENU_A)==MENU_NEW_GAME && m.screen==MENU_PLAY);
     key(&m,MENU_START);down(&m);
@@ -25,15 +24,15 @@ int main(void){
     frontend_result(&m,false,true,"Game saved");assert(m.notice);
     down(&m);key(&m,MENU_A);assert(m.screen==MENU_LOAD);
     down(&m);assert(key(&m,MENU_A)==MENU_LOAD_GAME);
-    frontend_result(&m,true,false,"No saved game");assert(m.screen==MENU_PAUSE && m.notice);
+    frontend_result(&m,true,false,"No saved game");assert(m.screen==MENU_PAUSE && m.selected==2 && m.notice);
     key(&m,MENU_R);down(&m);assert(key(&m,MENU_A)==MENU_LOAD_GAME);
     frontend_result(&m,true,true,"Loaded");assert(m.screen==MENU_PLAY);
     key(&m,MENU_START);for(int i=0;i<3;++i)down(&m);key(&m,MENU_A);
     assert(m.screen==MENU_CONTROLS);key(&m,MENU_R);assert(m.controls_page==1);
-    key(&m,MENU_B);assert(m.screen==MENU_PAUSE);
-    for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);assert(m.screen==MENU_LEAVE);
-    key(&m,MENU_B);assert(m.screen==MENU_PAUSE);
-    for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);down(&m);key(&m,MENU_A);
+    key(&m,MENU_B);assert(m.screen==MENU_PAUSE && m.selected==3);
+    down(&m);down(&m);key(&m,MENU_A);assert(m.screen==MENU_LEAVE);
+    key(&m,MENU_B);assert(m.screen==MENU_PAUSE && m.selected==5);
+    key(&m,MENU_A);down(&m);key(&m,MENU_A);
     assert(m.screen==MENU_ATTRACT);key(&m,MENU_START);down(&m);
     assert(key(&m,MENU_A)==MENU_LOAD_GAME);
     frontend_result(&m,true,false,"No Pak");assert(m.screen==MENU_TITLE && m.notice);
@@ -51,6 +50,10 @@ int main(void){
     }
     assert(frontend_vertical(&m,60,false,true)==1);
     assert(frontend_vertical(&m,60,true,true)==0);
+    key(&m,MENU_START);down(&m);down(&m);key(&m,MENU_A);
+    assert(m.screen==MENU_CONTROLS);
+    key(&m,MENU_B);assert(m.screen==MENU_TITLE && m.selected==2);
+    key(&m,MENU_B);
     // Navigation repeats after a delay and always stays in range.
     key(&m,MENU_START);frontend_step(&m,0,0);
     for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}

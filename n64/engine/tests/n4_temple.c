@@ -654,6 +654,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                 harness_done("fail menu stick selection");
             }
         }
+        if(ticks==470 && (frontend.screen!=MENU_PAUSE || frontend.selected!=3))
+            harness_done("fail controls return selection");
         if(ticks==644){
             music_report();effects_report();
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);

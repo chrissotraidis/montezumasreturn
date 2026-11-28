@@ -21,6 +21,7 @@ class RoomPrecisionTests(unittest.TestCase):
         converter.level = Level((Room('SYNTH', (10., 20., 30.), (None,) * 6),), {})
         converter.images = []
         converter.texture = lambda name: mr64conv.NO_TEXTURE
+        converter._legacy_start_camera = None
         converter._legacy_room_chunks = {}
         converter._legacy_room_scales = {}
         converter.inputs = {}; converter.warnings = []
@@ -29,6 +30,15 @@ class RoomPrecisionTests(unittest.TestCase):
         converter.force_zones = lambda room: b'Z' * 44
         converter.portals = lambda: b'portals'
         return converter, mesh
+
+    def test_starting_room_wraps_multi_turn_yaw_without_changing_save_identity(self):
+        converter, mesh = self.fixture()
+        mesh = Mesh(mesh.vertices, mesh.faces, mesh.planes, (0., 1., 0., -18.967266))
+        with patch.object(mr64conv, 'parse_static_vrx', return_value=mesh):
+            camera = converter.room(converter.level.rooms[0])[2]
+        self.assertAlmostEqual(camera[3], -.117710, places=5)
+        self.assertAlmostEqual(converter._legacy_start_camera[3], -.331041, places=5)
+        self.assertEqual(camera[:3], converter._legacy_start_camera[:3])
 
     def test_precision_improves_without_exceeding_vertex_range(self):
         converter, mesh = self.fixture()

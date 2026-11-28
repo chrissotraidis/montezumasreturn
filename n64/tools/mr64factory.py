@@ -94,7 +94,8 @@ def discover(conv):
             if not math.isfinite(life) or life <= 0:
                 raise ValueError("animation-produced body requires a finite positive lifetime")
         if not finite_movable and controller not in ("land", "bat2") and not pickup and not timed:
-            deferred.append(dict(room=room.name, id=value(tree, "id"), kind=value(product, "body")))
+            deferred.append(dict(key=key, id=value(tree, "id"), body=value(product, "body"),
+                                 object_type=value(product, "object_type"), controller=controller))
             continue
         if float(value(tree, "factory_period", "0")) != 0:
             raise ValueError("periodic gameplay factory requires a lifetime-bounded pool")

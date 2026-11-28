@@ -1,0 +1,32 @@
+# Aztec Circus from normal entry
+
+## Conversion and interactive cartridge, 28 November 2026
+
+Default FLINGY now converts 35 rooms, 79 textures, 15 music tracks and 77 effect streams. THWACK's five nested transforms fit in the three path records by pairing compatible sinusoidal translations and rotations. The paired channels retain separate phases and clock rates. The MIPS path-direction test exercises the transform, reverse and reset. Four missing source textures use the converter's reported fallback, BUFTRICK has an empty unresolved neighbor slot and GONE2 still reports an unsupported radial force.
+
+At FIVEJUMP the native opening heading is −0.11771 radians. Normalizing the authored heading modulo a turn reproduces that initial view and the original timed pad inputs now work. The canonical save asset ID remains 4158e75a.
+
+The first production build aborted at effects initialization. Its authored stone cue requests 3× playback. The converter accepts pitches through 4× but the cartridge rejected pitches above 2×. The runtime now accepts the converter range and reserves sufficient sample-buffer bandwidth separately for the WAV and XMI channels. The four-pad prefix exercises effects playback and initialization. To exercise the exact cue separately, a private synthetic ROM redirects the jump binding to the authored 3× cue. Ares played it six times and submitted 371,200 stereo frames with no clipping, underruns or audited mismatches. The original production bindings remain at their three point sources.
+
+Gopher64 v1.2.2 opened the standalone little-endian production image into FIVEJUMP, displayed the pause menu and resumed the room. All three captures belong to the process running that cartridge. The private image is `build/links/Aztec-Circus-Correct-Pitch/Aztec-Circus-Correct-Pitch.n64` in the campaign-links worktree, 5,652,480 bytes, SHA-256 adbfeb8e998c0074deb56984f4417a7c7bc8413446a74e250c6e5edc11796131.
+
+## Ordinary cartridge routes
+
+| Route | Ares v148 result | Runtime |
+| --- | --- | --- |
+| Four pads | All four pads active at 18.19 s. Max crossed the rotating can into CIRFLIN2 at 34.27 s. All 2,268 host and MIPS states matched at zero position error. | 1,140 completed frames, 31.244 fps, 5,429,248 bytes peak footprint and 1,174,528 stereo frames. |
+| Five stones and flinger | A three-second wait on the entry bank clears the rotating arm. Max crosses five stones and takes the angled bumper to CFHOOK at 54.32 s with 5,000 points, three hats and full health. All 3,402 states matched at zero position error. | 1,707 completed frames, 31.246 fps, 5,568,512 bytes peak footprint and 1,755,136 stereo frames. |
+
+Both runs passed residency and the four paired framebuffer and audio windows. The mixer reported zero clipping, underruns and audited mismatches. These prefixes fall short of the full profile's required frame and sampling counts.
+
+Use `fixtures.aztec_n64_four_pads` or `fixtures.aztec_n64_flinger` with the normal first-room host simulator and the native normal Circus clock. Stage the resulting recording at `t1/temple.bin` for `n5_level_prefix_av.z64`. Private traces and receipts are in `build/links/Aztec-Circus-Retail-Start/pads-pitch` and `flinger-complete`.
+
+## Basket and long ropes
+
+The normal cartridge route reached DROPHALL with 7,500 points and 40% health. It times its departure from the BOINGRM rim using the westbound basket's measured position, crosses the HEADER sliding boards and diagonal lift, and rides two horizontal ropes. Max turns to face east after catching the long rope from its side. Ares matched all 10,560 host states at zero position error. The 5,290 completed frames averaged 31.253 fps, with 6,031,360 bytes peak RAM and 5,424,640 submitted stereo frames. Audio, four paired AV samples and all ten room residency masks passed. Only the full profile's length requirement remains unmet on this route. Use `fixtures.aztec_n64_long_rope`; local receipts are under `long-rope`.
+
+## Butterfly bridge and launcher
+
+On the normal cartridge route a short braking input allowed Max to board the third moving arm, cross the butterfly bridge and reach BASHOOT2 with 8,500 points at 222.43 s. All 13,899 MIPS states matched the host exactly. The 6,961 completed frames averaged 31.071 fps with 6,187,008 bytes peak RAM. Sixteen room residency masks, four paired AV windows and 7,177,728 stereo frames passed with zero clipping, underruns or audited mismatches. Only profile length fell short. Use `fixtures.aztec_n64_butterfly` and the private `butterfly` receipt. A further host experiment used the authored launcher to hit the west gong; the second shot and the campaign exit remain open.
+
+The west shot starts from the same basket position as the native run. Its return diverges on the ramp. In the native trace the ball rolls back to (37.57, −5.68, 109.41). On the portable host it settles near (32.59, −3.15, 127.20) and the ordinary second reload fails. Collision triangle 91 in BASHOOT2 uses FLOOR691. The default record maps that texture to FULLICE in FLINGY.TSM and defines static and kinetic friction of zero in FLINGY.SAT. The movable integrator currently uses a fixed kinetic coefficient of 0.5. Private evidence is in the host flight and return traces under `build/links/Aztec-Circus-Retail-Start` and the native normal-finish entities/campaign traces. The first-gong host result does not verify the second reload or stage completion.

@@ -212,6 +212,7 @@ class Converter:
         self.textures: dict[str, int] = {}
         self.instance_of: dict[tuple, int] = {}
         self.images: list[tuple[str, Image.Image]] = []
+        self._legacy_start_camera = None
         self._legacy_room_chunks = {}
         self._legacy_room_scales = {}
         self._identity_level = None
@@ -304,7 +305,7 @@ class Converter:
         camera = (0., 0., 0., 0., 0., 0.)
         if mesh.camera_hint:
             # Same editor-camera reading as scripts/prepare_scene.py: a
-            # diagnostic viewpoint, not the player's start.
+            # diagnostic viewpoint. The first room also supplies the live spawn.
             hint = mesh.camera_hint
             yaw = hint[3]
             pitch = hint[4] if len(hint) == 5 else 0.
@@ -313,6 +314,11 @@ class Converter:
             if abs(pitch) > 2 * math.pi:
                 pitch = math.radians(pitch)
             camera = (*(v + t for v, t in zip(hint[:3], room.translation)), yaw, pitch, 1.)
+            if abs(hint[3]) > math.tau and room == self.level.rooms[0]:
+                # Retail uses the raw spawn yaw as radians. In FIVEJUMP
+                # -18.967266 starts Max at -0.117710, not -0.331041.
+                self._legacy_start_camera = camera
+                camera = (*camera[:3], math.remainder(hint[3], math.tau), *camera[4:])
         lo = [min(p[i] for p in world) for i in range(3)]
         hi = [max(p[i] for p in world) for i in range(3)]
         legacy = []
@@ -636,13 +642,25 @@ class Converter:
                     levels[index:index+2] = [(8, *rotation[1:9], offset[9], rotation[10])]
                     break
             else:
-                # Legacy Spikes skulls use three movement clocks plus a rocking
-                # mesh. Preserve the previously playable three-clock projection.
-                skull_motion = ("linear_sin", "bounce", "uniform_rotation", "rocking_rotation")
-                if [path[0] for path in levels] == [self.PATH_KINDS[k] for k in skull_motion]:
+                # Translation followed by a translation or rotation fits one
+                # record with two angular clocks. Both clocks receive the
+                # same path messages and retain their own rates and phases.
+                for index, (parent, child) in enumerate(zip(levels, levels[1:])):
+                    if isinstance(parent, bytes) or isinstance(child, bytes):
+                        continue
+                    if parent[0] != 3 or child[0] not in (2, 3) or parent[1] != child[1] or parent[1] & 2:
+                        continue
+                    kind = 9 if child[0] == 3 else 10
+                    levels[index:index+2] = [struct.pack(">II13fI", kind, parent[1],
+                        parent[2], parent[3], parent[4], 0, *parent[6],
+                        child[2], child[3], child[4], *child[6], 0)]
+                    break
+                else:
+                    if [path[0] for path in levels] != [3, 4, 2, 1]:
+                        raise ValueError(f"{room_name}: nested path exceeds three clock slots")
                     self.warnings.append(f"{room_name}: fourth rocking rotation omitted from skull path")
                     return levels[:3]
-                raise ValueError(f"{room_name}: nested path exceeds three clock slots")
+                continue
         return levels
 
     @staticmethod
@@ -784,6 +802,8 @@ class Converter:
         legacy_rooms = []
         for source, record in zip(self.level.rooms, rooms):
             lo, hi, camera, scale, _, faces, _ = record
+            if source == self.level.rooms[0] and self._legacy_start_camera is not None:
+                camera = self._legacy_start_camera
             chunks = self._legacy_room_chunks[source.name]
             legacy_rooms.append((lo, hi, camera, self._legacy_room_scales[source.name], chunks, faces,
                                  sum(len(tris) for _, _, tris in chunks)))

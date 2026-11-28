@@ -40,6 +40,25 @@ static void tiled(int x,int y,int right,int bottom) {
     }
     rdpq_set_scissor(0,0,320,240);
 }
+// The level portrait includes the retail 80x80 carved frame. Keep its corners
+// at their authored pixel size and stretch only the straight rails.
+static void temple_tablet(int x,int y,int width,int height) {
+    const int edge=6;
+    const int src[]={0,edge,80-edge,80};
+    const int dx[]={0,edge,width-edge,width},dy[]={0,edge,height-edge,height};
+    tiled(x+edge,y+edge,x+width-edge,y+height-edge);
+    rdpq_set_mode_standard();
+    for(int row=0;row<3;++row){
+        for(int col=0;col<3;++col){
+            if(row==1 && col==1)continue;
+            int w=src[col+1]-src[col],h=src[row+1]-src[row];
+            rdpq_sprite_blit(temple,x+dx[col],y+dy[row],&(rdpq_blitparms_t){
+                .s0=src[col],.t0=src[row],.width=w,.height=h,
+                .scale_x=(float)(dx[col+1]-dx[col])/w,.scale_y=(float)(dy[row+1]-dy[row])/h});
+        }
+    }
+}
+
 static void cover(void) {
     rdpq_set_mode_standard();
     rdpq_mode_filter(FILTER_BILINEAR);
@@ -129,31 +148,46 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         box(105,201,215,223,ink);
         text(2,2,105,217,110,"PRESS START");
     }else if(m->screen==MENU_TITLE){
-        box(149,115,320,240,ink);
-        box(149,115,152,240,brass);
-        left(3,2,164,139,"Temple Demo");
-        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,163,161+21*i,307);
+        temple_tablet(149,108,157,120);
+        text(3,2,155,134,145,"Temple Demo");
+        box(158,140,297,201,ink);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,164,155+20*i,294);
         if(m->notice){box(17,202,303,227,ink);text(4,2,20,219,280,m->notice);}
-        else {button(164,225,'A',"Select");button(241,225,'B',"Back");}
+        else {button(165,216,'A',"Select");button(239,216,'B',"Back");}
     }else if(m->screen==MENU_PAUSE){
-        box(125,0,320,240,ink);
-        box(125,0,128,240,brass);
-        left(3,2,143,39,"Paused");
-        left(4,1,145,56,checkpoint ? "BOSS CHECKPOINT" : "TEMPLE");
-        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,145,80+21*i,305);
+        temple_tablet(18,18,284,204);
+        // Recess the choices into the tablet so the stone grain stays outside
+        // the letters. The left column is the current expedition's inventory.
+        box(136,48,289,180,ink);
+        left(3,2,146,43,"Paused");
+        text(4,2,27,42,100,"TEMPLE");
         rdpq_set_mode_standard();
-        rdpq_sprite_blit(temple,22,49,NULL);
-        box(17,133,108,203,ink);
-        box(17,133,108,135,brass);
-        left(4,1,24,149,"SCORE");
-        rdpq_text_printf(NULL,2,24,165,"%06d",score);
+        rdpq_sprite_blit(temple,37,49,NULL);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,144,67+21*i,285);
+        box(29,132,126,205,ink);
+        left(4,1,34,146,"SCORE");
+        rdpq_text_printf(NULL,2,34,160,"%06d",score);
+        rdpq_text_printf(NULL,4,34,176,"Treasure  %d/%d",treasure,total);
         rdpq_set_mode_standard();
         rdpq_mode_alphacompare(1);
-        rdpq_sprite_blit(hat,21,170,NULL);
-        rdpq_text_printf(NULL,2,48,187,"x %d",lives);
-        rdpq_text_printf(NULL,4,24,199,"Time   %u:%02u",seconds/60,seconds%60);
-        if(m->notice){box(17,203,303,226,ink);text(4,2,20,219,280,m->notice);}
-        else {button(145,216,'A',"Select");button(222,216,'B',"Resume");}
+        rdpq_sprite_blit(hat,32,177,NULL);
+        rdpq_text_printf(NULL,2,57,195,"x %d",lives);
+        rdpq_text_printf(NULL,4,143,195,"Time  %u:%02u",seconds/60,seconds%60);
+        if(checkpoint)left(4,2,211,195,"Checkpoint");
+        if(m->notice){box(25,197,295,216,ink);text(4,2,26,211,268,m->notice);}
+        else {button(145,211,'A',"Select");button(217,211,'B',"Resume");}
+    }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
+        temple_tablet(22,22,276,196);
+        text(3,2,30,50,260,m->screen==MENU_COMPLETE ? "Temple Complete!" : "Game Over");
+        rdpq_set_mode_standard();
+        rdpq_sprite_blit(temple,40,61,NULL);
+        box(130,61,280,141,ink);
+        left(4,1,138,76,"SCORE");
+        rdpq_text_printf(NULL,3,137,99,"%06d",score);
+        rdpq_text_printf(NULL,2,138,118,"Treasure  %d / %d",treasure,total);
+        rdpq_text_printf(NULL,4,138,135,"Hats  %d      Time  %u:%02u",lives,seconds/60,seconds%60);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,92,163+21*i,234);
+        button(130,205,'A',"Select");
     }else{
         // A narrow rim of the original cover keeps the scene recognizable.
         box(16,16,304,224,ink);
@@ -163,21 +197,13 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         if(m->screen==MENU_RESTART)heading="Restart Temple?";
         if(m->screen==MENU_LEAVE)heading="Return to Title?";
         if(m->screen==MENU_LOAD)heading="Load Game?";
-        if(m->screen==MENU_COMPLETE)heading="Temple Complete!";
-        if(m->screen==MENU_GAME_OVER)heading="Game Over";
         left(3,2,32,43,heading);
         if(m->screen==MENU_CONTROLS){
             controls_page(m->controls_page);
         }else{
-            bool end=m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER;
-            if(end){
-                rdpq_text_printf(NULL,2,34,87,"Score   %06d",score);
-                rdpq_text_printf(NULL,2,34,108,"Treasure   %d / %d      Hats   %d",treasure,total,lives);
-            }else{
-                left(2,0,34,93,"Unsaved progress will be lost.");
-            }
+            left(2,0,34,93,"Unsaved progress will be lost.");
             for(unsigned i=0;i<frontend_count(m);++i)row(m,i,38,142+23*i,278);
-            button(36,211,'A',"Select");if(!end)button(226,211,'B',"Back");
+            button(36,211,'A',"Select");button(226,211,'B',"Back");
         }
     }
     rdpq_mode_pop();

@@ -15,8 +15,8 @@ MAX_BLOB = 2 << 20
 PRIVATE_ROOTS = {"build", "local", "ref"}
 PRIVATE_SUFFIXES = {
     ".a", ".app", ".bin", ".dll", ".dmg", ".dsym", ".dylib", ".exe", ".framework",
-    ".gpr", ".ips", ".ipa", ".iso", ".o", ".plr", ".sf2", ".smk", ".so", ".tar",
-    ".wpr", ".xcarchive", ".xcresult", ".zip",
+    ".gpr", ".ips", ".ipa", ".iso", ".n64", ".o", ".plr", ".sf2", ".smk", ".so", ".tar",
+    ".v64", ".wpr", ".xcarchive", ".xcresult", ".z64", ".zip",
 }
 AUTHORED_MEDIA = {
     "port/ios/art/temple-entrance.jpg":

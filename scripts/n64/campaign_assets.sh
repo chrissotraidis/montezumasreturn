@@ -12,7 +12,7 @@ mkdir "$out"
 mkdir "$out/staged"
 export MR64_FS_ROOT="$out/staged" MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 export MR64_INCLUDE_TEST_RECORDINGS=0
-for stage in t1 rec un platter t2 christ bonus{1..9}; do
+for stage in t1 rec un platter flingy t2 christ bonus{1..9}; do
     record=$(printf '%s' "$stage" | tr '[:lower:]' '[:upper:]')
     if [[ "$stage" == t1 ]]; then export MR64_FRONTEND_ASSETS=1; else export MR64_FRONTEND_ASSETS=0; fi
     MR64_ASSET_OUT="$out/converted/$stage" bash scripts/n64/assets.sh "$stage" "$record.LEV" >"$out/$stage.log" 2>&1

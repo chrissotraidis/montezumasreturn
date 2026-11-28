@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "world.h"
 
-enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET, PATH_CONVEYOR, PATH_OFFSET_ROTATION };
+enum { PATH_NONE, PATH_ROCKING, PATH_UNIFORM, PATH_LINEAR_SIN, PATH_BOUNCE, PATH_LINEAR, PATH_OFFSET, PATH_CONVEYOR, PATH_OFFSET_ROTATION, PATH_SINE_SINE, PATH_SINE_ROTATION };
 enum { PATH_ON = 1, PATH_END_STOP = 2, PATH_LOOP = 4, PATH_ROTATE = 8, PATH_BACKWARD = 16, PATH_ORIENT_ALONG_LENGTH = 32 };
 
 typedef struct {
@@ -25,6 +25,13 @@ typedef struct {
             float axis[3], a[3], b[3];
             uint32_t pad;
         } conveyor;
+        struct {
+            float amplitude, omega, theta0, unused;
+            float axis[3], child_amplitude, child_omega;
+            // Shares position[0], the initial value of the second saved clock.
+            float child_theta0, child_axis[3];
+            uint32_t pad;
+        } paired;
     };
 } path_level_t;
 

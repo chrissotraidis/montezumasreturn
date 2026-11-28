@@ -4,6 +4,15 @@
 static void enter(frontend_t *m, menu_screen_t screen) {
     m->screen=screen;m->selected=0;m->repeat=0;m->wait_neutral=true;m->notice=NULL;
 }
+static void open_submenu(frontend_t *m,menu_screen_t screen) {
+    m->parent=m->screen;
+    m->parent_selection=m->selected;
+    enter(m,screen);
+}
+static void back_to_parent(frontend_t *m) {
+    enter(m,m->parent);
+    m->selected=m->parent_selection;
+}
 void frontend_init(frontend_t *m) { *m=(frontend_t){.screen=MENU_ATTRACT,.wait_neutral=true}; }
 bool frontend_blocked(const frontend_t *m) { return m->screen!=MENU_PLAY; }
 unsigned frontend_count(const frontend_t *m) {
@@ -43,18 +52,18 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
     if(m->screen==MENU_ATTRACT){if(pressed&(MENU_A|MENU_START))enter(m,MENU_TITLE);return MENU_NONE;}
     if(m->screen==MENU_CONTROLS){
         if(pressed&(MENU_L|MENU_R))m->controls_page^=1;
-        if(pressed&(MENU_B|MENU_START))enter(m,m->parent);
+        if(pressed&(MENU_B|MENU_START))back_to_parent(m);
         return MENU_NONE;
     }
     if(pressed&MENU_B){
         if(m->screen==MENU_PAUSE)enter(m,MENU_PLAY);
         else if(m->screen==MENU_TITLE)enter(m,MENU_ATTRACT);
-        else if(m->screen==MENU_RESTART || m->screen==MENU_LEAVE || m->screen==MENU_LOAD)enter(m,MENU_PAUSE);
+        else if(m->screen==MENU_RESTART || m->screen==MENU_LEAVE || m->screen==MENU_LOAD)back_to_parent(m);
         return MENU_NONE;
     }
     if(m->screen==MENU_PAUSE && (pressed&MENU_START)){enter(m,MENU_PLAY);return MENU_NONE;}
     if(m->screen==MENU_PAUSE && (pressed&MENU_L)){m->notice=NULL;return MENU_SAVE_GAME;}
-    if(m->screen==MENU_PAUSE && (pressed&MENU_R)){enter(m,MENU_LOAD);return MENU_NONE;}
+    if(m->screen==MENU_PAUSE && (pressed&MENU_R)){open_submenu(m,MENU_LOAD);return MENU_NONE;}
     if(!vertical){m->wait_neutral=false;m->direction=0;m->repeat=0;}
     else if(!m->wait_neutral){
         bool move=vertical!=m->direction;
@@ -71,24 +80,24 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         case MENU_TITLE:
             if(m->selected==0){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             if(m->selected==1){m->notice=NULL;return MENU_LOAD_GAME;}
-            m->parent=MENU_TITLE;m->controls_page=0;enter(m,MENU_CONTROLS);break;
+            m->controls_page=0;open_submenu(m,MENU_CONTROLS);break;
         case MENU_PAUSE:
             switch(m->selected){
                 case 0:enter(m,MENU_PLAY);break;
                 case 1:m->notice=NULL;return MENU_SAVE_GAME;
-                case 2:enter(m,MENU_LOAD);break;
-                case 3:m->parent=MENU_PAUSE;m->controls_page=0;enter(m,MENU_CONTROLS);break;
-                case 4:enter(m,MENU_RESTART);break;
-                case 5:enter(m,MENU_LEAVE);break;
+                case 2:open_submenu(m,MENU_LOAD);break;
+                case 3:m->controls_page=0;open_submenu(m,MENU_CONTROLS);break;
+                case 4:open_submenu(m,MENU_RESTART);break;
+                case 5:open_submenu(m,MENU_LEAVE);break;
             }break;
         case MENU_RESTART:
             if(m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
-            enter(m,MENU_PAUSE);break;
+            back_to_parent(m);break;
         case MENU_LEAVE:
-            enter(m,m->selected ? MENU_ATTRACT : MENU_PAUSE);break;
+            if(m->selected)enter(m,MENU_ATTRACT);else back_to_parent(m);break;
         case MENU_LOAD:
             if(m->selected){m->notice=NULL;return MENU_LOAD_GAME;}
-            enter(m,MENU_PAUSE);break;
+            back_to_parent(m);break;
         case MENU_COMPLETE:case MENU_GAME_OVER:
             if(!m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             enter(m,MENU_ATTRACT);break;
@@ -98,7 +107,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
 }
 void frontend_result(frontend_t *m,bool loading,bool success,const char *message) {
     if(loading && success)enter(m,MENU_PLAY);
-    else {if(m->screen==MENU_LOAD)enter(m,MENU_PAUSE);m->notice=message;}
+    else {if(m->screen==MENU_LOAD)back_to_parent(m);m->notice=message;}
 }
 void frontend_finish(frontend_t *m,bool complete) {
     if(m->screen==MENU_PLAY)enter(m,complete ? MENU_COMPLETE : MENU_GAME_OVER);

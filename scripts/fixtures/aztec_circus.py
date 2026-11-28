@@ -176,6 +176,9 @@ class AztecCircus(Temple):
                     return x, y, z
         raise ValueError("include BOINGRM in MONTE_ENTITY_ANONYMOUS_ROOM")
 
+    def wait_for_basket(self):
+        yield from self.wait_for(lambda: self.t >= 106.88, 43)
+
     def bounce_room(self):
         self.phase = "north approach to the bounce room"
         yield from self.drive(40.9, -27.7, 1.65)
@@ -194,7 +197,7 @@ class AztecCircus(Temple):
         # The basket swings across the room at a quarter of its vertical
         # cadence. Its next low point while moving west is near 110 s;
         # drop from the center rim about 2.7 s before it turns upward.
-        yield from self.wait_for(lambda: self.t >= 106.88, 43)
+        yield from self.wait_for_basket()
         yield from self.drive(16.85, -9.78, 2.24)
         self.checkpoint("approached the basket's open side")
         deadline = self.t + 12
@@ -310,6 +313,9 @@ class AztecCircus(Temple):
                 return x, y
         raise ValueError("include FLING in MONTE_ENTITY_ANONYMOUS_ROOM")
 
+    def ride_long_rope(self):
+        yield from self.wait_for(lambda: self.f("player_x") > 21, 7.5, "up")
+
     def cross_fling(self):
         yield from self.drive(-.14, 7.02, .5)
         yield from self.drive(5.55, 7.05, 1.9)
@@ -336,7 +342,7 @@ class AztecCircus(Temple):
         if self.row["locomotion"] != "5":
             raise ValueError("did not grab the high Fling rope")
         self.checkpoint("original Fling arm launched Max to the long rope")
-        yield from self.wait_for(lambda: self.f("player_x") > 21, 7.5, "up")
+        yield from self.ride_long_rope()
         yield from self.wait_for(lambda: self.row["locomotion"] != "5", .45, "up", "ctrl")
         yield from self.hold(.25)
         yield from self.drive(21.76, 13.87, .93)
