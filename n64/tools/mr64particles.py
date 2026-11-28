@@ -63,9 +63,16 @@ def discover(conv):
                           product_key=(*key,"particle"),reuse_key=None))
     conv.particle_specs=specs
     conv.template_keys.update(s["product_key"] for s in specs)
-    handled={value(s["tree"],"id") for s in specs}
-    conv.factory_deferred=[s for s in conv.factory_deferred if s["id"] not in handled]
-    if conv.factory_deferred:raise ValueError("unhandled finite factory products")
+    handled = {s["key"] for s in specs}
+    conv.factory_deferred = [s for s in conv.factory_deferred if s["key"] not in handled]
+    if conv.factory_deferred:
+        details = []
+        for factory in conv.factory_deferred:
+            path = "/".join(map(str, factory["key"]))
+            fields = ", ".join(f"{field}={factory[field]}" for field in
+                               ("object_type", "controller", "body") if factory[field])
+            details.append(f"{path} {factory['id'] or '(unnamed)'} ({fields})")
+        raise ValueError("unsupported factory products: " + "; ".join(details))
 
 
 def compile_particles(conv,objects,actions,targets,actors,actor_pack):

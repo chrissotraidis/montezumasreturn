@@ -2,8 +2,10 @@
 import struct
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from src.formats import script
-from n64.tools.mr64particles import compile_particles
+from n64.tools.mr64particles import compile_particles, discover as discover_particles
+from n64.tools.mr64factory import discover as discover_factories
 
 
 class ContinuousConversionTests(unittest.TestCase):
@@ -38,6 +40,30 @@ BODY_SUBOBJECTS {
 
     def compile(self,conv,objects,actions=(),targets=(),actors=()):
         return compile_particles(conv,objects,actions,targets,actors,lambda *a: ('synthetic',bytes(124)))
+
+    def test_supported_particle_cannot_hide_sibling_with_the_same_id(self):
+        room = SimpleNamespace(name="ROOM")
+        conv = SimpleNamespace(library=script.Library())
+        trees = []
+        for index, controller in enumerate(("null", "bubble")):
+            factory = script.parse(f"""OBJECT_TYPE factory
+ID SHARED
+FACTORY_PRODUCT OBJECT 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1
+FACTORY_PRODUCT_ATTRIBS {{
+ OBJECT_TYPE intelligent_actor
+ CONTROLLER_TYPE {controller}
+ BODY testmesh
+ LIFETIME 2
+}}
+""")
+            trees.append((room, ("ROOM", index), factory))
+        with patch("n64.tools.mr64factory.scene_trees", return_value=trees):
+            discover_factories(conv)
+        with patch("n64.tools.mr64particles.scene_trees", return_value=trees):
+            with self.assertRaises(ValueError) as rejected:
+                discover_particles(conv)
+        self.assertEqual(str(rejected.exception), "unsupported factory products: "
+                         "ROOM/1 SHARED (object_type=intelligent_actor, controller=bubble, body=testmesh)")
 
     def test_continuous_profile_retains_children_and_declares_storage_limit(self):
         conv,objects,_,_=self.fixture()

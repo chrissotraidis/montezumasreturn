@@ -20,3 +20,16 @@ establish a capacity limit.
 WATER and WATERB still require the bubble controller and the BMIKES light
 factory. The native route provides the active/inactive clock and initial
 velocity reference for their cartridge checks.
+
+## Converter checks for all three variants
+
+Fresh scene-lighting conversion of the private water archive reached the following deferred products. The paths use zero-based object and child indices within each room.
+
+| Level | Room paths and remaining factory products |
+| --- | --- |
+| WATER and WATERB | BMIKES/9/0 is BMlighter. WRITE/2/0 is BUBFACT. WRITE/3, /4, /5 and /6 are four separate FZONE factories. Each WRITE product is an intelligent actor with the bubble controller and abubble body. |
+| WATERX | BMIKESX/7/0 is BMlighter. No WRITE bubble factory appears in this variant’s deferred list. |
+
+The inspected BMlighter in WATER and WATERX has a zero production period and produces a noncolliding dummy body with a bmlight point-light child at intensity 1,500. The product declares no lifetime. Its spawn trigger, lifetime and light activation still need a native comparison. Passing this discovery step will expose any subsequent conversion requirements.
+
+Particle admission now matches the exact room/object path. Previously, a supported particle could clear the diagnostic for another factory sharing its textual ID. A synthetic test exercises that collision and checks that the rejected product’s location, ID, controller and body reach the caller. Run the converter with `--level WATER.LEV --scene-lighting --room-lighting flat` and repeat for WATERB.LEV and WATERX.LEV. All three still stop explicitly at unsupported products. No playable Dragonfly cartridge is claimed.
