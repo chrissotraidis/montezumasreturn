@@ -17,8 +17,7 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
     const uint8_t *extra = data + 16 + 4 * (textures + bodies) + 44 * regens;
     const uint8_t *end = data + size;
     const char *objective[2] = {NULL, NULL};
-    if (extra != end) {
-        if (end - extra < 6 || memcmp(extra, "MSG1", 4)) return false;
+    if (end - extra >= 4 && !memcmp(extra, "MSG1", 4)) {
         extra += 4;
         for (int i = 0; i < 2; ++i) {
             const uint8_t *terminator = memchr(extra, 0, (size_t)(end - extra));
@@ -26,10 +25,15 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
             objective[i] = (const char *)extra;
             extra = terminator + 1;
         }
-        if (extra != end) return false;
+    }
+    const uint8_t *frictionless = NULL;
+    if (extra != end) {
+        if (end - extra != 4 + (textures + 7) / 8 || memcmp(extra, "ICE1", 4)) return false;
+        frictionless = extra + 4;
     }
     world->surface_damage = calloc((size_t)(textures + 1), sizeof(float));
     if (!world->surface_damage) return false;
+    world->frictionless = frictionless;
     for (int i = 0; i < textures; ++i) world->surface_damage[i] = f32(data + 16 + 4 * i);
     for (int i = 0; i < bodies; ++i)
         world->bodies->list[i].damage = f32(data + 16 + 4 * (textures + i));

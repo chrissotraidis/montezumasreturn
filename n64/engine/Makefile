@@ -283,6 +283,16 @@ n5_rat_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --
 n5_rat_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_rat_complete.elf: $(BUILD_DIR)/tests/n5_rat_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_circus_west_gong.z64: N64_ROM_TITLE = "MR64 Circus ice ramp"
+n5_circus_west_gong.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_circus_west_gong.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_circus_west_gong.elf: $(BUILD_DIR)/tests/n5_circus_west_gong.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_circus_shaft.z64: N64_ROM_TITLE = "MR64 Circus launcher"
+n5_circus_shaft.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_circus_shaft.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_circus_shaft.elf: $(BUILD_DIR)/tests/n5_circus_shaft.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_monkey_socket.z64: N64_ROM_TITLE = "MR64 Monkey socket"
 n5_monkey_socket.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_monkey_socket.z64: $(BUILD_DIR)/t1.dfs

@@ -13,6 +13,9 @@ class AztecCircusEast(AztecCircusSouth):
         yield from self.drive(29.10, 109.90, 1.50)
         # The second shot returns down the ramp toward the west wall.
         yield from self.wait_for(lambda: self.t >= 267.15, 8)
+        yield from self.push_ball_from_west()
+
+    def push_ball_from_west(self, offset=0, align_seconds=.72):
         yield from self.drive(29.07, 111.09, .72)
         yield from self.drive(27.38, 111.08, .81)
         deadline = self.t + 5
@@ -26,8 +29,10 @@ class AztecCircusEast(AztecCircusSouth):
         self.checkpoint("aligned the west ball with the basket")
         yield from self.drive(26.30, 109.20, .76)
         _, _, bz = self.entity_xyz("TOSSBLOK")
-        yield from self.drive(26.22, bz, .72)
+        yield from self.drive(26.22, bz + offset, align_seconds)
+        yield from self.push_into_basket()
 
+    def push_into_basket(self):
         deadline = self.t + 8
         while self.t < deadline:
             bx, by, bz = self.entity_xyz("TOSSBLOK")
