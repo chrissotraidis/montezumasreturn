@@ -16,6 +16,7 @@ static int include_world_frame;
 static int include_orientation;
 static const char *animation_ids;
 static int include_factory_state;
+static int include_light_state;
 static int include_damage_state;
 static int include_physics_state;
 
@@ -85,6 +86,8 @@ int montezuma_entity_trace_enabled(void) {
         if (animation_ids && !*animation_ids) animation_ids = NULL;
         const char *factory = getenv("MONTE_ENTITY_FACTORY_STATE");
         include_factory_state = factory && *factory && strcmp(factory, "0");
+        const char *light = getenv("MONTE_ENTITY_LIGHT_STATE");
+        include_light_state = light && *light && strcmp(light, "0");
         const char *damage=getenv("MONTE_ENTITY_DAMAGE_STATE");
         include_damage_state=damage && *damage && strcmp(damage,"0");
         const char *physics_state=getenv("MONTE_ENTITY_PHYSICS_STATE");
@@ -106,6 +109,7 @@ int montezuma_entity_trace_enabled(void) {
         if (include_world_frame)
             fputs(",world_m00,world_m01,world_m02,world_m10,world_m11,world_m12,world_m20,world_m21,world_m22,world_x,world_y,world_z", output);
         if (include_orientation) fputs(",orientation_yaw,orientation_pitch,orientation_yaw_rate,orientation_pitch_rate",output);
+        if (include_light_state) fputs(",light_fraction,light_fading,light_target,light_rate",output);
         if (include_factory_state) fputs(",factory_on,factory_period,factory_chance,factory_remaining",output);
         fputc('\n', output);
     }
@@ -331,6 +335,13 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             if (guest_span(pose,0x54u))
                 fprintf(output,",%.9g,%.9g,%.9g,%.9g",read_float(pose+0x28u),read_float(pose+0x4cu),
                         read_float(pose+0x2cu),read_float(pose+0x50u));
+            else fputs(",,,,",output);
+        }
+        if (include_light_state) {
+            // The light constructor installs this class and destructor.
+            if (vtable==0x00470090u && guest_span(object,0x114u) && rd32(object)==0x004708bcu)
+                fprintf(output,",%.9g,%u,%.9g,%.9g",read_float(object+0x104u),rd32(object+0x108u),
+                        read_float(object+0x10cu),read_float(object+0x110u));
             else fputs(",,,,",output);
         }
         if (include_factory_state) {

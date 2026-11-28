@@ -14,17 +14,29 @@ void scene_lights_free(scene_lights_t *scene){
     free(scene->defs);free(scene->states);free(scene->next);free(scene->candidates);free(scene->order.ids);free(scene->next_ids);
     *scene=(scene_lights_t){0};
 }
+static void reset_light(scene_lights_t *scene,unsigned i){
+    const scene_light_def_t *d=&scene->defs[i];scene_light_state_t *s=&scene->states[i];memset(s,0,sizeof *s);
+    s->fraction=s->target=d->fraction;s->flicker.value=1;
+    s->candidate=(light_candidate_t){.light={.intensity=d->fraction*d->intensity,.kind=d->kind},
+        .affected=d->affected,.home=d->home,.override_rooms=(d->flags&SCENE_LIGHT_AFFECTED)!=0};
+    memcpy(s->candidate.light.position,d->position,12);memcpy(s->candidate.light.direction,d->direction,12);memcpy(s->color,d->color,12);
+    lights_color_reset(&s->program);
+    if(d->program) for(unsigned n=0;n<d->program->count;++n)
+        s->program.nodes[n].clock=d->program->nodes[n].initial_clock;
+}
+bool scene_lights_reset_lineage(scene_lights_t *scene,int owner){
+    for(unsigned i=0;i<scene->count;++i){
+        const scene_light_def_t *d=&scene->defs[i];
+        if(!(d->flags&SCENE_LIGHT_PROJECTILE) || d->owner!=owner)continue;
+        if(!lights_order_set(&scene->order,i,false))return false;
+        reset_light(scene,i);
+    }
+    return true;
+}
 void scene_lights_reset(scene_lights_t *scene){
     if(!scene || !scene->states)return;
     for(unsigned i=0;i<scene->count;++i){
-        const scene_light_def_t *d=&scene->defs[i];scene_light_state_t *s=&scene->states[i];memset(s,0,sizeof *s);
-        s->fraction=s->target=d->fraction;s->flicker.value=1;
-        s->candidate=(light_candidate_t){.light={.intensity=d->fraction*d->intensity,.kind=d->kind},
-            .affected=d->affected,.home=d->home,.override_rooms=(d->flags&SCENE_LIGHT_AFFECTED)!=0};
-        memcpy(s->candidate.light.position,d->position,12);memcpy(s->candidate.light.direction,d->direction,12);memcpy(s->color,d->color,12);
-        lights_color_reset(&s->program);
-        if(d->program) for(unsigned n=0;n<d->program->count;++n)
-            s->program.nodes[n].clock=d->program->nodes[n].initial_clock;
+        reset_light(scene,i);
     }
     if(lights_order_valid(&scene->order)){
         unsigned kept=0;for(unsigned i=0;i<scene->order.count;++i)if(scene->order.ids[i]>=scene->count)scene->order.ids[kept++]=scene->order.ids[i];
@@ -51,7 +63,8 @@ bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,u
         const uint8_t *raw=data+offset;scene_light_def_t *d=&result.defs[i];
         d->event=(uint16_t)half(raw);d->home=(uint16_t)half(raw+2);d->kind=(uint16_t)half(raw+4);d->flags=(uint16_t)half(raw+6);
         d->affected=(uint64_t)word(raw+8)<<32|word(raw+12);d->also=(uint64_t)word(raw+16)<<32|word(raw+20);
-        if(d->event>=result.events || d->home>=result.rooms || (d->flags&~31u) || ((d->flags&SCENE_LIGHT_CARRIER) && (d->flags&SCENE_LIGHT_TEMPLATE)) ||
+        if(d->event>=result.events || d->home>=result.rooms || (d->flags&~63u) || ((d->flags&SCENE_LIGHT_PROJECTILE) &&
+           ((d->flags&(SCENE_LIGHT_TEMPLATE|SCENE_LIGHT_CARRIER)) || d->kind!=LIGHT_POINT)) || ((d->flags&SCENE_LIGHT_CARRIER) && (d->flags&SCENE_LIGHT_TEMPLATE)) ||
            d->kind>LIGHT_INFINITE_DIRECTIONAL ||
            ((d->affected|d->also)&~mask) || (!(d->flags&SCENE_LIGHT_AFFECTED) && d->affected!=(1ull<<d->home)))goto fail;
         for(unsigned j=0;j<i;++j)if(d->event==result.defs[j].event)goto fail;

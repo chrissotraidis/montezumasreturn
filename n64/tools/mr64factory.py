@@ -179,6 +179,23 @@ def discover(conv):
                               product_key=product_key, reuse_key=reuse, finite_movable=finite_movable,
                               physical=controller not in ("land", "bat2"),timed=timed or light_carrier,light_carrier=light_carrier))
     conv.carrier_light_keys = {(*s["product_key"], 0) for s in specs if s["light_carrier"]}
+    # Both WOODX boss projectiles carry a point at their gameplay origin
+    # across four measured generations, independently of the visual mesh.
+    projectiles = {("MFACT", "DIZZY"): ("DLIGHT", (0., 1., 0.)),
+                   ("MEXFACT", "EXPLODE"): ("MEXLIGHT", (0., 0., 0.))}
+    conv.projectile_light_keys = set()
+    for spec in specs:
+        owner = spec["product"]
+        match = projectiles.get((value(spec["tree"], "id").upper(), value(owner, "id").upper()))
+        if not match or spec["reuse_key"] is not None or value(owner, "controller_type").lower() != "bat2":
+            continue
+        root = spec["product_key"]
+        for _, key, child in object_trees(conv.library, owner, spec["room"], root):
+            if (key[:-1] == root and value(child, "id").upper() == match[0] and
+                    value(child, "object_type").lower() == "light" and
+                    value(child, "light_type").lower() == "point" and
+                    script.object_frame(child)[0] == match[1]):
+                conv.projectile_light_keys.add(key)
     conv.factory_specs = specs
     conv.factory_deferred = deferred
     conv.template_keys = {s["product_key"] for s in specs if s["reuse_key"] is None}
