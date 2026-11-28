@@ -1,5 +1,6 @@
 #include "campaign.h"
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
@@ -27,12 +28,26 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
         }
     }
     const uint8_t *frictionless = NULL;
-    if (extra != end) {
-        if (end - extra != 4 + (textures + 7) / 8 || memcmp(extra, "ICE1", 4)) return false;
+    if (end - extra >= 4 && !memcmp(extra, "ICE1", 4)) {
+        if (end - extra < 4 + (textures + 7) / 8) return false;
         frictionless = extra + 4;
+        extra += 4 + (textures + 7) / 8;
     }
-    world->surface_damage = calloc((size_t)(textures + 1), sizeof(float));
+    const bool friction = extra != end;
+    if (friction) {
+        if (end - extra != 4 + 8 * textures || memcmp(extra, "FRI1", 4)) return false;
+        for (int i = 0; i < 2 * textures; ++i) {
+            const float value = f32(extra + 4 + 4 * i);
+            if (!isfinite(value) || value < 0) return false;
+        }
+    }
+    world->surface_damage = calloc((size_t)(textures + 1 + (friction ? 2 * textures : 0)), sizeof(float));
     if (!world->surface_damage) return false;
+    float *pairs = friction ? world->surface_damage + textures + 1 : NULL;
+    world->surface_friction = pairs;
+    if (pairs) {
+        for (int i = 0; i < 2 * textures; ++i) pairs[i] = f32(extra + 4 + 4 * i);
+    }
     world->frictionless = frictionless;
     for (int i = 0; i < textures; ++i) world->surface_damage[i] = f32(data + 16 + 4 * i);
     for (int i = 0; i < bodies; ++i)

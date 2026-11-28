@@ -82,6 +82,16 @@ int main(void) {
     assert(campaign_init(&campaign,&world,&player,3,extended,sizeof extended));
     assert(!strcmp(campaign.objective[1],"Find the exit") && world.frictionless[0]==1);
     assert(!campaign_init(&campaign,&world,&player,3,extended,sizeof extended-1));
+    uint8_t friction[sizeof extended + 20];
+    memcpy(friction, extended, sizeof extended);
+    uint8_t *pairs = friction + sizeof extended;
+    memcpy(pairs, "FRI1", 4);
+    for (int i = 0; i < 4; ++i) put_float(pairs + 4 + 4 * i, .25f * i);
+    assert(campaign_init(&campaign, &world, &player, 3, friction, sizeof friction));
+    assert(world.surface_friction[1] == .25f && world.surface_friction[3] == .75f);
+    assert(!campaign_init(&campaign, &world, &player, 3, friction, sizeof friction - 1));
+    put_float(pairs + 4, NAN);
+    assert(!campaign_init(&campaign, &world, &player, 3, friction, sizeof friction));
     table[0]='?';
     assert(!campaign_init(&campaign,&world,&player,3,extended,sizeof extended));
     puts("ok synthetic contact damage, regeneration, hat loss and game over");

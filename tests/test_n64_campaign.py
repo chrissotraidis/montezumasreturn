@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import platform
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -23,6 +24,10 @@ class N64CampaignTests(unittest.TestCase):
         conv = SimpleNamespace(library=SimpleNamespace(archives=[archive]), images=[("FLOOR", None)])
         self.assertEqual(frictionless_surfaces(conv, "stage.lev"), b"")
         self.assertEqual(frictionless_surfaces(conv, "stagex.lev"), b"ICE1\x01")
+        self.assertEqual(frictionless_surfaces(conv, "stage.lev", player_coefficients=True),
+                         b"FRI1" + struct.pack(">2f", .9, .7))
+        self.assertEqual(frictionless_surfaces(conv, "stagex.lev", player_coefficients=True),
+                         b"ICE1\x01FRI1" + struct.pack(">2f", 0, 0))
         conv.images = [("OTHER", None)] * 8 + [("FLOOR", None)]
         self.assertEqual(frictionless_surfaces(conv, "stagex.lev"), b"ICE1\x00\x01")
         archive["STAGE.TSM"] = b"FLOOR DEFAULT"
