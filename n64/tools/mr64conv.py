@@ -626,6 +626,12 @@ class Converter:
                     levels[index:index+2] = [(8, *rotation[1:9], offset[9], rotation[10])]
                     break
             else:
+                # Legacy Spikes skulls use three movement clocks plus a rocking
+                # mesh. Preserve the previously playable three-clock projection.
+                skull_motion = ("linear_sin", "bounce", "uniform_rotation", "rocking_rotation")
+                if [path[0] for path in levels] == [self.PATH_KINDS[k] for k in skull_motion]:
+                    self.warnings.append(f"{room_name}: fourth rocking rotation omitted from skull path")
+                    return levels[:3]
                 raise ValueError(f"{room_name}: nested path exceeds three clock slots")
         return levels
 
