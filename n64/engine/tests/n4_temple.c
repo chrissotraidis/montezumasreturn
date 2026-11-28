@@ -1070,6 +1070,19 @@ int main(void) {
     for (int i=0;i<events.object_count;++i)
         if (events.objects[i].id==0x6ed3b98eu) west_gate=i;  // WLINK
     if (!ball || west_gate<0 || !events.enabled[west_gate]) harness_done("fail Circus launcher setup");
+#ifdef MR64_CIRCUS_SHAFT
+    int south_gate=-1, east_gate=-1;
+    const actor_t *guard=NULL;
+    bool hit_south=false, hit_east=false, rode_elevator=false;
+    for (int i=0;i<events.object_count;++i) {
+        if (events.objects[i].id==0x64382bdau) south_gate=i;
+        if (events.objects[i].id==0xc58a3470u) east_gate=i;
+    }
+    for (int i=0;i<actors.count;++i)
+        if (!strcmp(actors.list[i].def->name,"SQGLEN")) guard=&actors.list[i];
+    if (!guard || south_gate<0 || east_gate<0 || !events.enabled[south_gate] || !events.enabled[east_gate])
+        harness_done("fail Circus guard and gate setup");
+#endif
 #endif
 #ifdef MR64_MONKEY_SOCKET
     const uint32_t arrow_id=0xb35f0dd1; // TWOARRO
@@ -1089,7 +1102,7 @@ int main(void) {
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1519,6 +1532,26 @@ int main(void) {
             debugf("MR64 Circus west gong tick=%lu ball=%.4f,%.4f,%.4f\n",
                    (unsigned long)replay.next,ball->p[0],ball->p[1],ball->p[2]);
         }
+#ifdef MR64_CIRCUS_SHAFT
+        if (hit_ramp) av_request(1,replay.next+1,stage);
+        if (!hit_south && !events.enabled[south_gate]) {
+            if (!hit_ramp || !events.enabled[east_gate]) harness_done("fail Circus south shot order");
+            hit_south=true;
+            debugf("MR64 Circus south gong tick=%lu\n",(unsigned long)replay.next);
+        }
+        if (!hit_east && !events.enabled[east_gate]) {
+            if (!hit_south) harness_done("fail Circus east shot order");
+            hit_east=true;
+            debugf("MR64 Circus east gong tick=%lu\n",(unsigned long)replay.next);
+        }
+        const char *circus_room=level.world.rooms[player.room].name;
+        if (hit_east && !strncmp(circus_room,"SQUIRTUP",8) && !guard->alive && player.p[1]>9) {
+            rode_elevator=true;
+            av_request(2,replay.next+1,stage);
+        }
+        if (rode_elevator && !strncmp(circus_room,"THWACK",8) && player.p[1]>9)
+            av_request(3,replay.next+1,stage);
+#endif
 #endif
 #ifdef MR64_MONKEY_SOCKET
         const char *room_name=level.world.rooms[player.room].name;
@@ -1670,7 +1703,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_MONKEY_SOCKET
+#ifdef MR64_CIRCUS_SHAFT
+    av_dump((const char *[]){"opening","west_gong","elevator","thwack"});
+#elif defined(MR64_MONKEY_SOCKET)
     av_dump((const char *[]){"opening","far_shore","arrow","socket"});
 #elif defined(MR64_RAT_COMPLETION)
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
@@ -1699,6 +1734,10 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_CIRCUS_SHAFT)
+    harness_done(replay.next==replay.ticks && hit_south && hit_east && rode_elevator &&
+                 !strncmp(level.world.rooms[player.room].name,"FANBOUNC",8) && campaign.lives>0 &&
+                 !particles.rejected && !factories.rejected ? "ok normal Circus launcher and shaft" : "fail Circus shaft");
 #elif defined(MR64_CIRCUS_GONG)
     debugf("MR64 Circus returned ball=%.4f,%.4f,%.4f speed=%.4f,%.4f,%.4f\n",
            ball->p[0],ball->p[1],ball->p[2],ball->v[0],ball->v[1],ball->v[2]);
