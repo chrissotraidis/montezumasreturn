@@ -73,6 +73,54 @@ static void button(int x,int y,char key,const char *action) {
     left(4,0,x+18,y,action);
 }
 
+// Wide caps keep the original controller labels readable at 320x240.
+static void keycap(int x,int y,int width,const char *label,color_t face) {
+    box(x+2,y-11,x+width-2,y+3,face);
+    box(x,y-9,x+width,y+1,face);
+    text(4,0,x,y,width,label);
+}
+
+static void c_buttons(int x,int y,bool vertical) {
+    const color_t face=RGBA32(155,102,17,255), arrow=RGBA32(255,229,155,255);
+    for(int second=0;second<2;++second){
+        int cx=x+8+19*second, cy=y-4;
+        box(cx-6,cy-7,cx+7,cy+7,face);box(cx-8,cy-5,cx+9,cy+5,face);
+        for(int i=0;i<4;++i){
+            int offset=second ? 3-i : i-3;
+            if(vertical)box(cx-i,cy+offset,cx+i+1,cy+offset+1,arrow);
+            else box(cx+offset,cy-i,cx+offset+1,cy+i+1,arrow);
+        }
+    }
+}
+
+static void controls_page(bool keyboard) {
+    const color_t shoulder=RGBA32(81,78,83,255);
+    const int left_x=32, right_x=174;
+    left(4,2,left_x,73,keyboard ? "KEYBOARD" : "NINTENDO 64 CONTROLLER");
+    if(keyboard){
+        const char *keys[]={"Arrow keys","Space","X / Z","A / D","W / S","Enter","Q / E in Pause"};
+        const char *actions[]={"Move / turn / climb","Jump / let go","Kick / punch","Strafe","Look up / down","Pause / resume","Save / load"};
+        for(unsigned i=0;i<7;++i){
+            left(2,0,left_x,92+16*i,keys[i]);
+            left(2,0,145,92+16*i,actions[i]);
+        }
+        left(4,1,left_x,211,"Q / E   Controller");
+        keycap(226,211,18,"X",shoulder);left(4,0,248,211,"Back");
+        return;
+    }
+    keycap(left_x,94,39,"STICK",shoulder);left(2,0,80,94,"Move / turn / climb");
+    keycap(left_x,115,17,"A",RGBA32(44,85,174,255));left(2,0,54,115,"Jump / let go");
+    keycap(right_x,115,39,"START",RGBA32(147,49,46,255));left(2,0,218,115,"Pause");
+    keycap(left_x,135,17,"B",RGBA32(31,111,70,255));left(2,0,54,135,"Kick");
+    keycap(right_x,135,17,"Z",shoulder);left(2,0,196,135,"Punch");
+    c_buttons(left_x,155,false);left(2,0,75,155,"Strafe");
+    c_buttons(right_x,155,true);left(2,0,217,155,"Look");
+    left(4,2,left_x,176,"WHILE PAUSED");
+    keycap(left_x,192,17,"L",shoulder);left(2,0,54,192,"Save game");
+    keycap(right_x,192,17,"R",shoulder);left(2,0,196,192,"Load game");
+    left(4,1,left_x,211,"L / R   Keyboard");button(226,211,'B',"Back");
+}
+
 void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int total, unsigned seconds, bool checkpoint) {
     const color_t ink=RGBA32(25,22,22,255), brass=RGBA32(179,131,68,255);
     rdpq_mode_push();
@@ -119,15 +167,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         if(m->screen==MENU_GAME_OVER)heading="Game Over";
         left(3,2,32,43,heading);
         if(m->screen==MENU_CONTROLS){
-            const char *pad[]={"Stick","A","B / Z","C Left / Right","C Up / Down","Start","L / R in Pause"};
-            const char *keys[]={"Arrow keys","Space","X / Z","A / D","W / S","Enter","Q / E in Pause"};
-            const char *actions[]={"Move / turn / climb","Jump / let go","Kick / punch","Strafe","Look up / down","Pause / resume","Save / load"};
-            left(4,2,32,75,m->controls_page ? "KEYBOARD" : "NINTENDO 64 CONTROLLER");
-            for(unsigned i=0;i<7;++i){
-                left(2,0,32,94+16*i,m->controls_page ? keys[i] : pad[i]);
-                left(2,0,145,94+16*i,actions[i]);
-            }
-            left(4,1,33,211,m->controls_page ? "Q / E   Controller" : "L / R   Keyboard");button(226,211,'B',"Back");
+            controls_page(m->controls_page);
         }else{
             bool end=m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER;
             if(end){
