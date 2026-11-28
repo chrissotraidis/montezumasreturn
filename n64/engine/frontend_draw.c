@@ -25,7 +25,17 @@ void frontend_art_init(void) {
 static void tiled(int x,int y,int right,int bottom) {
     rdpq_set_scissor(x,y,right,bottom);
     rdpq_set_mode_standard();rdpq_mode_filter(FILTER_BILINEAR);
-    for(int py=y;py<bottom;py+=64)for(int px=x;px<right;px+=64)rdpq_sprite_blit(stone,px,py,NULL);
+    // A 64x32 RGBA16 strip fills TMEM. Reuse it across the width of the
+    // panel and at each vertical repetition before fetching the next strip.
+    const surface_t pixels=sprite_get_pixels(stone);
+    const rdpq_texparms_t wrap={.s.repeats=REPEAT_INFINITE};
+    for(int row=0;row<pixels.height && y+row<bottom;row+=32){
+        const int remaining=bottom-y-row;
+        const int height=remaining<32 ? remaining : 32;
+        rdpq_tex_upload_sub(TILE0,&pixels,&wrap,0,row,pixels.width,row+height);
+        for(int top=y+row;top<bottom;top+=pixels.height)
+            rdpq_texture_rectangle(TILE0,x,top,right,top+height,0,row);
+    }
     rdpq_set_scissor(0,0,320,240);
 }
 static void panel(int x,int y,int right,int bottom) {

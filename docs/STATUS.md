@@ -1,5 +1,7 @@
 # Current status
 
+**Temple HUD and menu upload cost reduced.** All 42 frontend views and Pak checks pass. The HUD background takes 274 µs through RDP completion in the scoped test, down from 949.5 µs. [Timing and ROM evidence](evidence/N64_DEMO/hud-uploads/RESULT.md).
+
 **27 November — standalone Temple cartridge.** Both ROM byte orders build. The little-endian image boots directly in ares and plays through the opening in stock Gopher64, including a Controller Pak save and fresh-process load. Physical console and wider emulator checks remain open. [Cartridge evidence](evidence/N64_DEMO/cartridge/RESULT.md).
 
 **Delivered for review on another machine.** The latest Temple demo and frontend
