@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
-mode=${1:?supply drain, normal, discs, bridge or boss}
+mode=${1:?supply drain, normal, discs, bridge, boss, host-west or host-arena}
 out=${2:?supply a fresh private build directory}
 reference=${3:?supply the matching private native campaign.csv}
 level=WATER
@@ -11,6 +11,14 @@ stage=water
 probe=n5_dragonfly_water
 export MR64_DRAGONFLY_DRAIN_PROBE=0
 case "$mode" in
+    host-west|host-arena)
+        if [[ $mode == host-west ]]; then
+            fixture=fixtures.dragonfly_n64_west_return
+        else
+            fixture=fixtures.dragonfly_n64_boss_entry
+        fi
+        export MR64_INVENTORY_TRACE=1
+        ;;
     drain)
         export MR64_DRAGONFLY_DRAIN_PROBE=1
         fixture=fixtures.dragonfly_n64_drain
@@ -35,17 +43,19 @@ case "$mode" in
         export MR64_ENTITY_NAMES=BIGMIKE,MMIKE0,MMIKE1,BMLIGHT
         cartridge=Dragonfly-Dungeon-Boss
         ;;
-    *) echo "Choose drain, normal, discs, bridge or boss" >&2; exit 2 ;;
+    *) echo "Choose drain, normal, discs, bridge, boss, host-west or host-arena" >&2; exit 2 ;;
 esac
 [[ $out = /* ]] || out="$mr64_repo/$out"
 mkdir "$out"
 export MR64_INCLUDE_TEST_RECORDINGS=0 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 export MR64_FS_ROOT="$out/fs" MR64_ASSET_OUT="$out/assets"
 bash scripts/n64/assets.sh water "$level.LEV" >"$out/convert.log"
-mv "$out/fs/water" "$out/fs/t1"
-make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" -j8 BUILD_DIR="$out/live-obj" FS_ROOT="$out/fs" n5_level_play.z64 >"$out/live-build.log"
-mv "$out/n5_level_play.z64" "$out/$cartridge.z64"
-python3 scripts/n64/rom_order.py "$out/$cartridge.z64" "$out/$cartridge.n64"
+if [[ $mode != host-* ]]; then
+    mv "$out/fs/water" "$out/fs/t1"
+    make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" -j8 BUILD_DIR="$out/live-obj" FS_ROOT="$out/fs" n5_level_play.z64 >"$out/live-build.log"
+    mv "$out/n5_level_play.z64" "$out/$cartridge.z64"
+    python3 scripts/n64/rom_order.py "$out/$cartridge.z64" "$out/$cartridge.n64"
+fi
 python3 - "$out/neutral.bin" <<'PY'
 from pathlib import Path
 import struct, sys
@@ -55,7 +65,11 @@ export MR64_START_FIRST=1 MR64_LEVEL_NAME="$stage"
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
 bash scripts/n64/sim.sh "$out/sim.log" >"$out/sim-build.log"
 python3 n64/tools/sim_feedback.py "$fixture" "$out/input.bin" \
-    --assets "$out/assets" --recording "$out/neutral.bin" --trace "$out/host.csv" --dt-from "$reference" >"$out/host.log" 2>&1
+    --assets "$out/assets" --recording "$out/neutral.bin" --max-ticks 85000 --trace "$out/host.csv" --dt-from "$reference" >"$out/host.log" 2>&1
+if [[ $mode == host-* ]]; then
+    python3 n64/tools/check_dragonfly_inventory.py "${mode#host-}" "$out/host.csv" "$out/host.log" >"$out/outcome.json"
+    exit 0
+fi
 cp "$out/input.bin" "$out/fs/t1/temple.bin"
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" -j8 BUILD_DIR="$out/replay-obj" FS_ROOT="$out/fs" "$probe.z64" >"$out/replay-build.log"
 mv "$out/$probe.z64" "$out/route.z64"

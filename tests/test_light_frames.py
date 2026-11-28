@@ -24,7 +24,7 @@ class LightFrameTests(unittest.TestCase):
         conv.instance_of = {}
         conv.warnings = []
         conv.model_nodes = lambda _: [(-1, (1, 0, 0, 0, 1, 0, 0, 0, 1), (0, 3, 0), 1, False, 0, [])]
-        conv.model_collision = lambda _: b''
+        conv.model_collision = lambda _, *, row_basis=False: b''
         return conv
 
     def test_root_and_nested_lights_keep_placement_paths_and_activity(self):

@@ -63,14 +63,16 @@ def immediate_body_appearance(action):
     return delay == 0 and speed in (-.5, -.15) and unused == 0
 
 
-def die_factory_actions(tree):
-    """Death-onset factory and light messages; body shrink/lifetime lives in actor metadata."""
+def die_factory_actions(tree, *, counter_messages=False):
+    """Select supported death-onset messages. Actor metadata handles body shrink and lifetime."""
+    onset = {("factory", "produce"), ("light", "set_intensity_fraction"), ("light", "target_intensity_fraction")}
+    if counter_messages:
+        onset.add(("counter", "add"))
     block=tree.find("die_actions")
     for entry in block.children or () if block else ():
         action=entry.find("action")
         messages=action.find("message_list") if action else None
-        if any((_value(m, "target", "").lower(), _value(m, "contents", "").lower()) in
-               (("factory", "produce"), ("light", "set_intensity_fraction"), ("light", "target_intensity_fraction"))
+        if any((_value(m, "target", "").lower(), _value(m, "contents", "").lower()) in onset
                for m in ((messages.children or ()) if messages else ())):
             yield entry
 
@@ -161,7 +163,9 @@ def compile_events(conv, rooms, *, light_messages=False):
             first = len(actions)
             entries=list(block.children or []) if block else []
             if name=="predeath_actions":
-                entries.extend(die_factory_actions(tree))
+                water_guard = (ident.upper() in ("NICKPIT1", "NICKPIT2", "NICKDY1", "NICKDY2")
+                               and conv.level_name in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV"))
+                entries.extend(die_factory_actions(tree, counter_messages=water_guard))
                 if _value(tree, "controller_type", "").lower() == "cobra":
                     die = tree.find("die_actions")
                     entries.extend(n for n in (die.children or () if die else ()) if

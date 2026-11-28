@@ -520,7 +520,11 @@ class Converter:
                 model = parse_model(source.read(body + ".VRX"))
                 self.object_skeletons[body] = model
                 nodes = self.model_nodes(model, visible=False) if hidden_solid else self.model_nodes(model)
-                model_data.append((body, nodes, self.model_collision(model)))
+                # These NICKPIT platforms have quarter-turn model nodes. Their
+                # rendered bounds and the native standing heights agree on the VRX basis.
+                row_basis = body in ("PITWALK", "PITJUMP") and self.level_name in (
+                    "WATER.LEV", "WATERB.LEV", "WATERX.LEV")
+                model_data.append((body, nodes, self.model_collision(model, row_basis=row_basis)))
             pos, rot, scale = script.object_frame(obj)
             if props.get("body_scale"):
                 scale = tuple(s * float(b) for s, b in zip(scale, props["body_scale"][:3]))
@@ -733,7 +737,7 @@ class Converter:
         start %= 2*(math.pi*rotate + length)
         return struct.pack(">II13fI", 7, flags, rotate, move, start, speed, *axis, *a, *b, 0)
 
-    def model_collision(self, model) -> bytes:
+    def model_collision(self, model, *, row_basis=False) -> bytes:
         """Triangles of colliding parts in model space (rest pose), 56 bytes each."""
         def compose(a, b):
             (ra, ta), (rb, tb) = a, b
@@ -742,7 +746,9 @@ class Converter:
             return r, t
         frames, out = [], bytearray()
         for node in model.nodes:
-            local = (node.rotation, node.translation)
+            rotation = (tuple(node.rotation[3*j+i] for i in range(3) for j in range(3))
+                        if row_basis else node.rotation)
+            local = (rotation, node.translation)
             frames.append(compose(frames[node.parent], local) if node.parent >= 0 else local)
             part = model.parts.get(node.part) if node.part else None
             if part is None or not part.collide:

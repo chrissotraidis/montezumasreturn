@@ -25,7 +25,7 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
         yield from self.steer((60.57, -66.32), 1.85)
         end = self.t + 8
         while self.t < end and self.f("player_y") > -17.50:
-            yield from self.steer((56.83, -56.09), .026)
+            yield from self.step_off_nj_shelf()
         yield from self.wait_for(lambda: self.row["locomotion"] in ("2", "3"), 3)
         self.checkpoint("dropped into the original NJ pool")
         if self.row["locomotion"] == "3":
@@ -47,6 +47,9 @@ class DragonflyEastReturnRoute(DragonflyEastRoute):
         yield from self.steer((50.77, -37.43), 1.05)
         yield from self.steer((50.77, -36.30), 1.28, jump=True)
         self.checkpoint("returned to original JOINT", ("JOINT",))
+
+    def step_off_nj_shelf(self):
+        yield from self.steer((56.83, -56.09), .026)
 
     def jump_nj_return_bumper(self):
         for keys in self.steer_water(50.77, -42.873, 2.1, True):
