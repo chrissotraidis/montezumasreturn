@@ -44,6 +44,8 @@ The final preset ZIP includes both designer credits in Verification.md. The priv
 
 ## Source review snapshot
 
+The private source-only handoff for `a88a1d0` is `build/n64/review/source-a88a1d0/Source.zip` in the main checkout. All 1,090 members matched their Git blobs. The history audit checked 604 commits and 3,596 path/blob entries against all 154 retail inputs, with no issues. The archive is 5,223,721 bytes, SHA-256 `fc9bf0e6eec588ccf5c232a4d1b3fc414da41974a8cfa0a70b00ef61401f4bc7`. This revision includes the Temple controls, campaign fixtures and partial assembly probe.
+
 The source-history audit of the Temple HUD merge `7785b3c` checked 595 reachable commits and 3,545 path/blob entries against all 154 files in the retail manifest. It reported zero issues. Every one of the 1,077 source ZIP members matched its Git blob. The 5,205,767-byte archive and audit receipt are in the campaign-links worktree at `build/links/source-7785b3c.zip` and `build/links/main-history.json`. ZIP SHA-256 is `875c4901cfce2d715dc0ea0a455a4a36663c487490980831cc508ca2bbcd4bca`.
 
 The private source bundle for `618a72c` passed a byte-for-byte check of all 1,074 ZIP members against their Git blobs. The reachable-history audit covered 580 commits, 3,483 entries and the 154-file retail manifest with zero issues. The archive is 5,262,160 bytes at `build/source-review-618a72c/Source.zip` in the Lair worktree. Its SHA-256 is `61eef0a61b9db1ebea0da65022b000c493f253e52f212a324306ebd522b5b862`.
