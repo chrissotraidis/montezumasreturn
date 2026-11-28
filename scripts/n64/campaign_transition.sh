@@ -19,4 +19,6 @@ python3 scripts/n64/run_ares.py "$out/n5_campaign_transition.z64" "$out/ares" --
     --timeout "${MR64_LIVE_FINISH_TIMEOUT:-3600}" >"$out/result.json"
 python3 n64/tools/check_live_finish.py "$route/host.csv" "$out/ares/log.txt" --campaign-transition >"$out/transition.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
+python3 n64/tools/check_cat_entry.py "$route/sim" "$out/fs/rec/level.bin" "$route/retail.bin" \
+    "$out/ares/log.txt" >"$out/cat-controls.json"
 cat "$out/transition.json"

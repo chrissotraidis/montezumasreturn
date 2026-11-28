@@ -55,9 +55,9 @@ Determine how alternates and WATERB participate in ordinary progression.
 
 | Requirement | Verdict and evidence still needed |
 | --- | --- |
-| Deterministic assembled cartridge, 64 MB cap | PARTIAL — [seven defaults and nine bonuses share a filesystem, and a 36,896,768-byte playable cartridge cold-boots into Temple](evidence/N5/campaign-assets/RESULT.md). Remaining stages, gameplay transitions, special MIDI effects/metadata and the ending remain open |
+| Deterministic assembled cartridge, 64 MB cap | PARTIAL — [eight defaults and nine bonuses share a filesystem in a reproducible 41,517,056-byte playable cartridge](evidence/N5/campaign-assets/RESULT.md). Remaining stages, gameplay transitions, special MIDI effects/metadata and the ending remain open |
 | Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
-| Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
+| Campaign progression and ending | PARTIAL — the [earned Temple clear opens Cat Caves](evidence/N5/temple-cat-transfer/RESULT.md). Later stages and the ending still require an assembled-ROM playthrough |
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-code old Temple reader/media controls and earned two-generation T2 Pak/reboot/corrupt-newest fallback pass; live T2 menu-earned save and assembled campaign/bonus continuation remain open |
 | Representative framebuffers and audio | PARTIAL — Temple/Spikes strict AV and Cat framebuffer/audio-counter regressions pass at their scoped routes; Cat strict silent-opening AV still fails. Remaining campaign/transitions are open. |

@@ -1,6 +1,10 @@
 # Temple map and Cat Caves entry
 
-The assembled cartridge can release Temple and start Cat Caves in the same 8 MiB session. A short cartridge fixture verified the map and Cat controls. The continuous run from an earned Temple clear remains pending. Its first 25,000 controller inputs reached PLACE before the emulator session ended.
+The 8 MiB assembled cartridge earned the normal Temple exit and continued into Cat Caves in a single emulator session. The fixed-clock recording used ordinary controls from the title onward. All 55 sampled states across 27,246 Temple inputs matched the host, including the final SEEYA state with 12,700 points, two hats, and eight treasures. The results total was 20,200.
+
+The test selected Temple on the map, returned focus to Cat Caves and held Start through the transfer. Cat opened in SEEYA with three hats and no points or treasure. Four control transitions matched host coordinates and yaw exactly. The clock froze on pause and resumed at the same time. After 76 Cat updates the clock read 1.216000 seconds and yaw was −2.279139. The held confirmation suppresses the first released turn input. The Cat pause screen showed its own artwork and restart option. The mixer submitted 15,104,512 stereo frames with zero underruns, clipping or audited mismatches.
+
+The original serial receipt is in the campaign-cat-entry worktree at `build/transition/earned-serial`. Reviewing its five framebuffers exposed a first-frame label error: the earned results briefly offered Play Again even though A opened Stage Map. The integrated build now assigns the map action on the same simulation tick as the exit and tests the label before the first results draw.
 
 ## Original progression and map
 
@@ -10,9 +14,9 @@ This first playable N64 branch offers Temple replay and Cat Caves. It reconstruc
 
 ## Cartridge observations
 
-In the short ares fixture, a test-only completion flag opened the ordinary results screen. The fixture moved the focus to Temple, returned it to Cat, selected Cat, released Temple's draw lists, geometry, audio and gameplay allocations, and initialized the 29-room Cat stage. The observed lower-heap allocation went from 3,242,320 bytes at Temple entry to 1,012,752 after retirement and 3,036,656 at Cat entry. These are allocator samples. A whole-run footprint peak still needs measurement.
+In the earlier short ares fixture, a test-only completion flag opened the ordinary results screen. The fixture moved the focus to Temple, returned it to Cat, selected Cat, released Temple's draw lists, geometry, audio and gameplay allocations, and initialized the 29-room Cat stage. The observed lower-heap allocation went from 3,242,320 bytes at Temple entry to 1,012,752 after retirement and 3,036,656 at Cat entry. These are allocator samples. A whole-run footprint peak still needs measurement.
 
-Cat entered SEEYA with three hats, zero points and zero treasure. The cartridge accepted normal turning, forward movement, pause and resume. At the last check its yaw was −2.229048 and the stage clock was 1.216 seconds. The independent host Cat simulation returned these exact values. Audio reported zero underruns, clipped samples and audited mismatches. Visual review of this fixture identified the Temple portrait and title on Cat's pause screen. Source `9278437` supplies Cat's portrait and label and carries the confirming button across the handoff. A new capture of the corrected Cat screen and a held-Start cartridge check remain pending.
+Cat entered SEEYA with three hats, zero points and zero treasure. The cartridge accepted normal turning, forward movement, pause and resume. At the last check its yaw was −2.229048 and the stage clock was 1.216 seconds. The independent host Cat simulation returned these exact values. Audio reported zero underruns, clipped samples and audited mismatches. Visual review of this fixture identified the Temple portrait and title on Cat's pause screen. Source `9278437` supplies Cat's portrait and label and carries the confirming button across the handoff. The subsequent continuous run above verified the corrected Cat screen and held-Start transfer.
 
 With the full ordinary controller recording, all 50 cartridge samples at 500-input intervals through input 25,000 matched the host on room, position, score, hats, treasure and stage time. The last sample was in PLACE with 6,700 points, seven treasures and three hats. Independently, the complete host recording reproduced all 27,246 inputs and the previous complete host trace byte for byte. It finished at SEEYA with 12,700 points, two hats, eight treasures and 0.40 health. Its results total is 20,200. [Fixed-clock results proof](../../N64_DEMO/temple-interface/RESULT.md)
 
