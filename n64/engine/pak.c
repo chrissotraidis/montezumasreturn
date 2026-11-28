@@ -11,6 +11,8 @@
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
 static const char *note_path(int slot) {
 #ifdef MR64_ASSEMBLED
+    if (!strcmp(stage_rom_root(),"rom:/un/"))
+        return slot ? "cpak1:/MR64.HB-LAVALORD.B" : "cpak1:/MR64.HB-LAVALORD.A";
     if (!strcmp(stage_rom_root(),"rom:/rec/"))
         return slot ? "cpak1:/MR64.HB-CAT CAVES.B" : "cpak1:/MR64.HB-CAT CAVES.A";
 #endif
@@ -131,6 +133,7 @@ const char *pak_message(pak_result_t result,bool saved) {
     case PAK_FULL:return "Controller Pak is full";
     case PAK_EMPTY:
 #ifdef MR64_ASSEMBLED
+        if (!strcmp(stage_rom_root(),"rom:/un/")) return "No Lair save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/rec/")) return "No Cat Caves save on this Pak";
 #endif
         return "No Temple save on this Pak";

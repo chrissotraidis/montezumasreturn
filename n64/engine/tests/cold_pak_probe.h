@@ -30,11 +30,11 @@ static bool cold_check(const level_t *level,const player_t *player,const campaig
         label="selector";break;
     case 26:
         if(cat){
-            cold_require(frontend.cat_stage && frontend.screen==MENU_PLAY &&
+            cold_require(frontend.stage==STAGE_CAT && frontend.screen==MENU_PLAY &&
                          !strncmp(room,"DWAYZ",8),"fail cold Cat room");
             label="cat-play";
         } else {
-            cold_require(!frontend.cat_stage && frontend.screen==MENU_STAGE_SAVES &&
+            cold_require(frontend.stage==STAGE_TEMPLE && frontend.screen==MENU_STAGE_SAVES &&
                          frontend.selected==1 && frontend.notice &&
                          !strcmp(frontend.notice,"Incompatible or damaged save"),
                          "fail cold Cat rollback or notice");
