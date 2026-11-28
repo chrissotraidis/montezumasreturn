@@ -57,6 +57,15 @@ class SourceSnapshotTest(unittest.TestCase):
             "renamed.txt": "matches a retail disc file",
         })
 
+    def test_cartridge_pointers_are_private_in_all_byte_orders(self):
+        pointer = b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + b"\nsize 4096\n"
+        names = ["demo/game.n64", "demo/game.Z64", "demo/game.v64"]
+        for name in names:
+            self.put(name, pointer)
+        self.git("add", *names)
+        issues = audit(self.repo, None, None)["issues"]
+        self.assertEqual({item["path"] for item in issues}, set(names))
+
     def test_history_rejects_removed_artifacts(self):
         self.put("Example.app/Contents/Info.plist", b"private application bundle\n")
         self.git("add", "Example.app")
