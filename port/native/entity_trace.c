@@ -14,6 +14,7 @@ static uint32_t object_audit_from_tick;
 static int include_body_state;
 static int include_world_frame;
 static int include_orientation;
+static const char *animation_ids;
 static int include_factory_state;
 static int include_damage_state;
 static int include_physics_state;
@@ -80,6 +81,8 @@ int montezuma_entity_trace_enabled(void) {
         include_world_frame = world_frame && *world_frame && strcmp(world_frame, "0");
         const char *orientation = getenv("MONTE_ENTITY_ORIENTATION");
         include_orientation = orientation && *orientation && strcmp(orientation, "0");
+        animation_ids = getenv("MONTE_ENTITY_CLIP_IDS");
+        if (animation_ids && !*animation_ids) animation_ids = NULL;
         const char *factory = getenv("MONTE_ENTITY_FACTORY_STATE");
         include_factory_state = factory && *factory && strcmp(factory, "0");
         const char *damage=getenv("MONTE_ENTITY_DAMAGE_STATE");
@@ -89,6 +92,7 @@ int montezuma_entity_trace_enabled(void) {
         setvbuf(output, NULL, _IOLBF, 0);
         fputs("tick,elapsed_ms,level,room,id,object,home_room,active,getter,x,y,z,vx,vy,vz,"
               "ai,health,initial_health", output);
+        if (animation_ids) fputs(",current_clip,clip_frame",output);
         if (include_damage_state) fputs(",hit_pending,hit_ready,hit_state,queued_impulse_x,queued_impulse_y,queued_impulse_z",output);
         if (include_physics_state) fputs(",mass,bounce,air_factor,friction_factor,gravity_factor,physics_flags,environment_air,environment_gravity,controller_force_x,controller_force_y,controller_force_z",output);
         if (include_path_matrix)
@@ -249,6 +253,16 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             fputs(",,,", output);
         }
         write_health(object, getter);
+        if (animation_ids) {
+            const uint32_t body = object + 0xecu;
+            const int has_body = getter == 0x004465b4u || vtable == 0x004a78d0u;
+            if (has_body && matches_list(animation_ids,id,1) && guest_span(body,0x80u) &&
+                guest_span(rd32(body+0x78u),16u)) {
+                char clip[17];
+                guest_name(rd32(body+0x78u),16,clip);
+                fprintf(output,",%s,%.9g",clip,read_float(body+0x7cu));
+            } else fputs(",,",output);
+        }
         if (getter==0x004465b4u || vtable==0x004a78d0u)
             trace_animation(tick,object,object+0xecu,id);
         if (include_damage_state) {

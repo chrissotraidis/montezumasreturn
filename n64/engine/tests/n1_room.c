@@ -1,6 +1,6 @@
 // N1: draw the converted Temple from a camera and dump frames. With
 // rom:/poses.bin (x y z yaw pitch per pose, from a reference trace) each pose
-// is drawn mirrored and unmirrored; otherwise CANNY's editor camera is used.
+// is drawn mirrored and unmirrored; otherwise use the Temple or first authored room camera.
 #include <libdragon.h>
 #include <t3d/t3d.h>
 #include "../camera.h"
@@ -68,7 +68,10 @@ int main(void) {
         }
         harness_done("ok");
     }
-    const level_room_t *room = &level.world.rooms[world_find_room(&level.world, "CANNY")];
+    if (!level.world.room_count) harness_done("fail missing room camera");
+    const int temple_start = world_find_room(&level.world, "CANNY");
+    const level_room_t *room = &level.world.rooms[temple_start >= 0 ? temple_start : 0];
+    debugf("MR64 viewer camera room=%.8s\n", room->name);
     const camera_t camera = {room->camera[0], room->camera[1], room->camera[2], room->camera[3],
                              room->camera[4]};
     uint32_t last = (uint32_t)get_ticks_us();
