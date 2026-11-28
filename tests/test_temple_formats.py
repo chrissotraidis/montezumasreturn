@@ -50,6 +50,23 @@ class TempleFormatTests(unittest.TestCase):
         self.assertEqual(len(conv.model_collision(hidden)),0)
         self.assertEqual(len(hidden.parts['PAD'].faces),3)
 
+    def test_row_basis_mesh_collision_matches_rotated_platform_height(self):
+        from dataclasses import replace
+        from n64.tools.mr64conv import Converter
+        from src.formats.model import parse_model
+
+        model = parse_model(b"ObjectBegin pad 0 0 0 2\nVertex 0 -1 -2 UV 0 0\n"
+                            b"Vertex 1 -1 -2 UV 1 0\nVertex 0 1 -2 UV 0 1\n"
+                            b"Triangle 1 2 3 0\nObjectEnd\nClumpBegin\nObject pad\nClumpEnd\nModelEnd\n")
+        model.nodes[-1] = replace(model.nodes[-1], rotation=(1,0,0, 0,0,-1, 0,1,0),
+                                  translation=(0,2,0))
+        conv = Converter.__new__(Converter)
+        conv.texture = lambda _: 65535
+        corrected = struct.unpack_from(">9f", conv.model_collision(model, row_basis=True))
+        legacy = struct.unpack_from(">9f", conv.model_collision(model))
+        self.assertEqual(corrected[1::3], (0, 0, 0))
+        self.assertEqual(legacy[1::3], (4, 4, 4))
+
     def test_native_missing_neighbor_keeps_other_slots_and_room_order(self):
         data = (b"ROOM A 0 0 0 NULL missing B A missing NULL\n"
                 b"ROOM B 1 2 3 A NULL NULL NULL NULL NULL\n")

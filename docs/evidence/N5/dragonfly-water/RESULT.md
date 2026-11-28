@@ -46,4 +46,25 @@ bash scripts/n64/dragonfly_water.sh discs build/n64/dragonfly-two-discs \
   build/native/dragonfly-write-reference/campaign.csv
 ```
 
-The `bridge` mode uses the same reference and performs the additional ledge jump and return. The subsequent key routes, opening pearl fidelity, complete boss swarm, normal stage exit and physical-console play remain open.
+The `bridge` mode uses the same reference and performs the additional ledge jump and return. The cartridge key routes, opening pearl fidelity, complete boss swarm, normal stage exit and physical-console play remain open.
+
+
+## Normal boss entry on the host simulator
+
+A continuous host controller recording played from WENTER through both disc sockets, both octopus keys and the fan shaft to the normal BMIKES encounter. The first NICKPIT and STATUES visits earned the keys. No level jump, inventory grant or save restore was used. This recording targets the full WATER layout. The earlier WATERX boss-split check starts in its alternate, three-room layout.
+
+* At HICHAIR, inventory followed 0 → 1 → 2 → 1 → 0 discs. Both installed discs persisted through the pool respawn, and the two working lifts carried Max to TSQUARE at 228.31 seconds. The native campaign reached TSQUARE at 230.80 seconds.
+* At NICKPIT, the previous collision export put the PITWALK and PITJUMP faces about 17.75 units above their visible models. Using the authored row-vector basis for these two models places the walkway under Max at standing y=36.326. The native reference held y=36.33 throughout the crossing. The key triggered both path motions, and the character dropped onto the pit floor. Both guard death messages incremented PITCOUNT. In the native recording the floor moved 2.03 seconds after the second guard's health reached zero, matching its authored delay of two seconds. The host floor returned Max to the doorway. The west recording ended back in TSQUARE at 354.89 seconds with one key, 6,500 points and two lives.
+* From TSQUARE the host swam through the pipe, moved the original GUN block up the ramp and jumped across the NJ pads to TOKEY1. The east key activated both STATUES guards. Their deaths advanced NKCOUNT and reopened the exit. The return route crossed NJ and CIRCA, climbed through SNICK and VENT and reentered DIVE. The two earned keys opened the DIVE sockets in sequence. The fan carried Max to the upper bridge, then he passed through DROPIT and landed in BMIKES at 708.47 seconds.
+* The boss-entry recording ended with 25,000 points, 25 treasures, one life and 0.08 health. The 41,841 input ticks produced 41,842 state rows and key stock 0 → 1 → 2 → 1 → 0. Its input SHA-256 is `77a6f216aeb1c4d272b4ec9963cabd390e06ffe6fb6c744b6d5c357f8e42e7bd`. The shorter west recording has 19,730 input ticks and SHA-256 `eda8dfac15878d244fc60e7721986a0a43d193d8d6ec177e8dc383e1e212712b`.
+
+Use the private normal WRITE timing reference from the two-disc check. The host uses its normal 16 ms interval after that recording ends. These commands stop after host verification and produce an input recording for a later cartridge replay.
+
+```sh
+bash scripts/n64/dragonfly_water.sh host-west build/n64/dragonfly-host-west \
+  build/native/dragonfly-write-reference/campaign.csv
+bash scripts/n64/dragonfly_water.sh host-arena build/n64/dragonfly-host-arena \
+  build/native/dragonfly-write-reference/campaign.csv
+```
+
+The longer host recording lost its second life in GUN. The native campaign carried two lives into BMIKES. A separate host attempt at combat exhausted its last life in the arena. Normal boss victory, long-route cartridge parity, stage exit and console testing remain open.

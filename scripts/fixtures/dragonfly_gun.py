@@ -92,11 +92,14 @@ class DragonflyGunRoute:
     def gun_block_coord(self, axis):
         return float(self.gun_block()[axis])
 
-    def move_gun_block(self):
-        block = next((e for e in self.frame.entities.get("", ())
+    def find_gun_block(self):
+        return next((e for e in self.frame.entities.get("", ())
                       if e["home_room"] == "GUN" and e["x"] and e["y"] and e["z"]
                       and e["getter"] == "004465b4" and float(e["x"]) > 26.90
                       and -9.50 < float(e["y"]) < -7.90), None)
+
+    def move_gun_block(self):
+        block = self.find_gun_block()
         if block is None:
             raise ValueError("missing original movable GUN block")
         self.gun_block_id = block["object"]
