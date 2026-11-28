@@ -10,7 +10,6 @@ _Static_assert(sizeof(object_node_t) == 64, "object node layout");
 // Segment 1 is reserved for the current instance's fenced node matrix set.
 enum { NODE_MATRIX_SEGMENT = 1 };
 
-typedef struct { float m[4][4]; } mat4_t;   // row-major, column vectors
 typedef struct {
     xform_t root;
     animation_pose_key_t animation;
@@ -19,19 +18,16 @@ typedef struct {
     uint8_t ready;
 } matrix_pose_t;
 
-static mat4_t from_rt(const float r[9], const float t[3]) {
-    return (mat4_t){{{r[0], r[1], r[2], t[0]}, {r[3], r[4], r[5], t[1]},
-                     {r[6], r[7], r[8], t[2]}, {0, 0, 0, 1}}};
-}
-
-static void to_fixed(T3DMat4FP *out, const mat4_t *a) {
-    T3DMat4 t;
-    for (int i = 0; i < 4; ++i)
-        for (int j = 0; j < 4; ++j)
-            // Scale the affine output, including translation, before fixed
-            // conversion. Preserve the homogeneous row. Tiny3D stores columns.
-            t.m[j][i] = a->m[i][j] * (i < 3 ? RENDER_UNITS_PER_WORLD_UNIT : 1.0f);
-    t3d_mat4_to_fixed(out, &t);
+// Tiny3D stores columns. Scale the entire affine output into render units.
+static void pose_to_fixed(T3DMat4FP *out, const xform_t *pose) {
+    const float scale = RENDER_UNITS_PER_WORLD_UNIT;
+    const T3DMat4 matrix = {.m = {
+        {pose->r[0] * scale, pose->r[3] * scale, pose->r[6] * scale, 0},
+        {pose->r[1] * scale, pose->r[4] * scale, pose->r[7] * scale, 0},
+        {pose->r[2] * scale, pose->r[5] * scale, pose->r[8] * scale, 0},
+        {pose->t[0] * scale, pose->t[1] * scale, pose->t[2] * scale, 1}
+    }};
+    t3d_mat4_to_fixed_3x4(out, &matrix);
 }
 
 static const object_model_t *model_of(const objects_t *o, int index) {
@@ -70,10 +66,7 @@ static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     poses_draw_nodes(poses,index,world);
     if (o->depth_actor>=0 && o->actor_of && o->actor_of[index]==o->depth_actor)
         poses_trace_draw(poses,index,o->depth_tick,world,debugf);
-    for (int n=0;n<model->node_count;++n) {
-        const mat4_t final=from_rt(world[n].r,world[n].t);
-        to_fixed(&out[n],&final);
-    }
+    for (int n=0;n<model->node_count;++n) pose_to_fixed(&out[n], &world[n]);
     if (cached) cached->ready|=slot;
 }
 
@@ -332,7 +325,7 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
         for (int n=0;n<model->node_count;++n) {
             for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
-            const mat4_t final=from_rt(world[n].r,world[n].t); to_fixed(&set[n],&final);
+            pose_to_fixed(&set[n], &world[n]);
         }
         draw_nodes(o,level,index,set);
     }
