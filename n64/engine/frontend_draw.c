@@ -148,12 +148,12 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         box(105,201,215,223,ink);
         text(2,2,105,217,110,"PRESS START");
     }else if(m->screen==MENU_TITLE){
-        box(149,115,320,240,ink);
-        box(149,115,152,240,brass);
-        left(3,2,164,139,"Temple Demo");
-        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,163,161+21*i,307);
+        temple_tablet(149,108,157,120);
+        text(3,2,155,134,145,"Temple Demo");
+        box(158,140,297,201,ink);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,164,155+20*i,294);
         if(m->notice){box(17,202,303,227,ink);text(4,2,20,219,280,m->notice);}
-        else {button(164,225,'A',"Select");button(241,225,'B',"Back");}
+        else {button(165,216,'A',"Select");button(239,216,'B',"Back");}
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
         // Recess the choices into the tablet so the stone grain stays outside
@@ -176,6 +176,18 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         if(checkpoint)left(4,2,211,195,"Checkpoint");
         if(m->notice){box(25,197,295,216,ink);text(4,2,26,211,268,m->notice);}
         else {button(145,211,'A',"Select");button(217,211,'B',"Resume");}
+    }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
+        temple_tablet(22,22,276,196);
+        text(3,2,30,50,260,m->screen==MENU_COMPLETE ? "Temple Complete!" : "Game Over");
+        rdpq_set_mode_standard();
+        rdpq_sprite_blit(temple,40,61,NULL);
+        box(130,61,280,141,ink);
+        left(4,1,138,76,"SCORE");
+        rdpq_text_printf(NULL,3,137,99,"%06d",score);
+        rdpq_text_printf(NULL,2,138,118,"Treasure  %d / %d",treasure,total);
+        rdpq_text_printf(NULL,4,138,135,"Hats  %d      Time  %u:%02u",lives,seconds/60,seconds%60);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,92,163+21*i,234);
+        button(130,205,'A',"Select");
     }else{
         // A narrow rim of the original cover keeps the scene recognizable.
         box(16,16,304,224,ink);
@@ -185,21 +197,13 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         if(m->screen==MENU_RESTART)heading="Restart Temple?";
         if(m->screen==MENU_LEAVE)heading="Return to Title?";
         if(m->screen==MENU_LOAD)heading="Load Game?";
-        if(m->screen==MENU_COMPLETE)heading="Temple Complete!";
-        if(m->screen==MENU_GAME_OVER)heading="Game Over";
         left(3,2,32,43,heading);
         if(m->screen==MENU_CONTROLS){
             controls_page(m->controls_page);
         }else{
-            bool end=m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER;
-            if(end){
-                rdpq_text_printf(NULL,2,34,87,"Score   %06d",score);
-                rdpq_text_printf(NULL,2,34,108,"Treasure   %d / %d      Hats   %d",treasure,total,lives);
-            }else{
-                left(2,0,34,93,"Unsaved progress will be lost.");
-            }
+            left(2,0,34,93,"Unsaved progress will be lost.");
             for(unsigned i=0;i<frontend_count(m);++i)row(m,i,38,142+23*i,278);
-            button(36,211,'A',"Select");if(!end)button(226,211,'B',"Back");
+            button(36,211,'A',"Select");button(226,211,'B',"Back");
         }
     }
     rdpq_mode_pop();
