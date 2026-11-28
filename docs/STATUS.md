@@ -1,6 +1,6 @@
 # Current status
 
-**Current Temple cartridge.** The private playable bundle is in `build/n64/review/temple-reproducible-20261128/`. The HUD uses the retail health artwork. The normal Temple route passed at 30.76 fps. Ares and ParaLLEl-N64 displayed the Expansion Pak requirement with 4 MiB. Ares passed all ten screens, one Pak save and two exact restores. Gopher64 cold-booted the .n64 and entered, paused and resumed the cave. [Play the reviewed ROM](REVIEW_HANDOFF.md)
+**Current Temple cartridge.** The private playable bundle is in `build/n64/review/temple-pause-scenes-20261128/`. Load, Restart and Title confirmations keep the paused Temple scene visible. Two clean checkouts produced identical ROMs. Gopher64 entered the cave, opened Load, cancelled and resumed. Ares verified the 4 MiB startup message and, on the 8 MiB frontend probe, all ten screens, one save and two restores. The included health HUD and room shader passed the ordinary Temple route at 30.72 fps overall. [Review evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-pause-confirmations)
 
 **Six of nine default exits now pass on N64.** Monkey Madness reaches GONER from its ordinary entrance after earning both teeth and defeating Taylor. All 44,801 host and cartridge states matched. The run averaged 31.26 fps with 7,251,968 bytes peak RAM. Dragonfly Dungeon, Aztec Circus and Halls of Montezuma still need their default exits. [Monkey Madness evidence](evidence/N5/monkey-madness/RESULT.md) · [16-stage asset ROM](evidence/N5/campaign-assets/RESULT.md)
 

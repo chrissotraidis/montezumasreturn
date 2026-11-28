@@ -21,6 +21,8 @@ For a retained change, rerun the affected input sequence, the frontend captures 
 
 The November 28 tablet pass exercised title selection, Pause, both results, controller help, and returning from a submenu. For the next review, start with the exact playable ROM linked in the handoff. Check whether a player can identify health after a hit, see the treasure count after consecutive pickups, find the controller help, and return to the same action. Compare moving-scene and paused captures at 320×240. Record which task was difficult and in which room. Use that observation for the next change. The existing N64 and native Temple controller routes provide repeatable events while physical viewing-distance and stick impressions are pending. [Tablet and navigation evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
 
+The pause-confirmation pass retained the frozen cave on Load, Restart and Return to Title. Review the six changed frames alongside the unchanged Pause and resumed scene. The next ordinary-input pass should check how players recognize a successful or failed Controller Pak operation from Pause, including how long the response remains visible. [Pause confirmation evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-pause-confirmations)
+
 ## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

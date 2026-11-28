@@ -156,7 +156,7 @@ void frontend_draw_expansion_pak(void) {
 void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int total, unsigned seconds, bool checkpoint) {
     const color_t ink=RGBA32(25,22,22,255), brass=RGBA32(179,131,68,255);
     rdpq_mode_push();
-    if(m->screen!=MENU_PAUSE)cover();
+    if(!frontend_over_scene(m->screen))cover();
     if(m->screen==MENU_ATTRACT){
         box(105,201,215,223,ink);
         text(2,2,105,217,110,"PRESS START");
@@ -201,23 +201,29 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         rdpq_text_printf(NULL,4,138,135,"Hats  %d      Time  %u:%02u",lives,seconds/60,seconds%60);
         for(unsigned i=0;i<frontend_count(m);++i)row(m,i,92,163+21*i,234);
         button(130,205,'A',"Select");
+    }else if(frontend_over_scene(m->screen)){
+        const char *heading="Load Game?";
+        const char *detail="Return to your last Pak save.";
+        if(m->screen==MENU_RESTART){
+            heading="Restart Temple?";
+            detail="Start at the Temple entrance.";
+        }else if(m->screen==MENU_LEAVE){
+            heading="Return to Title?";
+            detail="Leave this Temple run.";
+        }
+        temple_tablet(41,42,238,156);
+        text(3,2,49,71,222,heading);
+        box(51,78,269,169,ink);
+        text(2,0,53,95,214,detail);
+        text(4,1,53,111,214,"Unsaved progress will be lost.");
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,67,136+22*i,253);
+        button(91,185,'A',"Select");button(176,185,'B',"Back");
     }else{
-        // A narrow rim of the original cover keeps the scene recognizable.
         box(16,16,304,224,ink);
         tiled(16,16,304,55);
         box(16,54,304,56,brass);
-        const char *heading="Controls";
-        if(m->screen==MENU_RESTART)heading="Restart Temple?";
-        if(m->screen==MENU_LEAVE)heading="Return to Title?";
-        if(m->screen==MENU_LOAD)heading="Load Game?";
-        left(3,2,32,43,heading);
-        if(m->screen==MENU_CONTROLS){
-            controls_page(m->controls_page);
-        }else{
-            left(2,0,34,93,"Unsaved progress will be lost.");
-            for(unsigned i=0;i<frontend_count(m);++i)row(m,i,38,142+23*i,278);
-            button(36,211,'A',"Select");button(226,211,'B',"Back");
-        }
+        left(3,2,32,43,"Controls");
+        controls_page(m->controls_page);
     }
     rdpq_mode_pop();
 }

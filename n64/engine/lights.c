@@ -247,6 +247,19 @@ static inline bool shade_channel(float value,uint32_t *channel){
     *channel=(uint32_t)((double)(value*255.0f)+.5);
     return true;
 }
+static bool shade_rgb(const float albedo[3],float brightness,uint32_t *rgb) {
+    if (!isfinite(brightness)) return false;
+    uint32_t first;
+    if(!shade_channel(albedo[0]*brightness,&first))return false;
+    uint32_t result=first;
+    for(int k=1;k<3;++k){
+        uint32_t channel=first;
+        if(albedo[k]!=albedo[0] && !shade_channel(albedo[k]*brightness,&channel))return false;
+        result=result<<8|channel;
+    }
+    *rgb=result;
+    return true;
+}
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
                        float *cached,unsigned changed,bool source_prepared) {
@@ -270,6 +283,7 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
         // Keep the original order and f32 additions, including signed responses.
         brightness+=contribution;
     }
+    uint32_t result;
     if(palette){
         // The native light grid stores the rounded coordinate in a u16. Keep
         // its wrap for signed authored responses before selecting a palette row.
@@ -282,19 +296,15 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
         const uint32_t rounded=(uint32_t)(encoded+.5);
         if(rounded>INT32_MAX)return false;
         const unsigned level=255-((rounded&65535u)>>8);
-        const double darkest=(double).17f;
-        const unsigned scale=(unsigned)((darkest+(1-darkest)*(double)level/255)*256+.5);
-        brightness=(float)scale/256;
-    }else brightness+=material->ambient;
-    if (!isfinite(brightness)) return false;
-    uint32_t first;
-    if(!shade_channel(material->albedo[0]*brightness,&first))return false;
-    uint32_t result=first;
-    for(int k=1;k<3;++k){
-        uint32_t channel=first;
-        if(material->albedo[k]!=material->albedo[0] && !shade_channel(material->albedo[k]*brightness,&channel))return false;
-        result=result<<8|channel;
-    }
+        // Round 256 * (0.17 + 0.83 * level / 255) to the nearest integer.
+        // All 256 rows give the same scale as the original f32 darkest floor.
+        const unsigned scale=(17u*256*255 + 83u*256*level + 100u*255/2)/(100u*255);
+        if(material->albedo[0]==1 && material->albedo[1]==1 && material->albedo[2]==1){
+            // Nearest integer to scale * 255 / 256, with the half rounded up.
+            const unsigned channel=scale-(scale>128);
+            result=channel*0x010101u;
+        }else if(!shade_rgb(material->albedo,(float)scale/256,&result))return false;
+    }else if(!shade_rgb(material->albedo,brightness+material->ambient,&result))return false;
     if(cached)memcpy(cached,prepared,count*sizeof *cached);
     *rgba=result<<8|alpha;return true;
 }
