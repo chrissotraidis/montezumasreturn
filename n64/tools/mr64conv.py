@@ -439,6 +439,16 @@ class Converter:
             base = [p + t for p, t in zip(pos, room.translation)]
             lo = [base[i] + min(box[i], box[i + 3]) for i in range(3)]
             hi = [base[i] + max(box[i], box[i + 3]) for i in range(3)]
+            if ("force_field:sphere_falloff" in props
+                    and self.level_name in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV")):
+                center = props.get("force_field:sphere_falloff:center", ())
+                radius = props.get("force_field:sphere_falloff:radius", ())
+                if len(center) != 3 or len(radius) != 1 or any(rot):
+                    raise ValueError("unsupported directional spherical falloff frame")
+                values = tuple(base[i] + float(center[i]) for i in range(3)) + (float(radius[0]),)
+                if not all(math.isfinite(v) for v in values) or values[3] <= 0:
+                    raise ValueError("invalid directional spherical falloff")
+                self.force_spheres[(room.name, ordinal)] = values
             direction = [float(v) for v in props["force_field:direction"][:3]]
             drag = float(props.get("force_field:drag_factor", ["1"])[0])
             if not hasattr(self,'static_force_zones'):self.static_force_zones={}
@@ -821,6 +831,7 @@ class Converter:
         rooms = [self.room(room) for room in self.level.rooms]
         # Objects add their textures to the shared table, so export them first.
         objects, object_report = self.objects(preserve_light_frames=True) if scene_lighting else self.objects()
+        self.force_spheres = {}
         self.force_destinations = []
         self.additional_force_gates = []
         payloads = [(self.collision(room), self.force_zones(room)) for room in self.level.rooms]

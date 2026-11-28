@@ -14,7 +14,7 @@ def require(condition, message):
 
 def check(mode, assets, native, host_log, mips_log, trace):
     manifest = json.loads((assets / "manifest.json").read_text())
-    normal = mode == "normal"
+    normal = mode in ("normal", "discs", "bridge")
     rooms = 36 if normal else 3
     require("diagnostic_scope" not in manifest and len(manifest["rooms"]) == rooms,
             "expected complete authored room list")
@@ -31,7 +31,7 @@ def check(mode, assets, native, host_log, mips_log, trace):
     report = dict(rooms=rooms, factories=len(factories), played=played, trace_rows=len(rows))
     if normal:
         expected = ["WENTER", "HICHAIR", "DRAIN", "ARCH", "BREATH", "DOME", "ZING", "TOWRITE", "WRITE"]
-        require(played == expected and set(played) <= native_rooms and rows[-1]["room"] == "WRITE",
+        require(played == expected and set(played) <= native_rooms and rows[-1]["room"] == ("TOWRITE" if mode == "bridge" else "WRITE"),
                 "failed to play the normal route to WRITE")
         require((rows[-1]["score"], rows[-1]["lives"], rows[-1]["deaths"]) == ("1000","3","0"),
                 "unexpected normal score or lives")
@@ -45,6 +45,17 @@ def check(mode, assets, native, host_log, mips_log, trace):
         live = [line.split() for line in actual if line.startswith("MR64P ")]
         require({int(r[3]) for r in live} == set(range(5)), "missing an active emitter")
         report.update(particle_rows=len(actual), sampled_live_products=len(live))
+        if mode in ("discs", "bridge"):
+            stocks = [int(match[1]) for line in log
+                      if (match := re.fullmatch(r"MR64 disc tick=\d+ stock=(\d+)", line))]
+            require(stocks and list(dict.fromkeys(stocks)) == [0, 1, 2] and stocks[-1] == 2,
+                    "both earned discs must remain in the cartridge inventory")
+            require(any(r["room"] == "WRITE" and float(r["player_y"]) < -15.7 for r in rows),
+                    "did not dive to the submerged WRITE disc")
+            if mode == "discs":
+                require(float(rows[-1]["player_y"]) > 5.15,
+                        "did not return to the surface with both discs")
+            report["earned_discs"] = stocks[-1]
     else:
         require(played == ["DROPITX","BMIKESX"] and set(played) <= native_rooms and rows[-1]["score"] == "2500",
                 "boss approach or BIGMIKE score missing")
@@ -69,7 +80,7 @@ def check(mode, assets, native, host_log, mips_log, trace):
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode",choices=("normal","boss"))
+    parser.add_argument("mode",choices=("normal","discs","bridge","boss"))
     for field in ("assets","native","host_log","mips_log","trace"):
         parser.add_argument(field,type=Path)
     print(json.dumps(check(**vars(parser.parse_args())),indent=2))

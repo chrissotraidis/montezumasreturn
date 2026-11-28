@@ -108,6 +108,7 @@ typedef struct {
     void *zone_acceleration_ctx;
     bool (*zone_enabled)(void *ctx,int room,unsigned zone);
     void *zone_enabled_ctx;
+    float (*zone_weight)(void *ctx,int room,unsigned zone,const float position[3]);
     float swim[SWIM_PARAMS];
     struct scene_lights_s *scene_lights; // optional authored lights; included in progress snapshots
     bool room_lighting;        // LV05 vertex material IDs; renderer must bind a dictionary

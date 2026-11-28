@@ -665,8 +665,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         for (int i = 0; i < 3; ++i) in &= pl->p[i] >= zones[z].min[i] && pl->p[i] <= zones[z].max[i];
         if (!in) continue;
         const float *d = zones[z].direction;
+        const float weight=level->zone_weight ? level->zone_weight(level->zone_enabled_ctx,pl->room,z,pl->p) : 1;
         if (zones[z].effect != ZONE_VELOCITY) {
-            for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i];
+            for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i] * weight;
             continue;
         }
         // Velocity fields drive the speed along their direction toward the
@@ -675,7 +676,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         const float len = sqrtf(dot3(d, d));
         if (len > 1e-6f) {
             const float along = dot3(pl->v, d) / len;
-            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * PLAYER_MASS * (len - along) * d[i] / len;
+            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * PLAYER_MASS * (len - along) * d[i] / len * weight;
         }
     }
 

@@ -21,6 +21,12 @@ class PointForceTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('>4H',raw,16),(0,2,4,2))
         self.assertEqual(raw[24:],bytes(12))
         self.assertEqual(report['gates'],[dict(event=0,room=4,zone=2)])
+        conv.force_spheres = {('ROOM',0): (1., 2., 3., 21.)}
+        raw, report = compile_forces(conv)
+        self.assertEqual(raw[:8], b'MR64FZ04')
+        self.assertEqual(struct.unpack_from('>HHI', raw, 8), (1, 20, 1))
+        self.assertEqual(struct.unpack_from('>HH4f', raw, 36), (4, 2, 1., 2., 3., 21.))
+        self.assertEqual(report['spherical_falloffs'], 1)
 
     def test_additional_room_uses_the_original_field_event(self):
         key = ("ROOM", 0)

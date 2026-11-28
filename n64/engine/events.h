@@ -91,6 +91,8 @@ typedef struct {
     int *water_objects, water_count;
     event_bumper_t *bumpers;
     int bumper_count;
+    struct force_sphere_s *force_spheres;
+    int force_sphere_count;
     event_force_t *forces;
     int force_count;
     float bumper_threshold;
