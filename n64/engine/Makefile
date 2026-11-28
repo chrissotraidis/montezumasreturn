@@ -403,6 +403,10 @@ n4_previous_pak.z64: N64_ROM_TITLE = "MR64 Prior Temple"
 n4_previous_pak.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_previous_pak.elf: $(BUILD_DIR)/tests/n4_previous_pak.o $(ENGINE)
 
+n4_hud_feedback.z64: N64_ROM_TITLE = "MR64 HUD feedback"
+n4_hud_feedback.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_hud_feedback.elf: $(BUILD_DIR)/tests/n4_hud_feedback.o $(ENGINE)
+
 n4_frontend.z64: N64_ROM_TITLE = "MR64 Frontend checks"
 n4_frontend.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_frontend.elf: $(BUILD_DIR)/tests/n4_frontend.o $(ENGINE)
