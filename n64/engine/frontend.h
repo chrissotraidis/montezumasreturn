@@ -5,15 +5,25 @@
 typedef enum {
     MENU_ATTRACT, MENU_TITLE, MENU_PLAY, MENU_PAUSE, MENU_CONTROLS,
     MENU_RESTART, MENU_LEAVE, MENU_LOAD, MENU_COMPLETE, MENU_GAME_OVER
+#ifdef MR64_ASSEMBLED
+    , MENU_STAGE_MAP
+#endif
 } menu_screen_t;
 enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
-typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME } menu_action_t;
+typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME
+#ifdef MR64_ASSEMBLED
+    , MENU_ENTER_CAT
+#endif
+} menu_action_t;
 typedef struct {
     menu_screen_t screen, parent;
     unsigned selected, parent_selection, repeat, controls_page;
     int direction, stick_direction;
     bool wait_neutral;
     const char *notice;
+#ifdef MR64_ASSEMBLED
+    bool cat_stage, earned_map;
+#endif
     bool stage_bonus;
     int health_points, hat_points;
 } frontend_t;
@@ -29,6 +39,9 @@ void frontend_finish(frontend_t *menu, bool complete, bool timed, float health, 
 const char *frontend_item(const frontend_t *menu, unsigned item);
 
 // N64 renderer, separate from the portable navigation state machine.
+#ifdef MR64_ASSEMBLED
+void frontend_close_map(void);
+#endif
 void frontend_art_init(void);
 void frontend_draw_expansion_pak(void);
 void frontend_draw(const frontend_t *menu, int score, int lives, int treasure, int total, unsigned seconds, bool checkpoint);

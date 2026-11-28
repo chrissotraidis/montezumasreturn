@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Assemble the initial two earned map emblems from the player's retail archive."""
+from io import BytesIO
+from pathlib import Path
+import argparse
+import sys
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from src.formats.wpr import WprArchive
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    archive = WprArchive(args.archive.read_bytes())
+
+    def bitmap(name):
+        return Image.open(BytesIO(archive.read(name))).convert("RGB")
+
+    image = bitmap("PYR.BMP")
+    if image.size != (640, 480):
+        raise ValueError("unexpected retail map dimensions")
+    positions = [(320, 136), (240, 228), (320, 228), (400, 228),
+                 (196, 325), (278, 325), (360, 325), (442, 325), (320, 413)]
+    for stage, (x, y) in enumerate(positions):
+        name = f"LVICON{'' if stage < 2 else 'U'}{stage}.BMP"
+        icon = bitmap(name)
+        mask = icon.convert("L").point(lambda value: 255 if value else 0)
+        image.paste(icon, (x - icon.width // 2, y - icon.height // 2), mask)
+    image.resize((320, 240), Image.Resampling.LANCZOS).save(args.output / "campaign-map.png")
+    portrait = bitmap("LEVFRAME.BMP")
+    portrait.paste(bitmap("LVICON1.BMP"), (8, 8))
+    portrait.save(args.output / "cat.png")
+
+
+if __name__ == "__main__":
+    main()

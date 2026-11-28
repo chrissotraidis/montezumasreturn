@@ -250,3 +250,13 @@ void music_dump_pcm(const int16_t *samples,uint32_t frames,int rate) {
     }
     debugf("MR64PCM END\n");
 }
+
+#ifdef MR64_ASSEMBLED
+void music_stage_close(void) {
+    music_reset();
+    running=false;
+    mixer_close();
+    audio_close();
+    free(data); data=NULL;
+}
+#endif
