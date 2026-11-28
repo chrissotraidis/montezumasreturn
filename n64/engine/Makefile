@@ -85,7 +85,7 @@ $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
 # Keep full line and inline diagnostics in the production cartridge. The GNU
 # resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.
-n4_play.z64: N64_SYM := python3 "$(ENGINE_MAKE_DIR)../../scripts/n64/production_symbols.py" "$(N64_BINDIR)/n64sym"
+n4_play.z64 n5_campaign_play.z64 n5_campaign_assets.z64: N64_SYM := python3 "$(ENGINE_MAKE_DIR)../../scripts/n64/production_symbols.py" "$(N64_BINDIR)/n64sym"
 n4_play.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_play.elf: $(BUILD_DIR)/tests/n4_play.o $(ENGINE)
 
