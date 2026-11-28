@@ -50,7 +50,7 @@ tools and Homebrew. Dependency versions and hashes are in
    ```
 
 Use a new label for another build; existing demos and saves are preserved.
-The output contains `Temple-Demo.z64`, the launcher, isolated emulator settings
+The output contains `Temple-Demo.z64` (big-endian) and `Temple-Demo.n64` (little-endian). Both contain the complete standalone Temple cartridge. The folder also holds the launcher, isolated emulator settings
 and saves, `Play Guide.txt`, `Verification.md`, build logs and a SHA-256 manifest.
 The demo conversion does not need native reference traces, developer test
 recordings, a private handoff archive, Ghidra, or the full native build. The
@@ -61,7 +61,7 @@ pinned toolkit supplies only the offline music renderer and SoundFont here.
 Load the ROM with **8 MiB RAM / Expansion Pak** enabled. ares v148 is the current
 verification target. The generated macOS launcher sets this up automatically.
 For another emulator or a gamepad, assign controller port 1 yourself. Broad
-emulator compatibility and physical N64 hardware are not yet verified.
+emulator compatibility and physical N64 hardware remain open. Gopher64 v1.2.2 on Apple Silicon also passed the title, Temple opening and a fresh-process Controller Pak load using the stock app. Open the ROM with the app in Finder and close the gameplay window normally to flush the Pak. For a flash cartridge, use the byte order its firmware supports. See the [cartridge evidence](evidence/N64_DEMO/cartridge/RESULT.md).
 
 | Keyboard in generated ares profile | N64 control | Action |
 | --- | --- | --- |

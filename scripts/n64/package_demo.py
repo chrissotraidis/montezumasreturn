@@ -58,7 +58,8 @@ Read Play Guide.txt for all controls and Verification.md for actual checks.
 Both cartridge files contain the same Temple demo. Load Temple-Demo.z64
 (big-endian) or Temple-Demo.n64 (little-endian) directly in a compatible N64 emulator
 with 8 MiB RAM / Expansion Pak and controller port 1 configured. The tested
-setup is ares v148 on macOS. Other hosts/emulators are not newly certified.
+launcher uses ares v148 on macOS. See Verification.md for the emulator
+versions and gameplay checks for this particular build.
 Preview images are actual emulator captures; end-screen fixtures are not
 included as proof of a new playthrough. Verification records the source Mac's
 tests, not a manual run on the machine where you extracted this package.

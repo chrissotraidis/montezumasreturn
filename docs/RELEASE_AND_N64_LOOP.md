@@ -1,10 +1,14 @@
 # Montezuma’s Return! release and N64 continuation loop
 
-Draft for owner alignment, 27 November 2026. Starting revision `e73f1bb`.
+Active from 27 November 2026. Starting revision `e73f1bb`.
 
 Prepare a general release of the Apple port and finish the full N64 campaign. Use the verified native macOS retail playthrough as the behavior reference. Work from current main in an isolated worktree. The older axis-radial checkout has an independent source checkpoint. Start with the [review handoff](REVIEW_HANDOFF.md), [Apple loop](MONTEZUMA_APPLE_GOAL_LOOP.md), [N64 resume plan](N64_RESUME.md) and [N5 coverage ledger](N64_N5_COVERAGE.md).
 
-## Proposed first milestone
+## Current priority
+
+Deliver the standalone Temple cartridge first. Build both cartridge byte orders, reproduce the reviewed image, exercise ordinary boot, input and Controller Pak saves in emulation, and keep hardware results explicit. Use a physical N64 with an Expansion Pak, flash cartridge and Controller Pak when available. Mac playtesting is deferred to the owner. Once the demo compatibility work is established, resume the campaign and release tasks below.
+
+## Following milestones
 
 - **Mac delivery.** Prepare a tagged-by-revision source candidate with a tested build path from the supported U.S. V1.29W disc. On a second Apple Silicon Mac, follow the candidate instructions with a fresh profile. Build, launch Temple, move and jump, listen to audio, earn a save, quit, relaunch and resume. Record the Mac model, OS, revision, build fingerprint and save outcome. Fix the first step that requires undocumented developer setup. If the owner chooses a downloadable app, test the exact packaged app through its intended installation and disc setup flow.
 - **N64 progression.** Reproduce Lair of the Lavalord’s HBOSS conversion failure. Capture native evidence of when HOT’s cobra controller creates, owns and retires MINEFACT products. Implement the observed behavior, build the ROM, and exercise the encounter from normal level entry in ares. The first milestone passes when the mines appear and retire under the observed conditions and the player can progress past the encounter. Continue to the authored exit and log any intervening blocker. [Lair survey](evidence/N5/lair-conversion-survey/RESULT.md)
@@ -23,7 +27,3 @@ Prepare a general release of the Apple port and finish the full N64 campaign. Us
 **Apple.** Reuse the Mac core on iPhone and iPad. Verify the release candidate’s clean build or install, disc setup, controls, audio, save persistence and relaunch. Retain the full campaign evidence and repeat affected routes when gameplay changes. Record physical iPhone and iPad results separately from simulator campaigns. Correct stale compatibility text, consolidate notices for the actual shipped dependencies, audit the source snapshot and history against the retail manifest, and record the contents and checksum of each proposed deliverable. Bring the exact artifact and channel to the owner for publication.
 
 **N64.** Begin with three verified default exits out of nine. Cover the remaining six, required alternate records, WATERB and all nine bonuses, then play from a new campaign through the ending in one assembled ROM. Exercise the title, name entry, HUD, pause, restart, death, earned Pak saves, fresh-process continuation and corrupt-generation fallback. Use the [N64 continuation loop](N64_SOL61_LOOP.md) for the full media and regression matrix. Demonstrate deterministic conversion, a cartridge within 64 MB, peak memory within 8 MiB and the 30 completed-fps target. Measure sustained slow windows and local stalls. Keep Cat Caves’ silent-opening audio check and roughly 20–22 fps sections open until reproduced and resolved. Record ares, secondary-emulator and physical-console results separately. Identify the exact ROM and supported configurations for release review.
-
-## Owner alignment
-
-Proposed order is a public Mac source/build release first, mobile device validation alongside it, and the full N64 campaign resumed now. Keep the Temple ROM in its existing private review channel during this first milestone. A downloadable Mac app or a public Temple release changes the first deliverable and its packaging checks. Record the selected artifact and audience before starting release implementation.
