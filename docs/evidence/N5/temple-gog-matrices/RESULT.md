@@ -1,0 +1,24 @@
+# GOG pose matrices in the Temple fight
+
+The [previous model census](../temple-palette-scale/RESULT.md#what-still-costs-time-in-place) measured 1.400 seconds of GOG pose work over 501 draws. Every derived node and particle transform is affine. The renderer now writes the twelve scaled rotation and translation components in Tiny3D's column order and uses its existing 3×4 fixed-point converter. The original converter evaluated sixteen components after building and transposing a temporary matrix.
+
+## Actual matrices and elapsed time
+
+A separate diagnostic on ares v148 ran both converters against every transform produced during the ordinary Temple route. All 318,162 comparisons matched across all 64 output bytes. The 24,001–25,000 boss interval included 501 draws, 500 GOG pose rebuilds and 13,000 rebuilt node matrices. The double-buffered cache supplied the remaining draw.
+
+Two other diagnostic cartridges measured the same 500 rebuilds on source base `2cc2450`. GOG's fixed-point packing fell from 106.904 to 74.951 ms in total, a 29.9% reduction. Hierarchy evaluation and drawing-scale preparation took 1,193.803 and 1,199.918 ms respectively. Animation sampling and parent transforms remain part of that larger interval. The dedicated damage, regenerated health and boss-fall frames matched exactly between the two cartridges.
+
+| Ordinary Temple inputs | Before (fps) | After (fps) |
+| --- | ---: | ---: |
+| 24,000–25,000, source base `2cc2450` | 21.963 | 22.055 |
+| 25,000–26,000 | 27.040 | 27.067 |
+| Whole route | 30.739 | 30.756 |
+| 24,000–25,000, Pak feedback base `b9caf91` | 21.956 | 21.995 |
+| 25,000–26,000 | 27.049 | 27.034 |
+| Whole route | 30.740 | 30.748 |
+
+Both integrated cartridges presented 13,484 frames. Their respective peak RAM footprints were 7,743,488 and 7,731,200 bytes within the 8 MiB configuration. The earlier source pair's peak grew by 8,192 bytes. The change adds no persistent allocations. These are observed high-water marks from each executable layout. The integrated pair's combined 2,000-input boss interval rose from 24.235 to 24.253 fps. The worst interval remains below the 30 fps target.
+
+All 26,526 cartridge states matched the host route with zero position error. The four ordinary 320×240 captures matched pixel for pixel. Campaign order, regeneration, pickup effects, music order and room residency passed. The integrated candidate submitted 14,043,136 stereo frames with zero clipping, underruns or mismatches in 30,720 audited samples. All 48 frontend images matched the Pak feedback build. The frontend completed ten screens, a fresh Pak save and two exact restores. The production little-endian .n64 showed the Expansion Pak instructions when booted with 4 MiB. The 193 host tests and 10 script tests passed. Physical console pacing remains unmeasured.
+
+Private logs, test cartridges, input traces and captures are in the temple-gog worktree under `build/gog`. The production change contains no timing or comparison hooks.
