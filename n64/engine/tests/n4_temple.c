@@ -760,6 +760,17 @@ int main(void) {
     dfs_init(DFS_DEFAULT_LOCATION);
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
     rdpq_init();
+#ifdef MR64_FRONTEND
+    if(get_memory_size()<8u*1024*1024){
+        frontend_art_init();
+        surface_t *screen=display_get();
+        rdpq_attach(screen,NULL);
+        frontend_draw_expansion_pak();
+        rdpq_detach_wait();
+        display_show(screen);
+        harness_done("Expansion Pak required");
+    }
+#endif
     t3d_init((T3DInitParams){});
 #ifdef MR64_PROFILE
     player_clock=physics_clock;

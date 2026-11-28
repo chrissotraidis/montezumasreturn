@@ -140,6 +140,18 @@ static void controls_page(bool keyboard) {
     left(4,1,left_x,211,"L / R   Ares keys");button(226,211,'B',"Back");
 }
 
+void frontend_draw_expansion_pak(void) {
+    rdpq_mode_push();
+    cover();
+    temple_tablet(21,81,278,130);
+    box(30,91,290,201,RGBA32(25,22,22,255));
+    text(3,2,30,119,260,"Expansion Pak required");
+    text(2,0,30,142,260,"Power off and install the Expansion Pak.");
+    text(2,0,30,170,260,"Using an emulator? Select 8 MiB RAM");
+    text(2,0,30,188,260,"and restart the game.");
+    rdpq_mode_pop();
+}
+
 void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int total, unsigned seconds, bool checkpoint) {
     const color_t ink=RGBA32(25,22,22,255), brass=RGBA32(179,131,68,255);
     rdpq_mode_push();
