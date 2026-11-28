@@ -370,6 +370,11 @@ n5_lit_geometry.z64: N64_ROM_TITLE = "MR64 Lit Geometry"
 $(BUILD_DIR)/n5_lit_geometry.elf: $(BUILD_DIR)/tests/n5_lit_geometry.o $(ENGINE)
 # Authored controller program in isolated private staging.
 n5_scene_lights.z64: N64_ROM_TITLE = "MR64 Scene Lights"
+n5_halls_light.z64: N64_ROM_TITLE = "MR64 Halls Lights"
+n5_halls_light.z64: $(BUILD_DIR)/halls-light.dfs
+$(BUILD_DIR)/halls-light.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-light
+$(BUILD_DIR)/halls-light.dfs: $(wildcard $(FS_ROOT)/halls-light/*)
+$(BUILD_DIR)/n5_halls_light.elf: $(BUILD_DIR)/tests/n5_halls_light.o $(ENGINE)
 n5_light_messages.z64: N64_ROM_TITLE = "MR64 Light Messages"
 n5_light_messages.z64: $(BUILD_DIR)/light-messages.dfs
 $(BUILD_DIR)/light-messages.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/light-messages

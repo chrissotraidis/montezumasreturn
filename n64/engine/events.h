@@ -84,6 +84,7 @@ typedef struct {
     event_light_message_t *light_messages;
     unsigned light_message_count;
     bool (*light_message)(void *ctx,unsigned event,float fraction,float period);
+    bool (*light_tree)(void *ctx,int root);
     void *light_ctx;
     bool light_failed;           // sticky dispatch/configuration error until reset
     uint32_t fired;               // actions run (diagnostic)

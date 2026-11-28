@@ -240,7 +240,8 @@ def compile_scene_lights(entries,rooms,event_count,*,body_frames=False,warnings=
         affected=room_mask(tree.find('affected_rooms'));flags=8 if affected else 0
         if not affected:affected=1<<home  # empty authored list falls back to home
         also=room_mask(tree.find('additional_active_rooms'))
-        if entry.get('carrier', False):flags|=16
+        if entry.get('projectile', False):flags|=32
+        elif entry.get('carrier', False):flags|=16
         elif entry.get('template',False):flags|=4
         controller=tree.find('intensity_controller');flicker=compile_intensity_flicker(controller) if controller else bytes(24)
         if controller:flags|=1

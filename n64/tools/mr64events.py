@@ -360,7 +360,7 @@ def compile_events(conv, rooms, *, light_messages=False):
     actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
     if light_messages:
         action_names=dict(pending)
-        carrier_lights = {conv.event_index[key] for key in getattr(conv, "carrier_light_keys", ())}
+        carrier_lights = {conv.event_index[key] for key in (*getattr(conv, "carrier_light_keys", ()), *getattr(conv, "projectile_light_keys", ()))}
         for index,slot,_,_ in light_parameters:
             action=actions[index]
             if len(action['messages'])>4:raise ValueError("light message exceeds four-message action budget")

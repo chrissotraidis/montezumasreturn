@@ -1,0 +1,120 @@
+// Replay independent original actor getters and child frame samples. This
+// component feeds observed actor movement rather than simulating the boss AI.
+#include "../engine/scene_light_frames.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK_LIGHT(test) do {if(!(test)){printf("Halls light check failed at line %d\n",__LINE__);return false;}} while(0)
+static uint32_t word32(const uint8_t *p) {
+    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
+}
+static float float32(const uint8_t *p) {
+    uint32_t bits=word32(p);
+    float value;
+    memcpy(&value,&bits,4);
+    return value;
+}
+static bool check_halls_light(const uint8_t *data,unsigned size,const uint8_t *trace,unsigned bytes) {
+    scene_lights_t scene={0};
+    CHECK_LIGHT(scene_lights_init(&scene,data,size,0,716));
+    CHECK_LIGHT(scene.count==2 && scene.events==4 && scene.rooms==1);
+    CHECK_LIGHT(bytes>=12 && !memcmp(trace,"MR64HP01",8));
+    unsigned ticks=word32(trace+8);
+    CHECK_LIGHT(ticks && (bytes-12)%60==0 && ticks==(bytes-12)/60);
+    event_object_t object[4]={0};
+    object_instance_t inst[4]={0};
+    body_t body[4]={0};
+    bool enabled[4]={0},inside[4]={0};
+    int32_t counter[4]={0};
+    for(int i=0;i<4;++i){
+        const bool child=(i%2)!=0;
+        object[i]=(event_object_t){.instance=i,.parent=child ? i-1 : -1,.flags=EV_TEMPLATE|EV_ENABLED};
+        body[i].inst=&inst[i];
+        if(child)memcpy(inst[i].position,scene.defs[i/2].position,sizeof inst[i].position);
+        for(int j=0;j<3;++j){
+            inst[i].scale[j]=1;
+            inst[i].body_basis[j*4]=1;
+            body[i].place.r[j*4]=body[i].now.r[j*4]=1;
+            body[i].now.t[j]=999;
+        }
+    }
+    bodies_t bodies={.list=body,.count=4,.room_count=1};
+    uint16_t targets[]={1,3};
+    event_action_t fade={.kind=1,.message_count=1,.target_count=2,.messages={{5,13}}};
+    event_light_message_t parameter={.action=0,.slot=0,.fraction=.5f,.period=.5f};
+    events_t events={.objects=object,.object_count=4,.bodies=&bodies,.enabled=enabled,.inside=inside,.counter=counter,
+                     .actions=&fade,.action_count=1,.targets=targets,.target_count=2,.light_messages=&parameter,.light_message_count=1};
+    scene_light_frames_t frames={0};
+    CHECK_LIGHT(scene_lights_bind_bodies(&scene,&frames,&events) && scene_lights_bind_messages(&scene,&events));
+    int room=0;CHECK_LIGHT(scene_light_frames_visible(&frames,&room,1));
+    scene_light_state_t initial[2];
+    memcpy(initial,scene.states,sizeof initial);
+    // A common target broadcast cannot start a fade in either dormant slot.
+    CHECK_LIGHT(events_queue_action(&events,0) && !events.light_failed && !memcmp(initial,scene.states,sizeof initial));
+    unsigned births[2]={0},samples[2]={0},active_samples[2]={0},previous[2]={0};
+    for(unsigned tick=0;tick<ticks;++tick){
+        const uint8_t *row=trace+12+60*tick;
+        const float dt=float32(row);
+        for(unsigned i=0;i<2;++i){
+            const uint8_t *sample=row+4+28*i;
+            unsigned state=word32(sample);
+            CHECK_LIGHT(state<=2);
+            if(previous[i] && !state){
+                events_tree(&events,2*i,false);
+                CHECK_LIGHT(!events.light_failed && !memcmp(&initial[i],&scene.states[i],sizeof initial[i]));
+            }
+            if(state)for(unsigned k=0;k<3;++k)body[2*i].now.t[k]=float32(sample+4+4*k);
+        }
+        CHECK_LIGHT(scene_lights_tick(&scene,dt));
+        unsigned active=0;
+        for(unsigned i=0;i<2;++i){
+            const uint8_t *sample=row+4+28*i;
+            unsigned state=word32(sample);
+            if(state && !previous[i]){
+                CHECK_LIGHT(state==1);
+                events_tree(&events,2*i,true);
+                CHECK_LIGHT(!events.light_failed && !memcmp(&initial[i],&scene.states[i],sizeof initial[i]));
+                ++births[i];
+                // Synthetic fraction challenge across every reuse of the
+                // original color/flicker definitions. Both will be retired
+                // with a nondefault controller state.
+                CHECK_LIGHT(events_queue_action(&events,0) && scene.states[i].fading);
+            }
+            CHECK_LIGHT(scene.states[i].candidate.active==(state==2));
+            if(state)++samples[i];
+            if(state==2){
+                ++active;++active_samples[i];
+                for(unsigned k=0;k<3;++k)
+                    CHECK_LIGHT(scene.states[i].candidate.light.position[k]==float32(sample+16+4*k));
+                if(previous[i]==1){
+                    const float expected=initial[i].fraction+(.5f-initial[i].fraction)*2*dt;
+                    CHECK_LIGHT(fabsf(scene.states[i].fraction-expected)<1e-6f);
+                }
+            }
+            previous[i]=state;
+        }
+        CHECK_LIGHT(scene.order.count==active && !events.light_failed);
+    }
+    CHECK_LIGHT(births[0]==4 && births[1]==4 && samples[0]==2451 && samples[1]==1820);
+    printf("Halls lights generations=%u/%u positions=%u/%u active_and_births=%u/%u ticks=%u\n",
+           births[0],births[1],active_samples[0],active_samples[1],samples[0],samples[1],ticks);
+    scene_lights_free(&scene);return true;
+}
+#ifndef MR64_HALLS_LIGHT_EMBEDDED
+static uint8_t *read_blob(const char *path,unsigned *size){
+    FILE *file=fopen(path,"rb");
+    if(!file || fseek(file,0,SEEK_END))return NULL;
+    long length=ftell(file);rewind(file);
+    uint8_t *data=length>0 ? malloc((size_t)length) : NULL;
+    if(!data || fread(data,1,(size_t)length,file)!=(size_t)length)return NULL;
+    fclose(file);*size=(unsigned)length;return data;
+}
+int main(int argc,char **argv){
+    if(argc!=3)return 2;
+    unsigned size=0,bytes=0;
+    uint8_t *data=read_blob(argv[1],&size),*trace=read_blob(argv[2],&bytes);
+    return data && trace && check_halls_light(data,size,trace,bytes) ? 0 : 1;
+}
+#endif

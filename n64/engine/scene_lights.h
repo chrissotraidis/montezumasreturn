@@ -2,9 +2,10 @@
 #pragma once
 #include "lights.h"
 #define SCENE_LIGHT_MAX 256
-enum { SCENE_LIGHT_FLICKER=1,SCENE_LIGHT_COLOR=2,SCENE_LIGHT_TEMPLATE=4,SCENE_LIGHT_AFFECTED=8,SCENE_LIGHT_CARRIER=16 };
+enum { SCENE_LIGHT_FLICKER=1,SCENE_LIGHT_COLOR=2,SCENE_LIGHT_TEMPLATE=4,SCENE_LIGHT_AFFECTED=8,SCENE_LIGHT_CARRIER=16,SCENE_LIGHT_PROJECTILE=32 };
 typedef struct {
     uint16_t event,home,kind,flags;
+    int16_t owner;  // factory actor event for a generation-scoped point light
     uint64_t affected,also;
     float intensity,fraction,position[3],direction[3],color[3],scale[3];
     light_flicker_def_t flicker;
@@ -37,6 +38,7 @@ typedef struct scene_lights_s {
 bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,unsigned pooled_slots,uint32_t seed);
 void scene_lights_free(scene_lights_t *scene);
 void scene_lights_reset(scene_lights_t *scene);
+bool scene_lights_reset_lineage(scene_lights_t *scene,int owner);
 void scene_lights_bind_frames(scene_lights_t *scene,scene_light_frame_t frame,void *ctx);
 // Whole-update transaction: invalid frames/controllers/order do not alter live
 // state, shared ordering or the random stream. Scratch is allocated at init.
