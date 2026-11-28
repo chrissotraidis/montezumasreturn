@@ -3,7 +3,10 @@
 MR64GP01: magic; texture/body/regen counts and countdown seconds (four u16).
 Texture damage rates, body damage rates (f32), then regeneration records:
 room:i16, reserved:u16, zone min/max, spawn XYZ and facing (ten f32).
+Optional MSG1 holds two objective strings. Optional ICE1 follows them and
+marks frictionless room textures (low bit first, one bit per texture).
 """
+import math
 import struct
 
 from src.formats import script
@@ -75,3 +78,32 @@ def compile_gameplay(conv):
     return bytes(out), dict(regeneration_points=len(regens),
                            damaging_textures=sum(v > 0 for v in rates),
                            damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))
+
+
+def frictionless_surfaces(conv, level_name):
+    """Mark static room textures with authored zero kinetic friction."""
+    def rows(extension):
+        for stem in (level_name.rsplit(".", 1)[0].upper(), "MONTE"):
+            name = stem + extension
+            for archive in conv.library.archives:
+                try:
+                    lines = archive.read(name).decode("latin-1").splitlines()
+                except KeyError:
+                    continue
+                return [fields for line in lines if (fields := line.partition("#")[0].upper().split())]
+        return []
+
+    coefficients = {}
+    for fields in rows(".SAT"):
+        if len(fields) >= 3:
+            kinetic = float(fields[2])
+            if not math.isfinite(kinetic) or kinetic < 0:
+                raise ValueError(f"invalid kinetic friction on {fields[0]}")
+            coefficients[fields[0]] = kinetic
+    mapping = {fields[0]: fields[1] for fields in rows(".TSM") if len(fields) >= 2}
+    default = coefficients.get("DEFAULT", .5)
+    mask = bytearray((len(conv.images) + 7) // 8)
+    for index, (name, _) in enumerate(conv.images):
+        if coefficients.get(mapping.get(name, "DEFAULT"), default) == 0:
+            mask[index // 8] |= 1 << (index % 8)
+    return b"ICE1" + mask if any(mask) else b""
