@@ -120,3 +120,20 @@ The checkpoint and its framebuffer capture occurred at state 23,899, **before** 
 The longest campaign update was 0.178 ms at the respawn. The longest whole-route draw (41.778 ms) occurred in EXIT, the longest scene submission (35.663 ms) in NSHOOT and the longest asynchronous completion fence (23.211 ms) in BRIDGE. FLEX includes the maximum single particle update (23.194 ms). Only whole-route section totals and one maximum per section survive in the receipt, so it cannot identify which phase accumulated the seven seconds in PLACE.
 
 The next probe should replay the same normal inputs and record snapshots every 60 updates from 23,000 to 26,000. Capture deltas for player body and collision sweeps, actors, particles, scene submission, audio pumping and sampled RSP/RDP activity. Record submitted and presented counts separately, along with intervals between actual completion callbacks, deadline lag and room residency changes. Mark the checkpoint, damage, regeneration and boss defeat in the same tick domain. Collect the same measurements across 4,000–5,000 and 15,000–17,000 for the two sustained single-room comparisons. Buffer the measurements during play and emit them after the final fence.
+
+#### Private timing probe, stock game behavior
+
+Two diagnostic cartridges replayed the same inputs and production assets from `775e573` in the isolated temple-pacing worktree. They retained timing counters every 60 inputs and at event boundaries, then emitted them after the presentation fence. The first sampled the RSP and RDP every millisecond during logic, drawing and pacing. The second also timed room and object drawing separately and sampled the existing room-light cache counters. Both reached SEEYA with all 26,526 states matching the host exactly. All four framebuffer/PCM windows and audio counters passed. The sampling builds ran at 29.84 and 29.92 fps versus the integrated build's 30.735 fps, so the figures below compare intervals **within** each diagnostic.
+
+| Inputs | Rooms | Scene submission (ms/input, first probe) | Shading cache misses (second probe) | Time on misses (ms/input) | Object drawing (ms/input) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2,000–3,000 | ENTER | 3.17 | 1 | 0.002 | 1.08 |
+| 4,000–5,000 | FLEX | 4.29 | 128 | 0.314 | 2.92 |
+| 16,000–17,000 | JEFFER | 6.01 | 500 | 2.102 | 2.18 |
+| 23,000–24,000 | EXIT → TOJAG → PLACE | 1.89 | 1 | 0.011 | 0.85 |
+| 24,000–25,000 | PLACE | 11.26 | 413 | 5.127 | 3.11 |
+| 25,000–26,000 | PLACE → TREASURE | 7.84 | 254 | 3.077 | 2.31 |
+
+During the 24,000–25,000 interval, all 5.127 seconds of missed-cache room shading belonged to PLACE. Total room submission took 6.261 seconds. Player-update time was 6.19 ms/input, compared with 6.35 in the preceding interval. The average asynchronous RDP completion fence was 12.26 ms and the longest gap between completion callbacks was 66.81 ms. The RDP was busy in 41.5% of all samples and in 48.6% of samples taken during CPU logic, showing overlap. Adding the fence duration to CPU time would count some work twice. Every interval boundary had at most one pending presentation.
+
+In PLACE the 817 inputs through regeneration averaged 10.72 ms/input in scene submission. The next 183 averaged 13.68. After the boss award the remaining 620 inputs through 26,000 averaged 4.83. Both before and after regeneration, repeated room shading and object drawing account for much of the added scene time. The PLACE room shader is the largest measured part of that increase. The traces do not assign every millisecond to one cause. Private patches, ROMs and 465 snapshots per run are under `build/attribution` and `build/shading` in the temple-pacing worktree.
