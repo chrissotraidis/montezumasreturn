@@ -52,3 +52,27 @@ make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n5_lair_timeline.z
 mv n64/engine/n5_lair_timeline.z64 "$out/"
 local/n64/venv/bin/python scripts/n64/run_ares.py "$out/n5_lair_timeline.z64" "$out/ares"
 ```
+
+## Animation-triggered mine lifecycle on MIPS
+
+The scoped n5_lair_mines ROM uses the actual converted UN event graph, animation
+program, four detached mine lineages, streamed room collision and object poses.
+The throw's authored entry message goes through the delayed event queue, then
+the normal factory allocator and movable actor update. The four slots include
+two spare lineages beyond the observed native peak. Exhaustion is explicit.
+
+In ares, three mines appeared within one 16-ms update of the 3.25-second delay,
+two lived concurrently, and three retired within one update of eight seconds,
+with zero rejected productions. The check reset the runtime and restored a
+byte-identical 11,390-byte snapshot with a throw pending, and an 11,384-byte
+snapshot with both mines alive. The same run then completed the retirements.
+This is an in-memory snapshot check, separate from a Controller Pak file test.
+
+Reproduce with the timeline staging command above plus `--encounter`, and
+build and run `n5_lair_mines.z64` in a fresh directory. Private results are
+in build/lair-mines-01/ares-02. The ROM selects HBOSS visibility for this
+check. Player movement into HBOSS, cobra orientation, combat interrupts,
+explosion actions, scene lighting and a playable Lair exit still need proof.
+The previous particle-clock conversion failure is resolved. Conversion with
+scene lights now encounters a twelve-key flash controller. With baked lights,
+the next rejected feature is an actor-attached bumper. All 180 host tests pass.

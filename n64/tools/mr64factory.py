@@ -42,8 +42,30 @@ def scene_trees(conv):
             yield from visit(script.merge_tree(conv.library, raw), room, (room.name, i))
 
 
+def produced_factories(entry):
+    """Named targets of an authored animation-entry factory PRODUCE message."""
+    action = entry.find("action")
+    if not action or value(action, "type").lower() != "message":
+        return ()
+    messages = action.find("message_list")
+    if not messages or not any(value(m, "target").lower() == "factory" and
+                               value(m, "contents").lower() == "produce" for m in messages.children or ()):
+        return ()
+    targets = entry.find("targets")
+    return tuple((n.args[0] if n.args else n.key).upper() for n in targets.children or ()) if targets else ()
+
+
 def discover(conv):
     trees = list(scene_trees(conv))
+    from n64.tools.mr64animprog import definitions
+    clip_factories = set()
+    for _, _, owner in trees:
+        if value(owner, "controller_type").lower() != "cobra":
+            continue
+        for definition in definitions(conv.library, owner):
+            block = definition["tree"].find("enter_actions")
+            for entry in block.children or () if block else ():
+                clip_factories.update(produced_factories(entry))
     specs, deferred = [], []
     for room, key, tree in trees:
         if value(tree, "object_type").lower() != "factory":
@@ -65,7 +87,13 @@ def discover(conv):
                 raise ValueError("force factory product requires a finite positive lifetime")
         if value(product, "object_type").lower() == "point_sound":
             continue
-        if controller not in ("land", "bat2") and not pickup and not timed:
+        finite_movable = (value(tree, "id").upper() in clip_factories and controller == "null" and
+                          value(product, "object_type").lower() == "intelligent_actor")
+        if finite_movable:
+            life = float(value(product, "lifetime", "0"))
+            if not math.isfinite(life) or life <= 0:
+                raise ValueError("animation-produced body requires a finite positive lifetime")
+        if not finite_movable and controller not in ("land", "bat2") and not pickup and not timed:
             deferred.append(dict(room=room.name, id=value(tree, "id"), kind=value(product, "body")))
             continue
         if float(value(tree, "factory_period", "0")) != 0:
@@ -116,10 +144,14 @@ def discover(conv):
                                   for n in targets.children or ()) if targets else 0
                     sites += produces * matches
         slots = 1 if reuse else max(1, sites)
+        if finite_movable:
+            # Room for the observed overlapping pair plus two spare lineages.
+            # The runtime explicitly rejects saturation before changing a live slot.
+            slots = max(4, slots)
         for slot in range(slots):
             product_key = (*key, "product") if slots == 1 else (*key, "product", slot)
             specs.append(dict(room=room, key=key, tree=tree, product=product,
-                              product_key=product_key, reuse_key=reuse,
+                              product_key=product_key, reuse_key=reuse, finite_movable=finite_movable,
                               physical=controller not in ("land", "bat2"),timed=timed))
     conv.factory_specs = specs
     conv.factory_deferred = deferred
@@ -165,7 +197,7 @@ def death_parameters(tree, initial_depth=10.):
     return lifetime, start, target, period
 
 
-def compile_factories(conv, actors, objects, actions, targets):
+def compile_factories(conv, actors, objects, actions, targets, clip_sites=()):
     entries, report = [], []
     actor_of = {struct.unpack_from(">h", record, 16)[0]: i for i, (_, record) in enumerate(actors)}
     for spec in conv.factory_specs:
@@ -183,6 +215,11 @@ def compile_factories(conv, actors, objects, actions, targets):
                         if spec["reuse_key"] and owner != root:
                             raise ValueError("replacement slot has another producer")
                         producers.append(owner)
+        for owner, first, count in clip_sites:
+            for action in actions[first:first + count]:
+                start, number = action["target"]
+                if factory in targets[start:start + number] and (4, 8) in action["messages"]:
+                    producers.append(owner)
         if not producers:
             raise ValueError("gameplay factory has no supported producer")
         line = spec["product"].find("objstr").args[1:]

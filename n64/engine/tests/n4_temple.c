@@ -800,6 +800,12 @@ int main(void) {
     data=asset_load("rom:/factories.bin",&size);
     if (!factories_init(&factories,data,size,&level.world,&events,&actors,&objects.animations)) harness_done("fail factories");
     free(data);
+    const int clip_file = dfs_open("/clip-actions.bin");
+    if (clip_file >= 0) {
+        dfs_close(clip_file);
+        data = asset_load("rom:/clip-actions.bin", &size);
+        if (!data || !factories_bind_clips(&factories, data, size)) harness_done("fail animation factory bindings");
+    }
     data=asset_load("rom:/particles.bin",&size);
     if (!particles_init(&particles,data,size,&level.world,&events)) harness_done("fail particles init");
     free(data);

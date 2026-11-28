@@ -125,6 +125,7 @@ float events_damage_rate(void *events, const float p[3], float dt);
 void events_tick(events_t *events, float dt, const float p[3]);
 // Runs or schedules one of an object's action lists (EV_DEATH when an actor
 // dies) and disables it if asked.
+bool events_queue_action(events_t *events, int index);
 void events_fire(events_t *events, int object, int list, bool disable);
 // Current centre, including the body's path and parent frame.
 void events_position(const events_t *events, int object, float out[3]);

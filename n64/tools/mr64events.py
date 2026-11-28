@@ -12,7 +12,7 @@ import math
 import struct
 
 from src.formats import script
-from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories
+from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories, produced_factories
 
 MAGIC = b"MR64EV03"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
@@ -183,6 +183,9 @@ def compile_events(conv, rooms, *, light_messages=False):
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
         elif any(s.get("timed") and s["product_key"]==key for s in conv.factory_specs):
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"timed",body_depth(conv,tree)))
+        elif any(s.get("finite_movable") and s["product_key"] == key for s in conv.factory_specs):
+            actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident,
+                                       "finite_movable", body_depth(conv, tree)))
         elif (kind_word == "intelligent_actor" and controller == "null"
               and not any(key[:len(root)] == root for root in particle_roots)):
             # Particle products have their own integrator, including their
@@ -274,6 +277,26 @@ def compile_events(conv, rooms, *, light_messages=False):
             room=spec["room"]
             add_object(spec["product"], rooms.index(room), room.translation, -1, spec["product_key"])
 
+    clip_sites, clip_bindings = [], []
+    owners = {obj["instance"]: i for i, obj in enumerate(objects) if obj["instance"] >= 0}
+    for definition, spec in enumerate(getattr(conv, "animation_program_defs", ())):
+        item = spec["tree"]
+        block = item.find("enter_actions") if item else None
+        if not block or _value(conv.animation_trees[spec["instance"]], "controller_type", "").lower() != "cobra":
+            continue
+        first = len(actions)
+        for entry in block.children or ():
+            if produced_factories(entry):
+                compile_action(entry, "enter_actions")
+        count = len(actions) - first
+        if count:
+            clip_sites.append((owners[spec["instance"]], first, count))
+            clip_bindings.append((definition, first, count))
+    conv.clip_actions = None
+    if clip_bindings:
+        conv.clip_actions = b"MR64CA01" + struct.pack(">4H", len(clip_bindings), len(conv.animation_program_defs),
+                                                      len(actions), 0)
+        conv.clip_actions += b"".join(struct.pack(">3H", *binding) for binding in clip_bindings)
     by_id = {}
     for i, o in enumerate(objects):
         if o["id"]:
@@ -348,7 +371,7 @@ def compile_events(conv, rooms, *, light_messages=False):
         actors_bin += record["base"]
         if extended_ropes:
             actors_bin += record["binding"]
-    factories, factory_report=compile_factories(conv,actors,objects,actions,targets)
+    factories, factory_report=compile_factories(conv,actors,objects,actions,targets,clip_sites)
     from n64.tools.mr64particles import compile_particles
     particles,particle_report=compile_particles(conv,objects,actions,targets,actors,actor_record)
     return bytes(out), report, bytes(actors_bin), factories, factory_report, particles, particle_report
@@ -376,14 +399,15 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
     if _value(tree,"behavior","").upper()=="SCARED":
         values["flags"]|=4
         values["turn"]=math.radians(num("yaw_velocity",135))
-    if controller=="movable":
+    if controller in ("movable", "finite_movable"):
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     if controller=="timed":
         values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
-    if controller=="timed":life=num("lifetime",0)
+    if controller in ("timed", "finite_movable"):life=num("lifetime",0)
+    if controller == "finite_movable": values["flags"] |= 16
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
                                 *pos, yaw, num("init_health", 1), radius, num("mass", 100),

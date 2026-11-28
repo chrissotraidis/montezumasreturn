@@ -33,6 +33,8 @@ typedef struct {
     const uint8_t *(*payload)(void *ctx,int clip);
     int program_bindings, program_definitions;
     int16_t *program_of;
+    void *entry_ctx;
+    void (*on_entry)(void *ctx, int definition);
     void *pose_cache; // copied local samples; no pointers into streamed clips
 } animations_t;
 

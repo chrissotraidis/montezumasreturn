@@ -44,8 +44,9 @@ def continuous_children(conv,spec):
 
 def discover(conv):
     specs=[]
+    detached = {s["key"] for s in getattr(conv, "factory_specs", ()) if s.get("finite_movable")}
     for room,key,tree in scene_trees(conv):
-        if value(tree,"object_type").lower()!="factory":continue
+        if key in detached or value(tree,"object_type").lower()!="factory":continue
         raw=tree.find("factory_product_attribs")
         if not raw:continue
         product=script.merge_tree(conv.library,raw)

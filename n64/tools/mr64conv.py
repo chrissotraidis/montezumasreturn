@@ -41,7 +41,7 @@ DIRECTIONS = 6
 
 
 def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None,
-                         scene_lights=None, light_messages=None, particle_lights=None):
+                         scene_lights=None, light_messages=None, particle_lights=None, clip_actions=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
@@ -57,7 +57,7 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
             signature = zlib.crc32(data, signature)
     if (scene_lights is None)!=(light_messages is None):
         raise ValueError("scene lighting requires both descriptors and message parameters")
-    for data in (scene_lights,light_messages,particle_lights):
+    for data in (scene_lights,light_messages,particle_lights,clip_actions):
         if data is not None:signature=zlib.crc32(data,signature)
     return signature
 
@@ -786,9 +786,17 @@ class Converter:
         return manifest
 
     def write_gameplay(self, dest: Path, *, scene_lighting=False) -> dict:
+        from mr64anim import compile_animations
+        animations, animation_report = compile_animations(self)
+        (dest / "animations.bin").write_bytes(animations)
+        from mr64animprog import compile_programs
+        programs, program_report = compile_programs(self)
+        (dest / "animprog.bin").write_bytes(programs)
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms,light_messages=True) if scene_lighting else compile_events(self,self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        if self.clip_actions:
+            (dest / "clip-actions.bin").write_bytes(self.clip_actions)
         scene_data=message_data=particle_lights=None
         if scene_lighting:
             from mr64lighting import compile_scene_lights
@@ -821,12 +829,6 @@ class Converter:
         (dest / "actors.bin").write_bytes(actors)
         (dest / "factories.bin").write_bytes(factories)
         (dest / "particles.bin").write_bytes(particles)
-        from mr64anim import compile_animations
-        animations, animation_report = compile_animations(self)
-        (dest / "animations.bin").write_bytes(animations)
-        from mr64animprog import compile_programs
-        programs, program_report = compile_programs(self)
-        (dest / "animprog.bin").write_bytes(programs)
         from mr64combat import compile_combat
         combat,combat_report=compile_combat(self)
         (dest / "combat.bin").write_bytes(combat)
@@ -839,7 +841,7 @@ class Converter:
         effects_report = compile_effects(self, dest)
         signature = save_asset_signature(dest, canonical_level=self._identity_level,
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
-                                         scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights)
+                                         scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             **({"scene_lighting":{"descriptors":int.from_bytes(scene_data[8:10],'big'),

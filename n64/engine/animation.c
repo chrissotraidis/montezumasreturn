@@ -180,6 +180,7 @@ static void select_definition(animations_t *a, animation_state_t *s, int definit
     const float unit = (float)(s->random >> 8) / 16777216.f;
     s->fps = f32(d + 4) + (f32(d + 8) - f32(d + 4)) * unit;
     s->duration = f32(d + 16) + fmaxf(0, f32(d + 20) - f32(d + 16)) * unit;
+    if (a->on_entry) a->on_entry(a->entry_ctx, definition);
 }
 
 // Each candidate has MAX_REPEAT 1. The number of traversals inside the

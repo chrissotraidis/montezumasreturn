@@ -483,6 +483,17 @@ static void run(events_t *e, const event_action_t *a) {
     }
 }
 
+bool events_queue_action(events_t *e, int index) {
+    if (index < 0 || index >= e->action_count) return false;
+    const event_action_t *action = &e->actions[index];
+    if (action->delay <= 0) run(e, action);
+    else {
+        if (e->pending_count >= EVENTS_PENDING) return false;
+        e->pending[e->pending_count++] = (event_pending_t){(uint16_t)index, action->delay};
+    }
+    return true;
+}
+
 // Runs or schedules an object's action list (counter lists filter by value).
 static void queue_list(events_t *e, int object, int list, int counter_value) {
     const event_object_t *o = &e->objects[object];
@@ -490,9 +501,7 @@ static void queue_list(events_t *e, int object, int list, int counter_value) {
         const int index = o->lists[list][0] + k;
         const event_action_t *a = &e->actions[index];
         if (list == EV_ACTIONS && a->condition >= 0 && a->condition != counter_value) continue;
-        if (a->delay <= 0) { run(e, a); continue; }
-        if (e->pending_count < EVENTS_PENDING)
-            e->pending[e->pending_count++] = (event_pending_t){(uint16_t)index, a->delay};
+        events_queue_action(e, index);
     }
 }
 
