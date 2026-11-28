@@ -71,7 +71,7 @@ bool particles_init(particles_t *p,const uint8_t *data,int size,world_t *world,e
             d->flags=u32(r+220);d->sound_event=(uint16_t)u16(r+224);d->light_event=(uint16_t)u16(r+226);
             d->sound_delay=f32(r+228);d->light_intensity=f32(r+232);
             for (int k=0;k<3;++k) { d->sound_position[k]=f32(r+236+4*k);d->light_position[k]=f32(r+248+4*k); }
-            if ((d->flags!=PARTICLE_CONTINUOUS && d->flags!=(PARTICLE_CONTINUOUS|PARTICLE_SPRITE)) || !d->maximum || d->chance>1) return false;
+            if ((d->flags!=PARTICLE_CONTINUOUS && d->flags!=(PARTICLE_CONTINUOUS|PARTICLE_SPRITE) && d->flags!=(PARTICLE_CONTINUOUS|PARTICLE_SPRITE|PARTICLE_BUBBLE)) || !d->maximum || d->chance>1) return false;
             if (d->flags&PARTICLE_SPRITE) {
                 const object_instance_t *prototype=world->bodies->list[d->prototype].inst;
                 for (int k=1;k<3;++k)
@@ -238,6 +238,26 @@ static void sound_tick(particles_t *p,int slot,const player_t *player,float dt,b
     const bool playing=p->sound_hook(p->sound_ctx,PARTICLE_SOUND_UPDATE,slot,d->sound_event,position,player);
     if (ready && !playing) p->sound_hook(p->sound_ctx,PARTICLE_SOUND_PLAY,slot,d->sound_event,position,player);
 }
+/* The retail bubble controller uses the upper 15 bits of this generator.
+   Each emitter keeps its stream with its existing saved clock state. */
+static unsigned bubble_random(particle_emitter_t *emitter) {
+    emitter->random = emitter->random * 1103515245u + 12345u;
+    return (emitter->random >> 16) & 32767u;
+}
+
+void particles_bubble_step(actor_t *body, particle_emitter_t *emitter, const world_t *world,
+                        float dt, scene_empty_region_t *cache) {
+    float impulse[3] = {0};
+    if (bubble_random(emitter) < 3277u) {
+        for (int axis = 0; axis < 3; ++axis) {
+            const float random = (float)bubble_random(emitter) * (2.0f / 32767.0f) - 1.0f;
+            if (axis != 1) impulse[axis] = random;
+        }
+    }
+    const float lift = body->v[1] < 1.0f ? 5.0f : 0.0f;
+    actors_bubble_step(body, world, dt, cache, lift, impulse);
+}
+
 static bool room_active(const player_t *player,int home,uint64_t also) {
     for (int k=0;k<player->seen_count;++k) {
         const int room=player->seen[k];
@@ -284,7 +304,11 @@ static bool continuous_tick(particles_t *p,const player_t *player,float dt) {
         if (!active) continue;
         actors_strike_movable(&x->body,player);
         for (int sub=0;sub<10 && x->remaining>0;++sub) {
-            actors_passive_step_cached(&x->body,p->world,step,slot<p->query_capacity ? &p->query_cache[slot] : NULL);
+            scene_empty_region_t *cache = slot < p->query_capacity ? &p->query_cache[slot] : NULL;
+            if (d->flags & PARTICLE_BUBBLE)
+                particles_bubble_step(&x->body, &p->emitters[x->emitter], p->world, step, cache);
+            else
+                actors_passive_step_cached(&x->body, p->world, step, cache);
             x->remaining-=step;
             if (x->remaining<=0) {
                 if (d->sound_event!=0xffff) p->sound_hook(p->sound_ctx,PARTICLE_SOUND_STOP,slot,d->sound_event,NULL,NULL);

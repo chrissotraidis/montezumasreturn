@@ -64,13 +64,13 @@ def immediate_body_appearance(action):
 
 
 def die_factory_actions(tree):
-    """Death onset factory messages; body shrink/lifetime is in actor metadata."""
+    """Death-onset factory and light messages; body shrink/lifetime lives in actor metadata."""
     block=tree.find("die_actions")
     for entry in block.children or () if block else ():
         action=entry.find("action")
         messages=action.find("message_list") if action else None
-        if any(_value(m,"target","").lower()=="factory" and
-               _value(m,"contents","").lower()=="produce"
+        if any((_value(m, "target", "").lower(), _value(m, "contents", "").lower()) in
+               (("factory", "produce"), ("light", "set_intensity_fraction"), ("light", "target_intensity_fraction"))
                for m in ((messages.children or ()) if messages else ())):
             yield entry
 
@@ -356,13 +356,14 @@ def compile_events(conv, rooms, *, light_messages=False):
     actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
     if light_messages:
         action_names=dict(pending)
+        carrier_lights = {conv.event_index[key] for key in getattr(conv, "carrier_light_keys", ())}
         for index,slot,_,_ in light_parameters:
             action=actions[index]
             if len(action['messages'])>4:raise ValueError("light message exceeds four-message action budget")
             first,count=action['target']
-            if not count or any(not by_id.get(fnv(name)) for name in action_names[index]) or any(_value(conv.event_trees[t],'object_type','').lower()!='light' or objects[t]['template']
+            if not count or any(not by_id.get(fnv(name)) for name in action_names[index]) or any(_value(conv.event_trees[t],'object_type','').lower()!='light' or (objects[t]['template'] and t not in carrier_lights)
                                 for t in targets[first:first+count]):
-                raise ValueError("light fraction message requires placed light targets")
+                raise ValueError(f"light fraction message requires placed light targets: {action_names[index]}")
         conv.light_messages=b'MR64EM01'+struct.pack('>4H',len(light_parameters),len(objects),len(actions),0)+b''.join(
             struct.pack('>HHff',*record) for record in light_parameters)
     for action in actions:

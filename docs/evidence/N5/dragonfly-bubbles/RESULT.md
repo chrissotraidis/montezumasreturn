@@ -1,5 +1,7 @@
 # WRITE bubble production on the native route
 
+The subsequent [full WATER cartridge](../dragonfly-water/RESULT.md) reached the WRITE bridge, with five periodic bubble emitters and detached boss lights. The converter blockers below describe the earlier native-evidence checkpoint.
+
 Run the native WRITE disc route with a fresh private play directory and
 `MONTE_ENTITY_ANONYMOUS_ROOM=ZING,WRITE MONTE_ENTITY_FACTORY_STATE=1`.
 Use `scripts/verify_native_feedback.py` with

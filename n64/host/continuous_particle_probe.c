@@ -8,6 +8,12 @@
 void actors_passive_step_cached(actor_t *a,const world_t *w,float dt,scene_empty_region_t *cache) {
     (void)w;(void)cache;for(int k=0;k<3;++k)a->p[k]+=a->v[k]*dt;
 }
+void actors_bubble_step(actor_t *a,const world_t *w,float dt,scene_empty_region_t *cache,
+                       float lift,const float impulse[3]) {
+    for (int k=0;k<3;++k) a->v[k]+=impulse[k];
+    a->v[1]+=lift*dt;
+    actors_passive_step_cached(a,w,dt,cache);
+}
 void actors_strike_movable(actor_t *a,const player_t *p){(void)a;(void)p;}
 int world_locate(const world_t *w,int room,const float p[3]){(void)w;(void)p;return room;}
 void bodies_refresh(bodies_t *b){(void)b;}
@@ -41,6 +47,14 @@ int main(void){
     events_t events={.objects=object,.object_count=3,.enabled=enabled,.inside=inside,.counter=counter};
     particles_t particles;CHECK(particles_init(&particles,raw,sizeof raw,&world,&events));
     player_t player={.seen={1},.seen_count=1};
+    particle_emitter_t bubble_clock={0};
+    actor_t bubble={0};
+    particles_bubble_step(&bubble,&bubble_clock,&world,.02f,NULL);
+    CHECK(bubble_clock.random==3596950572u && fabsf(bubble.v[0]-.3103427f)<1e-6f &&
+          fabsf(bubble.v[1]-.10f)<1e-6f && fabsf(bubble.v[2]-.3499557f)<1e-6f);
+    bubble.v[1]=1.0f;
+    particles_bubble_step(&bubble,&bubble_clock,&world,.02f,NULL);
+    CHECK(bubble.v[1]==1.0f);
     // Both factories may consume the same live pool. Keeping one factory out
     // of view must not reserve half the storage away from the other one.
     uint8_t shared_raw[536];memcpy(shared_raw,raw,sizeof raw);memcpy(shared_raw+276,raw+16,260);

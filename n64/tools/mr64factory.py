@@ -27,19 +27,21 @@ def canonical(tree, placement=False):
             tuple((c.key, canonical(c)) for c in sorted(children, key=lambda c: c.key)))
 
 
+def object_trees(library, tree, room, key):
+    yield room, key, tree
+    block = tree.find("body_subobjects")
+    children = [n for n in block.children or () if n.children is not None] if block else []
+    for i, child in enumerate(children):
+        yield from object_trees(library, script.merge_tree(library, child), room, (*key, i))
+
+
 def scene_trees(conv):
-    def visit(tree, room, key):
-        yield room, key, tree
-        block = tree.find("body_subobjects")
-        children = [n for n in block.children or () if n.children is not None] if block else []
-        for i, child in enumerate(children):
-            yield from visit(script.merge_tree(conv.library, child), room, (*key, i))
     for room in conv.level.rooms:
         name = room.name + ".RAT"
         if name not in conv.entries:
             continue
         for i, raw in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
-            yield from visit(script.merge_tree(conv.library, raw), room, (room.name, i))
+            yield from object_trees(conv.library, script.merge_tree(conv.library, raw), room, (room.name, i))
 
 
 def produced_factories(entry):
@@ -67,6 +69,7 @@ def discover(conv):
             for entry in block.children or () if block else ():
                 clip_factories.update(produced_factories(entry))
     specs, deferred = [], []
+    lineages = {}
     for room, key, tree in trees:
         if value(tree, "object_type").lower() != "factory":
             continue
@@ -81,6 +84,18 @@ def discover(conv):
                children is not None and bool(children.children) and
                all(value(script.merge_tree(conv.library,c),"object_type").lower()=="force_zone"
                    for c in children.children))
+        only_child = (script.merge_tree(conv.library, children.children[0])
+                      if children is not None and len(children.children or ()) == 1 else None)
+        light_carrier = (
+            value(product, "object_type").lower() == "body_object"
+            and value(product, "body").lower() == "dummy"
+            and all(value(product, k).lower() == "false" for k in
+                    ("body_collide", "body_bounds_collide", "body_sphere_collide"))
+            and not product.find("lifetime") and only_child is not None
+            and value(only_child, "object_type").lower() == "light"
+            and value(only_child, "light_type").lower() == "point")
+        if light_carrier and not getattr(conv, "preserve_light_frames", False):
+            raise ValueError("a factory-produced point light requires scene lighting")
         if timed:
             life=float(value(product,"lifetime","0"))
             if not math.isfinite(life) or life<=0:
@@ -93,7 +108,7 @@ def discover(conv):
             life = float(value(product, "lifetime", "0"))
             if not math.isfinite(life) or life <= 0:
                 raise ValueError("animation-produced body requires a finite positive lifetime")
-        if not finite_movable and controller not in ("land", "bat2") and not pickup and not timed:
+        if not finite_movable and controller not in ("land", "bat2") and not pickup and not timed and not light_carrier:
             deferred.append(dict(key=key, id=value(tree, "id"), body=value(product, "body"),
                                  object_type=value(product, "object_type"), controller=controller))
             continue
@@ -109,10 +124,10 @@ def discover(conv):
         product = copy.deepcopy(product)
         product.children = [c for c in product.children if c.key != "objstr"]
         product.children.append(script.Node("objstr", description.args[:]))
-        if timed:
+        if timed or light_carrier:
             frame=list(map(float,description.args[1:]))
             if len(frame)!=15 or any(frame[k] for k in (3,4,5,9,10,11)):
-                raise ValueError("timed force factory requires a stationary product frame")
+                raise ValueError("force and light carriers require a stationary product frame")
         reuse = None
         ident = value(product, "id").upper()
         if ident:
@@ -151,9 +166,19 @@ def discover(conv):
             slots = max(4, slots)
         for slot in range(slots):
             product_key = (*key, "product") if slots == 1 else (*key, "product", slot)
+            if reuse is None:
+                # A produced actor can itself carry finite death factories.
+                ancestors = next((lineages[key[:n]] for n in range(len(key), 1, -1)
+                                  if key[:n] in lineages), ())
+                signature = canonical(product, placement=True)
+                if signature in ancestors:
+                    raise ValueError("recursive factory product needs an explicit pool")
+                lineages[product_key] = (*ancestors, signature)
+                trees.extend(object_trees(conv.library, product, room, product_key))
             specs.append(dict(room=room, key=key, tree=tree, product=product,
                               product_key=product_key, reuse_key=reuse, finite_movable=finite_movable,
-                              physical=controller not in ("land", "bat2"),timed=timed))
+                              physical=controller not in ("land", "bat2"),timed=timed or light_carrier,light_carrier=light_carrier))
+    conv.carrier_light_keys = {(*s["product_key"], 0) for s in specs if s["light_carrier"]}
     conv.factory_specs = specs
     conv.factory_deferred = deferred
     conv.template_keys = {s["product_key"] for s in specs if s["reuse_key"] is None}

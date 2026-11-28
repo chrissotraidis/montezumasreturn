@@ -51,8 +51,16 @@ def discover(conv):
         if not raw:continue
         product=script.merge_tree(conv.library,raw)
         if (value(product,"object_type").lower()!="intelligent_actor" or
-                value(product,"controller_type").lower()!="null" or
+                value(product,"controller_type").lower() not in ("null", "bubble") or
                 value(product,"can_pickup","false").lower()=="true"):continue
+        bubble = value(product, "controller_type").lower() == "bubble"
+        if bubble:
+            def vector(name):
+                node = product.find(name)
+                return tuple(map(float, node.args)) if node else ()
+            if (vector("float_velocity") != (0, 1, 0) or vector("warble_factor") != (1, 0, 1)
+                    or value(product, "body_sprite_mode").lower() != "on"):
+                continue  # Keep the original path, body and controller in the deferred diagnostic.
         if float(value(product,"lifetime","0"))<=0:raise ValueError("unbounded non-controller factory product")
         description=tree.find("factory_product")
         if not description:raise ValueError("particle factory lacks product frame")
@@ -60,7 +68,7 @@ def discover(conv):
         product.children=[n for n in product.children if n.key!="objstr"]
         product.children.append(script.Node("objstr",description.args[:]))
         specs.append(dict(room=room,key=key,tree=tree,product=product,
-                          product_key=(*key,"particle"),reuse_key=None))
+                          product_key=(*key,"particle"),reuse_key=None,bubble=bubble))
     conv.particle_specs=specs
     conv.template_keys.update(s["product_key"] for s in specs)
     handled = {s["key"] for s in specs}
@@ -104,6 +112,8 @@ def compile_particles(conv,objects,actions,targets,actors,actor_pack):
             raise ValueError("respawning particle producer needs a lifetime-based pool proof")
         tree,product=spec["tree"],spec["product"]
         children=product.find("body_subobjects")
+        if spec.get("bubble") and bounded:
+            raise ValueError("bubble requires a continuous emitter")
         if bounded and children and children.children:
             raise ValueError("finite particle child effects require persistent scheduling")
         if continuous and not getattr(conv,"preserve_light_frames",False):
@@ -139,7 +149,7 @@ def compile_particles(conv,objects,actions,targets,actors,actor_pack):
             children,bindings=continuous_children(conv,spec);light_bindings.extend(bindings)
             sound_event,sound_delay,sound_position=children.get("point_sound",(0xffff,0.,[0.,0.,0.]))
             light_event,intensity,light_position=children.get("light",(0xffff,0.,[0.,0.,0.]))
-            record+=struct.pack(">IHH8f",1|(2 if sprite else 0),sound_event,light_event,sound_delay,intensity,*sound_position,*light_position)
+            record+=struct.pack(">IHH8f",1|(2 if sprite else 0)|(4 if spec.get("bubble") else 0),sound_event,light_event,sound_delay,intensity,*sound_position,*light_position)
         records.append(record)
         report.append(dict(factory=value(tree,"id"),prototype=prototype,period=period,chance=int(chance),
                            lifetime=life,**(dict(maximum_live_products=bound,shared_storage=True,exhaustion="explicit_error",lifetime_bound=False) if continuous else dict(on_seconds=off[0][1]-on[0][1],maximum_productions=bound)),

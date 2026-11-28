@@ -312,6 +312,11 @@ n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_level_prefix_av.elf: $(BUILD_DIR)/tests/n5_level_prefix_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_dragonfly_water.z64: N64_ROM_TITLE = "MR64 Water route"
+n5_dragonfly_water.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_dragonfly_water.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_dragonfly_water.elf: $(BUILD_DIR)/tests/n5_dragonfly_water.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_monkey_complete.z64: N64_ROM_TITLE = "MR64 Monkey exit"
 n5_monkey_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_monkey_complete.z64: $(BUILD_DIR)/t1.dfs
