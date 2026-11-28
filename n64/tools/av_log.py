@@ -39,6 +39,8 @@ if __name__=="__main__":
                          const=("opening","second_pickup","fifth_pickup","total"))
     windows.add_argument("--swim-hud",dest="names",action="store_const",
                          const=("opening","swimming","depleted","surfaced"))
+    windows.add_argument("--circus-shaft",dest="names",action="store_const",
+                         const=("opening","west_gong","elevator","thwack"))
     windows.add_argument("--monkey-socket",dest="names",action="store_const",
                          const=("opening","far_shore","arrow","socket"))
     windows.add_argument("--rat-exit",dest="names",action="store_const",
