@@ -1,5 +1,7 @@
 # Current status
 
+**27 November — standalone Temple cartridge.** Both ROM byte orders build. The little-endian image boots directly in ares and plays through the opening in stock Gopher64, including a Controller Pak save and fresh-process load. Physical console and wider emulator checks remain open. [Cartridge evidence](evidence/N64_DEMO/cartridge/RESULT.md).
+
 **Delivered for review on another machine.** The latest Temple demo and frontend
 are on `main` (PR #106). Use [the review handoff](REVIEW_HANDOFF.md) for the private
 playable download, checksums, portable launcher and both source build paths.

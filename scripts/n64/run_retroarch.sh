@@ -17,6 +17,8 @@ shasum -a 256 "$rom" "$dylib" > "$out/hashes.txt"
 "$retroarch" --version > "$out/version.txt" 2>&1
 cat >"$out/retroarch.cfg" <<CFG
 config_save_on_exit = "false"
+rgui_config_directory = "$out/config"
+global_core_options = "true"
 core_options_path = "$out/core-options.cfg"
 screenshot_directory = "$out"
 savefile_directory = "$out"

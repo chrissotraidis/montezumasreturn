@@ -7,6 +7,8 @@ import json
 import subprocess
 import zipfile
 
+from rom_order import little_endian_image
+
 ROOT=Path(__file__).resolve().parents[2]
 CONFIGURE='''from pathlib import Path
 import sys
@@ -53,9 +55,11 @@ Enter opens the title menu. Arrows select, Space confirms, X goes back.
 In play: arrows move/turn; Space jumps; Z punches; X kicks; Enter pauses.
 Read Play Guide.txt for all controls and Verification.md for actual checks.
 
-You may instead load Temple-Demo.z64 directly in a compatible N64 emulator
+Both cartridge files contain the same Temple demo. Load Temple-Demo.z64
+(big-endian) or Temple-Demo.n64 (little-endian) directly in a compatible N64 emulator
 with 8 MiB RAM / Expansion Pak and controller port 1 configured. The tested
-setup is ares v148 on macOS. Other hosts/emulators are not newly certified.
+launcher uses ares v148 on macOS. See Verification.md for the emulator
+versions and gameplay checks for this particular build.
 Preview images are actual emulator captures; end-screen fixtures are not
 included as proof of a new playthrough. Verification records the source Mac's
 tests, not a manual run on the machine where you extracted this package.
@@ -80,6 +84,11 @@ def main():
         raise SystemExit('ROM differs from its build manifest')
     entries={name:(args.demo/name).read_bytes() for name in (
         'Temple-Demo.z64','Play Guide.txt','Verification.md','manifest.json','delivery.json')}
+    entries['Temple-Demo.n64'] = little_endian_image(rom)
+    if 'n64_sha256' in manifest:
+        digest = hashlib.sha256(entries['Temple-Demo.n64']).hexdigest()
+        if digest != manifest['n64_sha256']:
+            raise SystemExit('Little-endian ROM differs from its build manifest')
     entries.update({'README.txt':README.encode(),'configure.py':CONFIGURE.encode(),
                     'Launch Temple.command':LAUNCHER.encode(),
                     'playtest_profile.py':(ROOT/'n64/tools/playtest_profile.py').read_bytes()})

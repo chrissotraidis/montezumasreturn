@@ -18,6 +18,7 @@ MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
     bash scripts/n64/assets.sh t1 T1.LEV > "$out/assets.log" 2>&1
 make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
 mv n64/engine/n4_play.z64 "$out/Temple-Demo.z64"
+python3 scripts/n64/rom_order.py "$out/Temple-Demo.z64" "$out/Temple-Demo.n64"
 python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"
 python3 - "$out" <<'PYCODE'
 from pathlib import Path
@@ -27,6 +28,7 @@ rom=out/'Temple-Demo.z64'
 paths=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z','n64','scripts','port'],text=True).split('\0')
 manifest=dict(scope='Interactive Temple N64 demo; visual QA status in Verification.md',
               rom=rom.name,bytes=rom.stat().st_size,sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
+              n64_sha256=hashlib.sha256((out/'Temple-Demo.n64').read_bytes()).hexdigest(),
               base_commit=(out/'base-commit.txt').read_text().strip(),
               source_sha256={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in sorted(set(paths)) if p and Path(p).is_file()},
               asset_sha256={p.relative_to(out/'fs/t1').as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/'fs/t1').rglob('*')) if p.is_file()})

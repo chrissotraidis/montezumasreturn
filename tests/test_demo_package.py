@@ -14,7 +14,7 @@ class DemoPackageTests(unittest.TestCase):
     def test_transfer_and_relocation_preserve_configuration(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);demo=root/'build';demo.mkdir()
-            rom=b'fixture ROM, no retail game data'
+            rom=bytes.fromhex("80371240") + bytes(range(256)) * 16
             (demo/'Temple-Demo.z64').write_bytes(rom)
             (demo/'manifest.json').write_text(json.dumps(dict(bytes=len(rom),sha256=hashlib.sha256(rom).hexdigest(),base_commit='fixture')))
             for name in ['Play Guide.txt','Verification.md','delivery.json']:(demo/name).write_text('fixture')
@@ -26,6 +26,10 @@ class DemoPackageTests(unittest.TestCase):
                 z.extractall(root/'first machine')
             original=root/'first machine/Temple-N64-Review'
             subprocess.run([sys.executable,str(original/'configure.py'),str(original)],check=True)
+            little=(original/'Temple-Demo.n64').read_bytes()
+            self.assertEqual(little[:4], bytes.fromhex("40123780"))
+            restored=b''.join(little[i:i+4][::-1] for i in range(0,len(little),4))
+            self.assertEqual(restored,rom)
             settings=original/'settings.bml'
             settings.write_text(settings.read_text().replace('Defocus: Pause','Defocus: Allow'))
             moved=root/'second machine/Review moved folder';moved.parent.mkdir();shutil.move(original,moved)

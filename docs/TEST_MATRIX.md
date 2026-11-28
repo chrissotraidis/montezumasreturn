@@ -1,5 +1,7 @@
 # Verification matrix
 
+**27 November — standalone Temple cartridge.** Both ROM byte orders build. The little-endian image boots directly in ares and plays through the opening in stock Gopher64, including a Controller Pak save and fresh-process load. Physical console and wider emulator checks remain open. [Cartridge evidence](evidence/N64_DEMO/cartridge/RESULT.md).
+
 **Room-light contribution reuse passes scoped ares checks.**
 Cat's prefix improves from 29.779292 to 30.371881 fps; full Cat reaches
 30.716262 fps with 35,886 exact states. Temple and Spikes retain 26,526 /
