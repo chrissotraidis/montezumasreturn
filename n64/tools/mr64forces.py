@@ -3,7 +3,9 @@
 FZ01 retains its 20-byte point records. FZ02 also permits flag 2: event/flags,
 room/zone (four u16), then twelve reserved zero bytes. Gating leaves the baked
 field's arithmetic and query order intact. FZ03 adds flag 3 for another
-room in which the same authored field is active.
+room in which the same authored field is active. FZ04 uses the final header
+word for the number of trailing 20-byte directional falloff records. Each
+record stores room, zone, world center and radius.
 """
 import math
 import struct
@@ -42,5 +44,22 @@ def compile_forces(conv):
         event=conv.event_index[key]
         records.append(struct.pack(">4H12x",event,3,room,zone))
         gates.append(dict(event=event,room=room,zone=zone,additional=True))
+    profiles = getattr(conv, "force_spheres", {})
+    spheres = []
+    for key, (room, zone) in getattr(conv, "static_force_zones", {}).items():
+        if key in profiles:
+            spheres.append(struct.pack(">2H4f", room, zone, *profiles[key]))
+    for key, room, zone in aliases:
+        if key in profiles:
+            spheres.append(struct.pack(">2H4f", room, zone, *profiles[key]))
     version = b"MR64FZ03" if aliases else b"MR64FZ02" if gates else b"MR64FZ01"
-    return (version+struct.pack(">HHI",len(records),20,0)+b"".join(records) if records else None),dict(fields=report,**({'gates':gates} if gates else {}))
+    details = {"fields": report}
+    if gates:
+        details["gates"] = gates
+    if spheres:
+        version = b"MR64FZ04"
+        details["spherical_falloffs"] = len(spheres)
+    if not records:
+        return None, details
+    header = version + struct.pack(">HHI", len(records), 20, len(spheres))
+    return header + b"".join(records + spheres), details

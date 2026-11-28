@@ -241,12 +241,13 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
                 for (int k=0;k<3;++k) inside &= x->p[k]>=zones[z].min[k] && x->p[k]<=zones[z].max[k];
                 if (!inside) continue;
                 const float *d=zones[z].direction;
+                const float weight=world->zone_weight ? world->zone_weight(world->zone_enabled_ctx,x->room,z,x->p) : 1;
                 if (zones[z].effect==ZONE_ACCELERATION) {
-                    for(int k=0;k<3;++k)passive[k]+=d[k];
+                    for(int k=0;k<3;++k)passive[k]+=d[k]*weight;
                 } else {
                     const float len=sqrtf(dot3(d,d));
                     if(len>1e-6f){const float along=dot3(x->v,d)/len;
-                        for(int k=0;k<3;++k)passive[k]+=zones[z].drag*(len-along)*d[k]/len;}
+                        for(int k=0;k<3;++k)passive[k]+=zones[z].drag*(len-along)*d[k]/len*weight;}
                 }
             }
         }

@@ -31,4 +31,19 @@ bash scripts/n64/dragonfly_water.sh boss build/n64/dragonfly-waterx-test \
 
 Generate the normal reference with the documented WRITE fixture and the alternate reference with the WATERX boss fixture on the [native evidence page](../dragonfly-bubbles/RESULT.md). Each command builds a live .n64 and an ordinary-input MIPS diagnostic, then checks its ending state, sampled data, framebuffers, audio and memory. WATERB also converts with its 36 authored rooms. Its alternate start has no playthrough result here.
 
-The current normal route ends on the WRITE bridge. A further host attempt entered the water and stalled near y=3.58 at the top of the upward acceleration zone. The original passed the switch near y=0, then descended to the disc. The placement has a spherical falloff center and radius 21; the current directional-field export only stores the box, direction and magnitude. Verify the native force evaluation near that upper boundary before changing it. Full-stage exit, opening pearl fidelity, the boss swarm exit on MIPS and physical-console play remain open.
+## Swimming to the lower disc
+
+The first normal route stopped on the WRITE bridge. Holding the same current strength throughout its box pinned the swimmer near the upper boundary at y=3.58. The retail force-field wrapper at 0x469418 scales both force and impulse by the linear distance falloff from the transformed center. An isolated execution of that wrapper with radius 21 and upward acceleration 20 returned 20 at the center, 13.333334 at distance 7, 10 at distance 10.5, and zero at and beyond 21. The WATER export now preserves both authored directional profiles in WRITE and DIVE. Other stage exports retain their prior format.
+
+Starting at WENTER with ordinary controls, the cartridge collected the ZING disc, swam down through WRITE to the lower disc at 99.67 seconds, and resurfaced at 109.71 seconds. Guest inventory samples first showed one disc at tick 3,061 and two at tick 4,411. The player finished at y=5.24 with three lives, 1,000 points and 0.502 health. All 4,655 replay state rows matched the host with zero position error. All 1,758 sampled emitter and particle rows matched, including 983 live products. The replay presented 3,304 frames at 30.11 FPS, peaked at 6,203,392 bytes in the 8 MiB configuration and passed four audio/video capture checks with zero underruns or clipped samples.
+
+A separate host-only continuation then jumped from the water onto the west ledge and walked back to TOWRITE at 118.64 seconds with three lives. The native reference returned with both discs at 117.60 seconds with three lives, 2,500 points and 0.242 health. The cartridge's bridge-return replay still needs a completed emulator run.
+
+To replay the verified two-disc cartridge endpoint, run
+
+```sh
+bash scripts/n64/dragonfly_water.sh discs build/n64/dragonfly-two-discs \
+  build/native/dragonfly-write-reference/campaign.csv
+```
+
+The `bridge` mode uses the same reference and performs the additional ledge jump and return. The subsequent key routes, opening pearl fidelity, complete boss swarm, normal stage exit and physical-console play remain open.

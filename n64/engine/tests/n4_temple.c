@@ -91,7 +91,7 @@ static void trace_dump(const world_t *w) {
     }
 }
 #endif
-#if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET) || defined(MR64_CIRCUS_WEST_KEY)
+#if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET) || defined(MR64_CIRCUS_WEST_KEY) || defined(MR64_WATER_BUBBLES)
 static uint32_t inventory_stock(const events_t *events,uint32_t name) {
     for (int i=0;i<events->inventory_items;++i)
         if (events->inventory_names[i]==name) return events->inventory_counts[i];
@@ -1210,6 +1210,8 @@ int main(void) {
 #elif defined(MR64_WATER_BUBBLES)
         if (replay.next % 30 == 0) {
             particles_trace(&particles,replay.next+1,debugf);
+            debugf("MR64 disc tick=%lu stock=%lu\n", (unsigned long)replay.next+1,
+                   (unsigned long)inventory_stock(&events,0xe9944b4cu));
             for (unsigned i=0;i<scene_lights.count;++i) {
                 const scene_light_def_t *definition=&scene_lights.defs[i];
                 if (!(definition->flags & SCENE_LIGHT_CARRIER)) continue;

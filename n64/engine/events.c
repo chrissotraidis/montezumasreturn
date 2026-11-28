@@ -108,19 +108,26 @@ bool events_light_messages(events_t *e,const uint8_t *data,int size){
     if(!good){free(list);return false;}
     free(e->light_messages);e->light_messages=list;e->light_message_count=expected;return true;
 }
+typedef struct force_sphere_s {
+    uint16_t room, zone;
+    float center[3], radius;
+} force_sphere_t;
+
 bool events_forces(events_t *e,const uint8_t *data,int size) {
     int expected=0;
     for (int i=0;i<e->object_count;++i) expected+=e->objects[i].kind==EV_FORCE || e->objects[i].kind==EV_FORCE_GATE;
     if (!data) return size==0 && expected==0;
     if (size<16 || bumper_u16(data+10)!=20) return false;
-    const bool additional=!memcmp(data,"MR64FZ03",8);
+    const bool weighted=!memcmp(data,"MR64FZ04",8);
+    const bool additional=weighted || !memcmp(data,"MR64FZ03",8);
     const bool gates=additional || !memcmp(data,"MR64FZ02",8);
     if (!gates && memcmp(data,"MR64FZ01",8)) return false;
-    if (gates && (bumper_u16(data+12) || bumper_u16(data+14))) return false;
+    if (gates && (bumper_u16(data+12) || (!weighted && bumper_u16(data+14)))) return false;
     const int count=bumper_u16(data+8);
-    if (count<expected || size!=16+20*count) return false;
+    const int sphere_count=weighted ? bumper_u16(data+14) : 0;
+    if ((weighted && !sphere_count) || count<expected || sphere_count>count || size!=16+20*(count+sphere_count)) return false;
     int aliases=0;
-    event_force_t *forces=calloc((size_t)(count ? count : 1),sizeof *forces);
+    event_force_t *forces=calloc(1,(size_t)(count ? count : 1)*sizeof *forces + (size_t)sphere_count*sizeof(force_sphere_t));
     if (!forces) return false;
     bool good=true;
     for (int i=0;i<count;++i) {
@@ -152,7 +159,25 @@ bool events_forces(events_t *e,const uint8_t *data,int size) {
                 forces[j].gate.room==f->gate.room && forces[j].gate.zone==f->gate.zone) good=false;
         }
     }
+    force_sphere_t *spheres=(force_sphere_t *)(forces+count);
+    for (int i=0;good && i<sphere_count;++i) {
+        const uint8_t *record=data+16+20*(count+i);
+        force_sphere_t *s=&spheres[i];
+        s->room=bumper_u16(record);s->zone=bumper_u16(record+2);
+        bool found=false;
+        for (int j=0;j<count;++j)
+            found |= forces[j].flags>=FORCE_GATE && forces[j].gate.room==s->room && forces[j].gate.zone==s->zone;
+        for (int j=0;j<i;++j)
+            if (spheres[j].room==s->room && spheres[j].zone==s->zone) found=false;
+        for (int k=0;k<3;++k) {
+            s->center[k]=bumper_f32(record+4+4*k);
+            if (!isfinite(s->center[k])) good=false;
+        }
+        s->radius=bumper_f32(record+16);
+        good &= found && isfinite(s->radius) && s->radius>0;
+    }
     if (!good || count-aliases!=expected) { free(forces);return false; }
+    e->force_spheres=sphere_count ? spheres : NULL;e->force_sphere_count=sphere_count;
     free(e->forces);e->forces=forces;e->force_count=count;return true;
 }
 static bool bumper_refresh(const events_t *e,event_bumper_t *out,float dt) {
@@ -298,6 +323,16 @@ static void bumper_at(void *ctx,const float p[3],float v[3],float radius,float d
     bumper_contact(ctx,p,v,radius,dt,-1);
 }
 static void force_at(void *ctx,const float p[3],float acceleration[3]);
+static float zone_weight(void *ctx,int room,unsigned zone,const float p[3]) {
+    const events_t *e=ctx;
+    for (int i=0;i<e->force_sphere_count;++i) {
+        const force_sphere_t *s=&e->force_spheres[i];
+        if (s->room!=room || s->zone!=zone) continue;
+        const float x=p[0]-s->center[0], y=p[1]-s->center[1], z=p[2]-s->center[2];
+        return fmaxf(0,1-sqrtf(x*x+y*y+z*z)/s->radius);
+    }
+    return 1;
+}
 static bool force_enabled(void *ctx,int room,unsigned zone) {
     const events_t *e=ctx;
     for (int n=0;n<e->force_count;++n) {
@@ -318,6 +353,7 @@ void events_bind_world(events_t *e,world_t *world) {
         gates|=e->forces[i].flags>=FORCE_GATE;points|=e->forces[i].flags<FORCE_GATE;
     }
     world->zone_acceleration=points ? force_at : NULL;world->zone_acceleration_ctx=e;
+    world->zone_weight=e->force_sphere_count ? zone_weight : NULL;
     world->zone_enabled=gates ? force_enabled : NULL;world->zone_enabled_ctx=e;
 }
 
