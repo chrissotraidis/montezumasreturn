@@ -43,6 +43,7 @@ int main(void) {
     put_float(r+40, .5f);
     campaign_t campaign;
     assert(campaign_init(&campaign, &world, &player, 3, data, sizeof data));
+    assert(!world.frictionless);
     assert(world.surface_damage[1] == .25f && body.damage == .5f);
     player.health = 0;
     campaign_tick(&campaign, &player, &world, .25f,0,0);
@@ -70,6 +71,19 @@ int main(void) {
     assert(campaign.seconds==2.25f && !campaign.game_over && !campaign.deaths);
     campaign_reset(&campaign,&player,&world);
     assert(!campaign_finished(&campaign) && campaign.remaining==2);
+    // Bonus objectives can precede the packed material flags.
+    static const uint8_t labels[] = "MSG1" "Collect all" "\0" "Find the exit";
+    uint8_t extended[sizeof data + sizeof labels + 5];
+    memcpy(extended, data, sizeof data);
+    memcpy(extended + sizeof data, labels, sizeof labels);
+    uint8_t *table=extended+sizeof data+sizeof labels;
+    memcpy(table,"ICE1",4);
+    table[4]=1;
+    assert(campaign_init(&campaign,&world,&player,3,extended,sizeof extended));
+    assert(!strcmp(campaign.objective[1],"Find the exit") && world.frictionless[0]==1);
+    assert(!campaign_init(&campaign,&world,&player,3,extended,sizeof extended-1));
+    table[0]='?';
+    assert(!campaign_init(&campaign,&world,&player,3,extended,sizeof extended));
     puts("ok synthetic contact damage, regeneration, hat loss and game over");
     return 0;
 }

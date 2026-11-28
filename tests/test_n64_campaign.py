@@ -4,9 +4,30 @@ import platform
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
+
+from n64.tools.mr64gameplay import frictionless_surfaces
 
 
 class N64CampaignTests(unittest.TestCase):
+    def test_level_kinetic_friction_and_independent_fallbacks(self):
+        class Archive(dict):
+            def read(self, name):
+                return self[name]
+
+        archive = Archive({
+            "MONTE.TSM": b"FLOOR STICKY",
+            "MONTE.SAT": b"DEFAULT .7 .5 true 0\nSTICKY .9 .7 true 0\nICE 0 0 true 0",
+            "STAGEX.TSM": b"floor ice # alternate ramp",
+        })
+        conv = SimpleNamespace(library=SimpleNamespace(archives=[archive]), images=[("FLOOR", None)])
+        self.assertEqual(frictionless_surfaces(conv, "stage.lev"), b"")
+        self.assertEqual(frictionless_surfaces(conv, "stagex.lev"), b"ICE1\x01")
+        conv.images = [("OTHER", None)] * 8 + [("FLOOR", None)]
+        self.assertEqual(frictionless_surfaces(conv, "stagex.lev"), b"ICE1\x00\x01")
+        archive["STAGE.TSM"] = b"FLOOR DEFAULT"
+        self.assertEqual(frictionless_surfaces(conv, "stage.lev"), b"")
+
     def test_contact_damage_and_hat_lifecycle(self):
         root = Path(__file__).resolve().parents[1]
         env = dict(os.environ)
