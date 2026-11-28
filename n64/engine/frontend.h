@@ -26,5 +26,4 @@ const char *frontend_item(const frontend_t *menu, unsigned item);
 
 // N64 renderer, separate from the portable navigation state machine.
 void frontend_art_init(void);
-void frontend_draw(const frontend_t *menu, int score, int lives, int treasure, int total);
-void frontend_hud_background(void);
+void frontend_draw(const frontend_t *menu, int score, int lives, int treasure, int total, unsigned seconds, bool checkpoint);

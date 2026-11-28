@@ -1,5 +1,4 @@
 #include "hud.h"
-#include "frontend.h"
 #include <libdragon.h>
 #include <math.h>
 #include <stdarg.h>
@@ -70,32 +69,68 @@ static void box(int x0, int y0, int x1, int y1, color_t color) {
     rdpq_fill_rectangle(x0, y0, x1, y1);
 }
 
+// Fixed silhouettes keep changing digits and meter fills clean on the
+// history-preserving renderer. All live indicators sit inside TV margins.
+static void temple_hud(const player_t *p, const actors_t *a) {
+    const color_t shadow=RGBA32(35,22,17,255), brass=RGBA32(190,140,62,255);
+    box(18,19,86,32,shadow);
+    box(22,20,84,21,brass);
+    box(22,29,84,30,brass);
+    const int health=(int)ceilf(50*fminf(1,fmaxf(0,p->health)));
+    const color_t fill=health<=15 ? RGBA32(219,73,54,255) : RGBA32(79,160,99,255);
+    for (int i=0;i<5;++i) {
+        int x=25+12*i;
+        box(x,23,x+10,28,RGBA32(82,52,46,255));
+        int remaining=health-i*10;
+        if(remaining>0){
+            int end=x+(remaining<10 ? remaining : 10);
+            box(x,23,end,28,fill);
+            box(x,23,end,24,RGBA32(232,208,147,255));
+        }
+    }
+    // Stepped heart and faceted turquoise stone read at native resolution.
+    box(13,18,17,21,shadow);box(18,18,22,21,shadow);
+    box(12,20,23,25,shadow);box(14,25,21,27,shadow);box(16,27,19,29,shadow);
+    box(14,20,17,22,RGBA32(255,167,116,255));
+    box(19,20,21,22,RGBA32(255,167,116,255));
+    box(14,22,21,24,RGBA32(215,63,45,255));box(16,24,19,26,RGBA32(215,63,45,255));
+    box(247,17,305,33,shadow);
+    if(p->water_mode || p->air<1){
+        label(0,250,29,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+    }else{
+        box(251,21,258,28,RGBA32(15,105,110,255));
+        box(253,19,256,30,RGBA32(61,202,179,255));
+        box(251,22,255,24,RGBA32(187,255,217,255));
+        label(1,262,29,"%d/%d",a->treasure,a->treasure_total);
+    }
+}
+
 void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
               const campaign_t *c, const char *room, bool paused, bool live) {
     rdpq_mode_push();
     const color_t dark = RGBA32(35,24,17,255), gold = RGBA32(182,131,49,255);
-    if(retail_skin)frontend_hud_background();
+    if(retail_skin)temple_hud(p,a);
     else {
         box(0,0,320,34,dark); box(0,33,320,35,gold);
         box(0,221,320,240,dark); box(0,220,320,222,gold);
+        const unsigned seconds = (unsigned)(c->time_limit ? c->remaining : c->seconds);
+        label(0,8,12,"SCORE %06d",e->points);
+        label(1,136,12,"HATS %d",c->lives);
+        label(2,228,12,"TIME %u:%02u",seconds/60,seconds%60);
+        label(3,8,27,"HEALTH");
+        box(59,18,168,29,RGBA32(108,72,32,255));
+        box(61,20,166,27,RGBA32(48,40,30,255));
+        const int width = (int)(105 * fminf(1,fmaxf(0,p->health)));
+        if (width) box(61,20,61+width,27,p->health>.3f ? RGBA32(129,189,77,255) : RGBA32(218,68,39,255));
+        label(4,185,27,"TREASURE %d/%d",a->treasure,a->treasure_total);
+        label(5,8,234,"%.8s",room);
+        if (e->checkpoint) label(6,90,234,"BOSS CHECKPOINT");
+        else if (p->water_mode || p->air<1)
+            label(6,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+        if (live) label(7,235,234,"START: PAUSE");
     }
-    const unsigned seconds = (unsigned)(c->time_limit ? c->remaining : c->seconds);
-    label(0,8,12,"SCORE %06d",e->points);
-    label(1,136,12,"HATS %d",c->lives);
-    label(2,228,12,"TIME %u:%02u",seconds/60,seconds%60);
-    label(3,8,27,"HEALTH");
-    box(59,18,168,29,RGBA32(108,72,32,255));
-    box(61,20,166,27,RGBA32(48,40,30,255));
-    const int width = (int)(105 * fminf(1,fmaxf(0,p->health)));
-    if (width) box(61,20,61+width,27,p->health>.3f ? RGBA32(129,189,77,255) : RGBA32(218,68,39,255));
-    label(4,185,27,"TREASURE %d/%d",a->treasure,a->treasure_total);
-    label(5,8,234,"%.8s",room);
-    if (e->checkpoint) label(6,90,234,"BOSS CHECKPOINT");
-    else if (p->water_mode || p->air<1)
-        label(6,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
     if (c->time_limit && c->seconds < 5 && !paused && !e->complete && !campaign_finished(c))
         label(8,70,108,"%s",c->objective[0] && *c->objective[0] ? c->objective[0] : "COLLECT ALL TREASURES");
-    if (live) label(7,235,234,"START: PAUSE");
     if (paused || e->complete || campaign_finished(c)) {
         const int bottom=paused && live ? 204 : 173;
         box(35,65,285,bottom,gold); box(38,68,282,bottom-3,dark);

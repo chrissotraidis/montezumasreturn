@@ -1,5 +1,7 @@
 # Review on another machine
 
+**November 28 Temple interface candidate.** The revised standalone cartridge boots into gameplay, pauses and resumes in Gopher64. The ares frontend run covers all ten screens and two Pak restores. The local review bundle is under `build/n64/review/temple-interface-20261128/` in the main checkout. [Screens, test scope and fingerprints](evidence/N64_DEMO/temple-interface/RESULT.md)
+
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
 controls pages, safe confirmations, Pak feedback and retained scene history.
