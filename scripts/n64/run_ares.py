@@ -38,7 +38,7 @@ Paths
   Saves: {saves}/
   Screenshots: {saves}/
 Nintendo64
-  ExpansionPak: true
+  ExpansionPak: {expansion_pak}
 """
 
 
@@ -66,7 +66,7 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
 
 
 def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False,
-        save_memory=False, save_dir=None) -> dict:
+        save_memory=False, save_dir=None, *, expansion_pak=True) -> dict:
     # Verified in the pinned macOS ares v148 driver's UI. An unknown name is
     # retained in settings.bml even when the live backend falls back to None,
     # so reading that file cannot establish which backend actually opened.
@@ -77,7 +77,7 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
     settings = out / "settings.bml"
     saves = Path(save_dir).resolve() if save_dir is not None else out.resolve()
     saves.mkdir(parents=True, exist_ok=True)
-    settings_text = SETTINGS.format(audio=audio, saves=saves)
+    settings_text = SETTINGS.format(audio=audio, saves=saves, expansion_pak="true" if expansion_pak else "false")
     if save_memory:
         settings_text = settings_text.replace("AutoSaveMemory: false", "AutoSaveMemory: true")
     settings.write_text(settings_text + ("Video\n  Blocking: true\n" if video_sync else ""))
@@ -217,6 +217,8 @@ def main() -> int:
                         choices=("None", "SDL", "OpenAL") if sys.platform == "darwin" else None)
     parser.add_argument("--video-sync", action="store_true", help="pace emulation through video presentation")
     parser.add_argument("--save-memory", action="store_true", help="enable ares autosave and wait through its flush timer")
+    parser.add_argument("--check-expansion-pak", action="store_true",
+                        help="boot the interactive Temple ROM with 4 MiB and verify its Expansion Pak message")
     parser.add_argument("--save-dir", type=Path, help="private persistent emulator save directory")
     parser.add_argument("ares_args", nargs="*")
     args = parser.parse_args()
@@ -224,9 +226,14 @@ def main() -> int:
         print(f"ares not found: {ARES}", file=sys.stderr)
         return 1
     result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
-                 args.save_memory, args.save_dir)
+                 args.save_memory, args.save_dir, expansion_pak=not args.check_expansion_pak)
     print(json.dumps(result, indent=2))
-    return 0 if (result["done"] and " ok" in result["done"] and not result.get("fatal") and result["audio_configuration_matches"] and
+    if args.check_expansion_pak:
+        passed = (result.get("begin") == "MR64 BEGIN n4_play ram=4" and
+                  result["done"] == "MR64 DONE Expansion Pak required frames=0")
+    else:
+        passed = result["done"] and " ok" in result["done"]
+    return 0 if (passed and not result.get("fatal") and result["audio_configuration_matches"] and
                  (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31)) else 1
 
 
