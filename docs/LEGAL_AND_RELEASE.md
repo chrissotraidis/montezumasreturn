@@ -44,6 +44,25 @@ New review packages include the runtime and font notices beside the ROM and hash
 
 ## Source review snapshot
 
+The source bundle for the playable Temple–Cat–Lair handoff, finale playback
+diagnostic and Halls projectile lights is at
+`build/n64/review/source-3e01bfa/Source.zip` in the main checkout. Its
+1,156 files matched the source commit. The history audit examined 718 commits
+and 3,999 distinct path/blob entries against the 154-file disc manifest.
+The ZIP is 5,352,269 bytes, SHA-256
+`f267c1118db2ff8736bd53fd288b7f69db2c9a541623e00944df428cb89778cc`.
+
+For a fresh revision, create the output directory and run:
+
+```sh
+python3 scripts/package_source_snapshot.py HEAD build/review/Source.zip \
+  --retail-manifest build/disc-manifest.json >build/review/verification.json
+```
+
+The command audits the reachable history, archives the exact commit, checks
+every member against its Git blob, and writes a checksum receipt. Use a fresh
+output path for each handoff.
+
 The private source archive for the 17-stage assembly and in-game HUD is
 `build/n64/review/source-a3797a0/Source.zip` in the main checkout. Every one
 of its 1,137 file members matched the corresponding Git blob. The audit of

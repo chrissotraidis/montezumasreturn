@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from audit_source_snapshot import audit  # noqa: E402
+from package_source_snapshot import package  # noqa: E402
 from inventory_inputs import DISC_SHA256, EXE_SHA256  # noqa: E402
 
 
@@ -65,6 +66,22 @@ class SourceSnapshotTest(unittest.TestCase):
         self.git("add", *names)
         issues = audit(self.repo, None, None)["issues"]
         self.assertEqual({item["path"] for item in issues}, set(names))
+
+    def test_verified_archive_preserves_existing_output_and_rejects_export_ignore(self):
+        archive = self.root / "Source.zip"
+        first = package(self.repo, "HEAD", None, archive)
+        self.assertEqual(first["files"], 1)
+        saved = archive.read_bytes()
+        with self.assertRaises(FileExistsError):
+            package(self.repo, "HEAD", None, archive)
+        self.assertEqual(archive.read_bytes(), saved)
+        self.put(".gitattributes", "README.md export-ignore\n".encode())
+        self.git("add", ".gitattributes")
+        self.commit("suppress a tracked archive member")
+        second = self.root / "second.zip"
+        with self.assertRaisesRegex(ValueError, "ZIP members"):
+            package(self.repo, "HEAD", None, second)
+        self.assertFalse(second.exists())
 
     def test_history_rejects_removed_artifacts(self):
         self.put("Example.app/Contents/Info.plist", b"private application bundle\n")
