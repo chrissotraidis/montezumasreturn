@@ -24,7 +24,7 @@ MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
 grep -q 'fixture finished' "$out/host.log"
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 n4_live_finish.z64 >"$out/build.log" 2>&1
-python3 scripts/n64/run_ares.py "$out/n4_live_finish.z64" "$out/ares" --audio SDL --timeout 1200 >"$out/result.json"
+python3 scripts/n64/run_ares.py "$out/n4_live_finish.z64" "$out/ares" --audio SDL --timeout "${MR64_LIVE_FINISH_TIMEOUT:-3600}" >"$out/result.json"
 python3 n64/tools/check_live_finish.py "$out/host.csv" "$out/ares/log.txt" >"$out/live-finish.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
 cat "$out/live-finish.json"

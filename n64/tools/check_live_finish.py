@@ -26,11 +26,21 @@ def main():
     for sequence, *actual in samples:
         if [rows[int(sequence)][field] for field in fields] != actual:
             raise SystemExit(f"Host and cartridge differ after input {sequence}")
+    tally = re.findall(r"MR64 results base=(\d+) health=([.\d]+) health_points=(\d+) "
+                       r"hats=(\d+) hat_points=(\d+) total=(\d+)", log)
+    if len(tally) != 1:
+        raise SystemExit("Expected exactly one earned Temple results screen")
+    base, health, health_points, hats, hat_points, total = tally[0]
+    if (int(base), int(hats), int(health_points), int(hat_points), int(total)) != (12700, 2, 2500, 5000, 20200):
+        raise SystemExit(f"Unexpected Temple result breakdown {tally[0]}")
+    if abs(float(health) - float(rows[-1]["health"])) > .0001:
+        raise SystemExit("Displayed finish health differs from the host")
     if "MR64 DONE ok earned Temple results and Play Again" not in log:
         raise SystemExit("Cartridge did not earn results and restart")
     print(json.dumps(dict(inputs=len(rows)-1, matched_samples=len(samples), finish=rows[-1]["room"],
                           score=int(rows[-1]["score"]), treasure=int(rows[-1]["treasure"]),
-                          hats=int(rows[-1]["lives"]), play_again=True), indent=2))
+                          hats=int(hats), health_points=int(health_points), hat_points=int(hat_points),
+                          total=int(total), play_again=True), indent=2))
 
 
 if __name__ == "__main__":
