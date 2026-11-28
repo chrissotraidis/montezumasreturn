@@ -177,3 +177,72 @@ The empty-Pak cartridge captures showed that a failed load hid both button promp
 Build `n4_pak_feedback.z64` against the same 201-file Temple filesystem as the interactive demo and run it with `scripts/n64/run_ares.py` in a new output directory, with its default isolated saves. The test uses synthetic controller input and real Controller Pak I/O. On an empty Pak the title Load action and in-game Load confirmation both returned PAK_EMPTY. The title retained Load Game, and the pause shortcut returned to Resume. A subsequent save verified generation 1. The paused stage remained at 1.456 seconds throughout, then advanced on resume. The test preserved three 320×240 result frames. The full frontend probe exercised all ten screens and both exact restores. Only the save notice (frame 165) changed in its 48 captures. The mixer submitted 521,216 stereo frames with zero underruns, clips or audited mismatches. All 193 host tests passed.
 
 Two independent checkouts of `9f897dc` built identical 5,275,648-byte cartridges. Gopher64 v1.2.2 cold-opened the .n64, entered the cave, opened the Load dialog, cancelled and resumed. Ares detected 4 MiB and displayed the Expansion Pak instruction on the same image. The .n64 SHA-256 is `f364ac9ac68f12531e0c2e4ed0bc412c4ba58e0a58447d1525974379027ab6d8`. The private ZIP in `build/n64/review/temple-pak-feedback-20261128/` has SHA-256 `e5a7d4076fa41c50b4e228209edf088b62b6edef961537f627107ffac4f16ba4`. Before/after captures are adjacent. Physical media and analog display review remain pending.
+
+## Earned Temple score
+
+The previous finish screen showed only the points earned inside the level.
+The original Mac playthrough reached SEEYA with 12,700 stage points and
+saved 20,700 after awarding the remaining health and spare-hat bonuses.
+The N64 screen now gives the final score first, identifies those two awards
+on separate lines, and keeps treasure, elapsed time and Play Again in view.
+Mario Kart 64 documents a results screen followed by Retry or course
+selection. Its sequence informed the placement of Play Again after the tally.
+The Star Fox 64 3D guide shows mission hits, total hits and remaining vehicles
+separately.
+Montezuma's original scorer supplied the rules and its level selector
+supplied the portrait and stone frame. [Mario Kart 64 booklet, pp. 14–15](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_MarioKart64_EN.pdf) · [Nintendo mission results guide](https://www.nintendo.com/eu/media/downloads/games_8/quick_start_guide/QuickStartGuide_3DS_StarFox643D_EN.pdf)
+
+The non-timed stage tally drains remaining health at the simulation timestep
+and awards 500 when it passes the next tenth. It awards 5,000 per hat above
+one. The N64 displays the settled total immediately. Ordinary stage points
+remain available separately. With the recorded original Temple health and
+hats the host reproduces 20,700. A comparison across the nine saved Mac
+results found one other stage, Cat Caves, with a one-step health award
+difference at the fixed 16 ms timestep. Its variable-tick result remains open.
+
+The new route starts in CANNY, uses ordinary controller actions throughout
+and leaves the moving skull during its first ascent. Every input lasts the
+same 16 ms as interactive play. The older native-timed replay still checks
+all 26,526 portable-host and MIPS states. At the new clock the route through
+all 28 room visits, 14 stage-score changes, four enemy defeats and a lost
+hat agrees with the original Mac. Regeneration in PLACE preserves the score,
+treasure, facing and GOG's damage. The 48-screen navigation check differs
+from the preceding package only on the completed-stage image. It also
+repeats the ordinary Pak save and both exact restores.
+
+Reproduce the earned exit separately from the frontend fixture. On this Mac
+the native host compiler was tested with `SDKROOT` set to the installed
+MacOSX12.1 SDK. The source test suite also passed using MacOSX26.5. The
+default 27.2 SDK's architecture list was rejected by this machine's linker.
+Each command below takes a fresh output label.
+
+```sh
+bash scripts/n64/demo.sh score-review
+bash scripts/n64/temple_live_finish.sh build/n64/demo/score-review score-route
+```
+
+The production build has 201 stage assets. The test build adds just the
+streamed input file and samples the ordinary input loop every 500 actions
+and at the finish. The private captured exit and host/MIPS reports are
+under `build/n64/campaign/score-route/` when using the example labels.
+
+On source `3faa8b4`, the 8 MiB cartridge reached SEEYA after 27,246
+controller inputs and 435.882507 stage seconds. All 55 sampled cartridge
+states matched the host. At frame 13,635 the earned screen showed
+**20,200** (12,700 stage, 2,500 health, 5,000 spare hats), 8/84 treasure
+and 7:15. After confirming Play Again the new session ran with three hats,
+zero points and zero treasure. The guest produced 14,807,040 stereo frames
+with zero clipped samples, underruns or audited cache mismatches. This is
+an emulated controller-input run. Physical console and TV review is pending.
+
+The private `build/n64/review/temple-earned-score-20261128/` folder contains
+the verified ZIP, both standalone byte orders, the earned screenshot,
+a same-fixture before/after layout comparison and stock Gopher64 captures.
+Two clean worktrees built identical 5,275,648-byte images. The .n64 SHA-256
+is `871ced27e1acd013278aac5ce400e7851a8e82c805d75d546c02e4804a5676d6`,
+the .z64 is `8340d55cef078161f05bcd686df6b48fd8618348e433790b7e68f7dc5edbb7c1`,
+and the ZIP is `baf5f8e1db29c0b8fc9c1e1ca5576311869165a79aedac8b5528fe27a30a7ce6`.
+The ZIP passed CRC, per-member SHA-256 and extracted-ROM comparisons.
+Stock Gopher64 v1.2.2 opened the exact .n64 and accepted Start,
+Pause, Load, cancel and Resume. Ares v148 passed the 4 MiB Expansion Pak
+check on the same file. The merged-source host suite passed 194 tests.

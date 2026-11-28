@@ -30,3 +30,13 @@ Source `fb03132` checks RAM before initializing Tiny3D or loading the level. The
 Ares v148 independently reported `ram=4` and reached the Expansion Pak screen on the little-endian image. With 8 MiB, the frontend probe covered all ten screens and two exact Pak restores in 362 frames. All 48 retained images matched the preceding integrated frontend byte for byte. Physical 4 MiB hardware is still untested.
 
 To repeat the 4 MiB boot check in ares, run `python3 scripts/n64/run_ares.py path/to/Temple-Demo.n64 build/n64/expansion-check --check-expansion-pak` using a fresh output directory. This gate requires the guest to report 4 MiB and the specific early-stop message. The earlier reviewed ROM instead reached a buffer allocation assertion in ares and fails the gate. Running the frontend or full route with the normal 8 MiB setting remains a separate check.
+
+A second ParaLLEl-N64 test on Apple Silicon opened the exact little-endian
+Pak-feedback ROM (`f364ac9a…`) with 8 MiB, cached interpreter and Angrylion.
+Setting the Angrylion thread option to `off` selects synchronous rendering.
+Start opened the menu, Temple started and Pause responded. The captured 3D
+scene still showed severe horizontal bands. The working title and Pause
+screens did not establish playable 3D compatibility on this core. Private
+captures and the exact configuration are in the temple-live-finish worktree
+under `build/live/retro-sync`.
+[Upstream core option definitions](https://github.com/libretro/parallel-n64/blob/master/libretro/libretro_core_options.h)

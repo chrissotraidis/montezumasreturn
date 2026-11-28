@@ -112,6 +112,23 @@ void frontend_result(frontend_t *m,bool loading,bool success,const char *message
     if(loading && success)enter(m,MENU_PLAY);
     else {if(m->screen==MENU_LOAD)back_to_parent(m);m->notice=message;}
 }
-void frontend_finish(frontend_t *m,bool complete) {
-    if(m->screen==MENU_PLAY)enter(m,complete ? MENU_COMPLETE : MENU_GAME_OVER);
+void frontend_finish(frontend_t *m,bool complete,bool timed,float health,int hats) {
+    if(m->screen!=MENU_PLAY)return;
+    enter(m,complete ? MENU_COMPLETE : MENU_GAME_OVER);
+    m->stage_bonus=complete && !timed;
+    m->health_points=0;
+    m->hat_points=0;
+    if(!m->stage_bonus)return;
+    // Retail awards the first health step immediately, then tests a descending
+    // threshold. The last 16 ms step may carry the meter across a threshold.
+    float remaining=health>1.0f ? 1.0f : health;
+    float threshold=remaining;
+    while(remaining>0){
+        remaining-=.016f;
+        if(remaining<threshold){
+            m->health_points+=500;
+            threshold-=.1f;
+        }
+    }
+    if(hats>1)m->hat_points=(hats-1)*5000;
 }
