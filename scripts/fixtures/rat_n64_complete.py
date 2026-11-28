@@ -61,6 +61,17 @@ class RatPortable(RatPortableOpening, RatComplete):
             yield from self.point(x, z, seconds)
 
     def point(self, x, z, seconds):
+        if self.room in ("SHOOT", "MRBOT") and (x, z) in ((-15.2, -7.13), (-12.75, -7.13)):
+            # Guards can hold Max back in the upper return corridor.
+            end = self.t + seconds + 1.5
+            while self.t < end:
+                if abs(self.f("player_x") - x) < .07 and abs(self.f("player_z") - z) < .10:
+                    break
+                keys = self.steer(x, z)
+                if int(self.row["tick"]) % 14 < 7:
+                    keys.append("space")
+                yield keys
+            return
         if self.room == "VATOR" and (x, z) == (127.75, -21.85):
             # On this approach the second ball rests farther north. Go around
             # the lift cage and roll the ball south to the original angled wall.

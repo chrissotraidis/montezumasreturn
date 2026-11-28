@@ -512,7 +512,7 @@ int main(int argc, char **argv) {
                                                  ACT_GLANCE_UP, ACT_GLANCE_DOWN};
         setvbuf(stdout, NULL, _IOLBF, 0);
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
-               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal\n");
+               "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal,combat_phase\n");
         float stage = 0;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
@@ -701,13 +701,13 @@ int main(int argc, char **argv) {
             rope_sample_t attached;
             const bool horizontal = pl.rope >= 0 && world.rope_sample &&
                 world.rope_sample(world.rope_ctx, pl.rope, 1, 0, &attached) && !(attached.flags & ROPE_VERTICAL);
-            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d,%.6f,0,%d\n", t, pl.p[0],
+            printf("%u,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.8s,0,1,0,%d,%d,%d,%d,%.4f,%.6f,%d,0,%.6f,%.6f,%.6f,%d,%d,%.6f,0,%d,%u\n", t, pl.p[0],
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, getenv("MR64_LEVEL_NAME") ? getenv("MR64_LEVEL_NAME") : "t1", world.rooms[pl.room].name, have_events && events.checkpoint,
                    campaign.lives,
                    have_events ? events.points : 0,
                    have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : campaign.time_limit && campaign_finished(&campaign) ? 6 : 3,
                    pl.v[0], pl.v[1], pl.v[2],
-                   PLAYER_LOCOMOTION(&pl), campaign.deaths,pl.air,horizontal);
+                   PLAYER_LOCOMOTION(&pl), campaign.deaths,pl.air,horizontal,pl.attack_phase);
             char line[64];
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4) || campaign_finished(&campaign)) break;
             unsigned mask = 0;
