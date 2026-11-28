@@ -153,9 +153,47 @@ void frontend_draw_expansion_pak(void) {
     rdpq_mode_pop();
 }
 
+#ifdef MR64_ASSEMBLED
+static sprite_t *map,*cat_portrait;
+void frontend_close_map(void) {
+    if (map) {rspq_wait();sprite_free(map);map=NULL;}
+}
+static void stage_map(const frontend_t *m,int score,int treasure,int total) {
+    if (!map) map=sprite_load(MENU_ROM("campaign-map.sprite"));
+    assertf(map,"Missing campaign map");
+    rdpq_set_mode_standard();
+    rdpq_sprite_blit(map,0,0,NULL);
+    const int x=m->selected ? 120 : 160, y=m->selected ? 114 : 68;
+    const color_t gold=RGBA32(255,209,83,255);
+    for (int side=-1;side<=1;side+=2) {
+        int left=x+side*22;
+        box(left,y-11,left+2,y+11,gold);
+        box(left-(side>0 ? 5 : 0),y-12,left+(side<0 ? 7 : 2),y-10,gold);
+        box(left-(side>0 ? 5 : 0),y+10,left+(side<0 ? 7 : 2),y+12,gold);
+    }
+    box(49,16,271,40,RGBA32(38,24,14,255));
+    text(3,2,49,34,222,m->selected ? "Cat Caves" : "The Temple");
+    box(34,187,286,225,RGBA32(38,24,14,255));
+    rdpq_text_printf(NULL,4,45,201,"Score  %d",score+m->health_points+m->hat_points);
+    if (treasure<total) left(4,1,153,201,"Bonus round restricted");
+    left(4,0,45,219,"Up / Down   Choose stage");
+    button(211,219,'A',"Enter");
+}
+#endif
+
 void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int total, unsigned seconds, bool checkpoint) {
     const color_t ink=RGBA32(25,22,22,255), brass=RGBA32(179,131,68,255);
     rdpq_mode_push();
+    sprite_t *portrait=temple;
+    const char *stage_name="TEMPLE";
+#ifdef MR64_ASSEMBLED
+    if (m->cat_stage) {
+        if (!cat_portrait) cat_portrait=sprite_load(MENU_ROM("cat.sprite"));
+        assertf(cat_portrait,"Missing Cat Caves portrait");
+        stage_name="CAT CAVES";portrait=cat_portrait;
+    }
+    if (m->screen==MENU_STAGE_MAP) { stage_map(m,score,treasure,total);rdpq_mode_pop();return; }
+#endif
     if(!frontend_over_scene(m->screen))cover();
     if(m->screen==MENU_ATTRACT){
         box(105,201,215,223,ink);
@@ -165,7 +203,11 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         // prompts visible so an unsuccessful load has an obvious way out.
         int x=m->notice ? 96 : 149, y=m->notice ? 86 : 108;
         temple_tablet(x,y,306-x,228-y);
+#ifdef MR64_ASSEMBLED
+        text(3,2,x+6,y+26,294-x,"Adventure");
+#else
         text(3,2,x+6,y+26,294-x,"Temple Demo");
+#endif
         box(x+9,y+32,297,y+93,ink);
         for(unsigned i=0;i<frontend_count(m);++i)row(m,i,x+15,y+47+20*i,294);
         if(m->notice){
@@ -173,15 +215,27 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             text(4,2,x+11,195,284-x,m->notice);
         }
         button(165,216,'A',"Select");button(239,216,'B',"Back");
+#ifdef MR64_ASSEMBLED
+    }else if(m->screen==MENU_STAGE_SAVES){
+        temple_tablet(41,45,238,150);
+        text(3,2,51,72,218,"Load Game");
+        box(52,82,268,134,ink);
+        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,102+22*i,260);
+        if (m->notice) {
+            box(48,140,272,162,ink);
+            text(4,2,49,155,222,m->notice);
+        }
+        button(89,181,'A',"Load");button(184,181,'B',"Back");
+#endif
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
         // Recess the choices into the tablet so the stone grain stays outside
         // the letters. The left column is the current expedition's inventory.
         box(136,48,289,180,ink);
         left(3,2,146,43,"Paused");
-        text(4,2,27,42,100,"TEMPLE");
+        text(4,2,27,42,100,stage_name);
         rdpq_set_mode_standard();
-        rdpq_sprite_blit(temple,37,49,NULL);
+        rdpq_sprite_blit(portrait,37,49,NULL);
         for(unsigned i=0;i<frontend_count(m);++i)row(m,i,144,67+21*i,285);
         box(29,132,126,205,ink);
         left(4,1,34,146,"SCORE");
@@ -201,10 +255,14 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         button(145,211,'A',"Select");button(217,211,'B',"Resume");
     }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
         temple_tablet(22,22,276,196);
-        text(3,2,30,50,260,m->screen==MENU_COMPLETE ? "Temple Complete!" : "Game Over");
+        const char *complete="Temple Complete!";
+#ifdef MR64_ASSEMBLED
+        if (m->cat_stage) complete="Cat Caves Complete!";
+#endif
+        text(3,2,30,50,260,m->screen==MENU_COMPLETE ? complete : "Game Over");
         if(m->stage_bonus){
             rdpq_set_mode_standard();
-            rdpq_sprite_blit(temple,39,57,&(rdpq_blitparms_t){.scale_x=.8f,.scale_y=.8f});
+            rdpq_sprite_blit(portrait,39,57,&(rdpq_blitparms_t){.scale_x=.8f,.scale_y=.8f});
             box(112,57,282,148,ink);
             left(4,2,121,72,"FINAL SCORE");
             rdpq_text_printf(NULL,3,121,94,"%06d",score+m->health_points+m->hat_points);
@@ -215,7 +273,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             rdpq_text_printf(NULL,4,36,148,"Time  %u:%02u",seconds/60,seconds%60);
         }else{
             rdpq_set_mode_standard();
-            rdpq_sprite_blit(temple,40,61,NULL);
+            rdpq_sprite_blit(portrait,40,61,NULL);
             box(130,61,280,141,ink);
             left(4,1,138,76,"SCORE");
             rdpq_text_printf(NULL,3,137,99,"%06d",score);
@@ -230,9 +288,15 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         if(m->screen==MENU_RESTART){
             heading="Restart Temple?";
             detail="Start at the Temple entrance.";
+#ifdef MR64_ASSEMBLED
+            if (m->cat_stage) {heading="Restart Cat Caves?";detail="Start at the cave entrance.";}
+#endif
         }else if(m->screen==MENU_LEAVE){
             heading="Return to Title?";
             detail="Leave this Temple run.";
+#ifdef MR64_ASSEMBLED
+            if (m->cat_stage) detail="Leave this Cat Caves run.";
+#endif
         }
         temple_tablet(41,42,238,156);
         text(3,2,49,71,222,heading);

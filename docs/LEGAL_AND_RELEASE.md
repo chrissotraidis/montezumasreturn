@@ -44,6 +44,13 @@ New review packages include the runtime and font notices beside the ROM and hash
 
 ## Source review snapshot
 
+The private source archive for the 17-stage assembly and in-game HUD is
+`build/n64/review/source-a3797a0/Source.zip` in the main checkout. Every one
+of its 1,137 file members matched the corresponding Git blob. The audit of
+698 reachable commits checked 3,912 path/blob entries against all 154 retail
+files and reported zero issues. The ZIP is 5,315,908 bytes, SHA-256
+`7163d0cedd65f9d18b9afc1bb67f72dd2a8451d40946505458cafe4dd695e673`.
+
 The private source checkpoint for the earned-score cartridge and verifier is
 `build/n64/review/source-0fb888c/Source.zip` in the main checkout. All 1,123
 file members matched their Git blobs. The history audit examined 680 commits

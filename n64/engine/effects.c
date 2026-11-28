@@ -468,3 +468,14 @@ void effects_report(void) {
     debugf("MR64 sound factories attempts=%lu products=%lu lineage_resets=%lu\n",(unsigned long)attempts,(unsigned long)products,(unsigned long)lineage_resets);
     debugf("MR64 effects played=%lu stolen=%lu rejected=%lu\n",(unsigned long)played,(unsigned long)stolen,(unsigned long)rejected);
 }
+
+#ifdef MR64_ASSEMBLED
+void effects_stage_close(void) {
+    for (int i=0;i<VOICES;++i) close_voice(i);
+    free(data); data=NULL;
+    free(object_active); free(object_rearmed); free(object_serial);
+    free(pickup_index); free(taken); free(actor_health); free(actor_generation);
+    free(factory_clocks); free(factory_active); free(previous_animation); free(particle_cues);
+    source_events=NULL;
+}
+#endif

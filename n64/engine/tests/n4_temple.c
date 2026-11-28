@@ -1,6 +1,10 @@
 // N4 integration probe: replay controller actions from the host Temple run.
 // No player positions or enemy outcomes are supplied by the replay.
 #include "../stage_paths.h"
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+#include "../campaign_stage.h"
+#include <malloc.h>
+#endif
 #include <libdragon.h>
 #include <math.h>
 #include "../actors.h"
@@ -46,6 +50,12 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #endif
 #ifdef MR64_FRONTEND
 static frontend_t frontend;
+#ifdef MR64_ASSEMBLED
+static joypad_buttons_t stage_last_buttons;
+static bool stage_interface_ready;
+static menu_action_t stage_entry;
+static const char *next_stage;
+#endif
 static surface_t menu_scene_history;
 #endif
 static surface_t *previous_frame;
@@ -63,6 +73,9 @@ static surface_t *previous_frame;
     profile_step(section,(uint32_t)get_ticks_us()-began,replay.next); } while (0)
 #else
 #define TIMED(section, call) do { call; } while (0)
+#endif
+#ifdef MR64_COLD_PAK_PROBE
+#include "cold_pak_probe.h"
 #endif
 #ifdef MR64_PAK_FS_PROBE
 #include "pak_fs_probe.h"
@@ -361,21 +374,76 @@ _Static_assert(MR64_IDLE_WARM_TICKS%2==0 && MR64_IDLE_MEASURE_TICKS%2==0,
                "live measurement boundaries must cover whole rendered frames");
 #endif
 #ifdef MR64_LIVE
+#ifdef MR64_FRONTEND
+static void finish_menu(const events_t *events, const campaign_t *campaign, const player_t *player) {
+#ifdef MR64_ASSEMBLED
+    if (events->complete && !frontend.cat_stage) frontend.earned_map=true;
+#endif
+    frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
+                    campaign->time_limit!=0,player->health,campaign->lives);
+}
+#endif
+#ifndef MR64_ASSEMBLED
 __attribute__((noreturn))
+#endif
 static void live_loop(level_t *level, objects_t *objects, player_t *player, events_t *events,
                       actors_t *actors, campaign_t *campaign, T3DViewport *viewport,
                       snapshot_state_t *save_state) {
+#ifdef MR64_ASSEMBLED
+    const bool cat=!strcmp(stage_rom_root(),"rom:/rec/");
+    if (!stage_interface_ready) joypad_init();
+#else
     joypad_init();
+#endif
     uint32_t due = (uint32_t)get_ticks_us(), window = due, ticks = 0, drawn = 0;
     render_clock_t draw_clock={0};
     uint16_t last_held = 0;
     joypad_buttons_t last_buttons = {};
+#ifdef MR64_ASSEMBLED
+    last_buttons=stage_last_buttons;
+#endif
     bool paused = false;
 #ifdef MR64_FRONTEND
+#ifdef MR64_ASSEMBLED
+    if (!stage_interface_ready) {
+        frontend_init(&frontend);
+        frontend_art_init();
+        stage_interface_ready=true;
+    } else if (stage_entry==MENU_ENTER_CAT) {
+        frontend_init(&frontend);
+        frontend.cat_stage=cat;
+        frontend.screen=MENU_PLAY;
+        hud_reset_feedback();
+    } else if (stage_entry==MENU_LOAD_OTHER_STAGE) {
+        uint32_t generation=0;
+        music_io_hold(true);
+        const pak_result_t result=pak_load(save_state,&generation);
+        if (result==PAK_OK) {
+            hud_reset_feedback();
+            music_reset();effects_loaded(player,actors,campaign);music_room(player->room);
+        }
+        music_io_hold(false);
+        frontend_stage_load_result(&frontend,result==PAK_OK,pak_message(result,false));
+        if (result!=PAK_OK) {
+            // The original title still owns the selector and its failure notice.
+            // Rebuild that stage before accepting Back, retry or a new game.
+            next_stage=frontend.cat_stage ? "rec" : "t1";
+            stage_entry=MENU_NONE;
+            return;
+        }
+        debugf("MR64 title restored %s generation=%lu stage=%.6f\n",stage_rom_root(),(unsigned long)generation,campaign->seconds);
+    }
+    stage_entry=MENU_NONE;
+    paused=frontend_blocked(&frontend);
+#else
     frontend_init(&frontend);frontend_art_init();paused=true;
+#endif
     bool suppress_gameplay=true;
 #ifdef MR64_LIVE_FINISH_PROBE
-    live_finish_open();
+#ifdef MR64_ASSEMBLED
+    if (!cat)
+#endif
+        live_finish_open();
 #endif
 #ifdef MR64_FEEDBACK_PROBE
     float feedback_paused_at=0;
@@ -467,6 +535,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks==320 || ticks==340 || ticks==344 || ticks==390 || ticks==392 || ticks==394 || ticks==396 ||
            ticks==400 || ticks==440 || ticks==442 || ticks==444 || ticks==510 || ticks==512 || ticks==514 ||
            ticks==516 || ticks==518 || ticks==522 || ticks==550)pad.stick_y=-60;
+#ifdef MR64_ASSEMBLED
+        // Title Load opens the stage selector before reading the Temple note.
+        if(ticks==554)pad.btn.a=1;
+#endif
         if(ticks==460)pad.btn.r=1;
         if(ticks==470 || ticks==480)pad.btn.b=1;
         // Carry a deflection into Pause, release, then hover around the
@@ -488,6 +560,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_COLD_PAK_PROBE
+        pad=cold_pad();
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
@@ -498,11 +573,27 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const float before_menu_stage=campaign->seconds;
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
-        if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);
+        if(events->complete || campaign_finished(campaign))finish_menu(events,campaign,player);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
+#ifdef MR64_ASSEMBLED
+        if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_CAT || action==MENU_NEW_GAME)) frontend_close_map();
+        if (action==MENU_LOAD_OTHER_STAGE) {
+            next_stage=frontend.selected ? "rec" : "t1";
+            stage_entry=action;stage_last_buttons=last_buttons;
+            frontend.notice=frontend.selected ? "Loading Cat Caves..." : "Loading The Temple...";
+            draw(level,objects,player,viewport,events,actors,campaign,true,true);
+            return;
+        }
+        if (action==MENU_ENTER_CAT && events->complete && !cat) {
+            next_stage="rec";stage_entry=action;
+            stage_last_buttons=last_buttons;
+            debugf("MR64 earned Temple map score=%d treasure=%d/%d hats=%d\n",events->points,actors->treasure,actors->treasure_total,campaign->lives);
+            return;
+        }
+#endif
         if(action==MENU_NEW_GAME){
             hud_reset_feedback();
             previous_frame=NULL; // A fresh session starts with fresh scene history.
@@ -655,7 +746,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_FRONTEND
         if(events->complete || campaign_finished(campaign)){
-            frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);paused=frontend_blocked(&frontend);
+            finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
         }
 #endif
 #ifdef MR64_FRONTEND_PROBE
@@ -682,10 +773,36 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks==644){
             music_report();effects_report();
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
-            harness_done(menu_seen==1023 && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
+            unsigned expected_screens=(1u<<(MENU_GAME_OVER+1))-1;
+#ifdef MR64_ASSEMBLED
+            expected_screens|=1u<<MENU_STAGE_SAVES;
+#endif
+            harness_done(menu_seen==expected_screens && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
         }
 #endif
 #ifdef MR64_LIVE_FINISH_PROBE
+#ifdef MR64_ASSEMBLED
+        if (cat) {
+            static float spawn_yaw,paused_at;
+            if (!ticks) {
+                spawn_yaw=player->yaw;
+                if (player->room!=0 || strcmp(level->world.rooms[0].name,"SEEYA") ||
+                    events->points || actors->treasure || campaign->lives!=3) harness_done("fail Cat opening state");
+                harness_dump_at(harness_frame_number());changed=true;
+            }
+            if (ticks==60) {
+                if (frontend.screen!=MENU_PAUSE || player->yaw==spawn_yaw) harness_done("fail Cat turn or pause");
+                paused_at=campaign->seconds;harness_dump_at(harness_frame_number());changed=true;
+            }
+            if (ticks==69 && campaign->seconds!=paused_at) harness_done("fail Cat paused clock");
+            if (ticks==85) {
+                music_report();
+                debugf("MR64 Cat input accepted room=%.8s hats=%d yaw=%.6f stage=%.6f used=%u\n",level->world.rooms[player->room].name,campaign->lives,player->yaw,campaign->seconds,(unsigned)mallinfo().uordblks);
+                harness_done(frontend.screen==MENU_PLAY && campaign->seconds>paused_at ?
+                             "ok Temple map to playable Cat Caves" : "fail Cat resume");
+            }
+        } else {
+#endif
         if(route_used && (route_used%500==0 || (frontend.screen==MENU_COMPLETE && !result_ticks)))
             debugf("MR64 live-route samples=%u room=%.8s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
                    route_used,level->world.rooms[player->room].name,player->p[0],player->p[1],player->p[2],
@@ -695,16 +812,23 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
                campaign->lives!=2 || actors->treasure!=8)
                 harness_done("fail live Temple finish");
+#ifdef MR64_ASSEMBLED
+            if (strcmp(frontend_item(&frontend,0),"Stage Map")) harness_done("fail first results action");
+#endif
             debugf("MR64 results base=%d health=%.9f health_points=%d hats=%d hat_points=%d total=%d\n",
                    events->points,player->health,frontend.health_points,campaign->lives,frontend.hat_points,
                    events->points+frontend.health_points+frontend.hat_points);
             harness_dump_at(harness_frame_number());changed=true;
         }
+#ifdef MR64_ASSEMBLED
+        }
+#else
         if(restarting && frontend.screen==MENU_PLAY && campaign->seconds>.12f){
             music_report();effects_report();
             harness_done(!events->complete && !events->points && !actors->treasure && campaign->lives==3 ?
                          "ok earned Temple results and Play Again" : "fail live Temple Play Again");
         }
+#endif
 #endif
 #ifdef MR64_FEEDBACK_PROBE
         feedback_check(ticks,&frontend,campaign->seconds,&feedback_paused_at);
@@ -714,6 +838,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    input.held, player->p[0], player->p[1], player->p[2], player->yaw, campaign->seconds);
             last_held = input.held;
         }
+#ifdef MR64_COLD_PAK_PROBE
+        if(cold_check(level,player,campaign)) changed=true;
+#endif
         ++ticks;
         if (render_clock_step(&draw_clock,input.dt) || changed) {
 #ifdef MR64_CONTROL_PROBE
@@ -825,6 +952,11 @@ int main(void) {
 #ifdef MR64_PROFILE
     player_clock=physics_clock;
 #endif
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+load_stage:
+    ;
+    stage_assets_t stage_assets={0};
+#endif
     static level_t level;
     static objects_t objects;
     static events_t events;
@@ -844,6 +976,9 @@ int main(void) {
     uint8_t *data = asset_load(STAGE_ROM("portals.bin"), &size);
     if (!world_set_portals(&level.world, data, size)) harness_done("fail portals");
     data = asset_load(STAGE_ROM("events.bin"), &size);
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    stage_assets.events=data;
+#endif
     if (!events_init(&events, data, size, objects.bodies)) harness_done("fail events");
     const int force_file=dfs_open(STAGE_DFS("forces.bin"));
     uint8_t *force_data=NULL;int force_size=0;
@@ -862,6 +997,9 @@ int main(void) {
     if (!inventory_loaded) harness_done("fail inventory config");
     events_bind_world(&events,&level.world);
     data = asset_load(STAGE_ROM("actors.bin"), &size);
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    stage_assets.actors=data;
+#endif
     if (!actors_init(&actors, data, size, &level.world)) harness_done("fail actors");
     data=asset_load(STAGE_ROM("combat.bin"),&size);
     actors.combat=combat_load(data,size,actors.count);free(data);
@@ -896,6 +1034,9 @@ int main(void) {
     if (clip_file >= 0) {
         dfs_close(clip_file);
         data = asset_load(STAGE_ROM("clip-actions.bin"), &size);
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+        stage_assets.clips=data;
+#endif
         if (!data || !factories_bind_clips(&factories, data, size)) harness_done("fail animation factory bindings");
     }
     data=asset_load(STAGE_ROM("particles.bin"),&size);
@@ -947,7 +1088,7 @@ int main(void) {
         free(data);
     }
     if (events.water_count && level.world.swim[SWIM_PERIOD]<=0) harness_done("fail missing swimming config");
-#ifdef MR64_LEVEL_PROBE
+#if defined(MR64_LEVEL_PROBE) || defined(MR64_ASSEMBLED)
     const level_room_t *start = &level.world.rooms[0];
 #else
     const level_room_t *start = &level.world.rooms[world_find_room(&level.world, "CANNY")];
@@ -955,10 +1096,15 @@ int main(void) {
     player_spawn(&player, &level.world, start->camera, start->camera[3], start->camera[4]);
     campaign_t campaign;
     data = asset_load(STAGE_ROM("gameplay.bin"), &size);
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    stage_assets.gameplay=data;
+#endif
     if (!campaign_init(&campaign, &level.world, &player, 3, data, size)) harness_done("fail gameplay");
     prime_scene_lights(&player);
     T3DViewport viewport = t3d_viewport_create_buffered(3);
-#ifdef MR64_LEVEL_PROBE
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    if (!stage_interface_ready) hud_init(false);
+#elif defined(MR64_LEVEL_PROBE)
     hud_init(true);
 #else
     hud_init(false);
@@ -975,6 +1121,10 @@ int main(void) {
     data=asset_load(STAGE_ROM("saveid.bin"),&size);
     if (!data || size!=4) harness_done("fail save asset id");
     const uint32_t asset_id=(uint32_t)data[0]<<24 | (uint32_t)data[1]<<16 | (uint32_t)data[2]<<8 | data[3];
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    free(data);
+    debugf("MR64 campaign entered %s room=%.8s asset=%08lx used=%u\n",stage_rom_root(),level.world.rooms[player.room].name,(unsigned long)asset_id,(unsigned)mallinfo().uordblks);
+#endif
     snapshot_state_t save_state={&level.world,&events,&actors,&objects.animations,&campaign,&player,asset_id};
 #ifndef MR64_LIVE
     (void)save_state;
@@ -1001,6 +1151,17 @@ int main(void) {
     pak_fs_probe(&save_state);
 #endif
     live_loop(&level, &objects, &player, &events, &actors, &campaign, &viewport,&save_state);
+#ifdef MR64_ASSEMBLED
+    previous_frame=NULL;
+    rspq_wait();
+    t3d_viewport_destroy(&viewport);
+    campaign_stage_close(&level,&objects,&events,&actors,&factories,&particles,&scene_lights,&stage_assets);
+    render_scene_lights=false;
+    if (!strcmp(stage_rom_root(),"rom:/t1/")) debugf("MR64 Temple retired used=%u\n",(unsigned)mallinfo().uordblks);
+    else debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
+    stage_directory(next_stage);
+    goto load_stage;
+#endif
 #else
     float *last_health = malloc((size_t)actors.count * sizeof(float));
     bool *hit_captured = calloc((size_t)actors.count, sizeof(bool));

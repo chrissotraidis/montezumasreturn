@@ -5,7 +5,7 @@
 #include <string.h>
 
 static const struct { const char *stage, *first_room; } stages[]={
-    {"t1","CANNY"},{"rec","SEEYA"},{"un","ASTARTT"},{"platter","INAPE"},
+    {"t1","CANNY"},{"rec","SEEYA"},{"un","ASTARTT"},{"water","WENTER"},{"platter","INAPE"},
     {"flingy","FIVEJUMP"},{"t2","INCOME"},{"christ","WELCOME"},{"bonus1","BOUNCE"},{"bonus2","WHIRL"},
     {"bonus3","TRAP"},{"bonus4","ANGLES"},{"bonus5","TOP"},{"bonus6","BONUS8"},
     {"bonus7","FLIPPER"},{"bonus8","BA"},{"bonus9","GEMBOX"},
@@ -65,7 +65,10 @@ int main(void) {
         char first[8];
         read_bytes(level,first,sizeof first);
         fclose(level);
-        if (strncmp(first,stages[i].first_room,8)) harness_done("fail assembly first room");
+        if (strncmp(first,stages[i].first_room,8)) {
+            debugf("MR64 %s first room %.8s expected %s\n",stage,first,stages[i].first_room);
+            harness_done("fail assembly first room");
+        }
         FILE *save=stage_file("saveid.bin");
         read_bytes(save,&save_ids[i],sizeof save_ids[i]);
         fclose(save);
@@ -76,5 +79,5 @@ int main(void) {
         debugf("MR64 assembled %s first=%.8s rooms=%u textures=%u music=%u effects=%u save=%08lx\n",
                stage,first,header.rooms,header.textures,music,effects,(unsigned long)save_ids[i]);
     }
-    harness_done("ok seven campaign and nine bonus asset sets");
+    harness_done("ok eight campaign and nine bonus asset sets");
 }

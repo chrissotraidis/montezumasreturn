@@ -1,5 +1,21 @@
 # Partial campaign asset cartridge
 
+## Eight default stages and nine bonuses
+
+The current production cartridge has 1,868 staged files and 300 rooms. Two independent conversions produced identical 40,951,090-byte DragonFS images and identical 41,517,056-byte production ROMs. The 8 MiB ares diagnostic opened all 17 stage directories, verified each first room, read every named texture and music/effect file, and checked all 17 save identities for collisions. Dragonfly Dungeon adds 36 rooms, 59 textures, seven music tracks and 60 effects. Its entrance is WENTER and its save identity is `22c69a95`.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Production .n64 | a7eec0fb9ccb5f83ef830887558a6c38448e1f697d797cbf902b4e0529d50b67 |
+| Production .z64 | e674c8b1dfcde4329e0063cfb2fdf831708575bcbd47985b02d62fb3be67d2b6 |
+| DragonFS | e9fe5e4d1e38708af7489ebe01a7cf84f0af9b07dc95563e8265d8f185425a4f |
+| Asset diagnostic | 56cb6d868a3f5c952593b7748eefdd9e756effc87218d4e92db466c13b18d59b |
+
+Production opens at the Temple title. Cat Caves is accessible through the earned stage map. The remaining staged records are available for subsequent campaign integration. Halls still needs conversion. Private builds are in the campaign-hud-integration worktree under `build/n64/campaign-assets/map-label-{a,b}`. [Earned transfer](../temple-cat-transfer/RESULT.md)
+
+## Earlier seven-default cartridge
+
+
 Seven default stages (Temple, Cat Caves, Lair, Monkey Madness, Aztec Circus, Spikes ’n’ Skulls and Rat Race) and the nine bonus records now share one DragonFS. Each stage has its own directory and save identity. The diagnostic ROM cold-boots in ares v148 with 8 MiB. It opens every stage's level, checks the first room, reads every named texture and music/effect stream, checks the actor and event files, and rejects duplicate save identities. The test reads actual files on the MIPS target.
 
 Two clean conversions and builds in separate output directories produced identical DragonFS and ROM bytes. The cartridge is **36,487,168 bytes** (34.80 MiB). The 1,716 source payloads occupy 36,236,479 bytes before filesystem and code overhead. The build does not deduplicate streams. This is a capacity measurement for these stages and the diagnostic program. The two remaining defaults (Dragonfly Dungeon and Halls of Montezuma), alternates, optional movies, game code and ending still need their own assembled-cartridge checks.

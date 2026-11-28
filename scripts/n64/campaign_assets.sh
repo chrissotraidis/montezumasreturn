@@ -15,11 +15,13 @@ mkdir "$out"
 mkdir "$out/staged"
 export MR64_FS_ROOT="$out/staged" MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 export MR64_INCLUDE_TEST_RECORDINGS=0
-for stage in t1 rec un platter flingy t2 christ bonus{1..9}; do
+for stage in t1 rec un water platter flingy t2 christ bonus{1..9}; do
     record=$(printf '%s' "$stage" | tr '[:lower:]' '[:upper:]')
     if [[ "$stage" == t1 ]]; then export MR64_FRONTEND_ASSETS=1; else export MR64_FRONTEND_ASSETS=0; fi
     MR64_ASSET_OUT="$out/converted/$stage" bash scripts/n64/assets.sh "$stage" "$record.LEV" >"$out/$stage.log" 2>&1
 done
+python3 n64/tools/campaign_map.py local/retail-us/DATA/main.wpr "$out"
+"$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/cat.png" >/dev/null
 # The SDK emits the ROM into make's working directory; keep concurrent builds independent.
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$out/staged" -j8 n5_campaign_assets.z64 n5_campaign_play.z64 >"$out/build.log" 2>&1

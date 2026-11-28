@@ -12,6 +12,10 @@ The original-engine macOS build path remains in the same repository.
 
 From the main checkout open `build/n64/review/temple-in-game-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `239d17ceddf610551c5877bcbd64d3e98a2cf7efcf46a2f5cb1c57e6810c0d64`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
+## Play the assembled campaign preview
+
+Open `build/n64/review/campaign-temple-cat-20261128/Campaign-Entry.n64` with 8 MiB. Complete Temple and choose Stage Map to enter Cat Caves. The title's Load Game option offers separate Temple and Cat slots. The folder includes the equivalent big-endian image, a play guide, notices and checksums. [Assembly and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Transition and save evidence](evidence/N5/temple-cat-transfer/RESULT.md)
+
 ## Download the 24 November baseline
 
 Download the ZIP and checksum from the private
