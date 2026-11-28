@@ -30,13 +30,16 @@ class DragonflyBoss(TempleToRope):
         yield from self.wait_for(lambda: float(self.frame.entities["WEXIT"][0]["y"]) > 11.8, 10)
         self.checkpoint("all six enemies opened the original arena door")
         yield from self.aim(0)
-        yield from self.go(-21.04, -61.20, 6, .21)
+        yield from self.approach_boss_door()
         yield from self.hold(.16)
         yield from self.hold(1.12, "up", "ctrl")
         self.checkpoint("jumped through the original raised exit", (exit_room,))
         self.phase = "dropping into the original finish"
         yield from self.wait_for(lambda: self.room == exit_room and self.f("player_y") < -8.5, 8)
         self.checkpoint("dropping into the original finish")
+
+    def approach_boss_door(self):
+        yield from self.go(-21.04, -61.20, 6, .21)
 
     def control(self, frame):
         if not frame.campaign:

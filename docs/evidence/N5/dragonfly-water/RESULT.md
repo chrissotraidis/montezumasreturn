@@ -68,3 +68,36 @@ bash scripts/n64/dragonfly_water.sh host-arena build/n64/dragonfly-host-arena \
 ```
 
 The longer host recording lost its second life in GUN. The native campaign carried two lives into BMIKES. A separate host attempt at combat exhausted its last life in the arena. Normal boss victory, long-route cartridge parity, stage exit and console testing remain open.
+
+## Complete normal and alternate host routes
+
+The normal controller recording reaches WATEND from WENTER after both disc sockets, both key sockets and nine confirmed enemy defeats. The alternate starts at DROPITX and finishes the same encounter at WATENDX. The recorder observes zero health separately for BIGMIKE, both medium enemies and each of the six small enemies. The original exit door rises before Max enters the finish zone.
+
+Generated enemies previously lacked bindings to their authored animations. A medium enemy could stay in its hit reaction while later strikes made contact without dealing damage. Exporting the factory products gives each generated enemy its own pose clock. Full WATER now uses 30 shared clips and 46 instance bindings. The 41,842 prior normal arena-entry states remained identical in a control replay after this change.
+
+| Layout | Controller updates | Last state | Score | Treasure | Lives | Deaths | Health | Stage seconds |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WATER | 46,729 | WATEND, complete | 32,500 | 24 | 1 | 2 | 0.4 | 786.639282 |
+| WATERX | 3,408 | WATENDX, complete | 2,500 | 0 | 2 | 1 | 0.8 | 61.543457 |
+
+The normal input SHA-256 is `67c9af78814e7668a2e176eed973bc56b52b290c88fe7b8a908c9cf153abfd19`. The alternate input SHA-256 is `fcc290f0d977806707ca8d2852de809cd16fd7e8a4dd85cb621654341fbc496b`. The original native normal playthrough reached WATEND at 1,000.50 seconds with 31,000 points, 27 treasures, one life and 0.5 health. The host route uses its own controller inputs.
+
+From the repository root with a prepared private toolchain, generate each reference recording and build its individual cartridges:
+
+```sh
+bash scripts/n64/dragonfly_water.sh host-finish build/n64/dragonfly-normal-host build/native/dragonfly-write-reference/campaign.csv
+bash scripts/n64/dragonfly_water.sh host-swarm build/n64/dragonfly-alt-host build/native/dragonfly-bmlighter/campaign.csv
+bash scripts/n64/dragonfly_cartridge.sh build normal build/n64/dragonfly-normal-host build/n64/dragonfly-normal-cart
+bash scripts/n64/dragonfly_cartridge.sh build alternate build/n64/dragonfly-alt-host build/n64/dragonfly-alt-cart
+```
+
+Each build writes a playable controller-driven `.n64`, a big-endian equivalent, SHA-256 hashes and a separate replay cartridge. Both render the retail gameplay HUD. The replay retains each state for post-run comparison and four frame/audio windows. For a coordinated ares run, use the matching layout in the final verifier:
+
+```sh
+python3 scripts/n64/run_ares.py build/n64/dragonfly-normal-cart/route.z64 build/n64/dragonfly-normal-cart/ares --audio SDL --timeout 2400
+bash scripts/n64/dragonfly_cartridge.sh verify normal build/n64/dragonfly-normal-host build/n64/dragonfly-normal-cart
+python3 scripts/n64/run_ares.py build/n64/dragonfly-alt-cart/route.z64 build/n64/dragonfly-alt-cart/ares --audio SDL --timeout 900
+bash scripts/n64/dragonfly_cartridge.sh verify alternate build/n64/dragonfly-alt-host build/n64/dragonfly-alt-cart
+```
+
+The normal capture windows fall in WENTER, HICHAIR, PLUP and WATEND. The alternate samples DROPITX, two different points in the BMIKESX fight and WATENDX. The guest requires all nine defeat bits and the original finish event. The host comparisons require all 46,730 or 3,409 states, including the initial state. These builds still need their completed emulator checks and physical-console testing.

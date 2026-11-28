@@ -6,13 +6,7 @@ from fixtures.dragonfly_streamer import DragonflyStreamer
 class DragonflyShswing(DragonflyStreamer):
     def play(self):
         yield from super().play()
-        for x, z, duration, jump in (
-            (-51.2, -40.25, 1.2, False), (-53.8, -44.22, 1.7, False),
-            (-56.16, -48.1, 1.72, False), (-55.95, -52.2, 1.50, True),
-            (-57.35, -55.55, 1.47, True), (-57.88, -58.64, 1.55, True),
-        ):
-            yield from self.steer((x, z), duration, jump=jump)
-        self.checkpoint("entered SHSWING", ("SHSWING",))
+        yield from self.cross_guard_hall()
         yield from self.steer((-59.63, -59.9), .99)
         self.checkpoint("approached the first BOOTY bouncer")
         end = self.t + 3.5
@@ -36,6 +30,15 @@ class DragonflyShswing(DragonflyStreamer):
         if self.row["locomotion"] != "5":
             raise ValueError("third bouncer did not reach the original horizontal rope")
         self.checkpoint("grabbed the original SHSWING rope")
+
+    def cross_guard_hall(self):
+        for x, z, duration, jump in (
+            (-51.2, -40.25, 1.2, False), (-53.8, -44.22, 1.7, False),
+            (-56.16, -48.1, 1.72, False), (-55.95, -52.2, 1.50, True),
+            (-57.35, -55.55, 1.47, True), (-57.88, -58.64, 1.55, True),
+        ):
+            yield from self.steer((x, z), duration, jump=jump)
+        self.checkpoint("entered SHSWING", ("SHSWING",))
 
 
 control = DragonflyShswing().control

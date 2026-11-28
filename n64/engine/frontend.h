@@ -47,5 +47,6 @@ void frontend_stage_load_result(frontend_t *menu,bool success,const char *messag
 void frontend_close_map(void);
 #endif
 void frontend_art_init(void);
+void frontend_hud_art_init(void);
 void frontend_draw_expansion_pak(void);
 void frontend_draw(const frontend_t *menu, int score, int lives, int treasure, int total, unsigned seconds, bool checkpoint);
