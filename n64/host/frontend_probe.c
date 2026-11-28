@@ -40,11 +40,11 @@ int main(void){
     frontend_result(&m,true,false,"No Temple save");assert(m.screen==MENU_STAGE_SAVES && m.notice);
     down(&m);assert(key(&m,MENU_A)==MENU_LOAD_OTHER_STAGE);
     frontend_stage_load_result(&m,false,"No Cat Caves save");
-    assert(!m.cat_stage && m.screen==MENU_STAGE_SAVES && m.selected==1 && m.notice);
+    assert(!m.stage && m.screen==MENU_STAGE_SAVES && m.selected==1 && m.notice);
     key(&m,MENU_B);assert(m.screen==MENU_TITLE && m.selected==1);
     key(&m,MENU_A);down(&m);assert(key(&m,MENU_START)==MENU_LOAD_OTHER_STAGE);
     frontend_stage_load_result(&m,true,"Loaded");
-    assert(m.cat_stage && !m.earned_map && m.screen==MENU_PLAY);
+    assert(m.stage && !m.earned_map && m.screen==MENU_PLAY);
     key(&m,MENU_START);for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);
     down(&m);key(&m,MENU_A);assert(m.screen==MENU_ATTRACT);
     key(&m,MENU_START);down(&m);key(&m,MENU_A);
@@ -52,7 +52,7 @@ int main(void){
     frontend_step(&m,0,0);frontend_step(&m,0,-1);
     assert(key(&m,MENU_A)==MENU_LOAD_OTHER_STAGE);
     frontend_stage_load_result(&m,true,"Loaded");
-    assert(!m.cat_stage && m.screen==MENU_PLAY);
+    assert(!m.stage && m.screen==MENU_PLAY);
 #else
     assert(key(&m,MENU_A)==MENU_LOAD_GAME);
     frontend_result(&m,true,false,"No Pak");assert(m.screen==MENU_TITLE && m.notice);
@@ -93,14 +93,25 @@ int main(void){
     for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}
 #ifdef MR64_ASSEMBLED
     frontend_init(&m);key(&m,MENU_START);key(&m,MENU_A);
-    frontend_finish(&m,true,false,.4f,2);m.earned_map=true;
+    frontend_finish(&m,true,false,.4f,2);frontend_earned_exit(&m);
     assert(!strcmp(frontend_item(&m,0),"Stage Map"));
     assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_STAGE_MAP && m.selected==1);
-    assert(key(&m,MENU_START)==MENU_ENTER_CAT);
+    assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
     down(&m);assert(m.selected==0);
     assert(key(&m,MENU_A)==MENU_NEW_GAME && m.screen==MENU_PLAY);
-    m.cat_stage=true;key(&m,MENU_START);
+    m.stage=STAGE_CAT;key(&m,MENU_START);
     assert(!strcmp(frontend_item(&m,4),"Restart Cat Caves"));
+    key(&m,MENU_START);frontend_finish(&m,true,false,.8f,3);
+    frontend_earned_exit(&m);
+    key(&m,MENU_A);
+    assert(frontend_count(&m)==3 && m.selected==STAGE_LAIR);
+    assert(!strcmp(frontend_stage_name(m.selected),"Lair of the Lavalord"));
+    assert(!strcmp(frontend_stage_directory(m.selected),"un"));
+    assert(key(&m,MENU_A)==MENU_ENTER_STAGE);
+    down(&m);assert(m.selected==STAGE_TEMPLE && key(&m,MENU_START)==MENU_ENTER_STAGE);
+    down(&m);assert(m.selected==STAGE_CAT && key(&m,MENU_A)==MENU_NEW_GAME);
+    m.stage=STAGE_LAIR;key(&m,MENU_START);
+    assert(!strcmp(frontend_item(&m,4),"Restart Lair"));
 #endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

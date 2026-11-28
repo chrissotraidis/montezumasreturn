@@ -1,6 +1,21 @@
 #include "frontend.h"
 #include <stddef.h>
 
+#ifdef MR64_ASSEMBLED
+const char *frontend_stage_directory(menu_stage_t stage) {
+    static const char *const dirs[STAGE_COUNT]={"t1","rec","un"};
+    return dirs[stage];
+}
+const char *frontend_stage_name(menu_stage_t stage) {
+    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord"};
+    return names[stage];
+}
+void frontend_earned_exit(frontend_t *m) {
+    const menu_stage_t next=m->stage==STAGE_TEMPLE ? STAGE_CAT : STAGE_LAIR;
+    if (m->unlocked<next) m->unlocked=next;
+    m->earned_map=true;
+}
+#endif
 static void enter(frontend_t *m, menu_screen_t screen) {
     m->screen=screen;m->selected=0;m->repeat=0;m->wait_neutral=true;m->notice=NULL;
 }
@@ -22,7 +37,8 @@ bool frontend_over_scene(menu_screen_t screen) {
 unsigned frontend_count(const frontend_t *m) {
     switch(m->screen){
 #ifdef MR64_ASSEMBLED
-        case MENU_STAGE_MAP:case MENU_STAGE_SAVES:return 2;
+        case MENU_STAGE_MAP:return m->unlocked+1;
+        case MENU_STAGE_SAVES:return STAGE_COUNT;
 #endif
         case MENU_TITLE:return 3;
         case MENU_PAUSE:return 6;
@@ -39,9 +55,13 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     static const char *load[]={"Go Back","Load Saved Game"};
     if(item>=frontend_count(m))return "";
 #ifdef MR64_ASSEMBLED
-    if (m->screen==MENU_STAGE_SAVES) return item ? "Cat Caves" : "The Temple";
+    if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
-    if (m->cat_stage) {
+    if (m->stage==STAGE_LAIR) {
+        if (m->screen==MENU_TITLE && item==0) return "Start Lair";
+        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Lair";
+    }
+    if (m->stage==STAGE_CAT) {
         if (m->screen==MENU_TITLE && item==0) return "Start Cat Caves";
         if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Cat Caves";
     }
@@ -99,7 +119,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             if(m->selected==0){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             if(m->selected==1){
 #ifdef MR64_ASSEMBLED
-                open_submenu(m,MENU_STAGE_SAVES);m->selected=m->cat_stage;return MENU_NONE;
+                open_submenu(m,MENU_STAGE_SAVES);m->selected=m->stage;return MENU_NONE;
 #else
                 m->notice=NULL;return MENU_LOAD_GAME;
 #endif
@@ -125,15 +145,15 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
 #ifdef MR64_ASSEMBLED
         case MENU_STAGE_SAVES:
             m->notice=NULL;
-            return m->selected==(unsigned)m->cat_stage ? MENU_LOAD_GAME : MENU_LOAD_OTHER_STAGE;
+            return m->selected==(unsigned)m->stage ? MENU_LOAD_GAME : MENU_LOAD_OTHER_STAGE;
         case MENU_STAGE_MAP:
-            if (m->selected==1) return MENU_ENTER_CAT;
+            if (m->selected!=m->stage) return MENU_ENTER_STAGE;
             enter(m,MENU_PLAY);return MENU_NEW_GAME;
 #endif
         case MENU_COMPLETE:case MENU_GAME_OVER:
 #ifdef MR64_ASSEMBLED
             if (m->screen==MENU_COMPLETE && m->earned_map && !m->selected) {
-                enter(m,MENU_STAGE_MAP);m->selected=1;return MENU_NONE;
+                enter(m,MENU_STAGE_MAP);m->selected=m->stage<STAGE_LAIR ? m->stage+1 : STAGE_LAIR;return MENU_NONE;
             }
 #endif
             if(!m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
@@ -149,7 +169,8 @@ void frontend_result(frontend_t *m,bool loading,bool success,const char *message
 #ifdef MR64_ASSEMBLED
 void frontend_stage_load_result(frontend_t *m,bool success,const char *message) {
     if (success) {
-        m->cat_stage=m->selected==1;
+        m->stage=(menu_stage_t)m->selected;
+        if (m->stage>m->unlocked) m->unlocked=m->stage;
         m->earned_map=false;
     }
     frontend_result(m,true,success,message);
