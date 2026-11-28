@@ -38,7 +38,7 @@ class RatLift(RatOpening):
             raise ValueError(f'could not roll original lift weight {name}: {self.ball(name)}')
         yield from self.hold(.35)
 
-    def ride_vator(self):
+    def lower_vator(self):
         yield from self.hold(.7)
         self.checkpoint('landed on the original lift room floor')
         # Hold the low position with the first weight on the floor switch.
@@ -56,6 +56,9 @@ class RatLift(RatOpening):
         self.phase = 'waiting for the first weight to lower the lift'
         yield from self.wait_for(lambda:float(self.obj('PULV2')['y']) < 11.84, 8)
         self.checkpoint(f'first weight holds the lift down: {self.ball("PDPUSHA")}')
+
+    def ride_vator(self):
+        yield from self.lower_vator()
 
         # The second weight rolls into the far corner as VATOR activates.
         # Use the angled wall to guide it back into the open floor.
