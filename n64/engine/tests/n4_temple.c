@@ -90,7 +90,7 @@ static void trace_dump(const world_t *w) {
     }
 }
 #endif
-#if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET)
+#if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET) || defined(MR64_CIRCUS_WEST_KEY)
 static uint32_t inventory_stock(const events_t *events,uint32_t name) {
     for (int i=0;i<events->inventory_items;++i)
         if (events->inventory_names[i]==name) return events->inventory_counts[i];
@@ -1074,6 +1074,11 @@ int main(void) {
     int south_gate=-1, east_gate=-1;
     const actor_t *guard=NULL;
     bool hit_south=false, hit_east=false, rode_elevator=false;
+#ifdef MR64_CIRCUS_WEST_KEY
+    const uint32_t west_key=0xa789e055u;
+    bool earned_key=false;
+    if (inventory_stock(&events,west_key)) harness_done("fail Circus key already present");
+#endif
     for (int i=0;i<events.object_count;++i) {
         if (events.objects[i].id==0x64382bdau) south_gate=i;
         if (events.objects[i].id==0xc58a3470u) east_gate=i;
@@ -1549,8 +1554,17 @@ int main(void) {
             rode_elevator=true;
             av_request(2,replay.next+1,stage);
         }
+#ifdef MR64_CIRCUS_WEST_KEY
+        if (!earned_key && inventory_stock(&events,west_key)) {
+            if (!rode_elevator || strncmp(circus_room,"LAVA",8)) harness_done("fail Circus key origin");
+            earned_key=true;
+            debugf("MR64 Circus earned west key tick=%lu\n",(unsigned long)replay.next);
+            av_request(3,replay.next+1,stage);
+        }
+#else
         if (rode_elevator && !strncmp(circus_room,"THWACK",8) && player.p[1]>9)
             av_request(3,replay.next+1,stage);
+#endif
 #endif
 #endif
 #ifdef MR64_MONKEY_SOCKET
@@ -1703,7 +1717,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_CIRCUS_SHAFT
+#ifdef MR64_CIRCUS_WEST_KEY
+    av_dump((const char *[]){"opening","west_gong","elevator","west_key"});
+#elif defined(MR64_CIRCUS_SHAFT)
     av_dump((const char *[]){"opening","west_gong","elevator","thwack"});
 #elif defined(MR64_MONKEY_SOCKET)
     av_dump((const char *[]){"opening","far_shore","arrow","socket"});
@@ -1734,6 +1750,10 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_CIRCUS_WEST_KEY)
+    harness_done(replay.next==replay.ticks && hit_east && earned_key && !inventory_stock(&events,west_key) &&
+                 !strncmp(level.world.rooms[player.room].name,"SWINGHAL",8) && campaign.lives>0 &&
+                 !particles.rejected && !factories.rejected ? "ok normal Circus west key" : "fail Circus west key");
 #elif defined(MR64_CIRCUS_SHAFT)
     harness_done(replay.next==replay.ticks && hit_south && hit_east && rode_elevator &&
                  !strncmp(level.world.rooms[player.room].name,"FANBOUNC",8) && campaign.lives>0 &&
