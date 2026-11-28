@@ -19,16 +19,18 @@ tools and Homebrew. Dependency versions and hashes are in
 
 1. Place your supported ISO at `ref/Montezuma's Return! (USA).iso`.
    [Input hashes](INPUTS.md) identify the tested release.
-2. Install Python and the verified emulator, then restore pinned sources:
+2. Install Python, the LLVM source-line resolver and the verified emulator, then restore pinned sources:
 
    ```sh
-   brew install python@3.13
+   brew install python@3.13 llvm@20
    brew install --cask ares-emulator
    bash scripts/n64/setup_demo.sh
    export PATH="$PWD/local/n64/venv/bin:$PATH"
    export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
    python3 scripts/inventory_inputs.py --extract local/retail-us
    ```
+
+   The production build uses LLVM’s `llvm-addr2line` when packing libdragon crash diagnostics. Set `MR64_LLVM_ADDR2LINE` to an existing executable if it is installed elsewhere. LLVM 20.1.8 is the reference build tool.
 
 3. Install the N64 SDK once. This compiles the cross compiler and can take a
    while. libdragon's installer also installs its Homebrew prerequisites.

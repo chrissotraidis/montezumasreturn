@@ -40,12 +40,15 @@ class CircusLauncher(CircusWestGong, AztecCircusEast):
         yield from self.drive(27.98, 108.7, 1.25)
         yield from self.push_into_basket()
 
-    def play(self):
+    def open_three_gates(self):
         yield from self.fire_west_gong()
         yield from self.load_returned_ball()
         yield from self.fire_south()
         yield from self.load_third_shot()
         yield from self.fire_east()
+
+    def play(self):
+        yield from self.open_three_gates()
         yield from self.hold(2.2)
 
 
