@@ -5,7 +5,8 @@ from fixtures.rat_complete import RatComplete
 from fixtures.rat_n64_lift_entry import ENTITY_NAMES as LIFT_ENTITIES, RatPortableOpening
 
 ENTITY_FRAMES = True
-ENTITY_NAMES = (*LIFT_ENTITIES, "ATEKEY")
+ENTITY_NAMES = (*LIFT_ENTITIES, "ATEKEY", "ATE", "SCORE", "RINGKEY", "BUMP0", "BUMP2",
+                "BUMP5", "BUMP8", "SPBLOX", "CONCHE", "GOLD", "HATCH")
 
 
 class RatPortable(RatPortableOpening, RatComplete):
