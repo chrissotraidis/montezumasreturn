@@ -1,6 +1,6 @@
 # Review on another machine
 
-**November 28 Temple feedback candidate.** The current standalone review is in `build/n64/review/temple-feedback-20261128/` in the main checkout. It includes both ROM byte orders. Ares completed the full Temple with the gameplay HUD, and Gopher64 cold-booted the .n64 into ordinary play, pause and resume. [Visual checks, timings and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Temple stick-navigation candidate.** The local playable bundle is in `build/n64/review/temple-stick-20261128/`. Ares checks the selected menu item on every sample of a held, wavering or reversed stick, including D-pad override. Gopher64 starts, plays, pauses and resumes the production .n64. [Test conditions and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,

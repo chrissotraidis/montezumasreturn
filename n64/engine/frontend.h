@@ -11,7 +11,7 @@ typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME } menu_a
 typedef struct {
     menu_screen_t screen, parent;
     unsigned selected, repeat, controls_page;
-    int direction;
+    int direction, stick_direction;
     bool wait_neutral;
     const char *notice;
 } frontend_t;
@@ -19,6 +19,7 @@ typedef struct {
 void frontend_init(frontend_t *menu);
 bool frontend_blocked(const frontend_t *menu);
 unsigned frontend_count(const frontend_t *menu);
+int frontend_vertical(frontend_t *menu, int stick_y, bool up, bool down);
 menu_action_t frontend_step(frontend_t *menu, unsigned pressed, int vertical);
 void frontend_result(frontend_t *menu, bool loading, bool success, const char *message);
 void frontend_finish(frontend_t *menu, bool complete);
