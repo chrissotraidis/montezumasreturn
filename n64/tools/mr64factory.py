@@ -38,7 +38,7 @@ def scene_trees(conv):
         name = room.name + ".RAT"
         if name not in conv.entries:
             continue
-        for i, raw in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")))):
+        for i, raw in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
             yield from visit(script.merge_tree(conv.library, raw), room, (room.name, i))
 
 

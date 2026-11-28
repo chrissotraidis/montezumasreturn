@@ -30,8 +30,10 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     e->targets = (const uint16_t *)(data + 16 + 80 * e->object_count + 28 * actions);
     for (int i = 0; i < e->object_count; ++i) {
         const event_object_t *o = &e->objects[i];
-        if ((o->kind != EV_ZONE && o->kind != EV_TOUCH) || !(o->flags & EV_NAMED_ACTIVATORS)) continue;
-        unsigned first = o->activator_range >> 16, count = o->activator_range & 0xffff;
+        if ((o->kind != EV_ZONE && o->kind != EV_TOUCH && o->kind != EV_DAMAGE) ||
+            !(o->flags & EV_NAMED_ACTIVATORS)) continue;
+        uint32_t range = o->kind==EV_DAMAGE ? (uint32_t)o->counter : o->activator_range;
+        unsigned first = range >> 16, count = range & 0xffff;
         if (first + count > (unsigned)e->target_count) return false;
         for (unsigned k = first; k < first + count; ++k)
             if (e->targets[k] >= e->object_count) return false;
@@ -42,11 +44,11 @@ bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     e->inside = calloc(n, sizeof(bool));
     e->counter = calloc(n, sizeof(int32_t));
     for (int i=0;i<e->object_count;++i)
-        e->damage_count+=e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0;
+        e->damage_count+=e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&(EV_DAMAGE_PLAYER|EV_NAMED_ACTIVATORS)) && e->objects[i].damage>0;
     e->damage_objects=malloc((size_t)(e->damage_count ? e->damage_count : 1)*sizeof(int));
     int damage=0;
     for (int i=0;i<e->object_count;++i)
-        if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&EV_DAMAGE_PLAYER) && e->objects[i].damage>0)
+        if (e->objects[i].kind==EV_DAMAGE && (e->objects[i].flags&(EV_DAMAGE_PLAYER|EV_NAMED_ACTIVATORS)) && e->objects[i].damage>0)
             e->damage_objects[damage++]=i;
     for (int i=0;i<e->object_count;++i)
         e->water_count+=e->objects[i].kind==EV_WATER || e->objects[i].kind==EV_SUBMERGED;
@@ -431,16 +433,33 @@ static void water_sample(void *ctx,int room,const float p[3],const float params[
     }
 }
 
-float events_damage_rate(void *ctx,const float p[3],float dt) {
-    events_t *e=ctx;
+static float damage_rate(const events_t *e,int receiver,const float p[3]) {
     float rate=0;
     for (int k=0;k<e->damage_count;++k) {
         const int i=e->damage_objects[k];
+        const event_object_t *zone=&e->objects[i];
+        bool applies=receiver<0 && (zone->flags&EV_DAMAGE_PLAYER);
+        if (receiver>=0 && (zone->flags&EV_NAMED_ACTIVATORS)) {
+            uint32_t range=(uint32_t)zone->counter;
+            unsigned first=range>>16, count=range&0xffff;
+            for (unsigned n=first;n<first+count;++n) applies |= e->targets[n]==receiver;
+        }
+        if (!applies) continue;
         bool enabled=true;
         for (int parent=i;parent>=0;parent=e->objects[parent].parent)
             if (parent>=e->object_count || !e->enabled[parent]) { enabled=false; break; }
-        if (enabled && damage_contains(e,i,p)) rate+=e->objects[i].damage;
+        if (enabled && damage_contains(e,i,p)) rate+=zone->damage;
     }
+    return rate;
+}
+
+float events_actor_damage(const events_t *e,int receiver,const float p[3]) {
+    return damage_rate(e,receiver,p);
+}
+
+float events_damage_rate(void *ctx,const float p[3],float dt) {
+    events_t *e=ctx;
+    float rate=damage_rate(e,-1,p);
     if (rate>0 && dt>0) { ++e->damage_samples; e->damage_integral+=rate*dt; }
     return rate;
 }

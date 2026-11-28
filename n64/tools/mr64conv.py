@@ -388,7 +388,7 @@ class Converter:
         if name not in self.entries:
             return b""
         out = bytearray()
-        for ordinal,obj in enumerate(script.objects(script.parse(self.archive.read(name).decode("latin-1")))):
+        for ordinal,obj in enumerate(script.objects(script.parse(self.archive.read(name).decode("latin-1")), self.library)):
             props = self.library.resolve(obj)
             if props.get("object_type", [""])[0].lower() != "force_zone":
                 continue
@@ -535,7 +535,7 @@ class Converter:
             rat = room.name + ".RAT"
             if rat not in self.entries:
                 continue
-            for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
+            for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")), self.library)):
                 tree = script.merge_tree(self.library, obj)
                 add_tree(tree, room, (room.name, ordinal), -1)
         for spec in self.factory_specs+self.particle_specs:

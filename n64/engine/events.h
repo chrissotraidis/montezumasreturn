@@ -123,6 +123,7 @@ void events_reset(events_t *events);
 void events_tree(events_t *events,int root,bool reset);
 void events_bind_world(events_t *events, world_t *world);
 // Oriented damage volumes sample the player's point at each physics substep.
+float events_actor_damage(const events_t *events,int receiver,const float p[3]);
 float events_damage_rate(void *events, const float p[3], float dt);
 // Zone entries and exits for Max at p, then due actions.
 void events_tick(events_t *events, float dt, const float p[3]);

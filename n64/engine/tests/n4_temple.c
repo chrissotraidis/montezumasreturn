@@ -1023,6 +1023,10 @@ int main(void) {
 #ifdef MR64_PARTICLE_PROBE
     particles_trace(&particles,replay.next+1,debugf);
 #endif
+#ifdef MR64_LAIR_COMPLETION
+    int boss_entry_score=-1;
+    bool earned_award=false;
+#endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
 #if defined(MR64_PREFIX_PROBE) && defined(MR64_AV)
@@ -1422,6 +1426,12 @@ int main(void) {
             }
         }
         const bool changed = events.points != last_score;
+#ifdef MR64_LAIR_COMPLETION
+        if (!strncmp(level.world.rooms[player.room].name,"HBOSS",8)) {
+            if (boss_entry_score<0) boss_entry_score=events.points;
+            if (events.points-last_score==5000) earned_award=true;
+        }
+#endif
 #ifdef MR64_AV
 #ifndef MR64_PREFIX_PROBE
         if (events.complete) av_request(3,replay.next+1,stage);
@@ -1552,7 +1562,12 @@ int main(void) {
            actors.rope_count, campaign.lives, campaign.deaths, heap.used,
            (unsigned long)logic_ticks,(unsigned long)(logic_total / logic_ticks), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
-#ifdef MR64_PREFIX_PROBE
+#ifdef MR64_LAIR_COMPLETION
+    harness_done(replay.next==replay.ticks && events.complete && earned_award &&
+                 events.points==boss_entry_score+5000 && !strncmp(level.world.rooms[player.room].name,"UNDONE",8) &&
+                 campaign.lives==3 && !campaign.deaths && factories.produced && !factories.rejected &&
+                 !particles.rejected ? "ok normal Lair boss and exit" : "fail normal Lair boss and exit");
+#elif defined(MR64_PREFIX_PROBE)
     harness_done(replay.next==replay.ticks && campaign.lives>0 && !particles.rejected && !factories.rejected ?
                  "ok direct level input prefix" : "fail direct level input prefix");
 #elif defined(MR64_TORCH_PROBE)

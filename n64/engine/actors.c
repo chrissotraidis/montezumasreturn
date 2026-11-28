@@ -578,6 +578,12 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
             continue;
         }
+        if (x->def->kind==ACTOR_COBRA) {
+            free_motion(x,level,events,dt);
+            if (events) x->health-=events_actor_damage(events,x->def->event,x->p)*dt;
+            if (x->health<=0) begin_death(x,events,dt);
+            continue;
+        }
         if (x->def->kind==ACTOR_TIMED) continue;
         if (x->def->kind==ACTOR_MOVABLE) {
             actors_strike_movable(x,pl);

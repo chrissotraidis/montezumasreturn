@@ -11,14 +11,19 @@ from verify_native_profile import PLAYER
 
 class LairComplete(LairUpper):
     mine = LairBoss.mine
+    fight_hot = LairBoss.fight_hot
 
     def play(self):
         yield from super().play()
         yield from self.take_rising_rope()
         yield from self.launch_to_surface()
         yield from self.aim(math.pi)
-        yield from LairBoss.fight_hot(self)
+        yield from self.fight_hot()
         yield from LairBoss.descend_to_exit(self, "UNDONE")
+
+    def exit_rope_release(self):
+        return (self.f("player_x") < -60.92 and self.player_velocity("x") < -1.3 and
+                self.player_velocity("y") > .7)
 
     def take_rising_rope(self):
         self.phase = "approaching the takeoff point on the fourth conveyor"
@@ -40,9 +45,7 @@ class LairComplete(LairUpper):
         self.phase = "waiting for the exit rope to reach its upper stop"
         yield from self.wait_for(lambda: float(self.room_entity("REPE", "CONNIE")["y"]) > 44.98, 6, "up")
         self.phase = "swinging west toward the upper CONNIE ledge"
-        yield from self.wait_for(lambda: self.f("player_x") < -60.92 and
-                                self.player_velocity("x") < -1.3 and self.player_velocity("y") > .7,
-                                6, "up")
+        yield from self.wait_for(self.exit_rope_release, 6, "up")
         yield from self.hold(.095, "up", "ctrl")
         yield from self.settle(-65.62, 111.48, 2.2)
         self.checkpoint("landed on the upper CONNIE exit shelf", ("CONNIE",))

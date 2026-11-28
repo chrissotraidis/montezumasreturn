@@ -11,6 +11,10 @@ from fixtures.lair_wave import LairWave
 
 
 class LairMaze(LairWave):
+    def north_transfer(self):
+        return (self.f("player_z") < 152.25 and self.player_velocity("z") < -1.6 and
+                self.player_velocity("y") > 1)
+
     def play(self):
         yield from super().play()
         yield from self.wave_move(-33.22, 153.75, 1.65)
@@ -26,9 +30,7 @@ class LairMaze(LairWave):
         yield from self.hold(.15)
         self.checkpoint("at the first rope transfer")
         self.phase = "swinging north toward the vertical rope"
-        yield from self.wait_for(lambda: self.f("player_z") < 152.25 and
-                                self.player_velocity("z") < -1.6 and self.player_velocity("y") > 1,
-                                6, "up")
+        yield from self.wait_for(self.north_transfer, 6, "up")
         yield from self.hold(.095, "up", "ctrl")
         self.phase = "catching the vertical rope"
         end = self.t + 1.7

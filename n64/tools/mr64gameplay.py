@@ -57,7 +57,7 @@ def compile_gameplay(conv):
         name = room.name + ".RAT"
         if name not in conv.entries:
             continue
-        for i, obj in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")))):
+        for i, obj in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
             visit(script.merge_tree(conv.library, obj), room, ri, (room.name, i))
     rates = [textures.get(name, surfaces.get("DEFAULT", 0.)) for name, _ in conv.images]
     out = bytearray(b"MR64GP01" + struct.pack(">4H", len(rates), len(body_rates), len(regens), 0))

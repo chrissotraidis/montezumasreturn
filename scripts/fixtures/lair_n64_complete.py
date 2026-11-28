@@ -14,6 +14,33 @@ ENTITY_NAMES = ("BASKBEAM", "BASKDOOR", "BASKPUSH", "BASKUPDO", "BASKZONE",
 
 
 class LairPortable(LairComplete):
+    def fight_hot(self):
+        start_score = self.f("score")
+        returned = set()
+        end = self.t + 160
+        while self.t < end and self.f("score") < start_score + 5000:
+            live = [r for r in self.frame.entities.get("LAVABALLPARENT", ())
+                    if r["kind"] == "3" and r["enabled"] == "1"]
+            mine = next((r for r in live if r["object"] not in returned), None)
+            if mine:
+                x, z = float(mine["x"]), float(mine["z"])
+                if z > 128 and float(mine["vz"]) > 0:
+                    returned.add(mine["object"])
+                else:
+                    # Meet the ball on the bridge, then keep driving it back
+                    # toward the boss until it enters the explosion range.
+                    yield self.steer(max(-69.2, min(-67.3, x)), min(128.4, z + 1.1))
+                    continue
+            yield self.steer(-67.48, 122.8 if not live else 120.5)
+        if self.f("score") != start_score + 5000:
+            raise ValueError("returned mines did not earn the boss defeat award")
+        self.checkpoint("defeated the Lavalord with his own mines", ("HBOSS",))
+
+    def play(self):
+        yield from super().play()
+        yield from self.wait_for(lambda: self.row["state"] == "4", 2)
+        self.checkpoint("completed normal Lair", ("UNDONE",))
+
     def spinning_bouncer_ready(self):
         # Both faces bounce. Jump while the pad tilts north so the upward
         # normal points south by the time the player lands on it.
@@ -22,6 +49,17 @@ class LairPortable(LairComplete):
                 up, south = float(row["m11"]), float(row["m21"])
                 return up * south < 0 and .60 < abs(south) < .66
         return False
+
+    def exit_rope_release(self):
+        return self.f("player_x") < -61.3 and self.f("player_y") > 45 and self.player_velocity("y") > .7
+
+    def north_transfer(self):
+        return (self.f("player_z") < 152.85 and self.player_velocity("z") < -2.8 and
+                self.player_velocity("y") > 1)
+
+    def south_release(self):
+        return (self.f("player_z") > 138.15 and self.player_velocity("z") > 1.5 and
+                self.player_velocity("y") > 1.5)
 
     def west_release(self):
         return (self.f("player_y") > 27.8 and self.player_velocity("x") < -3 and

@@ -244,6 +244,11 @@ n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wra
 n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_lair_complete.z64: N64_ROM_TITLE = "MR64 Lair exit"
+n5_lair_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_lair_complete.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_lair_complete.elf: $(BUILD_DIR)/tests/n5_lair_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_level_prefix_av.z64: N64_ROM_TITLE = "MR64 Level prefix AV"
 n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs

@@ -29,6 +29,20 @@ OBJATTRIBS {
         self.assertIsNotNone(raw.find("objattribs"))
         self.assertEqual(script.object_frame(library.oat_tree("BASE"))[0], (9., 9., 9.))
 
+    def test_room_list_include_keeps_order_and_rejects_cycles(self):
+        files = {"PAIR.OAT": b"first {\n ID one\n}\nBASEFILE nested",
+                 "NESTED.OAT": b"second {\n ID two\n}"}
+        archive = type("Archive", (), {"read": lambda _, name: files[name]})()
+        library = script.Library(archive)
+        room = script.parse("objects {\nBASEFILE pair\nlast {\n ID three\n}\n}")
+        self.assertEqual([n.key for n in script.objects(room, library)], ["first", "second", "last"])
+        files["NESTED.OAT"] = b"BASEFILE pair"
+        with self.assertRaisesRegex(ValueError, "recursive"):
+            script.objects(room, library)
+        del files["NESTED.OAT"]
+        with self.assertRaisesRegex(ValueError, "missing"):
+            script.objects(room, library)
+
     def test_ambiguous_wrappers_fail(self):
         for text in ("OBJATTRIBS plain", "OBJATTRIBS {\n}\nOBJATTRIBS {\n}",
                      "OBJECT_TYPE bumper\nOBJATTRIBS {\n}"):

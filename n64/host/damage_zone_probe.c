@@ -7,8 +7,8 @@
 #include <string.h>
 
 int main(void) {
-    _Alignas(8) uint8_t data[16+4*sizeof(event_object_t)]={0};
-    memcpy(data,"MR64EV03",8); data[9]=4;
+    _Alignas(8) uint8_t data[16+4*sizeof(event_object_t)+sizeof(uint16_t)]={0};
+    memcpy(data,"MR64EV03",8); data[9]=4; data[13]=1;
     event_object_t *o=(event_object_t *)(data+16);
     o[0]=(event_object_t){.parent=-1,.instance=-1,.flags=EV_ENABLED};
     for (int i=1;i<4;++i) {
@@ -16,7 +16,9 @@ int main(void) {
             .flags=EV_ENABLED|EV_HAS_ZONE|EV_DAMAGE_PLAYER,.damage=i==1 ? .15f : i==2 ? .05f : .9f};
         for (int k=0;k<3;++k) { o[i].box[k]=-.4f; o[i].box[k+3]=.4f; }
     }
-    o[3].flags&=~EV_DAMAGE_PLAYER;
+    o[3].flags = EV_ENABLED | EV_HAS_ZONE | EV_NAMED_ACTIVATORS;
+    o[3].counter=1; // first target is event zero
+
     body_t body[2]={0};
     body[0].scale=.15f; body[1].parent=&body[0];
     const float c=.70710678118f;
@@ -26,10 +28,12 @@ int main(void) {
     events_t events;
     if (!events_init(&events,data,sizeof data,&bodies)) return 1;
     const float inside[3]={.5f,0,0},outside[3]={.39f,0,.39f};
-    bool good=events.damage_count==2 && fabsf(events_damage_rate(&events,inside,0)-.2f)<1e-6f &&
+    bool good=events.damage_count==3 && fabsf(events_damage_rate(&events,inside,0)-.2f)<1e-6f &&
               events_damage_rate(&events,outside,0)==0;
+    good&=fabsf(events_actor_damage(&events,0,inside)-.9f)<1e-6f &&
+          events_actor_damage(&events,1,inside)==0 && events_actor_damage(&events,0,outside)==0;
     events.enabled[0]=false;
-    good&=events_damage_rate(&events,inside,0)==0;
+    good&=events_damage_rate(&events,inside,0)==0 && events_actor_damage(&events,0,inside)==0;
     events.enabled[0]=true;
     // A zone's own nonuniform scale survives stripping the parent's scale.
     body[1].now.r[0]*=2; body[1].now.r[3]*=2; body[1].now.r[6]*=2;

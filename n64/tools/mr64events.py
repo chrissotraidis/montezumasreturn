@@ -160,7 +160,13 @@ def compile_events(conv, rooms, *, light_messages=False):
                     block=pickup
             first = len(actions)
             entries=list(block.children or []) if block else []
-            if name=="predeath_actions":entries.extend(die_factory_actions(tree))
+            if name=="predeath_actions":
+                entries.extend(die_factory_actions(tree))
+                if _value(tree, "controller_type", "").lower() == "cobra":
+                    die = tree.find("die_actions")
+                    entries.extend(n for n in (die.children or () if die else ()) if
+                                   _value(n, "type", "").lower() == "game" or
+                                   _value(n.find("action"), "type", "").lower() in ("enable", "disable"))
             for item in entries:
                 if item.children is None:
                     continue
@@ -177,7 +183,7 @@ def compile_events(conv, rooms, *, light_messages=False):
                                              if _value(tree,name,"true").lower()!="false") if kind==9 else 0)))
         actor_count = len(actors)
         controller = _value(tree, "controller_type", "").lower()
-        if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
+        if kind_word == "intelligent_actor" and controller in ("bat2", "land", "cobra"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller, body_depth(conv,tree)))
         elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
@@ -268,7 +274,7 @@ def compile_events(conv, rooms, *, light_messages=False):
         rat = room.name + ".RAT"
         if rat not in conv.entries:
             continue
-        for ordinal, obj in enumerate(script.objects(script.parse(conv.archive.read(rat).decode("latin-1")))):
+        for ordinal, obj in enumerate(script.objects(script.parse(conv.archive.read(rat).decode("latin-1")), conv.library)):
             add_object(script.merge_tree(conv.library, obj), room_index, room.translation, -1,
                        (room.name, ordinal))
 
@@ -286,7 +292,8 @@ def compile_events(conv, rooms, *, light_messages=False):
             continue
         first = len(actions)
         for entry in block.children or ():
-            if produced_factories(entry):
+            action = entry.find("action")
+            if produced_factories(entry) or _value(action, "type", "").lower() in ("enable", "disable"):
                 compile_action(entry, "enter_actions")
         count = len(actions) - first
         if count:
@@ -314,6 +321,14 @@ def compile_events(conv, rooms, *, light_messages=False):
 
     for obj, tree in zip(objects, conv.event_trees):
         block = tree.find("activators")
+        if obj["kind"] == KINDS["damage_zone"] and block:
+            recipients = [target for n in block.children or ()
+                          for target in by_id.get(fnv(n.args[0] if n.args else n.key), ())
+                          if _value(conv.event_trees[target], "controller_type", "").lower() == "cobra"]
+            if recipients:
+                first = len(targets)
+                targets.extend(recipients)
+                obj["damage_recipients"] = (first << 16) | len(recipients)
         if obj["kind"] not in (KINDS["action_zone"], KINDS["touch_sensor"]) or not block:
             continue
         names = [(n.args[0] if n.args else n.key).upper() for n in block.children or ()]
@@ -357,11 +372,12 @@ def compile_events(conv, rooms, *, light_messages=False):
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
         if "activators" in o:
             flags |= 32 | (64 if o["player_damage"] else 0)
+        if "damage_recipients" in o: flags |= 32
         if o["inventory"]: flags |= 16
         if o["kind"] in (9,10):
             flags |= o["water_flags"] | (128 if o["player_damage"] else 0)
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],
-                           o["instance"], *o["pos"], *box, o["counter"])
+                           o["instance"], *o["pos"], *box, o.get("damage_recipients", o["counter"]))
         for first, count in o["lists"]:
             out += struct.pack(">HH", first, count)
         out += (struct.pack(">HH", *o["activators"]) if "activators" in o
@@ -419,18 +435,20 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
         values["turn"]=math.radians(num("yaw_velocity",135))
     if controller in ("movable", "finite_movable"):
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
+    if controller == "cobra":
+        values.update(kind=5, flags=0, force=0, speed=0, walk=0, turn=0, attack=0, reach=0, damage=0)
     if controller=="timed":
         values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
-    if controller == "movable" and _value(tree, "collide_with_other", "false").lower() == "true":
+    if controller in ("movable", "finite_movable") and _value(tree, "collide_with_other", "false").lower() == "true":
         physics |= 16
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
     if controller in ("timed", "finite_movable"):life=num("lifetime",0)
     if controller == "finite_movable": values["flags"] |= 16
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
-                                *pos, yaw, num("init_health", 1), radius, num("mass", 100),
+                                *pos, yaw, num("object_health" if controller == "cobra" else "init_health", 1), radius, num("mass", 100),
                                 values["force"], values["speed"], values["walk"], values["turn"],
                                 values["attack"], values["reach"], values["damage"],
                                 num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3),

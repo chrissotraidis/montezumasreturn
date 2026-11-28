@@ -162,3 +162,28 @@ The current Temple frontend regression reproduced all 42 prior framebuffers
 byte-for-byte and performed one Pak write and two loads. Its freshly
 converted Temple asset fingerprint differs from the delivered demo, so
 cross-revision Pak loading requires its own check.
+
+## Normal entry to HBOSS
+
+Only CONNIE in the audited retail archives uses a room-level BASEFILE in
+the object list. COPPER.OAT expands inline to moving platforms, each with
+its own COPLATE path parameters. The same expansion is used by rendering,
+collision, scripts, animation and factory discovery. The ordinary route
+now rides four conveyor platforms and takes the exit rope to HBOSS. The
+normal-entry cartridge replay in `build/lair-conveyors` matched all 30,249
+host states through 621 seconds, with three lives and 14,200 points. It
+rendered 19,419 frames over 647.781 seconds (29.98 completed fps). Peak
+footprint was 6,371,328 bytes. There were no audio underruns, clipped
+samples or audited sample mismatches.
+
+A second host run represents HOT as a physical cobra controller. From
+its spawn it falls 1.8 units to its native resting height of 55.178.
+Detached mine spheres collide with Max. HOTTOSS entry schedules the
+authored 7-second explosion and 7.9-second shutoff, and only the named
+receivers take damage. HOT's death onset grants the authored 5,000
+points and the following death actions open the finish. On a new run from
+ASTARTT, the ordinary controller returned the mines and reached UNDONE
+in 39,077 updates. The host finished at 19,200 points with three lives,
+versus 21,200 on the native normal-entry reference. The native combat,
+boss facing, stun, bite and effects still need fidelity work. The private
+inputs and state rows are in `build/lair-entry-01/feedback-29.*`.
