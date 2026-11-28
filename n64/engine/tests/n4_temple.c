@@ -52,6 +52,9 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 static frontend_t frontend;
 #ifdef MR64_ASSEMBLED
 static joypad_buttons_t stage_last_buttons;
+static bool stage_interface_ready;
+static menu_action_t stage_entry;
+static const char *next_stage;
 #endif
 static surface_t menu_scene_history;
 #endif
@@ -376,7 +379,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                       snapshot_state_t *save_state) {
 #ifdef MR64_ASSEMBLED
     const bool cat=!strcmp(stage_rom_root(),"rom:/rec/");
-    if (!cat) joypad_init();
+    if (!stage_interface_ready) joypad_init();
 #else
     joypad_init();
 #endif
@@ -385,20 +388,43 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     uint16_t last_held = 0;
     joypad_buttons_t last_buttons = {};
 #ifdef MR64_ASSEMBLED
-    if (cat) last_buttons=stage_last_buttons;
+    last_buttons=stage_last_buttons;
 #endif
     bool paused = false;
 #ifdef MR64_FRONTEND
-    frontend_init(&frontend);
 #ifdef MR64_ASSEMBLED
-    frontend.cat_stage=cat;
-    if (cat) {
+    if (!stage_interface_ready) {
+        frontend_init(&frontend);
+        frontend_art_init();
+        stage_interface_ready=true;
+    } else if (stage_entry==MENU_ENTER_CAT) {
+        frontend_init(&frontend);
+        frontend.cat_stage=cat;
         frontend.screen=MENU_PLAY;
         hud_reset_feedback();
-    } else frontend_art_init();
-    paused=!cat;
+    } else if (stage_entry==MENU_LOAD_OTHER_STAGE) {
+        uint32_t generation=0;
+        music_io_hold(true);
+        const pak_result_t result=pak_load(save_state,&generation);
+        if (result==PAK_OK) {
+            hud_reset_feedback();
+            music_reset();effects_loaded(player,actors,campaign);music_room(player->room);
+        }
+        music_io_hold(false);
+        frontend_stage_load_result(&frontend,result==PAK_OK,pak_message(result,false));
+        if (result!=PAK_OK) {
+            // The original title still owns the selector and its failure notice.
+            // Rebuild that stage before accepting Back, retry or a new game.
+            next_stage=frontend.cat_stage ? "rec" : "t1";
+            stage_entry=MENU_NONE;
+            return;
+        }
+        debugf("MR64 title restored %s generation=%lu stage=%.6f\n",stage_rom_root(),(unsigned long)generation,campaign->seconds);
+    }
+    stage_entry=MENU_NONE;
+    paused=frontend_blocked(&frontend);
 #else
-    frontend_art_init();paused=true;
+    frontend_init(&frontend);frontend_art_init();paused=true;
 #endif
     bool suppress_gameplay=true;
 #ifdef MR64_LIVE_FINISH_PROBE
@@ -497,6 +523,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks==320 || ticks==340 || ticks==344 || ticks==390 || ticks==392 || ticks==394 || ticks==396 ||
            ticks==400 || ticks==440 || ticks==442 || ticks==444 || ticks==510 || ticks==512 || ticks==514 ||
            ticks==516 || ticks==518 || ticks==522 || ticks==550)pad.stick_y=-60;
+#ifdef MR64_ASSEMBLED
+        // Title Load opens the stage selector before reading the Temple note.
+        if(ticks==554)pad.btn.a=1;
+#endif
         if(ticks==460)pad.btn.r=1;
         if(ticks==470 || ticks==480)pad.btn.b=1;
         // Carry a deflection into Pause, release, then hover around the
@@ -538,7 +568,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
         if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_CAT || action==MENU_NEW_GAME)) frontend_close_map();
+        if (action==MENU_LOAD_OTHER_STAGE) {
+            next_stage=frontend.selected ? "rec" : "t1";
+            stage_entry=action;stage_last_buttons=last_buttons;
+            frontend.notice=frontend.selected ? "Loading Cat Caves..." : "Loading The Temple...";
+            draw(level,objects,player,viewport,events,actors,campaign,true,true);
+            return;
+        }
         if (action==MENU_ENTER_CAT && events->complete && !cat) {
+            next_stage="rec";stage_entry=action;
             stage_last_buttons=last_buttons;
             debugf("MR64 earned Temple map score=%d treasure=%d/%d hats=%d\n",events->points,actors->treasure,actors->treasure_total,campaign->lives);
             return;
@@ -723,7 +761,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks==644){
             music_report();effects_report();
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
-            harness_done(menu_seen==1023 && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
+            unsigned expected_screens=(1u<<(MENU_GAME_OVER+1))-1;
+#ifdef MR64_ASSEMBLED
+            expected_screens|=1u<<MENU_STAGE_SAVES;
+#endif
+            harness_done(menu_seen==expected_screens && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
         }
 #endif
 #ifdef MR64_LIVE_FINISH_PROBE
@@ -896,7 +938,6 @@ int main(void) {
 load_stage:
     ;
     stage_assets_t stage_assets={0};
-    bool first_stage=!strcmp(stage_rom_root(),"rom:/t1/");
 #endif
     static level_t level;
     static objects_t objects;
@@ -1044,7 +1085,7 @@ load_stage:
     prime_scene_lights(&player);
     T3DViewport viewport = t3d_viewport_create_buffered(3);
 #if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
-    if (first_stage) hud_init(false);
+    if (!stage_interface_ready) hud_init(false);
 #elif defined(MR64_LEVEL_PROBE)
     hud_init(true);
 #else
@@ -1098,8 +1139,9 @@ load_stage:
     t3d_viewport_destroy(&viewport);
     campaign_stage_close(&level,&objects,&events,&actors,&factories,&particles,&scene_lights,&stage_assets);
     render_scene_lights=false;
-    stage_directory("rec");
-    debugf("MR64 Temple retired used=%u\n",(unsigned)mallinfo().uordblks);
+    if (!strcmp(stage_rom_root(),"rom:/t1/")) debugf("MR64 Temple retired used=%u\n",(unsigned)mallinfo().uordblks);
+    else debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
+    stage_directory(next_stage);
     goto load_stage;
 #endif
 #else
