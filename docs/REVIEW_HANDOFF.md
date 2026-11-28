@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The title, pause and results use the original carved level frame. Pause now shows collected and available treasure. The private bundle is in `build/n64/review/temple-integrated-20261128/`. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current Temple cartridge.** The title, pause and results use the original carved level frame. The health meter uses the game’s carved frame and gradient. A 4 MiB configuration displays the Expansion Pak instructions. The private bundle is in `build/n64/review/temple-health-20261128/`. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-integrated-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `9c2beb6213bbcfb75eb1b21af7ea8c25c70ed42613932577a5455423e8eb7a93`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-health-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `9b45ebb8684173a3b7487c48d15b59d67036bb182e071ffddb4b9acd30387bef`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Download the 24 November baseline
 

@@ -59,5 +59,23 @@ int main(void) {
         if (frame==14) assert(memcmp(active,scene.buffer,bytes)==0); // new +2
         harness_dump_saved(&scene,frame);
     }
+    // Verify partial-cell motion, both endpoints and recovery on the same
+    // framebuffer so shrinking health cannot leave old gradient pixels.
+    const float health[]={1,.68f,.15f,.14f,0,.14f,1};
+    for(unsigned i=0;i<sizeof health/sizeof health[0];++i){
+        player.health=health[i];
+        rdpq_attach(&scene,NULL);
+        hud_draw(&player,&events,&actors,&campaign,"ROOM",false,true);
+        rdpq_detach_wait();
+        if(i==0)memcpy(normal,scene.buffer,bytes);
+        if(i==2 || i==3){
+            if(i==3)assert(memcmp(active,scene.buffer,bytes)!=0);
+            memcpy(active,scene.buffer,bytes);
+        }
+        if(i==4)assert(memcmp(active,scene.buffer,bytes)!=0);
+        if(i==5)assert(memcmp(active,scene.buffer,bytes)==0);
+        if(i==6)assert(memcmp(normal,scene.buffer,bytes)==0);
+        harness_dump_saved(&scene,16+i);
+    }
     harness_done("ok retained HUD feedback");
 }

@@ -53,7 +53,12 @@ static void label(int slot,float x,float y,const char *format,...) {
 static const char *notice;
 static const char *complete_title, *play_again, *restart_label;
 void hud_notice(const char *message) { notice=message; }
-void hud_use_retail_skin(void) { retail_skin=true; }
+static sprite_t *health_atlas;
+void hud_use_retail_skin(void) {
+    if (!health_atlas) health_atlas=sprite_load("rom:/menu/health.sprite");
+    assertf(health_atlas,"HUD: missing retail health rail");
+    retail_skin=true;
+}
 
 void hud_init(bool generic_level) {
     complete_title=generic_level ? "LEVEL COMPLETE" : "TEMPLE COMPLETE";
@@ -97,20 +102,16 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
     const bool pickup=seconds<feedback.pickup_until;
 
     const color_t shadow=RGBA32(35,22,17,255), brass=RGBA32(190,140,62,255);
-    box(18,19,86,32,shadow);
-    box(22,20,84,21,brass);
-    box(22,29,84,30,brass);
     const int health=(int)ceilf(50*fminf(1,fmaxf(0,p->health)));
-    const color_t fill=health<=15 ? RGBA32(219,73,54,255) : RGBA32(79,160,99,255);
-    for (int i=0;i<5;++i) {
-        int x=25+12*i;
-        box(x,23,x+10,28,RGBA32(82,52,46,255));
-        int remaining=health-i*10;
-        if(remaining>0){
-            int end=x+(remaining<10 ? remaining : 10);
-            box(x,23,end,28,fill);
-            box(x,23,end,24,RGBA32(232,208,147,255));
-        }
+    // One upload holds the empty and full rail. Restore the entire meter on
+    // every retained frame, then reveal the gradient across its five cells.
+    const surface_t meter=sprite_get_pixels(health_atlas);
+    rdpq_set_mode_standard();
+    rdpq_tex_upload(TILE0,&meter,NULL);
+    rdpq_texture_rectangle(TILE0,20,18,92,32,0,0);
+    if(health>0){
+        const int width=health+(health-1)/10;
+        rdpq_texture_rectangle(TILE0,29,23,29+width,28,9,19);
     }
     // Stepped heart and faceted turquoise stone read at native resolution.
     box(13,18,17,21,shadow);box(18,18,22,21,shadow);
