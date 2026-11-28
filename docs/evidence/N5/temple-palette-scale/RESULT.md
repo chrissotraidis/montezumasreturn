@@ -1,0 +1,33 @@
+# Temple room palette and boss-fight pacing
+
+At the Temple boss, profiling attributed 5.127 seconds over 1,000 controller updates to rendering invalidated room-light colors. Object drawing took another 3.111 seconds. The earlier room had just 0.011 seconds of invalidated lighting work. The measurement used the private section sampler described in the [Temple interface evidence](../../N64_DEMO/temple-interface/RESULT.md).
+
+Temple uses unit-white albedo in 1,477 of 1,485 room materials. The revised shader retains light evaluation, signed summation and the native palette-row wrap. For a selected row, it calculates the same rounded 17%-to-100% scale with integer arithmetic and directly expands the rounded intensity to RGB for unit-white materials. Tinted colors use their original per-channel calculation. There is no per-room table or new saved state.
+
+The host comparison checked 128,000 calls to the old and new palette and linear shaders, including invalid input and palette boundaries. All return values and output bytes matched. The MIPS prepared-light probe checked all 256 palette rows with white and tinted materials against the prior equation in addition to its 2,000 existing source-change samples. The first integration passed all 191 host tests.
+
+## Matched boss-fight captures
+
+The two full Temple cartridges used the same 26,525 inputs, assets, HUD and capture requests. Baseline source was `d12571d`. Captures include the opening and the actual rooms rendered at requests 24,400 (combat), 24,920 (after regeneration) and 25,340 (boss falling). All four 320×240 images were pixel-identical. All 26,526 states matched the portable host in both runs. Both passed native campaign order and regeneration, music, 15 pickup cues, four paired AV windows, audio counters, residency and the full-route profile.
+
+| Measure | Baseline | Integer palette |
+| --- | ---: | ---: |
+| PLACE, inputs 24,000–25,000 | 21.491 fps | 21.759 fps |
+| PLACE to TREASURE, inputs 25,000–26,000 | 26.411 fps | 26.692 fps |
+| CPU time on 667 PLACE shade misses | 8.053 s | 7.538 s |
+| Whole route, 13,484 completed frames | 30.648 fps | 30.710 fps |
+| Peak footprint | 7,723,008 bytes | 7,735,296 bytes |
+
+Shade work in PLACE fell 6.4%. The two measured local intervals improved by roughly 0.27–0.28 fps and remain below 30 fps. These are emulator rates. The review build has separate ordinary-input, save and display checks. The private `temple-shader` worktree holds `build/shape/boss-comparison.json`, both route logs, actual images and PCM, and the shader differential receipt. The retail-derived assets, screenshots and cartridges stay in ignored output directories.
+
+A separate run with the usual opening, treasure, low-health and checkpoint capture requests also matched all four images from the previous integrated HUD. Against that earlier receipt, the first PLACE interval measured 21.873 versus 21.729 fps and the second measured 26.798 versus 26.967 fps. The whole-route average was 30.724 versus 30.735. Those runs also differ in frontend integration and executable layout. The matched boss-capture pair above isolates the shader revision.
+
+## Integrated health HUD and ordinary controller flows
+
+Fresh matched full-stage runs used the carved health HUD, all 201 production files, and identical input and AV requests. The baseline was `77c5a62`, and the optimized engine was `73834c4`. The two consecutive boss-area intervals improved from 21.603 to 21.741 fps and from 26.545 to 26.832 fps. Total CPU time on the same 667 PLACE misses fell from 8.066 to 7.788 seconds. Whole-route pacing improved from 30.606 to 30.720 fps. Both presented 13,484 frames with a peak footprint of 7,727,104 bytes.
+
+Opening, low health, first treasure and checkpoint matched both the fresh baseline and the previously reviewed health HUD pixel for pixel. Both fresh cartridges matched all 26,526 host states and passed the native campaign-order, regeneration, effects, music, residency, AV and profile checks. The optimized cartridge submitted 14,055,936 stereo frames without clipping or underruns, and all 30,720 audited samples matched. All 193 integration host tests and ten script tests passed.
+
+The production little-endian ROM cold-booted directly in Gopher64 v1.2.2. The five window captures show the illustrated title, Start Temple selection, actual cave gameplay, pause and return to the cave. Ares v148 exercised all ten frontend screens, saved once to a fresh Pak and restored the same stage and position twice. All 48 retained images matched the previous health frontend. The same production ROM detected 4 MiB in the independent ares boot probe and displayed the Expansion Pak message.
+
+The private production build is in `build/n64/demo/temple-health-palette/` in the temple-shader worktree. SHA-256 is `f8cbf5a02d658b3e31f23e701fe26861a3300145f715a1b83026dcbe32224558` for the .n64 and `4d017d99c0953820ee5fd03752aea95bc4e8a11197d328fff236ab514644338c` for the .z64. The audited inputs, captures, ROMs and individual save files remain private.
