@@ -8,6 +8,12 @@ Prepare a general release of the Apple port and finish the full N64 campaign. Us
 
 Deliver the standalone Temple cartridge first. Build both cartridge byte orders, reproduce the reviewed image, exercise ordinary boot, input and Controller Pak saves in emulation, and keep hardware results explicit. Use a physical N64 with an Expansion Pak, flash cartridge and Controller Pak when available. Mac playtesting is deferred to the owner. Once the demo compatibility work is established, resume the campaign and release tasks below.
 
+### Temple interface loop
+
+Start each pass with 320×240 captures of the current cartridge. Choose a player task, compare it with the game's own artwork and contemporary N64 references, revise it in the interactive renderer, then run the controller/Pak flow in ares and inspect the same scenes again. Build both cartridge byte orders and take the production .n64 from cold boot into play in a second emulator. Keep the comparison and an isolated playable package for review.
+
+The title, live HUD, pause, control guide and confirmations have passed the first revision cycle. Next capture damage, low health, air depletion and recovery in motion, followed by pickup and checkpoint feedback. Check legibility at analog-TV viewing distance when hardware is available. Continue independent emulator and campaign work in the meantime. [Interface evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
+
 ## Following milestones
 
 - **Mac delivery.** Prepare a tagged-by-revision source candidate with a tested build path from the supported U.S. V1.29W disc. On a second Apple Silicon Mac, follow the candidate instructions with a fresh profile. Build, launch Temple, move and jump, listen to audio, earn a save, quit, relaunch and resume. Record the Mac model, OS, revision, build fingerprint and save outcome. Fix the first step that requires undocumented developer setup. If the owner chooses a downloadable app, test the exact packaged app through its intended installation and disc setup flow.

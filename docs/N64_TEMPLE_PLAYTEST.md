@@ -1,5 +1,7 @@
 # Temple polish and owner playtest
 
+**November 28 Temple interface candidate.** The revised standalone cartridge boots into gameplay, pauses and resumes in Gopher64. The ares frontend run covers all ten screens and two Pak restores. The local review bundle is under `build/n64/review/temple-interface-20261128/` in the main checkout. [Screens, test scope and fingerprints](evidence/N64_DEMO/temple-interface/RESULT.md)
+
 **Temple candidate 23 is available for owner playtesting.** Open
 `build/n64/playtests/temple-polish-20261122-23/Launch Temple.command`.
 Clean merged source `0ddbbc9` includes [PR #92](https://github.com/chrissotraidis/montezumasreturn/pull/92).
