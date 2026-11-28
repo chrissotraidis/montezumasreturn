@@ -1,6 +1,6 @@
 # N64 resume plan
 
-**Current Temple cartridge.** The private `.n64` and review ZIP are in `build/n64/review/temple-controls-20261128/`. The controller guide now labels Kick, Punch, the C directions and the two Pause shortcuts individually. The keyboard page shows X for Back. All ten screens, one Pak save and two restores passed in ares. Gopher64 cold-booted the production ROM. [Download paths and controls](REVIEW_HANDOFF.md)
+**Current Temple cartridge.** The private `.n64` and review ZIP are in `build/n64/review/temple-controls-preset-20261128/`. The controller guide now labels Kick, Punch, the C directions and the two Pause shortcuts individually. The ares preset page shows X for Back. Stock Gopher64 also navigated both guides on the production ROM. All ten screens, one Pak save and two restores passed in ares. Gopher64 cold-booted the production ROM. [Download paths and controls](REVIEW_HANDOFF.md)
 
 **Monkey Madness.** The interactive 37-room cartridge starts in APE. The normal-entry ares route earns the arrow, opens the socket, defeats both pit lizards and returns with the first tooth. The portable host continues past the three spearheads and nine rotating decks to CIRCDRP. Five of nine default exits remain verified. [Reproduction and campaign evidence](evidence/N5/monkey-madness/RESULT.md)
 

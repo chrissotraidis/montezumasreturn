@@ -55,7 +55,7 @@ Determine how alternates and WATERB participate in ordinary progression.
 
 | Requirement | Verdict and evidence still needed |
 | --- | --- |
-| Deterministic assembled cartridge, 64 MB cap | OPEN — Temple bundles pass; remaining assets, special MIDI effects/metadata, full-game assembly and repeatability pending |
+| Deterministic assembled cartridge, 64 MB cap | PARTIAL — [six defaults and nine bonuses share a deterministic 31,358,976-byte diagnostic cartridge](evidence/N5/campaign-assets/RESULT.md). Remaining stages, gameplay transitions, special MIDI effects/metadata and the ending remain open |
 | Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
 | Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |

@@ -58,6 +58,9 @@ def left_door_open(route):
 
 
 class MonkeySecondToothRoute:
+    def land_on_right_button(self):
+        yield from self.drive((-51.94, 38.53), 1.37, maximum=4.6)
+
     def open_tooth_door(self):
         """Reach the left button via the original rope and right reverser."""
         yield from self.drive((-58.10, 45.93), 2.45)
@@ -89,7 +92,7 @@ class MonkeySecondToothRoute:
                                  "left" if error > 0 else "right"), (.16,))
         yield from self.hold(.095, "ctrl")
         yield from self.wait_for(lambda: self.row["locomotion"] != "4", .7)
-        yield from self.drive((-51.94, 38.53), 1.37, maximum=4.6)
+        yield from self.land_on_right_button()
         yield from self.hold(.24)
         self.checkpoint("dismounted at the original right button and reversed the orbit")
         token = yield from orbit_in_window(self, lambda x, z: x > -52.75 and 37.18 < z < 37.72, 9)

@@ -1055,7 +1055,7 @@ int main(void) {
 #ifdef MR64_PARTICLE_PROBE
     particles_trace(&particles,replay.next+1,debugf);
 #endif
-#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION) || defined(MR64_MONKEY_COMPLETION)
     int boss_entry_score=-1;
     bool earned_award=false;
 #endif
@@ -1483,9 +1483,11 @@ int main(void) {
         if (earned_award) av_request(3,replay.next+1,stage);
 #endif
         const bool changed = events.points != last_score;
-#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION) || defined(MR64_MONKEY_COMPLETION)
 #ifdef MR64_RAT_COMPLETION
         const char *boss_room="RBOSS";
+#elif defined(MR64_MONKEY_COMPLETION)
+        const char *boss_room="TAYCRIB";
 #else
         const char *boss_room="HBOSS";
 #endif
@@ -1678,6 +1680,14 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_MONKEY_COMPLETION)
+    bool taylor_dead=false;
+    for (int i=0;i<actors.count;++i) if (!strncmp(actors.list[i].def->name,"TAYLOR",16))
+        taylor_dead=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(replay.next==replay.ticks && installed_arrow && taylor_dead && earned_award &&
+                 events.checkpoint && events.complete && campaign.lives>0 &&
+                 !strncmp(level.world.rooms[player.room].name,"GONER",8) &&
+                 !particles.rejected && !factories.rejected ? "ok normal Monkey boss and exit" : "fail normal Monkey boss and exit");
 #elif defined(MR64_MONKEY_SOCKET)
     harness_done(replay.next==replay.ticks && installed_arrow && !campaign.deaths && campaign.lives==3 &&
                  !particles.rejected && !factories.rejected ? "ok normal Monkey arrow socket" : "fail Monkey arrow socket");

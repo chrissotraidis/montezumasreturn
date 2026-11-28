@@ -5,6 +5,8 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 level="${1:-t1}"
 archive="$mr64_repo/local/retail-us/DATA/$level.wpr"
+# The retail disc uses an uppercase B for Bonus5.
+if [[ "$level" == bonus5 && ! -f "$archive" ]]; then archive="$mr64_repo/local/retail-us/DATA/Bonus5.wpr"; fi
 conv="${MR64_ASSET_OUT:-$mr64_repo/build/n64/assets/$level}"
 fs="${MR64_FS_ROOT:-$mr64_repo/build/n64/fs}/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }

@@ -31,6 +31,17 @@ It also rejects unexpected binary files and private paths, and checks the
 authored JPEG by digest. It cannot detect rewritten excerpts or establish
 ownership or publication rights.
 
+## N64 menu font provenance
+
+The Temple controls cartridge at source `00e3432` uses two typefaces from the pinned libdragon font gallery at `39d0d6096130836a65710da6730290701d060272`. The build rasterizes them into three font resources. Both the font gallery notes and the embedded TrueType name records were checked against the exact inputs.
+
+| Resource | Font input and SHA-256 | Provenance |
+| --- | --- | --- |
+| Body and small text | Lato v1.104, `e82542aed8293f49fc83c4aaea566b1f6b4fc7a9ab5da11e6fb9bc0973b5324b` | Copyright 2010–2011 tyPoland Lukasz Dziedzic, reserved font name Lato. The file names SIL Open Font License 1.1. [Designer’s site](https://www.latofonts.com/lato-free-fonts/) |
+| Headings | Abaddon v1.2, `536216782530466b949622ba9c28848c1925b2082d0f0f5b79f35b5993c1318d` | Nathan Scott. The gallery note and the author’s listing say CC0. The actual TTF name records 13–14 identify CC BY-ND 3.0. Retain both records and the author credit in the release review. [Author’s listing](https://caffinate.itch.io/abaddon) |
+
+The final preset ZIP includes both designer credits in Verification.md. The private controls ZIP contains the game-bearing ROM and previews. Its package manifest has no standalone font notice. Carry these input identities, notices and the Abaddon metadata discrepancy into review of any generally distributed package.
+
 ## Source review snapshot
 
 The source-history audit of the Temple HUD merge `7785b3c` checked 595 reachable commits and 3,545 path/blob entries against all 154 files in the retail manifest. It reported zero issues. Every one of the 1,077 source ZIP members matched its Git blob. The 5,205,767-byte archive and audit receipt are in the campaign-links worktree at `build/links/source-7785b3c.zip` and `build/links/main-history.json`. ZIP SHA-256 is `875c4901cfce2d715dc0ea0a455a4a36663c487490980831cc508ca2bbcd4bca`.
