@@ -37,10 +37,12 @@ for optional in clip-actions bumpers inventory forces scene-lights light-message
     if [[ -f "$conv/$optional.bin" ]]; then cp "$conv/$optional.bin" "$fs/$optional.bin"; fi
 done
 cp "$conv/music.bin" "$fs/music.bin"
-cp "$conv"/music/*.wav64 "$fs/music/"
+shopt -s nullglob
+for stream in "$conv"/music/*.wav64; do cp "$stream" "$fs/music/"; done
 cp "$conv/effects.bin" "$fs/effects.bin"
 cp "$conv/saveid.bin" "$fs/saveid.bin"
-cp "$conv"/effects/*.wav64 "$fs/effects/"
+for stream in "$conv"/effects/*.wav64; do cp "$stream" "$fs/effects/"; done
+shopt -u nullglob
 cp "$conv/portals.bin" "$fs/portals.bin"
 case "${MR64_INCLUDE_TEST_RECORDINGS:-1}" in
     0) ;;

@@ -50,6 +50,20 @@ class TempleFormatTests(unittest.TestCase):
         self.assertEqual(len(conv.model_collision(hidden)),0)
         self.assertEqual(len(hidden.parts['PAD'].faces),3)
 
+    def test_native_missing_neighbor_keeps_other_slots_and_room_order(self):
+        data = (b"ROOM A 0 0 0 NULL missing B A missing NULL\n"
+                b"ROOM B 1 2 3 A NULL NULL NULL NULL NULL\n")
+        with self.assertRaisesRegex(ResourceError, "absent room MISSING"):
+            parse_level(data)
+        unresolved = []
+        level = parse_level(data, unresolved_links=unresolved)
+        self.assertEqual([r.name for r in level.rooms], ["A", "B"])
+        self.assertEqual(level.rooms[0].neighbors, (None, None, "B", "A", None, None))
+        self.assertEqual(level.rooms[1].neighbors[0], "A")
+        self.assertEqual(len(unresolved), 2)
+        self.assertIn("slot 1", unresolved[0])
+        self.assertIn("slot 4", unresolved[1])
+
     def test_rooms_and_links_preserve_world_coordinates(self):
         level = parse_level(b"ROOM first 1 2 3 NULL second NULL NULL NULL NULL\r\n"
                             b"ROOM second 2.5 -4 6 first NULL NULL NULL NULL NULL\r\n\x1a")

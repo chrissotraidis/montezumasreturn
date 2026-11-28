@@ -32,7 +32,10 @@ def inventory(directory):
             data = archive.read(name)
             entry = dict(record=name, sha256=hashlib.sha256(data).hexdigest(), default=name == default)
             try:
-                level = parse_level(data)
+                unresolved = []
+                level = parse_level(data, unresolved_links=unresolved)
+                if unresolved:
+                    entry["unresolved_links"] = unresolved
                 entry.update(rooms=[r.name for r in level.rooms], movies=level.movies, parse_error=None)
             except ResourceError as exc:
                 # An unsupported record is still a coverage requirement.

@@ -103,7 +103,8 @@ def _floats(tokens: list[str]) -> tuple[float, ...]:
     return values
 
 
-def parse_level(data: bytes) -> Level:
+def parse_level(data: bytes, *, unresolved_links: list[str] | None = None) -> Level:
+    """When collecting unresolved links, use the native loader's empty slot."""
     rooms = {}
     movies = {}
     timer = 0
@@ -142,10 +143,17 @@ def parse_level(data: bytes) -> Level:
             raise ResourceError(f"LEV line {line_no}: {exc}") from exc
     if not rooms:
         raise ResourceError("no rooms in level")
-    for room in rooms.values():
-        for neighbor in room.neighbors:
+    for name, room in rooms.items():
+        neighbors = list(room.neighbors)
+        for slot, neighbor in enumerate(neighbors):
             if neighbor is not None and neighbor not in rooms:
-                raise ResourceError(f"{room.name}: link references absent room {neighbor}")
+                message = f"{name}: link references absent room {neighbor}"
+                if unresolved_links is None:
+                    raise ResourceError(message)
+                unresolved_links.append(f"{message}; slot {slot} left empty")
+                neighbors[slot] = None
+        if tuple(neighbors) != room.neighbors:
+            rooms[name] = replace(room, neighbors=tuple(neighbors))
     return Level(tuple(rooms.values()), movies, timer, tuple(messages))
 
 
