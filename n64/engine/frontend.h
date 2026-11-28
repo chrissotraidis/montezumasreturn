@@ -12,9 +12,14 @@ typedef enum {
 enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
 typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME
 #ifdef MR64_ASSEMBLED
-    , MENU_ENTER_CAT, MENU_LOAD_OTHER_STAGE
+    , MENU_ENTER_STAGE, MENU_LOAD_OTHER_STAGE
 #endif
 } menu_action_t;
+#ifdef MR64_ASSEMBLED
+typedef enum { STAGE_TEMPLE, STAGE_CAT, STAGE_LAIR, STAGE_COUNT } menu_stage_t;
+const char *frontend_stage_directory(menu_stage_t stage);
+const char *frontend_stage_name(menu_stage_t stage);
+#endif
 typedef struct {
     menu_screen_t screen, parent;
     unsigned selected, parent_selection, repeat, controls_page;
@@ -22,7 +27,8 @@ typedef struct {
     bool wait_neutral;
     const char *notice;
 #ifdef MR64_ASSEMBLED
-    bool cat_stage, earned_map;
+    menu_stage_t stage, unlocked;
+    bool earned_map;
 #endif
     bool stage_bonus;
     int health_points, hat_points;
@@ -39,6 +45,7 @@ void frontend_finish(frontend_t *menu, bool complete, bool timed, float health, 
 const char *frontend_item(const frontend_t *menu, unsigned item);
 
 #ifdef MR64_ASSEMBLED
+void frontend_earned_exit(frontend_t *menu);
 void frontend_stage_load_result(frontend_t *menu,bool success,const char *message);
 #endif
 

@@ -378,7 +378,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                       actors_t *actors, campaign_t *campaign, T3DViewport *viewport,
                       snapshot_state_t *save_state) {
 #ifdef MR64_ASSEMBLED
+    #ifdef MR64_LIVE_FINISH_PROBE
     const bool cat=!strcmp(stage_rom_root(),"rom:/rec/");
+#endif
     if (!stage_interface_ready) joypad_init();
 #else
     joypad_init();
@@ -397,9 +399,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         frontend_init(&frontend);
         frontend_art_init();
         stage_interface_ready=true;
-    } else if (stage_entry==MENU_ENTER_CAT) {
-        frontend_init(&frontend);
-        frontend.cat_stage=cat;
+    } else if (stage_entry==MENU_ENTER_STAGE) {
+        frontend.stage=(menu_stage_t)frontend.selected;
+        frontend.earned_map=false;
+        frontend.notice=NULL;
         frontend.screen=MENU_PLAY;
         hud_reset_feedback();
     } else if (stage_entry==MENU_LOAD_OTHER_STAGE) {
@@ -415,7 +418,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (result!=PAK_OK) {
             // The original title still owns the selector and its failure notice.
             // Rebuild that stage before accepting Back, retry or a new game.
-            next_stage=frontend.cat_stage ? "rec" : "t1";
+            next_stage=frontend_stage_directory(frontend.stage);
             stage_entry=MENU_NONE;
             return;
         }
@@ -429,7 +432,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     bool suppress_gameplay=true;
 #ifdef MR64_LIVE_FINISH_PROBE
 #ifdef MR64_ASSEMBLED
-    if (!cat)
+    if (frontend.stage==STAGE_TEMPLE)
 #endif
         live_finish_open();
 #endif
@@ -563,22 +566,23 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
 #ifdef MR64_ASSEMBLED
-        if (events->complete && !cat) frontend.earned_map=true;
+        if (events->complete) frontend_earned_exit(&frontend);
 #endif
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
-        if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_CAT || action==MENU_NEW_GAME)) frontend_close_map();
+        if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_STAGE || action==MENU_NEW_GAME)) frontend_close_map();
         if (action==MENU_LOAD_OTHER_STAGE) {
-            next_stage=frontend.selected ? "rec" : "t1";
+            next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
-            frontend.notice=frontend.selected ? "Loading Cat Caves..." : "Loading The Temple...";
+            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair..."};
+            frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
         }
-        if (action==MENU_ENTER_CAT && events->complete && !cat) {
-            next_stage="rec";stage_entry=action;
+        if (action==MENU_ENTER_STAGE && events->complete) {
+            next_stage=frontend_stage_directory(frontend.selected);stage_entry=action;
             stage_last_buttons=last_buttons;
-            debugf("MR64 earned Temple map score=%d treasure=%d/%d hats=%d\n",events->points,actors->treasure,actors->treasure_total,campaign->lives);
+            debugf("MR64 earned %s map score=%d treasure=%d/%d hats=%d\n",frontend.stage==STAGE_TEMPLE ? "Temple" : frontend_stage_name(frontend.stage),events->points,actors->treasure,actors->treasure_total,campaign->lives);
             return;
         }
 #endif
