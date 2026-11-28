@@ -65,11 +65,17 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     names=data+24; cues=names+sample_count*16; players=cues+cue_count*28;
     objects=players+player_count*4; animations=objects+object_count*8;
     factories=animations+animation_count*8;
+    float wav_limit=48000, midi_limit=48000;
     for (int i=0;i<cue_count;++i) {
         const uint8_t *c=cue_at(i);
         if (u16(c)>=sample_count || u16(c+2)>31) return false;
         for (int k=0;k<6;++k) if (!isfinite(f32(c+4+4*k)) || f32(c+4+4*k)<0) return false;
-        if (f32(c+8)<=0 || f32(c+8)>2) return false;
+        const float pitch=f32(c+8);
+        if (pitch<=0 || pitch>4) return false;
+        // The converter resamples WAV to 22,050 Hz and XMI to 24,000 Hz.
+        // Reserve extra mixer space only for the codec that needs it.
+        if (midi_cue(c)) midi_limit=fmaxf(midi_limit,24000*pitch);
+        else wav_limit=fmaxf(wav_limit,22050*pitch);
     }
     for (int i=0;i<player_count;++i)
         if (u16(players+4*i)>=PLAYER_CUES || u16(players+4*i+2)>=cue_count) return false;
@@ -134,7 +140,7 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
             particles_bind_sound(o->particles,particle_sound,NULL);
         }
     }
-    for (int i=0;i<VOICES;++i) mixer_ch_set_limits(FIRST_CHANNEL+i,16,48000,0);
+    for (int i=0;i<VOICES;++i) mixer_ch_set_limits(FIRST_CHANNEL+i,16,i<2 ? midi_limit : wav_limit,0);
     debugf("MR64 effects samples=%d cues=%d objects=%d animation_cues=%d factories=%d\n",
            sample_count,cue_count,object_count,animation_count,factory_count);
     return true;
