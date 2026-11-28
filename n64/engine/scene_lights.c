@@ -51,7 +51,7 @@ bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,u
         const uint8_t *raw=data+offset;scene_light_def_t *d=&result.defs[i];
         d->event=(uint16_t)half(raw);d->home=(uint16_t)half(raw+2);d->kind=(uint16_t)half(raw+4);d->flags=(uint16_t)half(raw+6);
         d->affected=(uint64_t)word(raw+8)<<32|word(raw+12);d->also=(uint64_t)word(raw+16)<<32|word(raw+20);
-        if(d->event>=result.events || d->home>=result.rooms || (d->flags&~15u) ||
+        if(d->event>=result.events || d->home>=result.rooms || (d->flags&~31u) || ((d->flags&SCENE_LIGHT_CARRIER) && (d->flags&SCENE_LIGHT_TEMPLATE)) ||
            d->kind>LIGHT_INFINITE_DIRECTIONAL ||
            ((d->affected|d->also)&~mask) || (!(d->flags&SCENE_LIGHT_AFFECTED) && d->affected!=(1ull<<d->home)))goto fail;
         for(unsigned j=0;j<i;++j)if(d->event==result.defs[j].event)goto fail;

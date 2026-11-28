@@ -196,9 +196,11 @@ def split_for_uv(tri, limit):
 
 class Converter:
     player_surface_friction = False
+    drain_probe = False
 
     def __init__(self, archive: WprArchive, level_name: str, main: WprArchive | None = None):
         self.level_name = level_name
+        self.player_surface_friction = level_name in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV")
         self.archive = archive
         self.library = script.Library(archive, *(m for m in (main,) if m))
         self.entries = {e.name for e in archive.entries}
@@ -234,7 +236,7 @@ class Converter:
         self.level = replace(self.level, rooms=tuple(
             replace(r, neighbors=tuple(n if n in names else None for n in r.neighbors))
             for r in rooms))
-        self.player_surface_friction = True
+        self.drain_probe = True
 
     def texture(self, name: str | None) -> int:
         if not name or name.upper()=="NULL":
@@ -467,6 +469,7 @@ class Converter:
         from mr64particles import discover as discover_particles
         discover_particles(self)
         self.instance_of = {}
+        self.attached_instances = set()
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         models: dict[str, int] = {}
         model_data: list[tuple[str, list]] = []
@@ -548,6 +551,8 @@ class Converter:
                         (damage and damage.args and damage.args[0].lower()=="factory"), attachment)
             if index is not None:
                 self.instance_of[key] = index
+                if attachment >= 0 and parent >= 0:
+                    self.attached_instances.add(index)
                 if damage and damage.args and damage.args[0].lower() in ("normal_water_zone", "water_zone"):
                     from mr64swim import validate_water_frame
                     validate_water_frame(instances,index)
@@ -856,7 +861,7 @@ class Converter:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
             "schema": 1,
-            **({"diagnostic_scope": "dragonfly_drain_six_rooms"} if self.player_surface_friction else {}),
+            **({"diagnostic_scope": "dragonfly_drain_six_rooms"} if self.drain_probe else {}),
             **({'room_lighting':{'normal_policy':'experimental_flat_faces','packed_pairs':self._room_light_pairs,
                  'materials':len(self._room_material_table.records),'objects':'legacy_baked'}} if room_lighting else {}),
             "inputs": self.inputs,
@@ -888,7 +893,7 @@ class Converter:
             from mr64factory import is_template
             keys={v:k for k,v in self.event_index.items()}
             entries=[dict(event=i,room=self.event_rooms[i],parent=self.event_parents[i],instance=self.event_instances[i],
-                          template=is_template(self,keys[i]),tree=tree) for i,tree in enumerate(self.event_trees)]
+                          template=is_template(self,keys[i]), carrier=keys[i] in getattr(self, "carrier_light_keys", ()),tree=tree) for i,tree in enumerate(self.event_trees)]
             scene_data=compile_scene_lights(entries,self.level.rooms,len(entries),body_frames=True,warnings=self.warnings);message_data=self.light_messages
             (dest/'scene-lights.bin').write_bytes(scene_data);(dest/'light-messages.bin').write_bytes(message_data)
             if self.particle_light_bindings:

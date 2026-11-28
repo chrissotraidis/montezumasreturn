@@ -95,6 +95,8 @@ void actors_spawn(actors_t *actors, int slot, const world_t *world,
                   const float rotation[3], const float angular[3]);
 void actors_strike_movable(actor_t *actor,const player_t *player);
 void actors_passive_step(actor_t *actor,const world_t *world,float dt);
+void actors_bubble_step(actor_t *actor,const world_t *world,float dt,scene_empty_region_t *cache,
+                       float lift,const float impulse[3]);
 void actors_passive_step_cached(actor_t *actor,const world_t *world,float dt,scene_empty_region_t *cache);
 // Moves every actor in a room Max saw last tick (or already chasing him),
 // lands Max's strikes and the actors' bites, fires death actions, and gives

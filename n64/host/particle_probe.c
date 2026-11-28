@@ -8,6 +8,12 @@ void actors_passive_step(actor_t *a,const world_t *w,float dt) { (void)w; for (i
 void actors_passive_step_cached(actor_t *a,const world_t *w,float dt,scene_empty_region_t *cache) {
     (void)cache;actors_passive_step(a,w,dt);
 }
+void actors_bubble_step(actor_t *a,const world_t *w,float dt,scene_empty_region_t *cache,
+                       float lift,const float impulse[3]) {
+    for (int k=0;k<3;++k) a->v[k]+=impulse[k];
+    a->v[1]+=lift*dt;
+    actors_passive_step_cached(a,w,dt,cache);
+}
 void actors_strike_movable(actor_t *a,const player_t *p) { (void)a;(void)p; }
 int world_locate(const world_t *w,int r,const float p[3]) { (void)w;(void)p;return r; }
 static void integer(uint8_t *p,uint32_t value,int bytes) { for (int i=0;i<bytes;++i) p[i]=(uint8_t)(value>>(8*(bytes-i-1))); }

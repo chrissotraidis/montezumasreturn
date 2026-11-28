@@ -213,21 +213,25 @@ static void cap_velocity(float v[3],float cap) {
     const float speed=sqrtf(dot3(v,v));
     if (speed>cap && speed>0) for (int k=0;k<3;++k) v[k]*=cap/speed;
 }
-static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner);
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse);
 void actors_passive_step(actor_t *x,const world_t *world,float step) {
     actors_passive_step_cached(x,world,step,NULL);
 }
 void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache) {
-    passive_step(x,world,step,cache,-1);
+    passive_step(x,world,step,cache,-1,0,NULL);
 }
-static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner) {
+void actors_bubble_step(actor_t *actor,const world_t *world,float dt,scene_empty_region_t *cache,
+                       float lift,const float impulse[3]) {
+    passive_step(actor,world,dt,cache,-1,lift,impulse);
+}
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse) {
     const float cap=50*x->def->radius;
     for (int k=0;k<3;++k) { x->v[k]+=x->bounce_impulse[k]; x->bounce_impulse[k]=0; }
     cap_velocity(x->v,cap);
     const float speed=sqrtf(dot3(x->v,x->v));
     const float gravity=x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON) ?
                         ACTOR_GRAVITY*x->def->gravity_factor : 0;
-    float passive[3]={0,-gravity,0};
+    float passive[3]={0,lift-gravity,0};
     if ((x->def->kind==ACTOR_MOVABLE || x->def->kind==ACTOR_COBRA) && world && x->room>=0 && x->room<world->room_count) {
         if (world->rooms[x->room].zone_count) {
             const level_zone_t *zones=world_zones(world,x->room);
@@ -277,6 +281,7 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         before[k]=x->v[k]+x->repulsion[k]*step;
         const float loss=speed>0 ? x->v[k]/speed*fminf(friction,speed/step) : 0;
         wanted[k]=before[k]+(passive[k]-loss)*step;
+        if (impulse) wanted[k]+=impulse[k];
     }
     cap_velocity(wanted,cap);
     float projected[3]; project_velocity(&contacts,wanted,projected);
@@ -303,7 +308,7 @@ static void free_motion(actor_t *x,const world_t *world,const events_t *events,f
     const bool bump = world->movable_bumper_at && x->def->kind==ACTOR_MOVABLE &&
                       (x->def->physics & ACTOR_BODY_COLLIDE);
     for (int n=0;n<10;++n) {
-        passive_step(x,world,dt/10,NULL,owner);
+        passive_step(x,world,dt/10,NULL,owner,0,NULL);
         if (bump) world->movable_bumper_at(world->bumper_ctx,x->p,x->v,x->def->radius,dt,event);
     }
 }

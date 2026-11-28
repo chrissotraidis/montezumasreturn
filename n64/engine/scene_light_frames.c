@@ -64,7 +64,7 @@ bool scene_lights_bind_bodies(scene_lights_t *scene,scene_light_frames_t *frames
         if(d->event>=e->object_count || d->home>=scene->rooms)return false;
         const event_object_t *o=&e->objects[d->event];
         if(o->instance<0 || o->instance>=e->bodies->count || o->room!=d->home ||
-           ((o->flags&EV_TEMPLATE)!=0)!=((d->flags&SCENE_LIGHT_TEMPLATE)!=0))return false;
+           ((o->flags&EV_TEMPLATE)!=0)!=((d->flags&(SCENE_LIGHT_TEMPLATE|SCENE_LIGHT_CARRIER))!=0))return false;
         const body_t *b=&e->bodies->list[o->instance];
         if(!b->inst || b->inst->room!=d->home || b->inst->path_count || b->tri_count || b->sphere ||
            (b->inst->flags&(OBJECT_COLLIDE|OBJECT_SPHERE)))return false;

@@ -2,7 +2,7 @@
 #pragma once
 #include "lights.h"
 #define SCENE_LIGHT_MAX 256
-enum { SCENE_LIGHT_FLICKER=1,SCENE_LIGHT_COLOR=2,SCENE_LIGHT_TEMPLATE=4,SCENE_LIGHT_AFFECTED=8 };
+enum { SCENE_LIGHT_FLICKER=1,SCENE_LIGHT_COLOR=2,SCENE_LIGHT_TEMPLATE=4,SCENE_LIGHT_AFFECTED=8,SCENE_LIGHT_CARRIER=16 };
 typedef struct {
     uint16_t event,home,kind,flags;
     uint64_t affected,also;

@@ -1180,6 +1180,19 @@ int main(void) {
 #endif
 #ifdef MR64_PARTICLE_PROBE
         particles_trace(&particles,replay.next+1,debugf);
+#elif defined(MR64_WATER_BUBBLES)
+        if (replay.next % 30 == 0) {
+            particles_trace(&particles,replay.next+1,debugf);
+            for (unsigned i=0;i<scene_lights.count;++i) {
+                const scene_light_def_t *definition=&scene_lights.defs[i];
+                if (!(definition->flags & SCENE_LIGHT_CARRIER)) continue;
+                const scene_light_state_t *state=&scene_lights.states[i];
+                const float *position=state->candidate.light.position;
+                debugf("MR64 carrier tick=%lu event=%u enabled=%u active=%u fraction=%.6f xyz=%.6f,%.6f,%.6f\n",
+                    (unsigned long)replay.next+1,definition->event,events.enabled[definition->event],
+                    state->candidate.active,state->fraction,position[0],position[1],position[2]);
+            }
+        }
 #endif
         TIMED(PROF_EFFECTS,effects_tick(&objects,&player,&events,&actors,&campaign,in.dt));
 #ifdef MR64_ORIENTATION_PROBE

@@ -15,7 +15,7 @@ typedef struct {
     float sound_delay,light_intensity,sound_position[3],light_position[3];
     light_keys_t light_keys; // bound before the first live product
 } particle_emitter_def_t;
-enum { PARTICLE_CONTINUOUS=1, PARTICLE_SPRITE=2 };
+enum { PARTICLE_CONTINUOUS=1, PARTICLE_SPRITE=2, PARTICLE_BUBBLE=4 };
 typedef struct {
     float timer;
     uint32_t random, produced;
@@ -50,6 +50,9 @@ typedef struct particles_s {
     particle_sound_hook_t sound_hook;
     void *sound_ctx;
 } particles_t;
+// Integrate one substep of the authored upward/planar-warble bubble profile.
+void particles_bubble_step(actor_t *body, particle_emitter_t *emitter, const world_t *world,
+                           float dt, scene_empty_region_t *cache);
 bool particles_init(particles_t *p,const uint8_t *data,int size,world_t *world,events_t *events);
 void particles_reset(particles_t *p);
 void particles_bind_sound(particles_t *p,particle_sound_hook_t hook,void *ctx);

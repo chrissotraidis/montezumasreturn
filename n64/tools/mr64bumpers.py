@@ -12,6 +12,7 @@ def compile_bumpers(conv):
         if not kind or kind.args[0].lower()!='bumper':continue
         ancestor=event
         dynamic=False
+        attached_child=False
         while ancestor>=0:
             props=script.flatten(conv.event_trees[ancestor])
             path=props.get('path:type',[''])[0].lower()
@@ -20,11 +21,15 @@ def compile_bumpers(conv):
             elif path and path not in conv.PATH_KINDS:
                 raise ValueError('unsupported bumper path')
             if props.get('body_subobject_body_part'):
-                raise ValueError('animated part bumper requires an attachment reference')
+                if not attached_child:
+                    raise ValueError('animated part bumper requires an attachment reference')
+                dynamic = True
             if props.get('object_type', [''])[0].lower() == 'intelligent_actor':
                 if props.get('controller_type', [''])[0].lower() != 'null' or props.get('body_anim'):
-                    raise ValueError('animated actor bumper requires an attachment reference')
+                    if not attached_child or not props.get('body_subobject_body_part'):
+                        raise ValueError('animated actor bumper requires an attachment reference')
                 dynamic = True
+            attached_child = conv.event_instances[ancestor] in getattr(conv, "attached_instances", ())
             dynamic|=bool(path)
             ancestor=conv.event_parents[ancestor]
         shape=tree.find('shape')
