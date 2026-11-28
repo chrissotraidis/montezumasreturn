@@ -4,7 +4,7 @@
 
 **Temple stick-navigation candidate.** The local playable bundle is in `build/n64/review/temple-stick-20261128/`. Ares checks the selected menu item on every sample of a held, wavering or reversed stick, including D-pad override. Gopher64 starts, plays, pauses and resumes the production .n64. [Test conditions and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
-**28 November 2026.** Ares verified the normal Lair exit with three lives and 19,200 points. All 39,078 host and cartridge states agreed. Default exits now cover four of nine stages. Lair averaged 28.96 completed fps, below the 30 fps target. Rat Race now reaches the placement key after its two-weight lift and sweep corridor in ares, with 8,254 matching states. [Rat Race evidence](evidence/N5/rat-race-lift/RESULT.md) The standalone Temple demo remains available for physical review. [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
+**28 November 2026.** Five of nine default stages now have verified normal exits. Rat Race reaches the boss, earns its 5,000-point award and exits through RATEND with 26,833 matching host/cartridge states. Its 29.79 fps average misses the 30 fps target. Lair previously reached its normal exit with 19,200 points at 28.96 fps. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) · [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
 
 **Temple HUD and menu upload cost reduced.** All 42 frontend views and Pak checks pass. The HUD background takes 274 µs through RDP completion in the scoped test, down from 949.5 µs. [Timing and ROM evidence](evidence/N64_DEMO/hud-uploads/RESULT.md).
 

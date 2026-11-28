@@ -1055,7 +1055,7 @@ int main(void) {
 #ifdef MR64_PARTICLE_PROBE
     particles_trace(&particles,replay.next+1,debugf);
 #endif
-#ifdef MR64_LAIR_COMPLETION
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
     int boss_entry_score=-1;
     bool earned_award=false;
 #endif
@@ -1064,7 +1064,7 @@ int main(void) {
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1439,6 +1439,10 @@ int main(void) {
                 debugf("MR64E %lu %.16s %.6f\n", (unsigned long)(replay.next + 1), a->def->name, a->health);
                 last_health[i] = a->health;
             }
+#ifdef MR64_RAT_COMPLETION
+            if (!strcmp(a->def->name,"BOSSRAT") && a->health<a->def->health && a->alive)
+                av_request(2,replay.next+1,stage);
+#endif
             if (!hit_captured[i] && a->health < a->def->health && a->alive) {
                 capture = true;
                 hit_captured[i] = true;
@@ -1460,9 +1464,19 @@ int main(void) {
 #endif
             }
         }
+#ifdef MR64_RAT_COMPLETION
+        if (!strncmp(level.world.rooms[player.room].name,"PURDIE",8) && events.points>last_score)
+            av_request(1,replay.next+1,stage);
+        if (earned_award) av_request(3,replay.next+1,stage);
+#endif
         const bool changed = events.points != last_score;
-#ifdef MR64_LAIR_COMPLETION
-        if (!strncmp(level.world.rooms[player.room].name,"HBOSS",8)) {
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
+#ifdef MR64_RAT_COMPLETION
+        const char *boss_room="RBOSS";
+#else
+        const char *boss_room="HBOSS";
+#endif
+        if (!strncmp(level.world.rooms[player.room].name,boss_room,8)) {
             if (boss_entry_score<0) boss_entry_score=events.points;
             if (events.points-last_score==5000) earned_award=true;
         }
@@ -1602,7 +1616,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_HUD_SWIM_ROUTE
+#ifdef MR64_RAT_COMPLETION
+    av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
+#elif defined(MR64_HUD_SWIM_ROUTE)
     av_dump((const char *[]){"opening","swimming","depleted","surfaced"});
 #elif defined(MR64_HUD_ROUTE)
     av_dump((const char *[]){"opening","treasure","low_health","checkpoint"});
@@ -1625,6 +1641,14 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_RAT_COMPLETION)
+    bool boss_dead=false;
+    for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"BOSSRAT"))
+        boss_dead=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(replay.next==replay.ticks && events.complete && events.checkpoint && boss_dead &&
+                 earned_award && events.points==boss_entry_score+5000 && campaign.lives>0 &&
+                 !strncmp(level.world.rooms[player.room].name,"RATEND",8) && !factories.rejected &&
+                 !particles.rejected ? "ok normal Rat Race boss and exit" : "fail normal Rat Race boss and exit");
 #elif defined(MR64_LAIR_COMPLETION)
     harness_done(replay.next==replay.ticks && events.complete && earned_award &&
                  events.points==boss_entry_score+5000 && !strncmp(level.world.rooms[player.room].name,"UNDONE",8) &&

@@ -1,5 +1,7 @@
 # N64 continuation loop for Sol 6.1
 
+**28 November 2026.** Five of nine default stages now have verified normal exits. Rat Race reaches the boss, earns its 5,000-point award and exits through RATEND with 26,833 matching host/cartridge states. Its 29.79 fps average misses the 30 fps target. Lair previously reached its normal exit with 19,200 points at 28.96 fps. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) · [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md) The three moving platforms in CONMAN now match 2,778 native transforms across their first activation and outbound passage. [Halls conveyor comparison](evidence/N5/conveyors/RESULT.md)
+
 **Room-light contribution reuse passes scoped ares checks.**
 Cat's prefix improves from 29.779292 to 30.371881 fps; full Cat reaches
 30.716262 fps with 35,886 exact states. Temple and Spikes retain 26,526 /

@@ -1,6 +1,7 @@
 """Drive the portable normal Rat Race along the native campaign route."""
 from dataclasses import replace
 
+from fixtures.cat_caves import CatCaves
 from fixtures.rat_complete import RatComplete
 from fixtures.rat_n64_lift_entry import ENTITY_NAMES as LIFT_ENTITIES, RatPortableOpening
 
@@ -12,6 +13,22 @@ ENTITY_NAMES = (*LIFT_ENTITIES, "ATEKEY", "ATE", "SCORE", "RINGKEY", "BUMP0", "B
 class RatPortable(RatPortableOpening, RatComplete):
     key_earned = False
     recovered_at_west_ledge = False
+
+    enemy = CatCaves.enemy
+
+    def fight_limits(self, name):
+        return 1.9, 1.7, 2.14
+
+    def boss(self):
+        self.arena = True
+        points = self.f("score")
+        # The portable Boss Rat can follow Max off the island. Face it from
+        # the west floor, then use the ordinary north ramp to reach the hatch.
+        yield from self.point(140.1, 13.1, 1.3)
+        yield from self.point(142.1, 4.22, 2.7)
+        yield from CatCaves.fight(self, "BOSSRAT", points + 5000, 80)
+        yield from self.exit_arena("RATEND")
+        yield from self.wait_for(lambda: self.row["state"] == "4", 8)
 
     def get_placement_key(self):
         yield from super().get_placement_key()

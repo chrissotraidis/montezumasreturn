@@ -37,6 +37,8 @@ if __name__=="__main__":
                          const=("opening","treasure","low_health","checkpoint"))
     windows.add_argument("--swim-hud",dest="names",action="store_const",
                          const=("opening","swimming","depleted","surfaced"))
+    windows.add_argument("--rat-exit",dest="names",action="store_const",
+                         const=("opening","placement_key","boss_hit","award"))
     parser.set_defaults(names=("opening","enemy","boss","exit"))
     args=parser.parse_args()
     result=captures(args.log,args.out,args.names)

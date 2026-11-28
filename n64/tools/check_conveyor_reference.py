@@ -16,7 +16,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def check(native, assets, output, room, position_tolerance, matrix_tolerance):
+def check(native, assets, output, room, position_tolerance, matrix_tolerance, entity_id="", backward=False):
     raw = (assets / 'objects.bin').read_bytes()
     if raw[:8] != b'MR64OB06':
         raise ValueError('requires OB06 instances')
@@ -28,7 +28,7 @@ def check(native, assets, output, room, position_tolerance, matrix_tolerance):
             instances.append((i, raw[at:at+288]))
     series = {}
     for row in csv.DictReader((native / 'entities.csv').open()):
-        if row['home_room'] == room and row['id'] == '' and row.get('m00') and row['x']:
+        if row['home_room'] == room and row['id'] == entity_id and row.get('m00') and row['x']:
             series.setdefault(row['object'], []).append(row)
     if not instances or len(instances) != len(series):
         raise ValueError('native/converter conveyor instance count differs')
@@ -45,12 +45,15 @@ def check(native, assets, output, room, position_tolerance, matrix_tolerance):
                     *[str(ROOT/'n64/engine'/(n+'.c')) for n in ('bodies', 'world', 'player')],
                     '-o', str(binary)], check=True)
     # Clock remains at the authored start throughout inactive ticks.
-    steps = '0 .016 0\n' + ''.join(f"{t} {campaign[t-1]['next_dt']} 1\n" for t in ticks)
+    direction = 2 if backward else 1
     results = []
     for (index, instance), (identity, observed) in zip(instances, series.items()):
         path = output / f'instance-{index}.bin'
         values = struct.unpack('>hh71I', instance)
         path.write_bytes(struct.pack('<hh71I', *values))
+        steps = '0 .016 0\n' + ''.join(
+            f"{t} {campaign[t-1]['next_dt']} {direction if row['active']=='1' else 0}\n"
+            for t,row in zip(ticks,observed))
         completed = subprocess.run([str(binary), str(path)], input=steps, text=True, capture_output=True, check=True)
         (output / f'instance-{index}.csv').write_text(completed.stdout)
         actual = list(csv.DictReader(io.StringIO(completed.stdout)))
@@ -85,10 +88,12 @@ def main():
     for name in ('native', 'assets', 'output'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--room', default='CONVOY')
+    parser.add_argument('--entity-id', default='', help='ID shared by the observed platforms')
+    parser.add_argument('--backward', action='store_true', help='the entering action reversed these conveyors')
     parser.add_argument('--position-tolerance', type=float, default=.001)
     parser.add_argument('--matrix-tolerance', type=float, default=.0001)
     args = parser.parse_args()
-    report = check(args.native, args.assets, args.output, args.room, args.position_tolerance, args.matrix_tolerance)
+    report = check(args.native, args.assets, args.output, args.room, args.position_tolerance, args.matrix_tolerance, args.entity_id, args.backward)
     print(json.dumps(report, indent=2))
     return 0 if report['passed'] else 1
 

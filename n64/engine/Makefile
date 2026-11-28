@@ -270,6 +270,11 @@ n5_lair_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc -
 n5_lair_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_lair_complete.elf: $(BUILD_DIR)/tests/n5_lair_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_rat_complete.z64: N64_ROM_TITLE = "MR64 Rat Race exit"
+n5_rat_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_rat_complete.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_rat_complete.elf: $(BUILD_DIR)/tests/n5_rat_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_level_prefix_av.z64: N64_ROM_TITLE = "MR64 Level prefix AV"
 n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs

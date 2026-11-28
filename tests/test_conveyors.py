@@ -24,10 +24,10 @@ class ConveyorTests(unittest.TestCase):
         self.assertEqual(len(raw), 64)
         self.assertEqual(struct.unpack_from('>II4f', raw), (7, 9, 1, 1, 0, 2))
         self.assertEqual(conv.warnings, [])
-        for key, value in [('rotate_radius',['0']), ('move_radius',['0']), ('move_radius',['-1']), ('axis',['0','0','0']),
+        for key, value in [('rotate_radius',['0']), ('move_radius',['-1']), ('axis',['0','0','0']),
                            ('axis',['1','0','0']), ('center_b',['-3','0','0']),
                            ('position',['nan']), ('velocity',['inf']), ('center_a',['0']),
-                           ('rotate',['sometimes']), ('orient_along_length',['true']), ('end_stop',['true'])]:
+                           ('rotate',['sometimes']), ('orient_along_length',['sometimes']), ('end_stop',['true'])]:
             props = deepcopy(self.profile());props['path:'+key] = value
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 Converter.path(conv, props, 'SYNTH')
@@ -83,6 +83,24 @@ class ConveyorTests(unittest.TestCase):
             self.assertEqual(float(rows[0]['distance']),2.)
             self.assertGreater(float(rows[1]['distance']),2.)
             self.assertEqual(float(rows[2]['distance']),2.)
+
+            # A zero-width conveyor pivots in place at its end. Its local X
+            # follows the length of the deck and its local Z is the turn axis.
+            props = self.profile()
+            props.update({'path:move_radius':['0'], 'path:orient_along_length':['true'],
+                          'path:axis':['1','0','0'], 'path:center_a':['0','0','-2'],
+                          'path:center_b':['0','0','2']})
+            record = Converter.conveyor_path(props, 'path:', 'SYNTH')
+            struct.pack_into('<16I',raw,48,*struct.unpack('>16I',record))
+            path.write_bytes(raw)
+            result=subprocess.run([str(binary),str(path)],input='0 .016 0\n1 .25 1\n',
+                                  text=True,capture_output=True,check=True)
+            start,turn=csv.DictReader(io.StringIO(result.stdout))
+            self.assertAlmostEqual(float(start['z']),-2,places=5)
+            self.assertAlmostEqual(float(start['m20']),1,places=5)
+            self.assertAlmostEqual(float(start['m11']),-1,places=5)
+            self.assertAlmostEqual(float(turn['z']),-2,places=5)
+            self.assertAlmostEqual(float(turn['m10']),-math.sin(.5),places=5)
 
     def test_duplicate_and_nonfinite_path_rows_rejected(self):
         import sys

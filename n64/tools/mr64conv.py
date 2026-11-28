@@ -653,14 +653,15 @@ class Converter:
         a, b, axis = [values(key, 3) for key in ("center_a", "center_b", "axis")]
         norm = math.sqrt(sum(v*v for v in axis))
         length = math.sqrt(sum((y-x)**2 for x, y in zip(a, b)))
-        if rotate <= 0 or move <= 0 or norm < 1e-6 or length < 1e-6:
+        if rotate <= 0 or move < 0 or norm < 1e-6 or length < 1e-6:
             raise ValueError(f"{room_name}: unsupported conveyor radii/axis/length")
         axis = [v/norm for v in axis]
         if abs(sum(v*(y-x) for v, x, y in zip(axis, a, b))) > 1e-6*length:
             raise ValueError(f"{room_name}: conveyor axis must be perpendicular to length")
-        if boolean("orient_along_length", "false") or boolean("end_stop", "false"):
+        if boolean("end_stop", "false"):
             raise ValueError(f"{room_name}: unsupported conveyor orientation/end stop")
         flags = int(boolean("on", "true")) | (int(boolean("rotate", "true")) << 3)
+        flags |= 32 * int(boolean("orient_along_length", "false"))
         flags |= Converter.path_direction_flag(props, prefix, room_name)
         start %= 2*(math.pi*rotate + length)
         return struct.pack(">II13fI", 7, flags, rotate, move, start, speed, *axis, *a, *b, 0)
