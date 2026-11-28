@@ -75,7 +75,7 @@ static surface_t *previous_frame;
 typedef struct {
     float p[3], yaw, pitch, health, stage;
     uint16_t room, points;
-    uint8_t complete, checkpoint, treasure, lives, deaths;
+    uint8_t state, checkpoint, treasure, lives, deaths;
 } trace_row_t;
 static trace_row_t *trace_rows;
 static uint32_t trace_count, trace_capacity;
@@ -84,7 +84,7 @@ static void trace_dump(const world_t *w) {
         const trace_row_t *r=&trace_rows[i];
         debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
                (unsigned long)(i+1),r->p[0],r->p[1],r->p[2],r->yaw,r->pitch,w->rooms[r->room].name,
-               r->points,r->complete?4:3,r->checkpoint,r->health,r->treasure,r->stage,r->lives,r->deaths);
+               r->points,r->state,r->checkpoint,r->health,r->treasure,r->stage,r->lives,r->deaths);
     }
 }
 #endif
@@ -101,12 +101,12 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
     (void)w;
     if (trace_count>=trace_capacity || tick!=trace_count+1) harness_done("fail profile trace capacity/order");
     trace_rows[trace_count++]=(trace_row_t){.p={p->p[0],p->p[1],p->p[2]},.yaw=p->yaw,.pitch=p->pitch,
-        .health=p->health,.stage=stage,.room=p->room,.points=e->points,.complete=e->complete,
+        .health=p->health,.stage=stage,.room=p->room,.points=e->points,.state=e->complete ? 4 : c->time_limit && campaign_finished(c) ? 6 : 3,
         .checkpoint=e->checkpoint,.treasure=a->treasure,.lives=c->lives,.deaths=c->deaths};
 #else
     debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
            (unsigned long)tick, p->p[0], p->p[1], p->p[2], p->yaw, p->pitch,
-           w->rooms[p->room].name, e->points, e->complete ? 4 : 3,
+           w->rooms[p->room].name, e->points, e->complete ? 4 : c->time_limit && campaign_finished(c) ? 6 : 3,
            e->checkpoint, p->health, a->treasure, stage, c->lives, c->deaths);
     if (w->swim[SWIM_PERIOD]>0)
         debugf("MR64W %lu %.6f %.6f %.6f %u\n",(unsigned long)tick,p->air,p->swim_clock,p->pitch_rate,p->water_mode);
@@ -462,7 +462,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const float before_menu_stage=campaign->seconds;
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
-        if(events->complete || campaign->game_over)frontend_finish(&frontend,events->complete);
+        if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=(pad.btn.d_up || pad.stick_y>35) ? -1 :
@@ -512,11 +512,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if(!pad.btn.raw)suppress_gameplay=false;
         }
 #else
-        if (pressed.start && !events->complete && !campaign->game_over) {
+        if (pressed.start && !events->complete && !campaign_finished(campaign)) {
             paused = !paused; changed = true;
             debugf("MR64 live pause=%d stage=%.6f\n", paused, campaign->seconds);
         }
-        if ((paused && pressed.b) || ((events->complete || campaign->game_over) && pressed.a)) {
+        if ((paused && pressed.b) || ((events->complete || campaign_finished(campaign)) && pressed.a)) {
             session_restart(&level->world, events, actors, &objects->animations, campaign, player);
             prime_scene_lights(player);
             music_reset();
@@ -560,12 +560,12 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if (!paused || campaign->seconds!=0) harness_done("fail Pak menu reset fixture");
         }
 #endif
-        if (!paused && !events->complete && !campaign->game_over && !restarted_now) {
+        if (!paused && !events->complete && !campaign_finished(campaign) && !restarted_now) {
             if (!particles_tick(&particles,player,input.dt)) harness_done("fail particles");
             player_tick(player, &level->world, &input);
             events_tick(events, input.dt, player->p);
             actors_tick(actors, &level->world, player, events, input.dt);
-            campaign_tick(campaign, player, &level->world, input.dt);
+            campaign_tick(campaign, player, &level->world, input.dt, actors->treasure, actors->treasure_total);
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
             step_scene_lights(player,events,input.dt);
             if (!factories_tick(&factories)) harness_done("fail factory occupied");
@@ -614,8 +614,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #endif
 #ifdef MR64_FRONTEND
-        if(events->complete || campaign->game_over){
-            frontend_finish(&frontend,events->complete);paused=frontend_blocked(&frontend);
+        if(events->complete || campaign_finished(campaign)){
+            frontend_finish(&frontend,events->complete || campaign->bonus_perfect);paused=frontend_blocked(&frontend);
         }
 #endif
 #ifdef MR64_FRONTEND_PROBE
@@ -1043,7 +1043,7 @@ int main(void) {
         actors_audit_hits(&actors,replay.next+1,debugf);
 #endif
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
-        TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt));
+        TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt, actors.treasure, actors.treasure_total));
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
         step_scene_lights(&player,&events,in.dt);
         TIMED(PROF_FACTORIES,if (!factories_tick(&factories)) harness_done("fail factory occupied"));
@@ -1518,12 +1518,12 @@ int main(void) {
             profile_frame();
 #endif
         }
-        if (campaign.game_over) harness_done("fail no hats remaining");
+        if (campaign.game_over && !campaign.time_limit) harness_done("fail no hats remaining");
 #ifdef MR64_PROFILE
         profile_pace(in.dt,replay.next);
         if (!(replay.next%1000)) profile_progress(replay.next,stage);
 #endif
-        if (events.complete) break;
+        if (events.complete || campaign_finished(&campaign)) break;
     }
     heap_stats_t heap;
 #ifdef MR64_PROFILE
@@ -1562,7 +1562,16 @@ int main(void) {
            actors.rope_count, campaign.lives, campaign.deaths, heap.used,
            (unsigned long)logic_ticks,(unsigned long)(logic_total / logic_ticks), (unsigned long)logic_worst,
            (unsigned long)(frame_total / frames), (unsigned long)frame_worst);
-#ifdef MR64_LAIR_COMPLETION
+#ifdef MR64_BONUS_FINISH
+    debugf("MR64 bonus perfect=%d expired=%d remaining=%.6f hats=%d deaths=%d treasure=%d/%d points=%d\n",
+           campaign.bonus_perfect,campaign_timed_out(&campaign),campaign.remaining,campaign.lives,campaign.deaths,
+           actors.treasure,actors.treasure_total,events.points);
+    harness_done(campaign.time_limit && campaign_finished(&campaign) && replay.next==replay.ticks ?
+                 "ok bonus result" : "fail bonus result");
+#elif defined(MR64_BONUS_TIMEOUT)
+    harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
+                 campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_LAIR_COMPLETION)
     harness_done(replay.next==replay.ticks && events.complete && earned_award &&
                  events.points==boss_entry_score+5000 && !strncmp(level.world.rooms[player.room].name,"UNDONE",8) &&
                  campaign.lives==3 && !campaign.deaths && factories.produced && !factories.rejected &&

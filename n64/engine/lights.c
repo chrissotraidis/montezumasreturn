@@ -341,9 +341,11 @@ static bool color_shape_valid(const light_color_program_t *program){
     return true;
 }
 bool lights_color_decode(const uint8_t *data,unsigned size,light_color_program_t *program){
-    if(!data || !program || size<16 || memcmp(data,"MR64CP01",8))return false;
+    if(!data || !program || size<16)return false;
+    const bool positioned=!memcmp(data,"MR64CP02",8);
+    if(!positioned && memcmp(data,"MR64CP01",8))return false;
     light_color_program_t result={.count=color_half(data+8),.root=color_half(data+10)};
-    if(!result.count || result.count>LIGHT_MAX_COLOR_NODES || size!=16+112*result.count)return false;
+    if(!result.count || result.count>LIGHT_MAX_COLOR_NODES || size!=16+(positioned ? 116 : 112)*result.count)return false;
     for(unsigned i=12;i<16;++i)if(data[i])return false;
     for(unsigned i=0;i<result.count;++i){
         const uint8_t *record=data+16+112*i;light_color_node_t *node=&result.nodes[i];
@@ -359,6 +361,14 @@ bool lights_color_decode(const uint8_t *data,unsigned size,light_color_program_t
             for(unsigned j=80;j<112;++j)if(record[j])return false;
         } else if(node->kind==LIGHT_COLOR_MULTIPLY){for(unsigned j=8;j<112;++j)if(record[j])return false;}
         else return false;
+        if(positioned) {
+            const uint8_t *clock=data+16+112*result.count+4*i;
+            const uint32_t bits=(uint32_t)color_half(clock)<<16 | color_half(clock+2);
+            memcpy(&node->initial_clock,&bits,sizeof bits);
+            if(!isfinite(node->initial_clock) || node->initial_clock<0)return false;
+            if(node->initial_clock!=0 && ((node->kind!=LIGHT_COLOR_KEY && node->kind!=LIGHT_COLOR_HELD_KEY) ||
+                                         node->initial_clock>=node->data.keys.period))return false;
+        }
     }
     if(!color_shape_valid(&result))return false;
     *program=result;return true;

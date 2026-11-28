@@ -73,6 +73,7 @@ typedef struct {
     uint32_t audit_tick;
     void (*audit_write)(const char *,...);
     const pickup_def_t *pickups;
+    const uint8_t *initial_motion; // optional five big-endian floats per placed actor
     bool *taken;
     int pickup_count, treasure, treasure_total;
     const level_rope_t *ropes;

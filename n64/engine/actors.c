@@ -26,6 +26,13 @@ _Static_assert(sizeof(level_rope_t) == 36, "rope record layout");
 
 static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
+static float motion_value(const uint8_t *p) {
+    const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
+    float value;
+    memcpy(&value,&bits,sizeof value);
+    return value;
+}
+
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
     if (!data || size < 16) return false;
@@ -37,7 +44,14 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     const size_t pickups_at = 16 + sizeof(actor_def_t) * (size_t)a->count;
     const size_t ropes_at = pickups_at + sizeof(pickup_def_t) * (size_t)a->pickup_count;
     const size_t rope_stride=extended ? 48 : sizeof(level_rope_t);
-    if (ropes_at + rope_stride * (size_t)a->rope_count > (size_t)size) return false;
+    const size_t motion_at=ropes_at + rope_stride * (size_t)a->rope_count;
+    if (motion_at>(size_t)size || data[14] || data[15]>1) return false;
+    if (data[15]) {
+        if ((size_t)size != motion_at + 20u*(size_t)a->count) return false;
+        a->initial_motion=data+motion_at;
+        for (int i=0;i<5*a->count;++i)
+            if (!isfinite(motion_value(a->initial_motion+4*i))) return false;
+    }
     const actor_def_t *defs = (const actor_def_t *)(data + 16);
     a->pickups = (const pickup_def_t *)(data + pickups_at);
     if (extended) {
@@ -68,6 +82,12 @@ void actors_reset(actors_t *a, const world_t *level) {
         memset(x, 0, sizeof *x);
         x->def = def;
         memcpy(x->p, def->pos, sizeof x->p);
+        if (a->initial_motion) {
+            const uint8_t *v=a->initial_motion+20*i;
+            for (int k=0;k<3;++k) x->v[k]=motion_value(v+4*k);
+            x->pitch_rate=motion_value(v+12);
+            x->yaw_rate=motion_value(v+16);
+        }
         x->yaw = def->yaw;
         x->health = def->health;
         x->room = def->room >= 0 ? def->room : world_locate(level, -1, x->p);

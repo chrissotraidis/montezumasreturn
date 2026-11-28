@@ -121,6 +121,11 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
     campaign_t c=*state->campaign;
     c.lives=(int32_t)number(io,(uint32_t)c.lives,4); c.deaths=(int32_t)number(io,(uint32_t)c.deaths,4);
     c.game_over=boolean(io,c.game_over); c.seconds=real(io,c.seconds);
+    if (c.time_limit) {
+        c.bonus_perfect=boolean(io,c.bonus_perfect);
+        c.remaining=real(io,c.remaining);
+        if (c.remaining<0 || c.remaining>c.time_limit) io->good=false;
+    }
     reals(io,c.spawn,3); c.yaw=real(io,c.yaw); c.pitch=real(io,c.pitch);
     if (c.lives<0 || c.deaths<0 || c.seconds<0 || (c.game_over && c.lives!=0)) io->good=false;
     if (io->mode==1) *state->campaign=c;

@@ -14,14 +14,31 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
     const int textures = u16(data + 8), bodies = u16(data + 10), regens = u16(data + 12);
     if (textures != world->texture_count || !world->bodies || bodies != world->bodies->count ||
         16 + 4 * (textures + bodies) + 44 * regens > size) return false;
+    const uint8_t *extra = data + 16 + 4 * (textures + bodies) + 44 * regens;
+    const uint8_t *end = data + size;
+    const char *objective[2] = {NULL, NULL};
+    if (extra != end) {
+        if (end - extra < 6 || memcmp(extra, "MSG1", 4)) return false;
+        extra += 4;
+        for (int i = 0; i < 2; ++i) {
+            const uint8_t *terminator = memchr(extra, 0, (size_t)(end - extra));
+            if (!terminator || terminator - extra >= 64) return false;
+            objective[i] = (const char *)extra;
+            extra = terminator + 1;
+        }
+        if (extra != end) return false;
+    }
     world->surface_damage = calloc((size_t)(textures + 1), sizeof(float));
     if (!world->surface_damage) return false;
     for (int i = 0; i < textures; ++i) world->surface_damage[i] = f32(data + 16 + 4 * i);
     for (int i = 0; i < bodies; ++i)
         world->bodies->list[i].damage = f32(data + 16 + 4 * (textures + i));
     memset(c, 0, sizeof *c);
-    c->lives = lives;
-    c->initial_lives = lives;
+    memcpy(c->objective, objective, sizeof objective);
+    c->time_limit = u16(data + 14);
+    c->remaining = c->time_limit;
+    c->lives = c->time_limit ? 1 : lives;
+    c->initial_lives = c->lives;
     c->regen_count = regens;
     c->regens = data + 16 + 4 * (textures + bodies);
     memcpy(c->spawn, player->p, sizeof c->spawn);
@@ -32,15 +49,23 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
 }
 
 void campaign_reset(campaign_t *c, player_t *player, const world_t *world) {
-    c->lives = c->initial_lives; c->deaths = 0; c->game_over = false; c->seconds = 0;
+    c->lives = c->initial_lives; c->deaths = 0; c->game_over = false; c->bonus_perfect = false; c->seconds = 0; c->remaining = c->time_limit;
     memcpy(c->spawn, c->initial_spawn, sizeof c->spawn);
     c->yaw = c->initial_yaw; c->pitch = c->initial_pitch;
     player_spawn(player, world, c->spawn, c->yaw, c->pitch);
 }
 
-void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt) {
-    if (c->game_over) return;
+void campaign_tick(campaign_t *c, player_t *player, const world_t *world, float dt, int treasure, int total) {
+    if (campaign_finished(c)) return;
     c->seconds += dt;
+    if (c->time_limit) {
+        c->bonus_perfect = total > 0 && treasure == total;
+        c->remaining -= dt;
+        if (c->remaining <= 0) {
+            c->remaining = 0;
+            return;
+        }
+    }
     for (int i = 0; i < c->regen_count; ++i) {
         const uint8_t *r = c->regens + 44 * i;
         if ((int16_t)u16(r) != player->room) continue;

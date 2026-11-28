@@ -515,6 +515,7 @@ int main(int argc, char **argv) {
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal\n");
         float stage = 0;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
+        const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = 1;; ++t) {
@@ -596,6 +597,18 @@ int main(int argc, char **argv) {
                 free(saved_draw); free(saved_frames);
                 fprintf(stderr,"MR64 snapshot restored tick=%u bytes=%zu score=%d treasure=%d hats=%d\n",
                         t,length,events.points,actors.treasure,campaign.lives);
+            }
+            // Report only collectible treasure still present in the level.
+            // Attached pickups move with their parent and need its current pose.
+            for (int k=0;trace_treasure && have_actors && k<actors.pickup_count;++k) {
+                const pickup_def_t *item=&actors.pickups[k];
+                if (!(item->flags&PICKUP_TREASURE) || actors.taken[k] ||
+                    (item->event>=0 && !events.enabled[item->event])) continue;
+                float pos[3];
+                if (item->event>=0) events_position(&events,item->event,pos);
+                else memcpy(pos,item->pos,sizeof pos);
+                printf("ENT,TREASURE,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s,%d,0,0,1\n",
+                       pos[0],pos[1],pos[2],world.rooms[item->room].name,k);
             }
             for (int k = 0; trace_events && have_actors && k < actors.pickup_count; ++k) {
                 if (!actors.taken[k] || reported[k]) continue;
@@ -692,11 +705,11 @@ int main(int argc, char **argv) {
                    pl.p[1], pl.p[2], pl.yaw, pl.pitch, getenv("MR64_LEVEL_NAME") ? getenv("MR64_LEVEL_NAME") : "t1", world.rooms[pl.room].name, have_events && events.checkpoint,
                    campaign.lives,
                    have_events ? events.points : 0,
-                   have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : 3,
+                   have_actors ? actors.treasure : 0, pl.health, stage, have_events && events.complete ? 4 : campaign.time_limit && campaign_finished(&campaign) ? 6 : 3,
                    pl.v[0], pl.v[1], pl.v[2],
                    PLAYER_LOCOMOTION(&pl), campaign.deaths,pl.air,horizontal);
             char line[64];
-            if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4)) break;
+            if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4) || campaign_finished(&campaign)) break;
             unsigned mask = 0;
             float dt = 0.016f;
             sscanf(line, "%x %f", &mask, &dt);
@@ -711,7 +724,7 @@ int main(int argc, char **argv) {
                 if (getenv("MR64_HIT_TRACE") || getenv("MR64_DEPTH_TRACE")) actors_audit_hits(&actors,t+1,diagnostic);
                 actors_tick(&actors, &world, &pl, &events, in.dt);
             }
-            campaign_tick(&campaign, &pl, &world, in.dt);
+            campaign_tick(&campaign, &pl, &world, in.dt, actors.treasure, actors.treasure_total);
             poses_step(&poses,in.dt,pl.seen,pl.seen_count);
             if(events.light_failed || (scene.count && (!scene_light_frames_visible(&scene_frames,pl.seen,(unsigned)pl.seen_count) || !scene_lights_tick(&scene,in.dt)))){
                 fprintf(stderr,"FAIL scene light update\n");return 2;

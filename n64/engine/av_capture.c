@@ -13,16 +13,19 @@ typedef struct {
     bool requested,imaged;
 } recording_t;
 static recording_t *recordings;
-static int active=-1,pending=-1;
+static unsigned active, pending;
 
 static void pcm_sink(const int16_t *pcm,uint32_t frames,uint64_t start,int rate) {
-    if (active<0) return;
-    recording_t *r=&recordings[active];
-    if (!r->count) { r->audio_start=start; r->rate=rate; }
-    const uint32_t count=frames<FRAMES-r->count ? frames : FRAMES-r->count;
-    memcpy(r->pcm+2*r->count,pcm,4*count);
-    r->count+=count;
-    if (r->count==FRAMES) active=-1;
+    for (unsigned id=0; active && id<WINDOWS; ++id) {
+        unsigned bit=1u<<id;
+        if (!(active&bit)) continue;
+        recording_t *r=&recordings[id];
+        if (!r->count) { r->audio_start=start; r->rate=rate; }
+        const uint32_t count=frames<FRAMES-r->count ? frames : FRAMES-r->count;
+        memcpy(r->pcm+2*r->count,pcm,4*count);
+        r->count+=count;
+        if (r->count==FRAMES) active&=~bit;
+    }
 }
 void av_init(void) {
     recordings=calloc(WINDOWS,sizeof *recordings);
@@ -31,19 +34,21 @@ void av_init(void) {
 }
 void av_request(int id,uint32_t tick,float stage) {
     if (id<0 || id>=WINDOWS || recordings[id].requested) return;
-    if (active>=0 || pending>=0) harness_done("fail overlapping AV windows");
     recordings[id].requested=true;
     recordings[id].tick=tick; recordings[id].stage=stage;
-    active=pending=id;
+    active|=1u<<id; pending|=1u<<id;
 }
-bool av_frame_pending(void) { return pending>=0; }
+bool av_frame_pending(void) { return pending!=0; }
 void av_frame(const surface_t *fb) {
-    if (pending<0) return;
-    recording_t *r=&recordings[pending];
+    if (!pending) return;
     if (fb->width!=320 || fb->height!=240 || fb->stride!=640) harness_done("fail AV framebuffer format");
-    memcpy(r->pixels,fb->buffer,sizeof r->pixels);
-    r->frame=harness_frame_number(); r->imaged=true;
-    pending=-1;
+    for (unsigned id=0;id<WINDOWS;++id) {
+        if (!(pending&(1u<<id))) continue;
+        recording_t *r=&recordings[id];
+        memcpy(r->pixels,fb->buffer,sizeof r->pixels);
+        r->frame=harness_frame_number(); r->imaged=true;
+    }
+    pending=0;
 }
 bool av_complete(void) {
     for (int i=0;i<WINDOWS;++i)

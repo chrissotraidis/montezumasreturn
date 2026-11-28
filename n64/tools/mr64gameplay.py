@@ -1,6 +1,6 @@
 """Compile SAT/TSM contact damage and RAT regeneration zones into gameplay.bin.
 
-MR64GP01: magic; texture/body/regen counts and reserved (four u16).
+MR64GP01: magic; texture/body/regen counts and countdown seconds (four u16).
 Texture damage rates, body damage rates (f32), then regeneration records:
 room:i16, reserved:u16, zone min/max, spawn XYZ and facing (ten f32).
 """
@@ -60,11 +60,18 @@ def compile_gameplay(conv):
         for i, obj in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
             visit(script.merge_tree(conv.library, obj), room, ri, (room.name, i))
     rates = [textures.get(name, surfaces.get("DEFAULT", 0.)) for name, _ in conv.images]
-    out = bytearray(b"MR64GP01" + struct.pack(">4H", len(rates), len(body_rates), len(regens), 0))
+    out = bytearray(b"MR64GP01" + struct.pack(">4H", len(rates), len(body_rates), len(regens), conv.level.timer))
     for rate in rates + body_rates:
         out += struct.pack(">f", rate)
     for room, box, pos, yaw in regens:
         out += struct.pack(">hH10f", room, 0, *box, *pos, yaw)
+    if any(conv.level.messages):
+        out += b"MSG1"
+        for message in conv.level.messages:
+            data = message.encode("latin-1")
+            if len(data) >= 64 or any(c < 32 for c in data):
+                raise ValueError("invalid bonus objective text")
+            out += data + b"\0"
     return bytes(out), dict(regeneration_points=len(regens),
                            damaging_textures=sum(v > 0 for v in rates),
                            damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))

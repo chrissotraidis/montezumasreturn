@@ -6,7 +6,7 @@
 #include <string.h>
 
 // Bounded CPU text layouts; font commands consume the glyph data immediately.
-enum { HUD_LABELS=8, HUD_TEXT_BYTES=64 };
+enum { HUD_LABELS=9, HUD_TEXT_BYTES=64 };
 typedef struct {
     char text[HUD_TEXT_BYTES];
     bool valid;
@@ -79,7 +79,7 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
         box(0,0,320,34,dark); box(0,33,320,35,gold);
         box(0,221,320,240,dark); box(0,220,320,222,gold);
     }
-    const unsigned seconds = (unsigned)c->seconds;
+    const unsigned seconds = (unsigned)(c->time_limit ? c->remaining : c->seconds);
     label(0,8,12,"SCORE %06d",e->points);
     label(1,136,12,"HATS %d",c->lives);
     label(2,228,12,"TIME %u:%02u",seconds/60,seconds%60);
@@ -93,11 +93,13 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
     if (e->checkpoint) label(6,90,234,"BOSS CHECKPOINT");
     else if (p->water_mode || p->air<1)
         label(6,90,234,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+    if (c->time_limit && c->seconds < 5 && !paused && !e->complete && !campaign_finished(c))
+        label(8,70,108,"%s",c->objective[0] && *c->objective[0] ? c->objective[0] : "COLLECT ALL TREASURES");
     if (live) label(7,235,234,"START: PAUSE");
-    if (paused || e->complete || c->game_over) {
+    if (paused || e->complete || campaign_finished(c)) {
         const int bottom=paused && live ? 204 : 173;
         box(35,65,285,bottom,gold); box(38,68,282,bottom-3,dark);
-        const char *title = e->complete ? complete_title : c->game_over ? "NO HATS LEFT" : "PAUSED";
+        const char *title = e->complete ? complete_title : c->bonus_perfect ? "BONUS COMPLETE" : campaign_timed_out(c) ? "TIME UP" : c->game_over ? "NO HATS LEFT" : "PAUSED";
         rdpq_text_print(NULL,1,86,96,title);
         if (live) {
             rdpq_text_print(NULL,1,60,116,paused ? "START  RESUME" : play_again);

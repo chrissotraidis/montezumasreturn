@@ -38,8 +38,8 @@ class LevelInventoryTests(unittest.TestCase):
     def test_unsupported_record_is_retained_as_unparsed(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
-            (root / "bonus1.wpr").write_bytes(fixture([(b"BONUS1.LEV", b"TIMER 30\n")]))
+            (root / "bonus1.wpr").write_bytes(fixture([(b"BONUS1.LEV", b"UNKNOWN_DIRECTIVE 30\n")]))
             record = inventory(root)["archives"][0]["levels"][0]
         self.assertEqual(record["record"], "BONUS1.LEV")
         self.assertIsNone(record["rooms"])
-        self.assertIn("TIMER", record["parse_error"])
+        self.assertIn("UNKNOWN_DIRECTIVE", record["parse_error"])
