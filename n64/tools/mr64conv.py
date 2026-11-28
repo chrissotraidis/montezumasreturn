@@ -426,6 +426,13 @@ class Converter:
             drag = float(props.get("force_field:drag_factor", ["1"])[0])
             if not hasattr(self,'static_force_zones'):self.static_force_zones={}
             self.static_force_zones[(room.name,ordinal)]=(self.level.rooms.index(room),len(out)//44)
+            extra = script.merge_tree(self.library,obj).find("additional_active_rooms")
+            if extra:
+                names = {r.name:i for i,r in enumerate(self.level.rooms)}
+                destinations = {names[n.args[0].upper()] for n in extra.children or ()
+                                if n.args and n.args[0].upper() in names and n.args[0].upper() != room.name}
+                for destination in sorted(destinations):
+                    self.force_destinations.append(((room.name,ordinal),destination))
             out += struct.pack(">3f3f3ffI", *lo, *hi, *direction, drag,
                                0 if effect == "velocity" else 1)
         return bytes(out)
@@ -794,7 +801,20 @@ class Converter:
         rooms = [self.room(room) for room in self.level.rooms]
         # Objects add their textures to the shared table, so export them first.
         objects, object_report = self.objects(preserve_light_frames=True) if scene_lighting else self.objects()
+        self.force_destinations = []
+        self.additional_force_gates = []
         payloads = [(self.collision(room), self.force_zones(room)) for room in self.level.rooms]
+        for key, destination in self.force_destinations:
+            origin, zone = self.static_force_zones[key]
+            record = payloads[origin][1][44*zone:44*(zone+1)]
+            room_min, room_max = rooms[destination][:2]
+            field_box = struct.unpack_from(">6f", record)
+            if any(field_box[axis] > room_max[axis] or field_box[axis+3] < room_min[axis]
+                   for axis in range(3)):
+                continue
+            collision, fields = payloads[destination]
+            self.additional_force_gates.append((key,destination,len(fields)//44))
+            payloads[destination] = (collision,fields+record)
         data, stats = self._pack_level(rooms, payloads)
         if room_lighting:
             if not 1<=self._room_light_pairs<=8192:raise ValueError('room light scratch exceeds packed-pair budget')
