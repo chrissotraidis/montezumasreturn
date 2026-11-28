@@ -34,8 +34,29 @@ int main(void){
     key(&m,MENU_B);assert(m.screen==MENU_PAUSE && m.selected==5);
     key(&m,MENU_A);down(&m);key(&m,MENU_A);
     assert(m.screen==MENU_ATTRACT);key(&m,MENU_START);down(&m);
+#ifdef MR64_ASSEMBLED
+    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_STAGE_SAVES);
+    assert(key(&m,MENU_A)==MENU_LOAD_GAME);
+    frontend_result(&m,true,false,"No Temple save");assert(m.screen==MENU_STAGE_SAVES && m.notice);
+    down(&m);assert(key(&m,MENU_A)==MENU_LOAD_OTHER_STAGE);
+    frontend_stage_load_result(&m,false,"No Cat Caves save");
+    assert(!m.cat_stage && m.screen==MENU_STAGE_SAVES && m.selected==1 && m.notice);
+    key(&m,MENU_B);assert(m.screen==MENU_TITLE && m.selected==1);
+    key(&m,MENU_A);down(&m);assert(key(&m,MENU_START)==MENU_LOAD_OTHER_STAGE);
+    frontend_stage_load_result(&m,true,"Loaded");
+    assert(m.cat_stage && !m.earned_map && m.screen==MENU_PLAY);
+    key(&m,MENU_START);for(int i=0;i<5;++i)down(&m);key(&m,MENU_A);
+    down(&m);key(&m,MENU_A);assert(m.screen==MENU_ATTRACT);
+    key(&m,MENU_START);down(&m);key(&m,MENU_A);
+    assert(m.screen==MENU_STAGE_SAVES && m.selected==1);
+    frontend_step(&m,0,0);frontend_step(&m,0,-1);
+    assert(key(&m,MENU_A)==MENU_LOAD_OTHER_STAGE);
+    frontend_stage_load_result(&m,true,"Loaded");
+    assert(!m.cat_stage && m.screen==MENU_PLAY);
+#else
     assert(key(&m,MENU_A)==MENU_LOAD_GAME);
     frontend_result(&m,true,false,"No Pak");assert(m.screen==MENU_TITLE && m.notice);
+#endif
     frontend_result(&m,true,true,"Loaded");assert(m.screen==MENU_PLAY);
     frontend_finish(&m,true,false,.499999911f,2);assert(m.screen==MENU_COMPLETE);
     assert(m.stage_bonus && m.health_points==3000 && m.hat_points==5000);

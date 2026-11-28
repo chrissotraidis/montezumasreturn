@@ -6,13 +6,13 @@ typedef enum {
     MENU_ATTRACT, MENU_TITLE, MENU_PLAY, MENU_PAUSE, MENU_CONTROLS,
     MENU_RESTART, MENU_LEAVE, MENU_LOAD, MENU_COMPLETE, MENU_GAME_OVER
 #ifdef MR64_ASSEMBLED
-    , MENU_STAGE_MAP
+    , MENU_STAGE_MAP, MENU_STAGE_SAVES
 #endif
 } menu_screen_t;
 enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
 typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME
 #ifdef MR64_ASSEMBLED
-    , MENU_ENTER_CAT
+    , MENU_ENTER_CAT, MENU_LOAD_OTHER_STAGE
 #endif
 } menu_action_t;
 typedef struct {
@@ -37,6 +37,10 @@ menu_action_t frontend_step(frontend_t *menu, unsigned pressed, int vertical);
 void frontend_result(frontend_t *menu, bool loading, bool success, const char *message);
 void frontend_finish(frontend_t *menu, bool complete, bool timed, float health, int hats);
 const char *frontend_item(const frontend_t *menu, unsigned item);
+
+#ifdef MR64_ASSEMBLED
+void frontend_stage_load_result(frontend_t *menu,bool success,const char *message);
+#endif
 
 // N64 renderer, separate from the portable navigation state machine.
 #ifdef MR64_ASSEMBLED

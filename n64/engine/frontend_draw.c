@@ -215,6 +215,18 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             text(4,2,x+11,195,284-x,m->notice);
         }
         button(165,216,'A',"Select");button(239,216,'B',"Back");
+#ifdef MR64_ASSEMBLED
+    }else if(m->screen==MENU_STAGE_SAVES){
+        temple_tablet(41,45,238,150);
+        text(3,2,51,72,218,"Load Game");
+        box(52,82,268,134,ink);
+        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,102+22*i,260);
+        if (m->notice) {
+            box(48,140,272,162,ink);
+            text(4,2,49,155,222,m->notice);
+        }
+        button(89,181,'A',"Load");button(184,181,'B',"Back");
+#endif
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
         // Recess the choices into the tablet so the stone grain stays outside
