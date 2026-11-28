@@ -74,6 +74,19 @@ static int synthetic(void) {
     data[19]=3;CHECK(!events_forces(&events,data,sizeof data));data[19]=FORCE_GATE;
     data[7]='1';CHECK(!events_forces(&events,data,sizeof data));data[7]='2';
     CHECK(!events_forces(&events,data,sizeof data-1));CHECK(!events_forces(&events,NULL,0));
+    // The same object controls its home room and the declared extra room.
+    uint8_t extra[56]={0};
+    memcpy(extra,data,sizeof data);extra[7]='3';extra[9]=2;
+    extra[39]=FORCE_ADDITIONAL_ROOM;extra[41]=1;extra[43]=7;
+    bodies.room_count=3;
+    CHECK(events_forces(&events,extra,sizeof extra));events_bind_world(&events,&world);
+    enabled=false;
+    CHECK(!world.zone_enabled(world.zone_enabled_ctx,2,3));
+    CHECK(!world.zone_enabled(world.zone_enabled_ctx,1,7));
+    enabled=true;CHECK(world.zone_enabled(world.zone_enabled_ctx,1,7));
+    extra[41]=3;CHECK(!events_forces(&events,extra,sizeof extra));extra[41]=1;
+    extra[41]=2;CHECK(!events_forces(&events,extra,sizeof extra));extra[41]=1;
+    extra[7]='2';CHECK(!events_forces(&events,extra,sizeof extra));extra[7]='3';
     free(events.forces);events.forces=NULL;
     printf("point force synthetic failures=%d\n",failures);return failures?1:0;
 }

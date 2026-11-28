@@ -11,14 +11,17 @@ class AztecCircusWind(AztecCircusFlingReturn):
     def player_velocity(self, axis):
         return float(self.frame.entities["PLAYER"][0]["v" + axis])
 
+    def bounce_up_slope(self):
+        yield from self.wait_for(lambda: self.f("player_z") > 35.5, 8, "x")
+        yield from self.wait_for(lambda: self.player_velocity("z") < -10, 1.2)
+        yield from self.wait_for(lambda: self.player_velocity("y") > 9, 1.5)
+
     def swing_hall(self):
         yield from self.drive(24.86, 22.95, .53)
         self.checkpoint("entered the original post-key route", ("SWINGHAL",))
         # Coast against the far bumper. Braking before the lower pad
         # converts its backward speed into lift leaves Max under the exit.
-        yield from self.wait_for(lambda: self.f("player_z") > 35.5, 8, "x")
-        yield from self.wait_for(lambda: self.player_velocity("z") < -10, 1.2)
-        yield from self.wait_for(lambda: self.player_velocity("y") > 9, 1.5)
+        yield from self.bounce_up_slope()
         self.checkpoint("bounced up the original Swing Hall slope")
         deadline = self.t + 3
         while self.t < deadline:
