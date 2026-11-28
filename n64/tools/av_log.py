@@ -35,6 +35,8 @@ if __name__=="__main__":
     windows=parser.add_mutually_exclusive_group()
     windows.add_argument("--temple-hud",dest="names",action="store_const",
                          const=("opening","treasure","low_health","checkpoint"))
+    windows.add_argument("--treasure-burst",dest="names",action="store_const",
+                         const=("opening","second_pickup","fifth_pickup","total"))
     windows.add_argument("--swim-hud",dest="names",action="store_const",
                          const=("opening","swimming","depleted","surfaced"))
     windows.add_argument("--rat-exit",dest="names",action="store_const",

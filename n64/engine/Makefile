@@ -216,6 +216,10 @@ n4_temple_hud.z64: N64_ROM_TITLE = "MR64 Temple HUD"
 n4_temple_hud.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n4_temple_hud.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_temple_hud.elf: $(BUILD_DIR)/tests/n4_temple_hud.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+n4_treasure_burst.z64: N64_ROM_TITLE = "MR64 Treasure Burst"
+n4_treasure_burst.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_treasure_burst.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_treasure_burst.elf: $(BUILD_DIR)/tests/n4_treasure_burst.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 n5_swim_hud.z64: N64_ROM_TITLE = "MR64 Swimming HUD"
 n5_swim_hud.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign

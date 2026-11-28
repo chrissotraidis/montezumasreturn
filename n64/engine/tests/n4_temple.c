@@ -1494,6 +1494,12 @@ int main(void) {
         }
         if (swim_depleted && !player.water_mode && player.air>=1)
             av_request(3,replay.next+1,stage);
+#elif defined(MR64_TREASURE_BURST)
+        if (actors.treasure==3) av_request(1,replay.next+1,stage);
+        if (actors.treasure==6) {
+            av_request(2,replay.next+1,stage);
+            if (stage>=329.25f) av_request(3,replay.next+1,stage);
+        }
 #elif defined(MR64_HUD_ROUTE)
         if (actors.treasure>0) av_request(1,replay.next+1,stage);
         if (player.health>0 && player.health<.3f) av_request(2,replay.next+1,stage);
@@ -1620,6 +1626,8 @@ int main(void) {
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
 #elif defined(MR64_HUD_SWIM_ROUTE)
     av_dump((const char *[]){"opening","swimming","depleted","surfaced"});
+#elif defined(MR64_TREASURE_BURST)
+    av_dump((const char *[]){"opening","second_pickup","fifth_pickup","total"});
 #elif defined(MR64_HUD_ROUTE)
     av_dump((const char *[]){"opening","treasure","low_health","checkpoint"});
 #else
