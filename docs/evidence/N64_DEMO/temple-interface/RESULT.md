@@ -97,3 +97,26 @@ The private campaign-links worktree holds the recording, framebuffer/PCM capture
 ### Integrated playable cartridge
 
 Build `271e895` includes the tablet, restored cursor, current campaign runtime and pitch support. Two clean production builds produced byte-identical ROMs and all 200 staged files. The 48 frontend images from the integrated ares probe match the focused UI build. Stock Gopher64 opened the raw .n64, navigated both controller guides, backed out to the selected item, entered Temple, paused and resumed. The review ZIP and comparison images are under `build/n64/review/temple-integrated-20261128/`. The .n64 SHA-256 is `9c2beb6213bbcfb75eb1b21af7ea8c25c70ed42613932577a5455423e8eb7a93`; the .z64 SHA-256 is `b6d5ee08f45fbb5ad56761a9d88318ff6b525d361108ffccb30e375f4f5146de`. The ZIP SHA-256 is `2f1d05475b2b020f2f4ebfae91a5406f33a5279c75c383ee4c27897f1d4de7f8`.
+
+#### Where the frame rate drops
+
+The progress log counts frame submissions every 1,000 controller updates. The table compares the eight sub-30 intervals between consecutive reports with the earlier aligned Temple replay, driven by identical inputs. The completion fence confirms every submitted frame presented by the end of each run. The progress logs do not timestamp individual presentations.
+
+| Input interval | Integrated fps | Earlier fps | Rooms occupied in order |
+| --- | ---: | ---: | --- |
+| 4,000–5,000 | 26.94 | 26.76 | FLEX |
+| 6,000–7,000 | 28.83 | 28.42 | FLEX, CURVE, ENTERT |
+| 14,000–15,000 | 29.73 | 29.22 | BRIDGE, EXIT |
+| 15,000–16,000 | 27.10 | 26.69 | EXIT for 62 updates, then JEFFER for 938 |
+| 16,000–17,000 | 27.25 | 26.82 | JEFFER |
+| 18,000–19,000 | 29.28 | 29.08 | EXIT for 971 updates, then DRUM for 29 |
+| 24,000–25,000 | 21.73 | 21.20 | PLACE |
+| 25,000–26,000 | 26.97 | 26.19 | PLACE for 967 updates, then TREASURE for 33 |
+
+Startup to the first report was also below target at 27.32 fps (earlier 27.18). The final 525 updates averaged 42.38 fps as the replay recovered accumulated delay. The pacing clock uses an absolute deadline. The PLACE interval accumulated 7.07 seconds of delay: 23.06 emulated seconds for 15.99 stage seconds. The repeat confirms this stretch was also slow before the tablet and Circus mixer changes.
+
+The checkpoint and its framebuffer capture occurred at state 23,899, **before** the slowest interval. Max was already in PLACE. During the interval he took damage, hit GOG and regenerated at state 24,818. No room residency change occurred. The next interval includes more combat, GOG reaching zero health at 25,275 and the 5,000-point award at 25,381. The native Mac reference has the same order, checkpoint → regeneration → boss award, at native ticks 22,022, 24,079 and 25,189. Those are separate native inputs and timings.
+
+The longest campaign update was 0.178 ms at the respawn. The longest whole-route draw (41.778 ms) occurred in EXIT, the longest scene submission (35.663 ms) in NSHOOT and the longest asynchronous completion fence (23.211 ms) in BRIDGE. FLEX includes the maximum single particle update (23.194 ms). Only whole-route section totals and one maximum per section survive in the receipt, so it cannot identify which phase accumulated the seven seconds in PLACE.
+
+The next probe should replay the same normal inputs and record snapshots every 60 updates from 23,000 to 26,000. Capture deltas for player body and collision sweeps, actors, particles, scene submission, audio pumping and sampled RSP/RDP activity. Record submitted and presented counts separately, along with intervals between actual completion callbacks, deadline lag and room residency changes. Mark the checkpoint, damage, regeneration and boss defeat in the same tick domain. Collect the same measurements across 4,000–5,000 and 15,000–17,000 for the two sustained single-room comparisons. Buffer the measurements during play and emit them after the final fence.

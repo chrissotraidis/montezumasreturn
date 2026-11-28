@@ -53,11 +53,9 @@ The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
 safe confirmations and Controller Pak save/load.
 
-**Review on another machine:** download the standalone ROM, portable macOS ares
-launcher, verification notes and screenshots from the
-[private review release](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124).
-The [review handoff](docs/REVIEW_HANDOFF.md) covers download/checksums, controls,
-both source build paths and the preserved earlier source checkpoint.
+**Play the current Temple cartridge.** The November 28 build uses the carved Temple menus and the revised controller navigation. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
+
+The downloadable November 24 release contains the earlier interface. [Archived November 24 build](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
 
 **Build it yourself:** `bash scripts/n64/demo.sh <fresh-label>` converts your own
 supported retail inputs. Follow the [N64 demo guide](docs/N64_DEMO.md) for the
@@ -96,7 +94,7 @@ The remaining N64 campaign is unfinished.
 
 | Target | Current status | Best path today |
 |---|---|---|
-| **N64 emulator** | **Temple demo and frontend verified in ares v148** | [Private review download](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124) or [build from your disc](docs/N64_DEMO.md). Full N64 campaign remains unfinished. |
+| **N64 emulator** | **Temple verified in ares v148 and Gopher64 v1.2.2** | [Current cartridge and controls](docs/REVIEW_HANDOFF.md) or [build from your disc](docs/N64_DEMO.md). Full N64 campaign remains unfinished. |
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and played Temple at 800 × 600 with the original HUD panels, a Look stick that holds the view, and the original Pause menu by touch. iPhone hardware, a physical controller on iPad, and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
