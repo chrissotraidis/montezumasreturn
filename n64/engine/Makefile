@@ -330,6 +330,12 @@ $(BUILD_DIR)/campaign.dfs: N64_MKDFS_ROOT = $(FS_ROOT)
 $(BUILD_DIR)/campaign.dfs: $(wildcard $(FS_ROOT)/*/* $(FS_ROOT)/*/*/*)
 $(BUILD_DIR)/n5_campaign_assets.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_assets.o $(BUILD_DIR)/assembled/stage_paths.o $(BUILD_DIR)/harness.o
 
+# Exercise the original ending independently of the pending Halls exit.
+n5_campaign_ending.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=n64/engine/ -ffile-prefix-map=$(CURDIR)=.
+n5_campaign_ending.z64: N64_ROM_TITLE = "MR64 Finale"
+n5_campaign_ending.z64: $(BUILD_DIR)/campaign.dfs
+$(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(BUILD_DIR)/harness.o
+
 # Only stage-local file lookups need a different object in the campaign build.
 STAGED_NAMES = level objects effects music frontend frontend_draw hud pak
 STAGED_ENGINE = $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
