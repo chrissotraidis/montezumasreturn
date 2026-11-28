@@ -138,3 +138,11 @@ Next: normal T2 progression, authored conveyor/radial-force behavior, remaining
 actions/textures and native motion/contact fidelity. Full-game performance,
 Pak, campaign, menu, ending and secondary-emulator gates remain open in the
 [coverage ledger](../../../N64_N5_COVERAGE.md).
+
+## Halls boss projectiles, 28 November 2026
+
+Two independent native WOODX fights (private wood-boss-10 and wood-boss-11) show the same four DIZZY and four EXPLODE births in MROOMX. Each run also has a persistent inactive copy of each in PRELOAD. Count distinct spans of consecutive ticks for each room, name and address, since the allocator reuses addresses. The first two DIZZY lifetimes measure 15.0159 and 15.0158 stage seconds. The first two EXPLODE lifetimes measure 15.0001 and 14.9911. Later products disappear sooner, the shortest after 0.7839 s. This observation alone cannot determine the cause of every early removal.
+
+Both normal WOOD EXPLODE recipients have an authored LIFETIME of 15 and no DIE_ACTIONS. OBJECT/DIE dispatches that empty list. A finite flyer now starts a lifetime at placement or birth while combat death uses its independent delay. Empty DIE dispatch leaves the birth clock alone. Flyers with distinct authored death behavior retain the previous death representation. A synthetic factory test on host and actual MIPS exercises birth, elapsed time, an empty DIE during flight, natural removal and a second generation with the full clock. The existing scripted shrink/lifetime and timed-force cases also passed. All 186 host tests passed. The private receipt under build/halls-entry/flyer includes the ares result for n5_timed_factory.z64 and a byte comparison of the entire regenerated Temple filesystem with the reviewed stick candidate.
+
+Normal WOOD baked-light conversion now reaches the factory producer check. MBOSS places its MFACT and MEXFACT PRODUCE commands in the land controller's THROW0_ACTION and THROW1_ACTION lists. Later commands in each list address the boss again after 16 seconds. These lists need runtime dispatch and a normal route exercising it. With scene lighting enabled, DLIGHT targets one placed child and a second child reserved for the produced actor. Support for light fades across those live generations and full stage startup remain open.
