@@ -69,9 +69,29 @@ static void box(int x0, int y0, int x1, int y1, color_t color) {
     rdpq_fill_rectangle(x0, y0, x1, y1);
 }
 
+static struct {
+    bool initialized, checkpoint;
+    int treasure;
+    float pickup_until, checkpoint_until;
+} feedback;
+
+// A restored save or a new game establishes a fresh HUD baseline.
+void hud_reset_feedback(void) {
+    memset(&feedback, 0, sizeof feedback);
+}
+
 // Fixed silhouettes keep changing digits and meter fills clean on the
 // history-preserving renderer. All live indicators sit inside TV margins.
-static void temple_hud(const player_t *p, const actors_t *a) {
+static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, float seconds) {
+    if (feedback.initialized) {
+        if (a->treasure > feedback.treasure) feedback.pickup_until=seconds+1.25f;
+        if (checkpoint && !feedback.checkpoint) feedback.checkpoint_until=seconds+2.5f;
+    }
+    feedback.initialized=true;
+    feedback.checkpoint=checkpoint;
+    feedback.treasure=a->treasure;
+    const bool pickup=seconds<feedback.pickup_until;
+
     const color_t shadow=RGBA32(35,22,17,255), brass=RGBA32(190,140,62,255);
     box(18,19,86,32,shadow);
     box(22,20,84,21,brass);
@@ -97,7 +117,15 @@ static void temple_hud(const player_t *p, const actors_t *a) {
     box(247,17,305,33,shadow);
     if(p->water_mode || p->air<1){
         label(0,250,29,"AIR %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
+    }else if(seconds<feedback.checkpoint_until){
+        box(247,17,305,18,brass);
+        label(2,249,29,"Checkpoint");
     }else{
+        if(pickup){
+            box(247,17,305,18,brass);
+            box(247,32,305,33,brass);
+            box(249,24,260,25,RGBA32(255,232,138,255));
+        }
         box(251,21,258,28,RGBA32(15,105,110,255));
         box(253,19,256,30,RGBA32(61,202,179,255));
         box(251,22,255,24,RGBA32(187,255,217,255));
@@ -109,7 +137,7 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
               const campaign_t *c, const char *room, bool paused, bool live) {
     rdpq_mode_push();
     const color_t dark = RGBA32(35,24,17,255), gold = RGBA32(182,131,49,255);
-    if(retail_skin)temple_hud(p,a);
+    if(retail_skin)temple_hud(p,a,e->checkpoint,c->seconds);
     else {
         box(0,0,320,34,dark); box(0,33,320,35,gold);
         box(0,221,320,240,dark); box(0,220,320,222,gold);

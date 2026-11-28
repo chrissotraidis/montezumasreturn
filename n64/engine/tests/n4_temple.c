@@ -478,6 +478,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                            (pad.btn.d_down || pad.stick_y < -35) ? 1 : 0;
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
         if(action==MENU_NEW_GAME){
+            hud_reset_feedback();
             previous_frame=NULL; // A fresh session starts with fresh scene history.
             session_restart(&level->world,events,actors,&objects->animations,campaign,player);
             prime_scene_lights(player);music_reset();effects_reset(player,actors);music_room(player->room);
@@ -501,6 +502,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             }
 #endif
             if(!saving && result==PAK_OK){
+                hud_reset_feedback();
                 music_reset();effects_loaded(player,actors,campaign);music_room(player->room);restarted_now=true;
             }
             music_io_hold(false);
