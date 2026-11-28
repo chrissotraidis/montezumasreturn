@@ -104,6 +104,10 @@ MR64_POSE_TEXT static void apply_level(xform_t *x, const path_level_t *l, float 
     float r[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, t[3] = {0, 0, 0};
     switch (l->kind) {
     case PATH_ROCKING: axis_angle(r, l->axis, l->center + l->amplitude * sinf(theta)); break;
+    case PATH_OFFSET_ROTATION:
+        memcpy(t, l->position, sizeof t);
+        axis_angle(r, l->axis, theta);
+        break;
     case PATH_UNIFORM: axis_angle(r, l->axis, theta); break;
     case PATH_LINEAR_SIN:
         for (int i = 0; i < 3; ++i) t[i] = l->axis[i] * l->amplitude * sinf(theta);
@@ -212,7 +216,7 @@ bool bodies_init_stream(bodies_t *bs,const uint8_t *data,int size,int room_count
             const path_level_t *l = &inst[i].path[k];
             if (l->kind == PATH_LINEAR_SIN || l->kind == PATH_BOUNCE) b->radius += fabsf(l->amplitude);
             if (l->kind == PATH_LINEAR) b->radius += fmaxf(fabsf(l->range_low), fabsf(l->range_high));
-            if (l->kind == PATH_OFFSET) b->radius += sqrtf(l->position[0] * l->position[0] +
+            if (l->kind == PATH_OFFSET || l->kind == PATH_OFFSET_ROTATION) b->radius += sqrtf(l->position[0] * l->position[0] +
                                                           l->position[1] * l->position[1] +
                                                           l->position[2] * l->position[2]);
             if (l->kind == PATH_CONVEYOR) {

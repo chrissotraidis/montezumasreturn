@@ -360,7 +360,7 @@ static void scene_light_fields(io_t *io,snapshot_state_t *state){
             if(!d->program->count || d->program->count>LIGHT_MAX_COLOR_NODES){io->good=false;return;}
             for(unsigned n=0;n<d->program->count;++n){
                 const light_color_node_t *node=&d->program->nodes[n];light_color_state_node_t value=s.program.nodes[n];
-                if(node->kind==LIGHT_COLOR_KEY){
+                if(node->kind==LIGHT_COLOR_KEY || node->kind==LIGHT_COLOR_HELD_KEY){
                     value.clock=real(io,value.clock);
                     if(value.clock<0 || value.clock>=node->data.keys.period)io->good=false;
                     program.nodes[n].clock=value.clock;

@@ -35,7 +35,7 @@ bool lights_flicker_step(const light_flicker_def_t *definition,light_flicker_t *
                          uint32_t *random,float dt,float *value);
 
 #define LIGHT_MAX_COLOR_NODES 8
-enum { LIGHT_COLOR_KEY=1,LIGHT_COLOR_CHANNEL=2,LIGHT_COLOR_MULTIPLY=3 };
+enum { LIGHT_COLOR_KEY=1,LIGHT_COLOR_CHANNEL=2,LIGHT_COLOR_MULTIPLY=3,LIGHT_COLOR_HELD_KEY=4 };
 typedef struct {
     uint16_t kind,a,b,c;
     union { light_keys_t keys;light_flicker_def_t channels[3]; } data;

@@ -389,3 +389,7 @@ $(BUILD_DIR)/n5_lair_timeline.elf: $(BUILD_DIR)/tests/n5_lair_timeline.o $(BUILD
 n5_lair_mines.z64: N64_ROM_TITLE = "MR64 Lair mines"
 n5_lair_mines.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_lair_mines.elf: $(BUILD_DIR)/tests/n5_lair_mines.o $(ENGINE)
+
+n5_level_play.z64: N64_ROM_TITLE = "MR64 Campaign Level"
+n5_level_play.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_level_play.elf: $(BUILD_DIR)/tests/n5_level_play.o $(ENGINE)

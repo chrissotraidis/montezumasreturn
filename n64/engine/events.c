@@ -138,7 +138,9 @@ bool events_forces(events_t *e,const uint8_t *data,int size) {
 }
 static bool bumper_refresh(const events_t *e,event_bumper_t *out,float dt) {
     const body_t *body=&e->bodies->list[e->objects[out->event].instance];
-    if (!body->inst || (body->inst->flags&0xfcu)) return false;
+    // The body update resolves the parent node into before/now, including
+    // rigid node attachments on a movable actor.
+    if (!body->inst) return false;
     if (out->cached && (!body->moving || out->epoch==e->bodies->pose_epoch)) return true;
     const float parent_scale=body->parent && body->parent->scale>1e-6f ? body->parent->scale : 1;
     float center[3]={0};

@@ -19,8 +19,12 @@ def compile_bumpers(conv):
                 conv.conveyor_path(props,'path:',conv.level.rooms[conv.event_rooms[ancestor]].name)
             elif path and path not in conv.PATH_KINDS:
                 raise ValueError('unsupported bumper path')
-            if props.get('body_subobject_body_part') or props.get('object_type',[''])[0].lower()=='intelligent_actor':
-                raise ValueError('actor-attached bumpers are not supported')
+            if props.get('body_subobject_body_part'):
+                raise ValueError('animated part bumper requires an attachment reference')
+            if props.get('object_type', [''])[0].lower() == 'intelligent_actor':
+                if props.get('controller_type', [''])[0].lower() != 'null' or props.get('body_anim'):
+                    raise ValueError('animated actor bumper requires an attachment reference')
+                dynamic = True
             dynamic|=bool(path)
             ancestor=conv.event_parents[ancestor]
         shape=tree.find('shape')

@@ -6,7 +6,7 @@
 #include <math.h>
 static int color_program_run(uint8_t *data,unsigned size){
     light_color_program_t program;
-    if(!lights_color_decode(data,size,&program) || program.nodes[0].kind!=LIGHT_COLOR_KEY)return 2;
+    if(!lights_color_decode(data,size,&program) || (program.nodes[0].kind!=LIGHT_COLOR_KEY && program.nodes[0].kind!=LIGHT_COLOR_HELD_KEY))return 2;
     const light_color_program_t saved_program=program;
     for(unsigned fault=0;fault<3;++fault){
         uint8_t saved[4];unsigned offset=fault==0 ? 12 : fault==1 ? 8 : 28;

@@ -597,7 +597,7 @@ class Converter:
     def path(self, props, room_name):
         """Up to three nested path levels (see n64/engine/bodies.h), parent first."""
         levels, prefix = [], "path:"
-        while (props.get(prefix + "type") or [""])[0] and len(levels) < 3:
+        while (props.get(prefix + "type") or [""])[0]:
             get = lambda key, default="0": float((props.get(prefix + key) or [default])[0])
             kind = props[prefix + "type"][0].lower()
             if kind == "simple_conveyor":
@@ -617,6 +617,16 @@ class Converter:
                            get("angular_position"), get("center_angular_position"), axis,
                            get("range_low"), get("range_high"), tuple(position), get("velocity")))
             prefix += "child:"
+        # OFFSET has no clock. Apply it before the following rotation in
+        # one slot, leaving all three independently advancing clocks intact.
+        while len(levels) > 3:
+            for index, (offset, rotation) in enumerate(zip(levels, levels[1:])):
+                if (not isinstance(offset, bytes) and offset[0] == self.PATH_KINDS["offset"] and
+                        not isinstance(rotation, bytes) and rotation[0] == self.PATH_KINDS["uniform_rotation"]):
+                    levels[index:index+2] = [(8, *rotation[1:9], offset[9], rotation[10])]
+                    break
+            else:
+                raise ValueError(f"{room_name}: nested path exceeds three clock slots")
         return levels
 
     @staticmethod

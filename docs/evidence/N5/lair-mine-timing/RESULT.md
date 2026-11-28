@@ -76,3 +76,38 @@ explosion actions, scene lighting and a playable Lair exit still need proof.
 The previous particle-clock conversion failure is resolved. Conversion with
 scene lights now encounters a twelve-key flash controller. With baked lights,
 the next rejected feature is an actor-attached bumper. All 180 host tests pass.
+
+## Normal Lair cartridge and earned fuse
+
+Full UN.LEV conversion with scene lighting now succeeds. Its 36 rooms use
+68 textures, seven music tracks and 73 streamed effects. The scene color
+controller preserves each interval of the twelve-key flash, including the
+repeated red tail and final wrap. The BOUNCE room's movable rigid body owns
+two triangular bumpers. They use its current and previous attachment frames.
+
+The live build with n5_level_play accepts Controller 1 input through the shared
+gameplay loop. The private little-endian image at build/lair-play-01/Lair.n64
+booted in a fresh ares process and advanced over 20 simulated seconds with three
+lives. Its SHA-256 is 6370357eb63e154d20711a69c9c246b43c3a3c5e49e405ceed86e2e8135cb648.
+The bounded unattended check ended the emulator after observing ordinary live
+execution. This particular candidate predates the spiral platform correction.
+
+In a separate instrumented ROM the earned prefix drove the switches and
+lifts, took the powered bouncer to the ledge, earned both pearls and the fuse,
+and reached ROPPILT. The 4,291 inputs yielded 4,292 matching host/MIPS states,
+three lives, 1,100 points, 30.84 completed frames/s and 4,970,496 bytes peak
+footprint. The mixer produced 2,404,352 frames, with zero clipped samples or
+underruns and zero mismatches across 30,720 audited samples.
+See build/lair-fuse-01/{parity.json,ares/log.txt} in the private worktree.
+The 42 Temple frontend images also match the merged Temple HUD revision,
+including one save and two exact restores. The host suite passes 181 tests.
+
+The portable route now distinguishes a horizontal rope in ordinary feedback
+telemetry. Pumping east before release reaches TICTACT, and keeping footing
+on the ninth tile reaches BOHALLT. The native route then exposed a geometry
+error in SPIRBRIT: the authored orbit had a fourth nested vertical sine that
+the previous three-slot converter silently omitted. A fixed offset immediately
+followed by a rotation can share one transformation record without sharing
+two clocks. This preserves the orbital translation, counter-rotation and
+vertical sine independently. The host route with the corrected geometry rode
+the platform to THALLT, climbed four lifts and reached the BOUNCE room.
