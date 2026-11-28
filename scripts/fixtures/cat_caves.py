@@ -30,10 +30,13 @@ class CatCaves(Temple):
         return 1.1, .57, 1.47
 
     def fight(self, name, points, seconds=32):
+        yield from CatCaves.fight_until(self, name, lambda: self.f("score") >= points, seconds)
+
+    def fight_until(self, name, defeated, seconds):
         end = self.t + seconds
         approach,retreat,strike=self.fight_limits(name)
         attack_start = -5
-        while self.f("score") < points and self.t < end:
+        while not defeated() and self.t < end:
             e = self.enemy(name)
             if e is None:
                 yield ()
@@ -55,7 +58,7 @@ class CatCaves(Temple):
                 keys.append("shift")
             yield keys
         self.checkpoint(f"fought {name}")
-        if self.f("score") < points:
+        if not defeated():
             raise ValueError(f"failed to beat {name}")
 
     def hop(self, x, z, floor, label):

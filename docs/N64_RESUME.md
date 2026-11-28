@@ -1,5 +1,9 @@
 # N64 resume plan
 
+**Current Temple cartridge.** The private `.n64` and review ZIP are in `build/n64/review/temple-controls-20261128/`. The controller guide now labels Kick, Punch, the C directions and the two Pause shortcuts individually. The keyboard page shows X for Back. All ten screens, one Pak save and two restores passed in ares. Gopher64 cold-booted the production ROM. [Download paths and controls](REVIEW_HANDOFF.md)
+
+**Monkey Madness.** The interactive 37-room cartridge starts in APE. The normal-entry ares route earns the arrow, opens the socket, defeats both pit lizards and returns with the first tooth. The portable host continues past the three spearheads and nine rotating decks to CIRCDRP. Five of nine default exits remain verified. [Reproduction and campaign evidence](evidence/N5/monkey-madness/RESULT.md)
+
 **Bonus-stage cartridge checks.** All nine archives convert and reach a normal-start terminal outcome in ares. Bonuses 1 and 5 also earn perfect collection. The integrated Temple frontend retains all 42 reviewed frames and both Pak restores. [Detailed checks](evidence/N5/bonus-stages/RESULT.md)
 
 **Temple rapid-pickup candidate.** The private playable bundle is in `build/n64/review/temple-burst-20261128/`. The revised HUD shows the five-pickup run in DRUM, then restores the level total. The full Temple route passed at 30.56 fps. All 48 menu captures, the Pak save and both restores matched the stick-navigation build. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)

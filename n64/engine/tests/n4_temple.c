@@ -1501,13 +1501,15 @@ int main(void) {
 #endif
 #ifdef MR64_MONKEY_SOCKET
         const char *room_name=level.world.rooms[player.room].name;
-        if (!strcmp(room_name,"HUBEAST")) av_request(1,replay.next+1,stage);
-        if (!strcmp(room_name,"GLASSES") && inventory_stock(&events,arrow_id)==1) {
+        if (!strncmp(room_name,"HUBEAST",sizeof level.world.rooms[0].name)) av_request(1,replay.next+1,stage);
+        if (!strncmp(room_name,"GLASSES",sizeof level.world.rooms[0].name) && inventory_stock(&events,arrow_id)==1) {
+            if (!collected_arrow) debugf("MR64 Monkey collected arrow tick=%lu\n",(unsigned long)replay.next);
             collected_arrow=true;
             av_request(2,replay.next+1,stage);
         }
-        if (collected_arrow && !strcmp(room_name,"TOOTHBAR") && !inventory_stock(&events,arrow_id) &&
+        if (collected_arrow && !strncmp(room_name,"TOOTHBAR",sizeof level.world.rooms[0].name) && !inventory_stock(&events,arrow_id) &&
             events.enabled[socket_targets[0]] && events.enabled[socket_targets[1]] && events.enabled[socket_targets[2]]) {
+            if (!installed_arrow) debugf("MR64 Monkey installed arrow tick=%lu\n",(unsigned long)replay.next);
             installed_arrow=true;
             av_request(3,replay.next+1,stage);
         }

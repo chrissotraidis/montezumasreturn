@@ -9,6 +9,9 @@ from fixtures.steering import steer_world
 class MonkeyReturnLava:
     drive = steer_world
 
+    def cross_west_lift(self):
+        yield from self.drive((16.09,30.20),.78)
+
     def return_lava(self):
         if self.room == "HUB":
             for x,z,s,jump in ((23.50,28.05,1.2,False),(22.59,29.04,.79,False),
@@ -16,7 +19,7 @@ class MonkeyReturnLava:
                                (16.09,30.2,1.18,True)):
                 yield from self.drive((x,z),s,jump=jump)
             if self.room == "HUB":
-                yield from self.drive((16.09,30.20),.78)
+                yield from self.cross_west_lift()
             self.checkpoint("returned to original HUBEAST",("HUBEAST",))
         if self.room == "HUBEAST":
             for x,z,s,jump in ((16.22,28.55,.84,False),(16.16,25.68,1.13,True),
