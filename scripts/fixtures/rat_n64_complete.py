@@ -9,6 +9,57 @@ ENTITY_NAMES = (*LIFT_ENTITIES, "ATEKEY")
 
 
 class RatPortable(RatPortableOpening, RatComplete):
+    key_earned = False
+    recovered_at_west_ledge = False
+
+    def get_placement_key(self):
+        yield from super().get_placement_key()
+        self.key_earned = True
+
+    def control(self, frame):
+        row = frame.campaign
+        if (row and self.key_earned and not self.recovered_at_west_ledge
+                and row["room"] == "DROPS" and int(row["lives"]) == self.start_lives - 1):
+            self.start_lives = int(row["lives"])
+            self.recovered_at_west_ledge = True
+        keys = super().control(frame)
+        if keys is None or not self.recovered_at_west_ledge:
+            return keys
+        # The west ledge is the authored regeneration point. Guards remain
+        # on the return path through the fork and the first room.
+        room, height = row["room"], float(row["player_y"])
+        exposed = room == "THEREST" or (room in ("F", "WELCOME") and height < -.6)
+        if exposed and "takeoff" not in self.phase and self.phase != "lining up original jump":
+            tick = int(row["tick"])
+            if tick % 28 < 5:
+                keys = [*keys, "ctrl"]
+            if tick % 14 < 7:
+                keys = [*keys, "space"]
+        return keys
+
+    def leave_placement_key_room(self):
+        for keys in super().leave_placement_key_room():
+            if self.recovered_at_west_ledge:
+                break
+            yield keys
+
+    def reverse_drops(self):
+        if self.recovered_at_west_ledge:
+            yield from self.point(105.95, -36.08, 1.2)
+            self.checkpoint("returned to north fork after regeneration", ("FLEFT",))
+        else:
+            yield from super().reverse_drops()
+
+    def approach_rocking_plank(self):
+        # Land after socketing the ring, then skirt the shaft on its north lip.
+        yield from self.hold(.65)
+        yield from self.point(2.12, 7.10, .86)
+        yield from self.hold(.6, *self.steer(2.1, 6.4))
+        for x, z, seconds in ((2.1, 6.4, .65), (.94, 6.4, 1.12),
+                              (-.81, 6.4, 1.32), (-1.34, 6.4, 1.27),
+                              (-1.34, 8.31, .8)):
+            yield from self.point(x, z, seconds)
+
     def point(self, x, z, seconds):
         if self.room == "VATOR" and (x, z) == (127.75, -21.85):
             # On this approach the second ball rests farther north. Go around

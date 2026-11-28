@@ -25,9 +25,12 @@ class RatConch(RatRing):
     def ring_installed(self):
         return any(r["active"] == "1" for r in self.frame.entities.get("RINGKEY", ()))
 
-    def collect_conch(self):
+    def approach_rocking_plank(self):
         for x, z, t in ((2.12, 7.10, .86), (.94, 7.08, .62), (-.81, 7.16, .82), (-1.34, 8.31, .77)):
             yield from self.point(x, z, t)
+
+    def collect_conch(self):
+        yield from self.approach_rocking_plank()
         self.checkpoint("at the foot of the original rocking plank", ("LOCRICK",))
         # Jump from the higher LOCRICK lip while the original plank is
         # lowering the east end. It rocks with a 2π-second period.

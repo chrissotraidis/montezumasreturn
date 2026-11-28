@@ -17,17 +17,16 @@ if [[ $rom == n4_temple_hud ]]; then export MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGH
 bash scripts/n64/assets.sh t1 > "$out/assets.log"
 python3 n64/tools/check_animation.py build/n64/assets/t1 > "$out/animation.json"
 bash scripts/n64/sim.sh "$out/sim.log"
-opening_options=()
+route_options=(--dt-from build/n64/ref/temple-complete-1/campaign.csv)
 if [[ $rom != n4_temple_hud ]]; then
     opening="$(mr64_campaign_opening)"
     shasum -a 256 "$opening" > "$out/opening-hash.txt"
-    opening_options+=(--inputs-from "$opening" --inputs-through 10000)
+    route_options+=(--inputs-from "$opening" --inputs-through 10000)
 fi
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
     python3 n64/tools/sim_feedback.py fixtures.temple_n64 "$out/temple.bin" \
     --trace "$out/host.csv" --entities "$out/host-entities.csv" \
-    --dt-from build/n64/ref/temple-complete-1/campaign.csv \
-    "${opening_options[@]}" > "$out/host.log" 2>&1
+    "${route_options[@]}" > "$out/host.log" 2>&1
 reference=build/n64/ref/temple-full-2
 python3 n64/tools/check_campaign.py "$reference/campaign.csv" "$out/host.csv" \
     --reference-entities "$reference/entities.csv" --actual-entities "$out/host-entities.csv" \
@@ -73,8 +72,8 @@ if [[ $rom == n4_profile || $rom == n4_av || $rom == n4_temple_hud || $rom == n4
     python3 n64/tools/check_profile.py "$out/ares/log.txt" > "$out/profile.json"
 fi
 if [[ $rom == n4_av || $rom == n4_temple_hud || $rom == n4_av_pipeline ]]; then
-    capture_options=()
+    capture_options=("$out/ares/log.txt" "$out/captures")
     if [[ $rom == n4_temple_hud ]]; then capture_options+=(--temple-hud); fi
-    python3 n64/tools/av_log.py "$out/ares/log.txt" "$out/captures" "${capture_options[@]}" > "$out/captures.json"
+    python3 n64/tools/av_log.py "${capture_options[@]}" > "$out/captures.json"
 fi
 echo "ok      Temple controller replay, host/ROM parity and native event order: $out"
