@@ -37,9 +37,22 @@ int main(void){
     assert(key(&m,MENU_A)==MENU_LOAD_GAME);
     frontend_result(&m,true,false,"No Pak");assert(m.screen==MENU_TITLE && m.notice);
     frontend_result(&m,true,true,"Loaded");assert(m.screen==MENU_PLAY);
-    frontend_finish(&m,true);assert(m.screen==MENU_COMPLETE);
+    frontend_finish(&m,true,false,.499999911f,2);assert(m.screen==MENU_COMPLETE);
+    assert(m.stage_bonus && m.health_points==3000 && m.hat_points==5000);
+    // The native Temple exit and saved result are 12,700 and 20,700.
+    assert(12700+m.health_points+m.hat_points==20700);
+    frontend_finish(&m,true,false,1,3);assert(m.health_points==3000 && m.hat_points==5000);
     assert(key(&m,MENU_A)==MENU_NEW_GAME);
-    frontend_finish(&m,false);assert(m.screen==MENU_GAME_OVER);
+    frontend_finish(&m,true,false,.3999999f,2);
+    assert(m.health_points==2500 && m.hat_points==5000);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,true,false,0,1);assert(!m.health_points && !m.hat_points);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,true,false,1,3);assert(m.health_points==5500 && m.hat_points==10000);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,true,true,1,3);assert(!m.stage_bonus && !m.health_points && !m.hat_points);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,false,false,.9f,3);assert(m.screen==MENU_GAME_OVER && !m.stage_bonus);
     down(&m);key(&m,MENU_A);assert(m.screen==MENU_ATTRACT);
     // Both directions have distinct engage and release thresholds.
     for(int sign=-1;sign<=1;sign+=2){

@@ -202,13 +202,26 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
     }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
         temple_tablet(22,22,276,196);
         text(3,2,30,50,260,m->screen==MENU_COMPLETE ? "Temple Complete!" : "Game Over");
-        rdpq_set_mode_standard();
-        rdpq_sprite_blit(temple,40,61,NULL);
-        box(130,61,280,141,ink);
-        left(4,1,138,76,"SCORE");
-        rdpq_text_printf(NULL,3,137,99,"%06d",score);
-        rdpq_text_printf(NULL,2,138,118,"Treasure  %d / %d",treasure,total);
-        rdpq_text_printf(NULL,4,138,135,"Hats  %d      Time  %u:%02u",lives,seconds/60,seconds%60);
+        if(m->stage_bonus){
+            rdpq_set_mode_standard();
+            rdpq_sprite_blit(temple,39,57,&(rdpq_blitparms_t){.scale_x=.8f,.scale_y=.8f});
+            box(112,57,282,148,ink);
+            left(4,2,121,72,"FINAL SCORE");
+            rdpq_text_printf(NULL,3,121,94,"%06d",score+m->health_points+m->hat_points);
+            left(4,1,121,109,"Stage score");rdpq_text_printf(NULL,4,221,109,"%d",score);
+            left(4,1,121,125,"Health bonus");rdpq_text_printf(NULL,4,221,125,"+%d",m->health_points);
+            left(4,1,121,141,"Spare hats");rdpq_text_printf(NULL,4,221,141,"+%d",m->hat_points);
+            rdpq_text_printf(NULL,4,36,135,"Treasure  %d/%d",treasure,total);
+            rdpq_text_printf(NULL,4,36,148,"Time  %u:%02u",seconds/60,seconds%60);
+        }else{
+            rdpq_set_mode_standard();
+            rdpq_sprite_blit(temple,40,61,NULL);
+            box(130,61,280,141,ink);
+            left(4,1,138,76,"SCORE");
+            rdpq_text_printf(NULL,3,137,99,"%06d",score);
+            rdpq_text_printf(NULL,2,138,118,"Treasure  %d / %d",treasure,total);
+            rdpq_text_printf(NULL,4,138,135,"Hats  %d      Time  %u:%02u",lives,seconds/60,seconds%60);
+        }
         for(unsigned i=0;i<frontend_count(m);++i)row(m,i,92,163+21*i,234);
         button(130,205,'A',"Select");
     }else if(frontend_over_scene(m->screen)){

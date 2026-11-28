@@ -23,6 +23,8 @@ The November 28 tablet pass exercised title selection, Pause, both results, cont
 
 The pause-confirmation pass retained the frozen cave on Load, Restart and Return to Title. Review the six changed frames alongside the unchanged Pause and resumed scene. The next ordinary-input pass should check how players recognize a successful or failed Controller Pak operation from Pause, including how long the response remains visible. [Pause confirmation evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-pause-confirmations)
 
+The Pak feedback pass restored the button prompts after both failed and successful operations. The next results pass asks whether a player can explain the final score and start another game. Use the native saved score as the scoring reference. Drive Start, the full fixed-clock Temple route, and Play Again through the production input loop. Inspect the framebuffer captured at the earned exit. Use the same 320×240 frontend fixtures to check that the menu and save flows still work. [Earned-score evidence](evidence/N64_DEMO/temple-interface/RESULT.md#earned-temple-score)
+
 ## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64

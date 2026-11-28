@@ -197,23 +197,28 @@ class N64Temple(CompleteTemple):
         yield from self.wait_skull(SKULL_MIDDLE, -47.2, False)
         yield from CatCavesTurtle.air_point(self, *SKULL_MIDDLE, duration=1.11, jump_hold=0)
         self.checkpoint("second gap in lower cavern")
+        if not (yield from self.ride_middle_skull()):
+            return False
+        yield from self.seq((.12, "up"), (.58, "ctrl", "up"), (.18,))
+        yield from self.aim(-.42)
+        yield from self.go(-50.92, -19.67, 2.4, .35)
+        return self.f("player_y") > -47.0
+
+    def ride_middle_skull(self):
         # Track the skull's centre while it rises, then leave near the peak.
         end = self.t + 3
         while self.f("player_y") <= -46.75:
-            if self.t > end or on_floor():
+            if self.t > end or self.f("player_y") < -51.0:
                 return False
             yield from CatCavesTurtle.air_point(self, *SKULL_MIDDLE, duration=.025, jump_hold=0)
         # Native jumps for the ramp as Max lands back on the skull's top.
         yield from self.aim(-.08)
         end = self.t + 2
         while not (abs(self.vy()) < .3 and self.f("player_y") > -47.1):
-            if self.t > end or on_floor():
+            if self.t > end or self.f("player_y") < -51.0:
                 return False
             yield ()
-        yield from self.seq((.12, "up"), (.58, "ctrl", "up"), (.18,))
-        yield from self.aim(-.42)
-        yield from self.go(-50.92, -19.67, 2.4, .35)
-        return self.f("player_y") > -47.0
+        return True
 
     def vy(self):
         return float(self.frame.entities["PLAYER"][0]["vy"])

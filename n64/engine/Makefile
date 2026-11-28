@@ -478,6 +478,9 @@ n4_hud_feedback.z64: N64_ROM_TITLE = "MR64 HUD feedback"
 n4_hud_feedback.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_hud_feedback.elf: $(BUILD_DIR)/tests/n4_hud_feedback.o $(ENGINE)
 
+n4_live_finish.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_live_finish.elf: $(BUILD_DIR)/tests/n4_live_finish.o $(ENGINE)
+
 n4_pak_feedback.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_pak_feedback.elf: $(BUILD_DIR)/tests/n4_pak_feedback.o $(ENGINE)
 

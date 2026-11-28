@@ -44,6 +44,13 @@ New review packages include the runtime and font notices beside the ROM and hash
 
 ## Source review snapshot
 
+The private source checkpoint for the earned-score cartridge and verifier is
+`build/n64/review/source-0fb888c/Source.zip` in the main checkout. All 1,123
+file members matched their Git blobs. The history audit examined 680 commits
+and 3,817 entries against the 154-file retail manifest and reported zero
+issues. The archive is 5,358,765 bytes with SHA-256
+`31dc22c50d7926bee259d1f6ed77a0d5b73e612d2cb80a88ee31dfc1a3b5c88b`.
+
 The private source-only handoff for `a88a1d0` is `build/n64/review/source-a88a1d0/Source.zip` in the main checkout. All 1,090 members matched their Git blobs. The history audit checked 604 commits and 3,596 path/blob entries against all 154 retail inputs, with no issues. The archive is 5,223,721 bytes, SHA-256 `fc9bf0e6eec588ccf5c232a4d1b3fc414da41974a8cfa0a70b00ef61401f4bc7`. This revision includes the Temple controls, campaign fixtures and partial assembly probe.
 
 The source-history audit of the Temple HUD merge `7785b3c` checked 595 reachable commits and 3,545 path/blob entries against all 154 files in the retail manifest. It reported zero issues. Every one of the 1,077 source ZIP members matched its Git blob. The 5,205,767-byte archive and audit receipt are in the campaign-links worktree at `build/links/source-7785b3c.zip` and `build/links/main-history.json`. ZIP SHA-256 is `875c4901cfce2d715dc0ea0a455a4a36663c487490980831cc508ca2bbcd4bca`.
