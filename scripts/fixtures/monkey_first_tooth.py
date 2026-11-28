@@ -20,6 +20,9 @@ class MonkeyFirstTooth(MonkeyToothbar):
             raise ValueError("expected the original Monkey Madness arena")
         return next(self.plan, None)
 
+    def fight_tooth_guard(self, name):
+        yield from punch_guard(self, name, 105, gap=1.1)
+
     def north_float_x(self):
         return next(float(r["x"]) for r in self.frame.entities.get("", ())
                     if r["home_room"]=="HUBNORTH" and r["x"] and abs(float(r["z"])-40.4838)<.035)
@@ -109,7 +112,7 @@ class MonkeyFirstTooth(MonkeyToothbar):
         self.checkpoint("entered the lizard pit")
         for enemy in ("TLIZ1", "TLIZ2"):
             self.phase = f"fighting {enemy}"
-            yield from punch_guard(self, enemy, 105, gap=1.1)
+            yield from self.fight_tooth_guard(enemy)
             self.checkpoint(f"defeated {enemy}")
         yield from self.hold(2.5)
         self.checkpoint("the original lizard gate opened")

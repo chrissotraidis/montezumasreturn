@@ -5,6 +5,8 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 level="${1:-t1}"
 archive="$mr64_repo/local/retail-us/DATA/$level.wpr"
+# The retail disc uses an uppercase B for Bonus5.
+if [[ "$level" == bonus5 && ! -f "$archive" ]]; then archive="$mr64_repo/local/retail-us/DATA/Bonus5.wpr"; fi
 conv="${MR64_ASSET_OUT:-$mr64_repo/build/n64/assets/$level}"
 fs="${MR64_FS_ROOT:-$mr64_repo/build/n64/fs}/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
@@ -37,10 +39,12 @@ for optional in clip-actions bumpers inventory forces scene-lights light-message
     if [[ -f "$conv/$optional.bin" ]]; then cp "$conv/$optional.bin" "$fs/$optional.bin"; fi
 done
 cp "$conv/music.bin" "$fs/music.bin"
-cp "$conv"/music/*.wav64 "$fs/music/"
+shopt -s nullglob
+for stream in "$conv"/music/*.wav64; do cp "$stream" "$fs/music/"; done
 cp "$conv/effects.bin" "$fs/effects.bin"
 cp "$conv/saveid.bin" "$fs/saveid.bin"
-cp "$conv"/effects/*.wav64 "$fs/effects/"
+for stream in "$conv"/effects/*.wav64; do cp "$stream" "$fs/effects/"; done
+shopt -u nullglob
 cp "$conv/portals.bin" "$fs/portals.bin"
 case "${MR64_INCLUDE_TEST_RECORDINGS:-1}" in
     0) ;;

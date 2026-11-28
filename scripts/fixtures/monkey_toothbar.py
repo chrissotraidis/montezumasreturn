@@ -84,7 +84,8 @@ class MonkeyToothbar(MonkeyUptri):
         self.checkpoint("entered TOOTHBAR", ("TOOTHBAR",))
         yield from self.drive((-4.83, 36.39), 1.17)
         for name in ("TARB", "TLIZ1", "TLIZ2"):
-            if not any(row["active"] == "1" for row in self.frame.entities.get(name, ())):
+            # The portable actor trace separates ENABLE from waking its AI.
+            if not any(row.get("enabled", row["active"]) == "1" for row in self.frame.entities.get(name, ())):
                 raise ValueError(f"original arrow did not activate {name}")
         self.checkpoint("installed the original TOOTHBAR arrow", ("TOOTHBAR",))
 

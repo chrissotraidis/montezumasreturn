@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Temple rapid-pickup candidate.** The private playable bundle is in `build/n64/review/temple-burst-20261128/`. The revised HUD shows the five-pickup run in DRUM, then restores the level total. The full Temple route passed at 30.56 fps. All 48 menu captures, the Pak save and both restores matched the stick-navigation build. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current Temple controls candidate.** The private playable bundle is in `build/n64/review/temple-controls-preset-20261128/`. It includes the physical-button guide, keyboard Back correction and rapid-pickup HUD. Ares exercised all ten screens, one Pak save and two exact restores. Gopher64 cold-booted the production ROM. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -8,7 +8,11 @@ controls pages, safe confirmations, Pak feedback and retained scene history.
 This is the first-level N64 demo. The rest of the N64 campaign remains unfinished.
 The original-engine macOS build path remains in the same repository.
 
-## Download and play
+## Play the current candidate
+
+From the main checkout open `build/n64/review/temple-controls-preset-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `a13c34eb73942a6ee74ba5a7fa2d827898c041cf35c1c57c1a9157ceba469596`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+
+## Download the 24 November baseline
 
 Download the ZIP and checksum from the private
 [Temple review release](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124).

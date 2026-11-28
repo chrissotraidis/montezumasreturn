@@ -13,7 +13,13 @@ controls, safe confirmations, a matching HUD and complete emulator flow checks.
 The original fixed deadline has passed; do not reset it or call packaging alone
 completion. Physical Enter/Pause is now owner-confirmed.
 
-## Current objective
+## Current UI review loop (28 November)
+
+Start each pass from the current playable Temple cartridge in [the handoff](REVIEW_HANDOFF.md). Pick one observed issue from an ordinary gameplay or menu capture. Compare its hierarchy, legibility or controls with a documented N64 game and the Montezuma native reference. Record the expected player-visible change before editing. Check it at 320×240 on the cartridge, including the transition back to play or the expiry of a HUD notice. Keep the before/after images in ignored storage.
+
+For a retained change, rerun the affected input sequence, the frontend captures and Pak restore checks. For an in-play HUD change, rerun the full Temple route with timing, memory and audio checks. Cold-boot the production ROM separately and update the handoff so the owner receives the version just tested. Physical stick, analog display and Pak power-cycle impressions belong in the hardware record when available. Continue independent [campaign work](N64_N5_COVERAGE.md) between hardware reviews.
+
+## Original demo objective
 
 Deliver a simple, usable Temple N64 demo Chris can play in a compatible N64
 emulator within six hours. Keep the working original-game macOS port and the

@@ -279,10 +279,27 @@ n5_rat_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --
 n5_rat_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_rat_complete.elf: $(BUILD_DIR)/tests/n5_rat_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_monkey_socket.z64: N64_ROM_TITLE = "MR64 Monkey socket"
+n5_monkey_socket.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_monkey_socket.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_monkey_socket.elf: $(BUILD_DIR)/tests/n5_monkey_socket.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 n5_level_prefix_av.z64: N64_ROM_TITLE = "MR64 Level prefix AV"
 n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_level_prefix_av.elf: $(BUILD_DIR)/tests/n5_level_prefix_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_monkey_complete.z64: N64_ROM_TITLE = "MR64 Monkey exit"
+n5_monkey_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_monkey_complete.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_monkey_complete.elf: $(BUILD_DIR)/tests/n5_monkey_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+# Partial multi-stage cartridge filesystem, built by campaign_assets.sh.
+n5_campaign_assets.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
+n5_campaign_assets.z64: N64_ROM_TITLE = "MR64 Campaign assets"
+n5_campaign_assets.z64: $(BUILD_DIR)/campaign.dfs
+$(BUILD_DIR)/campaign.dfs: N64_MKDFS_ROOT = $(FS_ROOT)
+$(BUILD_DIR)/campaign.dfs: $(wildcard $(FS_ROOT)/*/* $(FS_ROOT)/*/*/*)
+$(BUILD_DIR)/n5_campaign_assets.elf: $(BUILD_DIR)/tests/n5_campaign_assets.o $(BUILD_DIR)/harness.o
 
 # Pure synthetic FPU/contact equivalence; no game assets in this ROM.
 n5_closest_query.z64: N64_ROM_TITLE = "MR64 Closest check"

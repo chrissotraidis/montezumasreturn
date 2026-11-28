@@ -90,7 +90,7 @@ static void trace_dump(const world_t *w) {
     }
 }
 #endif
-#ifdef MR64_RING_PROBE
+#if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET)
 static uint32_t inventory_stock(const events_t *events,uint32_t name) {
     for (int i=0;i<events->inventory_items;++i)
         if (events->inventory_names[i]==name) return events->inventory_counts[i];
@@ -1055,16 +1055,29 @@ int main(void) {
 #ifdef MR64_PARTICLE_PROBE
     particles_trace(&particles,replay.next+1,debugf);
 #endif
-#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION) || defined(MR64_MONKEY_COMPLETION)
     int boss_entry_score=-1;
     bool earned_award=false;
+#endif
+#ifdef MR64_MONKEY_SOCKET
+    const uint32_t arrow_id=0xb35f0dd1; // TWOARRO
+    const uint32_t socket_ids[]={0xe0c7537a,0x40122219,0x3d121d60}; // TARB, TLIZ1, TLIZ2
+    int socket_targets[3];
+    bool collected_arrow=false, installed_arrow=false;
+    for (unsigned i=0;i<3;++i) {
+        socket_targets[i]=-1;
+        for (int j=0;j<events.object_count;++j)
+            if (events.objects[j].id==socket_ids[i]) socket_targets[i]=j;
+        if (socket_targets[i]<0 || events.enabled[socket_targets[i]]) harness_done("fail Monkey socket starting targets");
+    }
+    if (inventory_stock(&events,arrow_id)) harness_done("fail Monkey starting inventory");
 #endif
 #ifdef MR64_HUD_SWIM_ROUTE
     bool swim_depleted=false;
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1470,9 +1483,11 @@ int main(void) {
         if (earned_award) av_request(3,replay.next+1,stage);
 #endif
         const bool changed = events.points != last_score;
-#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION)
+#if defined(MR64_LAIR_COMPLETION) || defined(MR64_RAT_COMPLETION) || defined(MR64_MONKEY_COMPLETION)
 #ifdef MR64_RAT_COMPLETION
         const char *boss_room="RBOSS";
+#elif defined(MR64_MONKEY_COMPLETION)
+        const char *boss_room="TAYCRIB";
 #else
         const char *boss_room="HBOSS";
 #endif
@@ -1486,7 +1501,21 @@ int main(void) {
         if (events.complete) av_request(3,replay.next+1,stage);
 #endif
 #endif
-#ifdef MR64_HUD_SWIM_ROUTE
+#ifdef MR64_MONKEY_SOCKET
+        const char *room_name=level.world.rooms[player.room].name;
+        if (!strncmp(room_name,"HUBEAST",sizeof level.world.rooms[0].name)) av_request(1,replay.next+1,stage);
+        if (!strncmp(room_name,"GLASSES",sizeof level.world.rooms[0].name) && inventory_stock(&events,arrow_id)==1) {
+            if (!collected_arrow) debugf("MR64 Monkey collected arrow tick=%lu\n",(unsigned long)replay.next);
+            collected_arrow=true;
+            av_request(2,replay.next+1,stage);
+        }
+        if (collected_arrow && !strncmp(room_name,"TOOTHBAR",sizeof level.world.rooms[0].name) && !inventory_stock(&events,arrow_id) &&
+            events.enabled[socket_targets[0]] && events.enabled[socket_targets[1]] && events.enabled[socket_targets[2]]) {
+            if (!installed_arrow) debugf("MR64 Monkey installed arrow tick=%lu\n",(unsigned long)replay.next);
+            installed_arrow=true;
+            av_request(3,replay.next+1,stage);
+        }
+#elif defined(MR64_HUD_SWIM_ROUTE)
         if (player.water_mode && player.air<.9f) av_request(1,replay.next+1,stage);
         if (player.water_mode && player.air<.65f) {
             swim_depleted=true;
@@ -1622,7 +1651,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_RAT_COMPLETION
+#ifdef MR64_MONKEY_SOCKET
+    av_dump((const char *[]){"opening","far_shore","arrow","socket"});
+#elif defined(MR64_RAT_COMPLETION)
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
 #elif defined(MR64_HUD_SWIM_ROUTE)
     av_dump((const char *[]){"opening","swimming","depleted","surfaced"});
@@ -1649,6 +1680,17 @@ int main(void) {
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_MONKEY_COMPLETION)
+    bool taylor_dead=false;
+    for (int i=0;i<actors.count;++i) if (!strncmp(actors.list[i].def->name,"TAYLOR",16))
+        taylor_dead=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(replay.next==replay.ticks && installed_arrow && taylor_dead && earned_award &&
+                 events.checkpoint && events.complete && campaign.lives>0 &&
+                 !strncmp(level.world.rooms[player.room].name,"GONER",8) &&
+                 !particles.rejected && !factories.rejected ? "ok normal Monkey boss and exit" : "fail normal Monkey boss and exit");
+#elif defined(MR64_MONKEY_SOCKET)
+    harness_done(replay.next==replay.ticks && installed_arrow && !campaign.deaths && campaign.lives==3 &&
+                 !particles.rejected && !factories.rejected ? "ok normal Monkey arrow socket" : "fail Monkey arrow socket");
 #elif defined(MR64_RAT_COMPLETION)
     bool boss_dead=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"BOSSRAT"))

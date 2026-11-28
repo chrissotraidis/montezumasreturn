@@ -13,7 +13,8 @@ from n64.tools.mr64conv import Converter,pack_vertices,pack_prepared,pack_batche
 from n64.tools.mr64lighting import MaterialTable,compile_particle_light_keys,compile_intensity_flicker,compile_color_program
 from src.formats import script
 from n64.tools.mesh_topology import conform_triangles
-from src.formats.temple import Vertex,Face,Surface
+from src.formats.temple import Vertex,Face,Surface,Room,Mesh
+from unittest.mock import Mock, patch
 
 class LightingExportTests(unittest.TestCase):
     def test_signed_surface_response_and_ambient_are_preserved(self):
@@ -61,6 +62,25 @@ class LightingExportTests(unittest.TestCase):
         normals=[struct.unpack('>8f',record)[:3] for record in table.records]
         self.assertTrue(any(abs(n[1]-math.sqrt(.5))<1e-6 and abs(n[2]-math.sqrt(.5))<1e-6 for n in normals))
         pack_batches(chunks) # paired/padded vertices remain serializable
+
+    def test_zero_area_room_face_keeps_legacy_save_geometry(self):
+        conv=Converter.__new__(Converter)
+        conv.archive=Mock()
+        conv.texture=lambda name:NO_TEXTURE
+        conv._room_material_table=MaterialTable()
+        conv._room_light_pairs=0
+        conv._legacy_room_chunks={}
+        conv._legacy_room_scales={}
+        conv.warnings=[]
+        vertices=tuple(Vertex(p,(0,0)) for p in ((0,0,0),(1,0,0),(2,0,0),(0,1,0)))
+        faces=(Face((0,1,2),0,Surface()),Face((0,1,3),0,Surface()))
+        room=Room("T", (0,0,0), (None,)*6)
+        with patch("n64.tools.mr64conv.parse_static_vrx",return_value=Mesh(vertices,faces,(),None)):
+            *_, chunks, authored, drawn=conv.room(room)
+        self.assertEqual((authored,drawn),(2,1))
+        self.assertEqual(len(chunks[0][2]),1)
+        self.assertEqual(len(conv._legacy_room_chunks["T"][0][2]),2)
+        self.assertEqual(conv.warnings,["T: omitted 1 zero-area lit draw faces"])
 
     def test_converter_requires_explicit_normals_and_carries_them_through_uv_split(self):
         conv=Converter.__new__(Converter);conv.images=[('TEST',Image.new('RGBA',(64,64)))];conv.texture=lambda name:0

@@ -6,6 +6,9 @@ from fixtures.monkey_first_tooth import MonkeyFirstTooth
 
 
 class MonkeyLongpoke(MonkeyFirstTooth):
+    jump_hub_approach = False
+    spearhead_takeoff_height = -5.22
+
     def play(self):
         yield from super().play()
         self.phase="descending to the original UPHEAD lower shelf"
@@ -37,7 +40,7 @@ class MonkeyLongpoke(MonkeyFirstTooth):
             (24.45,32.82,.92),(26.72,31.88,1.22),(26.95,28.84,1.30),
             (25.32,26.78,1.18),(24.45,25.29,.81),
         ):
-            yield from self.drive((x,z),seconds)
+            yield from self.drive((x,z),seconds,jump=self.jump_hub_approach)
         self.checkpoint("at the original HUBSOUTH lift approach")
         yield from self.aim(0)
         yield from self.drive((24.46,25.51),.40)
@@ -74,7 +77,7 @@ class MonkeyLongpoke(MonkeyFirstTooth):
             raise ValueError("missed the original LONGPOKE lift")
         yield from self.drive((23.95,19.38),.43)
         self.phase="waiting for the original spearhead approach"
-        yield from self.wait_for(lambda:self.room=="LONGPOKE" and self.f("player_y")<-5.22
+        yield from self.wait_for(lambda:self.room=="LONGPOKE" and self.f("player_y")<self.spearhead_takeoff_height
                                  and self.poke_float()>17.30,15)
         score=self.f("score")
         yield from self.drive((21.05,19.12),1.05,jump=True,maximum=4.5)

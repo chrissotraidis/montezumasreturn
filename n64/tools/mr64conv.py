@@ -197,7 +197,8 @@ class Converter:
         self.archive = archive
         self.library = script.Library(archive, *(m for m in (main,) if m))
         self.entries = {e.name for e in archive.entries}
-        self.level = parse_level(archive.read(level_name))
+        self.warnings: list[str] = []
+        self.level = parse_level(archive.read(level_name), unresolved_links=self.warnings)
         self.palette = parse_palette(archive.read("MAPPAL.PAL"))
         self.txl = parse_txl(archive.read("LEVEL001.TXL"), self.palette)
         # Palette index 255 marks transparent texels; only cutout textures
@@ -211,7 +212,6 @@ class Converter:
         self.textures: dict[str, int] = {}
         self.instance_of: dict[tuple, int] = {}
         self.images: list[tuple[str, Image.Image]] = []
-        self.warnings: list[str] = []
         self._legacy_room_chunks = {}
         self._legacy_room_scales = {}
         self._identity_level = None
@@ -272,6 +272,8 @@ class Converter:
                 payload=(tex,rgba)
                 if material_table is not None:
                     normals=normal_for_face(face)
+                    if normals is None:  # Flat room triangle has zero source area.
+                        continue
                     if len(normals)==3 and all(isinstance(v,(int,float)) for v in normals):
                         normals=[normals]*3
                     if len(normals)!=3 or any(len(n)!=3 for n in normals):
@@ -316,12 +318,20 @@ class Converter:
         legacy = []
         materials=getattr(self,'_room_material_table',None)
         if materials is not None:
+            zero_area=0
             def normal(face):
+                nonlocal zero_area
                 a,b,c=[mesh.vertices[i].xyz for i in face.indices]
                 ab=[b[i]-a[i] for i in range(3)];ac=[c[i]-a[i] for i in range(3)]
-                return (ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0])
+                cross=(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0])
+                if any(cross):
+                    return cross
+                zero_area+=1
+                return None
             chunks,triangles=self.batches(mesh.vertices,mesh.faces,scale,room.translation,conform=True,
                                           material_table=materials,normal_for_face=normal)
+            if zero_area:
+                self.warnings.append(f"{room.name}: omitted {zero_area} zero-area lit draw faces")
             self._room_light_pairs+=sum((len(vertices)+1)//2 for _,vertices,_ in chunks)
         else:
             chunks, triangles = self.batches(mesh.vertices, mesh.faces, scale, room.translation,
