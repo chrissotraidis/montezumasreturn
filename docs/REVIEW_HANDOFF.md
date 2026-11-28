@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-pak-feedback-20261128/`. Controller Pak results appear alongside the button prompts. Ares exercised a fresh empty Pak at Title and in Pause, a verified save and two exact restores. Gopher64 cold-booted the production ROM and resumed the cave after cancelling Load. [Pak feedback evidence](evidence/N64_DEMO/temple-interface/RESULT.md#controller-pak-result-and-recovery)
+**Current Temple cartridge.** The private review directory is `build/n64/review/temple-earned-score-20261128/`. The ordinary controller loop earned the SEEYA exit after 27,246 fixed-clock inputs, displayed 20,200 points and started a fresh game with Play Again. The actual 320×240 capture is `earned-score.png` next to the ZIP. The previous Controller Pak feedback and two exact restores passed. [Earned-score evidence](evidence/N64_DEMO/temple-interface/RESULT.md#earned-temple-score)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-pak-feedback-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `f364ac9ac68f12531e0c2e4ed0bc412c4ba58e0a58447d1525974379027ab6d8`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-earned-score-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `871ced27e1acd013278aac5ce400e7851a8e82c805d75d546c02e4804a5676d6`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Download the 24 November baseline
 
