@@ -371,6 +371,15 @@ _Static_assert(MR64_IDLE_WARM_TICKS%2==0 && MR64_IDLE_MEASURE_TICKS%2==0,
                "live measurement boundaries must cover whole rendered frames");
 #endif
 #ifdef MR64_LIVE
+#ifdef MR64_FRONTEND
+static void finish_menu(const events_t *events, const campaign_t *campaign, const player_t *player) {
+#ifdef MR64_ASSEMBLED
+    if (events->complete) frontend_earned_exit(&frontend);
+#endif
+    frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
+                    campaign->time_limit!=0,player->health,campaign->lives);
+}
+#endif
 #ifndef MR64_ASSEMBLED
 __attribute__((noreturn))
 #endif
@@ -551,6 +560,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_CAT_LAIR_TRANSFER
+        pad=cat_lair_pad(&frontend,ticks);
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
@@ -561,13 +573,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const float before_menu_stage=campaign->seconds;
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
-        if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);
+        if(events->complete || campaign_finished(campaign))finish_menu(events,campaign,player);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
-#ifdef MR64_ASSEMBLED
-        if (events->complete) frontend_earned_exit(&frontend);
-#endif
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
         if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_STAGE || action==MENU_NEW_GAME)) frontend_close_map();
@@ -738,8 +747,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_FRONTEND
         if(events->complete || campaign_finished(campaign)){
-            frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);paused=frontend_blocked(&frontend);
+            finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
         }
+#endif
+#ifdef MR64_CAT_LAIR_TRANSFER
+        if (cat_lair_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_FRONTEND_PROBE
         if(previous_menu!=MENU_PLAY && frontend_blocked(&frontend) &&
@@ -804,6 +816,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
                campaign->lives!=2 || actors->treasure!=8)
                 harness_done("fail live Temple finish");
+#ifdef MR64_ASSEMBLED
+            if (strcmp(frontend_item(&frontend,0),"Stage Map")) harness_done("fail first results action");
+#endif
             debugf("MR64 results base=%d health=%.9f health_points=%d hats=%d hat_points=%d total=%d\n",
                    events->points,player->health,frontend.health_points,campaign->lives,frontend.hat_points,
                    events->points+frontend.health_points+frontend.hat_points);

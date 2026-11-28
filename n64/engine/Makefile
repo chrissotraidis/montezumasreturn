@@ -340,6 +340,8 @@ $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
 
 n5_campaign_play.z64: N64_ROM_TITLE = "Montezuma Campaign"
 n5_campaign_play.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: $(BUILD_DIR)/campaign.dfs
+n5_cat_lair_transfer.z64: $(BUILD_DIR)/campaign.dfs
+$(BUILD_DIR)/n5_cat_lair_transfer.elf: $(BUILD_DIR)/assembled/tests/n5_cat_lair_transfer.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_transition.elf: $(BUILD_DIR)/assembled/tests/n4_live_finish.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_play.elf: $(BUILD_DIR)/assembled/tests/n4_play.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_frontend.elf: $(BUILD_DIR)/assembled/tests/n4_frontend.o $(STAGED_ENGINE)
