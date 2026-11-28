@@ -1,6 +1,6 @@
 # Current status
 
-**Current Temple cartridge.** The private `.n64` and review ZIP are in `build/n64/review/temple-controls-preset-20261128/`. The controller guide now labels Kick, Punch, the C directions and the two Pause shortcuts individually. The ares preset page shows X for Back. Stock Gopher64 also navigated both guides on the production ROM. All ten screens, one Pak save and two restores passed in ares. Gopher64 cold-booted the production ROM. [Download paths and controls](REVIEW_HANDOFF.md)
+**Current Temple cartridge.** The private playable bundle is in `build/n64/review/temple-tablet-20261128/`. The retail level-select art now frames the title menu, pause inventory and results. Ares passed all ten screens, one Pak save and two exact restores. Gopher64 cold-booted the .n64 and entered, paused and resumed the cave. [Play the reviewed ROM](REVIEW_HANDOFF.md)
 
 **Six of nine default exits now pass on N64.** Monkey Madness reaches GONER from its ordinary entrance after earning both teeth and defeating Taylor. All 44,801 host and cartridge states matched. The run averaged 31.26 fps with 7,251,968 bytes peak RAM. Dragonfly Dungeon, Aztec Circus and Halls of Montezuma still need their default exits. [Monkey Madness evidence](evidence/N5/monkey-madness/RESULT.md) · [15-stage asset ROM](evidence/N5/campaign-assets/RESULT.md)
 
