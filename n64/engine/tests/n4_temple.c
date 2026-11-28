@@ -40,8 +40,10 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #include "../level.h"
 #include "../objects.h"
 #include "../hud.h"
-#ifdef MR64_FRONTEND
+#if defined(MR64_FRONTEND) || defined(MR64_HUD_ROUTE)
 #include "../frontend.h"
+#endif
+#ifdef MR64_FRONTEND
 static frontend_t frontend;
 static surface_t menu_scene_history;
 #endif
@@ -878,6 +880,9 @@ int main(void) {
 #else
     hud_init(false);
 #endif
+#ifdef MR64_HUD_ROUTE
+    frontend_art_init();
+#endif
     if (!music_init("rom:/music.bin", level.world.room_count)) harness_done("fail music");
     if (!effects_init("rom:/effects.bin", &objects, &events)) harness_done("fail effects");
     effects_reset(&player,&actors);
@@ -1415,7 +1420,7 @@ int main(void) {
                 capture = true;
                 hit_captured[i] = true;
 #ifdef MR64_AV
-#ifndef MR64_PREFIX_PROBE
+#if !defined(MR64_PREFIX_PROBE) && !defined(MR64_HUD_ROUTE)
 #ifdef MR64_T2_AV
                 if (!strcmp(a->def->name,"SKB0") || !strcmp(a->def->name,"SKB1") || !strcmp(a->def->name,"SKB2"))
                     av_request(2,replay.next+1,stage);
@@ -1440,9 +1445,14 @@ int main(void) {
         }
 #endif
 #ifdef MR64_AV
-#ifndef MR64_PREFIX_PROBE
+#if !defined(MR64_PREFIX_PROBE) && !defined(MR64_HUD_ROUTE)
         if (events.complete) av_request(3,replay.next+1,stage);
 #endif
+#endif
+#ifdef MR64_HUD_ROUTE
+        if (actors.treasure>0) av_request(1,replay.next+1,stage);
+        if (player.health>0 && player.health<.3f) av_request(2,replay.next+1,stage);
+        if (events.checkpoint) av_request(3,replay.next+1,stage);
 #endif
         if (changed && !score_captured[player.room]) {
             capture = true;
@@ -1561,7 +1571,11 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-    av_dump();
+#ifdef MR64_HUD_ROUTE
+    av_dump((const char *[]){"opening","treasure","low_health","checkpoint"});
+#else
+    av_dump((const char *[]){"opening","enemy","boss","exit"});
+#endif
 #endif
     debugf("MR64 campaign ticks=%lu score=%d complete=%d actors=%d pickups=%d ropes=%d lives=%d deaths=%d heap=%d "
            "logic_ticks=%lu logic_avg_us=%lu logic_worst_us=%lu draw_avg_us=%lu draw_worst_us=%lu\n",

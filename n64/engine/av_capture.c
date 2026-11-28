@@ -55,9 +55,8 @@ bool av_complete(void) {
         if (!recordings[i].imaged || recordings[i].count!=FRAMES) return false;
     return true;
 }
-void av_dump(void) {
+void av_dump(const char *const names[4]) {
     if (!av_complete()) harness_done("fail incomplete AV capture");
-    static const char *names[]={"opening","enemy","boss","exit"};
     for (int i=0;i<WINDOWS;++i) {
         recording_t *r=&recordings[i];
         const surface_t image={.buffer=r->pixels,.width=320,.height=240,.stride=640,.flags=FMT_RGBA16};
