@@ -14,6 +14,8 @@ typedef struct {
     int direction, stick_direction;
     bool wait_neutral;
     const char *notice;
+    bool stage_bonus;
+    int health_points, hat_points;
 } frontend_t;
 
 void frontend_init(frontend_t *menu);
@@ -23,7 +25,7 @@ unsigned frontend_count(const frontend_t *menu);
 int frontend_vertical(frontend_t *menu, int stick_y, bool up, bool down);
 menu_action_t frontend_step(frontend_t *menu, unsigned pressed, int vertical);
 void frontend_result(frontend_t *menu, bool loading, bool success, const char *message);
-void frontend_finish(frontend_t *menu, bool complete);
+void frontend_finish(frontend_t *menu, bool complete, bool timed, float health, int hats);
 const char *frontend_item(const frontend_t *menu, unsigned item);
 
 // N64 renderer, separate from the portable navigation state machine.

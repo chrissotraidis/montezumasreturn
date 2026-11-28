@@ -471,7 +471,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks==643){pad.stick_y=60;pad.btn.d_down=1;}
         if(ticks==570 || ticks==590){
             // Explicit end-screen fixtures; these do not claim gameplay exits.
-            frontend_finish(&frontend,ticks==570);harness_dump_at(harness_frame_number());
+            frontend_finish(&frontend,ticks==570,false,player->health,campaign->lives);harness_dump_at(harness_frame_number());
             debugf("MR64 menu synthetic_end_screen complete=%d\n",ticks==570);
         }
 #endif
@@ -491,7 +491,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const float before_menu_stage=campaign->seconds;
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
-        if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect);
+        if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
@@ -648,7 +648,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_FRONTEND
         if(events->complete || campaign_finished(campaign)){
-            frontend_finish(&frontend,events->complete || campaign->bonus_perfect);paused=frontend_blocked(&frontend);
+            frontend_finish(&frontend,events->complete || campaign->bonus_perfect,campaign->time_limit!=0,player->health,campaign->lives);paused=frontend_blocked(&frontend);
         }
 #endif
 #ifdef MR64_FRONTEND_PROBE
@@ -680,7 +680,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_LIVE_FINISH_PROBE
         if(route_used && (route_used%500==0 || (frontend.screen==MENU_COMPLETE && !result_ticks)))
-            debugf("MR64 live-route samples=%u room=%s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
+            debugf("MR64 live-route samples=%u room=%.8s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
                    route_used,level->world.rooms[player->room].name,player->p[0],player->p[1],player->p[2],
                    events->points,campaign->lives,actors->treasure,campaign->seconds);
         if(frontend.screen==MENU_COMPLETE && !result_ticks){
@@ -688,6 +688,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
                campaign->lives!=2 || actors->treasure!=8)
                 harness_done("fail live Temple finish");
+            debugf("MR64 results base=%d health=%.9f health_points=%d hats=%d hat_points=%d total=%d\n",
+                   events->points,player->health,frontend.health_points,campaign->lives,frontend.hat_points,
+                   events->points+frontend.health_points+frontend.hat_points);
             harness_dump_at(harness_frame_number());changed=true;
         }
         if(restarting && frontend.screen==MENU_PLAY && campaign->seconds>.12f){
