@@ -130,3 +130,20 @@ Source `65c0fcc` passed 192 host tests. Ares v148 rendered 23 retained HUD frame
 Source `aed3523` combines the health HUD with the pre-allocation Expansion Pak screen. The rebuilt route probe had the same stripped executable and DragonFS as the completed run. The combined 8 MiB frontend probe passed ten screens, one Pak save and two exact restores. All 48 images matched the health candidate. Seven differ from the prior integrated release, only within the meter. Gopher64 v1.2.2 cold-opened the production little-endian ROM and entered, paused and resumed the cave. Ares also passed the 4 MiB startup check on this exact ROM. Stock RetroArch with ParaLLEl-N64 reported 4 MiB and showed the same instruction screen. The physical N64, analog video and Pak power-cycle check remain pending.
 
 Private review folder `build/n64/review/temple-health-20261128/` contains the extracted bundle, verified ZIP, before/after gameplay captures and 4 MiB screenshot. The .n64 SHA-256 is `9b45ebb8684173a3b7487c48d15b59d67036bb182e071ffddb4b9acd30387bef` and the .z64 SHA-256 is `96a3d1e0a782b4e3ad3899122b298653cc147ac0bfee10abc398a5d94416e97f`. A clean sibling build reproduced the stripped executable and DragonFS; the embedded symbol file and whole-ROM hashes differed. The handoff identifies the tested image. The capture, audio and profile receipts reside under `build/health03` and `build/health-combined` in the temple-health-art worktree.
+
+### Private timing probe around the Temple boss
+
+Two diagnostic cartridges replayed the same inputs and production assets from `775e573` in the isolated temple-pacing worktree. They retained timing counters every 60 inputs and at event boundaries, then emitted them after the presentation fence. The first sampled the RSP and RDP every millisecond during logic, drawing and pacing. The second also timed room and object drawing separately and sampled the existing room-light cache counters. Both reached SEEYA with all 26,526 states matching the host exactly. All four framebuffer/PCM windows and audio counters passed. The sampling builds ran at 29.84 and 29.92 fps versus the integrated build's 30.735 fps, so the figures below compare intervals **within** each diagnostic.
+
+| Inputs | Rooms | Scene submission (ms/input, first probe) | Shading cache misses (second probe) | Time on misses (ms/input) | Object drawing (ms/input) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2,000–3,000 | ENTER | 3.17 | 1 | 0.002 | 1.08 |
+| 4,000–5,000 | FLEX | 4.29 | 128 | 0.314 | 2.92 |
+| 16,000–17,000 | JEFFER | 6.01 | 500 | 2.102 | 2.18 |
+| 23,000–24,000 | EXIT → TOJAG → PLACE | 1.89 | 1 | 0.011 | 0.85 |
+| 24,000–25,000 | PLACE | 11.26 | 413 | 5.127 | 3.11 |
+| 25,000–26,000 | PLACE → TREASURE | 7.84 | 254 | 3.077 | 2.31 |
+
+During the 24,000–25,000 interval, all 5.127 seconds of missed-cache room shading belonged to PLACE. Total room submission took 6.261 seconds. Player-update time was 6.19 ms/input, compared with 6.35 in the preceding interval. The average asynchronous RDP completion fence was 12.26 ms and the longest gap between completion callbacks was 66.81 ms. The RDP was busy in 41.5% of all samples and in 48.6% of samples taken during CPU logic, showing overlap. Adding the fence duration to CPU time would count some work twice. Every interval boundary had at most one pending presentation.
+
+In PLACE the 817 inputs through regeneration averaged 10.72 ms/input in scene submission. The next 183 averaged 13.68. After the boss award the remaining 620 inputs through 26,000 averaged 4.83. Both before and after regeneration, repeated room shading and object drawing account for much of the added scene time. The PLACE room shader is the largest measured part of that increase. The traces do not assign every millisecond to one cause. Private patches, ROMs and 465 snapshots per run are under `build/attribution` and `build/shading` in the temple-pacing worktree.
