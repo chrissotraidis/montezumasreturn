@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Build the partial campaign asset cartridge and verify its size.
+# Build the playable campaign entry and asset audit from one staged filesystem.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
+if [[ -z ${SDKROOT:-} ]] && command -v xcrun >/dev/null; then
+    export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+fi
 label="${1:-campaign-assets-$(date -u +%Y%m%d-%H%M%S)}"
 [[ "$label" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Use a fresh build label" >&2; exit 2; }
 out="$mr64_repo/build/n64/campaign-assets/$label"
@@ -19,7 +22,10 @@ for stage in t1 rec un platter flingy t2 christ bonus{1..9}; do
 done
 # The SDK emits the ROM into make's working directory; keep concurrent builds independent.
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
-    BUILD_DIR="$out/obj" FS_ROOT="$out/staged" -j8 n5_campaign_assets.z64 >"$out/build.log" 2>&1
-bytes=$(wc -c <"$out/n5_campaign_assets.z64")
-(( bytes <= 64 * 1024 * 1024 )) || { echo "Cartridge exceeds 64 MiB" >&2; exit 1; }
-shasum -a 256 "$out/n5_campaign_assets.z64"
+    BUILD_DIR="$out/obj" FS_ROOT="$out/staged" -j8 n5_campaign_assets.z64 n5_campaign_play.z64 >"$out/build.log" 2>&1
+for image in "$out"/n5_campaign_{assets,play}.z64; do
+    bytes=$(wc -c <"$image")
+    (( bytes <= 64 * 1024 * 1024 )) || { echo "Cartridge exceeds 64 MiB: $image" >&2; exit 1; }
+    shasum -a 256 "$image"
+done
+python3 scripts/n64/rom_order.py "$out/n5_campaign_play.z64" "$out/Campaign-Entry.n64"

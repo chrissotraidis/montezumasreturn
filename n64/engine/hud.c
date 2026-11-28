@@ -1,3 +1,4 @@
+#include "stage_paths.h"
 #include "hud.h"
 #include <libdragon.h>
 #include <math.h>
@@ -55,7 +56,7 @@ static const char *complete_title, *play_again, *restart_label;
 void hud_notice(const char *message) { notice=message; }
 static sprite_t *health_atlas;
 void hud_use_retail_skin(void) {
-    if (!health_atlas) health_atlas=sprite_load("rom:/menu/health.sprite");
+    if (!health_atlas) health_atlas=sprite_load(MENU_ROM("health.sprite"));
     assertf(health_atlas,"HUD: missing retail health rail");
     retail_skin=true;
 }

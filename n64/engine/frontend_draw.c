@@ -1,3 +1,4 @@
+#include "stage_paths.h"
 #include "frontend.h"
 #include "hud.h"
 #include <libdragon.h>
@@ -10,11 +11,11 @@ static void text(int font,int style,int x,int y,int width,const char *s) {
     rdpq_text_print(&(rdpq_textparms_t){.style_id=style,.width=width,.align=ALIGN_CENTER},font,x,y,s);
 }
 void frontend_art_init(void) {
-    title_art=sprite_load("rom:/menu/title.sprite");stone=sprite_load("rom:/menu/stone.sprite");
-    temple=sprite_load("rom:/menu/temple.sprite");
-    hat=sprite_load("rom:/menu/hat.sprite");
+    title_art=sprite_load(MENU_ROM("title.sprite"));stone=sprite_load(MENU_ROM("stone.sprite"));
+    temple=sprite_load(MENU_ROM("temple.sprite"));
+    hat=sprite_load(MENU_ROM("hat.sprite"));
     assertf(title_art && stone && temple && hat,"frontend: missing retail artwork");
-    const char *paths[]={"rom:/menu/body.font64","rom:/menu/heading.font64","rom:/menu/small.font64"};
+    const char *paths[]={MENU_ROM("body.font64"),MENU_ROM("heading.font64"),MENU_ROM("small.font64")};
     for(int i=0;i<3;++i){
         rdpq_font_t *f=rdpq_font_load(paths[i]);assertf(f,"frontend: missing font");
         rdpq_font_style(f,0,&(rdpq_fontstyle_t){.color=RGBA32(255,237,194,255),.outline_color=RGBA32(20,13,9,255)});
