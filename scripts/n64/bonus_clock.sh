@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a live bonus cartridge and replay neutral controller input to timeout.
+# Build a live bonus cartridge and replay ordinary controls to a specified outcome.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
@@ -32,8 +32,11 @@ outcome=${4:-timeout}
 if [[ $outcome == perfect && $level == bonus1 ]]; then
     fixture=fixtures.bonus_collect
     export MR64_TREASURE_ENTITIES=1
+elif [[ $outcome == perfect && $level == bonus5 ]]; then
+    fixture=fixtures.bonus5_blocks
+    export MR64_BONUS5_REFERENCE="${3:?supply the native bonus5 recording campaign.csv}"
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, and perfect for bonus1" >&2
+    echo "Supported outcomes are timeout, death, and perfect for bonus1 or bonus5" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"

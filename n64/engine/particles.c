@@ -310,7 +310,10 @@ static bool continuous_tick(particles_t *p,const player_t *player,float dt) {
     return true;
 }
 bool particles_tick(particles_t *p,const player_t *player,float dt) {
-    if (!p || !isfinite(dt) || dt<=0 || dt>p->max_tick) return false;
+    if (!p || !isfinite(dt) || dt<=0) return false;
+    // Empty levels have no emission capacity or integration step to bound.
+    if (!p->count) return true;
+    if (dt>p->max_tick) return false;
     if (p->continuous) return continuous_tick(p,player,dt);
     bool on[p->count ? p->count : 1],any_on=false;
     for (int i=0;i<p->count;++i) {

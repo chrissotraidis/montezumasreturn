@@ -1,4 +1,4 @@
-"""Chase the moving treasures in Bonus 1 with ordinary directional inputs."""
+"""Chase the active treasures with ordinary directional inputs."""
 import math
 
 target = None
@@ -12,7 +12,7 @@ def control(frame):
     row = frame.campaign
     if not row:
         return ()
-    if row["state"] != "3" or int(row["treasure"]) == 20:
+    if row["state"] != "3":
         return None
     if "treasure_total" in row:
         # Native BOUNCE has twenty anonymous movable gems with this getter.
