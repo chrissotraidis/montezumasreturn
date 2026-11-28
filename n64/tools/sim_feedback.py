@@ -19,6 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from verify_native_feedback import Frame, KEYS  # noqa: E402
+from mr64rec import ACTIONS  # noqa: E402
 
 # Engine action bits (n64/engine/input.h) for KEYS in order.
 ACTION_BITS = [0, 1, 2, 3, 4, 5, 6, 9, 10, 7, 8]
@@ -101,6 +102,10 @@ def main() -> int:
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]
+            # Native callbacks observe the completed update's interval and keys.
+            previous_dt, held = applied[-1] if applied else (0, 0)
+            row["sim_dt"] = str(previous_dt)
+            row["active_scans"] = ":".join(f"{scan:02x}" for scan, bit in ACTIONS.items() if held >> bit & 1)
             frame = Frame(sequence, int(row["tick"]), row, entities)
             if sequence==args.max_ticks:
                 break

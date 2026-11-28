@@ -2,6 +2,7 @@
 # Run through scripts/n64/build.sh, which sets N64_INST and T3D_INST and
 # moves the ROMs into build/n64/rom. ROMs with level data need
 # scripts/n64/assets.sh first; that data comes from the player's disc.
+ENGINE_MAKE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 BUILD_DIR ?= ../../build/n64/obj
 FS_ROOT ?= ../../build/n64/fs
 
@@ -82,6 +83,9 @@ n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
+# Keep full line and inline diagnostics in the production cartridge. The GNU
+# resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.
+n4_play.z64: N64_SYM := python3 "$(ENGINE_MAKE_DIR)../../scripts/n64/production_symbols.py" "$(N64_BINDIR)/n64sym"
 n4_play.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_play.elf: $(BUILD_DIR)/tests/n4_play.o $(ENGINE)
 
@@ -283,6 +287,11 @@ n5_circus_west_gong.z64: N64_ROM_TITLE = "MR64 Circus ice ramp"
 n5_circus_west_gong.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_circus_west_gong.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_circus_west_gong.elf: $(BUILD_DIR)/tests/n5_circus_west_gong.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
+n5_circus_shaft.z64: N64_ROM_TITLE = "MR64 Circus launcher"
+n5_circus_shaft.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_circus_shaft.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_circus_shaft.elf: $(BUILD_DIR)/tests/n5_circus_shaft.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 n5_monkey_socket.z64: N64_ROM_TITLE = "MR64 Monkey socket"
 n5_monkey_socket.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
