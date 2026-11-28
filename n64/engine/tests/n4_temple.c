@@ -222,7 +222,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
             previous_frame=&menu_scene_history;
         }
         surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
-        if(frontend.screen==MENU_PAUSE){
+        if(frontend_over_scene(frontend.screen)){
             if(menu_scene_history.buffer){
                 rdpq_set_mode_copy(false);
                 rdpq_tex_blit(&menu_scene_history,0,0,NULL);
