@@ -885,6 +885,22 @@ int main(void) {
     (void)save_state;
 #endif
     music_room(player.room);
+#ifdef MR64_PREVIOUS_TEMPLE_PAK
+    joypad_init();
+    for (int i=0; i<120; ++i) { joypad_poll(); wait_ms(16); }
+    uint32_t generation=0;
+    if (pak_load(&save_state,&generation)!=PAK_OK) harness_done("fail previous Temple Pak");
+    int previous_size=0;
+    const uint8_t *previous=asset_load("rom:/previous.sav",&previous_size);
+    uint8_t *restored=malloc(SNAPSHOT_MAX);
+    if (!previous || previous_size<SNAPSHOT_HEADER || !restored ||
+        snapshot_write(&save_state,generation,restored,SNAPSHOT_MAX)!=(size_t)previous_size ||
+        memcmp(previous,restored,12) || memcmp(previous+20,restored+20,previous_size-20) ||
+        !memcmp(previous+16,restored+16,4)) harness_done("fail previous Temple state");
+    debugf("MR64 previous Temple generation=%lu bytes=%d stage=%.6f room=%.8s lives=%d\n",
+           (unsigned long)generation,previous_size,campaign.seconds,level.world.rooms[player.room].name,campaign.lives);
+    harness_done("ok previous Temple Pak exact payload");
+#endif
 #ifdef MR64_LIVE
 #ifdef MR64_PAK_FS_PROBE
     pak_fs_probe(&save_state);
