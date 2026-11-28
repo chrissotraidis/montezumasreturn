@@ -41,3 +41,5 @@ PLACE rendered 501 times, with 88 light-cache hits and 413 misses. In point-ligh
 All object rendering across the visible rooms took 3.171 seconds in that interval. The calls visited 2,004 room views and checked 641,280 instance entries. Preparing geometry took 0.030 s, posing models took 2.071 s, and submitting their draw commands took 0.084 s. The particle draw path consumed 0.011 s. The remaining time includes iteration, visibility and instrumentation. Room mesh submission is measured separately.
 
 GOG's 501 poses consumed 1.400 s, or 2.80 ms per drawn frame. PEARL consumed 0.494 s across 6,012 poses, and GEM2 consumed 0.122 s across 1,503. A next diagnostic can separate GOG's animation sampling, hierarchy transforms and conversion to fenced fixed-point matrices. It should also count pose-cache hits for visible pearls before changing their update frequency. The current model timings include cache checks and do not establish which internal pose operation dominates.
+
+The [GOG matrix comparison](../temple-gog-matrices/RESULT.md) checks every generated fixed-point transform against the original converter and measures its share of the boss interval.
