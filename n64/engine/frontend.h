@@ -18,6 +18,7 @@ typedef struct {
 
 void frontend_init(frontend_t *menu);
 bool frontend_blocked(const frontend_t *menu);
+bool frontend_over_scene(menu_screen_t screen);
 unsigned frontend_count(const frontend_t *menu);
 int frontend_vertical(frontend_t *menu, int stick_y, bool up, bool down);
 menu_action_t frontend_step(frontend_t *menu, unsigned pressed, int vertical);

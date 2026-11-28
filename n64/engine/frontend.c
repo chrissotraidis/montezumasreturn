@@ -15,6 +15,9 @@ static void back_to_parent(frontend_t *m) {
 }
 void frontend_init(frontend_t *m) { *m=(frontend_t){.screen=MENU_ATTRACT,.wait_neutral=true}; }
 bool frontend_blocked(const frontend_t *m) { return m->screen!=MENU_PLAY; }
+bool frontend_over_scene(menu_screen_t screen) {
+    return screen==MENU_PAUSE || screen==MENU_RESTART || screen==MENU_LEAVE || screen==MENU_LOAD;
+}
 unsigned frontend_count(const frontend_t *m) {
     switch(m->screen){
         case MENU_TITLE:return 3;
