@@ -89,7 +89,8 @@ def main():
         digest = hashlib.sha256(entries['Temple-Demo.n64']).hexdigest()
         if digest != manifest['n64_sha256']:
             raise SystemExit('Little-endian ROM differs from its build manifest')
-    entries.update({'README.txt':README.encode(),'configure.py':CONFIGURE.encode(),
+    entries.update({'README.txt':README.encode(),
+                    'Runtime and Font Notices.txt':(ROOT/'n64/REVIEW_NOTICES.txt').read_bytes(),'configure.py':CONFIGURE.encode(),
                     'Launch Temple.command':LAUNCHER.encode(),
                     'playtest_profile.py':(ROOT/'n64/tools/playtest_profile.py').read_bytes()})
     if args.screenshots:

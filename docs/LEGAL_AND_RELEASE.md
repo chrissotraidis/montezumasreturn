@@ -40,7 +40,7 @@ The Temple controls cartridge at source `00e3432` uses two typefaces from the pi
 | Body and small text | Lato v1.104, `e82542aed8293f49fc83c4aaea566b1f6b4fc7a9ab5da11e6fb9bc0973b5324b` | Copyright 2010–2011 tyPoland Lukasz Dziedzic, reserved font name Lato. The file names SIL Open Font License 1.1. [Designer’s site](https://www.latofonts.com/lato-free-fonts/) |
 | Headings | Abaddon v1.2, `536216782530466b949622ba9c28848c1925b2082d0f0f5b79f35b5993c1318d` | Nathan Scott. The gallery note and the author’s listing say CC0. The actual TTF name records 13–14 identify CC BY-ND 3.0. Retain both records and the author credit in the release review. [Author’s listing](https://caffinate.itch.io/abaddon) |
 
-The final preset ZIP includes both designer credits in Verification.md. The private controls ZIP contains the game-bearing ROM and previews. Its package manifest has no standalone font notice. Carry these input identities, notices and the Abaddon metadata discrepancy into review of any generally distributed package.
+New review packages include the runtime and font notices beside the ROM and hash the file in the package manifest. The file carries the Tiny3D and libdragon notices, the SIL Open Font License text, the at01 credit and both Abaddon license records. The earlier controls ZIP recorded credits in Verification.md. [Packaged notices](../n64/REVIEW_NOTICES.txt)
 
 ## Source review snapshot
 
