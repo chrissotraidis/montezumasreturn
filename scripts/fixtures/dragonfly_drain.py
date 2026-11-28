@@ -4,6 +4,8 @@ from fixtures.temple_to_rope import TempleToRope
 
 
 class DragonflyDrain(TempleToRope):
+    opening_pearls = 5
+
     def pitch_to(self, target, seconds):
         end = self.t + seconds
         while self.t < end:
@@ -19,8 +21,8 @@ class DragonflyDrain(TempleToRope):
         # The stock opening fall takes Max straight into the pool.
         yield from self.hold(7.5)
         self.checkpoint("splashed into Dragonfly Dungeon", ("HICHAIR",))
-        if self.row["locomotion"] != "2" or self.f("treasure") != 5:
-            raise ValueError("expected the original underwater opening and five pearls")
+        if self.row["locomotion"] != "2" or self.f("treasure") != self.opening_pearls:
+            raise ValueError(f"expected an underwater opening with {self.opening_pearls} pearls")
         # Underwater, Up/Down set pitch and Ctrl propels Max along that angle.
         yield from self.pitch_to(0, 2)
         self.phase = "swimming toward the drain opening"

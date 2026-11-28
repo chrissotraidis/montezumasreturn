@@ -742,6 +742,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         const float *n = pl->contacts[best].n;
         const float *sv = pl->contacts[best].v;
         const float normal_force = -best_dot;
+        const unsigned texture = pl->contacts[best].texture;
+        const float *surface = level->surface_friction && texture < (unsigned)level->texture_count
+            ? level->surface_friction + 2 * texture : NULL;
+        const float static_friction = surface ? surface[0] : STATIC_FRICTION;
+        const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
         float tangent[3], change[3], rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = v[i] - sv[i];
         const float vn = dot3(rel, n);
@@ -750,10 +755,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         // Static: nearly still, and the force needed to move is within reach.
         for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * PLAYER_MASS / h;
         const float needed = sqrtf(dot3(change, change));
-        if (vt < 0.05f && needed <= STATIC_FRICTION * friction_factor * normal_force) {
+        if (vt < 0.05f && needed <= static_friction * friction_factor * normal_force) {
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
         } else if (vt > 0) {
-            const float dv = fminf(vt, KINETIC_FRICTION * friction_factor * normal_force / PLAYER_MASS * h);
+            const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
         }
     }

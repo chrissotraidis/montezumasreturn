@@ -63,6 +63,9 @@ class AztecCircusFlingReturn(AztecCircusSwingReturn):
             yield from self.drive(x, z, seconds)
         self.checkpoint("returned to Fling with the original key", ("FLING",))
 
+    def ride_return_rope(self):
+        yield from self.wait_for(lambda: self.f("player_x") > 24.30, 9, "up")
+
     def return_to_upper_fling(self):
         self.phase = "using the original Fling recovery jet"
         for x, z, seconds in ((26.15, 17.07, 1.27), (20.00, 15.52, 2.18),
@@ -93,7 +96,7 @@ class AztecCircusFlingReturn(AztecCircusSwingReturn):
             yield self.hint(offset)
         if self.row["locomotion"] != "5":
             raise ValueError("did not grab the Fling rope on return")
-        yield from self.wait_for(lambda: self.f("player_x") > 24.30, 9, "up")
+        yield from self.ride_return_rope()
         yield from self.wait_for(lambda: self.row["locomotion"] != "5", .45, "ctrl")
         yield from self.hold(.75)
         if self.f("player_y") < 12:

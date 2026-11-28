@@ -5,6 +5,7 @@ Texture damage rates, body damage rates (f32), then regeneration records:
 room:i16, reserved:u16, zone min/max, spawn XYZ and facing (ten f32).
 Optional MSG1 holds two objective strings. Optional ICE1 follows them and
 marks frictionless room textures (low bit first, one bit per texture).
+The drain probe appends FRI1 with one pair of big-endian static/kinetic floats per texture.
 """
 import math
 import struct
@@ -80,7 +81,7 @@ def compile_gameplay(conv):
                            damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))
 
 
-def frictionless_surfaces(conv, level_name):
+def frictionless_surfaces(conv, level_name, *, player_coefficients=False):
     """Mark static room textures with authored zero kinetic friction."""
     def rows(extension):
         for stem in (level_name.rsplit(".", 1)[0].upper(), "MONTE"):
@@ -96,14 +97,19 @@ def frictionless_surfaces(conv, level_name):
     coefficients = {}
     for fields in rows(".SAT"):
         if len(fields) >= 3:
-            kinetic = float(fields[2])
-            if not math.isfinite(kinetic) or kinetic < 0:
-                raise ValueError(f"invalid kinetic friction on {fields[0]}")
-            coefficients[fields[0]] = kinetic
+            static, kinetic = map(float, fields[1:3])
+            if not all(math.isfinite(v) and v >= 0 for v in (static, kinetic)):
+                raise ValueError(f"invalid kinetic friction or static friction on {fields[0]}")
+            coefficients[fields[0]] = static, kinetic
     mapping = {fields[0]: fields[1] for fields in rows(".TSM") if len(fields) >= 2}
-    default = coefficients.get("DEFAULT", .5)
+    default = coefficients.get("DEFAULT", (.7, .5))
     mask = bytearray((len(conv.images) + 7) // 8)
+    table = bytearray()
     for index, (name, _) in enumerate(conv.images):
-        if coefficients.get(mapping.get(name, "DEFAULT"), default) == 0:
+        static, kinetic = coefficients.get(mapping.get(name, "DEFAULT"), default)
+        if player_coefficients:
+            table += struct.pack(">ff", static, kinetic)
+        if kinetic == 0:
             mask[index // 8] |= 1 << (index % 8)
-    return b"ICE1" + mask if any(mask) else b""
+    ice = b"ICE1" + mask if any(mask) else b""
+    return ice + (b"FRI1" + table if player_coefficients else b"")
