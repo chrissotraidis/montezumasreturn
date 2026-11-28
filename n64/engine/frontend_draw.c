@@ -227,11 +227,11 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
     }else if(m->screen==MENU_STAGE_SAVES){
         temple_tablet(41,45,238,150);
         text(3,2,51,72,218,"Load Game");
-        box(52,78,268,144,ink);
-        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,97+20*i,260);
+        box(52,78,268,139,ink);
+        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,94+20*i,260);
         if (m->notice) {
-            box(48,147,272,166,ink);
-            text(4,2,49,161,222,m->notice);
+            box(48,140,272,162,ink);
+            text(4,2,49,155,222,m->notice);
         }
         button(89,181,'A',"Load");button(184,181,'B',"Back");
 #endif
