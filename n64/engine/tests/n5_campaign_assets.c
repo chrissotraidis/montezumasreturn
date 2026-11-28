@@ -5,7 +5,7 @@
 #include <string.h>
 
 static const struct { const char *stage, *first_room; } stages[]={
-    {"t1","CANNY"},{"rec","SEEYA"},{"un","ASTARTT"},{"platter","INAPE"},
+    {"t1","CANNY"},{"rec","SEEYA"},{"un","ASTARTT"},{"water","HICHAIR"},{"platter","INAPE"},
     {"flingy","FIVEJUMP"},{"t2","INCOME"},{"christ","WELCOME"},{"bonus1","BOUNCE"},{"bonus2","WHIRL"},
     {"bonus3","TRAP"},{"bonus4","ANGLES"},{"bonus5","TOP"},{"bonus6","BONUS8"},
     {"bonus7","FLIPPER"},{"bonus8","BA"},{"bonus9","GEMBOX"},
@@ -76,5 +76,5 @@ int main(void) {
         debugf("MR64 assembled %s first=%.8s rooms=%u textures=%u music=%u effects=%u save=%08lx\n",
                stage,first,header.rooms,header.textures,music,effects,(unsigned long)save_ids[i]);
     }
-    harness_done("ok seven campaign and nine bonus asset sets");
+    harness_done("ok eight campaign and nine bonus asset sets");
 }

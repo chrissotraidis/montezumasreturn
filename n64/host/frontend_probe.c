@@ -70,5 +70,16 @@ int main(void){
     // Navigation repeats after a delay and always stays in range.
     key(&m,MENU_START);frontend_step(&m,0,0);
     for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}
+#ifdef MR64_ASSEMBLED
+    frontend_init(&m);key(&m,MENU_START);key(&m,MENU_A);
+    frontend_finish(&m,true,false,.4f,2);m.earned_map=true;
+    assert(!strcmp(frontend_item(&m,0),"Stage Map"));
+    assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_STAGE_MAP && m.selected==1);
+    assert(key(&m,MENU_START)==MENU_ENTER_CAT);
+    down(&m);assert(m.selected==0);
+    assert(key(&m,MENU_A)==MENU_NEW_GAME && m.screen==MENU_PLAY);
+    m.cat_stage=true;key(&m,MENU_START);
+    assert(!strcmp(frontend_item(&m,4),"Restart Cat Caves"));
+#endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

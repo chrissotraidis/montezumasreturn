@@ -21,6 +21,9 @@ bool frontend_over_scene(menu_screen_t screen) {
 }
 unsigned frontend_count(const frontend_t *m) {
     switch(m->screen){
+#ifdef MR64_ASSEMBLED
+        case MENU_STAGE_MAP:return 2;
+#endif
         case MENU_TITLE:return 3;
         case MENU_PAUSE:return 6;
         case MENU_RESTART:case MENU_LEAVE:case MENU_LOAD:case MENU_COMPLETE:case MENU_GAME_OVER:return 2;
@@ -35,6 +38,13 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     static const char *leave[]={"Go Back","Return to Title"};
     static const char *load[]={"Go Back","Load Saved Game"};
     if(item>=frontend_count(m))return "";
+#ifdef MR64_ASSEMBLED
+    if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
+    if (m->cat_stage) {
+        if (m->screen==MENU_TITLE && item==0) return "Start Cat Caves";
+        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Cat Caves";
+    }
+#endif
     switch(m->screen){
         case MENU_TITLE:return title[item];case MENU_PAUSE:return pause[item];
         case MENU_RESTART:return restart[item];case MENU_LEAVE:return leave[item];
@@ -102,7 +112,17 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         case MENU_LOAD:
             if(m->selected){m->notice=NULL;return MENU_LOAD_GAME;}
             back_to_parent(m);break;
+#ifdef MR64_ASSEMBLED
+        case MENU_STAGE_MAP:
+            if (m->selected==1) return MENU_ENTER_CAT;
+            enter(m,MENU_PLAY);return MENU_NEW_GAME;
+#endif
         case MENU_COMPLETE:case MENU_GAME_OVER:
+#ifdef MR64_ASSEMBLED
+            if (m->screen==MENU_COMPLETE && m->earned_map && !m->selected) {
+                enter(m,MENU_STAGE_MAP);m->selected=1;return MENU_NONE;
+            }
+#endif
             if(!m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             enter(m,MENU_ATTRACT);break;
         default:break;

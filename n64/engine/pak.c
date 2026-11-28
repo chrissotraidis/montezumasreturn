@@ -1,5 +1,6 @@
 // Two owned Controller Pak notes. A write never opens the newest valid note.
 #include "pak.h"
+#include "stage_paths.h"
 #include <libdragon.h>
 #include <errno.h>
 #include <stdio.h>
@@ -8,6 +9,13 @@
 #include <sys/stat.h>
 
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
+static const char *note_path(int slot) {
+#ifdef MR64_ASSEMBLED
+    if (!strcmp(stage_rom_root(),"rom:/rec/"))
+        return slot ? "cpak1:/MR64.HB-CAT CAVES.B" : "cpak1:/MR64.HB-CAT CAVES.A";
+#endif
+    return paths[slot];
+}
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
@@ -25,7 +33,7 @@ static pak_result_t mount_pak(void) {
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
 static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     note_t note={0};
-    FILE *f=fopen(paths[index],"rb");
+    FILE *f=fopen(note_path(index),"rb");
     if (!f) { note.exists=errno!=ENOENT; return note; }
     note.exists=true;
     struct stat stat;
@@ -76,7 +84,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     if (pages>available || (!notes[target].exists && stats.notes.used>=stats.notes.total)) {
         result=PAK_FULL; goto done;
     }
-    FILE *f=fopen(paths[target],"wb");
+    FILE *f=fopen(note_path(target),"wb");
     if (!f) { result=io_result(); goto done; }
     bool written=fwrite(data,1,size,f)==size;
     if (fflush(f)) written=false;
@@ -121,7 +129,11 @@ const char *pak_message(pak_result_t result,bool saved) {
     case PAK_MISSING:return "Insert a Controller Pak";
     case PAK_INVALID:return "Cannot read this Pak";
     case PAK_FULL:return "Controller Pak is full";
-    case PAK_EMPTY:return "No Temple save on this Pak";
+    case PAK_EMPTY:
+#ifdef MR64_ASSEMBLED
+        if (!strcmp(stage_rom_root(),"rom:/rec/")) return "No Cat Caves save on this Pak";
+#endif
+        return "No Temple save on this Pak";
     case PAK_BAD_SAVE:return "Incompatible or damaged save";
     case PAK_TOO_LARGE:return "Save exceeds the note limit";
     default:return "Controller Pak I/O failed";
