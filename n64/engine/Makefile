@@ -244,6 +244,11 @@ n5_t2_pak_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wra
 n5_t2_pak_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_t2_pak_av.elf: $(BUILD_DIR)/tests/n5_t2_pak_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_lair_complete.z64: N64_ROM_TITLE = "MR64 Lair exit"
+n5_lair_complete.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_lair_complete.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_lair_complete.elf: $(BUILD_DIR)/tests/n5_lair_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_level_prefix_av.z64: N64_ROM_TITLE = "MR64 Level prefix AV"
 n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs
@@ -378,6 +383,22 @@ $(BUILD_DIR)/n5_light_cache.elf: $(BUILD_DIR)/tests/n5_light_cache.o $(ENGINE)
 n5_prepared_lights.z64: N64_ROM_TITLE = "MR64 Prepared lights"
 $(BUILD_DIR)/n5_prepared_lights.elf: $(BUILD_DIR)/tests/n5_prepared_lights.o $(ENGINE)
 
+n4_previous_pak.z64: N64_ROM_TITLE = "MR64 Prior Temple"
+n4_previous_pak.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_previous_pak.elf: $(BUILD_DIR)/tests/n4_previous_pak.o $(ENGINE)
+
 n4_frontend.z64: N64_ROM_TITLE = "MR64 Frontend checks"
 n4_frontend.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_frontend.elf: $(BUILD_DIR)/tests/n4_frontend.o $(ENGINE)
+
+n5_lair_timeline.z64: N64_ROM_TITLE = "MR64 Lair timeline"
+n5_lair_timeline.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_lair_timeline.elf: $(BUILD_DIR)/tests/n5_lair_timeline.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/animation.o
+
+n5_lair_mines.z64: N64_ROM_TITLE = "MR64 Lair mines"
+n5_lair_mines.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_lair_mines.elf: $(BUILD_DIR)/tests/n5_lair_mines.o $(ENGINE)
+
+n5_level_play.z64: N64_ROM_TITLE = "MR64 Campaign Level"
+n5_level_play.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_level_play.elf: $(BUILD_DIR)/tests/n5_level_play.o $(ENGINE)

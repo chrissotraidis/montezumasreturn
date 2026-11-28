@@ -56,6 +56,13 @@ class TempleFormatTests(unittest.TestCase):
         self.assertEqual(level.rooms[0].neighbors[1], "SECOND")
         self.assertEqual(level.rooms[1].translation, (2.5, -4., 6.))
 
+    def test_null_movie_clears_only_its_own_slot(self):
+        room = b"ROOM A 0 0 0 NULL NULL NULL NULL NULL NULL\n"
+        movies = b"POSTFLIC FIRST.FLM\nPOSTFLIC_PERFECT OTHER.FLM\nPOSTFLIC NULL\n"
+        self.assertEqual(parse_level(room + movies).movies, {"POSTFLIC_PERFECT": "OTHER.FLM"})
+        with self.assertRaisesRegex(ResourceError, "invalid FLM reference"):
+            parse_level(room + b"POSTFLIC NONE")
+
     def test_mesh_retains_uv_and_face_surface_state(self):
         mesh = parse_static_vrx(
             b"## CAMERA 1 2 3 0\r\n"

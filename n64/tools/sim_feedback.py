@@ -51,15 +51,22 @@ def main() -> int:
     if args.dt_from:
         with args.dt_from.open(newline="") as f:
             dts = [float(r["sim_dt"]) for r in csv.DictReader(f)]
+    env = os.environ.copy()
+    if getattr(module, "ENTITY_FRAMES", False):
+        env["MR64_ENTITY_FRAMES"] = "1"
+    names = list(getattr(module, "ENTITY_NAMES", ()))
+    if names:
+        names.extend(filter(None, env.get("MR64_ENTITY_NAMES", "").split(",")))
+        env["MR64_ENTITY_NAMES"] = ",".join(dict.fromkeys(names))
     sim = subprocess.Popen([str(ROOT / "build/n64/sim"), str(args.assets / "level.bin"),
                             str(args.recording or args.assets / "t1rec.bin"), "feedback"],
-                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
     header = sim.stdout.readline().strip().split(",")
     trace = args.trace.open("w") if args.trace else None
     ents = args.entities.open("w") if args.entities else None
     if ents:
         ents.write("tick,id,x,y,z,health,active,object,initial_health,home_room,kind,enabled"+
-                   (",m00,m01,m02,m10,m11,m12,m20,m21,m22" if os.getenv("MR64_ENTITY_FRAMES") else "")+"\n")
+                   (",m00,m01,m02,m10,m11,m12,m20,m21,m22" if env.get("MR64_ENTITY_FRAMES") else "")+"\n")
     if trace:
         trace.write(",".join(header) + "\n")
     applied, result, row = [], "max ticks", None
@@ -90,7 +97,7 @@ def main() -> int:
                 for ident, rows in entities.items():
                     for e in rows:
                         ents.write(f"{row['tick']},{ident},{e['x']},{e['y']},{e['z']},{e['health']},{e['active']},{e['object']},{e['initial_health']},{e['home_room']},{e['kind']},{e['enabled']}"+
-                                   (","+",".join(e.get(f"m{i}{j}","") for i in range(3) for j in range(3)) if os.getenv("MR64_ENTITY_FRAMES") else "")+"\n")
+                                   (","+",".join(e.get(f"m{i}{j}","") for i in range(3) for j in range(3)) if env.get("MR64_ENTITY_FRAMES") else "")+"\n")
             entity = {"id": "PLAYER", "x": row["player_x"], "y": row["player_y"], "z": row["player_z"],
                       "vx": row["vx"], "vy": row["vy"], "vz": row["vz"]}
             entities["PLAYER"] = [entity]

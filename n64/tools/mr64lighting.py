@@ -155,9 +155,23 @@ def compile_color_program(controller):
                 raise ValueError('unsupported color key fields')
             # Reuse the validated controller encoding; discard its event prefix.
             from src.formats import script
-            light=script.Node('light',[],[script.Node('object_type',['light']),script.Node('color_controller',[],tree.children)])
+            keys = tree.find("keys")
+            children = tree.children
+            kind, intervals = 1, 0xffff
+            if keys and len(keys.children or ()) > 8:
+                # Repeated final keys still consume full time intervals before
+                # the last-to-first blend. Store the color once and keep time.
+                colors = list(keys.children)
+                intervals = len(colors)
+                while len(colors) > 1 and colors[-1].args == colors[-2].args:
+                    colors.pop()
+                if len(colors) > 8 or intervals >= 0xffff:
+                    raise ValueError("scene color keys exceed the stored color budget")
+                kind = 4
+                children = [script.Node("keys", [], colors) if n is keys else n for n in children]
+            light=script.Node('light',[],[script.Node('object_type',['light']),script.Node('color_controller',[],children)])
             payload=compile_particle_light_keys([(0,light)])[20:]
-            record=struct.pack('>4H',1,0xffff,0xffff,0xffff)+payload
+            record=struct.pack('>4H',kind,intervals,0xffff,0xffff)+payload
         else:raise ValueError('unsupported color program node')
         if len(records)>=8:raise ValueError('color program node budget exceeded')
         index=len(records);records.append(record);return index

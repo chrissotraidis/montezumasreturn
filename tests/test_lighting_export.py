@@ -145,6 +145,29 @@ class LightingExportTests(unittest.TestCase):
         for _ in range(4):nested=script.Node('node',[],[script.Node('type',['multiply']),script.Node('lhs',[],nested.children),script.Node('rhs',[],key.children)])
         with self.assertRaisesRegex(ValueError,'budget'):compile_color_program(nested)
 
+    def test_held_tail_preserves_every_authored_interval(self):
+        colors = [(0, .5, .25), (1, .25, 0), (.5, 1, .75)] + [(.25, 0, 1)] * 9
+        tree = self.point_light(period="2", colors=colors).find("color_controller")
+        data = compile_color_program(tree)
+        self.assertEqual(struct.unpack_from(">4HI", data, 16), (4, 12, 65535, 65535, 4))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / "program").write_bytes(data)
+            subprocess.run(["clang", "-std=c11", "-O2", "-ffp-contract=off", "-I"+str(ROOT/"n64/engine"),
+                            str(ROOT/"n64/host/color_program_probe.c"), str(ROOT/"n64/engine/lights.c"),
+                            "-o", str(path/"probe")], check=True)
+            output = subprocess.check_output([str(path/"probe"), str(path/"program")], text=True)
+        def f32(x):
+            return struct.unpack("f", struct.pack("f", x))[0]
+        clock = 0.
+        for step, line in enumerate(line for line in output.splitlines() if line.startswith("MR64COLOR")):
+            dt = (0., .008, .016, .024, .1, .35)[step % 6]
+            clock = f32(f32(clock + f32(dt)) % 2)
+            phase = f32(12 * (clock / 2))
+            first = int(phase)
+            for a, b, actual in zip(colors[first], colors[(first+1) % 12], line.split()[3:]):
+                self.assertAlmostEqual(float(actual), a + (b-a)*(phase-first), places=6)
+
     def test_color_program_runtime_stream_and_atomic_validation(self):
         key=self.point_light(period='1',colors=((.5,.5,.5),)).find('color_controller')
         channel=script.Node('rhs',[],[script.Node('type',['channel']),script.Node('green',[],[

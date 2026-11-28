@@ -12,7 +12,7 @@ import math
 import struct
 
 from src.formats import script
-from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories
+from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories, produced_factories
 
 MAGIC = b"MR64EV03"
 KINDS = {"action_zone": 1, "counter_action": 2, "touch_sensor": 3, "body_object": 4,
@@ -160,7 +160,13 @@ def compile_events(conv, rooms, *, light_messages=False):
                     block=pickup
             first = len(actions)
             entries=list(block.children or []) if block else []
-            if name=="predeath_actions":entries.extend(die_factory_actions(tree))
+            if name=="predeath_actions":
+                entries.extend(die_factory_actions(tree))
+                if _value(tree, "controller_type", "").lower() == "cobra":
+                    die = tree.find("die_actions")
+                    entries.extend(n for n in (die.children or () if die else ()) if
+                                   _value(n, "type", "").lower() == "game" or
+                                   _value(n.find("action"), "type", "").lower() in ("enable", "disable"))
             for item in entries:
                 if item.children is None:
                     continue
@@ -177,12 +183,15 @@ def compile_events(conv, rooms, *, light_messages=False):
                                              if _value(tree,name,"true").lower()!="false") if kind==9 else 0)))
         actor_count = len(actors)
         controller = _value(tree, "controller_type", "").lower()
-        if kind_word == "intelligent_actor" and controller in ("bat2", "land"):
+        if kind_word == "intelligent_actor" and controller in ("bat2", "land", "cobra"):
             actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident, controller, body_depth(conv,tree)))
         elif is_template(conv,key) and _value(tree,"can_pickup","false").lower()=="true":
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"movable",body_depth(conv,tree)))
         elif any(s.get("timed") and s["product_key"]==key for s in conv.factory_specs):
             actors.append(actor_record(tree,index,room,objects[index]["pos"],rot[1],ident,"timed",body_depth(conv,tree)))
+        elif any(s.get("finite_movable") and s["product_key"] == key for s in conv.factory_specs):
+            actors.append(actor_record(tree, index, room, objects[index]["pos"], rot[1], ident,
+                                       "finite_movable", body_depth(conv, tree)))
         elif (kind_word == "intelligent_actor" and controller == "null"
               and not any(key[:len(root)] == root for root in particle_roots)):
             # Particle products have their own integrator, including their
@@ -248,6 +257,12 @@ def compile_events(conv, rooms, *, light_messages=False):
                             raise ValueError("invalid light message fraction or period")
                         light_parameters.append((len(actions),len(record["messages"]),f,p))
                         record["messages"].append((5,12 if c=="set_intensity_fraction" else 13))
+                    elif t == "counter" and c == "add":
+                        amount = float(_value(msg, "value", "1"))
+                        if not amount.is_integer() or not -128 <= amount <= 127:
+                            raise ValueError(f"counter delta outside signed byte range: {amount}")
+                        # Preserve the existing +1 encoding and save identity.
+                        record["messages"].append((3, 7) if amount == 1 else (7, int(amount) & 255))
                     elif t in TARGET and c in CONTENTS:
                         record["messages"].append((TARGET[t], CONTENTS[c]))
                     else:
@@ -265,7 +280,7 @@ def compile_events(conv, rooms, *, light_messages=False):
         rat = room.name + ".RAT"
         if rat not in conv.entries:
             continue
-        for ordinal, obj in enumerate(script.objects(script.parse(conv.archive.read(rat).decode("latin-1")))):
+        for ordinal, obj in enumerate(script.objects(script.parse(conv.archive.read(rat).decode("latin-1")), conv.library)):
             add_object(script.merge_tree(conv.library, obj), room_index, room.translation, -1,
                        (room.name, ordinal))
 
@@ -274,6 +289,27 @@ def compile_events(conv, rooms, *, light_messages=False):
             room=spec["room"]
             add_object(spec["product"], rooms.index(room), room.translation, -1, spec["product_key"])
 
+    clip_sites, clip_bindings = [], []
+    owners = {obj["instance"]: i for i, obj in enumerate(objects) if obj["instance"] >= 0}
+    for definition, spec in enumerate(getattr(conv, "animation_program_defs", ())):
+        item = spec["tree"]
+        block = item.find("enter_actions") if item else None
+        if not block or _value(conv.animation_trees[spec["instance"]], "controller_type", "").lower() != "cobra":
+            continue
+        first = len(actions)
+        for entry in block.children or ():
+            action = entry.find("action")
+            if produced_factories(entry) or _value(action, "type", "").lower() in ("enable", "disable"):
+                compile_action(entry, "enter_actions")
+        count = len(actions) - first
+        if count:
+            clip_sites.append((owners[spec["instance"]], first, count))
+            clip_bindings.append((definition, first, count))
+    conv.clip_actions = None
+    if clip_bindings:
+        conv.clip_actions = b"MR64CA01" + struct.pack(">4H", len(clip_bindings), len(conv.animation_program_defs),
+                                                      len(actions), 0)
+        conv.clip_actions += b"".join(struct.pack(">3H", *binding) for binding in clip_bindings)
     by_id = {}
     for i, o in enumerate(objects):
         if o["id"]:
@@ -288,6 +324,29 @@ def compile_events(conv, rooms, *, light_messages=False):
             else:
                 missing.add(name.upper())
         actions[a]["target"] = (first, len(targets) - first)
+
+    for obj, tree in zip(objects, conv.event_trees):
+        block = tree.find("activators")
+        if obj["kind"] == KINDS["damage_zone"] and block:
+            recipients = [target for n in block.children or ()
+                          for target in by_id.get(fnv(n.args[0] if n.args else n.key), ())
+                          if _value(conv.event_trees[target], "controller_type", "").lower() == "cobra"]
+            if recipients:
+                first = len(targets)
+                targets.extend(recipients)
+                obj["damage_recipients"] = (first << 16) | len(recipients)
+        if obj["kind"] not in (KINDS["action_zone"], KINDS["touch_sensor"]) or not block:
+            continue
+        names = [(n.args[0] if n.args else n.key).upper() for n in block.children or ()]
+        named = [name for name in names if name != "PLAYER"]
+        if named:
+            first = len(targets)
+            for name in named:
+                found = by_id.get(fnv(name), ())
+                if not found:
+                    missing.add(name)
+                targets.extend(found)
+            obj["activators"] = (first, len(targets) - first)
 
     actor_events = {struct.unpack_from(">h", record, 16)[0]: record for _, record in actors}
     if light_messages:
@@ -317,14 +376,18 @@ def compile_events(conv, rooms, *, light_messages=False):
         flags = int(o["enabled"]) | (int(o["box"] is not None) << 1)
         flags |= 8 if o["template"] else 0
         flags |= 4 if o["player_damage"] and o["damage"]>0 else 0
+        if "activators" in o:
+            flags |= 32 | (64 if o["player_damage"] else 0)
+        if "damage_recipients" in o: flags |= 32
         if o["inventory"]: flags |= 16
         if o["kind"] in (9,10):
             flags |= o["water_flags"] | (128 if o["player_damage"] else 0)
         out += struct.pack(">IhBBhh3f6fi", o["id"], o["room"], o["kind"], flags, o["parent"],
-                           o["instance"], *o["pos"], *box, o["counter"])
+                           o["instance"], *o["pos"], *box, o.get("damage_recipients", o["counter"]))
         for first, count in o["lists"]:
             out += struct.pack(">HH", first, count)
-        out += struct.pack(">f",o["damage"])
+        out += (struct.pack(">HH", *o["activators"]) if "activators" in o
+                else struct.pack(">f", o["damage"]))
     for a in actions:
         msgs = (a["messages"] + [(0, 0)] * 4)[:4]
         out += struct.pack(">fiBB2xfHH", a["delay"], a["condition"], a["kind"], len(a["messages"][:4]),
@@ -348,7 +411,7 @@ def compile_events(conv, rooms, *, light_messages=False):
         actors_bin += record["base"]
         if extended_ropes:
             actors_bin += record["binding"]
-    factories, factory_report=compile_factories(conv,actors,objects,actions,targets)
+    factories, factory_report=compile_factories(conv,actors,objects,actions,targets,clip_sites)
     from n64.tools.mr64particles import compile_particles
     particles,particle_report=compile_particles(conv,objects,actions,targets,actors,actor_record)
     return bytes(out), report, bytes(actors_bin), factories, factory_report, particles, particle_report
@@ -376,17 +439,26 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
     if _value(tree,"behavior","").upper()=="SCARED":
         values["flags"]|=4
         values["turn"]=math.radians(num("yaw_velocity",135))
-    if controller=="movable":
+    if controller in ("movable", "finite_movable"):
         values.update(kind=3,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
+    if controller == "cobra":
+        values.update(kind=5, flags=0, force=200, speed=0, walk=num("default_target_yaw", 0),
+                      turn=num("yaw_change_speed", 0), attack=num("activate_distance", 0),
+                      reach=num("attack_distance", 0), damage=0)
+        if num("yaw_vary_mag", 0) != 0:
+            raise ValueError("cobra oscillating yaw requires a controller clock")
     if controller=="timed":
         values.update(kind=4,force=0,speed=0,walk=0,turn=0,attack=0,reach=0,damage=0)
     physics=int(_value(tree,"gravity_affected","true").lower()=="true") | (2*int(_value(tree,"collide_with_env","true").lower()=="true")) | (4*int(_value(tree,"collide_with_obj","true").lower()=="true"))
     physics |= 8*int(_value(tree,"sphere_punchable","false").lower()=="true")
+    if controller in ("movable", "finite_movable") and _value(tree, "collide_with_other", "false").lower() == "true":
+        physics |= 16
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
-    if controller=="timed":life=num("lifetime",0)
+    if controller in ("timed", "finite_movable"):life=num("lifetime",0)
+    if controller == "finite_movable": values["flags"] |= 16
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
-                                *pos, yaw, num("init_health", 1), radius, num("mass", 100),
+                                *pos, yaw, num("object_health" if controller == "cobra" else "init_health", 1), radius, num("mass", 100),
                                 values["force"], values["speed"], values["walk"], values["turn"],
                                 values["attack"], values["reach"], values["damage"],
                                 num("num_bites_hi", 0), num("lurk_after_bite_time_lo", 3),

@@ -17,7 +17,7 @@ def read(path):
 def recipes(assets):
     actors=(assets/'actors.bin').read_bytes();combat=(assets/'combat.bin').read_bytes()
     events=(assets/'events.bin').read_bytes();program=(assets/'animprog.bin').read_bytes()
-    if actors[:8] not in (b'MR64AC05',b'MR64AC06') or combat[:8]!=b'MR64CB01' or program[:8]!=b'MR64AP01' or events[:8]!=b'MR64EV03':raise ValueError('unsupported combat metadata')
+    if actors[:8] not in (b'MR64AC05',b'MR64AC06') or combat[:8]!=b'MR64CB01' or program[:8] not in (b'MR64AP01',b'MR64AP02') or events[:8]!=b'MR64EV03':raise ValueError('unsupported combat metadata')
     count=struct.unpack_from('>H',actors,8)[0];bindings=struct.unpack_from('>H',program,8)[0]
     result={}
     for i in range(count):

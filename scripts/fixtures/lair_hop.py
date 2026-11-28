@@ -11,6 +11,10 @@ from fixtures.lair_stones import LairStones
 
 
 class LairHop(LairStones):
+    def south_release(self):
+        return (self.f("player_z") > 138.7 and self.player_velocity("z") > 1.5 and
+                self.f("player_y") > 39.9)
+
     def play(self):
         yield from super().play()
         yield from self.exact(-47.78, 133.49, 1.15)
@@ -37,9 +41,7 @@ class LairHop(LairStones):
 
         yield from self.aim(math.pi)
         self.phase = "swinging south toward the upper ledge"
-        yield from self.wait_for(lambda: self.f("player_z") > 138.7 and
-                                self.player_velocity("z") > 1.5 and self.f("player_y") > 39.9,
-                                4, "up")
+        yield from self.wait_for(self.south_release, 4, "up")
         yield from self.hold(.11, "up", "ctrl")
         end = self.t + 2.9
         while self.t < end:

@@ -14,3 +14,21 @@ A separate MIPS timing probe used the same frontend and retail assets on both co
 These measurements isolate the affected draws. Whole-game pacing, local stalls and physical-console experience retain their separate evidence. The fresh interactive .n64 also opened in Gopher64 v1.2.2, entered NGCAVE with the retail HUD, and responded to Pause. No game save was written during that compatibility check.
 
 Private raw outputs in the release-campaign-loop checkout are under `build/n64/hud-uploads/` and `build/n64/demo/temple-hud-01/`. To rebuild use `bash scripts/n64/demo.sh <fresh-label>`; run the n4_frontend.z64 target with the generated fs directory to exercise the menu and Pak regression.
+
+## Previous demo Controller Pak
+
+The Lair continuation added named trigger activators to the converter.
+The delivered Temple fingerprint is dcf7a515 and the updated fingerprint is
+2c05e38f. The object, controller, action and light state layouts match.
+The candidate accepts the delivered fingerprint for loading Temple and writes
+its current fingerprint on new saves. Other levels retain their own checks.
+
+The prior frontend ROM earned a fresh generation-one save in CANNY at
+3.824005 seconds with three lives. After ares flushed the virtual Pak, the
+newly built MIPS reader cold-booted with a copy, loaded the note through
+the ordinary Pak backend, and reserialized all 12,812 bytes. Only the
+fingerprint and associated checksum changed. The old and copied 32 KiB
+media remained byte-identical. Private receipts under
+`build/temple-pak-compat` in the Lair worktree include old-writer, reader3
+and both media. The new-code frontend separately passed all 42 screenshots,
+one save and two restores under `build/temple-balance-regression`.

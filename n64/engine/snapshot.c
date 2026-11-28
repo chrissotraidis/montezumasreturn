@@ -360,7 +360,7 @@ static void scene_light_fields(io_t *io,snapshot_state_t *state){
             if(!d->program->count || d->program->count>LIGHT_MAX_COLOR_NODES){io->good=false;return;}
             for(unsigned n=0;n<d->program->count;++n){
                 const light_color_node_t *node=&d->program->nodes[n];light_color_state_node_t value=s.program.nodes[n];
-                if(node->kind==LIGHT_COLOR_KEY){
+                if(node->kind==LIGHT_COLOR_KEY || node->kind==LIGHT_COLOR_HELD_KEY){
                     value.clock=real(io,value.clock);
                     if(value.clock<0 || value.clock>=node->data.keys.period)io->good=false;
                     program.nodes[n].clock=value.clock;
@@ -414,11 +414,18 @@ static bool fields(io_t *io,snapshot_state_t *state) {
     scene_light_fields(io,state);
     return io->good;
 }
+bool snapshot_accepts_asset(uint32_t current,uint32_t saved) {
+    // The delivered Temple demo has the same serialized objects, actions,
+    // controllers and lights. Its old script omits the named JEFFER activator.
+    return current == saved || (current == 0x2c05e38fu && saved == 0xdcf7a515u);
+}
+
 static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t *crc,uint32_t *generation) {
     static const uint8_t magic[]=SNAPSHOT_MAGIC;
     for (int i=0;i<8;++i) if (number(io,magic[i],1)!=magic[i]) io->good=false;
     *length=number(io,*length,4); *crc=number(io,*crc,4);
-    if (number(io,s->asset_id,4)!=s->asset_id) io->good=false;
+    const uint32_t saved_id = number(io,s->asset_id,4);
+    if (!snapshot_accepts_asset(s->asset_id,saved_id)) io->good=false;
     *generation=number(io,*generation,4);
     const int counts[]={s->world->bodies->count,s->events->object_count,s->actors->count,
                         s->actors->pickup_count,s->animations->binding_count,s->world->room_count,

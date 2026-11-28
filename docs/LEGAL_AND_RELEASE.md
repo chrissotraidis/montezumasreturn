@@ -31,6 +31,19 @@ It also rejects unexpected binary files and private paths, and checks the
 authored JPEG by digest. It cannot detect rewritten excerpts or establish
 ownership or publication rights.
 
+## Source review snapshot
+
+Revision `27f0e49` passed the reachable-history audit across 558 commits and
+3,358 path/blob entries against all 154 files in the pinned retail manifest.
+The private archive at `build/source-review-27f0e49/Source.zip` in the Lair
+worktree contains exactly the 1,057 files in that revision. Every member
+passed ZIP verification. Its size is 5,233,358 bytes and its SHA-256 is
+`9558ca8e3948f521c88d3b038eefb4e5ac030dd6cc45e71afd844b9b3ca77467`.
+The reproducible command is
+`git archive --format=zip --prefix=montezumas-return-27f0e49/ -o Source.zip 27f0e49`.
+This is a source review checkpoint. The owner's Mac playtest and publication
+decision are pending.
+
 ## Dependencies observed in the private Apple builds
 
 The [dependency lock](../third_party/deps.lock.json) pins Recomp Toolkit at

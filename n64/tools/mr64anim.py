@@ -130,7 +130,7 @@ def compile_animations(conv):
     for room in conv.level.rooms:
         name = room.name + ".RAT"
         if name in conv.entries:
-            for i, tree in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")))):
+            for i, tree in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
                 visit(script.merge_tree(conv.library, tree), (room.name, i))
 
     conv.animation_clip_names = [row[0] for row in clips]

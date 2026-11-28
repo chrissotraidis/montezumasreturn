@@ -57,6 +57,40 @@ bool factories_init(factories_t *f,const uint8_t *data,int size,world_t *world,
     events->factory_message=message; events->factory_ctx=f;
     return true;
 }
+static void clip_entry(void *ctx, int definition) {
+    factories_t *f = ctx;
+    for (unsigned i = 0; i < f->clip_count; ++i) {
+        const uint8_t *r = f->clip_bindings + 6 * i;
+        if (u16(r) != (unsigned)definition) continue;
+        const unsigned first = u16(r + 2), count = u16(r + 4);
+        for (unsigned k = 0; k < count; ++k)
+            if (!events_queue_action(f->events, first + k)) f->overflow = true;
+        return;
+    }
+}
+
+bool factories_bind_clips(factories_t *f, const uint8_t *data, int size) {
+    if (!data) return size == 0;
+    if (size < 16 || memcmp(data, "MR64CA01", 8) ||
+        u16(data + 10) != (unsigned)f->animations->program_definitions ||
+        u16(data + 12) != (unsigned)f->events->action_count || u16(data + 14)) return false;
+    const unsigned count = u16(data + 8);
+    if (!count || (unsigned)size != 16 + 6 * count) return false;
+    int previous = -1;
+    for (unsigned i = 0; i < count; ++i) {
+        const uint8_t *r = data + 16 + 6 * i;
+        const int definition = (int)u16(r);
+        if (definition <= previous || definition >= f->animations->program_definitions ||
+            !u16(r + 4) || u16(r + 2) + u16(r + 4) > (unsigned)f->events->action_count) return false;
+        previous = definition;
+    }
+    f->clip_count = count;
+    f->clip_bindings = data + 16;
+    f->animations->entry_ctx = f;
+    f->animations->on_entry = clip_entry;
+    return true;
+}
+
 bool factories_tick(factories_t *f) {
     if (f->overflow) { f->overflow=false; return false; }
     bool changed=false;

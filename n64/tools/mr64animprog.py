@@ -15,6 +15,7 @@ ROLES = 7
 NONE = 0xFFFF
 LOOP = 1
 IDLE_SEQUENCE = 1
+WEIGHTED_FINITE_IDLE = 2
 
 
 def value(node, key, default=""):
@@ -85,6 +86,10 @@ def compile_programs(conv):
             by_role[role].append(spec)
         first_counts, resolved = [], []
         flags = IDLE_SEQUENCE if len(by_role[IDLE]) > 1 else 0
+        if value(tree, "controller_type").lower() == "cobra":
+            if len(by_role[IDLE]) < 2:
+                raise ValueError("cobra requires multiple finite default animations")
+            flags = WEIGHTED_FINITE_IDLE
         fallback = conv.animation_role_clips[instance]
         for role, items in enumerate(by_role):
             first = len(programs)
@@ -104,7 +109,14 @@ def compile_programs(conv):
                 loop = play_type in ("INDEF", "SECONDS")
                 repeat = repeat_high if play_type == "SECONDS" else repeat_low if not loop else 0.
                 clip = raw_clips[spec["name"]] if item else spec["clip"]
-                programs.append((clip, int(loop), low, high, begin, duration, repeat))
+                weight = 0
+                if flags == WEIGHTED_FINITE_IDLE and role == IDLE:
+                    weight = int(value(item, "weight", "1"))
+                    if (play_type != "TIMES" or value(item, "max_repeat") != "1" or
+                            repeat_low != repeat_high or not repeat_low.is_integer() or repeat_low < 1 or
+                            not 1 <= weight <= 32767):
+                        raise ValueError(f"unsupported weighted default animation: {spec['name']}")
+                programs.append((clip, (weight << 1) | int(loop), low, high, begin, duration, repeat))
                 conv.animation_program_defs.append(dict(instance=instance, clip=clip, role=role,
                                                         name=spec["name"], tree=item))
                 resolved.append(dict(role=role, name=spec["name"], fps=[low, high], begin=begin,
@@ -116,7 +128,10 @@ def compile_programs(conv):
                   "run_base_speed", "run_base_fps", "min_run_fps")]
         bindings.append((instance, flags, first_counts, rates))
         report.append(dict(instance=instance, roles=resolved, movement=rates))
-    binary = bytearray(b"MR64AP01" + struct.pack(">4H", len(bindings), len(programs), ROLES, 0))
+    # AP02 retains the record layout. Definition flag bits 1..15 encode
+    # selection weight for finite default lists with MAX_REPEAT 1.
+    magic = b"MR64AP02" if any(b[1] == WEIGHTED_FINITE_IDLE for b in bindings) else b"MR64AP01"
+    binary = bytearray(magic + struct.pack(">4H", len(bindings), len(programs), ROLES, 0))
     for instance, flags, counts, rates in bindings:
         binary += struct.pack(">2H", instance, flags)
         for first, count in counts:

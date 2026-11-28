@@ -23,25 +23,31 @@ bool lights_keys_decode(const uint8_t record[104],light_keys_t *keys) {
     *keys=result;return true;
 }
 
-bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[3]) {
-    if (!keys || !clock || !color || !keys->count || keys->count>LIGHT_MAX_KEYS ||
+static bool key_intervals_step(const light_keys_t *keys,unsigned intervals,float *clock,float dt,float color[3]) {
+    if (!keys || !clock || !color || !keys->count || keys->count>LIGHT_MAX_KEYS || intervals<keys->count ||
         !isfinite(keys->period) || keys->period<=0 || !isfinite(*clock) || *clock<0 || *clock>=keys->period ||
         !isfinite(dt) || dt<0 || !isfinite(*clock+dt)) return false;
     for (unsigned i=0;i<keys->count;++i) for (int k=0;k<3;++k)
         if (!isfinite(keys->colors[i][k]) || keys->colors[i][k]<0) return false;
     const float next=fmodf(*clock+dt,keys->period);
-    const float phase=(float)keys->count*(next/keys->period);
+    const float phase=(float)intervals*(next/keys->period);
     const unsigned first=(unsigned)floorf(phase);
-    if (first>=keys->count) return false;
-    const unsigned second=(first+1)%keys->count;
+    if (first>=intervals) return false;
+    const unsigned second=(first+1)%intervals;
+    const unsigned from=first<keys->count ? first : keys->count-1;
+    const unsigned to=second<keys->count ? second : keys->count-1;
     const float fraction=phase-(float)first;
     float result[3];
     for (int k=0;k<3;++k) {
-        const float a=keys->colors[first][k],b=keys->colors[second][k];
+        const float a=keys->colors[from][k],b=keys->colors[to][k];
         result[k]=a+(b-a)*fraction;
         if (!isfinite(result[k])) return false;
     }
     *clock=next;memcpy(color,result,sizeof result);return true;
+}
+
+bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[3]) {
+    return keys && key_intervals_step(keys,keys->count,clock,dt,color);
 }
 
 // Both entry points share the exact rounded arithmetic and derived checks.
@@ -322,6 +328,9 @@ static bool color_shape_valid(const light_color_program_t *program){
     for(unsigned i=0;i<program->count;++i){
         const light_color_node_t *node=&program->nodes[i];
         if(node->kind==LIGHT_COLOR_KEY){if(node->a!=0xffff || node->b!=0xffff || node->c!=0xffff)return false;}
+        else if(node->kind==LIGHT_COLOR_HELD_KEY){
+            if(node->a<=8 || node->a==0xffff || node->b!=0xffff || node->c!=0xffff)return false;
+        }
         else if(node->kind==LIGHT_COLOR_CHANNEL){if(node->a>7 || node->b!=0xffff || node->c!=0xffff)return false;}
         else if(node->kind==LIGHT_COLOR_MULTIPLY){
             if(node->a>=i || node->b>=i || node->a==node->b || node->c!=0xffff)return false;
@@ -340,7 +349,7 @@ bool lights_color_decode(const uint8_t *data,unsigned size,light_color_program_t
         const uint8_t *record=data+16+112*i;light_color_node_t *node=&result.nodes[i];
         node->kind=(uint16_t)color_half(record);node->a=(uint16_t)color_half(record+2);
         node->b=(uint16_t)color_half(record+4);node->c=(uint16_t)color_half(record+6);
-        if(node->kind==LIGHT_COLOR_KEY){if(!lights_keys_decode(record+8,&node->data.keys))return false;}
+        if(node->kind==LIGHT_COLOR_KEY || node->kind==LIGHT_COLOR_HELD_KEY){if(!lights_keys_decode(record+8,&node->data.keys))return false;}
         else if(node->kind==LIGHT_COLOR_CHANNEL){
             if(node->a>7)return false;
             for(unsigned k=0;k<3;++k){
@@ -364,7 +373,10 @@ bool lights_color_step(const light_color_program_t *program,light_color_state_t 
     light_color_state_t next=*state;uint32_t seed=*random;
     for(unsigned i=0;i<program->count;++i){
         const light_color_node_t *node=&program->nodes[i];light_color_state_node_t *value=&next.nodes[i];
-        if(node->kind==LIGHT_COLOR_KEY){if(!lights_key_step(&node->data.keys,&value->clock,dt,value->color))return false;}
+        if(node->kind==LIGHT_COLOR_KEY || node->kind==LIGHT_COLOR_HELD_KEY){
+            unsigned intervals=node->kind==LIGHT_COLOR_KEY ? node->data.keys.count : node->a;
+            if(!key_intervals_step(&node->data.keys,intervals,&value->clock,dt,value->color))return false;
+        }
         else if(node->kind==LIGHT_COLOR_CHANNEL){
             for(unsigned k=0;k<3;++k){
                 if(node->a>>k&1){if(!lights_flicker_step(&node->data.channels[k],&value->channels[k],&seed,dt,&value->color[k]))return false;}

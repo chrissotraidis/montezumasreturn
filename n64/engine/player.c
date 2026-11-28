@@ -7,7 +7,6 @@
 
 // Values from PLAYER.OAT, JUMP.OAT, MOVABLE.OAT and the executable's
 // defaults; see docs/N64_PHYSICS.md for where each one lives.
-#define MASS 100.0f
 #define SPEED_CAP 25.0f            // the reference fall levels off at exactly 25 units/s
 #define GRAVITY 10.0f              // default room gravity, straight down
 #define AIR_FRICTION 1.0f          // default room air friction
@@ -584,10 +583,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     const float fwd[3] = {sinf(pl->yaw)*surface_cos, surface_pitch ? sinf(surface_pitch) : 0,
                           -cosf(pl->yaw)*surface_cos};
     const float right[3] = {cosf(pl->yaw), 0, sinf(pl->yaw)};
-    float force[3] = {0, -GRAVITY * MASS * medium.gravity, 0};
+    float force[3] = {0, -GRAVITY * PLAYER_MASS * medium.gravity, 0};
     // Gravity and drag only: the original's friction normal force (walking
     // into a wall does not make it grip).
-    float passive[3] = {0, -GRAVITY * MASS * medium.gravity, 0};
+    float passive[3] = {0, -GRAVITY * PLAYER_MASS * medium.gravity, 0};
     float friction_factor = 1.0f;
 
     // Walking: aim along the input direction at the largest input's strength.
@@ -637,7 +636,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
             }
         }
     }
-    if (floating) force[1] += GRAVITY * MASS * JUMP_FLOAT_FRACTION;
+    if (floating) force[1] += GRAVITY * PLAYER_MASS * JUMP_FLOAT_FRACTION;
     if (wet) {
         const float pitch=oriented ? pl->swim_pitch : pl->pitch;
         const float facing[3]={sinf(pl->yaw)*cosf(pitch),sinf(pitch),-cosf(pl->yaw)*cosf(pitch)};
@@ -650,11 +649,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         }
         for (int i=0;i<3;++i) {
             if (pl->water_mode==2 && stroke && pl->swim_clock>0)
-                force[i]+=MASS*swim[SWIM_BOOST]*facing[i];
+                force[i]+=PLAYER_MASS*swim[SWIM_BOOST]*facing[i];
         }
     }
     for (int i=0;i<3;++i) {
-        const float drag=-MASS*medium.drag*pl->v[i];
+        const float drag=-PLAYER_MASS*medium.drag*pl->v[i];
         force[i]+=drag;passive[i]+=drag;
     }
 
@@ -667,7 +666,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         if (!in) continue;
         const float *d = zones[z].direction;
         if (zones[z].effect != ZONE_VELOCITY) {
-            for (int i = 0; i < 3; ++i) force[i] += MASS * d[i];
+            for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i];
             continue;
         }
         // Velocity fields drive the speed along their direction toward the
@@ -676,14 +675,14 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         const float len = sqrtf(dot3(d, d));
         if (len > 1e-6f) {
             const float along = dot3(pl->v, d) / len;
-            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * MASS * (len - along) * d[i] / len;
+            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * PLAYER_MASS * (len - along) * d[i] / len;
         }
     }
 
     if (level->zone_acceleration) {
         float acceleration[3]={0};
         level->zone_acceleration(level->zone_acceleration_ctx,pl->p,acceleration);
-        for (int i=0;i<3;++i) force[i]+=MASS*acceleration[i];
+        for (int i=0;i<3;++i) force[i]+=PLAYER_MASS*acceleration[i];
     }
 
     // Air drag: quadratic up to 6.25 units/s, constant above.
@@ -699,8 +698,8 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     float v[3], next[3];
     float v_before[3];
     memcpy(v_before, pl->v, sizeof v_before);
-    for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / MASS * h + swim_impulse[i]/MASS;
-    v[1] += impulse_up / MASS;
+    for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / PLAYER_MASS * h + swim_impulse[i]/PLAYER_MASS;
+    v[1] += impulse_up / PLAYER_MASS;
     if (impulse_up > 0 && !wet)
         // Jumping off a moving body keeps its motion (NGCAVE's rocking slab).
         for (int i = 0; i < 3; ++i) v[i] += fmaxf(0.0f, pl->ground_v[i] - pl->v[i]) * (i == 1);
@@ -749,12 +748,12 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
         const float vt = sqrtf(dot3(tangent, tangent));
         // Static: nearly still, and the force needed to move is within reach.
-        for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * MASS / h;
+        for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * PLAYER_MASS / h;
         const float needed = sqrtf(dot3(change, change));
         if (vt < 0.05f && needed <= STATIC_FRICTION * friction_factor * normal_force) {
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
         } else if (vt > 0) {
-            const float dv = fminf(vt, KINETIC_FRICTION * friction_factor * normal_force / MASS * h);
+            const float dv = fminf(vt, KINETIC_FRICTION * friction_factor * normal_force / PLAYER_MASS * h);
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
         }
     }
@@ -819,9 +818,9 @@ static void rope_tick(player_t *pl, const world_t *level, const input_t *in) {
         }
         const float relative = vy-sample.velocity[1];
         const float speed = sqrtf(pl->v[0]*pl->v[0]+vy*vy+pl->v[2]*pl->v[2]);
-        const float drag = speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/MASS/speed : 0;
-        const float acceleration = axis_force(in->move,relative)/MASS-
-            sample.along_damping/MASS*relative-drag*vy-
+        const float drag = speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/PLAYER_MASS/speed : 0;
+        const float acceleration = axis_force(in->move,relative)/PLAYER_MASS-
+            sample.along_damping/PLAYER_MASS*relative-drag*vy-
             ((sample.flags&ROPE_NO_GRAVITY) ? 0 : GRAVITY);
         vy += acceleration*h;
         y += vy*h;
@@ -880,7 +879,7 @@ static void horizontal_rope_step(player_t *pl,const world_t *level,const input_t
     const float along=dot3(relative,axis),radial=dot3(relative,normal);
     float tangent[3];for (int k=0;k<3;++k) tangent[k]=relative[k]-normal[k]*radial-axis[k]*along;
     const float speed=sqrtf(dot3(pl->v,pl->v));
-    const float drag=speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/MASS/speed : 0;
+    const float drag=speed>0 ? AIR_FRICTION*1100.0f*fminf(speed*speed,39.0625f)/156.25f/PLAYER_MASS/speed : 0;
     float passive[3];for (int k=0;k<3;++k) passive[k]=-drag*pl->v[k];
     if (!(sample->flags&ROPE_NO_GRAVITY)) passive[1]-=GRAVITY;
     // Independently fitted from native no-input substeps, including an
@@ -898,12 +897,12 @@ static void horizontal_rope_step(player_t *pl,const world_t *level,const input_t
     if (drive_length>1e-4f) {
         for (int k=0;k<3;++k) drive[k]/=drive_length;
         const float force=axis_force(strength,dot3(relative,drive));
-        for (int k=0;k<3;++k) control[k]=force/MASS*drive[k];
+        for (int k=0;k<3;++k) control[k]=force/PLAYER_MASS*drive[k];
     }
     float velocity[3],next[3];
     for (int k=0;k<3;++k) {
-        const float accel=passive[k]+correction*normal[k]-sample->across_damping/MASS*tangent[k]-
-            sample->along_damping/MASS*along*axis[k]+control[k];
+        const float accel=passive[k]+correction*normal[k]-sample->across_damping/PLAYER_MASS*tangent[k]-
+            sample->along_damping/PLAYER_MASS*along*axis[k]+control[k];
         velocity[k]=pl->v[k]+accel*h;
     }
     const float speed2=dot3(velocity,velocity);

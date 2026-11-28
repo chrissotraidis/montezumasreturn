@@ -76,6 +76,21 @@ static int checks(void) {
     event_enabled=true;body[3].now.t[0]=0;body[3].now.t[1]=1;body[3].before=body[3].now;
     actor=(actor_t){.def=&def,.alive=true,.health=1};
     actors_tick(&actors,&world,&player,&events,.1f);CHECK(actor.v[1]<=0 && actor.p[1]<=0);
+    rooms[0].zone_count=0;
+    def.mass=PLAYER_MASS;
+    def.radius=.8f;
+    def.physics=ACTOR_OTHER_COLLIDE;
+    actor=(actor_t){.def=&def,.alive=true};
+    player=(player_t){.p={-1.29f,0,0},.v={4,0,0},.seen={0},.seen_count=1};
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(fabsf(actor.v[0]-2)<1e-6f && fabsf(player.v[0]-2)<1e-6f);
+    player.v[0]=-4;
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(actor.v[0]==2 && player.v[0]==-4);
+    def.physics=0;
+    player.p[0]=actor.p[0]-1.29f;player.v[0]=4;
+    actors_tick(&actors,&world,&player,NULL,.016f);
+    CHECK(actor.v[0]==2 && player.v[0]==4);
     printf("{\"passed\":%s,\"failures\":%d}\n",failures?"false":"true",failures);
     return failures?1:0;
 }

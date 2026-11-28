@@ -9,10 +9,10 @@
 #include "player.h"
 #include "combat.h"
 
-enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3, ACTOR_TIMED = 4 };
+enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3, ACTOR_TIMED = 4, ACTOR_COBRA = 5 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
-enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8 };
-enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2, ACTOR_BODY_COLLIDE = 4, ACTOR_PUNCHABLE = 8 };
+enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8, ACTOR_FINITE_LIFE = 16 };
+enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2, ACTOR_BODY_COLLIDE = 4, ACTOR_PUNCHABLE = 8, ACTOR_OTHER_COLLIDE = 16 };
 
 // actors.bin record (MR64AC05, big-endian on disc).
 typedef struct {
@@ -22,8 +22,9 @@ typedef struct {
     uint16_t physics;
     float pos[3], yaw;
     float health, radius, mass;
-    float force;               // MAX_FORCE (walkers) or attack acceleration force (flyers)
-    float speed, walk_speed;   // run and walk limits (flyers use speed)
+    float force;               // Walker/flyer force or cobra horizontal anchor stiffness
+    float speed;
+    union { float walk_speed; float default_target_yaw; }; // Serialized by controller kind
     float turn_rate;           // rad/s while attacking
     float attack_dist;         // starts chasing Max inside this distance
     float reach;               // bites or punches Max inside this distance

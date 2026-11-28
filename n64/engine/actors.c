@@ -84,7 +84,7 @@ void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],con
     x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=rotation[1];
     x->pitch=rotation[0]; x->pitch_rate=angular[0]; x->yaw_rate=angular[1];
     memcpy(x->p,p,sizeof x->p); memcpy(x->v,v,sizeof x->v);
-    if (def->kind==ACTOR_TIMED) x->death_remaining=def->death_lifetime;
+    if (def->kind==ACTOR_TIMED || (def->flags & ACTOR_FINITE_LIFE)) x->death_remaining=def->death_lifetime;
     x->room=world_locate(world,def->room,p);
     for (int i=0;i<a->pickup_count;++i) if (a->pickups[i].event==def->event) a->taken[i]=false;
 }
@@ -206,7 +206,7 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
     const float gravity=x->def->kind!=ACTOR_FLYER && (x->def->physics & ACTOR_GRAVITY_ON) ?
                         ACTOR_GRAVITY*x->def->gravity_factor : 0;
     float passive[3]={0,-gravity,0};
-    if (x->def->kind==ACTOR_MOVABLE && world && x->room>=0 && x->room<world->room_count) {
+    if ((x->def->kind==ACTOR_MOVABLE || x->def->kind==ACTOR_COBRA) && world && x->room>=0 && x->room<world->room_count) {
         if (world->rooms[x->room].zone_count) {
             const level_zone_t *zones=world_zones(world,x->room);
             for (unsigned z=0;z<world->rooms[x->room].zone_count;++z) {
@@ -227,6 +227,15 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if(world->zone_acceleration){float acceleration[3]={0};
             world->zone_acceleration(world->zone_acceleration_ctx,x->p,acceleration);
             for(int k=0;k<3;++k)passive[k]+=acceleration[k];}
+    }
+    if (x->def->kind==ACTOR_COBRA) {
+        float offset[3];
+        for (int k=0;k<3;++k) offset[k]=x->def->pos[k]-x->p[k];
+        // Native cobra controller at 00480234 restores its horizontal anchor.
+        if (dot3(offset,offset)>.2f) {
+            passive[0]+=offset[0]*x->def->force;
+            passive[2]+=offset[2]*x->def->force;
+        }
     }
     if (speed>0) {
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
@@ -265,7 +274,34 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
 static void free_motion(actor_t *x,const world_t *world,const events_t *events,float dt) {
     const int event=x->def->event;
     const int owner=events && event>=0 && event<events->object_count ? events->objects[event].instance : -1;
-    for (int n=0;n<10;++n) passive_step(x,world,dt/10,NULL,owner);
+    const bool bump = world->movable_bumper_at && x->def->kind==ACTOR_MOVABLE &&
+                      (x->def->physics & ACTOR_BODY_COLLIDE);
+    for (int n=0;n<10;++n) {
+        passive_step(x,world,dt/10,NULL,owner);
+        if (bump) world->movable_bumper_at(world->bumper_ctx,x->p,x->v,x->def->radius,dt,event);
+    }
+}
+
+// Exchange momentum along the contact normal. The bias relieves existing
+// overlap through the normal movement solvers, so both bodies still hit walls.
+static void push_movable(actor_t *actor, player_t *player, float dt) {
+    float normal[3], relative[3];
+    for (int k = 0; k < 3; ++k) {
+        normal[k] = actor->p[k] - player->p[k];
+        relative[k] = player->v[k] - actor->v[k];
+    }
+    float distance2 = dot3(normal, normal);
+    float reach = actor->def->radius + PLAYER_RADIUS;
+    if (distance2 >= reach * reach || distance2 < 1e-12f || dt <= 0) return;
+    float distance = sqrtf(distance2);
+    for (int k = 0; k < 3; ++k) normal[k] /= distance;
+    float closing = dot3(relative, normal);
+    float correction = fmaxf(0, reach - distance - .0127f) * .25f / dt;
+    float impulse = fmaxf(0, closing + correction) / (1 / PLAYER_MASS + 1 / actor->def->mass);
+    for (int k = 0; k < 3; ++k) {
+        actor->v[k] += normal[k] * impulse / actor->def->mass;
+        player->v[k] -= normal[k] * impulse / PLAYER_MASS;
+    }
 }
 
 static float wrap(float a) {
@@ -551,8 +587,27 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             if (x->death_remaining<=0 && events) events_fire(events,x->def->event,EV_DEATH,true);
             continue;
         }
+        if (x->def->kind==ACTOR_COBRA) {
+            float delta[3];
+            for (int k=0;k<3;++k) delta[k]=pl->p[k]-x->p[k];
+            float target=x->def->default_target_yaw;
+            if (dot3(delta,delta)<=x->def->attack_dist*x->def->attack_dist &&
+                delta[0]*delta[0]+delta[2]*delta[2]>1e-10f)
+                target=atan2f(-delta[0],-delta[2]);
+            const float turn=x->def->turn_rate*dt;
+            x->yaw=wrap(x->yaw+fmaxf(-turn,fminf(turn,wrap(target-x->yaw))));
+            free_motion(x,level,events,dt);
+            if (events) x->health-=events_actor_damage(events,x->def->event,x->p)*dt;
+            if (x->health<=0) begin_death(x,events,dt);
+            continue;
+        }
         if (x->def->kind==ACTOR_TIMED) continue;
-        if (x->def->kind==ACTOR_MOVABLE) { actors_strike_movable(x,pl); free_motion(x,level,events,dt); continue; }
+        if (x->def->kind==ACTOR_MOVABLE) {
+            actors_strike_movable(x,pl);
+            if (x->def->physics & ACTOR_OTHER_COLLIDE) push_movable(x,pl,dt);
+            free_motion(x,level,events,dt);
+            continue;
+        }
         float to[3];
         for (int k = 0; k < 3; ++k) to[k] = pl->p[k] - x->p[k];
         if (x->def->kind == ACTOR_FLYER) to[1] += 0.3f;

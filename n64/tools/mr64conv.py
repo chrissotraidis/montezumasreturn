@@ -41,7 +41,7 @@ DIRECTIONS = 6
 
 
 def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory=None, bumpers=None, forces=None,
-                         scene_lights=None, light_messages=None, particle_lights=None):
+                         scene_lights=None, light_messages=None, particle_lights=None, clip_actions=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
     The canonical serialization still includes all original geometry, collision,
@@ -57,7 +57,7 @@ def save_asset_signature(dest, *, canonical_level=None, swimming=None, inventory
             signature = zlib.crc32(data, signature)
     if (scene_lights is None)!=(light_messages is None):
         raise ValueError("scene lighting requires both descriptors and message parameters")
-    for data in (scene_lights,light_messages,particle_lights):
+    for data in (scene_lights,light_messages,particle_lights,clip_actions):
         if data is not None:signature=zlib.crc32(data,signature)
     return signature
 
@@ -388,7 +388,7 @@ class Converter:
         if name not in self.entries:
             return b""
         out = bytearray()
-        for ordinal,obj in enumerate(script.objects(script.parse(self.archive.read(name).decode("latin-1")))):
+        for ordinal,obj in enumerate(script.objects(script.parse(self.archive.read(name).decode("latin-1")), self.library)):
             props = self.library.resolve(obj)
             if props.get("object_type", [""])[0].lower() != "force_zone":
                 continue
@@ -535,7 +535,7 @@ class Converter:
             rat = room.name + ".RAT"
             if rat not in self.entries:
                 continue
-            for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")))):
+            for ordinal, obj in enumerate(script.objects(script.parse(self.archive.read(rat).decode("latin-1")), self.library)):
                 tree = script.merge_tree(self.library, obj)
                 add_tree(tree, room, (room.name, ordinal), -1)
         for spec in self.factory_specs+self.particle_specs:
@@ -597,7 +597,7 @@ class Converter:
     def path(self, props, room_name):
         """Up to three nested path levels (see n64/engine/bodies.h), parent first."""
         levels, prefix = [], "path:"
-        while (props.get(prefix + "type") or [""])[0] and len(levels) < 3:
+        while (props.get(prefix + "type") or [""])[0]:
             get = lambda key, default="0": float((props.get(prefix + key) or [default])[0])
             kind = props[prefix + "type"][0].lower()
             if kind == "simple_conveyor":
@@ -617,6 +617,16 @@ class Converter:
                            get("angular_position"), get("center_angular_position"), axis,
                            get("range_low"), get("range_high"), tuple(position), get("velocity")))
             prefix += "child:"
+        # OFFSET has no clock. Apply it before the following rotation in
+        # one slot, leaving all three independently advancing clocks intact.
+        while len(levels) > 3:
+            for index, (offset, rotation) in enumerate(zip(levels, levels[1:])):
+                if (not isinstance(offset, bytes) and offset[0] == self.PATH_KINDS["offset"] and
+                        not isinstance(rotation, bytes) and rotation[0] == self.PATH_KINDS["uniform_rotation"]):
+                    levels[index:index+2] = [(8, *rotation[1:9], offset[9], rotation[10])]
+                    break
+            else:
+                raise ValueError(f"{room_name}: nested path exceeds three clock slots")
         return levels
 
     @staticmethod
@@ -786,9 +796,17 @@ class Converter:
         return manifest
 
     def write_gameplay(self, dest: Path, *, scene_lighting=False) -> dict:
+        from mr64anim import compile_animations
+        animations, animation_report = compile_animations(self)
+        (dest / "animations.bin").write_bytes(animations)
+        from mr64animprog import compile_programs
+        programs, program_report = compile_programs(self)
+        (dest / "animprog.bin").write_bytes(programs)
         from mr64events import compile_events
         events, event_report, actors, factories, factory_report, particles, particle_report = compile_events(self, self.level.rooms,light_messages=True) if scene_lighting else compile_events(self,self.level.rooms)
         (dest / "events.bin").write_bytes(events)
+        if self.clip_actions:
+            (dest / "clip-actions.bin").write_bytes(self.clip_actions)
         scene_data=message_data=particle_lights=None
         if scene_lighting:
             from mr64lighting import compile_scene_lights
@@ -821,12 +839,6 @@ class Converter:
         (dest / "actors.bin").write_bytes(actors)
         (dest / "factories.bin").write_bytes(factories)
         (dest / "particles.bin").write_bytes(particles)
-        from mr64anim import compile_animations
-        animations, animation_report = compile_animations(self)
-        (dest / "animations.bin").write_bytes(animations)
-        from mr64animprog import compile_programs
-        programs, program_report = compile_programs(self)
-        (dest / "animprog.bin").write_bytes(programs)
         from mr64combat import compile_combat
         combat,combat_report=compile_combat(self)
         (dest / "combat.bin").write_bytes(combat)
@@ -839,7 +851,7 @@ class Converter:
         effects_report = compile_effects(self, dest)
         signature = save_asset_signature(dest, canonical_level=self._identity_level,
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
-                                         scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights)
+                                         scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
         return {
             **({"scene_lighting":{"descriptors":int.from_bytes(scene_data[8:10],'big'),

@@ -117,10 +117,31 @@ class Library:
         return merged
 
 
-def objects(rat: Node) -> list[Node]:
-    """Room objects can be anonymous '?' entries or named blocks."""
+def objects(rat: Node, library: Library | None = None) -> list[Node]:
+    """Expand room-level BASEFILE placement lists in their authored order."""
+    def expand(block, ancestry):
+        for item in block.children or ():
+            if item.key != "basefile":
+                if item.children:
+                    yield item
+                continue
+            if len(item.args) != 1 or library is None:
+                raise ValueError("room object list BASEFILE needs an archive and one name")
+            name = item.args[0].upper()
+            if name in ancestry:
+                raise ValueError(f"recursive room object list {name}")
+            for archive in library.archives:
+                try:
+                    data = archive.read(name + ".OAT")
+                except KeyError:
+                    continue
+                included = parse(data.decode("latin-1"))
+                yield from expand(included.find("objects") or included, (*ancestry, name))
+                break
+            else:
+                raise ValueError(f"missing room object list {name}")
     block = rat.find("objects")
-    return [item for item in (block.children if block else []) if item.children]
+    return list(expand(block, ())) if block else []
 
 
 def object_attributes(node: Node) -> Node:
