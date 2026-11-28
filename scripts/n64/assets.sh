@@ -11,6 +11,7 @@ conv="${MR64_ASSET_OUT:-$mr64_repo/build/n64/assets/$level}"
 fs="${MR64_FS_ROOT:-$mr64_repo/build/n64/fs}/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
 conversion_args=(--level "${2:-$level.LEV}" --replace)
+[[ ${MR64_DRAGONFLY_DRAIN_PROBE:-0} != 1 ]] || conversion_args+=(--dragonfly-drain-probe)
 case "${MR64_SCENE_LIGHTING:-0}" in
     0) ;;
     1) conversion_args+=(--scene-lighting) ;;

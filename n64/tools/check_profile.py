@@ -14,7 +14,7 @@ def numbers(line):
     return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", line)}
 
 
-def check(path, completion='ok Temple complete'):
+def check(path, completion='ok Temple complete', *, drain_prefix=False):
     log=path.read_text()
     sections={}
     for name, fields in re.findall(r"MR64 profile section=(\w+) (.+)",log):
@@ -46,9 +46,9 @@ def check(path, completion='ok Temple complete'):
     timing["rdp_busy_time_us"]=(timing["dp_busy"]/62.5 if timing["rdp_busy_counter_valid"] else None)
     checks=dict(profile_schema=schema in (1,2) and (schema_match is None or int(schema_match[2])==len(required)),
                 complete=f"MR64 DONE {completion}" in log,
-                frames=timing["frames"]>12000,
+                frames=timing["frames"]>(1200 if drain_prefix else 12000),
                 frame_rate=timing["fps"]>=30,
-                sampling=timing["samples"]>100000 and timing["max_gap_us"]<5000,
+                sampling=timing["samples"]>(40000 if drain_prefix else 100000) and timing["max_gap_us"]<5000,
                 rsp_activity=0<timing["rsp_active"]<timing["samples"],
                 memory=0<memory["footprint_peak"]<=memory["ram"]==8388608,
                 memory_observer_scope=observer['footprint']=='allocation' and
@@ -69,7 +69,9 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log",type=Path)
     parser.add_argument('--completion',default='ok Temple complete')
+    parser.add_argument("--dragonfly-drain-prefix", action="store_true",
+                        help="require 1,200 frames and 40,000 samples for the 41-second swim")
     args=parser.parse_args()
-    result=check(args.log,args.completion)
+    result=check(args.log,args.completion,drain_prefix=args.dragonfly_drain_prefix)
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result["passed"] else 1)

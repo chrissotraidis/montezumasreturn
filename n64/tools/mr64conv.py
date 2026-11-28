@@ -10,6 +10,7 @@ Nothing written here may be committed or distributed.
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 import math
@@ -194,6 +195,8 @@ def split_for_uv(tri, limit):
 
 
 class Converter:
+    player_surface_friction = False
+
     def __init__(self, archive: WprArchive, level_name: str, main: WprArchive | None = None):
         self.level_name = level_name
         self.archive = archive
@@ -220,6 +223,18 @@ class Converter:
         self._identity_level = None
         self.inputs = {name: hashlib.sha256(archive.read(name)).hexdigest()
                        for name in (level_name, "LEVEL001.TXL", "MAPPAL.PAL")}
+
+    def select_dragonfly_drain_probe(self):
+        """Private six-room normal-entry swim probe. Preserve authored room order."""
+        names = {"WENTER", "HICHAIR", "DRAIN", "ARCH", "BREATH", "DOME"}
+        rooms = [r for r in self.level.rooms if r.name in names]
+        if (self.level_name != "WATER.LEV" or {r.name for r in rooms} != names
+                or self.level.rooms[0].name != "WENTER"):
+            raise ValueError("Dragonfly drain probe requires normal WATER.LEV and its six authored rooms")
+        self.level = replace(self.level, rooms=tuple(
+            replace(r, neighbors=tuple(n if n in names else None for n in r.neighbors))
+            for r in rooms))
+        self.player_surface_friction = True
 
     def texture(self, name: str | None) -> int:
         if not name or name.upper()=="NULL":
@@ -821,6 +836,7 @@ class Converter:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
             "schema": 1,
+            **({"diagnostic_scope": "dragonfly_drain_six_rooms"} if self.player_surface_friction else {}),
             **({'room_lighting':{'normal_policy':'experimental_flat_faces','packed_pairs':self._room_light_pairs,
                  'materials':len(self._room_material_table.records),'objects':'legacy_baked'}} if room_lighting else {}),
             "inputs": self.inputs,
@@ -884,14 +900,14 @@ class Converter:
         from mr64gameplay import compile_gameplay, frictionless_surfaces
         gameplay, gameplay_report = compile_gameplay(self)
         # Friction supplements existing texture keys and has no saved indices.
-        friction = frictionless_surfaces(self, self.level_name)
+        friction = frictionless_surfaces(self, self.level_name, player_coefficients=self.player_surface_friction)
         gameplay_report["bytes"] += len(friction)
         (dest / "gameplay.bin").write_bytes(gameplay + friction)
         from mr64music import compile_music
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
-        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_gameplay=gameplay,
+        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_gameplay=(gameplay + friction if self.player_surface_friction else gameplay),
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
                                          scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
@@ -930,6 +946,8 @@ def main() -> int:
     parser.add_argument("--scene-lighting",action="store_true",
                         help="retain light bodies and export authored controllers/messages for gameplay")
     parser.add_argument('--room-lighting',choices=['flat'],help='experimental dynamic room lighting with flat face normals; objects retain baked shading')
+    parser.add_argument("--dragonfly-drain-probe", action="store_true",
+                        help="private six-room WATER opening probe with authored player friction")
     parser.add_argument("--replace", action="store_true",
                         help="replace an earlier converter output in destination")
     args = parser.parse_args()
@@ -945,6 +963,8 @@ def main() -> int:
         main = WprArchive.open(main_wpr) if main_wpr.exists() else None
         level_name = args.level or args.archive.stem.upper() + ".LEV"
         converter = Converter(WprArchive.open(args.archive), level_name, main)
+        if args.dragonfly_drain_probe:
+            converter.select_dragonfly_drain_probe()
         converter.executable=args.archive.with_name("wmonte.exe")
         manifest = converter.write(args.destination, viewer_only=args.viewer_only,**({"scene_lighting":True} if args.scene_lighting else {}),
                                    **({'room_lighting':args.room_lighting} if args.room_lighting else {}))

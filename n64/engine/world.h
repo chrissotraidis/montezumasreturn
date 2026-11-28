@@ -94,6 +94,7 @@ typedef struct {
     bool (*rope_sample)(void *ctx,int rope,float fraction,float dt,rope_sample_t *sample);
     void (*rope_transition)(void *ctx,int rope,bool attached);
     const uint8_t *frictionless; // optional bitmap of room textures with zero kinetic friction
+    const float *surface_friction; // optional static/kinetic pairs, indexed by texture
     float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
     float (*zone_damage)(void *ctx, const float p[3], float dt);
     void *zone_damage_ctx;
