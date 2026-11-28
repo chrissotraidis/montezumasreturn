@@ -2,6 +2,7 @@
 # Run through scripts/n64/build.sh, which sets N64_INST and T3D_INST and
 # moves the ROMs into build/n64/rom. ROMs with level data need
 # scripts/n64/assets.sh first; that data comes from the player's disc.
+ENGINE_MAKE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 BUILD_DIR ?= ../../build/n64/obj
 FS_ROOT ?= ../../build/n64/fs
 
@@ -82,10 +83,9 @@ n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
-# GNU addr2line 2.45 can report different inline caller chains for the same
-# address. Ship function and source-line diagnostics for all exception sites.
-# The unstripped ELF and the development cartridges retain inline information.
-n4_play.z64: N64_SYM += --no-inlines
+# Keep full line and inline diagnostics in the production cartridge. The GNU
+# resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.
+n4_play.z64: N64_SYM := python3 "$(ENGINE_MAKE_DIR)../../scripts/n64/production_symbols.py" "$(N64_BINDIR)/n64sym"
 n4_play.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_play.elf: $(BUILD_DIR)/tests/n4_play.o $(ENGINE)
 
