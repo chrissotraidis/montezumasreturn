@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The title, pause and results use the original carved level frame. Pause now shows collected and available treasure. The private bundle is in `build/n64/review/temple-tablet-20261128/`. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current Temple cartridge.** The title, pause and results use the original carved level frame. Pause now shows collected and available treasure. The private bundle is in `build/n64/review/temple-tablet-focus-20261128/`. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-tablet-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `615bec212df56f11a6bc5ef9485b52f52deee80de19786d4d200dfe693ead5b8`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-tablet-focus-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `2b9c20e66ea815440665db01bfc904867357cdbe5551f6d6e02fc3642675bbbe`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Download the 24 November baseline
 
