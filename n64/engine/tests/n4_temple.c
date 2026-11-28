@@ -1041,9 +1041,12 @@ int main(void) {
     int boss_entry_score=-1;
     bool earned_award=false;
 #endif
+#ifdef MR64_HUD_SWIM_ROUTE
+    bool swim_depleted=false;
+#endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1451,7 +1454,15 @@ int main(void) {
         if (events.complete) av_request(3,replay.next+1,stage);
 #endif
 #endif
-#ifdef MR64_HUD_ROUTE
+#ifdef MR64_HUD_SWIM_ROUTE
+        if (player.water_mode && player.air<.9f) av_request(1,replay.next+1,stage);
+        if (player.water_mode && player.air<.65f) {
+            swim_depleted=true;
+            av_request(2,replay.next+1,stage);
+        }
+        if (swim_depleted && !player.water_mode && player.air>=1)
+            av_request(3,replay.next+1,stage);
+#elif defined(MR64_HUD_ROUTE)
         if (actors.treasure>0) av_request(1,replay.next+1,stage);
         if (player.health>0 && player.health<.3f) av_request(2,replay.next+1,stage);
         if (events.checkpoint) av_request(3,replay.next+1,stage);
@@ -1573,7 +1584,9 @@ int main(void) {
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_HUD_ROUTE
+#ifdef MR64_HUD_SWIM_ROUTE
+    av_dump((const char *[]){"opening","swimming","depleted","surfaced"});
+#elif defined(MR64_HUD_ROUTE)
     av_dump((const char *[]){"opening","treasure","low_health","checkpoint"});
 #else
     av_dump((const char *[]){"opening","enemy","boss","exit"});

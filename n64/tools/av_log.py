@@ -32,8 +32,12 @@ def captures(log,out,names=("opening","enemy","boss","exit")):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log",type=Path);parser.add_argument("out",type=Path)
-    parser.add_argument("--temple-hud",action="store_true")
+    windows=parser.add_mutually_exclusive_group()
+    windows.add_argument("--temple-hud",dest="names",action="store_const",
+                         const=("opening","treasure","low_health","checkpoint"))
+    windows.add_argument("--swim-hud",dest="names",action="store_const",
+                         const=("opening","swimming","depleted","surfaced"))
+    parser.set_defaults(names=("opening","enemy","boss","exit"))
     args=parser.parse_args()
-    result=(captures(args.log,args.out,("opening","treasure","low_health","checkpoint"))
-            if args.temple_hud else captures(args.log,args.out))
+    result=captures(args.log,args.out,args.names)
     print(json.dumps(result,indent=2))
