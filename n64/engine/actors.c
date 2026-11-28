@@ -93,6 +93,7 @@ void actors_reset(actors_t *a, const world_t *level) {
         x->room = def->room >= 0 ? def->room : world_locate(level, -1, x->p);
         x->alive = !(def->flags & ACTOR_TEMPLATE);
         x->generation = x->alive ? 1 : 0;
+        if (x->alive && (def->flags & ACTOR_FINITE_LIFE)) x->death_remaining=def->death_lifetime;
     }
 }
 
@@ -393,11 +394,18 @@ static void strike(actors_t *actors,int slot,player_t *pl) {
     }
 }
 
+// For finite flyers the stored lifetime is a birth clock. A strike or
+// OBJECT/DIE must never restart it as a combat death delay.
+static float death_delay(const actor_def_t *def) {
+    if (def->kind==ACTOR_FLYER && (def->flags & ACTOR_FINITE_LIFE)) return 0;
+    return def->death_lifetime;
+}
+
 static void begin_death(actor_t *x,events_t *events,float dt) {
     x->alive=false;x->hit_active=false;x->pending_damage=0;
     if (events) events_fire(events,x->def->event,EV_PREDEATH,false);
     x->death_elapsed=dt;
-    x->death_remaining=fmaxf(0,x->def->death_lifetime-dt);
+    x->death_remaining=fmaxf(0,death_delay(x->def)-dt);
     if (events && x->death_remaining<=0) events_fire(events,x->def->event,EV_DEATH,true);
 }
 
@@ -405,7 +413,7 @@ static void scripted_death(void *ctx,int event) {
     actors_t *a=ctx;
     for (int i=0;i<a->count;++i) {
         actor_t *x=&a->list[i];
-        if (x->def->event==event && x->alive && a->events->enabled[event]) {
+        if (x->def->event==event && x->alive && a->events->enabled[event] && death_delay(x->def)>0) {
             // OBJECT/DIE runs authored body shrink/lifetime actions. It
             // does not kill the controller or apply combat damage.
             x->death_elapsed=0;

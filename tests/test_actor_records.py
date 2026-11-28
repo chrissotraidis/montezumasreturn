@@ -28,6 +28,16 @@ YAW_VELOCITY 90
         self.assertEqual(record[21]&6,6)
         self.assertEqual(struct.unpack_from(">f",record,88)[0],2.75)
 
+    def test_flyer_with_only_a_birth_lifetime(self):
+        tree = script.parse("CONTROLLER_TYPE bat2\nLIFETIME 15\n")
+        _, record = MODULE.actor_record(tree, 0, 0, (0, 0, 0), 0, "FLYER", "bat2")
+        self.assertTrue(record[21] & 16)
+        self.assertEqual(struct.unpack_from(">f", record, 96)[0], 15)
+        tree.children.append(script.Node("die_time", ["2"]))
+        _, record = MODULE.actor_record(tree, 0, 0, (0, 0, 0), 0, "FLYER", "bat2")
+        self.assertFalse(record[21] & 16)
+        self.assertEqual(struct.unpack_from(">f", record, 96)[0], 2)
+
     def test_movable_and_authored_death_fields(self):
         node=lambda key,*args:script.Node(key,list(args))
         message=script.Node("message",[],[node("target","object"),node("contents","set_lifetime"),node("lifetime","1.7")])

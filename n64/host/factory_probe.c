@@ -74,6 +74,9 @@ int main(void) {
         objects[i].parent=-1;
         events_tree(&events,i,false);
     }
+    pool_defs[1].kind=ACTOR_FLYER;
+    pool_defs[1].flags|=ACTOR_FINITE_LIFE;
+    pool_defs[1].death_lifetime=15;
     actors=(actors_t){.list=pool,.count=2};
     actors_reset(&actors,&world);
     uint8_t pool_data[120]={0};
@@ -86,6 +89,7 @@ int main(void) {
     CHECK(factories.list[0].pending && factories.list[1].pending);
     CHECK(factories_tick(&factories));
     CHECK(factories.produced==2 && pool[0].alive && pool[1].alive);
+    CHECK(pool[1].death_remaining==15);
     events.factory_message(events.factory_ctx,3,8);
     CHECK(!factories_tick(&factories) && factories.rejected==1);
     CHECK(pool[0].generation==1 && pool[1].generation==1);
@@ -94,6 +98,10 @@ int main(void) {
     CHECK(factories_tick(&factories));
     CHECK(pool[0].generation==2 && pool[1].generation==1 && factories.produced==3);
     actors_bind_events(&actors,&events);
+    // A born flyer with an empty DIE list keeps its elapsed natural clock.
+    actors_tick(&actors,&world,&player,&events,.25f);
+    events.die(events.die_ctx,1);
+    CHECK(pool[1].alive && pool[1].death_remaining==14.75f && pool[1].death_elapsed==.25f);
     events.die(events.die_ctx,0);
     CHECK(pool[0].alive && pool[0].health==pool_defs[0].health);
     CHECK(pool[0].death_remaining==pool_defs[0].death_lifetime);
@@ -103,6 +111,11 @@ int main(void) {
     objects[0].lists[EV_DEATH][1]=0;
     actors_tick(&actors,&world,&player,&events,pool_defs[0].death_lifetime);
     CHECK(!pool[0].alive && !events.enabled[0] && pool[1].alive);
+    actors_tick(&actors,&world,&player,&events,pool[1].death_remaining);
+    CHECK(!pool[1].alive && !events.enabled[1]);
+    events.factory_message(events.factory_ctx,3,8);
+    events.factory_message(events.factory_ctx,3,8);
+    CHECK(factories_tick(&factories) && pool[1].generation==2 && pool[1].death_remaining==15);
     free(factories.list);
     // A detached body-object product enables its child force for one second.
     // Snapshotting midway must restore its remaining lifetime and live field.

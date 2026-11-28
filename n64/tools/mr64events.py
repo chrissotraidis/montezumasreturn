@@ -365,9 +365,10 @@ def compile_events(conv, rooms, *, light_messages=False):
             first, count = action["target"]
             if any(t not in actor_events for t in targets[first:first + count]):
                 raise ValueError("OBJECT/DIE currently requires actor targets")
-            if any(struct.unpack_from(">f", actor_events[t], 96)[0] <= 0
-                   for t in targets[first:first + count]):
-                raise ValueError("OBJECT/DIE currently requires an authored positive lifetime")
+            for target in targets[first:first + count]:
+                block = conv.event_trees[target].find("die_actions")
+                if block and block.children and struct.unpack_from(">f", actor_events[target], 96)[0] <= 0:
+                    raise ValueError("OBJECT/DIE with actions currently requires an authored positive lifetime")
 
     header = MAGIC + struct.pack(">HHHH", len(objects), len(actions), len(targets), 0)
     out = bytearray(header)
@@ -472,6 +473,14 @@ def actor_record(tree, event, room, pos, yaw, ident, controller, initial_depth=1
         physics |= 16
     life,depth_start,depth_target,depth_period=death_parameters(tree,initial_depth)
     if controller in ("timed", "finite_movable"):life=num("lifetime",0)
+    # A flying product may expire while its controller is still alive.
+    # Only share the lifetime field when combat has no authored death delay.
+    die_actions = tree.find("die_actions")
+    if controller == "bat2" and life == 0 and not (die_actions and die_actions.children):
+        natural_life = num("lifetime", 0)
+        if natural_life > 0:
+            life = natural_life
+            values["flags"] |= 16
     if controller == "finite_movable": values["flags"] |= 16
     name = ident.upper().encode()[:16].ljust(16, b"\0")
     record = name + struct.pack(">hhBBH4f21f", event, room, values["kind"], values["flags"], physics,
