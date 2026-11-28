@@ -33,3 +33,13 @@ Nine host cases exercised the production menu actions, Pak reader and snapshot c
 A Temple-only Pak, damaged Cat note, Temple payload under a Cat filename, and missing accessory returned the appropriate errors. Each case kept Cat selected and B returned to Load Game. Every case preserved all note filenames and bytes. The checked-in navigation probe also exercises the two title choices, failure, backing out and returning to Temple from Cat. The private fixture and receipts are in the campaign-title-load worktree under `build/title/pak-host`. Run `python3 build/title/pak-host/check.py` there to repeat the nine cases.
 
 The assembled play, frontend and transition cartridge targets linked. These checks cover portable gameplay state, the menu and the save protocol on the host. Cold-boot restoration, stage teardown and recovery, controller prompts and the physical Pak still need a cartridge run.
+
+The cold-load cartridge probe drives the ordinary assembled frontend with Controller 1 samples. Prepare its ROM and two new 32 KiB Pak images using the assembled filesystem and the host fixture's valid CANNY and DWAYZ notes. The rollback image flips one byte in the Cat payload. Both fresh filesystems passed libdragon's integrity check and both extracted note pairs matched their intended bytes. Run each phase separately during a coordinated emulator session.
+
+```sh
+bash scripts/n64/campaign_cold_pak.sh prepare build/cold-title STAGED_DIRECTORY HOST_NOTES_DIRECTORY
+bash scripts/n64/campaign_cold_pak.sh run build/cold-title success
+bash scripts/n64/campaign_cold_pak.sh run build/cold-title rollback
+```
+
+The success phase checks the Cat selection, restored DWAYZ state, pause and resume. The rollback phase checks the damage notice, B returning to Load Game, the new Temple selection and the restored CANNY state. The host checks the captured notice region, selected-screen transitions and the entire Pak after the emulator's persistent-memory flush interval. Each run creates a fresh writable copy of its seed. Preparation and linking alone do not establish either cartridge result.

@@ -74,6 +74,9 @@ static surface_t *previous_frame;
 #else
 #define TIMED(section, call) do { call; } while (0)
 #endif
+#ifdef MR64_COLD_PAK_PROBE
+#include "cold_pak_probe.h"
+#endif
 #ifdef MR64_PAK_FS_PROBE
 #include "pak_fs_probe.h"
 #endif
@@ -548,6 +551,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_COLD_PAK_PROBE
+        pad=cold_pad();
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
@@ -823,6 +829,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    input.held, player->p[0], player->p[1], player->p[2], player->yaw, campaign->seconds);
             last_held = input.held;
         }
+#ifdef MR64_COLD_PAK_PROBE
+        if(cold_check(level,player,campaign)) changed=true;
+#endif
         ++ticks;
         if (render_clock_step(&draw_clock,input.dt) || changed) {
 #ifdef MR64_CONTROL_PROBE
