@@ -2,7 +2,7 @@
 
 **Bonus-stage cartridge checks.** All nine archives convert and reach a normal-start terminal outcome in ares. Bonuses 1 and 5 also earn perfect collection. The integrated Temple frontend retains all 42 reviewed frames and both Pak restores. [Detailed checks](evidence/N5/bonus-stages/RESULT.md)
 
-**Temple stick-navigation candidate.** The local playable bundle is in `build/n64/review/temple-stick-20261128/`. Ares checks the selected menu item on every sample of a held, wavering or reversed stick, including D-pad override. Gopher64 starts, plays, pauses and resumes the production .n64. [Test conditions and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Temple rapid-pickup candidate.** The private playable bundle is in `build/n64/review/temple-burst-20261128/`. The revised HUD shows the five-pickup run in DRUM, then restores the level total. The full Temple route passed at 30.56 fps. All 48 menu captures, the Pak save and both restores matched the stick-navigation build. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 **28 November 2026.** Five of nine default stages now have verified normal exits. Rat Race reaches the boss, earns its 5,000-point award and exits through RATEND with 26,833 matching host/cartridge states. Its 29.79 fps average misses the 30 fps target. Lair previously reached its normal exit with 19,200 points at 28.96 fps. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) · [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md)
 

@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Temple stick-navigation candidate.** The local playable bundle is in `build/n64/review/temple-stick-20261128/`. Ares checks the selected menu item on every sample of a held, wavering or reversed stick, including D-pad override. Gopher64 starts, plays, pauses and resumes the production .n64. [Test conditions and ROM hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Temple rapid-pickup candidate.** The private playable bundle is in `build/n64/review/temple-burst-20261128/`. The revised HUD shows the five-pickup run in DRUM, then restores the level total. The full Temple route passed at 30.56 fps. All 48 menu captures, the Pak save and both restores matched the stick-navigation build. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
