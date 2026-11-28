@@ -187,3 +187,28 @@ in 39,077 updates. The host finished at 19,200 points with three lives,
 versus 21,200 on the native normal-entry reference. The native combat,
 boss facing, stun, bite and effects still need fidelity work. The private
 inputs and state rows are in `build/lair-entry-01/feedback-29.*`.
+
+## Earned cartridge exit on 28 November
+
+At revision `5728e7e`, the private test cartridge in
+`build/lair-boss-play/lair-complete.z64` used all 39,077 ordinary input
+updates from feedback-29. Stage from the authored entrance as above, build
+`n5_lair_complete.z64` and run it with `scripts/n64/run_ares.py`. The exit
+gate requires three lives, the 5,000-point Lavalord award and UNDONE. Ares
+reported success. The final framebuffer shows UNDONE, 19,200 points, three
+hats and 17/129 treasure. All 39,078 states including spawn matched the
+host with zero maximum position error. `parity.json` and `audio.json` in
+the same private directory hold the independent checks.
+
+The cartridge completed 24,082 frames in 831.510 seconds (28.96 fps) and
+peaked at 6,780,928 bytes on an 8 MiB system. Audio submitted 26,634,240
+frames, with zero clips, underruns or mismatches in 30,720 audited samples.
+Ticks 27,000–28,000 took 22.81 seconds for 500 completed frames (21.92 fps).
+Normal-entry completion passes. Pacing, native score, and physical play
+remain open.
+
+The separate interactive little-endian cartridge at
+`build/lair-live-exit/Lair.n64` has SHA-256
+`f52f93e21d5aa20f6673a9062452e345e4f25042f6f859b316ba963adbeb4c72`.
+A fresh ares profile booted the actual .n64 file and advanced beyond 25
+stage seconds with three hats. The full route above used the replay build.

@@ -119,6 +119,9 @@ def parse_level(data: bytes) -> Level:
                                   for item in args[4:])
                 rooms[name] = Room(name, _floats(args[1:4]), neighbors)
             elif op in {"PREFLICL", "POSTFLIC", "POSTFLIC_PERFECT"} and len(args) == 1:
+                if args[0].upper() == "NULL":
+                    movies.pop(op, None)
+                    continue
                 stem, sep, extension = args[0].partition(".")
                 if sep != "." or extension.upper() != "FLM":
                     raise ResourceError("invalid FLM reference")
