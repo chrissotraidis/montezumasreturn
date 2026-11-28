@@ -367,6 +367,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FRONTEND
     frontend_init(&frontend);frontend_art_init();paused=true;
     bool suppress_gameplay=true;
+#ifdef MR64_FEEDBACK_PROBE
+    float feedback_paused_at=0;
+#endif
 #ifdef MR64_FRONTEND_PROBE
     unsigned menu_seen=0,menu_saves=0,menu_loads=0;
     float menu_saved_stage=0,menu_saved_position[3]={0};
@@ -469,6 +472,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 menu synthetic_end_screen complete=%d\n",ticks==570);
         }
 #endif
+#ifdef MR64_FEEDBACK_PROBE
+        pad=feedback_pad(ticks);
+#endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
@@ -508,12 +514,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                     harness_done("fail frontend Pak restore");
             }
 #endif
+#ifdef MR64_FEEDBACK_PROBE
+            if(result!=(saving ? PAK_OK : PAK_EMPTY))harness_done("fail unexpected Pak result");
+#endif
             if(!saving && result==PAK_OK){
                 hud_reset_feedback();
                 music_reset();effects_loaded(player,actors,campaign);music_room(player->room);restarted_now=true;
             }
             music_io_hold(false);
-            frontend_result(&frontend,!saving,result==PAK_OK,result==PAK_OK ? "Game saved to Controller Pak" : pak_message(result,saving));
+            frontend_result(&frontend,!saving,result==PAK_OK,pak_message(result,saving));
             due=(uint32_t)get_ticks_us()+16000;changed=true;
             debugf("MR64 menu pak saving=%d result=%d generation=%lu stage=%.6f\n",saving,result,(unsigned long)generation,campaign->seconds);
         }
@@ -662,6 +671,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
             harness_done(menu_seen==1023 && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");
         }
+#endif
+#ifdef MR64_FEEDBACK_PROBE
+        feedback_check(ticks,&frontend,campaign->seconds,&feedback_paused_at);
 #endif
         if (input.held != last_held) {
             debugf("MR64 live input=%04x pos=%.6f,%.6f,%.6f yaw=%.6f stage=%.6f\n",

@@ -161,12 +161,18 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         box(105,201,215,223,ink);
         text(2,2,105,217,110,"PRESS START");
     }else if(m->screen==MENU_TITLE){
-        temple_tablet(149,108,157,120);
-        text(3,2,155,134,145,"Temple Demo");
-        box(158,140,297,201,ink);
-        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,164,155+20*i,294);
-        if(m->notice){box(17,202,303,227,ink);text(4,2,20,219,280,m->notice);}
-        else {button(165,216,'A',"Select");button(239,216,'B',"Back");}
+        // The Pak result gets its own line. Keep the choice and both button
+        // prompts visible so an unsuccessful load has an obvious way out.
+        int x=m->notice ? 96 : 149, y=m->notice ? 86 : 108;
+        temple_tablet(x,y,306-x,228-y);
+        text(3,2,x+6,y+26,294-x,"Temple Demo");
+        box(x+9,y+32,297,y+93,ink);
+        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,x+15,y+47+20*i,294);
+        if(m->notice){
+            box(x+9,182,297,201,ink);
+            text(4,2,x+11,195,284-x,m->notice);
+        }
+        button(165,216,'A',"Select");button(239,216,'B',"Back");
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
         // Recess the choices into the tablet so the stone grain stays outside
@@ -185,10 +191,14 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         rdpq_mode_alphacompare(1);
         rdpq_sprite_blit(hat,32,177,NULL);
         rdpq_text_printf(NULL,2,57,195,"x %d",lives);
-        rdpq_text_printf(NULL,4,143,195,"Time  %u:%02u",seconds/60,seconds%60);
-        if(checkpoint)left(4,2,211,195,"Checkpoint");
-        if(m->notice){box(25,197,295,216,ink);text(4,2,26,211,268,m->notice);}
-        else {button(145,211,'A',"Select");button(217,211,'B',"Resume");}
+        if(m->notice){
+            box(136,181,290,198,ink);
+            text(4,2,138,194,150,m->notice);
+        }else{
+            rdpq_text_printf(NULL,4,143,195,"Time  %u:%02u",seconds/60,seconds%60);
+            if(checkpoint)left(4,2,211,195,"Checkpoint");
+        }
+        button(145,211,'A',"Select");button(217,211,'B',"Resume");
     }else if(m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER){
         temple_tablet(22,22,276,196);
         text(3,2,30,50,260,m->screen==MENU_COMPLETE ? "Temple Complete!" : "Game Over");
