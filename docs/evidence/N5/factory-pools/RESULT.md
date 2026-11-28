@@ -146,3 +146,36 @@ Two independent native WOODX fights (private wood-boss-10 and wood-boss-11) show
 Both normal WOOD EXPLODE recipients have an authored LIFETIME of 15 and no DIE_ACTIONS. OBJECT/DIE dispatches that empty list. A finite flyer now starts a lifetime at placement or birth while combat death uses its independent delay. Empty DIE dispatch leaves the birth clock alone. Flyers with distinct authored death behavior retain the previous death representation. A synthetic factory test on host and actual MIPS exercises birth, elapsed time, an empty DIE during flight, natural removal and a second generation with the full clock. The existing scripted shrink/lifetime and timed-force cases also passed. All 186 host tests passed. The private receipt under build/halls-entry/flyer includes the ares result for n5_timed_factory.z64 and a byte comparison of the entire regenerated Temple filesystem with the reviewed stick candidate.
 
 Normal WOOD baked-light conversion now reaches the factory producer check. MBOSS places its MFACT and MEXFACT PRODUCE commands in the land controller's THROW0_ACTION and THROW1_ACTION lists. Later commands in each list address the boss again after 16 seconds. These lists need runtime dispatch and a normal route exercising it. With scene lighting enabled, DLIGHT targets one placed child and a second child reserved for the produced actor. Support for light fades across those live generations and full stage startup remain open.
+
+### Halls projectile light attachment
+
+Two new isolated original-engine WOODX boss sessions reached the final face
+kick and 10,000-point award. In the world-frame run the four DIZZY births
+each had exactly one DLIGHT child in MROOMX. Their inclusive tick spans
+were 207–1,020, 1,177–1,937, 2,062–2,877 and 4,286–4,345. Across all 2,451
+sampled ticks the child and actor had identical update-active flags, and all
+three coordinates of the light's world-frame translation exactly matched the
+actor's position getter. The actor address was reused all four times while
+each light had a different address. A distinct PRELOAD light existed outside
+these live spans. The observations support spawning and retiring an attached
+point light with each live projectile generation. Its fractional intensity
+was not recorded. A cartridge implementation and normal Halls entry remain open.
+
+The private captures are in `build/native/halls-light-frames-20261128/` and
+`build/native/halls-light-generations-20261128/` in the main checkout. Repeat
+the [WOODX original fight](../../M7/live-halls/RESULT.md) with
+`MONTE_ENTITY_WORLD_FRAME=1`, include `DLIGHT` in the entity filter, and
+pair records by tick and home room. The light has no position getter, so use
+its world translation columns. Compare those with DIZZY's x, y and z.
+
+### Halls projectile lights on the cartridge
+
+A fresh original WOODX boss fight tracked DIZZY with DLIGHT and EXPLODE with MEXLIGHT. Each projectile appeared four times. Its point light shared its activity on every one of 2,451 DIZZY samples and 1,820 EXPLODE samples. Each light was inactive on its birth sample. Every sampled child translation matched its owner's position getter on all three axes. Both factory product definitions, including the child controls and placements, compare identically between the normal WOOD and alternate WOODX layouts.
+
+The converter now distinguishes these two produced lights from their placed PRELOAD namesakes. A birth or removal resets only the affected light's controller, fraction and list membership. Messages to a dormant slot leave it unchanged. During play the lights follow the current actor origin. The source light programs retain DIZZY's color controller and EXPLODE's intensity flicker.
+
+The host and the MIPS component probe each checked all 4,838 ticks of recorded actor movement, the 4,263 active light positions and all eight generation boundaries. Both verified independent reset and a synthetic fade challenge through ordinary event messages. The MIPS serial log ended with `ok Halls projectile light generations`. The original movement was supplied to this isolated lighting comparison. The test did not drive the boss controller or boot the normal WOOD stage.
+
+A second original run with the optional read-only `MONTE_ENTITY_LIGHT_STATE=1` observation recorded fractional intensity, fade status, target and rate. On its first birth DIZZY began at zero toward one at ten units per second. It reached 0.160000011 on the next tick. EXPLODE began at one, then measured 0.843999982 during its first fade toward 0.35. These original fractions have not yet been compared against dispatch from the normal cartridge boss controller. Both scene-light targets now convert as live children. Full WOOD conversion next requires its authored MBOSS throw lists to dispatch factory production.
+
+Prepare the archived comparison with `python3 n64/tools/halls_light_fixture.py local/retail-us/DATA NATIVE_RUN_DIRECTORY FS_ROOT/halls-light`, then build the `n5_halls_light.z64` target with that FS_ROOT. The original trace must include both projectiles and both lights, their world frames and original fixed-clock campaign rows. The private world and intensity traces are in `build/native/halls-projectile-children-ab` in the main checkout and `build/native/halls-fractions` in the halls-light-attachment worktree. The component run is in that worktree under `build/halls/ares`. All 196 host and 10 script tests passed.

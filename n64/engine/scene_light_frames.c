@@ -35,6 +35,14 @@ static bool body_frame(void *ctx,const scene_light_def_t *d,float position[3],fl
     }
     *active=enabled && b->enabled && (frames->seen & ((1ull<<d->home)|b->also));
     if(!*active)return true;
+    if(d->flags&SCENE_LIGHT_PROJECTILE){
+        // DIZZY's getter matches DLIGHT, including when its visual mesh
+        // pitches or scales away from the actor's gameplay origin.
+        const int instance=e->objects[d->owner].instance;
+        memcpy(position,e->bodies->list[instance].now.t,3*sizeof(float));
+        memset(direction,0,3*sizeof(float));
+        return true;
+    }
     memcpy(position,b->now.t,3*sizeof(float));
     // The native light callback transforms LIGHT_DIR through the supplied
     // parent frame, without its own OBJSTR rotation/scale. Remove that local
@@ -64,7 +72,13 @@ bool scene_lights_bind_bodies(scene_lights_t *scene,scene_light_frames_t *frames
         if(d->event>=e->object_count || d->home>=scene->rooms)return false;
         const event_object_t *o=&e->objects[d->event];
         if(o->instance<0 || o->instance>=e->bodies->count || o->room!=d->home ||
-           ((o->flags&EV_TEMPLATE)!=0)!=((d->flags&(SCENE_LIGHT_TEMPLATE|SCENE_LIGHT_CARRIER))!=0))return false;
+           ((o->flags&EV_TEMPLATE)!=0)!=((d->flags&(SCENE_LIGHT_TEMPLATE|SCENE_LIGHT_CARRIER|SCENE_LIGHT_PROJECTILE))!=0))return false;
+        if(d->flags&SCENE_LIGHT_PROJECTILE){
+            if(o->parent<0 || o->parent>=e->object_count)return false;
+            const event_object_t *owner=&e->objects[o->parent];
+            if(!(owner->flags&EV_TEMPLATE) || owner->instance<0 || owner->instance>=e->bodies->count ||
+               owner->room!=o->room)return false;
+        }
         const body_t *b=&e->bodies->list[o->instance];
         if(!b->inst || b->inst->room!=d->home || b->inst->path_count || b->tri_count || b->sphere ||
            (b->inst->flags&(OBJECT_COLLIDE|OBJECT_SPHERE)))return false;
@@ -85,6 +99,8 @@ bool scene_lights_bind_bodies(scene_lights_t *scene,scene_light_frames_t *frames
         for(int parent=d->event;parent>=0;parent=e->objects[parent].parent)
             if(parent>=e->object_count || ++visited>(unsigned)e->object_count)return false;
     }
+    for(unsigned i=0;i<scene->count;++i)if(scene->defs[i].flags&SCENE_LIGHT_PROJECTILE)
+        scene->defs[i].owner=e->objects[scene->defs[i].event].parent;
     *frames=next;
     scene_lights_bind_frames(scene,body_frame,frames);
     return true;
@@ -101,7 +117,18 @@ bool scene_light_frames_visible(scene_light_frames_t *frames,const int *rooms,un
 }
 
 static bool light_message(void *ctx,unsigned event,float fraction,float period){
-    return scene_lights_fraction(ctx,event,fraction,period);
+    scene_lights_t *scene=ctx;
+    for(unsigned i=0;i<scene->count;++i){
+        const scene_light_def_t *d=&scene->defs[i];
+        if(d->event==event && (d->flags&SCENE_LIGHT_PROJECTILE)){
+            const scene_light_frames_t *frames=scene->frame_ctx;
+            if(!frames->events->enabled[d->owner])return true;
+        }
+    }
+    return scene_lights_fraction(scene,event,fraction,period);
+}
+static bool light_tree(void *ctx,int root){
+    return scene_lights_reset_lineage(ctx,root);
 }
 bool scene_lights_bind_messages(scene_lights_t *scene,events_t *e){
     if(!scene || !scene->defs || !e || e->object_count!=(int)scene->events ||
@@ -126,5 +153,10 @@ bool scene_lights_bind_messages(scene_lights_t *scene,events_t *e){
             if(!found)return false;
         }
     }
+    bool projectiles=false;
+    for(unsigned i=0;i<scene->count;++i)projectiles|=(scene->defs[i].flags&SCENE_LIGHT_PROJECTILE)!=0;
+    if(projectiles && (scene->frame!=body_frame || !scene->frame_ctx ||
+       ((scene_light_frames_t *)scene->frame_ctx)->events!=e))return false;
+    e->light_tree=projectiles ? light_tree : NULL;
     e->light_message=light_message;e->light_ctx=scene;return true;
 }

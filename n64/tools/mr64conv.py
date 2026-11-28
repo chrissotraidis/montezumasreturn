@@ -910,7 +910,7 @@ class Converter:
             from mr64factory import is_template
             keys={v:k for k,v in self.event_index.items()}
             entries=[dict(event=i,room=self.event_rooms[i],parent=self.event_parents[i],instance=self.event_instances[i],
-                          template=is_template(self,keys[i]), carrier=keys[i] in getattr(self, "carrier_light_keys", ()),tree=tree) for i,tree in enumerate(self.event_trees)]
+                          template=is_template(self,keys[i]), projectile=keys[i] in self.projectile_light_keys, carrier=keys[i] in getattr(self, "carrier_light_keys", ()),tree=tree) for i,tree in enumerate(self.event_trees)]
             scene_data=compile_scene_lights(entries,self.level.rooms,len(entries),body_frames=True,warnings=self.warnings);message_data=self.light_messages
             (dest/'scene-lights.bin').write_bytes(scene_data);(dest/'light-messages.bin').write_bytes(message_data)
             if self.particle_light_bindings:
