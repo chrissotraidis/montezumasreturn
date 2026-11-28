@@ -42,6 +42,15 @@ int main(void){
     assert(key(&m,MENU_A)==MENU_NEW_GAME);
     frontend_finish(&m,false);assert(m.screen==MENU_GAME_OVER);
     down(&m);key(&m,MENU_A);assert(m.screen==MENU_ATTRACT);
+    // Both directions have distinct engage and release thresholds.
+    for(int sign=-1;sign<=1;sign+=2){
+        assert(frontend_vertical(&m,35*sign,false,false)==0);
+        assert(frontend_vertical(&m,36*sign,false,false)==-sign);
+        assert(frontend_vertical(&m,25*sign,false,false)==-sign);
+        assert(frontend_vertical(&m,24*sign,false,false)==0);
+    }
+    assert(frontend_vertical(&m,60,false,true)==1);
+    assert(frontend_vertical(&m,60,true,true)==0);
     // Navigation repeats after a delay and always stays in range.
     key(&m,MENU_START);frontend_step(&m,0,0);
     for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}

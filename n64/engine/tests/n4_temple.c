@@ -455,6 +455,13 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
            ticks==516 || ticks==518 || ticks==522 || ticks==550)pad.stick_y=-60;
         if(ticks==460)pad.btn.r=1;
         if(ticks==470 || ticks==480)pad.btn.b=1;
+        // Carry a deflection into Pause, release, then hover around the
+        // engagement threshold. One deliberate hold should repeat on schedule.
+        if(ticks==610)pad.btn.start=1;
+        if(ticks>=610 && ticks<=613)pad.stick_y=-55;
+        if(ticks>=615 && ticks<=640)pad.stick_y=(ticks&1) ? -37 : -33;
+        if(ticks==641)pad.stick_y=50;
+        if(ticks==643){pad.stick_y=60;pad.btn.d_down=1;}
         if(ticks==570 || ticks==590){
             // Explicit end-screen fixtures; these do not claim gameplay exits.
             frontend_finish(&frontend,ticks==570);harness_dump_at(harness_frame_number());
@@ -474,8 +481,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(events->complete || campaign_finished(campaign))frontend_finish(&frontend,events->complete || campaign->bonus_perfect);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
-        const int vertical=(pad.btn.d_up || pad.stick_y>35) ? -1 :
-                           (pad.btn.d_down || pad.stick_y < -35) ? 1 : 0;
+        const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
         if(action==MENU_NEW_GAME){
             hud_reset_feedback();
@@ -636,7 +642,19 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         menu_seen|=1u<<frontend.screen;
         if(ticks<60 && campaign->seconds!=0)harness_done("fail frontend title advanced game clock");
         if(ticks==460 || ticks==322)harness_dump_at(harness_frame_number());
-        if(ticks==610){
+        if(ticks>=610 && ticks<=643){
+            unsigned expected=0;
+            if(ticks>=615)expected=1;
+            if(ticks>=633)expected=2;
+            if(ticks>=639)expected=3;
+            if(ticks>=641)expected=2;
+            if(ticks==643)expected=3;
+            if(frontend.screen!=MENU_PAUSE || frontend.selected!=expected){
+                debugf("MR64 stick tick=%lu selected=%u expected=%u\n",(unsigned long)ticks,frontend.selected,expected);
+                harness_done("fail menu stick selection");
+            }
+        }
+        if(ticks==644){
             music_report();effects_report();
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
             harness_done(menu_seen==1023 && menu_saves==1 && menu_loads==2 ? "ok frontend navigation and Pak" : "fail frontend coverage");

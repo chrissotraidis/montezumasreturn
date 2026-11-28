@@ -28,6 +28,16 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
         case MENU_LOAD:return load[item];default:return finished[item];
     }
 }
+// Keep a held stick engaged through small variations around the threshold.
+int frontend_vertical(frontend_t *m, int stick_y, bool up, bool down) {
+    enum { engage=36, release=24 };
+    if (stick_y>=engage) m->stick_direction=-1;
+    else if (stick_y<=-engage) m->stick_direction=1;
+    else if (stick_y*m->stick_direction>=-release) m->stick_direction=0;
+    if (up || down) return (int)down-(int)up;
+    return m->stick_direction;
+}
+
 menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
     if(m->screen==MENU_PLAY){if(pressed&MENU_START)enter(m,MENU_PAUSE);return MENU_NONE;}
     if(m->screen==MENU_ATTRACT){if(pressed&(MENU_A|MENU_START))enter(m,MENU_TITLE);return MENU_NONE;}
