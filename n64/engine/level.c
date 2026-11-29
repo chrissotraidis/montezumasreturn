@@ -243,6 +243,33 @@ void level_lighting_begin(level_t *level) {
         level->light_frame=1;
     }
 }
+// Room surfaces often share positions while their normals and materials differ.
+// Only the directional beam is invariant across those split vertices.
+enum { ROOM_BEAM_POSITIONS=256 };
+static void index_beam_positions(room_light_cache_t *cache,const uint8_t *chunk,unsigned batches) {
+    if (cache->pairs<128) return;
+    int16_t xyz[ROOM_BEAM_POSITIONS][3];
+    unsigned used=0,offset=0;
+    uint8_t *index=malloc(2*cache->pairs);
+    if (!index) return;
+    for (unsigned b=0;b<batches;++b,chunk=next_batch(chunk)) {
+        const level_batch_t *batch=(const level_batch_t *)chunk;
+        const T3DVertPacked *vertices=(const T3DVertPacked *)(chunk+8);
+        for (unsigned i=0;i<batch->vertex_count;++i) {
+            const int16_t *p=i&1 ? vertices[i/2].posB : vertices[i/2].posA;
+            unsigned id=0;
+            while (id<used && memcmp(xyz[id],p,sizeof xyz[id])) ++id;
+            if (id==used) {
+                if (used==ROOM_BEAM_POSITIONS) {free(index);return;}
+                memcpy(xyz[used++],p,sizeof xyz[id]);
+            }
+            index[offset+i]=id;
+        }
+        offset+=2*((batch->vertex_count+1)/2);
+    }
+    if (used>cache->pairs) {free(index);return;}
+    cache->beam_positions=index;cache->beam_count=used;
+}
 static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count,uint32_t *colors,bool reuse,
                             T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames,
@@ -267,6 +294,16 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     // returns. Queued commands reference only the fenced output vertices.
     light_batch_t source_batch={0};
     if(contributions && !reuse && !lights_batch_prepare(&source_batch,points,light_count))return false;
+    static double beams[ROOM_BEAM_POSITIONS];
+    const uint8_t *beam_positions=NULL;
+    if (reuse_frames && !reuse && room_cache && room_cache->beam_positions) {
+        for (unsigned i=0;i<light_count;++i) if ((changed&(1u<<i)) && points[i].kind==LIGHT_DIRECTIONAL) {
+            beam_positions=room_cache->beam_positions;
+            source_batch.beam_slot=i;
+            memset(beams,0,room_cache->beam_count*sizeof *beams);
+            break;
+        }
+    }
     for (unsigned i=0;i<light_count;++i) {
         if (!isfinite(points[i].intensity) || points[i].intensity<0) return false;
         for (int k=0;k<3;++k) if (!isfinite(points[i].position[k])) return false;
@@ -315,6 +352,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 if (!isfinite(length) || length<=0) return false;
                 for (int k=0;k<3;++k) frame->normal[k]*=(determinant<0 ? -1 : 1)/length;
             }
+            if (beam_positions) source_batch.beam=&beams[beam_positions[i]];
             const bool good=contributions && reuse_frames ?
                 lights_shade_prewarmed_vertex(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
                                               contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : contributions ?
@@ -325,6 +363,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
             if(!good)return false;
             if(colors)colors[i]=*rgba;
         }
+        if(beam_positions)beam_positions+=2*((batch->vertex_count+1)/2);
         if(colors)colors+=2*((batch->vertex_count+1)/2);
         if(frames)frames+=2*((batch->vertex_count+1)/2);
         if(contributions)contributions+=2*((batch->vertex_count+1)/2)*ROOM_CACHED_LIGHTS;
@@ -375,6 +414,7 @@ static void prepare_room_lighting(level_t *level) {
                      level->room_light_colors+2*cache->offset,false,&prepared,
                      level->room_light_frames+2*cache->offset,false,NULL,0,NULL),
                      "invalid room lighting prewarm");
+        index_beam_positions(cache,chunk,r->batch_count);
         cache->valid=true;cache->count=0;cache->frames_ready=true;
     }
     debugf("MR64 room_light_prewarm rooms=%d pairs=%u\n",

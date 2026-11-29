@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+The shared-beam Temple build passed both complete controller routes in Gopher64 and ares. Its slow boss interval improved to 26.591 and 25.341 fps respectively. [Temple pacing and compatibility](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple)
+
 Gopher64 earned the Dragonfly bonus from an uninterrupted New Game and collected all 107 treasures in ANGLES. All 729 sampled states matched independent host traces across the five levels. [Earned bonus run](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game)
 
 Gopher64 and ares have cleared all nine bonuses with perfect collections from their ordinary entrances. Bonus 8 finished with 48/48, 30,000 points, one hat and 1.770 seconds left. [Perfect bonus results](evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
