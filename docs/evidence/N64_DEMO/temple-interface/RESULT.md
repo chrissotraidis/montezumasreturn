@@ -1036,3 +1036,27 @@ reached NGCAVE and paused at stage time 19.648022 with 858,507 stereo
 frames produced. The private transfer package is
 `Montezuma-Resting-Foot-Playtest.zip`, SHA-256
 `528171fdd7eea27938a8931494130de133c3e60af981f9815b13409eb43b1159`.
+
+### Keeping the boots visible after a stationary turn
+
+Releasing the turn control selects the left resting foot while the camera
+still rotates. The Mac trace held that foot through ticks 426–429,
+496–499 and 541–544. The cartridge had selected the correct pose, but
+hid both boots for the first two displayed frames after one turn and
+three after the other. The renderer now draws the selected stance during
+the remaining camera rotation.
+
+On Android 15 arm64 with ParaLLEl-N64, hiding the player changed every
+one of the 22 release frames tested. Comparing the new cartridge with
+the previous one changed exactly frames 675, 676, 717, 718 and 719.
+All 931 displayed states and all 931 framebuffer hashes agreed between
+the new culled and unculled draws. For the native check, pass
+`--campaign campaign.csv` to `check_native_turn.py`. For the cartridge
+check, pass `--hidden HIDDEN_LOG` to `check_player_view.py` alongside
+the two visible logs.
+
+The interactive standalone restored the right foot at frame 4.800000191
+and stage time 15.647856 after a cold Pak load, then produced 55,458
+stereo frames. The assembled cartridge entered NGCAVE from New Game,
+paused at stage time 19.648022 and produced 858,507 stereo frames.
+The private transfer file is `Montezuma-Turn-Release-Playtest.zip`.

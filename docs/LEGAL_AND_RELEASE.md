@@ -253,3 +253,16 @@ interactive ROMs and the complete transfer ZIP. The ZIP SHA-256 was
 The exact standalone little-endian file saved and cold-restored a mid-rest
 frame. The exact assembled file reached NGCAVE and paused on the virtual
 Android device. [Playable cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#resting-feet-in-the-android-cartridge)
+
+## Turn-release playtest rebuild
+
+The source archive at `aee3b49` matched 1,377 Git entries. Its audit checked
+5,428 history entries across 1,110 commits against 154 retail manifest
+files. Source ZIP SHA-256 was
+`8024c396b327b593e8793e16b7f16d18f81db37e81d4d86ddf4502a499722947`.
+The checkout passed 225 core and 11 script tests. The checkout rebuilt
+its assets from private inputs. A separate compilation from the
+extracted source reused the preceding verified build's staged Temple and
+campaign assets. Both builds produced identical little-endian cartridges
+and complete Android transfer ZIPs. The transfer ZIP SHA-256 was
+`67819aae7517e68b5e24a782b61fd4cb55bf9b43e900787a210ecd1577595c68`.
