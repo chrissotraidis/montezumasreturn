@@ -58,16 +58,29 @@ elif [[ $outcome == perfect && $level == bonus7 ]]; then
     fixture=fixtures.bonus7_flippers
     export MR64_TREASURE_ENTITIES=1
     check_args=(--collection 32 32 22000)
+elif [[ $outcome == perfect && $level == bonus8 ]]; then
+    fixture=fixtures.bonus8_perfect
+    export MR64_TREASURE_ENTITIES=1
+    entities=(--entities "$out/host-entities.csv")
+    check_args=(--collection 48 48 30000)
 elif [[ $outcome == perfect && $level == bonus9 ]]; then
     fixture=fixtures.bonus9_perfect
     export MR64_TREASURE_ENTITIES=1
     check_args=(--collection 30 30 30000)
-elif [[ $outcome == drums && $level == bonus8 ]]; then
+elif [[ ( $outcome == drums || $outcome == rim || $outcome == perimeter ) && $level == bonus8 ]]; then
+    roller_route=$outcome
     fixture=fixtures.bonus8_drum_crossing
     export MR64_TREASURE_ENTITIES=1
     entities=(--entities "$out/host-entities.csv")
     outcome=timeout
     check_args=(--collection 31 48 15500)
+    if [[ $roller_route == perimeter ]]; then
+        fixture=fixtures.bonus8_both_rims
+        check_args=(--collection 30 48 21000)
+    elif [[ $roller_route == rim ]]; then
+        fixture=fixtures.bonus8_outer_gems
+        check_args=(--collection 33 48 19000)
+    fi
 elif [[ $outcome == pearls && $level == bonus8 ]]; then
     fixture=fixtures.bonus8_rollers
     export MR64_TREASURE_ENTITIES=1
@@ -79,7 +92,7 @@ elif [[ $outcome == gems && $level == bonus9 ]]; then
     outcome=timeout
     check_args=(--collection 12 30 12000)
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7 or bonus9, drums or pearls for bonus8, and gems for bonus9" >&2
+    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7, bonus8 or bonus9, perimeter, rim, drums or pearls for bonus8, and gems for bonus9" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"

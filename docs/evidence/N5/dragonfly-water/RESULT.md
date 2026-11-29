@@ -114,3 +114,45 @@ The 8 MiB ares runs used the SHA-verified route cartridges and independent host 
 Maximum position error was zero on both routes. Both passed residency checks. The mixer had zero underruns and zero mismatches in the audited audio samples. The normal run misses the 30 fps target and the zero-clipping requirement. Its peak includes the reserved stack and leaves 18,432 bytes below the Expansion Pak limit.
 
 Four completed framebuffers and four two-second stereo captures per layout passed the AV checker. The normal images show the WENTER opening, the 3/60 treasure HUD, the low-air warning and the 32,500-point exit. The alternate images show two views of the split enemies and the 2,500-point exit. All eight sampled audio windows were free of clipping. The private comparison image and full-run JSON receipts are in the dragonfly-cartridge-check worktree under `build/verify`. The verify command now writes all five independent reports even when an individual threshold fails. Physical-console play remains pending.
+
+## Eleven pearls in the WRITE pool
+
+From normal WENTER, ordinary controls cross the pool bridge, dive through all eleven WRITE pearls, resurface for air, retrieve and install both discs, and finish the east and west routes. The 16 ms host fixture earned 36/60 treasures, 39,000 points and one remaining hat at WATEND after two deaths. Its 54,300-input recording has SHA-256 `c4721c19be4e44004f9b4d974d889f34eebfcc0fb1297f5591dc3abe2d907361`. An independent run from freshly converted assets reproduced both the recording and the host trace byte for byte.
+
+Gopher64 v1.2.2 with 8 MiB matched all 54,301 host rows with zero position error. The cartridge required all nine defeat bits, the original exit and zero rejected factories or particles. Four completed framebuffers and four two-second stereo windows passed. The mixer produced 30,384,128 stereo frames with peak 13,095, zero clipped samples and zero underruns. All residency checks passed and the observed peak footprint was 6,490,112 bytes. The diagnostic streams the long trace during play so it can fit alongside the capture buffers. It presented 27,161 frames at 28.617 fps and missed the 30 fps profile gate. Physical pacing and the perfect-collection bonus unlock remain open.
+
+A second Gopher64 run used the exact `route.z64` built by the commands below (SHA-256 `61a972e375c0f4dfcb07d23cf3981d210b1b3f6399aa6fd4c9f827631074d699`). It independently matched all 54,301 states and passed the four capture windows, residency and mixer checks. It rendered 30,225,408 stereo frames and averaged 28.768 fps with a 6,486,016-byte peak footprint. The first diagnostic used the assembled campaign's menu directory. Both runs missed only the profile's frame-rate check.
+
+To reproduce from the audited extraction and pinned SDK, choose fresh paths under the ignored build directory.
+
+```sh
+bash scripts/n64/dragonfly_water.sh host-pearls build/dragonfly-pearls-host
+bash scripts/n64/dragonfly_cartridge.sh build pearls build/dragonfly-pearls-host build/dragonfly-pearls-cart
+local/n64/venv/bin/python scripts/n64/run_ares.py build/dragonfly-pearls-cart/route.z64 build/dragonfly-pearls-cart/ares --timeout 3600 --audio SDL
+bash scripts/n64/dragonfly_cartridge.sh verify pearls build/dragonfly-pearls-host build/dragonfly-pearls-cart
+```
+
+The verifier also accepts a decoded emulator log as its fifth argument. Its profile report keeps the 30 fps gate visible alongside the independent parity, audio, residency and capture reports.
+
+## Opening arc and DOME shaft
+
+From WENTER the original Mac engine collected eight opening pearls in HICHAIR for 4,000 points and three hats in two headless replays. On cartridge the opening arc and eleven WRITE pearls led to a WATEND exit with 40/60. A second route timed the jump from the DOME high bank to collect four pearls above the shaft and finished with 45/60. Both defeated all nine boss enemies, with one hat and two deaths at the exit.
+
+| Gopher64 collection diagnostic | Inputs | Score | Host states matched | Stereo frames | Average fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Opening arc | 54,576 | 40,500 | 54,577 | 30,400,512 | 28.748 |
+| DOME shaft | 54,681 | 44,000 | 54,682 | 30,372,352 | 28.833 |
+
+Both full traces had zero position error. The residency and capture checks passed, with zero mixer underruns and clipping. The instrumented runs missed the 30 fps target. Use the preceding private build and verification commands with host mode `host-arc` or `host-dome` and matching cartridge layout `arc` or `dome`. The controller recordings have SHA-256 digests `2ed0649cb46053266cf570754945e5d4bc4149be0eb9d43abd5277aa74624356` and `5ff62b850f82a70ebfc3ef51dfd6361d80583a4e153fcf4e6487a145c9806724`, respectively.
+
+## Perfect normal Dragonfly exit
+
+Ordinary controls took Max from WENTER to WATEND with all 60 treasures, 54,500 points, one hat and two deaths. The route collected the opening arc, the WRITE spiral, the DOME jump and all four submerged ARCH pearls. Max ran out of air in ARCH and returned to the original HICHAIR checkpoint with both discs. He installed both, boarded the low lift from the water, collected both high side-platform pearls and followed the normal key routes. The final NJ bumper launched Max through the full nine-pearl column. He swam back to the lower bumper and climbed the chain again. Both octopus keys opened the route to BMIKES. All nine boss enemies fell and the raised door admitted Max to WATEND.
+
+The portable host reproduced 59,093 ordinary inputs and its complete state trace byte for byte from a separate controller implementation. The controller recording's SHA-256 is `aa071b36d83383225ca9e6a0018e5420ade4dae809772fe0fc318c6aad4b7a92`. Two separately staged diagnostic ROMs also matched byte for byte, big-endian SHA-256 `ed95e66b44e53e8899354887234b8965b8203d3ca53e40d27e8d632ff90ee9c3`.
+
+Gopher64 at stock clock with 8 MiB matched all 59,094 host states at zero position error. It reported a defeated mask of `1ff`, 32,189,440 stereo frames, no clipping or underruns and 30,720 matching audited samples. All four framebuffer and stereo windows passed, as did room residency across 35 rooms. Peak footprint was 6,526,976 bytes. The instrumented replay averaged 29.396 fps against the 30 fps target.
+
+The second Gopher64 run independently matched all 59,094 states, submitted 32,185,856 clean stereo frames and averaged 29.400 fps. Rebuilding the previous 36-, 40- and 45-treasure route fixtures after the shared controller refactor reproduced each earlier recording byte for byte.
+
+Use `scripts/n64/dragonfly_water.sh host-perfect` and the matching `perfect` layout in `scripts/n64/dragonfly_cartridge.sh` with fresh private host and cartridge directories as above. The original Mac comparison covers the eight opening pearls. The perfect route above is a host and cartridge result. The private evidence is in the dragonfly-opening-arc worktree under `build/perfect-host`, `build/perfect-cart` and `build/perfect-candidate`.

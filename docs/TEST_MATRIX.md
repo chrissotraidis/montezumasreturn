@@ -1,5 +1,7 @@
 # Verification matrix
 
+Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
+
 The full Halls ares replay passes all four AV windows against fresh original audio. DROPIN and the early WSTART fall are silent on both systems. The original landing and all three later cartridge windows are audible. [Halls audio](evidence/N5/halls-throw-timing/RESULT.md#original-halls-opening-audio)
 
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)

@@ -1,5 +1,7 @@
 # N64 port plan
 
+Gopher64 and ares have cleared all nine bonuses with perfect collections from their ordinary entrances. Bonus 8 finished with 48/48, 30,000 points, one hat and 1.770 seconds left. [Perfect bonus results](evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
+
 Execution loop and accepted scope/decisions: [N64_GOAL_LOOP.md](N64_GOAL_LOOP.md).
 Current implementation/proofs: [STATUS](STATUS.md) and [resume plan](N64_RESUME.md).
 
@@ -40,7 +42,8 @@ which needs low-level RSP emulation.
 |---|---|
 | ares | Primary target |
 | simple64 | Likely (ParaLLEl plugins) |
-| RetroArch: ParaLLEl-N64 or Mupen64Plus-Next | Works with an accurate RSP (`parallel` or `cxd4`) |
+| RetroArch with ParaLLEl-N64 | Verified standalone Temple compatibility build with Angrylion and CXD4 on Apple Silicon |
+| RetroArch with Mupen64Plus-Next | Apple Silicon test stops before the first frame. [Startup diagnostics](evidence/N64_DEMO/cartridge/RESULT.md#mupen64plus-next-startup-on-apple-silicon) |
 | Project64, Mupen64Plus with GLideN64 HLE | Unreliable without an accurate RSP plugin |
 | Delta, Provenance (iPhone and iPad) | Untested; check early |
 

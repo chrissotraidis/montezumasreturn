@@ -11,7 +11,7 @@ The converter reads the stage clock and two authored objective strings. All nine
 | 5, TOP | 60 s | Neutral input stomps the first block, then loses the last hat with 55.534 seconds remaining. A second route stomps every block and earns 29,000 points | 185 on death, 2,090 on perfect collection |
 | 6 | 90 s | Native-timed neutral timeout and perfect 58/58 collection, 37,000 points | 3,750 on timeout, 5,279 on perfect collection |
 | 7, FLIPPER | 50 s | Neutral timeout and perfect 32/32 collection, 22,000 points | 3,127 on timeout, 2,852 on perfect collection |
-| 8, BA | 65 s | Native-clock neutral lava death and an eleven-pearl run | 238 on neutral death, 2,860 on collection |
+| 8, BA | 65 s | Native-clock neutral lava death and perfect 48/48 collection, 30,000 points | 238 on neutral death, 3,953 on perfect collection |
 | 9, GEMBOX | 60 s | Neutral timeout, twelve-gem timeout and perfect 30/30 collection | 3,752 on timeout, 1,570 on perfect collection |
 
 The Mac retail engine also collected 20/20 in Bonus 1 with 20,000 points, and recorded state 6 at 56.486 seconds. The portable chase earned the same result at 26.047 seconds. These are independent controller runs. The Bonus 5 neutral native run reached one treasure and zero hats at 4.472 seconds. The native Bonus 6 timer expired at 90 seconds with one hat. All reported host/cartridge comparisons used the same inputs on each side and checked every state.
@@ -111,3 +111,32 @@ The ordinary controller now follows the rotating lower pearls across both drums.
 The original Mac engine independently followed the same approach to the first three pearls and stopped at tick 689 with 1,500 points and one hat, 10.375032 seconds into BA. The native adapter associates all 48 starting positions with stable identities before running the controller. This original check covers the opening approach. The 31-pearl crossing was verified in Gopher64.
 
 Run `bash scripts/n64/bonus_clock.sh bonus8 build/roller-crossing '' drums` for the cartridge workflow. For a native comparison, set `MR64_ROLLER_HOST_ENTITIES` to its host-entities.csv, `MONTE_ENTITY_ANONYMOUS_ROOM=BA` and `MONTE_ENTITY_OBJECT_AUDIT=1`. Run `scripts/verify_native_feedback.py NEW_PRIVATE_NATIVE_DIRECTORY --route scripts/fixtures/bonus8_native.py --guest-args='-wbonus8.wpr bonus8' --entity-ids PLAYER --clock-step 5 --seconds 55 --close-on-stop`. The Gopher64 and native receipts are under `build/angles/far-drum-route-cart/` and `build/native/roller-three-confirmed/` in the bonus-damage-actions worktree.
+
+## Exterior gems on the rotating drums
+
+Inside Bonus 8, the ordinary controls first intercept 28 pearls. Steering up the outside of the far drum then collects five 1,000-point gems. Gopher64 v1.2.2 reached the 65-second timeout with 33/48, 19,000 points, one hat and zero deaths. All 4,064 cartridge states matched the independent host trace with zero position error. The mixer produced 2,087,424 stereo frames with peak 9,805, zero clipped samples and zero underruns. The recording's SHA-256 is `54badba26e81dc3c5bac8b86f4af50cecfbcc40cc82718ccd1f59012b42e69d7`.
+
+The original Mac engine independently demonstrated the outside ride on the first drum. After three interior pearls, ordinary controls carried Max to all six exterior gems. The original reported 9/48, 7,500 points and the starting hat at 25.780 seconds. The two drums rotate in opposite directions. Perfect Bonus 8 remains open.
+
+Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' rim` for the new cartridge route. For the Mac reference, use the environment and arguments from the two-drum section above with `--route scripts/fixtures/bonus8_native_outer.py`. The native reference and portable runs use separate writable directories.
+
+## All twelve Bonus 8 exterior gems
+
+Gopher64 earned nine interior pearls before climbing the near roller. It collected the six exterior gems there by 35.552 seconds, crossed to the other drum and collected its sixth exterior gem at 52.319 seconds. Max dropped back inside for six more pearls. At timeout he had 30/48 treasures, 21,000 points, one hat and zero deaths. The route earned 18 interior pearls at 500 points each and all twelve outside gems at 1,000 each. All 4,064 host and cartridge states matched with zero position error. The mixer delivered 2,087,424 stereo frames without clipping or underruns.
+
+The headless original Mac engine independently collected the same two rings, starting with three interior pearls and picking up two more in the crossing. It had all six near gems by 25.780 seconds and all six far gems by 41.974 seconds in BA. Its score was 14,500 for 17/48 with the original hat. This direct entry leaves the owner's Mac playtest deferred.
+
+Use `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' perimeter` for the cartridge route. Use the native setup above with `--route scripts/fixtures/bonus8_native_both_rims.py` and a fresh output directory for the original-engine comparison. The bonus-outer-gems worktree holds the private cartridge run under `build/inside/both-cart` and native run under `build/native/both-rims-confirm`. The separate 33/48 route still has the highest verified collection count. A perfect Bonus 8 run remains open.
+
+## Perfect collections in all nine bonuses
+
+The last missing route started in BA, collected all 36 interior pearls and all twelve exterior gems, and finished with 48/48, 30,000 points, one hat and zero deaths. The controller predicts when each rotating pearl will enter jumping reach. It cleared the interiors by 32.305 seconds, ran the far rim and crossed back for the near rim. Gopher64 and ares both finished with 1.769794 seconds left. Each matched all 3,953 host states with zero position error. Independent builds reproduced the controller recording and host trace byte for byte.
+
+| Stock emulator | Bonus 8 stereo frames | Clipped samples | Underruns | Audited mismatches |
+| --- | ---: | ---: | ---: | ---: |
+| Gopher64 | 2,030,592 | 0 | 0 | 0 |
+| ares | 2,031,104 | 0 | 0 | 0 |
+
+Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' perfect`. Private receipts are in the bonus-outer-gems worktree under `build/inside/perfect-cart` and `build/inside/ares-perfect`. The original Mac engine independently collected 17/48 on the exterior route above. On its own clock the new controller collected one pearl before falling into lava.
+
+Ares also completed TRAP with 58/58 and 0.416 seconds left and GEMBOX with 30/30 and 34.898 seconds left. It matched all 2,475 and 1,570 host states and passed audio checks on 1,273,856 and 1,054,208 stereo frames. These checks complete ordinary-entrance perfect routes for all nine bonus cartridges in both emulators. Normal campaign unlock and return have separate evidence for each stage.

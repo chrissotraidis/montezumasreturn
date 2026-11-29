@@ -3,14 +3,25 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
-mode=${1:?supply drain, normal, discs, bridge, boss, host-west, host-arena, host-finish or host-swarm}
+mode=${1:?supply drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome, host-perfect or host-swarm}
 out=${2:?supply a fresh private build directory}
-reference=${3:?supply the matching private native campaign.csv}
+if [[ $mode == host-pearls || $mode == host-arc || $mode == host-dome || $mode == host-perfect ]]; then
+    clock=(--dt .016)
+else
+    clock=(--dt-from "${3:?supply the matching private native campaign.csv}")
+fi
 level=WATER
 stage=water
 probe=n5_dragonfly_water
 export MR64_DRAGONFLY_DRAIN_PROBE=0
 case "$mode" in
+    host-pearls|host-arc|host-dome|host-perfect)
+        fixture=fixtures.dragonfly_write_pearls
+        if [[ $mode == host-arc ]]; then fixture=fixtures.dragonfly_opening_arc; fi
+        if [[ $mode == host-dome ]]; then fixture=fixtures.dragonfly_dome_pearls; fi
+        if [[ $mode == host-perfect ]]; then fixture=fixtures.dragonfly_perfect; fi
+        export MR64_TREASURE_ENTITIES=1
+        ;;
     host-swarm)
         level=WATERX
         stage=waterx
@@ -52,7 +63,7 @@ case "$mode" in
         export MR64_ENTITY_NAMES=BIGMIKE,MMIKE0,MMIKE1,BMLIGHT
         cartridge=Dragonfly-Dungeon-Boss
         ;;
-    *) echo "Choose drain, normal, discs, bridge, boss, host-west, host-arena, host-finish or host-swarm" >&2; exit 2 ;;
+    *) echo "Choose drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome, host-perfect or host-swarm" >&2; exit 2 ;;
 esac
 [[ $out = /* ]] || out="$mr64_repo/$out"
 mkdir "$out"
@@ -74,7 +85,7 @@ export MR64_START_FIRST=1 MR64_LEVEL_NAME="$stage"
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
 bash scripts/n64/sim.sh "$out/sim.log" >"$out/sim-build.log"
 python3 n64/tools/sim_feedback.py "$fixture" "$out/input.bin" \
-    --assets "$out/assets" --recording "$out/neutral.bin" --max-ticks 85000 --trace "$out/host.csv" --dt-from "$reference" >"$out/host.log" 2>&1
+    --assets "$out/assets" --recording "$out/neutral.bin" --max-ticks 85000 --trace "$out/host.csv" "${clock[@]}" >"$out/host.log" 2>&1
 if [[ $mode == host-* ]]; then
     python3 n64/tools/check_dragonfly_inventory.py "${mode#host-}" "$out/host.csv" "$out/host.log" >"$out/outcome.json"
     exit 0

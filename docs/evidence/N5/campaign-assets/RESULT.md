@@ -63,3 +63,22 @@ The exact production little-endian ROM also opened in Gopher64 v1.2.2 built from
 ### Independent ares cold map check
 
 Two separate ares launches of the campaign map probe used a fresh private Controller Pak. The first completed the Temple map fixture and saved Cat. The second restored Cat through the title selector with stage index 1 unlocked, bonus mask 1 and map score 16,500, matching the Gopher64 check. This exercises the map fixture and cartridge save implementation. The production ROM cold-restore check is recorded separately above.
+
+## Assembled preview with the indexed Temple renderer
+
+Two clean runs of `bash scripts/n64/campaign_assets.sh` from source revision `86bc4b2` produced the same 53,542,912-byte interactive ROM in each byte order. Both builds staged 2,073 files totaling 52,735,162 bytes. Every staged file and the entire DragonFS image match the earlier padded-finale campaign. The build extracted both ending streams from the linked production ROM and compared them with staging.
+
+| Image | SHA-256 |
+| --- | --- |
+| Campaign-Entry.n64 | `616ca97c52192a69869dab626d8402bbd035965de3883dc171fe61d5358791a1` |
+| Production .z64 | `af5d917ebfda9ca8ab173d27e7200ff463796cd09bb28c48565330c21f93345e` |
+| Asset diagnostic .z64 | `a05473ccc99bf3d3b7c31f2fc484aca2a44dd28177f78a54529ed142c6d666e4` |
+| DragonFS | `d5e5cf43265ddf7547fb0d6bff220e3858b955c34e4365beb317faa8dc74a0a7` |
+
+Gopher64 v1.2.2 with 8 MiB read all nine default stages and nine bonuses from the diagnostic. All 344 rooms and eighteen save identities agreed with the padded-finale build. On the exact production .n64, ordinary keyboard controls started Temple, moved Max and saved from pause to a fresh port-one Controller Pak. A second process restored the same 12,812-byte generation-one note, CRC `d4736c9a`, through the title's stage selector and resumed gameplay. The private review folder contains both byte orders, notices, a play guide and checksums. Physical console and Pak verification remain pending.
+
+## Optional Boss Start layouts
+
+Run `bash scripts/n64/campaign_assets.sh FRESH_LABEL boss-starts` to add the nine retail X layouts alongside the nine campaign and nine bonus layouts, maps, and ending. The stock 64 MiB size guard still applies. The assembled production cartridge is 62,242,816 bytes. Two staging passes matched all 2,725 files (61,405,583 bytes) and produced identical big-endian production and audit cartridges. The little-endian production image has SHA-256 `caff1f7bb2da2ac29987cde4853166a0bb6d5810dc7b490246e0545d58696dbf`. The big-endian production image has SHA-256 `5d056732376fa854da8b80c5e240ecd7ac464c94e242c7b29b91c49db988aa0b`.
+
+The Gopher64 cartridge audit opened all 27 stage roots and verified the first rooms, room and texture inventories, audio banks and distinct save identities. The nine X layouts add 36 rooms to the existing 344. Each extracted ending stream matched its staged bytes. Physical playback and selecting the X layouts from the cartridge map are separate checks. The private assembly, emulator receipt and fresh reproduction are in the native-boss-start worktree under `build/boss-assets` and `build/n64/campaign-assets/boss-starts-fresh`.
