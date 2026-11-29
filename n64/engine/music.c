@@ -51,6 +51,8 @@ bool music_init(const char *path, int rooms) {
     output_rate=audio_get_frequency();
     priming=true;
     mixer_init(16);
+    // Reserve 3 dB for coincident voices, preserving authored relative levels.
+    mixer_set_vol(.7071f);
     output_buffer=audio_get_buffer_length();
     cache_audit_left=2u*(uint32_t)audio_get_num_buffers();
     for (int ch = 0; ch < 2; ++ch) mixer_ch_set_limits(ch, 16, 48000, 0);
