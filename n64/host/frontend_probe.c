@@ -162,6 +162,12 @@ int main(void){
     m.screen=MENU_PAUSE;m.selected=5;
     assert(!strcmp(frontend_item(&m,5),"Stage Map") && key(&m,MENU_A)==MENU_NONE && m.screen==MENU_LEAVE);
     down(&m);assert(key(&m,MENU_A)==MENU_RETURN_MAP);
+    m.screen=MENU_STAGE_MAP;m.unlocked=STAGE_LAIR;m.selected=STAGE_CAT;
+    assert(frontend_boss_available(&m) && key(&m,MENU_L)==MENU_ENTER_BOSS);
+    m.selected=STAGE_LAIR;assert(!frontend_boss_available(&m));
+    m.selected=STAGE_HALLS;m.unlocked=STAGE_HALLS;assert(!frontend_boss_available(&m));
+    m.stage=STAGE_HALLS;frontend_earned_exit(&m,32000,18,69);
+    assert(frontend_boss_available(&m));
     m.screen=MENU_STAGE_SAVES;m.selected=STAGE_TEMPLE;
     assert(key(&m,MENU_L)==MENU_LOAD_BOSS);
 #endif

@@ -11,10 +11,11 @@ const char *frontend_boss_directory(menu_stage_t stage) {
     return dirs[stage];
 }
 static bool has_boss_start(const frontend_t *m,unsigned stage) {
-    return m->boss_layouts && stage<STAGE_COUNT && m->boss[stage].treasure>0;
+    return m->boss_layouts && stage<STAGE_COUNT && (m->boss[stage].treasure>0 ||
+           stage<(unsigned)m->unlocked || (stage==STAGE_HALLS && m->halls_cleared));
 }
 bool frontend_leave_to_map(const frontend_t *m) {
-    return m->in_boss || m->in_bonus || has_boss_start(m,m->stage);
+    return m->in_boss || m->in_bonus || (m->boss_layouts && m->unlocked>STAGE_TEMPLE) || has_boss_start(m,m->stage);
 }
 bool frontend_boss_available(const frontend_t *m) {
     return m->screen==MENU_STAGE_MAP && has_boss_start(m,m->selected);
@@ -34,6 +35,7 @@ bool frontend_bonus_available(const frontend_t *m) {
     return m->screen==MENU_STAGE_MAP && (m->bonus_access & (1u<<m->selected));
 }
 void frontend_earned_exit(frontend_t *m,int score,int treasure,int total) {
+    if (m->stage==STAGE_HALLS) m->halls_cleared=true;
     m->perfect_stage=treasure==total && total>0;
     if (m->perfect_stage) m->bonus_access|=(uint16_t)(1u<<m->stage);
     m->map_score=score+m->health_points+m->hat_points;

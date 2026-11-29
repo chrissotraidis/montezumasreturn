@@ -9,6 +9,7 @@ typedef struct {
     bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies,campaign_map;
     int32_t scene_savings,particle_savings;
     size_t event_savings;
+    bool in_boss;
     uint16_t boss_treasure_total;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
 } io_t;
@@ -152,8 +153,11 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
             boss->seconds=number(io,boss->seconds,4);
             boss->treasure=number(io,boss->treasure,2);
             boss->total=number(io,boss->total,2);
-            if (c.map.active_boss==i+1) io->boss_treasure_total=boss->total;
-            if (boss->score<0 || !boss->treasure || boss->treasure>boss->total || boss->seconds>INT32_MAX)
+            if (c.map.active_boss==i+1) {io->in_boss=true;io->boss_treasure_total=boss->total;}
+            // The original cleared-stage fallback opens the alternate with six zero counters.
+            if (!boss->treasure && (boss->score || boss->seconds || boss->total ||
+                    (i>=c.map.unlocked && i!=CAMPAIGN_MAP_STAGES-1))) io->good=false;
+            if (boss->score<0 || boss->treasure>boss->total || boss->seconds>INT32_MAX)
                 io->good=false;
         }
     } else c.map=(campaign_map_t){0};
@@ -234,10 +238,11 @@ static void event_fields(io_t *io,snapshot_state_t *state) {
 static void actor_fields(io_t *io,snapshot_state_t *state) {
     actors_t *actors=state->actors;
     int treasure=(int)number(io,(uint32_t)actors->treasure,2);
-    int capacity=io->boss_treasure_total ? io->boss_treasure_total : actors->treasure_total;
-    if (io->mode==1 && io->boss_treasure_total) actors->treasure_total=io->boss_treasure_total;
+    int capacity=io->in_boss ? io->boss_treasure_total : actors->treasure_total;
+    if (io->mode==1 && io->in_boss) actors->treasure_total=io->boss_treasure_total;
     for (int i=0;actors->pickups && i<actors->pickup_count;++i)
-        if ((actors->pickups[i].flags & (PICKUP_TREASURE|PICKUP_TEMPLATE))==(PICKUP_TREASURE|PICKUP_TEMPLATE)) ++capacity;
+        if ((actors->pickups[i].flags & PICKUP_TREASURE) &&
+            ((actors->pickups[i].flags & PICKUP_TEMPLATE) || (io->in_boss && !io->boss_treasure_total))) ++capacity;
     if (treasure>capacity) io->good=false;
     if (io->mode==1) actors->treasure=treasure;
     if (io->packed_pickups) {
