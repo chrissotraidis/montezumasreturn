@@ -1,5 +1,7 @@
 # N64 resume plan
 
+One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)
+
 The assembled ROM also played the entire normal Lair from the earned Cat map. All 47,863 ordinary fixed-clock inputs matched the host through UNDONE, followed by the results, map and movement in WENTER. [Continuous Lair evidence](evidence/N5/live-lair/RESULT.md)
 
 The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the map and saves and restores playable WENTER. A flushed 32 KiB Controller Pak retained the original 14,243-byte Lair note alongside the new 13,608-byte Dragonfly note. [Lair-to-Dragonfly cartridge evidence](evidence/N5/lair-dragonfly-transfer/RESULT.md)
