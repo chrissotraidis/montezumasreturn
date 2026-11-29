@@ -13,12 +13,20 @@ case "$mode" in
         route=${5:?ordinary Temple controller recording}
         trace=${6:?matching host trace}
         tick=${7:?first saved AC tick}
+        profile=${8:-android}
+        case "$profile" in
+            android) export MR64_PLAYER_OPENING=1 MR64_RDP_COMPAT=1 ;;
+            replay) export MR64_PLAYER_OPENING=0 MR64_RDP_COMPAT=0 ;;
+            *) echo "Expected android or replay for the renderer profile" >&2; exit 2 ;;
+        esac
         mkdir "$out"
         cp -R "$fs" "$out/fs"
         out=$(cd "$out" && pwd -P)
         python3 n64/tools/temple_ac_pacing.py prepare "$out" "$sim" "$out/fs/t1/level.bin" "$route" "$trace" "$tick"
         make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
             FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j4 n4_ac_pacing.z64 >"$out/build.log" 2>&1
+        python3 n64/tools/check_campaign_files.py "$out/fs/t1" "$out/obj/t1.dfs" "$out/n4_ac_pacing.z64" >"$out/files.json"
+        printf '%s\n' "$profile" >"$out/renderer.txt"
         cpaktool format --size 32 "$out/seed.pak"
         cpaktool add "$out/seed.pak" "$out/notes/MR64.HB-TEMPLE.A"
         ;;

@@ -1223,7 +1223,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
         }
 #ifdef MR64_AC_PACING
-        ac_after_draw(level->world.rooms[player->room].name,player,campaign->seconds);
+        ac_after_draw(level,player,campaign->seconds,previous_frame);
 #endif
 #ifdef MR64_LIVE_IDLE_PROBE
         if (ticks==MR64_IDLE_WARM_TICKS) {

@@ -1,6 +1,7 @@
 """Prepare a cold Temple AC pacing run, or check the completed cartridge sample."""
 import argparse
 import csv
+import hashlib
 import itertools
 import json
 import os
@@ -9,6 +10,8 @@ import re
 import struct
 import subprocess
 import tempfile
+
+from PIL import Image
 
 from sim_feedback import ACTION_BITS
 
@@ -78,7 +81,25 @@ def check(out, log):
     frames, elapsed = map(int, match.groups()[:2])
     if frames != MEASURE // 2 or elapsed <= 0:
         raise ValueError("invalid AC frame or clock count")
-    return dict(frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed,
+    lighting = {}
+    for room, hits, misses, shade, copy in re.findall(
+            r"^MR64 AC light room=(\S+) hits=(\d+) misses=(\d+) shade_us=(\d+) copy_us=(\d+)$", text, re.M):
+        if room in lighting:
+            raise ValueError(f"repeated lighting counters for {room}")
+        lighting[room] = dict(hits=int(hits), misses=int(misses), shade_us=int(shade), copy_us=int(copy))
+    ac = lighting.get("AC")
+    if ac is None or ac["hits"] + ac["misses"] != frames:
+        raise ValueError("missing AC room lighting draws")
+    capture = re.search(r"^MR64 AC final_frame=(\d+)$", text, re.M)
+    if not capture:
+        raise ValueError("missing final AC frame marker")
+    with Image.open(log.parent / f"frame-{capture[1]}.png") as image:
+        rgb = image.convert("RGB")
+        if rgb.size != (320, 240) or rgb.getbbox() is None:
+            raise ValueError("expected a visible 320 by 240 AC frame")
+        pixels = hashlib.sha256(rgb.tobytes()).hexdigest()
+    return dict(frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
+                final_rgb_sha256=pixels,
                 meets_30_fps=frames*1000000 >= 30*elapsed)
 
 

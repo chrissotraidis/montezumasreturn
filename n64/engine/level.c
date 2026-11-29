@@ -579,7 +579,11 @@ void level_draw_room(level_t *level, int room) {
                      level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed,cache,0),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
-        memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;
+        if (!reuse) {
+            memcpy(cache->lights,lights,count*sizeof *lights);
+            cache->count=count;
+            cache->valid=true;
+        }
         cache->frames_ready=true;
         if(!level->blocks[room]){
             level_prefetch_batches(level,chunk,r->batch_count);
