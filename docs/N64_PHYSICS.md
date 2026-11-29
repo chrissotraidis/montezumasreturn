@@ -456,3 +456,7 @@ the same roll while their headings diverged. With elapsed time in seconds, the
 measured roll followed `(π/16) sin(πt) sin(πt/3)` to within 0.000027 radians.
 The observed range was −0.196294 to +0.110443 radians. After recovery the
 coasting camera leveled out. Held turning produced a separate banking effect.
+
+Run `python3 n64/tools/check_native_recovery_roll.py COAST/campaign.csv TURN/campaign.csv`
+on the two recordings. It checks continuous recovery, the measured curve,
+identical roll across the two routes and the independent change in heading.
