@@ -83,3 +83,18 @@ All 26,526 states matched with zero position error. The opening, treasure, low-h
 The separate ordinary-controller run completed 27,246 inputs and matched all 55 required samples. It reached SEEYA with eight treasures, two hats and 12,700 stage points, earned 20,200 total and restarted through Play Again. Its mixer submitted 14,374,400 clean stereo frames. A frontend run covered all ten screens, saved once and restored twice. All 49 captures matched the preceding ares review pixel for pixel.
 
 Two private production builds reproduced both byte orders at source commit `cadb631`. Gopher64 cold-loaded the earned 12,812-byte Pak note with the same CRC in a second process. Its 4 MiB configuration showed the Expansion Pak notice. The direct ares timing comparison and physical-console checks remain pending. Private evidence is under `build/cache/indexed`, `build/model` and `build/integrated` in the room-draw-order worktree. The existing prewarmed review remains available.
+
+## Indexed Temple review on two stock emulators
+
+The private review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`, SHA-256 `6b05c4593376e170473955eab84c2c5465b1b842747d6da475c6fc9060c55ad5`. Two independent production builds matched in both byte orders. The archive passed extraction and all member digest checks.
+
+| Stock emulator, 8 MiB | Whole Temple | PLACE, inputs 24,001–25,000 | Stereo frames |
+| --- | ---: | ---: | ---: |
+| Gopher64 v1.2.2 | 31.264 fps | 26.111 fps | 13,810,688 |
+| ares v148 | 31.121 fps | 24.783 fps | 13,875,200 |
+
+Each emulator matched 26,526 host states and the four opening, first-treasure, low-health and checkpoint captures. Both passed four paired AV windows, native campaign and regeneration checks, room residency, music and effects. Both recorded zero underruns, clipping and audited cache mismatches. Each reproduced all 49 menu reference images and showed the Expansion Pak notice with 4 MiB.
+
+Gopher64 also completed 27,246 ordinary inputs through SEEYA and Play Again. All 55 samples matched, the results awarded 20,200 points, and a fresh production process restored its 12,812-byte Controller Pak note. The separately packaged ParaLLEl build and Gopher64 each cold-restored a note earned in the other emulator. Physical controller, display, audio and power-cycle checks remain pending. The boss interval on both emulators remains below 30 fps. [Cross-emulator Pak evidence](../../N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
+
+The separate ares ordinary-controller run subsequently matched all 55 samples across 27,246 inputs. It reached SEEYA with 12,700 points, eight treasures and two hats, earned 2,500 health and 5,000 hat points, and selected Play Again for a fresh stage. The two emulators’ results framebuffers at frame 13,635 matched pixel for pixel. Its 14,579,200 stereo frames had zero clipping, underruns or audited cache mismatches. The private finish, stereo and framebuffer receipts are under `build/integrated/ordinary-finish/ares` and its parent in the room-draw-order worktree.

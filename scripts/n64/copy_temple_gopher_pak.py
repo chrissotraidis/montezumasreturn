@@ -29,8 +29,12 @@ def copy_pak(old_review, new_review, old_saves, new_saves):
         raise ValueError("expected a Gopher64 four-port Controller Pak image")
     new_saves.mkdir(parents=True, exist_ok=True)
     destination = new_saves / new_name
+    return write_new_pak(destination, data)
+
+
+def write_new_pak(destination, data):
     # Link the finished copy into place atomically. Even an empty existing Pak belongs to its owner.
-    with tempfile.NamedTemporaryFile(dir=new_saves) as temporary:
+    with tempfile.NamedTemporaryFile(dir=destination.parent) as temporary:
         temporary.write(data)
         temporary.flush()
         os.fsync(temporary.fileno())

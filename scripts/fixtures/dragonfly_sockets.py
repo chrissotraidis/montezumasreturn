@@ -12,6 +12,9 @@ class DragonflySockets(DragonflyWrite):
         yield from self.return_to_hichair()
         yield from self.install_discs()
 
+    def cross_dome_bank(self):
+        yield from self.steer_water(-16.72, -6.77, 2.05)
+
     def return_to_hichair(self):
         for x, z, seconds in (
             (-29.12, -17.10, .68), (-27.60, -16.08, .73),
@@ -20,11 +23,14 @@ class DragonflySockets(DragonflyWrite):
         ):
             yield from self.steer_water(x, z, seconds)
         self.checkpoint("returned to the DOME high bank", ("DOME",))
-        yield from self.steer_water(-16.72, -6.77, 2.05)
+        yield from self.cross_dome_bank()
         yield from self.hold(.33, "ctrl", "up")
         self.phase = "descending through the DOME air shaft"
         yield from self.swim_to(-16.675, -21.97, -6.76, 14, .48)
         self.checkpoint("at the ARCH tunnel", ("ARCH",))
+        yield from self.return_from_arch()
+
+    def return_from_arch(self):
         self.phase = "swimming back to DRAIN"
         yield from self.swim_to(-16.675, -21.96, 12.38, 13, .47)
         self.checkpoint("below the DRAIN opening", ("DRAIN",))

@@ -9,6 +9,10 @@ static const struct { const char *stage, *first_room; } stages[]={
     {"flingy","FIVEJUMP"},{"t2","INCOME"},{"christ","WELCOME"},{"wood","DROPIN"},{"bonus1","BOUNCE"},{"bonus2","WHIRL"},
     {"bonus3","TRAP"},{"bonus4","ANGLES"},{"bonus5","TOP"},{"bonus6","BONUS8"},
     {"bonus7","FLIPPER"},{"bonus8","BA"},{"bonus9","GEMBOX"},
+#ifdef MR64_INCLUDE_BOSS_STAGES
+    {"t1x","PLACEX"},{"recx","ZX"},{"unx","SURFACEX"},{"waterx","DROPITX"},{"platterx","GONE2X"},
+    {"flingyx","KGROOMX"},{"t2x","SWITCHDX"},{"christx","RBOSSX"},{"woodx","MROOMX"},
+#endif
 };
 
 static FILE *stage_file(const char *name) {
@@ -80,5 +84,9 @@ int main(void) {
         debugf("MR64 assembled %s first=%.8s rooms=%u textures=%u music=%u effects=%u save=%08lx\n",
                stage,first,header.rooms,header.textures,music,effects,(unsigned long)save_ids[i]);
     }
+#ifdef MR64_INCLUDE_BOSS_STAGES
+    harness_done("ok nine campaign nine bonus and nine Boss Start asset sets");
+#else
     harness_done("ok nine campaign and nine bonus asset sets");
+#endif
 }

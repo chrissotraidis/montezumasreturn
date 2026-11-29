@@ -62,3 +62,21 @@ Two fresh `scripts/n64/demo.sh LABEL rdp-compat` builds produced identical 5,292
 On ParaLLEl-N64 with Angrylion and CXD4, the full profile averaged 30.918 fps. The slowest 1,000-input boss interval rose from 19.142 to 22.679 fps. All 26,526 states matched the independent host with zero position error. The native campaign, regeneration, musical cue order, effects and residency checks passed. Peak footprint was 7,653,376 bytes. Each of the four retained framebuffers matched the previous compatibility build pixel for pixel. All four retained stereo windows passed; the full mixer delivered 13,447,168 stereo frames without clipping or underruns.
 
 The ordinary-controller diagnostic matched all 55 sampled states over 27,246 inputs, reached the Temple exit with 12,700 points, eight treasures and two hats, and presented the 20,200-point result and Play Again. Its mixer delivered 14,189,056 stereo frames without clipping or underruns. In stock RetroArch the packaged launcher reached the cave, paused and saved a 12,816-byte generation-one note to an isolated port-one Pak. A cold launch restored the same CRC, `90c56e50`. The private guide includes the keyboard mappings and separate hardware test scope.
+
+## Moving a Temple Pak between Gopher64 and RetroArch
+
+The indexed standalone Temple ROMs can share a port-one Controller Pak between Gopher64 v1.2.2 and the tested RetroArch ParaLLEl-N64 core. Each production ROM cold-loaded the other's earned slot A through the title menu.
+
+| Source | Receiving frontend | Restored bytes | CRC | Restored clock | Action after load |
+| --- | --- | ---: | --- | ---: | --- |
+| Gopher64 | Stock RetroArch | 12,812 | `177ae6c9` | 2.160002 s | Paused and resumed at 2.864003 s |
+| Stock RetroArch | Gopher64 | 12,816 | `90c56e50` | 10.671920 s | Forward movement at 11.071915 s |
+
+To take a Pak to another emulator, start from a compatible Temple review directory for each emulator and a private copy of the receiving save profile. Each review must contain its own `Temple-Demo.z64` and `manifest.json`. Use the receiving emulator's existing save container as the template. With both emulators closed, run the following with your local paths:
+
+```sh
+python3 scripts/n64/copy_temple_port_one.py \
+  "$source_review" "$source_save" "$target_review" "$target_template" "$fresh_save_directory"
+```
+
+The helper checks both cartridge hashes and their save identity, then copies the complete 32 KiB port-one Pak into the receiving format. The source and template stay intact. The output keeps the target template's other three Paks and all other save memory. It uses the expected save filename and refuses to overwrite an existing file. Use the new file in a separate receiving profile. This procedure was tested with the Gopher64 four-port .mpk and the 296,960-byte ParaLLEl-N64 Temple-Demo.srm. Private window captures, both cold logs and the source-preservation checks are in the temple-cross-emulator-pak worktree under `build/transfer`.

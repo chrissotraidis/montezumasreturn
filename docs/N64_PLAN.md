@@ -1,5 +1,7 @@
 # N64 port plan
 
+Gopher64 and ares have cleared all nine bonuses with perfect collections from their ordinary entrances. Bonus 8 finished with 48/48, 30,000 points, one hat and 1.770 seconds left. [Perfect bonus results](evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
+
 Execution loop and accepted scope/decisions: [N64_GOAL_LOOP.md](N64_GOAL_LOOP.md).
 Current implementation/proofs: [STATUS](STATUS.md) and [resume plan](N64_RESUME.md).
 

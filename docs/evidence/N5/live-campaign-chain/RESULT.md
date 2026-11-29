@@ -72,3 +72,11 @@ The Halls exit played all 1,530 pictures and ended with the last frame at 101.93
 The 55,754,752-byte input-instrumented cartridge has SHA-256 `42a01ce3e272d38566bcf027197f686725580edf2c4e5e13e705c21fe1a7a58c`. It uses the persistent-map campaign staging, predating the production ending decoder padding. Both independently reproduced production ROMs and the later earned Halls ending check are described in [the production ending receipt](../ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit).
 
 The four-stage-live worktree holds the emulator log, 18 captured frames and per-stage JSON in `build/fixed-late/full-new/gopher/`. Reproduce with `scripts/n64/live_campaign_ending.sh new` and the nine route directories described above. Run `n64/tools/check_live_chain.py --ending-start new` against the single emulator log and the nine independent host traces in map order.
+
+## Independent New Game through the ending in ares
+
+Ares v148 at 8 MiB started one fresh New Game and completed all nine default stages continuously using the same 369,027 ordinary controller inputs as the Gopher64 run. No Pak was loaded. All 1,490 sampled states matched the independent host traces, including each exit. The 18 actual 320 × 240 entry and exit images matched the Gopher64 images pixel for pixel.
+
+Lair exited UNDONE with 20,700 points and three hats. Rat Race exited RATEND at 17,300 with two hats. Halls exited WSTART with 32,000 points, 18 treasures and one hat. The normal exit started the full 1,530-picture ending. The last picture was presented at 101.933 seconds with the stereo cursor at 102.002 seconds. Ares restored the earned Halls results and returned to map selection eight (the ninth location), finishing at frame 184,602. There were two host graphics pipeline compile stalls logged. No RSP cache-coherence warning appeared in the run.
+
+The private diagnostic is 55,754,752 bytes, big-endian SHA-256 `5464bc642133d879e10f0c8e6faf4166deb90cb575a4dc95cd9e80fe224a4736`. Its staging includes the private controller recordings and decoder padding. The room-vertex-shading worktree holds the session, 18 PNGs, nine-stage host comparison and ares stderr under `build/full-ares/`. Use the New Game reproduction command above. Full-campaign mixer counter measurements on the later instrumented build are tracked separately.

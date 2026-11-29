@@ -1,5 +1,19 @@
 # Current status
 
+Gopher64 and ares have cleared all nine bonuses with perfect collections from their ordinary entrances. Bonus 8 finished with 48/48, 30,000 points, one hat and 1.770 seconds left. [Perfect bonus results](evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
+
+The current standalone Temple review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Gopher64 and ares averaged 31.264 and 31.121 fps. The slow boss interval measured 26.111 and 24.783 fps. Both passed rendering, audio, navigation and the 4 MiB notice. Physical playtesting remains pending. [Temple review and measurements](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
+
+Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
+
+Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
+
+The cartridge and original Mac engine both earned all twelve exterior gems in Bonus 8. Gopher64 finished this route with 30/48 and 21,000 points. [Both drum exteriors](evidence/N5/bonus-stages/RESULT.md#all-twelve-bonus-8-exterior-gems)
+
+The standalone indexed Temple builds cold-loaded each other’s port-one saves in stock RetroArch and Gopher64. Both restored the original CRC and stage clock. [Transfer instructions and receipts](evidence/N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
+
+Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
+
 The indexed Temple build for RetroArch/ParaLLEl-N64 averages 30.918 fps. Its slowest boss interval improved from 19.142 to 22.679 fps. The packaged launcher cold-restored a fresh Controller Pak note. [ParaLLEl review and measurements](evidence/N64_DEMO/cartridge/RESULT.md#indexed-temple-on-parallel-n64).
 
 Bonus 8 now reaches 33/48 and 19,000 points in Gopher64 by riding the far drum to collect five exterior gems. The original Mac engine earned all six exterior gems on the first drum. [Bonus 8 evidence](evidence/N5/bonus-stages/RESULT.md#exterior-gems-on-the-rotating-drums).

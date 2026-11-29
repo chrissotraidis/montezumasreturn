@@ -17,9 +17,12 @@ class DragonflyDrain(TempleToRope):
             else:
                 yield ()
 
+    def opening_drop(self):
+        yield from self.hold(7.5)
+
     def play(self):
         # The stock opening fall takes Max straight into the pool.
-        yield from self.hold(7.5)
+        yield from self.opening_drop()
         self.checkpoint("splashed into Dragonfly Dungeon", ("HICHAIR",))
         if self.row["locomotion"] != "2" or self.f("treasure") != self.opening_pearls:
             raise ValueError(f"expected an underwater opening with {self.opening_pearls} pearls")
