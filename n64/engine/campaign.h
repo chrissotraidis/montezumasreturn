@@ -5,9 +5,18 @@
 
 enum { CAMPAIGN_MAP_STAGES = 9 };
 typedef struct {
+    int32_t score;
+    uint32_t seconds;
+    uint16_t treasure, total;
+} boss_checkpoint_t;
+
+typedef struct {
     uint8_t unlocked;
     uint16_t bonus_access;
     int32_t score;
+    uint16_t boss_access;
+    uint8_t active_boss;  // One-based stage when playing the alternate layout.
+    boss_checkpoint_t boss[CAMPAIGN_MAP_STAGES];
 } campaign_map_t;
 
 typedef struct {

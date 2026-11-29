@@ -18,6 +18,15 @@ static const char *note_path(int slot) {
     if (!strcmp(stage_rom_root(),"rom:/christ/"))
         return slot ? "cpak1:/MR64.HB-RAT RACE.B" : "cpak1:/MR64.HB-RAT RACE.A";
     const char *root=stage_rom_root();
+    // Keep alternate-layout notes separate from all ordinary and bonus saves.
+    static const char *const bosses[]={"rom:/t1x/","rom:/recx/","rom:/unx/","rom:/waterx/","rom:/platterx/",
+                                       "rom:/flingyx/","rom:/t2x/","rom:/christx/","rom:/woodx/"};
+    for (unsigned i=0;i<sizeof bosses/sizeof bosses[0];++i) if (!strcmp(root,bosses[i])) {
+        static char boss_note[]="cpak1:/MR64.HB-BOSS1.A";
+        boss_note[sizeof boss_note-4]=(char)('1'+i);
+        boss_note[sizeof boss_note-2]=slot ? 'B' : 'A';
+        return boss_note;
+    }
     if (!strncmp(root,"rom:/bonus",10) && root[10]>='1' && root[10]<='9' && root[11]=='/' && !root[12]) {
         static char bonus_note[]="cpak1:/MR64.HB-BONUS1.A";
         bonus_note[sizeof bonus_note-4]=root[10];
@@ -155,6 +164,7 @@ const char *pak_message(pak_result_t result,bool saved) {
         if (!strcmp(stage_rom_root(),"rom:/t2/")) return "No Spikes save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/wood/")) return "No Halls save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/christ/")) return "No Rat Race save on this Pak";
+        if (strstr(stage_rom_root(),"x/")) return "No boss save on this Pak";
         if (!strncmp(stage_rom_root(),"rom:/bonus",10)) return "No bonus save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/flingy/")) return "No Circus save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/platter/")) return "No Monkey save on this Pak";

@@ -4,6 +4,10 @@ Gopher64 and ares have cleared all nine bonuses with perfect collections from th
 
 The current standalone Temple review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Gopher64 and ares averaged 31.264 and 31.121 fps. The slow boss interval measured 26.111 and 24.783 fps. Both passed rendering, audio, navigation and the 4 MiB notice. Physical playtesting remains pending. [Temple review and measurements](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
 
+The original Mac game and assembled cartridge both opened the cleared Cat Caves boss room from the map with one hat and an empty checkpoint. Gopher64 restored the new boss note after a cold boot and retained the older Rat and Halls notes. [Cleared Cat map and cold save](evidence/N5/alternate-exits/RESULT.md#cleared-cat-caves-from-the-original-and-cartridge-maps)
+
+The optional 27-layout campaign now opens the earned Temple Boss Start from the map. Gopher64 and ares restored the PLACEX note after a cold boot. In the production ROM, separate notes recovered the regular checkpoint and boss entrance before the first stage clear. [Temple Boss Start and Pak checks](evidence/N5/alternate-exits/RESULT.md#earned-temple-boss-start-on-the-cartridge)
+
 Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
 
 Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
@@ -24,7 +28,7 @@ Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expire
 
 The room-indexed Temple renderer reached 31.264 fps in Gopher64 and 26.111 fps during its slowest boss interval. All 26,526 states, four render windows, the ordinary exit and a production cold Pak restore passed. [Temple measurements](evidence/N5/temple-palette-scale/RESULT.md#drawing-objects-in-room-order)
 
-All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. Ordinary campaign selection of these layouts remains unverified. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)
+All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. The earned Temple map entry is verified below. The other eight map entries await equivalent evidence. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)
 
 Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 

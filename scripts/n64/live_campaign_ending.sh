@@ -56,4 +56,7 @@ python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
 scope=(--ending-start "$stage")
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
 python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
+if [[ $stage == new ]]; then
+    python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
+fi
 cat "$run/chain.json"

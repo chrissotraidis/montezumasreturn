@@ -33,3 +33,35 @@ The original Mac game offers Boss Start in the stage submenu after a qualifying 
 | WOODX | MROOMX | 20,500 | 17/69 | 564 |
 
 Cat Caves had no earned Boss Start in this profile. Its separate direct-entry RECX cartridge starts in ZX. The original profile retained SHA-256 `bff0ab2adbadbd53b1dcb69c852b5f48fd8c0b0f1526babde9d0e6063264a9a7`. Reproduce any available entry with `scripts/verify_native_boss_start.py STAGE PRIVATE_PROFILE FRESH_OUTPUT --host NATIVE_HOST`. [Assembled cartridge inventory](../campaign-assets/RESULT.md#optional-boss-start-layouts)
+
+## Earned Temple Boss Start on the cartridge
+
+From New Game, ares v148 and Gopher64 v1.2.2 each played 27,246 ordinary controller inputs through SEEYA. All 110 sampled states matched the independent host. Both used the stage map to return to Temple, pressed L and entered PLACEX with the checkpoint's 6,700 points, 7/84 treasures, 391 seconds and one hat. Both saved after moving and cold-loaded the same 2,907-byte note, CRC `427e7c53`, at 391.383789 seconds. The original Mac reference above reached the same room with the same score, treasure and hats on its own route at 359 seconds.
+
+A separate Gopher64 run paused after the first checkpoint, before the stage clear. It saved the regular game at 391.203064 seconds, returned to the map with only Temple unlocked, entered Boss Start and saved again. Two fresh Gopher64 processes ran the production ROM with copies of this Pak. A in the title stage selector restored the 12,841-byte regular note in PLACE (CRC `fbbeed51`). L restored the 2,907-byte boss note in PLACEX (CRC `ae5426d4`). Both accepted ordinary movement and pause. A further production check reopened the earned map from pause and reentered PLACEX with L.
+
+Two independent 27-layout conversions and production builds produced identical 62,242,816-byte ROMs. The private review directory is `build/n64/review/campaign-boss-start-20261129/`. Its big-endian SHA-256 is `faac9a1f21a78dca8bf5b4567bd1a38c490df5bd828609cd104524948315c2e7`. The little-endian SHA-256 is `fcc6ec2790ae8f616afecb2f3c08d6a6bbbfd636693548b4193325ff607ae551`. The review includes the play guide and both byte orders. The optional record preserves earned score, treasure, total and time. Original checkpoint enemy counts, physical Pak persistence and ordinary map entrance to the other eight cartridge layouts remain open.
+
+Reproduce the cartridge check with `bash scripts/n64/earned_boss_start.sh CAMPAIGN_27 TEMPLE_ROUTE FRESH_LABEL`. Append `early` to leave Temple at the checkpoint. Both modes use fresh Pak directories.
+
+## Cleared Cat Caves from the original and cartridge maps
+
+The original Mac game can open a cleared stage’s Boss Start even when the profile has no saved checkpoint for that stage. Opening the stage submenu creates a record with all six counters zero. The copied Halls profile had a Cat clear and no Cat checkpoint. Ordinary map input opened RECX in ZX with zero score, 0/0 treasures, 0/0 enemies, one hat and a new clock. A separate original Cat run replayed its recorded ordinary keys through the first Z entrance, walked back from z=329.99 to 326.63 in BALLY, and crossed to z=331.56 in Z. That second crossing also left the Cat checkpoint flag clear. Neither check modified the source profile.
+
+The original-engine map checks now cover all nine boss layouts. Eight restored their previously saved records. The original enemy counters, sampled on the first playable tick, were:
+
+| Stage | Killed | Total |
+| --- | ---: | ---: |
+| Temple | 3 | 7 |
+| Cat Caves, cleared-stage entrance | 0 | 0 |
+| Lair | 1 | 13 |
+| Dragonfly | 5 | 12 |
+| Monkey | 2 | 8 |
+| Circus | 2 | 11 |
+| Spikes | 2 | 5 |
+| Rat | 0 | 14 |
+| Halls | 3 | 11 |
+
+The assembled cartridge derives earlier clears from the furthest unlocked stage and records a completed Halls separately. A saved checkpoint takes priority. Gopher64 loaded a copy of the Halls note earned by the earlier Rat-to-Halls transfer (13,858 bytes, CRC `e34dc51f`). From pause, the controller returned to the map, selected Cat and pressed L. The diagnostic reached ZX at 0.032 seconds with zero points, 0/0 treasure and one hat. It moved, paused and saved. The production ROM repeated that route and wrote a 1,737-byte Boss Start note, CRC `f681a172`. A new production process restored it by selecting Cat and pressing L at the title. The older Rat and Halls notes extracted from the resulting Pak both matched their original contents.
+
+The two independently staged 62,242,816-byte production builds matched. The private review with both byte orders is `build/n64/review/campaign-cleared-boss-20261129/`. The big-endian SHA-256 is `09ab7004e585b21a38194a4d5a7cd282bdd1dcac682b5e51cedbe780aedf7dc8`. The little-endian SHA-256 is `13da28d8f0d2309f029701a0807ff402e2c34696c0b3c574b37a245e7cb44ffc`. To repeat the instrumented route, build `n5_cleared_boss_start.z64` against the 27-layout staging and use a copy of the earned Rat-to-Halls Pak. The cold cartridge checks cover score, treasure, time, controls and persistence. Restoring the original enemy statistics on the cartridge remains open.
