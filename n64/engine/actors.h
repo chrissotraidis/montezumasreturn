@@ -8,6 +8,7 @@
 #include "events.h"
 #include "player.h"
 #include "combat.h"
+#include "enemy_counts.h"
 #include "walker_navigation.h"
 
 enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3, ACTOR_TIMED = 4, ACTOR_COBRA = 5 };
@@ -80,6 +81,7 @@ typedef struct {
     const uint8_t *initial_motion; // optional five big-endian floats per placed actor
     bool *taken;
     int pickup_count, treasure, treasure_total;
+    enemy_counts_t enemies;
     const level_rope_t *ropes;
     int rope_count;
     const uint8_t *rope_records; // optional AC06: local geometry and event binding
