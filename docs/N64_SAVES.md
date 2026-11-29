@@ -427,3 +427,17 @@ The subsequent native palette-transfer correction changes only derived drawing
 colors. It does not change converted bundles, canonical asset ID or serialized
 controller state. The corrected normal Temple route is verified separately;
 no corrected-variant earned Pak run is claimed.
+
+## Moving a standalone Temple Pak between Gopher64 builds
+
+Gopher64 v1.2.2 names its four-port Pak image after the cartridge title and the SHA-256 of the canonical big-endian ROM. A different Temple binary can therefore start with an empty Pak even when both builds use the same level save identity. Close Gopher64 first. To bring a previous review's Pak into a fresh save directory, run
+
+```sh
+python3 scripts/n64/copy_temple_gopher_pak.py \
+    /path/to/previous/Temple-N64-Review /path/to/new/Temple-N64-Review \
+    /path/to/previous/portable_data/data/saves /path/to/new/portable_data/data/saves
+```
+
+The tool verifies both review ROMs against their manifests, compares the level save identities and copies the complete four-port image under the destination name. It stops if that name already exists. Use the destination folder from a fresh Gopher64 profile in that case. The original Pak stays in place.
+
+The prewarmed and room-indexed production ROMs each cold-loaded the other's 12,812-byte note in a new Gopher64 process. Both accepted movement after loading. The earlier note retained CRC `99578c61` and the newer note retained CRC `177ae6c9`. Both source profiles matched their pre-test file hashes. Retaining the old filename alone produced an empty-slot result in the updated ROM.
