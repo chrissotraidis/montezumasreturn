@@ -5,6 +5,8 @@ from fixtures.temple_side_loop_n64 import TempleSideLoop
 
 
 class HandleFinish(EntranceTreasure):
+    ride_lift = TempleSideLoop.ride_lift
+
     def enter_jeffer(self):
         yield from super().enter_jeffer()
         yield from SecretGem.collect_secret_gem(self)

@@ -223,6 +223,9 @@ class Temple:
         yield from self.lower_cavern()
         yield from self.aim(0)
         yield from self.go(-55.55,-39.3,3,.29)
+        yield from self.collect_waterway_pearls()
+
+    def collect_waterway_pearls(self):
         yield from self.go(-58.49,-40.78,1.9,.25)
         self.checkpoint("collected Waterway pearl", ("WATERWAY",))
         if self.f("treasure") < 1 or self.f("score") < 1700:

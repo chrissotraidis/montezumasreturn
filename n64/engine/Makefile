@@ -585,7 +585,8 @@ n4_hud_feedback.z64: N64_ROM_TITLE = "MR64 HUD feedback"
 n4_hud_feedback.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_hud_feedback.elf: $(BUILD_DIR)/tests/n4_hud_feedback.o $(ENGINE)
 
-n4_live_finish.z64 n4_treasure_finish.z64 n4_entrance_treasure_finish.z64 n4_james_finish.z64: $(BUILD_DIR)/t1.dfs
+n4_live_finish.z64 n4_treasure_finish.z64 n4_entrance_treasure_finish.z64 n4_james_finish.z64 n4_lift_gems_finish.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_lift_gems_finish.elf: $(BUILD_DIR)/tests/n4_lift_gems_finish.o $(ENGINE)
 $(BUILD_DIR)/n4_james_finish.elf: $(BUILD_DIR)/tests/n4_james_finish.o $(ENGINE)
 $(BUILD_DIR)/n4_entrance_treasure_finish.elf: $(BUILD_DIR)/tests/n4_entrance_treasure_finish.o $(ENGINE)
 $(BUILD_DIR)/n4_treasure_finish.elf: $(BUILD_DIR)/tests/n4_treasure_finish.o $(ENGINE)

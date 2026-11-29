@@ -10,8 +10,9 @@ case "${3:-ordinary}" in
     ordinary) fixture=fixtures.temple_live_finish; target=n4_live_finish; options=() ;;
     treasure-room) fixture=fixtures.temple_treasure_room; target=n4_treasure_finish; options=(--treasure-room) ;;
     entrance-treasure) fixture=fixtures.temple_entrance_treasure; target=n4_entrance_treasure_finish; options=(--entrance-treasure) ;;
+    lift-gems) entities+=,SECGEO,GGEM; fixture=fixtures.temple_lift_gems; target=n4_lift_gems_finish; options=(--lift-gems) ;;
     james-handle) entities+=,SECGEO,GGEM; fixture=fixtures.temple_james_handle; target=n4_james_finish; options=(--james-handle) ;;
-    *) echo "Choose ordinary, treasure-room, entrance-treasure or james-handle" >&2; exit 2 ;;
+    *) echo "Choose ordinary, treasure-room, entrance-treasure james-handle or lift-gems" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$mr64_repo/build/n64/campaign/$label"

@@ -1027,6 +1027,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             }
         } else {
 #endif
+#ifdef MR64_TEMPLE_LIFT_GEMS
+        static int previous_treasure;
+        if (!restarting && actors->treasure!=previous_treasure) {
+            debugf("MR64 live pickup input=%u room=%.8s count=%d score=%d locomotion=%d\n",
+                   route_used,level->world.rooms[player->room].name,actors->treasure,events->points,PLAYER_LOCOMOTION(player));
+            previous_treasure=actors->treasure;
+        }
+#endif
         if(route_used && (route_used%500==0 || (frontend.screen==MENU_COMPLETE && !result_ticks)))
             debugf("MR64 live-route samples=%u room=%.8s pos=%.6f,%.6f,%.6f score=%d hats=%d treasure=%d stage=%.6f\n",
                    route_used,level->world.rooms[player->room].name,player->p[0],player->p[1],player->p[2],

@@ -31,7 +31,7 @@ class TempleSideLoop(N64SecretGem):
             yield from self.steer((-10.4,-121.8),.12)
         self.checkpoint('attached to the rising bar',('UPWEGO',))
         self.phase='riding the moving bar to the upper passage'
-        yield from self.wait_for(lambda:self.f('player_y')>1.0,20)
+        yield from self.ride_lift()
         self.checkpoint('upper moving bar dismount',('UPWEGO',))
         yield from self.steer((-14.0,-122.0),1.4,jump=True)
         self.checkpoint('upper side ledge outcome')
@@ -74,6 +74,9 @@ class TempleSideLoop(N64SecretGem):
         self.checkpoint('JAMES exit lip')
         yield from self.steer((-22.5,-131.0),3,jump=True)
         self.checkpoint('side loop return outcome',('SECROT',))
+
+    def ride_lift(self):
+        yield from self.wait_for(lambda: self.f("player_y") > 1.0, 20)
 
     def descend_james(self):
         yield from self.steer((-22.5,-196.3),2.3,jump=True)

@@ -13,6 +13,8 @@ def main():
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
     route = parser.add_mutually_exclusive_group()
+    route.add_argument("--lift-gems", dest="route", action="store_const", const="lift",
+                       help="check every cartridge pickup, including both Waterway pearls and all three lift gems")
     route.add_argument("--james-handle", dest="route", action="store_const", const="handle",
                        help="require the eleven JAMES pearls collected on the moving handle")
     route.add_argument("--entrance-treasure", dest="route", action="store_const", const="entrance", help="require both entrance staircases and the post-Gog chamber")
@@ -40,16 +42,25 @@ def main():
     base, health, health_points, hats, hat_points, total = tally[0]
     expected_base, finish_count, expected_hats, health_award = {
         None: (12700, 8, 2, 2500), "chamber": (20700, 22, 2, 2500),
-        "entrance": (25700, 30, 2, 2500), "handle": (39950, 48, 1, 4000),
+        "entrance": (25700, 30, 2, 2500), "handle": (39950, 48, 1, 4000), "lift": (43450, 52, 1, 4000),
     }[args.route]
-    if args.route in ("entrance", "handle"):
+    if args.route in ("entrance", "handle", "lift"):
         expected_pickups = {"CANNY": 1, "NGCAVE": 1, "ENTER": 6, "TREASURE": 15}
-        if args.route == "handle":
+        if args.route in ("handle", "lift"):
             expected_pickups.update(SECROT=2, AC=5, JAMES=11)
+        if args.route == "lift":
+            expected_pickups.update(UPWEGO=3, WATERWAY=2)
+            expected_events = [(str(i), row["room"], row["treasure"], row["score"], row["locomotion"])
+                               for i, row in enumerate(rows[1:], 1) if row["treasure"] != rows[i-1]["treasure"]]
+            actual_events = re.findall(r"^MR64 live pickup input=(\d+) room=(\w+) count=(\d+) score=(\d+) locomotion=(\d+)$",
+                                       log, re.MULTILINE)
+            if actual_events != expected_events:
+                raise SystemExit("Cartridge pickup inputs differ from the host")
         for room, count in expected_pickups.items():
-            pickups = [after for before, after in zip(rows, rows[1:])
+            pickups = [(int(after["treasure"]) - int(before["treasure"]), after) for before, after in zip(rows, rows[1:])
                        if after["room"] == room and int(after["treasure"]) > int(before["treasure"])]
-            if len(pickups) != count or (room == "JAMES" and any(row["locomotion"] != "4" for row in pickups)):
+            if sum(gained for gained, _ in pickups) != count or (
+                    room in ("JAMES", "UPWEGO") and any(row["locomotion"] != "4" for _, row in pickups)):
                 raise SystemExit(f"Expected {count} pickups on the route through {room}")
     if args.route:
         chamber = [row for row in rows if row["room"] == "TREASURE"]

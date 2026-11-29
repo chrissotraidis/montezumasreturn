@@ -60,3 +60,11 @@ The original Mac game entered this jump with 6/84 and 7,700 points after followi
 The portable controller route combines the eight opening treasures, the secret guard and moving handles, and the chamber beyond Gog. Its 37,800 recorded inputs reproduced byte for byte. The host simulation exited through SEEYA with 48/84, 39,950 stage points and one hat.
 
 The standalone cartridge then completed the same 37,800 inputs in Gopher64, matched all 76 sampled states and collected each of the eleven JAMES pearls while attached. The results screen showed 39,950 stage points and 4,000 health points for a total of 43,950. Play Again restarted Temple. The mixer submitted 19,883,008 stereo frames with zero clipping or underruns and zero mismatches across 30,720 audited samples. Repeat with `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL james-handle`.
+
+## Both Waterway pearls and the rising lift
+
+The original Mac game reached UPWEGO by ordinary play. Staying on the moving bar and sliding toward the gems raised the count from two to five. The pickups occurred at ticks 15,983, 16,247 and 16,559. Each added 1,000 points with Max still attached. The original finished this check at 8,700 points and three hats. Repeat the native handle verifier with `--rising-lift` and the private side-loop recording.
+
+The portable host route combines those three gems with both Waterway pearls and the JAMES descent. It regenerated all 37,589 inputs exactly and finished at SEEYA with 52/84 treasures, 43,450 stage points, one hat and 0.7 health. To run the cartridge check, use `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL lift-gems`. It checks the input, room, score, treasure and movement mode at every change in the treasure counter, including two pickups obtained on the same input.
+
+Ares independently completed the earlier 22/84 chamber route, matched all 56 host samples over 27,601 inputs, displayed the 28,200-point result and restarted. Its 320×240 results screen matched Gopher64 pixel for pixel. The mixer submitted 14,527,488 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples.
