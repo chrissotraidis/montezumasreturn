@@ -4,6 +4,8 @@ The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the m
 
 Two historical Dragonfly saves also reached the exit on the current portable core. Fresh processes reproduced the rest of each route from a new underwater or mid-fight save. [Dragonfly save measurements](evidence/N5/dragonfly-monkey-transfer/RESULT.md#playing-both-historical-dragonfly-saves-on-the-current-core)
 
+Both historical Monkey Madness notes also reached GONER. The late save reproduced every field recorded by the earlier build across the original 1,800 inputs. [Monkey save measurements](evidence/N5/monkey-circus-transfer/RESULT.md#historical-monkey-saves-on-the-current-portable-core)
+
 **Temple lighting and compact scene saves pass scoped integration checks.**
 Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
 7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927

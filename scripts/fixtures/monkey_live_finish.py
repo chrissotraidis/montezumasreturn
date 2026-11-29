@@ -6,9 +6,11 @@ from fixtures.monkey_n64_finish import ENTITY_NAMES, MonkeyFinish
 
 
 class MonkeyLiveFinish(MonkeyFinish):
+    second_lift_delay = .05
+
     def steer_water(self, x, z, *args, **kwargs):
         if self.room == "UPTRI" and (x, z) == (-17.46, 6.13):
-            yield from self.hold(.05)
+            yield from self.hold(self.second_lift_delay)
             yield from MonkeyPortableGuards.steer_water(self, x, z, *args, **kwargs)
             return
         yield from super().steer_water(x, z, *args, **kwargs)
