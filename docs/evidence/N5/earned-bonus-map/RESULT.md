@@ -14,6 +14,8 @@ Gopher64 started with an empty private profile and followed the ordinary control
 
 The five independent host traces matched all 729 sampled states across 180,547 gameplay inputs. The cartridge emitted ten entry and exit captures. The assembled run finished at presented frame 90,323, with 100,212,736 stereo frames, zero mixer underruns or clipped samples, and zero mismatches in 173,056 audited samples. The earlier all-nine bonus entrance runs cover each round independently. Dragonfly is the first verified uninterrupted ordinary unlock and perfect bonus clear.
 
+Ares independently completed the same 180,547-input New Game route at presentation 90,323, including both earned map transitions into and out of ANGLES. All 729 sampled states matched the independent host traces. All ten entry and exit images were pixel-identical to Gopher64. The ares mixer delivered 103,561,728 stereo frames, with zero clipped samples, underruns or mismatches in 174,080 audited samples. Private logs and frames are in the earned-dragonfly-bonus worktree under `build/earned-start/ares`. This establishes the uninterrupted Dragonfly unlock and perfect bonus on both emulators.
+
 To repeat the cartridge diagnostic with private assets, use the `bonus4` mode of `scripts/n64/live_campaign_ending.sh` and supply the five ordered route directories. Gopher64 evidence is under the earned-dragonfly-bonus worktree at `build/earned-start/gopher`.
 
 
@@ -45,3 +47,6 @@ On the original native Mac reference, Max collected the hidden CANNY gem during 
 The standalone N64 game completed the same detour, defeated both eagles and Gog, swept the fifteen-item treasure chamber and exited through SEEYA. Gopher64 matched all 62 sampled states across 30,981 inputs. It showed 25,700 stage points, 2,500 health points and 5,000 spare-hat points for a total of 33,200, then accepted Play Again. The mixer delivered 16,128,512 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples. This continuous route accounts for 30 of the 84 Temple treasures. The native comparison here covers the opening eight and both buttons through FLEX.
 
 Reproduce the standalone run with `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL entrance-treasure`. For the original entrance run use `python3 scripts/verify_native_temple_entrance.py FRESH_OUTPUT --host NATIVE_HOST`. Regenerating the full input stream reproduced all 30,981 inputs byte for byte. The earlier 22-treasure recording also regenerated unchanged. Private evidence is in the temple-entrance-treasure worktree under `build/entrance/native-flex` and `build/entrance/gopher`.
+
+
+The private review folder `build/n64/review/campaign-bonus-history-20261129/` contains the two reproducible bonus-history production images, notices, play guide and hashes. The same build also reopened copies of the earlier Temple saves from the ordinary stage and its Boss Start, accepted movement and paused after both cold loads. The regular note was 12,859 bytes (CRC `1d713705`), and the boss note was 2,925 bytes (CRC `6c434fed`).
