@@ -1,9 +1,29 @@
 """Compare sampled production controller-loop states with the fixed-clock host."""
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
+
+
+def check_perfect_frame(run_directory):
+    from PIL import Image
+
+    frames = json.loads((run_directory / "result.json").read_text())["frames"]
+    if len(frames) != 1 or not re.fullmatch(r"frame-[0-9]+\.png", frames[0]):
+        raise ValueError("expected the single earned results framebuffer")
+    with Image.open(run_directory / frames[0]) as source:
+        if source.size != (320, 240):
+            raise ValueError("unexpected framebuffer dimensions")
+        image = source.convert("RGB")
+    # Play time varies with the route. The scorecard and its controls are fixed.
+    image.paste((0, 0, 0), (62, 138, 96, 150))
+    tablet = image.crop((22, 22, 298, 218))
+    digest = hashlib.sha256(tablet.tobytes()).hexdigest()
+    if digest != "1068125b77b97049a87385757d1e6b32cc637a9fa76269dbc3a947c85f7832f6":
+        raise ValueError("earned perfect Temple scorecard pixels differ from the reviewed capture")
+    return digest
 
 
 def main():
@@ -12,6 +32,8 @@ def main():
     parser.add_argument("cartridge_log", type=Path)
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
+    parser.add_argument("--check-perfect-frame", action="store_true",
+                        help="verify the earned scorecard in the ares capture beside the cartridge log")
     route = parser.add_mutually_exclusive_group()
     route.add_argument("--perfect-temple", dest="route", action="store_const", const="perfect",
                        help="verify all 84 pickups, the earned results and restart")
@@ -22,6 +44,8 @@ def main():
     route.add_argument("--entrance-treasure", dest="route", action="store_const", const="entrance", help="require both entrance staircases and the post-Gog chamber")
     route.add_argument("--treasure-room", dest="route", action="store_const", const="chamber", help="require all fifteen post-Gog treasures")
     args = parser.parse_args()
+    if args.check_perfect_frame and args.route != "perfect":
+        parser.error("--check-perfect-frame requires --perfect-temple")
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
     if not rows or rows[-1]["state"] != "4" or rows[-1]["room"] != "SEEYA":
@@ -113,6 +137,8 @@ def main():
                                               cat=int(cat_used), after_input=int(final_used)))
     elif "MR64 DONE ok earned Temple results and Play Again" not in log:
         raise SystemExit("Cartridge did not earn results and restart")
+    if args.check_perfect_frame:
+        transition["scorecard_rgb_sha256"] = check_perfect_frame(args.cartridge_log.parent)
     print(json.dumps(dict(inputs=len(rows)-1, matched_samples=len(samples), finish=rows[-1]["room"],
                           score=int(rows[-1]["score"]), treasure=int(rows[-1]["treasure"]),
                           hats=int(hats), health_points=int(health_points), hat_points=int(hat_points),
