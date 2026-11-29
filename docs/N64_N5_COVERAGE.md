@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
+
 Temple’s earned Boss Start now restores the original 3/7 enemies on a cold Pak load. The alternate Dragonfly encounter also matched all nine original enemy births and defeats. [Enemy counts and production saves](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)
 
 The shared-beam Temple build passed both complete controller routes in Gopher64 and ares. Its slow boss interval improved to 26.591 and 25.341 fps respectively. [Temple pacing and compatibility](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple)

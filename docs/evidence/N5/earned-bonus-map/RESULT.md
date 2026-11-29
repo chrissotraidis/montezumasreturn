@@ -15,3 +15,12 @@ Gopher64 started with an empty private profile and followed the ordinary control
 The five independent host traces matched all 729 sampled states across 180,547 gameplay inputs. The cartridge emitted ten entry and exit captures. The assembled run finished at presented frame 90,323, with 100,212,736 stereo frames, zero mixer underruns or clipped samples, and zero mismatches in 173,056 audited samples. The earlier all-nine bonus entrance runs cover each round independently. Dragonfly is the first verified uninterrupted ordinary unlock and perfect bonus clear.
 
 To repeat the cartridge diagnostic with private assets, use the `bonus4` mode of `scripts/n64/live_campaign_ending.sh` and supply the five ordered route directories. Gopher64 evidence is under the earned-dragonfly-bonus worktree at `build/earned-start/gopher`.
+
+
+## Temple treasure chamber after Gog
+
+The original native Mac game and the standalone N64 controller loop both carried seven treasures and 11,700 points into TREASURE after defeating Gog. Ordinary movement along both sides of the chamber collected all twelve pearls and all three gems. Both runs left through SEEYA with 22/84, 20,700 stage points and two hats. The Mac save recorded a best score of 28,700 with about 50% health. The N64 results screen awarded 28,200 with 40% health, including 2,500 health points and 5,000 for the spare hat. The earlier ordinary route through the middle collected just one of these fifteen items.
+
+The native run started at the original menus and earned its checkpoint and Cat unlock. The host generated the controller recording from New Game, and independently regenerating it reproduced all 27,601 inputs. Gopher64 matched all 56 sampled host states, presented the earned result and accepted Play Again. Its mixer submitted 14,371,840 stereo frames, with zero underruns, clipped samples or mismatches in 30,720 audited samples. Private runs and the results capture are under `build/hunt/native-confirmed` and `build/integrated/treasure-room` in the temple-treasure-room worktree. The 62 other Temple treasures still need a single ordinary collection route.
+
+Run `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL treasure-room` for the portable and cartridge route. Run `python3 scripts/verify_native_temple_treasure.py REFERENCE_DIR FRESH_OUTPUT --host NATIVE_HOST` with a completed native Temple reference containing its menu, controls and profile. Both commands write to a fresh play directory.
