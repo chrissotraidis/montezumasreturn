@@ -1,6 +1,6 @@
 # Current status
 
-Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. The assembled Temple-to-BOUNCE and cold bonus-history checks remain open. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. Gopher64 also earned the assembled BOUNCE round, collected 20/20, saved in Cat Caves and reopened BOUNCE from a cold Pak load. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 The latest completed standalone timing comparisons in ares measured 25.657 fps in the slowest Temple interval with combined portal clipping and rope detection, and 25.443 fps with the newer pose change. Both averaged above 31 fps and reproduced the reference states and images. [Cartridge timings](evidence/N5/temple-gog-matrices/RESULT.md)
 

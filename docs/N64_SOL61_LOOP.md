@@ -2,7 +2,7 @@
 
 Run one Gopher64 instance at a time for this continuation. Close the owned process after its terminal receipt before starting the next cartridge. Host simulations, native comparisons and log checks can continue while it runs.
 
-Ares completed the full standalone 84/84 Temple route, matched all 83 pickup inputs and restarted through Play Again. [Normal Temple routes and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+Ares completed the standalone 84/84 Temple route. Gopher64 earned and cleared BOUNCE in the assembled campaign and restored its perfect history from the Cat Caves note. [Normal Temple routes and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 
 The 27-layout cartridge now retains partial and perfect bonus records. Gopher64 cold-loaded Lair, showed its original 18% TRAP result and reopened the bonus with one hat. [Bonus history and production Pak](evidence/N5/earned-bonus-map/RESULT.md#partial-and-perfect-bonus-records)
