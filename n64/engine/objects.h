@@ -3,6 +3,7 @@
 // Still objects use recorded draw lists; objects on paths are posed from
 // their body (bodies.c) every frame.
 #pragma once
+#include "render_queue.h"
 #include "bodies.h"
 #include "level.h"
 #include "actors.h"
@@ -31,7 +32,7 @@ typedef struct objects_s {
     T3DMat4FP *particle_matrices;
     int particle_nodes;
     int frame;
-    rspq_syncpoint_t matrix_fence[2];
+    render_fence_t matrix_fence[2];
     bool matrix_fence_valid[2],frame_open;
     int depth_actor;
     uint32_t depth_tick;

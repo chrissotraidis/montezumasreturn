@@ -199,12 +199,12 @@ void objects_audit_depth(objects_t *o,int actor,uint32_t tick) { o->depth_actor=
 
 void objects_begin_frame(objects_t *o) {
     o->frame^=1;
-    if (o->matrix_fence_valid[o->frame]) rspq_syncpoint_wait(o->matrix_fence[o->frame]);
+    if (o->matrix_fence_valid[o->frame]) render_fence_wait(o->matrix_fence[o->frame]);
     o->matrix_fence_valid[o->frame]=false;o->frame_open=true;
 }
 void objects_end_frame(objects_t *o) {
     if (!o->frame_open) return;
-    o->matrix_fence[o->frame]=rspq_syncpoint_new();o->matrix_fence_valid[o->frame]=true;o->frame_open=false;
+    o->matrix_fence[o->frame]=render_fence_new();o->matrix_fence_valid[o->frame]=true;o->frame_open=false;
 }
 
 void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {

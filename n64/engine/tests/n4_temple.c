@@ -285,6 +285,18 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         }
         frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total,
                       (unsigned)campaign->seconds,events->checkpoint);
+#if defined(MR64_LIVE_FINISH_PROBE) && !defined(MR64_ASSEMBLED)
+        if(retain_results){
+            rdpq_detach_wait();
+            earned_results=surface_alloc(FMT_RGBA16,320,240);
+            if(!earned_results.buffer)harness_done("fail results framebuffer allocation");
+            memcpy(earned_results.buffer,menu_fb->buffer,240*menu_fb->stride);
+            earned_frame=harness_frame_number();
+            retain_results=false;
+            harness_frame(NULL);display_show(menu_fb);
+            return (uint32_t)get_ticks_us()-start;
+        }
+#endif
         const bool dumping=harness_wants_dump();
         if(dumping){rdpq_detach_wait();harness_frame(menu_fb);display_show(menu_fb);}
         else {harness_frame(NULL);rdpq_detach_show();}
@@ -324,7 +336,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     t3d_viewport_attach(viewport);
     level_begin_frame(level,viewport,eye);
     // Preserve the original framebuffer history; clear depth every draw.
-    t3d_screen_clear_depth();
+    render_clear_depth();
     t3d_light_set_ambient((uint8_t[4]){255, 255, 255, 255});
     t3d_light_set_count(0);
     rdpq_mode_filter(FILTER_BILINEAR);
@@ -950,13 +962,20 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 results base=%d health=%.9f health_points=%d hats=%d hat_points=%d total=%d\n",
                    events->points,player->health,frontend.health_points,campaign->lives,frontend.hat_points,
                    events->points+frontend.health_points+frontend.hat_points);
-            harness_dump_at(harness_frame_number());changed=true;
+#ifdef MR64_ASSEMBLED
+            harness_dump_at(harness_frame_number());
+#else
+            retain_results=true;
+#endif
+            changed=true;
         }
 #ifdef MR64_ASSEMBLED
         }
 #else
         if(restarting && frontend.screen==MENU_PLAY && campaign->seconds>.12f){
             music_report();effects_report();
+            if(!earned_results.buffer)harness_done("fail missing results capture");
+            harness_dump_saved(&earned_results,earned_frame);
             harness_done(!events->complete && !events->points && !actors->treasure && campaign->lives==3 ?
                          "ok earned Temple results and Play Again" : "fail live Temple Play Again");
         }

@@ -79,12 +79,12 @@ void level_begin_frame(level_t *level,const T3DViewport *viewport,const float ey
         room_require(level->draw_matrices && level->matrix_ready,"room matrix allocation failed");
     }
     if (level->matrix_started) {
-        level->matrix_fence[level->matrix_slot]=rspq_syncpoint_new();
+        level->matrix_fence[level->matrix_slot]=render_fence_new();
         level->matrix_pending[level->matrix_slot]=true;
         level->matrix_slot^=1;
     }
     if (level->matrix_pending[level->matrix_slot]) {
-        rspq_syncpoint_wait(level->matrix_fence[level->matrix_slot]);
+        render_fence_wait(level->matrix_fence[level->matrix_slot]);
         level->matrix_pending[level->matrix_slot]=false;
     }
     level->matrix_started=true;memset(level->matrix_ready,0,count*sizeof(bool));
@@ -230,11 +230,11 @@ bool level_lighting_init(level_t *level,const uint8_t *data,size_t size,unsigned
 void level_lighting_begin(level_t *level) {
     room_require(level->light_materials!=NULL,"lighting frame without materials");
     if (level->light_started) {
-        level->light_fence[level->light_slot]=rspq_syncpoint_new();
+        level->light_fence[level->light_slot]=render_fence_new();
         level->light_pending[level->light_slot]=true;level->light_slot^=1;
     }
     if (level->light_pending[level->light_slot]) {
-        rspq_syncpoint_wait(level->light_fence[level->light_slot]);level->light_pending[level->light_slot]=false;
+        render_fence_wait(level->light_fence[level->light_slot]);level->light_pending[level->light_slot]=false;
     }
     level->light_started=true;level->light_used=0;
     if (++level->light_frame==0 && level->room_light_cache) {
