@@ -31,6 +31,27 @@ class TempleFormatTests(unittest.TestCase):
         self.assertEqual(len(collision),2*56)
         self.assertEqual([collision[i + 54:i + 56] for i in range(0, len(collision), 56)], [b'\0\0'] * 2)
 
+    def test_authored_planes_keep_coincident_room_faces_distinct(self):
+        from types import SimpleNamespace
+        from n64.tools.mr64conv import Converter
+
+        mesh = (b"CLUMPBEGIN\nVERTEX 0 0 0 UV 0 0\nVERTEX 1 0 0 UV 1 0\n"
+                b"VERTEX 0 0 1 UV 0 1\nTRIANGLE 1 2 3 0\nTRIANGLE 1 2 3 0\n"
+                b"PLANE 0 1 0 0 0 0 2 0 1 0 Root\n"
+                b"PLANE 0 -1 0 0 0 0 0 0 2 0\nCLUMPEND\nMODELEND\n")
+        conv = Converter.__new__(Converter)
+        conv.archive = SimpleNamespace(read=lambda name: mesh)
+        conv.textures = {}
+        room = SimpleNamespace(name="ROOM", translation=(1, 2, 3))
+        legacy = conv.collision(room)
+        authored = conv.collision(room, authored=True)
+        self.assertEqual(len(authored), len(legacy))
+        for i, direction in enumerate((-1, 1)):
+            start = i * 56
+            self.assertEqual(authored[start:start+36], legacy[start:start+36])
+            self.assertEqual(struct.unpack_from(">4fHH", authored, start+36),
+                             (0, direction, 0, 2 * direction, 65535, 0x4000))
+
     def test_model_collision_directives_can_change_within_one_part(self):
         from types import SimpleNamespace
         from src.formats.model import parse_model

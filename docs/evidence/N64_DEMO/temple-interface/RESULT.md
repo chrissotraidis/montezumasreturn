@@ -1418,3 +1418,25 @@ finished in SEEYA with 84/84 treasures, 61,450 stage points, one hat,
 0.80 health and completion state 4. All 233 host tests passed. Cartridge
 execution, frame pacing and Pak restoration with this experimental collision
 implementation still need verification.
+
+### Assembling the authored-plane Temple cartridges
+
+The converter's opt-in `--authored-planes` uses the room's validated BSP
+face lists to export the original partition plane for each solid triangle.
+This preserves distinct records for coincident faces. The earlier private
+byte-replacement prototype missed four records in SUE. The direct conversion
+tagged all 2,742 records across 34 rooms. The new export retains the
+canonical save identity 2c05e38f. A fresh host run using this export
+reproduced all 65,336 inputs and every state of the perfect Temple finish.
+
+The private interactive RDP compatibility build links the experimental player
+with the first-person opening enabled. Its filesystem audit verified all 213
+files, totalling 4,829,491 payload bytes. The little-endian cartridge is
+5,423,104 bytes. Reversing the words reproduced the canonical cartridge byte
+for byte. Its SHA-256 is
+`3ac61f7b7dee98249fe2b4971294d4f7f4c3421c6a191ec7c1044b2b8865ccbc`.
+The separate fixed-input diagnostic contains one additional file, the perfect
+route. Its SHA-256 is
+`e4f9f861843ccf3c32a4b7a3e350670f0ac9549a30c54b6fffad739997d29fab`.
+Neither image has yet completed a cartridge boot test. The current
+owner playtest package is the earlier verified build.

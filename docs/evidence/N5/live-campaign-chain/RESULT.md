@@ -135,7 +135,7 @@ The Cat route checker now requires the completed campaign state in ENDIT. An ear
 
 ### Three lower-cave coins and the return bumper
 
-The `lower-cave` ordinary route drops through CURVCAVZ, collects all three 1,000-point coins, boards each of the three rising platforms and uses the bumper to return to the curved corridor. Two independent fixed-step host runs matched all 55,849 inputs and 55,850 state rows. ENDIT reached state 4 with 74/88 treasures, 68,400 points, three hats, 0.40 health and zero deaths. The original 43,099-input baseline retained identical inputs and state rows. The assembled Temple → Cat → Lair diagnostic containing the longer route has been built. Its cartridge result is pending.
+The `lower-cave` ordinary route drops through CURVCAVZ, collects all three 1,000-point coins, boards each of the three rising platforms and uses the bumper to return to the curved corridor. Two independent fixed-step host runs matched all 55,849 inputs and 55,850 state rows. ENDIT reached state 4 with 74/88 treasures, 68,400 points, three hats, 0.40 health and zero deaths. The original 43,099-input baseline retained identical inputs and state rows. The assembled cartridge completed this route and entered normal Lair. [Cartridge results](#lower-cat-caves-route-into-normal-lair-on-ares)
 
 The original Mac engine independently reached all three coins from the regular Cat entrance using a fresh private direct-stage session. The run stopped in LOWCAVEZ with 7,000 points, 3/88 treasures and three hats at original tick 6,443. On the descent to the first coin the original reduced health from 0.532000 to 0.392812 at floor contact (tick 6,068). The portable route showed no health change there. The original also rode all three lifts and took the same bumper back to CURVCAVZ with 7,000 points, three hats and 0.392812 health. Two return runs finished at original tick 8,198. Reproduce with `fixtures/cat_caves_native_lower.py` in the native feedback driver, Cat direct-stage arguments, the 8 ms presentation clock and anonymous telemetry for BLOWHALZ and LOWCAVEZ. Private reference runs are under `build/n64/cat-original-lower-01` and `build/n64/cat-original-lower-return-01` in the main checkout, and `build/cat/native-return-check` in the integration worktree.
 
@@ -351,3 +351,17 @@ A single ares New Game earned all 84 Temple treasures, followed the ordinary map
 All nine entrance framebuffers and seven of the nine results captures matched the earlier recovery-enabled New Game pixel for pixel. The two Lair routes use different controller tails, and the Spikes runs earned different treasure totals. The 167 room music requests matched all nine route references. The gameplay mixer submitted 239,094,784 stereo frames, reporting zero clipped samples, underruns and mismatches among 329,728 audited samples. The effects system also reported 226 voice replacements and nine rejected requests. Halls alone matched all 966 sound-effect requests from the earlier cartridge. Its 112 measured gameplay windows had a median of 31.15 fps, with 20 below 30 and a minimum of 25.29 in MROOM.
 
 The replay cartridge SHA-256 was `6aa84697a659d3ebf75bd5d704c4a20df14ec2b1e7e760c69fced5eadbaf865d`. This build predates the new ending-audio queue drain. The revised production cartridge shares its exact movie and soundtrack. Its earned-exit transition check remains separate. [Ending playback change](../ending/RESULT.md#playing-the-soundtrack-through-the-final-black-picture)
+
+### Lower Cat Caves route into normal Lair on ares
+
+The assembled lower-cave cartridge completed Temple in 27,246 inputs and Cat
+Caves in 55,849. All 110 scheduled Temple states and 225 Cat states agreed
+with their respective host routes. Cat collected the three lower-cave coins,
+used the rising platforms and returned through CURVCAVZ. At ENDIT the run
+had 74/88 treasures, 68,400 stage points, 0.40 health and three hats.
+The cartridge then loaded Lair through its normal entrance, ASTARTT. Its
+first 320 × 240 gameplay picture matched every RGB pixel of the independent
+full-campaign cartridge's Lair entrance. The first five scheduled Lair
+states through input 1,000 also matched. This check covers the lower-cave
+integration cartridge. The falling damage difference from the Mac on this
+route remains visible in the earlier lower-cave comparison.

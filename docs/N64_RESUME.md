@@ -1,6 +1,6 @@
 # N64 resume plan
 
-The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. Cartridge pacing and Pak restoration are still open for this physics trial. [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
+The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. The interactive and fixed-input trial cartridges are assembled. Boot, pacing and Pak restoration are open. [Cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#assembling-the-authored-plane-temple-cartridges) [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
 
 The uninterrupted perfect-Temple replay in ares cleared all nine stages, played all 1,530 ending pictures and returned to the final map. All 1,763 scheduled checkpoints matched across 437,467 controller inputs. The ending-audio drain in the newer player has its own pending cartridge test. [Complete replay](evidence/N5/live-campaign-chain/RESULT.md#perfect-temple-through-the-ending-and-final-map)
 

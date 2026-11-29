@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.formats.temple import (  # noqa: E402
-    ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl,
+    ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl, room_bsp,
 )
 from src.formats import script  # noqa: E402
 from src.formats.wpr import WprArchive, WprError
@@ -85,6 +85,10 @@ def face_normal(vertices, face):
     ac = [c[i] - a[i] for i in range(3)]
     cross = (ab[1]*ac[2] - ab[2]*ac[1], ab[2]*ac[0] - ab[0]*ac[2], ab[0]*ac[1] - ab[1]*ac[0])
     return cross if any(cross) else None
+
+
+def single(value):
+    return struct.unpack(">f", struct.pack(">f", value))[0]
 
 
 def work_shade(face_xyz, surface) -> float:
@@ -203,6 +207,7 @@ def split_for_uv(tri, limit):
 
 
 class Converter:
+    authored_planes = False
     player_surface_friction = False
     drain_probe = False
 
@@ -373,11 +378,15 @@ class Converter:
         self._legacy_room_scales[room.name] = identity_scale
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
-    def collision(self, room) -> bytes:
+    def collision(self, room, *, authored=False) -> bytes:
         """World-space triangles with planes for sphere collision (original faces)."""
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
+        if authored:
+            _, face_lists = room_bsp(mesh)
+            planes = {i: plane for plane, faces in zip(mesh.planes, face_lists) for i in faces}
+            translation = tuple(map(single, room.translation))
         out = bytearray()
-        for face in mesh.faces:
+        for face_index, face in enumerate(mesh.faces):
             if not face.collide:
                 continue
             p = [tuple(v + t for v, t in zip(mesh.vertices[i].xyz, room.translation))
@@ -395,6 +404,14 @@ class Converter:
             # Authored bumper objects supply bounce response. TRI_DRUM remains
             # a runtime compatibility path for earlier converted assets only.
             flags = 0
+            if authored:
+                plane = planes[face_index]
+                n = [-single(x) for x in plane.normal]
+                point = [single(single(x) + t) for x, t in zip(plane.point, translation)]
+                d = sum(a * b for a, b in zip(n, point))
+                p = [tuple(single(x) + t for x, t in zip(mesh.vertices[j].xyz, translation))
+                     for j in face.indices]
+                flags = 0x4000
             out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, flags)
         return bytes(out)
 
@@ -878,7 +895,11 @@ class Converter:
             collision, fields = payloads[destination]
             self.additional_force_gates.append((key,destination,len(fields)//44))
             payloads[destination] = (collision,fields+record)
-        data, stats = self._pack_level(rooms, payloads)
+        output_payloads = payloads
+        if self.authored_planes:
+            output_payloads = [(self.collision(room, authored=True), zones)
+                               for room, (_, zones) in zip(self.level.rooms, payloads)]
+        data, stats = self._pack_level(rooms, output_payloads)
         if room_lighting:
             if not 1<=self._room_light_pairs<=8192:raise ValueError('room light scratch exceeds packed-pair budget')
             data=b'MR64LV05'+data[8:]
@@ -904,6 +925,7 @@ class Converter:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
             "schema": 1,
+            **({"collision_planes": "authored"} if self.authored_planes else {}),
             **({"diagnostic_scope": "dragonfly_drain_six_rooms"} if self.drain_probe else {}),
             **({'room_lighting':{'normal_policy':'experimental_flat_faces','packed_pairs':self._room_light_pairs,
                  'materials':len(self._room_material_table.records),'objects':'legacy_baked'}} if room_lighting else {}),
@@ -1020,6 +1042,8 @@ def main() -> int:
     parser.add_argument("--scene-lighting",action="store_true",
                         help="retain light bodies and export authored controllers/messages for gameplay")
     parser.add_argument('--room-lighting',choices=['flat'],help='experimental dynamic room lighting with flat face normals; objects retain baked shading')
+    parser.add_argument("--authored-planes", action="store_true",
+                        help="use authored partition planes for the experimental Temple player")
     parser.add_argument("--dragonfly-drain-probe", action="store_true",
                         help="private six-room WATER opening probe with authored player friction")
     parser.add_argument("--replace", action="store_true",
@@ -1037,6 +1061,7 @@ def main() -> int:
         main = WprArchive.open(main_wpr) if main_wpr.exists() else None
         level_name = args.level or args.archive.stem.upper() + ".LEV"
         converter = Converter(WprArchive.open(args.archive), level_name, main)
+        converter.authored_planes = args.authored_planes
         if args.dragonfly_drain_probe:
             converter.select_dragonfly_drain_probe()
         converter.executable=args.archive.with_name("wmonte.exe")
