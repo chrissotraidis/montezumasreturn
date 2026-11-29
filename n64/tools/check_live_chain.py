@@ -15,7 +15,11 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
     skip = {}
     if earned_bonus:
         stages = ("t1", "rec", "un", "water", "bonus4")
-        entries = (*stages, "water")
+        saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
+        entries = (*stages, "water", "platter") if saved_bonus else (*stages, "water")
+        if saved_bonus and ("MR64 saved bonus access=8 perfect=8 stage=4" not in lines or
+                            not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
+            raise ValueError("missing earned perfect bonus counters or first Pak generation")
         if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
             raise ValueError("Expected five earned stage traces from one New Game")
         if any(line.startswith("MR64 pak loaded ") for line in lines):

@@ -25,6 +25,19 @@ The native run started at the original menus and earned its checkpoint and Cat u
 
 Run `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL treasure-room` for the portable and cartridge route. Run `python3 scripts/verify_native_temple_treasure.py REFERENCE_DIR FRESH_OUTPUT --host NATIVE_HOST` with a completed native Temple reference containing its menu, controls and profile. Both commands write to a fresh play directory.
 
+## Partial and perfect bonus records
+
+From the original Lair submenu, ordinary controller inputs collected 11/58 in TRAP and let its 40-second clock expire. The native player profile stored an 18% best and kept the bonus available. A perfect 58/58 run stored 100% and changed the access byte from 1 to 2 with 1.032 seconds left. The same submenu opened TRAP again from that saved profile. A second 11/58 timeout retained the 100% record and state 2. Entry used a copy of an existing Lair profile with only bonus eligibility supplied for the test.
+
+The assembled N64 frontend now keeps those records per stage and marks a completed bonus on its map. Gopher64 entered TRAP from a map with Lair eligibility supplied, then played the three rounds in sequence. It reported 11/58 and 18%, 58/58 and 100% with 0.416 seconds left, and 11/58 with the 100% record retained. The diagnostic finished at frame 3,753. Only the first map access was supplied. All pickups, elapsed time, retries and finishes ran through the regular cartridge loop.
+
+Pak snapshots keep perfect results in a two-byte mask and store other nonzero percentages sparsely. Older map notes still load. Host checks cover mixed stage records, invalid percentages, and keeping a 100% best after a regular stage awards bonus access again. The native verifier is `scripts/verify_native_trap_history.py`. Supply an eligible private profile, the TRAP host treasure table, and a fresh output directory. Its `--stop-after 11` mode waits for timeout. The cartridge diagnostic is `n5_trap_bonus_history.z64` with the perfect TRAP controller recording staged as `bonus3/live-route.bin`. Private receipts are in the perfect-bonus-history worktree under `build/bonus/verified-*` and `build/trap/gopher`.
+
+
+A second Gopher64 run saved the 18% result in ordinary Lair between the first timeout and the perfect round. It completed all three rounds at frame 3,765. A fresh process loaded a private copy of the 14,300-byte Lair note (generation 1, CRC `89aacaea`) from the title, returned through Pause to the stage map and used R to re-enter TRAP. It started with 0/58 and one hat. The production little-endian cartridge repeated the cold load under normal emulator controls, visibly displayed “Bonus 18%” on the Lair map, and accepted movement and pause in TRAP. The donor Pak was unchanged. A complete bonus instead displays “Bonus cleared”. The separate ordinary Dragonfly campaign test checks earning access from New Game.
+
+Two clean builds of the 27-layout production cartridge produced identical 62,242,816-byte images. Big-endian SHA-256 is `b4c335ecb1faac7ebf1e65fe8f5234d260b6c96ae5be23e58dd09695e29541f5`; little-endian SHA-256 is `769f9253ac89fe963ce2b6ca0f242b2a656846fe8e3b03599951adfe6410a4ac`. The cold diagnostic is `n5_partial_bonus_cold.z64`. The private screenshots and independent saves are under `build/retail-window` and `build/trap-pak` in the perfect-bonus-history worktree.
+
 ## Eight opening treasures and the normal Temple finish
 
 On the original native Mac reference, Max collected the hidden CANNY gem during the opening fall, returned to the shaft, and jumped from the upper NGCAVE ledge for its gem. He pressed both entrance buttons, descended both side staircases for six pearls, returned up the central ramp and passed the eye gate. The original reached FLEX at tick 6,315 with 8/84, 5,200 points, three hats and full health. The test used the normal menus and ordinary inputs in a fresh private profile.

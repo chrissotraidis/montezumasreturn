@@ -2,6 +2,7 @@
 #include "frontend.h"
 #include "hud.h"
 #include <libdragon.h>
+#include <stdio.h>
 
 static sprite_t *title_art,*stone,*temple,*hat;
 static void box(int x,int y,int right,int bottom,color_t color) {
@@ -189,11 +190,18 @@ static void stage_map(const frontend_t *m) {
         box(192,43,306,61,RGBA32(38,24,14,255));
         button(199,57,'L',"Boss start");
     }
+    char percent_label[16];
+    const char *bonus_caption="Bonus round";
+    if (m->perfect_bonuses&(1u<<m->selected)) bonus_caption="Bonus cleared";
+    else if (m->best_bonus_percent[m->selected]) {
+        snprintf(percent_label,sizeof percent_label,"Bonus %u%%",(unsigned)m->best_bonus_percent[m->selected]);
+        bonus_caption=percent_label;
+    }
     if (m->unlocked==STAGE_HALLS) {
         box(4,187,134,225,RGBA32(38,24,14,255));
         box(186,187,316,225,RGBA32(38,24,14,255));
         rdpq_text_printf(NULL,4,10,201,"Score  %d",m->map_score);
-        if (frontend_bonus_available(m)) button(194,201,'R',"Bonus round");
+        if (frontend_bonus_available(m)) button(194,201,'R',bonus_caption);
         else left(4,1,191,201,"Bonus restricted");
         left(4,0,10,219,"Up / Down   Choose");
         button(213,219,'A',"Enter");
@@ -201,7 +209,7 @@ static void stage_map(const frontend_t *m) {
     }
     box(34,187,286,225,RGBA32(38,24,14,255));
     rdpq_text_printf(NULL,4,45,201,"Score  %d",m->map_score);
-    if (frontend_bonus_available(m)) button(164,201,'R',"Bonus round");
+    if (frontend_bonus_available(m)) button(164,201,'R',bonus_caption);
     else left(4,1,153,201,"Bonus round restricted");
     left(4,0,45,219,"Up / Down   Choose stage");
     button(211,219,'A',"Enter");

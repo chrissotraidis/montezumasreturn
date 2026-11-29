@@ -58,6 +58,23 @@ int main(void) {
     campaign.map=(campaign_map_t){0};
     failed+=check(snapshot_read(&state,again,map_size,NULL) && campaign.map.unlocked==8 &&
                   campaign.map.bonus_access==0x181 && campaign.map.score==31500,"cold restore of campaign map");
+    campaign.map.perfect_bonuses=0x100;
+    size_t perfect_size=snapshot_write(&state,19,again,sizeof again);
+    campaign.map=(campaign_map_t){0};
+    failed+=check(perfect_size==map_size+2 && snapshot_read(&state,again,perfect_size,NULL) &&
+                  campaign.map.perfect_bonuses==0x100 && campaign.map.bonus_access==0x181,"restore earned perfect bonus");
+    campaign.map.best_bonus_percent[0]=18;
+    const size_t partial_size=snapshot_write(&state,19,again,sizeof again);
+    campaign.map=(campaign_map_t){0};
+    failed+=check(partial_size==perfect_size+3 && snapshot_read(&state,again,partial_size,NULL) &&
+                  campaign.map.best_bonus_percent[0]==18 && campaign.map.best_bonus_percent[8]==100,
+                  "restore partial and perfect bonus records");
+    campaign.map.best_bonus_percent[0]=101;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject impossible percentage");
+    memset(campaign.map.best_bonus_percent,0,sizeof campaign.map.best_bonus_percent);
+    campaign.map.perfect_bonuses=2;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject perfect bonus without access");
+    campaign.map.perfect_bonuses=0;
     campaign.map.boss_access=0x101;
     campaign.map.active_boss=9;
     campaign.map.boss[0]=(boss_checkpoint_t){6700,359,7,84,{0}};
