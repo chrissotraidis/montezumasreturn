@@ -29,11 +29,12 @@ buttons listed above. With a Kishi, confirm the left stick and Start in
 RetroArch first. The physical button labels depend on the active mapping.
 
 Saving
-Use Pause > Save Game and confirm with A. L in Pause also saves in the Temple demo and full campaign. To restore, choose Load Game from the title. Close content
-normally in RetroArch so it can write the Controller Pak to storage.
+Use Pause > Save Game and confirm with A, or tap L in Pause. In RetroArch
+Settings > Saving, set the SaveRAM autosave interval to one second. Give
+the app a few seconds to write the Pak. To restore after a fresh launch,
+choose Load Game on the title menu, select the Temple slot and press Start.
 
-The Android 15 virtual-device check used touchscreen Start on the full
-campaign to enter the cave, pause, resume, walk with the analog overlay,
-jump with A and save with L in Pause. Temple saved and
-loaded across two Android core processes. Physical phones and Razer Kishi
-mappings are still awaiting a playtest.
+On an Android 15 virtual device, the full campaign saved after walking and
+jumping with the touch overlay. A fresh RetroArch process loaded that save
+through the touch menus and resumed at the recorded time in the cave.
+Physical phones and Razer Kishi mappings are still awaiting a playtest.

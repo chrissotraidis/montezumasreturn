@@ -121,3 +121,19 @@ percent of the bottom half. Frame 550 showed the other boot extended.
 These are two distinct falling poses. An exact phase and silhouette comparison
 against native retail is still open. The campaign, Kishi and physical-phone
 coverage of this renderer remains pending.
+
+### Cold loading a full-campaign save through the stock touch frontend
+
+The Android 15 arm64 virtual device ran the stock RetroArch 1.22.2 frontend
+with the N64 overlay and the full campaign. The frontend used an isolated
+writable SaveRAM directory, a one-second SaveRAM autosave interval and no
+automatic save states. After walking, jumping and saving with L in Pause,
+the cartridge reported generation 1, slot A, 12,833 bytes and CRC
+`1d6f1dfb` at 17.743933 stage seconds. The frontend wrote a 296,960-byte
+SaveRAM file before shutdown. The SDK Pak checker found no errors in a copy
+of its first controller card and listed the 12,833-byte TEMPLE.A note.
+
+After force-stopping and relaunching the app, touchscreen Start and the
+directional pad opened Load Game and selected the Temple slot. The cartridge
+loaded the same generation, size and CRC at exactly 17.743933 seconds. Play
+advanced and touchscreen Start paused it again at 19.952036 seconds.
