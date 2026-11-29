@@ -1082,19 +1082,32 @@ static void update_walk_pose(player_t *pl, const input_t *in) {
         (pl->attack_phase && pl->attack_kind==ATTACK_KICK)) return;
     // Measure stride relative to the supporting surface.
     float vx=pl->v[0]-pl->ground_v[0], vz=pl->v[2]-pl->ground_v[2];
-    if (in->turn && !in->move && !(in->held & (ACT_SLIDE_LEFT|ACT_SLIDE_RIGHT)) && vx*vx+vz*vz<.25f) {
+    float vy=pl->v[1]-pl->ground_v[1];
+    float speed=sqrtf(vx*vx+vy*vy+vz*vz);
+    int side=!!(in->held & ACT_SLIDE_RIGHT)-!!(in->held & ACT_SLIDE_LEFT);
+    float s=sinf(pl->yaw), c=cosf(pl->yaw);
+    float forward=s*vx-c*vz, sideways=c*vx+s*vz;
+    // Gravity can set the body moving sideways again after it comes to rest
+    // on a slope. With no side button, the motion selects the starting foot.
+    bool coasting=!in->turn && !in->move && speed>=.5f &&
+                  (fabsf(sideways)>fabsf(forward) || (was_walking && previous!=GAIT_WALK));
+    if (!in->move && (side || coasting || (in->turn && vx*vx+vz*vz<.25f))) {
         bool continuing=was_walking && previous!=GAIT_WALK;
-        pl->walk_variant=continuing ? previous : (in->turn<0 ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE);
-        pl->walk_frame=fmodf((continuing ? pl->walk_frame : 0.f)+30.f*dt,SHUFFLE_FRAMES);
+        uint8_t variant=previous;
+        float rate=30.f;
+        if (side || coasting) {
+            if (speed<.5f) return;
+            if (side || !continuing)
+                variant=(side ? side>0 : sideways>0) ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE;
+            rate*=fminf(1.f,speed/3.5f);
+        } else if (!continuing) variant=in->turn<0 ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE;
+        pl->walk_variant=variant;
+        pl->walk_frame=fmodf((continuing && previous==variant ? pl->walk_frame : 0.f)+rate*dt,SHUFFLE_FRAMES);
         pl->walking=true;
         return;
     }
     if ((!was_walking || previous!=GAIT_WALK) && !in->move) return;
-    float s=sinf(pl->yaw), c=cosf(pl->yaw);
-    float forward=s*vx-c*vz, sideways=c*vx+s*vz;
     if (fabsf(forward)<.5f || fabsf(forward)<=fabsf(sideways)) return;
-    float vy=pl->v[1]-pl->ground_v[1];
-    float speed=sqrtf(vx*vx+vy*vy+vz*vz);
     float rate=copysignf(fminf(50.f,speed/.07f),forward);
     float frame=(was_walking && previous==GAIT_WALK ? pl->walk_frame : 10.f) + rate*dt;
     pl->walk_frame=fmodf(frame,WALK_FRAMES);

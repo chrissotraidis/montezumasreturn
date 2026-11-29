@@ -23,7 +23,7 @@ def read_probe(path):
             done = re.search(r"MR64 DONE ok first-person view frames=(\d+)", line)
             if done:
                 end = int(done[1])
-    if end not in (532, 632, 722) or [int(f[0]) for f in frames] != list(range(31, end)):
+    if end not in (532, 632, 722, 822) or [int(f[0]) for f in frames] != list(range(31, end)):
         raise ValueError(f"incomplete Temple view run in {path}")
     return frames
 
@@ -56,7 +56,7 @@ def compare(reference, candidate):
             if any(abs(delta % 38.999 - 1.6) > .002 for delta in deltas):
                 raise ValueError("walking animation diverged from native full-speed stride")
         report["walking_frames"] = sum(f[8] == "1" for f in actual)
-    if len(actual) == 691:
+    if len(actual) >= 691:
         for first, last, variant in ((642, 674, "1"), (692, 716, "2")):
             samples = [r for r in actual if first <= int(r[0]) <= last]
             if abs(float(samples[0][9])-.96) > .002 or any(r[8] != "1" or r[10] != variant for r in samples):
@@ -64,9 +64,22 @@ def compare(reference, candidate):
             for a, b in zip(samples, samples[1:]):
                 if abs((float(b[9])-float(a[9])) % 20.999 - .96) > .002:
                     raise ValueError("shuffle phase differs from native cadence")
-        if any(r[8] != "0" for r in actual if 675 <= int(r[0]) <= 691 or int(r[0]) >= 717):
+        if any(r[8] != "0" for r in actual if 675 <= int(r[0]) <= 691 or 717 <= int(r[0]) <= 721):
             raise ValueError("shuffle continued after release")
         report["shuffle_frames"] = sum(r[10] in ("1", "2") for r in actual)
+    if len(actual) == 791:
+        # Each interval includes the coast after release. The last left press
+        # reverses a right slide and passes through rest before moving left.
+        intervals = ((727, 745, "1"), (755, 771, "2"), (785, 791, "1"),
+                     (792, 793, "2"), (795, 811, "2"))
+        for row in actual:
+            frame = int(row[0])
+            if frame < 722:
+                continue
+            variant = next((v for first, last, v in intervals if first <= frame <= last), "0")
+            if row[10] != variant or (row[8] == "1") != (variant != "0"):
+                raise ValueError(f"incorrect strafe or release at frame {frame}")
+        report["strafe_frames"] = sum(last-first+1 for first, last, _ in intervals)
     return report
 
 

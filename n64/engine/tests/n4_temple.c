@@ -753,7 +753,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 1280 && ticks < 1330) pad.stick_x = -80;
         if (ticks >= 1330 && ticks < 1346) pad.stick_x = 80;
         if (ticks >= 1380 && ticks < 1430) pad.stick_x = 80;
-        if (ticks == 1440) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
+        if (ticks >= 1450 && ticks < 1464) pad.btn.c_right = 1;
+        if (ticks >= 1506 && ticks < 1520) pad.btn.c_left = 1;
+        if (ticks >= 1566 && ticks < 1580) pad.btn.c_right = 1;
+        if (ticks >= 1580 && ticks < 1600) pad.btn.c_left = 1;
+        if (ticks == 1640) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
             !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
             "ok first-person view" : "fail first-person route");
 #endif

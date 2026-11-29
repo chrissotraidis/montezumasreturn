@@ -45,6 +45,19 @@ int main(void) {
             assert(turning.walk_variant==(start==70 ? GAIT_LEFT_SHUFFLE : GAIT_RIGHT_SHUFFLE));
         }
     }
+    // Native 32 ms cave samples before the wall changes the supporting surface.
+    const float side_frames[]={.268f,.797f,1.587f,2.547f,3.507f,4.467f,5.427f,6.387f,7.283f,8.086f,8.796f};
+    for (int dir=0;dir<2;++dir) {
+        player_t strafing=player;
+        input_t slide={.dt=.032f,.held=dir ? ACT_SLIDE_LEFT : ACT_SLIDE_RIGHT};
+        for (int i=0;i<11;++i) {
+            if (i==7) slide.held=0;
+            player_tick(&strafing,&world,&slide);
+            assert(strafing.walking && strafing.walk_variant==(dir ? GAIT_LEFT_SHUFFLE : GAIT_RIGHT_SHUFFLE));
+            // The synthetic contact patch gives a slightly different push-off speed.
+            assert(fabsf(strafing.walk_frame-side_frames[i])<.03f);
+        }
+    }
     player_t jumping=player;
     input_t jump_press={.dt=.016f,.held=ACT_JUMP};
     player_tick(&jumping,&world,&jump_press);
