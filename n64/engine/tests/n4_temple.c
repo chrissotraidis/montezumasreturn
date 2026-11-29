@@ -1371,7 +1371,9 @@ load_stage:
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
 #ifdef MR64_AV
     av_init();
+#ifndef MR64_HALLS_COMPLETION
     av_request(0,1,0);
+#endif
 #endif
 #ifdef MR64_PROFILE
     profile_start();
@@ -1934,6 +1936,8 @@ load_stage:
             }
         }
 #ifdef MR64_HALLS_COMPLETION
+        if (!strncmp(level.world.rooms[player.room].name,"WSTART",8))
+            av_request(0,replay.next+1,stage);
         if (events.points>last_score) {
             if (events.points==17500) av_request(1,replay.next+1,stage);
             if (events.points==20500) av_request(2,replay.next+1,stage);
@@ -2205,7 +2209,7 @@ load_stage:
 #elif defined(MR64_MONKEY_SOCKET)
     av_dump((const char *[]){"opening","far_shore","arrow","socket"});
 #elif defined(MR64_HALLS_COMPLETION)
-    av_dump((const char *[]){"opening","east_cube","north_cube","boss_key"});
+    av_dump((const char *[]){"landing","east_cube","north_cube","boss_key"});
 #elif defined(MR64_RAT_COMPLETION)
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
 #elif defined(MR64_HUD_SWIM_ROUTE)
