@@ -27,22 +27,27 @@ PY
 dt=(--dt .016)
 if [[ -n ${3:-} ]]; then dt=(--dt-from "$3"); fi
 export MR64_START_FIRST=1 MR64_LEVEL_NAME="$level"
+entities=()
 fixture=fixtures.n64_bonus_timeout
 outcome=${4:-timeout}
 if [[ $outcome == perfect && $level == bonus1 ]]; then
     fixture=fixtures.bonus_collect
     export MR64_TREASURE_ENTITIES=1
+elif [[ $outcome == perfect && $level == bonus2 ]]; then
+    entities=(--entities "$out/host-entities.csv")
+    fixture=fixtures.bonus2_whirl
+    export MR64_TREASURE_ENTITIES=1
 elif [[ $outcome == perfect && $level == bonus5 ]]; then
     fixture=fixtures.bonus5_blocks
     export MR64_BONUS5_REFERENCE="${3:?supply the native bonus5 recording campaign.csv}"
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, and perfect for bonus1 or bonus5" >&2
+    echo "Supported outcomes are timeout, death, and perfect for bonus1, bonus2 or bonus5" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
 bash scripts/n64/sim.sh "$out/sim.log" >"$out/sim-build.log"
 python3 n64/tools/sim_feedback.py "$fixture" "$out/input.bin" \
-    --assets "$out/assets" --recording "$out/neutral.bin" --trace "$out/host.csv" "${dt[@]}" >"$out/host.log" 2>&1
+    --assets "$out/assets" --recording "$out/neutral.bin" --trace "$out/host.csv" ${entities[@]+"${entities[@]}"} "${dt[@]}" >"$out/host.log" 2>&1
 mkdir "$out/replay-fs"
 cp -R "$out/fs/$archive" "$out/replay-fs/t1"
 cp "$out/input.bin" "$out/replay-fs/t1/temple.bin"

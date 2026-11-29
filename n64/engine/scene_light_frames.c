@@ -122,13 +122,14 @@ static bool light_message(void *ctx,unsigned event,float fraction,float period){
         const scene_light_def_t *d=&scene->defs[i];
         if(d->event==event && (d->flags&SCENE_LIGHT_PROJECTILE)){
             const scene_light_frames_t *frames=scene->frame_ctx;
-            if(!frames->events->enabled[d->owner])return true;
+            return scene_lights_message(scene,event,fraction,period,frames->events->enabled[d->owner]);
         }
     }
     return scene_lights_fraction(scene,event,fraction,period);
 }
-static bool light_tree(void *ctx,int root){
-    return scene_lights_reset_lineage(ctx,root);
+static bool light_tree(void *ctx,int root,event_lineage_step_t step){
+    if(step==EV_LINEAGE_RESERVE)return scene_lights_reserve_lineage(ctx,root);
+    return scene_lights_reset_lineage(ctx,root,step==EV_LINEAGE_BIRTH);
 }
 bool scene_lights_bind_messages(scene_lights_t *scene,events_t *e){
     if(!scene || !scene->defs || !e || e->object_count!=(int)scene->events ||

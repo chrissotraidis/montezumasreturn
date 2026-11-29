@@ -11,7 +11,7 @@ static bool real(const uint8_t *p,float *out){
 void scene_lights_free(scene_lights_t *scene){
     if(!scene)return;
     for(unsigned i=0;scene->defs && i<scene->count;++i)free(scene->defs[i].program);
-    free(scene->defs);free(scene->states);free(scene->next);free(scene->candidates);free(scene->order.ids);free(scene->next_ids);
+    free(scene->defs);free(scene->births);free(scene->states);free(scene->next);free(scene->candidates);free(scene->order.ids);free(scene->next_ids);
     *scene=(scene_lights_t){0};
 }
 static void reset_light(scene_lights_t *scene,unsigned i){
@@ -24,17 +24,31 @@ static void reset_light(scene_lights_t *scene,unsigned i){
     if(d->program) for(unsigned n=0;n<d->program->count;++n)
         s->program.nodes[n].clock=d->program->nodes[n].initial_clock;
 }
-bool scene_lights_reset_lineage(scene_lights_t *scene,int owner){
+bool scene_lights_reserve_lineage(scene_lights_t *scene,int owner){
+    for(unsigned i=0;i<scene->count;++i){
+        const scene_light_def_t *d=&scene->defs[i];
+        if(!(d->flags&SCENE_LIGHT_PROJECTILE) || d->owner!=owner)continue;
+        if(scene->births[i].reserved)return false;
+        scene->births[i]=(scene_light_birth_t){.reserved=true,.fade={.fraction=d->fraction,.target=d->fraction}};
+    }
+    return true;
+}
+bool scene_lights_reset_lineage(scene_lights_t *scene,int owner,bool birth){
     for(unsigned i=0;i<scene->count;++i){
         const scene_light_def_t *d=&scene->defs[i];
         if(!(d->flags&SCENE_LIGHT_PROJECTILE) || d->owner!=owner)continue;
         if(!lights_order_set(&scene->order,i,false))return false;
         reset_light(scene,i);
+        if(birth && scene->births[i].reserved){
+            scene->states[i].fade=scene->births[i].fade;
+            scene->births[i]=(scene_light_birth_t){0};
+        }
     }
     return true;
 }
 void scene_lights_reset(scene_lights_t *scene){
     if(!scene || !scene->states)return;
+    if(scene->births)memset(scene->births,0,scene->count*sizeof *scene->births);
     for(unsigned i=0;i<scene->count;++i){
         reset_light(scene,i);
     }
@@ -84,6 +98,11 @@ bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,u
         offset+=112+program_size;
     }
     if(offset!=size)goto fail;
+    for(unsigned i=0;i<result.count;++i)if(result.defs[i].flags&SCENE_LIGHT_PROJECTILE){
+        result.births=calloc(result.count,sizeof *result.births);
+        if(!result.births)goto fail;
+        break;
+    }
     scene_lights_reset(&result);*scene=result;return true;
 fail:
     scene_lights_free(&result);return false;
@@ -141,17 +160,34 @@ static bool scene_lights_update(scene_lights_t *scene,float dt,bool advance){
 }
 bool scene_lights_tick(scene_lights_t *scene,float dt){return scene_lights_update(scene,dt,true);}
 bool scene_lights_prime(scene_lights_t *scene){return scene_lights_update(scene,0,false);}
-bool scene_lights_fraction(scene_lights_t *scene,unsigned event,float target,float period){
+static bool set_fade(scene_light_fade_t *fade,float target,float period){
+    if(period==0)fade->fraction=target;
+    else{
+        const float rate=(target-fade->fraction)/period;
+        if(!isfinite(rate))return false;
+        fade->target=target;fade->rate=rate;fade->fading=true;
+    }
+    return true;
+}
+bool scene_lights_message(scene_lights_t *scene,unsigned event,float target,float period,bool placed){
     if(!scene || !isfinite(target) || target<0 || !isfinite(period) || period<0)return false;
     for(unsigned i=0;i<scene->count;++i)if(scene->defs[i].event==event){
         if(scene->defs[i].flags&SCENE_LIGHT_TEMPLATE)return false;
         if(fabs((double)target*scene->defs[i].intensity)>FLT_MAX)return false;
-        scene_light_state_t next=scene->states[i];
-        if(period==0)next.fraction=target;
-        else{next.target=target;next.rate=(target-next.fraction)/period;if(!isfinite(next.rate))return false;next.fading=true;}
-        scene->states[i]=next;return true;
+        scene_light_birth_t *birth=scene->births ? &scene->births[i] : NULL;
+        scene_light_fade_t pending;
+        if(birth && birth->reserved){
+            pending=birth->fade;
+            if(!set_fade(&pending,target,period))return false;
+        }
+        if(placed && !set_fade(&scene->states[i].fade,target,period))return false;
+        if(birth && birth->reserved)birth->fade=pending;
+        return true;
     }
     return false;
+}
+bool scene_lights_fraction(scene_lights_t *scene,unsigned event,float target,float period){
+    return scene_lights_message(scene,event,target,period,true);
 }
 bool scene_lights_select(scene_lights_t *scene,int room,scene_light_external_t external,void *ctx,light_point_t output[LIGHT_MAX_RENDER],unsigned *count){
     if(!scene || !lights_order_valid(&scene->order))return false;

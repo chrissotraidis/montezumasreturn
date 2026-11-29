@@ -26,6 +26,10 @@ static void message(void *ctx,int object,int command) {
         // Death messages run before recursive removal. Reserve that dead
         // lineage now; the drain still requires removal to have completed.
         if (!factory->pending && !actor->alive && actor->death_remaining<=0) {
+            if(f->events->light_tree && !f->events->light_tree(f->events->light_ctx,actor->def->event,EV_LINEAGE_RESERVE)){
+                f->events->light_failed=true;
+                return;
+            }
             factory->pending=true;
             return;
         }

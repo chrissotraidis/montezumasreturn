@@ -63,6 +63,8 @@ The command audits the reachable history, archives the exact commit, checks
 every member against its Git blob, and writes a checksum receipt. Use a fresh
 output path for each handoff.
 
+The source-only checkpoint for `44ad5cd` includes the three-stage continuous campaign test and Halls light timing. All 1,191 archive members matched their Git blobs. The reachable-history check covered 760 commits and 4,166 path/blob entries against 154 retail manifest files. The private archive at `build/n64/review/source-44ad5cd/Source.zip` is 5,409,973 bytes, SHA-256 `168ae474877482bbb478b264dab577c93079d0507117d49836279a868d3b1eae`. Its audit receipt is alongside it.
+
 The private source archive for the 17-stage assembly and in-game HUD is
 `build/n64/review/source-a3797a0/Source.zip` in the main checkout. Every one
 of its 1,137 file members matched the corresponding Git blob. The audit of
