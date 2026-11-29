@@ -71,7 +71,7 @@ Ares independently completed the earlier 22/84 chamber route, matched all 56 hos
 
 ## All 84 Temple treasures from New Game
 
-The fixed-clock portable host reached SEEYA with 84/84 treasures, 61,450 stage points, one hat and 0.7 health after two deaths. Rebuilding the route from the controller fixture reproduced all 82,166 inputs byte for byte. In the original Mac game, an independent ordinary-control run picked up both lower gems and six raised pearls in ENTERT. Its eighth pickup registered at tick 6,863 with 6,200 points and three hats.
+The fixed-clock portable host reached SEEYA with 84/84 treasures, 61,450 stage points, one hat and 0.7 health after two deaths. Rebuilding the route from the controller fixture reproduced all 82,166 inputs byte for byte. In the original Mac game, an independent ordinary-control run picked up both lower gems and six raised pearls in ENTERT. Two fresh runs matched all eight original pickup ticks and scores. The lower gems registered at 5,606 and 6,227 for 1,000 points each. The six upper pearls added 500 apiece, ending at tick 6,863 with 6,200 points and three hats. Reproduce the original-engine check with `python3 scripts/verify_native_temple_banks.py SIDE_LOOP_REFERENCE FRESH_OUTPUT --host NATIVE_HOST`.
 
 The perfect route collects 15 in AC, 15 beyond Gog, 13 in DRUM, 11 on the JAMES handle, eight in ENTERT, six in ENTER, four on BRIDGE, three in UPWEGO, two in WATERWAY, two in SECROT, and one each in CANNY, NGCAVE, SECTOUP, JEFFER and EXIT. On the return through SECROT, circle back to the AC rail until the counter has advanced by 15 there. All 15 registered while attached. On the rotating Whiz deck, move in toward its pivot before jumping for the single raised gem.
 
