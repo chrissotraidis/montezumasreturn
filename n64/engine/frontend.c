@@ -1,5 +1,6 @@
 #include "frontend.h"
 #include <stddef.h>
+#include <string.h>
 
 #ifdef MR64_ASSEMBLED
 const char *frontend_stage_directory(menu_stage_t stage) {
@@ -78,8 +79,12 @@ unsigned frontend_count(const frontend_t *m) {
 #ifdef MR64_ASSEMBLED
         case MENU_STAGE_MAP:return m->unlocked+1;
         case MENU_STAGE_SAVES:return STAGE_COUNT;
-#endif
+        case MENU_PLAYERS:return m->players.count+1+(m->players.count<PLAYER_NAME_COUNT);
+        case MENU_PLAYER_NAME:return 36;
+        case MENU_TITLE:return 4;
+#else
         case MENU_TITLE:return 3;
+#endif
         case MENU_PAUSE:return 6;
         case MENU_RESTART:case MENU_LEAVE:case MENU_LOAD:case MENU_COMPLETE:case MENU_GAME_OVER:return 2;
         default:return 0;
@@ -112,6 +117,11 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if (m->screen==MENU_GAME_OVER && item && has_boss_start(m,m->stage)) return "Stage Map";
     if (m->screen==MENU_COMPLETE && m->earned_map && m->perfect_stage) return item ? "Stage Map" : "Bonus Round";
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
+    if (m->screen==MENU_TITLE && item==3) return "Players";
+    if (m->screen==MENU_PLAYERS) {
+        if (!item) return "Original saves";
+        return item<=m->players.count ? m->players.names[item-1] : "New player";
+    }
     static const char *const start[STAGE_COUNT]={
         "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus","Start Spikes","Start Rat Race","Start Halls"
     };
@@ -137,9 +147,44 @@ int frontend_vertical(frontend_t *m, int stick_y, bool up, bool down) {
     return m->stick_direction;
 }
 
+#ifdef MR64_ASSEMBLED
+const char frontend_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const char *frontend_player_choice(const frontend_t *m) {
+    if (m->screen==MENU_PLAYER_NAME) return m->editing_name;
+    return m->selected ? m->players.names[m->selected-1] : "";
+}
+void frontend_player_changed(frontend_t *m) {
+    const player_names_t players=m->players;
+    const bool boss_layouts=m->boss_layouts;
+    frontend_init(m);
+    m->players=players;m->boss_layouts=boss_layouts;
+    if (players.selected) strcpy(m->active_name,players.names[players.selected-1]);
+    enter(m,MENU_TITLE);
+}
+#endif
 menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
     if(m->screen==MENU_PLAY){if(pressed&MENU_START)enter(m,MENU_PAUSE);return MENU_NONE;}
     if(m->screen==MENU_ATTRACT){if(pressed&(MENU_A|MENU_START))enter(m,MENU_TITLE);return MENU_NONE;}
+#ifdef MR64_ASSEMBLED
+    if (m->screen==MENU_PLAYER_NAME) {
+        if (pressed&MENU_B) {enter(m,MENU_PLAYERS);m->selected=m->players.count+1;return MENU_NONE;}
+        size_t length=strlen(m->editing_name);
+        if (pressed&MENU_L) {if (length) m->editing_name[length-1]=0;return MENU_NONE;}
+        if (pressed&MENU_START) {
+            if (length) return MENU_SWITCH_PLAYER;
+            m->notice="Enter a name first";return MENU_NONE;
+        }
+        if (pressed&MENU_A) {
+            if (length<PLAYER_NAME_LENGTH) {
+                m->editing_name[length]=frontend_letters[m->selected];m->editing_name[length+1]=0;m->notice=NULL;
+            } else m->notice="Eight characters maximum";
+            return MENU_NONE;
+        }
+        const unsigned col=m->selected%6;
+        if (pressed&MENU_LEFT) m->selected=m->selected-col+(col+5)%6;
+        if (pressed&MENU_RIGHT) m->selected=m->selected-col+(col+1)%6;
+    }
+#endif
     if(m->screen==MENU_CONTROLS){
         if(pressed&(MENU_L|MENU_R))m->controls_page^=1;
         if(pressed&(MENU_B|MENU_START))back_to_parent(m);
@@ -149,7 +194,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         if(m->screen==MENU_PAUSE)enter(m,MENU_PLAY);
         else if(m->screen==MENU_TITLE)enter(m,MENU_ATTRACT);
 #ifdef MR64_ASSEMBLED
-        else if(m->screen==MENU_STAGE_SAVES)back_to_parent(m);
+        else if(m->screen==MENU_STAGE_SAVES || m->screen==MENU_PLAYERS)back_to_parent(m);
 #endif
         else if(m->screen==MENU_RESTART || m->screen==MENU_LEAVE || m->screen==MENU_LOAD)back_to_parent(m);
         return MENU_NONE;
@@ -164,7 +209,11 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         else if(++m->repeat>=18){move=true;m->repeat=12;}
         if(move){
             const unsigned count=frontend_count(m);
-            if(count)m->selected=(m->selected+count+(vertical>0 ? 1 : -1))%count;
+            unsigned stride=1;
+#ifdef MR64_ASSEMBLED
+            if (m->screen==MENU_PLAYER_NAME) stride=6;
+#endif
+            if(count)m->selected=(m->selected+count+(vertical>0 ? stride : count-stride))%count;
             m->notice=NULL;
         }
     }
@@ -175,7 +224,16 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
 #endif
     if(!(pressed&(MENU_A|MENU_START)))return MENU_NONE;
     switch(m->screen){
+#ifdef MR64_ASSEMBLED
+        case MENU_PLAYERS:
+            if (m->selected<=m->players.count) return MENU_SWITCH_PLAYER;
+            memset(m->editing_name,0,sizeof m->editing_name);
+            enter(m,MENU_PLAYER_NAME);return MENU_NONE;
+#endif
         case MENU_TITLE:
+#ifdef MR64_ASSEMBLED
+            if (m->selected==3) {open_submenu(m,MENU_PLAYERS);return MENU_READ_PLAYERS;}
+#endif
             if(m->selected==0){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             if(m->selected==1){
 #ifdef MR64_ASSEMBLED

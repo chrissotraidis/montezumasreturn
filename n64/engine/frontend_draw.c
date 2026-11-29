@@ -249,13 +249,16 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         // The Pak result gets its own line. Keep the choice and both button
         // prompts visible so an unsuccessful load has an obvious way out.
         int x=m->notice ? 96 : 149, y=m->notice ? 86 : 108;
+#ifdef MR64_ASSEMBLED
+        y-=20;
+#endif
         temple_tablet(x,y,306-x,228-y);
 #ifdef MR64_ASSEMBLED
-        text(3,2,x+6,y+26,294-x,"Adventure");
+        text(3,2,x+6,y+26,294-x,m->active_name[0] ? m->active_name : "Adventure");
 #else
         text(3,2,x+6,y+26,294-x,"Temple Demo");
 #endif
-        box(x+9,y+32,297,y+93,ink);
+        box(x+9,y+32,297,y+33+20*frontend_count(m),ink);
         for(unsigned i=0;i<frontend_count(m);++i)row(m,i,x+15,y+47+20*i,294);
         if(m->notice){
             box(x+9,182,297,201,ink);
@@ -263,6 +266,28 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         }
         button(165,216,'A',"Select");button(239,216,'B',"Back");
 #ifdef MR64_ASSEMBLED
+    }else if(m->screen==MENU_PLAYERS){
+        temple_tablet(43,18,234,205);
+        text(3,2,52,43,216,"Players");
+        box(54,50,266,153,ink);
+        const unsigned first=m->selected>4 ? m->selected-4 : 0;
+        for (unsigned i=first;i<frontend_count(m) && i<first+5;++i)
+            row(m,i,62,66+19*(i-first),258);
+        if (m->notice) text(4,2,49,175,222,m->notice);
+        button(78,202,'A',"Select");button(177,202,'B',"Back");
+    }else if(m->screen==MENU_PLAYER_NAME){
+        temple_tablet(34,12,252,216);
+        text(3,2,42,35,236,"New player");
+        box(54,41,266,60,ink);
+        text(4,2,58,55,204,m->editing_name[0] ? m->editing_name : "Enter a name");
+        for (unsigned i=0;i<36;++i) {
+            const int x=65+32*(i%6),y=76+15*(i/6);
+            if (i==m->selected) box(x-3,y-12,x+20,y+2,RGBA32(89,59,32,255));
+            const char letter[]={frontend_letters[i],0};text(4,i==m->selected ? 2 : 0,x,y,17,letter);
+        }
+        if (m->notice) text(4,2,43,167,234,m->notice);
+        button(56,188,'A',"Add");button(129,188,'L',"Delete");button(215,188,'B',"Back");
+        text(4,2,45,209,230,"D-pad to choose   Start to save");
     }else if(m->screen==MENU_STAGE_SAVES){
         temple_tablet(41,23,238,195);
         text(3,2,51,48,218,"Load Game");
