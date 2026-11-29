@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Standalone Temple for ares and Gopher64.** The current private package is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Its SHA-256 is `6b05c4593376e170473955eab84c2c5465b1b842747d6da475c6fc9060c55ad5`. Extract it into a new writable folder. On macOS, open `Launch Temple.command` to start ares. In Gopher64, select the ROM with 8 MiB enabled. Both emulators averaged above 31 fps. The slowest boss interval measured 24.783 fps in ares and 26.111 fps in Gopher64. Physical playback remains pending. [Temple review evidence](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
+**Standalone Temple for ares and Gopher64.** The current private package is `build/n64/review/temple-beams-20261129/Temple-N64-Review.zip`. Its SHA-256 is `219ff568a1d1a3424f21f395acbb5d7c8850de31d9f12df455fbd2d5f22ad172`. Extract it into a new writable folder. On macOS, open `Launch Temple.command` to start ares. In Gopher64, select the ROM with 8 MiB enabled. Both emulators averaged above 31 fps. The slowest boss interval measured 25.341 fps in ares and 26.591 fps in Gopher64. Physical playback remains pending. [Temple review evidence](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple)
 
 **Standalone Temple for RetroArch.** Extract `build/n64/review/temple-indexed-parallel-20261129/Temple-ParaLLEl.zip` and open `Launch Temple in RetroArch.command`. The stock ParaLLEl-N64 core finished the stage and cold-restored an earned Pak note. For a save transfer, work on copies of both emulator profiles. [Compatibility evidence](evidence/N64_DEMO/cartridge/RESULT.md#indexed-temple-on-parallel-n64) · [Pak transfer](evidence/N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
 
@@ -12,7 +12,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-indexed-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `6b8bd544f4dacca6749dab08ad157b9a0ec23eeddceff16cdd0d8a5dfca41087`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-beams-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `394c0d2d3371e02b374bdd2b94ef63c88028ce3a4d0e4efc7988c48b16a9db3e`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
 

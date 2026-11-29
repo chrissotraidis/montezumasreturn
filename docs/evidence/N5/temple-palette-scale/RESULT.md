@@ -98,3 +98,18 @@ Each emulator matched 26,526 host states and the four opening, first-treasure, l
 Gopher64 also completed 27,246 ordinary inputs through SEEYA and Play Again. All 55 samples matched, the results awarded 20,200 points, and a fresh production process restored its 12,812-byte Controller Pak note. The separately packaged ParaLLEl build and Gopher64 each cold-restored a note earned in the other emulator. Physical controller, display, audio and power-cycle checks remain pending. The boss interval on both emulators remains below 30 fps. [Cross-emulator Pak evidence](../../N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
 
 The separate ares ordinary-controller run subsequently matched all 55 samples across 27,246 inputs. It reached SEEYA with 12,700 points, eight treasures and two hats, earned 2,500 health and 5,000 hat points, and selected Play Again for a fresh stage. The two emulators’ results framebuffers at frame 13,635 matched pixel for pixel. Its 14,579,200 stereo frames had zero clipping, underruns or audited cache mismatches. The private finish, stereo and framebuffer receipts are under `build/integrated/ordinary-finish/ares` and its parent in the room-draw-order worktree.
+
+## Shared directional beams on Temple
+
+The renderer reuses the beam geometry for immutable room vertices at the same position. Each vertex still evaluates its own surface normal and material. Zero denotes an uncomputed beam and a negative finite value denotes a point outside the cone. This avoids an unordered floating-point comparison that faulted on the emulated VR4300 in ares.
+
+| Stock emulator | Whole reference route | Inputs 24,001–25,000 | Prior boss interval | Peak allocation | Stereo frames |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gopher64 | 31.264 fps | 26.591 fps | 26.111 fps | 7,673,856 B | 13,810,688 |
+| ares | 31.174 fps | 25.341 fps | 24.783 fps | 7,661,568 B | 13,851,648 |
+
+Each matched 26,526 host states and all four earlier framebuffers. The four actual stereo captures and the campaign, regeneration, music, effects and residency checks passed. Both completed the separate ordinary 27,246-input Temple route and matched the 55 controller samples and results screen, with 20,200 points and Play Again. Both matched 49 reference menu images and displayed the 4 MiB notice. Gopher64 and the stock RetroArch launcher loaded each other's production Pak notes from copies. All donor files retained their hashes.
+
+Two independent private builds from 91105df reproduced both 5,292,032-byte ROMs. The archive at `build/n64/review/temple-beams-20261129/Temple-N64-Review.zip` has SHA-256 `219ff568a1d1a3424f21f395acbb5d7c8850de31d9f12df455fbd2d5f22ad172`. Archive integrity and packaged file hashes passed. Private traces are under the shared-room-beams worktree in `build/cache/integrated` and `build/integrated`. The boss interval remains below 30 fps. Physical controls, video, audio and power-cycle save recovery need hardware.
+
+The ParaLLEl-N64 compatibility build also completed the reference and ordinary routes. It matched all 26,526 states, four previous framebuffer captures and the native event order. Four retained stereo windows were recovered from guest memory and checked against the core’s serial prefixes. The full reference audio counted 13,450,240 stereo frames with zero underruns, clipping or audited mismatches. It averaged 30.912 fps and reached 22.627 fps in the boss interval, just below the prior 30.918 and 22.679 fps. The separate indexed RetroArch review remains the recommended build for that core.
