@@ -2,7 +2,7 @@
 
 The assembled ending now plays from earned Halls through results and the ninth map slot with zero ares cache-coherence warnings. Two production builds matched and the new cartridge passed a cold Pak restore. [Ending evidence](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit)
 
-Bonus 7 now clears all 32 treasures in ares and Gopher64 with ordinary controls. Five bonuses have verified perfect collections (1, 2, 5, 7 and 9). [FLIPPER evidence](evidence/N5/bonus-stages/RESULT.md#flipper-spiral-and-central-shaft)
+Seven bonuses now have verified perfect collections in both ares and Gopher64 (1, 2, 4, 5, 6, 7 and 9). The two latest routes collected 107/107 in ANGLES and 58/58 in Bonus 6. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md#angled-shelves-and-lower-pearl-groups)
 
 The standalone Temple review in `build/n64/review/temple-prewarmed-20261129/` completes the full reference route at 31.03 fps in ares and 31.18 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
