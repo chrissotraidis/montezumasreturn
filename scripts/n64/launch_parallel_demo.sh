@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 # Installed beside an interactive Temple or campaign compatibility cartridge.
 set -euo pipefail
+core_options() {
+cat <<'CFG'
+parallel-n64-gfxplugin = "angrylion"
+parallel-n64-rspplugin = "cxd4"
+parallel-n64-cpucore = "cached_interpreter"
+parallel-n64-disable_expmem = "enabled"
+parallel-n64-pak1 = "memory"
+parallel-n64-angrylion-multithread = "off"
+CFG
+}
+if [[ ${1:-} == --print-core-options ]]; then
+    core_options
+    exit 0
+fi
 demo_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 rom="$demo_dir/Temple-Demo.z64"
 if [[ ! -f "$rom" && -f "$demo_dir/n5_campaign_play.z64" ]]; then
@@ -26,14 +40,7 @@ done
 session="$demo_dir/retroarch-session"
 mkdir -p "$session/config" "$session/saves" "$session/states" "$session/screenshots"
 cd "$session"
-cat >core-options.cfg <<'CFG'
-parallel-n64-gfxplugin = "angrylion"
-parallel-n64-rspplugin = "cxd4"
-parallel-n64-cpucore = "cached_interpreter"
-parallel-n64-disable_expmem = "enabled"
-parallel-n64-pak1 = "memory"
-parallel-n64-angrylion-multithread = "off"
-CFG
+core_options >core-options.cfg
 cat >temple.cfg <<CFG
 config_save_on_exit = "false"
 rgui_config_directory = "$session/config"

@@ -45,3 +45,26 @@ class DemoPackageTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256((moved/name).read_bytes()).hexdigest(),digest,name)
             self.assertFalse(any(n.startswith('saves/') or n.endswith('session.log') for n in metadata['file_sha256']))
             subprocess.run(['bash','-n',str(moved/'Launch Temple.command')],check=True)
+
+
+    def test_compatibility_archive_includes_game_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rom = bytes.fromhex("80371240") + bytes(4096)
+            (root / "Temple-Demo.z64").write_bytes(rom)
+            manifest = dict(bytes=len(rom), sha256=hashlib.sha256(rom).hexdigest(),
+                            base_commit="fixture", render_mode="rdp-compat")
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            for name in ("Play Guide.txt", "Verification.md", "delivery.json"):
+                (root / name).write_text("fixture")
+            profile = subprocess.check_output(["bash", ROOT / "scripts/n64/launch_parallel_demo.sh",
+                                               "--print-core-options"])
+            (root / "Temple-Demo.opt").write_bytes(profile)
+            archive = root / "review.zip"
+            subprocess.run([sys.executable, ROOT / "scripts/n64/package_demo.py", root, archive],
+                           check=True, capture_output=True)
+            with zipfile.ZipFile(archive) as packed:
+                prefix = "Temple-N64-Review/"
+                self.assertEqual(packed.read(prefix + "Temple-Demo.opt"), profile)
+                self.assertIn(b"Temple-Demo.opt", packed.read(prefix + "README.txt"))
+                self.assertIn(b'parallel-n64-gfxplugin = "angrylion"', profile)

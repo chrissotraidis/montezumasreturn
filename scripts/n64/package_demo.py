@@ -94,6 +94,14 @@ def main():
                     'Launch Temple.command':LAUNCHER.encode(),
                     'playtest_profile.py':(ROOT/'n64/tools/playtest_profile.py').read_bytes()})
     if manifest.get('render_mode') == 'rdp-compat':
+        profile = args.demo / 'Temple-Demo.opt'
+        if profile.is_file():
+            entries[profile.name] = profile.read_bytes()
+            entries['README.txt'] += (
+                "\nThe ParaLLEl-N64 settings for this build are in Temple-Demo.opt. "
+                "Install it in ParaLLEl N64 under RetroArch's Config directory and enable "
+                "content-specific core options. Use the same base filename for the ROM and .opt file.\n"
+            ).encode()
         entries['Launch Temple in RetroArch.command']=(ROOT/'scripts/n64/launch_parallel_demo.sh').read_bytes()
     if args.screenshots:
         for frame,name in [(0,'title'),(15,'main-menu'),(152,'pause'),(244,'controls'),(31,'gameplay')]:

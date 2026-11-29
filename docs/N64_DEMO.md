@@ -17,6 +17,10 @@ Give each invocation of `scripts/n64/demo.sh` its own fresh label. The standard 
 
 A simultaneous pair reproduced both earlier cartridges byte for byte in both ROM byte orders. Each contained the same 202 verified Temple files (4,722,547 payload bytes). The standard little-endian image had SHA-256 `9e7e9f312acc05c0c43a68a24a9790d855e861ec58ad20fdfcd6f2c668412322`. The RDP compatibility image had SHA-256 `e735c96d021cd6b61340a39c8f9791463e3866e92faeea56f389f28220ff948f`. Both are 5,292,032 bytes.
 
+### Loading the ParaLLEl settings for one game
+
+Compatibility builds include a RetroArch core options file beside the cartridge. In RetroArch, find the Config directory under Settings → Directory. Copy the `.opt` into its `ParaLLEl N64` subdirectory and enable automatic loading of content-specific core options. The ROM and the options file must have the same base name. For example, pair `Temple-Demo-ParaLLEl.n64` with `Temple-Demo-ParaLLEl.opt`. Open the ROM using the ParaLLEl-N64 core. The file selects Angrylion, CXD4, the cached interpreter, expansion memory and a port-one Memory Pak. These are the same settings used for the Android arm64 campaign entry test. [RetroArch game-specific options](https://docs.libretro.com/guides/overrides/)
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line

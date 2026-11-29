@@ -29,6 +29,7 @@ python3 n64/tools/check_campaign_files.py "$out/fs/t1" "$out/obj/t1.dfs" "$out/T
 python3 scripts/n64/rom_order.py "$out/Temple-Demo.z64" "$out/Temple-Demo.n64"
 python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"
 if [[ "$MR64_RDP_COMPAT" == 1 ]]; then
+    bash scripts/n64/launch_parallel_demo.sh --print-core-options > "$out/Temple-Demo.opt"
     cp -p scripts/n64/launch_parallel_demo.sh "$out/Launch Temple in RetroArch.command"
 fi
 python3 - "$out" <<'PYCODE'

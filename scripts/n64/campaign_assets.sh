@@ -58,5 +58,6 @@ done
 python3 n64/tools/check_campaign_files.py "$out/staged" "$out/obj/campaign.dfs" "$out/n5_campaign_play.z64" > "$out/cartridge-files.json"
 python3 scripts/n64/rom_order.py "$out/n5_campaign_play.z64" "$out/Campaign-Entry.n64"
 if [[ "$MR64_RDP_COMPAT" == 1 ]]; then
+    bash scripts/n64/launch_parallel_demo.sh --print-core-options > "$out/Campaign-Entry.opt"
     cp -p scripts/n64/launch_parallel_demo.sh "$out/Launch Campaign in RetroArch.command"
 fi
