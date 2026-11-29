@@ -19,6 +19,8 @@ Ares independently completed the same 180,547-input New Game route at presentati
 To repeat the cartridge diagnostic with private assets, use the `bonus4` mode of `scripts/n64/live_campaign_ending.sh` and supply the five ordered route directories. Gopher64 evidence is under the earned-dragonfly-bonus worktree at `build/earned-start/gopher`.
 
 
+On the bonus-history cartridge, a fresh Gopher64 New Game repeated all five levels and saved in ordinary Monkey Madness after the perfect round. The same 729 sampled states matched. At frame 90,339 the new 12,270-byte generation-1 note (CRC `50a622bc`) retained Dragonfly access and perfect masks of 8 at stage index 4. Across 100,955,648 stereo frames, clipping, underruns and mismatches in 227,328 audited samples were zero. The fresh-process readback uses a private copy of this note.
+
 ## Temple treasure chamber after Gog
 
 The original native Mac game and the standalone N64 controller loop both carried seven treasures and 11,700 points into TREASURE after defeating Gog. Ordinary movement along both sides of the chamber collected all twelve pearls and all three gems. Both runs left through SEEYA with 22/84, 20,700 stage points and two hats. The Mac save recorded a best score of 28,700 with about 50% health. The N64 results screen awarded 28,200 with 40% health, including 2,500 health points and 5,000 for the spare hat. The earlier ordinary route through the middle collected just one of these fifteen items.

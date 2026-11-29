@@ -2,7 +2,7 @@
 
 Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 
-The latest source snapshot passed all 217 tests from the extracted ZIP on the development Mac. The second-Mac playtest is deferred. [Snapshot and checksum](LEGAL_AND_RELEASE.md#source-review-snapshot)
+The integrated source snapshot passed 221 tests from the extracted ZIP on the development Mac and reproduced both campaign ROM byte orders. The second-Mac playtest is deferred. [Snapshot and checksum](LEGAL_AND_RELEASE.md#source-rebuild-of-the-27-layout-campaign)
 
 Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 

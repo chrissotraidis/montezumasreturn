@@ -36,8 +36,7 @@ class CatCavesWindKey(CatCavesSecondKey):
         yield from self.wait_for(lambda: self.f("player_y") < 14.3, 5, "ctrl")
         self.checkpoint("aligned beneath flooded pipe")
         yield from DragonflyDrain.pitch_to(self, 0, 1.3)
-        self.phase = "swim through CPPIPEZ"
-        yield from self.wait_for(lambda: self.f("player_x") > 71.3, 15, "ctrl")
+        yield from self.cross_flooded_pipe()
         self.checkpoint("at rising east pipe")
         yield from DragonflyDrain.pitch_to(self, .41, 1.3)
         self.phase = "swim up the east pipe"
@@ -47,6 +46,10 @@ class CatCavesWindKey(CatCavesSecondKey):
         self.phase = "reach BUNCHALZ from the water"
         yield from self.wait_for(lambda: self.room == "BUNCHALZ", 11, "ctrl", "up")
         self.checkpoint("reached BUNCHALZ", ("BUNCHALZ",))
+
+    def cross_flooded_pipe(self):
+        self.phase = "swim through CPPIPEZ"
+        yield from self.wait_for(lambda: self.f("player_x") > 71.3, 15, "ctrl")
 
     def wind_key(self):
         yield from self.point(85.77, 349.36, tol=.22)

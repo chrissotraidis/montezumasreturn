@@ -98,3 +98,11 @@ The stock 8 MiB Gopher64 run sampled cumulative stereo frame counts at the first
 | Halls | 18,237,440 |
 
 All 1,490 state samples across 369,027 ordinary inputs again matched the host, including the normal Lair clear and the earned Halls exit. The 18 gameplay framebuffers, mixer and chain receipts are private in the campaign-mixer-proof worktree under `build/full/gopher`. The standard New Game verification script now checks these boundaries. The integrated host suite passed 217 tests.
+
+## All nine flooded pipe pearls during a normal Cat Caves clear
+
+Two fresh fixed-clock host runs started in SEEYA, collected all nine CPPIPEZ pearls, defeated all three Jaguars and finished at ENDIT. Each run used 43,173 ordinary inputs. The input streams and all 43,174 host state rows matched byte for byte. Input SHA-256 was `65eda1943bafdbe810760786b9551246f9448e952df2711cbffd32178730ad3f`. The existing 43,099-input ordinary route also regenerated its original controller bytes.
+
+Max entered the pipe with 11,200 points and left with 15,700. The full run collected 4 treasures in TURTLE, 6 in BLOW2Z, 9 in CPPIPEZ, 3 in BUNCHALZ and 8 in CHURLZ, finishing with 30/88, 42,400 points, three hats and 0.80 health. The earlier route finished with 22/88 and 38,400 points. The changed rope and cart approach picked up two fewer treasures in BUNCHALZ and one more in CHURLZ.
+
+To reproduce, pass `pipe-pearls` as the fourth argument of `scripts/n64/live_cat_route.sh` with the converted normal Cat assets, retail recording and a fresh label. The N64 input fixture steers toward active pearls using ordinary swim controls. Its host trace uses the same 16 ms clock as the playable cartridge. The assembled Temple → Cat → Lair cartridge carrying the new recording has been built. Its independent emulator comparison remains pending.
