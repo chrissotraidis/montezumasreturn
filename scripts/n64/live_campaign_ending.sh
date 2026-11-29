@@ -53,4 +53,7 @@ fi
 python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
     --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
 python3 n64/tools/check_live_chain.py --ending-start "$stage" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
+if [[ $stage == new ]]; then
+    python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
+fi
 cat "$run/chain.json"
