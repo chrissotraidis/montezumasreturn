@@ -1,5 +1,7 @@
 # Current status
 
+The normal playable campaign cartridge now carries the full finale. A playback diagnostic using the identical DragonFS presented all 1,530 frames with synchronized stereo sound. The normal Halls exit remains open. [Finale cartridge evidence](evidence/N5/ending/RESULT.md#finale-in-the-normal-playable-cartridge)
+
 The current private standalone Temple bundle is in `build/n64/review/temple-resume-controls-20261128/`. Its full live run reached SEEYA and Play Again. The Temple controller now accepts movement and a new attack while the menu button is still held. The cartridge regression reproduces the old input loss and covers the corrected return from Pause, one Pak save and two exact restores. The assembled Cat-to-Lair handoff retains its earned exit and matches the host through the first turn and pause. [Controller evidence](evidence/N64_DEMO/resume-controls/RESULT.md)
 
 **Earlier in-game HUD cartridge.** The private bundle is in `build/n64/review/temple-in-game-20261128/`. During gameplay the HUD shows hats, health, score and treasure. A recent hit leaves a short trail on the meter, and pickup feedback keeps the new treasure total visible. The cartridge completed Temple at 30.39 fps. Four actual gameplay captures are beside the ZIP in `gameplay.png`. [In-game HUD evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-health-lives-and-collection)
