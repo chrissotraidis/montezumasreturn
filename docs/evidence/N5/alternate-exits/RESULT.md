@@ -33,3 +33,13 @@ The original Mac game offers Boss Start in the stage submenu after a qualifying 
 | WOODX | MROOMX | 20,500 | 17/69 | 564 |
 
 Cat Caves had no earned Boss Start in this profile. Its separate direct-entry RECX cartridge starts in ZX. The original profile retained SHA-256 `bff0ab2adbadbd53b1dcb69c852b5f48fd8c0b0f1526babde9d0e6063264a9a7`. Reproduce any available entry with `scripts/verify_native_boss_start.py STAGE PRIVATE_PROFILE FRESH_OUTPUT --host NATIVE_HOST`. [Assembled cartridge inventory](../campaign-assets/RESULT.md#optional-boss-start-layouts)
+
+## Earned Temple Boss Start on the cartridge
+
+From New Game, ares v148 and Gopher64 v1.2.2 each played 27,246 ordinary controller inputs through SEEYA. All 110 sampled states matched the independent host. Both used the stage map to return to Temple, pressed L and entered PLACEX with the checkpoint's 6,700 points, 7/84 treasures, 391 seconds and one hat. Both saved after moving and cold-loaded the same 2,907-byte note, CRC `427e7c53`, at 391.383789 seconds. The original Mac reference above reached the same room with the same score, treasure and hats on its own route at 359 seconds.
+
+A separate Gopher64 run paused after the first checkpoint, before the stage clear. It saved the regular game at 391.203064 seconds, returned to the map with only Temple unlocked, entered Boss Start and saved again. Two fresh Gopher64 processes ran the production ROM with copies of this Pak. A in the title stage selector restored the 12,841-byte regular note in PLACE (CRC `fbbeed51`). L restored the 2,907-byte boss note in PLACEX (CRC `ae5426d4`). Both accepted ordinary movement and pause. A further production check reopened the earned map from pause and reentered PLACEX with L.
+
+Two independent 27-layout conversions and production builds produced identical 62,242,816-byte ROMs. The private review directory is `build/n64/review/campaign-boss-start-20261129/`. Its big-endian SHA-256 is `faac9a1f21a78dca8bf5b4567bd1a38c490df5bd828609cd104524948315c2e7`. The little-endian SHA-256 is `fcc6ec2790ae8f616afecb2f3c08d6a6bbbfd636693548b4193325ff607ae551`. The review includes the play guide and both byte orders. The optional record preserves earned score, treasure, total and time. Original checkpoint enemy counts, physical Pak persistence and ordinary map entrance to the other eight cartridge layouts remain open.
+
+Reproduce the cartridge check with `bash scripts/n64/earned_boss_start.sh CAMPAIGN_27 TEMPLE_ROUTE FRESH_LABEL`. Append `early` to leave Temple at the checkpoint. Both modes use fresh Pak directories.

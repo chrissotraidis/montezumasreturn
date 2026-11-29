@@ -63,6 +63,8 @@ is corroborated by each native trace's `level` column.
 
 Record names above omit `.LEV`. Parser failures must be investigated against
 native behavior; do not drop records or relax validation to claim support.
+The optional 27-layout campaign now opens the earned Temple Boss Start from the map. Gopher64 and ares restored the PLACEX note after a cold boot. In the production ROM, separate notes recovered the regular checkpoint and boss entrance before the first stage clear. [Temple Boss Start and Pak checks](evidence/N5/alternate-exits/RESULT.md#earned-temple-boss-start-on-the-cartridge)
+
 The original campaign menu opened eight earned Boss Start layouts from a copied profile. Cat had no earned checkpoint in that profile. WATERB is absent from the retail campaign list. [Original map evidence](evidence/N5/alternate-exits/RESULT.md#boss-start-from-the-original-campaign-map)
 
 ## Full-game gates
