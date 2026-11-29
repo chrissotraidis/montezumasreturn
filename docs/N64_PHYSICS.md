@@ -10,7 +10,7 @@ HOLLY/FALL trace, health losses are integer multiples of SKULLSIZ's
 passes must not multiply that rate; the synthetic C lifecycle test checks
 this, separately from actual gameplay evidence.
 
-The retail landing check at `0x00455df5` measures the increase in vertical velocity at contact. Its soft, medium and hard cue thresholds are strictly above 3, 7 and 10 units/s. Above 10 the ordinary damaging landing subtracts 0.01 times that velocity change from health. Above 13 the original also enters locomotion mode 6 and plays the dizzy cue. At Cat Caves tick 6,068 the native lower-cave floor landing reduced health by 0.139188 and entered mode 6. The portable lower-cave run currently omits that damage. [Original lower-cave reference](evidence/N5/live-campaign-chain/RESULT.md#three-lower-cave-coins-and-the-return-bumper)
+The retail landing check at `0x00455df5` measures the increase in vertical velocity at contact. Its soft, medium and hard cue thresholds are strictly above 3, 7 and 10 units/s. Above 10 the ordinary damaging landing subtracts 0.01 times that velocity change from health. Above 13 the original also enters locomotion mode 6 and plays the dizzy cue. At Cat Caves tick 6,068 the native lower-cave floor landing reduced health by 0.139188 and entered mode 6. The signed-material N64 candidate reproduces that damage. Earlier conversions omit it. [Original lower-cave reference](evidence/N5/live-campaign-chain/RESULT.md#three-lower-cave-coins-and-the-return-bumper)
 
 Regeneration positions and facing come from RAT flag zones. The native
 boss death refills Max and preserves Gog's damage, inventory, score and
@@ -424,3 +424,17 @@ The earlier 60-treasure Dragonfly recording still collected all 60 with signed m
 Dragonfly now clears with all 60 treasures on the landing candidate, bringing normal host route coverage to eight of the nine campaign stages. The remaining stage is Rat Race. [Dragonfly pool descent and exit](evidence/N5/dragonfly-water/RESULT.md#perfect-dragonfly-with-retail-hard-landings)
 
 The [Rat Race checkpoint return](evidence/N5/rat-race-lift/RESULT.md#normal-rat-race-with-retail-landing-damage) completes normal host coverage for all nine levels with signed landing materials. The newly assembled New Game diagnostic holds 437467 ordinary inputs across those routes, including 84/84 Temple, 74/88 Cat and 60/60 Dragonfly. End-to-end cartridge and ending parity for this revision are pending.
+
+### Native controls during a hard landing
+
+Three automated Mac reference runs followed identical ordinary Cat Caves inputs through tick 6,068. Max hit the LOWCAVEZ floor with 0.392812 health and entered mode 6. Subsequent inputs were released in one run, held forward and jump in another, and held turn-right, look-up and Space in the third. All three returned to locomotion mode 1 after 2.9918 measured stage seconds. The input tick count varied with the native clock. Each case was run twice and reproduced every campaign field through its controller stop except the wall-clock timestamp.
+
+| Held after contact | Ticks observed in mode 6 | Displacement in X, Z through last dizzy tick | Other observations |
+| --- | ---: | --- | --- |
+| None | 187 | −0.233, +0.107 | Max coasted to rest. Yaw stayed fixed. |
+| Forward and jump | 185 | −6.787, +3.497 | Max moved across the floor. His vertical position stayed at 5.186218. |
+| Turn right, look up and Space | 187 | −0.273, +0.047 | Yaw crossed the angle wrap. Pitch followed the same oscillation as the idle run. Holding look up raised pitch after recovery. |
+
+Camera pitch ranged from −0.172742 to +0.172769 radians in every case. In the idle case eye height relative to the player ranged from −0.2497 to +0.7491 world units. The first second included a vertical oscillation. A blanket input lock on a hard landing would prevent turning and movement that the Mac reference permits.
+
+To reproduce, first record the ordinary Cat lower-cave return using `cat_caves_native_lower.py`. Set `MONTE_LOWER_KEYS` to that run's private `keys.csv`. Use `scripts/fixtures/cat_caves_native_dizzy.py` with the native feedback driver, a fresh private output directory, the empty menu file, `--guest-args="-wrec.wpr rec" --clock-step 8 --close-on-stop --entity-ids PLAYER`, and `MONTE_DIZZY_INPUT` set to `coast`, `drive`, or `turn`. The signed-material cartridge implements the damage and cue. Mode-6 controls, camera and mid-recovery save/load remain open.
