@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The indexed Temple build for RetroArch/ParaLLEl-N64 averages 30.918 fps. Its slowest boss interval improved from 19.142 to 22.679 fps. The packaged launcher cold-restored a fresh Controller Pak note. [ParaLLEl review and measurements](evidence/N64_DEMO/cartridge/RESULT.md#indexed-temple-on-parallel-n64).
+
 Bonus 8 now reaches 33/48 and 19,000 points in Gopher64 by riding the far drum to collect five exterior gems. The original Mac engine earned all six exterior gems on the first drum. [Bonus 8 evidence](evidence/N5/bonus-stages/RESULT.md#exterior-gems-on-the-rotating-drums).
 
 The assembled campaign with the indexed Temple renderer is in `build/n64/review/campaign-indexed-20261129/`. Two independent 53,542,912-byte production builds matched. Gopher64 verified all eighteen asset sets and cold-restored an ordinary Temple save. [Build and save evidence](evidence/N5/campaign-assets/RESULT.md#assembled-preview-with-the-indexed-temple-renderer).
