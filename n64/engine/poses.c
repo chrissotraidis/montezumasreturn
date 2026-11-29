@@ -48,9 +48,11 @@ MR64_POSE_TEXT void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     const object_model_t *m=&p->bodies->models[b->inst->model];
     const object_node_t *nodes=bodies_nodes(p->bodies,b->inst->model);
     const xform_t root=bodies_model_frame(b,&b->now);
+    animation_pose_key_t key;
+    const bool animated=p->animations && animations_pose_key(p->animations,instance,&key);
     for (int n=0;n<m->node_count;++n) {
         xform_t local;
-        if (!p->animations || !animations_pose(p->animations,instance,n,local.r,local.t)) {
+        if (!animated || !animations_pose_from_key(p->animations,&key,n,local.r,local.t)) {
             memcpy(local.r,nodes[n].rotation,sizeof local.r);
             memcpy(local.t,nodes[n].translation,sizeof local.t);
         }
@@ -78,10 +80,12 @@ MR64_POSE_TEXT static bool node_pose(void *ctx,int instance,int node,xform_t *ou
         chain[used++]=n;
     }
     *out=bodies_model_frame(b,&b->now);
+    animation_pose_key_t key;
+    const bool animated=animations_pose_key(p->animations,instance,&key);
     while (used) {
         const int n=chain[--used];
         xform_t local;
-        if (!animations_pose(p->animations,instance,n,local.r,local.t)) {
+        if (!animated || !animations_pose_from_key(p->animations,&key,n,local.r,local.t)) {
             memcpy(local.r,nodes[n].rotation,sizeof local.r);
             memcpy(local.t,nodes[n].translation,sizeof local.t);
         }

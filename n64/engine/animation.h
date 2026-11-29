@@ -54,6 +54,7 @@ bool animations_sample(const animations_t *a, int clip, int node, float frame, f
 bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
                                float frame,float elapsed,int node,float r[9],float pos[3]);
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]);
+bool animations_pose_from_key(const animations_t *a,const animation_pose_key_t *key,int node,float r[9],float t[3]);
 bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key);
 // A frame cue fires only on traversal, including wrap, never while frozen.
 bool animations_crossed(const animation_state_t *state, const animation_cursor_t *previous, float frame);
