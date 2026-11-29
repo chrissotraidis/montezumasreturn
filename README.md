@@ -47,13 +47,13 @@ This repository holds the port's source, patches, and build tools. It does
 **not** contain the game, a disc image, extracted game files, translated game
 code, saves, or app downloads. You build your own copy from your own disc.
 
-## N64 Temple demo
+## N64 Temple demo and campaign preview
 
 The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
 safe confirmations and Controller Pak save/load.
 
-**Play the current Temple cartridge.** The November 29 review includes the retail carved health meter, Temple menus and verified controller navigation. The full Temple route averaged 31.03 fps in ares and 31.18 fps in Gopher64, with slower intervals in the boss room. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
+**Play the current Temple cartridge.** The November 29 review includes the retail carved health meter, Temple menus and verified controller navigation. The full Temple route averaged 31.03 fps in ares and 31.18 fps in Gopher64, with slower intervals in the boss room. Open the standalone `.n64` in ares or Gopher64 with 8 MiB or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
 
 The downloadable November 24 release contains the earlier interface. [Archived November 24 build](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
 
@@ -62,9 +62,9 @@ supported retail inputs. Follow the [N64 demo guide](docs/N64_DEMO.md) for the
 pinned SDK setup. The private review copy is separate from Git source history;
 retail data, generated original translation and playable binaries stay out of Git.
 
-This is a first-level N64 demo, with rendering/performance limitations. The full
-native macOS campaign remains available through the build instructions below.
-The separate assembled N64 preview completed all nine default stages, the stereo ending and the return to the map in one uninterrupted Gopher64 run. Bonus 8 collection, sustained pacing and physical-console checks remain open.
+**Full campaign preview.** An uninterrupted desktop Gopher64 run went from New Game through all nine normal stages, the stereo ending and the return to the map. Separate ordinary-controller runs earned and completed all nine bonus stages with every treasure. The standalone Temple demo also has a verified 84/84 route. Sustained pacing in demanding rooms and physical N64 playtests remain open. [Campaign evidence](docs/evidence/N5/live-campaign-chain/RESULT.md) · [Bonus results](docs/evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
+
+**Android compatibility.** A player reported that the full campaign cartridge closed immediately on loading in an Android M64Plus emulator. The precise phone-side failure is undiagnosed. Desktop Mupen64Plus-Next also stopped before the first frame in a separate Temple test. Android gameplay, touch and Razer Kishi controls remain unverified. On Apple Silicon, the dedicated Temple compatibility build reached gameplay and saved and loaded in RetroArch with the ParaLLEl-N64 core, Angrylion graphics and CXD4 RSP. [Startup diagnostics](docs/evidence/N64_DEMO/cartridge/RESULT.md#mupen64plus-next-startup-on-apple-silicon) · [Tested ParaLLEl configuration](docs/evidence/N64_DEMO/parallel-temple/RESULT.md)
 
 ## Highlights
 
