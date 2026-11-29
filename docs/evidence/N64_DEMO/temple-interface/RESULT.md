@@ -1367,3 +1367,30 @@ the original sweep 85 at 32 ms. The final position error fell from 0.882 to
 finished at full health. The trial approximated the face boundary with a
 3D triangle test. Edge contacts and the subsequent landing need comparison
 before this change goes into a playable cartridge.
+
+### Face and edge contacts through the Temple slide
+
+The slide checker now projects each collidable FUNNEL triangle into its
+authored plane. At each original player position it selects the closest
+point inside the triangle or on its edges, transforms back to world space
+and checks the sphere radius. It obtains the complete contact list from
+the room geometry before comparing it with the trace. All 790 sweeps
+matched, including the empty lists. All 280 face points and ten edge points
+had exactly the recorded float coordinates. Altering one recorded point
+by 0.0001 caused the comparison to fail on that sweep.
+
+In the earlier interior-only host trial the 16 ms health loss occurred at
+tick 667 in NGCAVE. With the plane-space edges and a simultaneous velocity
+projection on two static contacts, the private trial reached the cave at
+full health on both opening fixtures. Its final position was 0.011 world
+units from the Mac at 16 ms and 0.279 at 32 ms. These endpoint measurements
+cover the complete opening including the directional inputs.
+
+The perfect-Temple controller previously waited indefinitely when this
+trial came to rest 0.027 units behind its cave approach threshold. The
+fixture now accepts a fully settled landing up to 0.15 units farther back
+and walks to its existing jump target. From retail New Game a fresh native
+run reached the east ledge at tick 777 at full health. The private host
+trial collected all eight entrance treasures and kept full health through
+6,854 inputs, then failed to pass the moving eye gate. The established
+playable ROM and its perfect route remain the cartridge baseline.

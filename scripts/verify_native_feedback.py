@@ -309,7 +309,9 @@ class OpeningLedge:
             return ()
         x, y, z, elapsed = (float(row[k]) for k in ("player_x", "player_y", "player_z", "stage_seconds"))
         vx, vy, vz = (float(players[0][k]) for k in ("vx", "vy", "vz"))
-        if self.phase == "fall" and 13.6 <= y <= 13.8 and z <= 177.1 and abs(vz) < 0.08:
+        # A stationary landing near the lip can finish just behind the usual path.
+        at_landing = z <= 177.1 or (z <= 177.25 and max(abs(vx), abs(vy), abs(vz)) < .01)
+        if self.phase == "fall" and 13.6 <= y <= 13.8 and at_landing and abs(vz) < 0.08:
             self.phase = "align"
         if self.phase == "align":
             # Floor friction continues to move the player after release.
