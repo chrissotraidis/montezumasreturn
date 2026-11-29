@@ -210,3 +210,9 @@ The assembled ares run through the ending issued 167 room music requests across 
 Use `python3 n64/tools/check_music_order.py CONVERTED_STAGE HOST_ROUTE_CSV CARTRIDGE_LOG --campaign-stage flingy` for Circus, substituting the appropriate stage name for other routes. For Temple, the checker uses the New Game reset to distinguish its opening track from the earlier title playback.
 
 The newer uninterrupted run matched the expected music requests through Circus. Comparing the same controller routes across the two cartridge runs, all 1,996 in-stage Temple sound-effect log entries, 2,166 Cat Caves entries, 2,954 Dragonfly entries and 1,297 Circus entries matched, including input tick, sample, gains and pitch. In Monkey, all 1,254 effects had the same ordered identities and pitch. One lava-pool effect started one tick later with left gain 0.00667 versus 0.00615. The right gain was 0.03580 in both.
+
+### Bonus music and alternate boss starts
+
+All nine bonus stages requested the track and volume specified by the retail room script during their recorded perfect-result cartridge replays in ares. Each stage started its track once at full requested volume. These replays measure the game's requests. Speaker output on a physical N64 still needs a listening test.
+
+The campaign build now checks room music before accepting a cartridge. With boss starts enabled, the check covered 380 rooms across 27 layouts. The nine bonus layouts contain 13 rooms and nine authored music requests. The nine alternate boss layouts contain 36 rooms and nine authored requests. The checker follows the original room order, compares track selection, stop commands, loop flags and gain, then checks the source sequence, timed events and staged WAV64 against the conversion records. The rebuilt 62,373,888-byte player ROM matched the previous production image byte for byte.

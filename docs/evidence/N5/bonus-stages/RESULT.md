@@ -156,3 +156,5 @@ All nine ordinary bonus entrance recordings reached perfect completion (state 6)
 | 7 | 32 | 22,000 | 2,852 |
 | 8 | 48 | 30,000 | 3,953 |
 | 9 | 30 | 30,000 | 1,570 |
+
+The nine perfect-result ares replays each started the expected retail music track once at the requested full volume. The assembled cartridge build also checked all 13 bonus rooms against their retail music commands. See [bonus music and alternate boss starts](../../../N64_AUDIO.md#bonus-music-and-alternate-boss-starts).
