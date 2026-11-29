@@ -221,8 +221,13 @@ def compile_events(conv, rooms, *, light_messages=False):
                 raise ValueError("parented rope requires a direct body parent")
             ropes.append(rope_record(tree, index, room, objects[index]["pos"], parent))
         if _value(tree, "can_pickup", "false").lower() == "true":
-            pickups.append(struct.pack(">hhHH6f", index, room,
-                                       int(_value(tree, "is_treasure", "false").lower() == "true") | (2 if is_template(conv,key) else 0), 0,
+            flags = int(_value(tree, "is_treasure", "false").lower() == "true")
+            if is_template(conv, key):
+                flags |= 2
+            offset = tree.find("body_offset")
+            if kind_word == "body_object" and offset and any(float(v) for v in offset.args):
+                flags |= 4
+            pickups.append(struct.pack(">hhHH6f", index, room, flags, 0,
                                        *objects[index]["pos"], float(_value(tree, "radius", ".5")),
                                        float(_value(tree, "points", "0")), float(_value(tree, "health", "0"))))
         subs = tree.find("body_subobjects")

@@ -200,7 +200,7 @@ class Converter:
 
     def __init__(self, archive: WprArchive, level_name: str, main: WprArchive | None = None):
         self.level_name = level_name
-        self.player_surface_friction = level_name in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV")
+        self.player_surface_friction = level_name in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV", "BONUS8.LEV")
         self.archive = archive
         self.library = script.Library(archive, *(m for m in (main,) if m))
         self.entries = {e.name for e in archive.entries}
@@ -545,8 +545,23 @@ class Converter:
                     extra |= 1 << names[key]
             if parent >= 0:
                 extra |= instances[parent][7]
+            frame = intrinsic_frame(props)
+            path = self.path(props, room.name)
+            if ((props.get("object_type") or [""])[0].lower() == "body_object"
+                    and (props.get("can_pickup") or ["false"])[0].lower() == "true"
+                    and any(frame[9:])):
+                # The path-driven pickup's position getter follows the body
+                # origin. BODY_SCALE scales its mesh, not its orbit radius.
+                body_scale = tuple(float(v) for v in props.get("body_scale", (1, 1, 1)))
+                if len(body_scale) != 3 or any(not math.isfinite(scale) or scale == 0 for scale in body_scale):
+                    raise ValueError(f"{room.name}: invalid offset pickup body scale")
+                frame = (*frame[:9], *(v / scale for v, scale in zip(frame[9:], body_scale)))
+                # An OFFSET can have a fixed angle about its own axis.
+                path = [(8, *record[1:3], 0., *record[4:]) if
+                        not isinstance(record, bytes) and record[0] == 6 and record[4] else record
+                        for record in path]
             instances.append((cache[body], names[room.name], where, rot, scale,
-                              self.path(props, room.name), flags, extra, intrinsic_frame(props)))
+                              path, flags, extra, frame))
             return len(instances) - 1
 
         def add_tree(tree, room, key, parent, attachment=-1):
