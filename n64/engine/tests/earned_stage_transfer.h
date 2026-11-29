@@ -68,10 +68,10 @@ static bool transfer_check(const frontend_t *m,unsigned tick,const level_t *leve
         debugf("MR64 %s tail %u %.8s %.6f %.6f %.6f %.6f %.6f %d %d %d\n",
                source_label,tick,room,player->p[0],player->p[1],player->p[2],player->yaw,campaign->seconds,
                events->points,actors->treasure,campaign->lives);
-        if (!tick && (events->points!=saved_score || strcmp(room,saved_room))) harness_done("fail earned stage restore");
+        if (!tick && (events->points!=saved_score || strncmp(room,saved_room,sizeof level->world.rooms[0].name))) harness_done("fail earned stage restore");
         if (m->screen==MENU_COMPLETE) {
             if (remaining || !events->complete || events->points!=clear_score || actors->treasure!=clear_treasure ||
-                campaign->lives!=clear_lives || strcmp(room,exit_room)) harness_done("fail earned stage clear");
+                campaign->lives!=clear_lives || strncmp(room,exit_room,sizeof level->world.rooms[0].name)) harness_done("fail earned stage clear");
             fclose(recording);cleared=true;
             return transfer_image(results_image);
         }
@@ -85,7 +85,7 @@ static bool transfer_check(const frontend_t *m,unsigned tick,const level_t *leve
     if (m->stage==target_stage) {
         if (!entered_next) harness_done("fail target stage map entry");
         if (!tick) {
-            if (strcmp(room,entry_room) || campaign->lives!=3 || events->points || actors->treasure)
+            if (strncmp(room,entry_room,sizeof level->world.rooms[0].name) || campaign->lives!=3 || events->points || actors->treasure)
                 harness_done("fail target stage entrance");
             return transfer_image(entry_image);
         }
