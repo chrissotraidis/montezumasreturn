@@ -1,4 +1,4 @@
-"""Compare seven directly captured N64 stride outlines with phase-matched Mac poses."""
+"""Compare N64 walking or sidestep outlines with matched original Mac poses."""
 import argparse
 import csv
 import json
@@ -13,7 +13,7 @@ def records(folder, name):
         return list(csv.DictReader(stream))
 
 
-def check(native, cartridge):
+def check(native, cartridge, strafe=False):
     visible, raised = native / "visible", native / "raised"
     for name in ("campaign.csv", "entities.csv", "animation.csv"):
         a, b = (records(folder, name) for folder in (visible, raised))
@@ -26,11 +26,18 @@ def check(native, cartridge):
     if (visible / "present.csv").read_bytes() != (raised / "present.csv").read_bytes():
         raise ValueError("native captures do not have the same presentation schedule")
 
+    # Sidestep comparisons use exact ticks aligned to the same control events.
+    strafe_ticks = {785: 898, 790: 908, 792: 912, 800: 928}
     poses = {True: [], False: []}
+    sidesteps = {}
     for row in records(visible, "animation.csv"):
         tick = int(row["tick"])
-        if (row["current"] != "MNTWALK" or row["id"] != "PLAYER_LEGS" or row["node"] != "0"
-                or not (782 <= tick <= 848 or 910 <= tick <= 976)):
+        if row["id"] != "PLAYER_LEGS" or row["node"] != "0":
+            continue
+        if strafe:
+            if tick not in strafe_ticks.values() or row["current"] != ("MNTRSH" if tick < 912 else "MNTLSH"):
+                continue
+        elif row["current"] != "MNTWALK" or not (782 <= tick <= 848 or 910 <= tick <= 976):
             continue
         presentation = presentations[tick]
         shot = f"frame_{presentation:04d}.ppm"
@@ -38,7 +45,11 @@ def check(native, cartridge):
             mask = silhouette(visible / shot, raised / shot, True, walking=True)
         except BackgroundChanged:
             continue
-        poses[tick < 910].append((float(row["current_frame"]), tick, presentation, mask))
+        pose = (float(row["current_frame"]), tick, presentation, mask)
+        if strafe:
+            sidesteps[tick] = pose
+        else:
+            poses[tick < 910].append(pose)
 
     full = read_probe(cartridge / "view.log")
     hidden = read_probe(cartridge / "view_hidden.log")
@@ -47,7 +58,7 @@ def check(native, cartridge):
         raise ValueError("cartridge poses or stage clocks disagree")
     states = {int(row[0]): row for row in full}
     report = []
-    for frame in (558, 562, 566, 570, 596, 600, 606):
+    for frame in (strafe_ticks if strafe else (558, 562, 566, 570, 596, 600, 606)):
         state = states[frame]
         if state[8] != "1":
             raise ValueError(f"cartridge is not walking at frame {frame}")
@@ -55,12 +66,17 @@ def check(native, cartridge):
 
         def gap(candidate):
             distance = abs(candidate[0] - phase)
-            return min(distance, 38.999 - distance)
+            return min(distance, (20.999 if strafe else 38.999) - distance)
 
-        matches = poses[frame < 590]
-        if not matches:
-            raise ValueError("no clean native reference for this direction")
-        best = min(matches, key=gap)
+        if strafe:
+            if state[10] != ("1" if frame < 792 else "2") or strafe_ticks[frame] not in sidesteps:
+                raise ValueError(f"missing matching visible shuffle at frame {frame}")
+            best = sidesteps[strafe_ticks[frame]]
+        else:
+            matches = poses[frame < 590]
+            if not matches:
+                raise ValueError("no clean native reference for this direction")
+            best = min(matches, key=gap)
         if gap(best) > .5:
             raise ValueError(f"no native pose within half a stride frame of cartridge frame {frame}")
         filename = f"frame-{frame}.png"
@@ -78,5 +94,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("native", type=Path, help="output from capture_native_walk.py")
     parser.add_argument("cartridge", type=Path, help="paired view logs and decoded view-png / view_hidden-png")
+    parser.add_argument("--strafe", action="store_true", help="compare the four aligned sidestep samples")
     args = parser.parse_args()
-    print(json.dumps(check(args.native, args.cartridge), indent=2))
+    print(json.dumps(check(args.native, args.cartridge, args.strafe), indent=2))

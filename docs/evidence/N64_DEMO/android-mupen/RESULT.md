@@ -137,3 +137,22 @@ After force-stopping and relaunching the app, touchscreen Start and the
 directional pad opened Load Game and selected the Temple slot. The cartridge
 loaded the same generation, size and CRC at exactly 17.743933 seconds. Play
 advanced and touchscreen Start paused it again at 19.952036 seconds.
+
+### FZ pure-interpreter startup and graphics queue
+
+The Android 15 arm64 core opened the current strafe campaign transfer
+ROM with 8 MiB and the ParaLLEl RSP plugin. With the CPU set to Pure
+Interpreter the production image remained at zero game frames across
+eight one-second observations. The frame counter was located from this
+build's ELF. The private 32-bit cartridge-read build reached the guest
+entry point on the same interpreter and timed out during its first
+graphics queue wait. These tests used dummy video, audio and controls.
+
+On a separate cached-interpreter run, the observer read the SDK counters
+at the guest's timeout. The CPU had submitted one syncpoint and received
+zero completions. The CPU write cursor and RSP queue position both pointed
+eight bytes into the queue, just beyond the two-word syncpoint command.
+This narrows the failure to completion of the first synchronization
+request. It has yet to establish why the notification was lost or how to
+make FZ present the title. No FZ-specific loader or queue changes are in
+the downloadable trial.

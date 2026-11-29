@@ -216,3 +216,17 @@ including both profiles, playing guide, notices and checksums, SHA-256
 `13a2ea23c332cd6b90879b584a9c84b8a14e13bd7ca007ef298783d6fb2d7120`.
 Receipts are under `build/n64/review/source-4573f4a` in the development
 worktree. Physical-device and second-Mac checks remain open.
+
+### Rebuilding the sidestep trial from source
+
+The source ZIP for revision `52be149` contained 1,375 files verified
+against Git blobs. The audit compared the 154-file retail manifest
+against 5,382 path/blob entries across 1,102 reachable commits.
+The ZIP's SHA-256 was
+`278e4ac70736fd149bd1211f7cff413f0e5d1681a77a7ef549f2b772e544d55e`.
+The extracted source passed 225 core tests and 11 script tests on the
+development Mac. With private retail inputs and the pinned toolchain
+supplied separately, all 2,736 staged campaign files matched the checkout.
+Fresh standalone and assembled builds reproduced the complete Android transfer ZIP byte for byte, including the profiles,
+notices, guide and both little-endian cartridges. Its SHA-256 was
+`66b9aa2e6dea56eb20e7389e43b86983cb35b078db1e092db34a8bcc93c38988`.

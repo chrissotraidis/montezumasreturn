@@ -13,7 +13,8 @@ from inventory_inputs import ROOT
 from verify_native_feedback import run_feedback
 
 sys.path.insert(0, str(ROOT))
-from scripts.fixtures.temple_walk_view import control
+from scripts.fixtures.temple_walk_view import control as walk
+from scripts.fixtures.temple_strafe_view import control as strafe
 from src.formats.wpr import BIT_REVERSE, GZIP_HEADER, HEADER_SIZE, RECORD_SIZE, WprArchive
 
 
@@ -43,7 +44,7 @@ def raise_legs(data):
     path.write_bytes(blob)
 
 
-def capture(output):
+def capture(output, control=walk):
     output = output.resolve()
     if ROOT / "build" not in output.parents:
         raise ValueError("choose a fresh directory below build")
@@ -69,4 +70,6 @@ def capture(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    capture(parser.parse_args().output)
+    parser.add_argument("--strafe", action="store_true", help="capture the sidestep fixture")
+    args = parser.parse_args()
+    capture(args.output, strafe if args.strafe else walk)

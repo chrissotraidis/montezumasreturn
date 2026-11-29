@@ -1,5 +1,7 @@
 # Current status
 
+The private Android sidestep trial now restores moving C-button strafes from a cold Controller Pak load. A rebuild from the audited source archive reproduced the complete transfer ZIP on the development Mac. [Movement and save checks](evidence/N64_DEMO/temple-interface/RESULT.md#strafing-in-the-temple-opening) · [Rebuild evidence](LEGAL_AND_RELEASE.md#rebuilding-the-sidestep-trial-from-source)
+
 The experimental Android campaign walking trial measured 23.78 fps in the sampled downward cave view. The rebuilt cartridge cold-loaded the previous stride save at its exact stage time and leg frame. The source ZIP reproduced both cartridges and the Android package on the development Mac. [Render pacing](evidence/N64_DEMO/temple-interface/RESULT.md#temple-walking-and-stationary-render-pacing-on-android) · [Source rebuild](LEGAL_AND_RELEASE.md#reproducing-the-android-temple-and-campaign-render-trial)
 
 Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. Gopher64 also earned the assembled BOUNCE round, collected 20/20, saved in Cat Caves and reopened BOUNCE from a cold Pak load. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)

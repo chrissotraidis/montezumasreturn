@@ -867,3 +867,72 @@ A third run hid the player body. All 691 gameplay records still agreed on
 stage time, room, attack and gait state. Removing the body changed the
 framebuffer on every one of the 33 consecutive right-shuffle frames and
 all 25 consecutive left-shuffle frames in the final stationary sequence.
+
+## Strafing in the Temple opening
+
+C-right and C-left select the original right and left shuffle clips. The
+leg animation accelerates with speed relative to the supporting surface,
+up to 30 animation frames per second at 3.5 world units per second. After
+release the feet continue moving as Max coasts. Pressing the opposite side
+button selects its clip immediately, even while Max still slides the other
+way. Slowing below 0.5 units per second interrupts the animation. The
+Mac also accelerated sideways again on a slope with both buttons released.
+
+The 32 ms Mac fixture checked 55 moving ticks, including a direct reversal
+and the intervening standing pose. All 495 original leg-joint records
+matched the production animation bank (largest component error 0.00000078).
+Two independent 16 ms Mac captures had identical animation traces.
+
+The Android ParaLLEl-N64 rendered view and reference renderer agreed on all
+791 gameplay frame hashes. Removing the body changed all 62 frames in
+the final sidestep sequence with an active shuffle. The last 26 sampled
+frames covering right input, reversal, left input and coast stayed within
+0.032 animation frames of their same-direction Mac poses. During the first
+seven displayed rightward frames, the Mac reached sloping ground and the
+phase difference reached 1.193 frames. The paired tests do not establish
+matching collision or animation across all slopes and diagonals.
+
+To repeat the native checks, use the private Temple feedback runner with
+`scripts/fixtures/temple_strafe_view.py` at clock step 16, then
+`scripts/fixtures/temple_strafe_half_step.py` at clock step 8. Both use
+`-wt1.wpr t1`, entity `PLAYER`, and a separate animation CSV in each
+private run directory. Run `n64/tools/check_player_view.py` on the paired
+Android view logs and `n64/tools/check_strafe_reference.py` on the
+16 ms native animation CSV and the Android view log.
+
+The standalone transfer ROM saved mid-strafe at stage time 15.199862.
+A fresh Android core process recovered the left shuffle at frame
+5.125405312 from the Pak bytes and produced 55,458 stereo frames before
+pausing again at 16.799889. The assembled transfer ROM also entered the
+cave from New Game and paused with 857,975 stereo frames produced.
+Both checks ran on an Android 15 arm64 virtual device. The private
+`Montezuma-Strafe-Trial.zip` has SHA-256
+`66b9aa2e6dea56eb20e7389e43b86983cb35b078db1e092db34a8bcc93c38988`.
+
+The two trial generations also exchanged copies of their notes. The
+sidestep ROM restored the prior turn save at 15.231861 seconds, right
+shuffle frame 7.680000305. The prior turn ROM restored the sidestep save
+at 15.199862 seconds, left shuffle frame 5.125405312. The independent
+cold-save checker matched both receipts to the corresponding Pak bytes.
+
+### Comparing rendered sidesteps with the Mac
+
+The four framebuffer comparisons use fixed ticks anchored to the same
+button presses. The paired visible and raised-body Mac runs agreed on
+campaign state, entity state, every animation joint, and the presentation
+schedule. The paired Android runs agreed on all 791 gameplay records.
+The checker rejected off-body changes at the top and side borders before
+computing each outline intersection over union.
+
+| Android frame | Mac tick | Action | Phase difference | Intersection / union | Overlap |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 785 | 898 | Start right | 0.00110 | 2132 / 2425 | 87.92% |
+| 790 | 908 | Continue right | 0.00629 | 2701 / 2933 | 92.09% |
+| 792 | 912 | Reverse to left | 0.00003 | 2439 / 2662 | 91.62% |
+| 800 | 928 | Moving left | 0.01259 | 2487 / 2942 | 84.53% |
+
+Use `python3 scripts/capture_native_walk.py --strafe build/strafe-reference`
+and decode the paired short-row cartridge logs as for the walking check.
+Then run `python3 n64/tools/check_walk_outlines.py --strafe build/strafe-reference CARTRIDGE`.
+The original seven forward/backward comparisons still produced their
+previous measurements.

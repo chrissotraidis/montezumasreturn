@@ -453,7 +453,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #ifdef MR64_SHORT_FRAME_ROWS
     const unsigned frame=harness_frame_number();
     if (frame==558 || frame==562 || frame==566 || frame==570 ||
-        frame==596 || frame==600 || frame==606) harness_dump_saved(fb,frame);
+        frame==596 || frame==600 || frame==606 ||
+        frame==785 || frame==790 || frame==792 || frame==800) harness_dump_saved(fb,frame);
 #endif
     harness_frame(NULL);
     display_show(fb);
