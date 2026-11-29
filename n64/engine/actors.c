@@ -425,6 +425,12 @@ static bool strike_motion(actor_t *x,const player_t *pl,float impulse[3]) {
 void actors_strike_movable(actor_t *x,const player_t *pl) {
     if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl,NULL);
 }
+static void apply_hit_damage(actor_t *actor,events_t *events,float amount) {
+    actor->health-=amount;
+    const int object=actor->def->event;
+    if (amount>0 && events && object>=0 && object<events->object_count && events->objects[object].kind==EV_DAMAGEABLE_ACTOR)
+        events_fire(events,object,EV_TRIGGER,false);
+}
 static bool strike(actors_t *actors,int slot,player_t *pl) {
     actor_t *x=&actors->list[slot];float impulse[3];
     if (!strike_motion(x,pl,impulse)) return false;
@@ -446,7 +452,7 @@ static bool strike(actors_t *actors,int slot,player_t *pl) {
         combat_land_damage(direction,forward,impulse,d->side,d->back);
     const bool deferred=(d->flags&COMBAT_DELAYED) && actors->hit_complete;
     if (deferred) x->pending_damage=amount;
-    else x->health-=amount;
+    else apply_hit_damage(x,actors->events,amount);
     // The native punch state takes damage without leaving its attack when
     // STUN_WHILE_PUNCHING is false and the target remains within reach.
     // The current controller's attack cooldown includes its wait between bites;
@@ -788,7 +794,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         if (x->alive && x->hit_active && a->hit_complete && a->hit_complete(a->hit_ctx,i,dt)) {
             const float amount=x->pending_damage;
-            x->health-=amount;x->pending_damage=0;x->hit_active=false;
+            apply_hit_damage(x,events,amount);x->pending_damage=0;x->hit_active=false;
             if (a->audit_write) a->audit_write("MR64HD %lu %d %lu %.9g %.9g\n",(unsigned long)a->audit_tick,i,(unsigned long)x->hit_pulse,x->health,amount);
             if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,events,dt);continue; }
         }

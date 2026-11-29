@@ -34,5 +34,9 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("trace", type=Path)
     parser.add_argument("outcome", choices=("perfect", "timeout", "death"))
+    parser.add_argument("--collection", type=int, nargs=3, metavar=("TAKEN","TOTAL","POINTS"))
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.trace, args.outcome), indent=2))
+    report = check(args.log, args.trace, args.outcome)
+    if args.collection and args.collection != [*report["treasure"], report["score"]]:
+        raise ValueError("cartridge collection or score differs from the expected route")
+    print(json.dumps(report, indent=2))

@@ -7,7 +7,7 @@
 #include "bodies.h"
 #include "throw_queue.h"
 
-enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12, EV_FORCE_GATE = 13 };
+enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12, EV_FORCE_GATE = 13, EV_DAMAGEABLE_ACTOR = 14 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
 enum { EV_ENABLED = 1, EV_HAS_ZONE = 2, EV_DAMAGE_PLAYER = 4, EV_TEMPLATE = 8 };
 enum { EV_INVENTORY = 16, EV_NAMED_ACTIVATORS = 32, EV_ALSO_PLAYER = 64 }; // action-zone flag; water kinds use their own bits
