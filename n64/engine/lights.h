@@ -63,7 +63,7 @@ typedef struct { float position[3],intensity,direction[3];uint32_t kind; } light
 typedef struct {
     const light_point_t *points;
     unsigned count, beam_slot;
-    double *beam; // Optional per-position cache for one immutable source in this draw.
+    double *beam; // Zero means empty. A negative value caches a beam outside the light cone.
 } light_batch_t;
 // Invalid input preserves the previous batch. No allocation or GPU references.
 bool lights_batch_prepare(light_batch_t *batch,const light_point_t *points,unsigned count);

@@ -300,7 +300,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
         for (unsigned i=0;i<light_count;++i) if ((changed&(1u<<i)) && points[i].kind==LIGHT_DIRECTIONAL) {
             beam_positions=room_cache->beam_positions;
             source_batch.beam_slot=i;
-            memset(beams,0xff,room_cache->beam_count*sizeof *beams);
+            memset(beams,0,room_cache->beam_count*sizeof *beams);
             break;
         }
     }

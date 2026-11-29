@@ -135,12 +135,12 @@ static bool directional_strength_prepared(const light_point_t *light,float respo
     if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized)) return false;
     if (base==0) { *strength=0;return true; }
     double beam;
-    if (cached_beam && !isnan(*cached_beam)) beam=*cached_beam;
+    if (cached_beam && *cached_beam!=0) beam=*cached_beam;
     else {
         beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+
                (double)delta[1]*light->direction[1])/sqrt((double)quantized);
         if (!isfinite(beam)) return false;
-        if (cached_beam) *cached_beam=beam;
+        if (cached_beam) *cached_beam=beam>0 ? beam : -1;
     }
     if(beam<=0){*strength=0;return true;}
     double value=base;for(unsigned i=0;i<12;++i)value*=beam;
