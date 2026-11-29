@@ -1,5 +1,7 @@
 # Verification matrix
 
+Ares and Gopher64 both completed four consecutive normal stages from New Game and entered playable Monkey Madness. A separate earned Monkey Pak run continued through the four remaining stages, all 1,530 ending pictures and the ninth map location. Its 645 sampled gameplay states matched. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#independent-four-stage-run-and-earned-monkey-to-ending-run) · [Standalone Temple compatibility](evidence/N64_DEMO/parallel-temple/RESULT.md)
+
 One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)
 
 The assembled ROM also played the entire normal Lair from the earned Cat map. All 47,863 ordinary fixed-clock inputs matched the host through UNDONE, followed by the results, map and movement in WENTER. [Continuous Lair evidence](evidence/N5/live-lair/RESULT.md)
