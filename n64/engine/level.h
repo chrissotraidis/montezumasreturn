@@ -88,7 +88,9 @@ void level_report(const level_t *level);
 // Explicit opt-in material dictionary. Packed vertex norm fields hold material
 // indices (0xffff retains its original RGBA). No legacy scene binds this path.
 bool level_select_lights(level_t *level,int room,light_point_t lights[LIGHT_MAX_RENDER],unsigned *count);
-typedef struct { T3DVec3 center, extent; } level_batch_bounds_t;
+typedef struct { T3DVec3 center, extent; unsigned packed_pairs; rspq_block_t *lit, *ambient; } level_batch_bounds_t;
+bool level_draw_player_batches(level_t *level,const uint8_t *batches,int count,const xform_t *world,
+                               const light_point_t *lights,unsigned count_lights,level_batch_bounds_t *bounds);
 bool level_bake_ambient(level_t *level,uint8_t *batches,unsigned count,level_batch_bounds_t *bounds);
 bool level_lighting_init(level_t *level,const uint8_t *materials,size_t size,unsigned packed_pairs);
 void level_lighting_begin(level_t *level);

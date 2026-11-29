@@ -703,3 +703,34 @@ The assembled play cartridge reached Pause after both walks and delivered
 cave interval. That interval remains below the 30 fps target. Of 2,736 staged
 files, only the Temple player animation bundle differed from the held-stomp
 campaign. All 224 host tests passed.
+
+### Temple walking and stationary render pacing on Android
+
+The player renderer validates each limb's immutable triangle indices and
+packed vertex count when loading it. It records the drawing commands on the
+first use of each visible limb, with separate commands for ambient and lit
+geometry. The lit commands reference the current fenced vertex buffer so
+position, pose, visibility and light changes still apply each frame.
+
+| Standalone Temple build | Walking interval, fps | Core callbacks to finish the fixed-input rendering check |
+| --- | ---: | ---: |
+| Previous walking cartridge | 22.90 | 1,802 |
+| Validate immutable geometry once | 23.19 | 1,798 |
+| Also reuse drawing commands | 23.54 | 1,769 |
+
+Two runs of each play cartridge reproduced its walking interval on the
+Android ParaLLEl core. The fixed-input runs drew the same 601 frame
+fingerprints as the preceding unculled reference, including 39 walking
+frames. In a second control sequence Max stayed in the same cave position
+and looked at his feet. From the first glance input to Pause, the old
+cartridge advanced 23.9203 stage seconds and the new one advanced 25.0082
+in the same 1,615 core callbacks between button presses. A further trial
+that reused previously shaded vertices still took 1,769 callbacks on the
+fixed-input route and did not improve the stationary result. The shipped
+trial uses the command blocks alone.
+
+The assembled ROM reached the cave, walked forward and backward, and
+paused on Android with 857,439 stereo frames. Its five-second walking
+window measured 23.78 fps compared with 22.99 in the previous assembled
+trial. The 30 fps target remains open. All 224 host tests passed, and
+all 2,736 staged campaign asset files matched the previous walking build.

@@ -273,7 +273,7 @@ static void index_beam_positions(room_light_cache_t *cache,const uint8_t *chunk,
 static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count,uint32_t *colors,bool reuse,
                             T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames,
-                            float *contributions,unsigned changed,room_light_cache_t *room_cache) {
+                            float *contributions,unsigned changed,room_light_cache_t *room_cache,unsigned prepared_pairs) {
     if (!level->light_started || !world || count<0 || level->light_used>level->light_capacity ||
         light_count>LIGHT_MAX_RENDER || (light_count && !points) || (reuse_frames && !frames)) return false;
     const unsigned slot=level->light_slot,offset=level->light_used;
@@ -323,7 +323,10 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     const float determinant=r[0]*cofactor[0]+r[1]*cofactor[1]+r[2]*cofactor[2];
     if (!isfinite(determinant) || determinant==0) return false;
     unsigned needed=0;const uint8_t *chunk=p;
-    if (known_mesh) needed=room_cache->pairs;
+    if (prepared_pairs) {
+        if (prepared_pairs>level->light_capacity-offset) return false;
+        needed=prepared_pairs;
+    } else if (known_mesh) needed=room_cache->pairs;
     else for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
         const level_batch_t *batch=(const level_batch_t *)chunk;
         if (!batch->vertex_count || batch->vertex_count>70) return false;
@@ -404,8 +407,17 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
 bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count,level_batch_bounds_t *bounds) {
     int16_t lo[3]={INT16_MAX,INT16_MAX,INT16_MAX},hi[3]={INT16_MIN,INT16_MIN,INT16_MIN};
     const float origin[3]={0};
+    unsigned packed=0;
     for (unsigned b=0;b<count;++b) {
-        unsigned vertices=((level_batch_t *)p)->vertex_count;
+        const level_batch_t *batch=(const level_batch_t *)p;
+        unsigned vertices=batch->vertex_count;
+        if (!vertices || vertices>70) return false;
+        unsigned pair_count=(vertices+1)/2;
+        if (pair_count>level->light_capacity-packed) return false;
+        packed+=pair_count;
+        const uint8_t *indices=p+8+32*pair_count;
+        for (unsigned i=0;i<3u*batch->triangle_count;++i)
+            if (indices[i]>=vertices) return false;
         T3DVertPacked *pairs=(T3DVertPacked *)(p+8);
         for (unsigned i=0;i<vertices;++i) {
             T3DVertPacked *pair=&pairs[i/2];
@@ -422,6 +434,7 @@ bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count,level_batch_bou
         }
         p=(uint8_t *)next_batch(p);
     }
+    bounds->packed_pairs=packed;
     for (int k=0;k<3;++k) {
         bounds->center.v[k]=.5f*(hi[k]+lo[k]);
         bounds->extent.v[k]=.5f*(hi[k]-lo[k]);
@@ -431,7 +444,26 @@ bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count,level_batch_bou
 
 bool level_draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count) {
-    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0,NULL);
+    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0,NULL,0);
+}
+
+// These immutable player batches were validated while baking the ambient colors.
+bool level_draw_player_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
+                               const light_point_t *points,unsigned light_count,level_batch_bounds_t *bounds) {
+    T3DVertPacked *vertices=NULL;
+    if (points && !draw_lit_batches(level,p,count,world,points,light_count,NULL,false,&vertices,NULL,false,NULL,
+                                    0,NULL,bounds->packed_pairs)) return false;
+    // Player sprites and source geometry remain resident. Only the lit
+    // vertices change between draws, and their storage is already fenced.
+    rspq_block_t **block=points ? &bounds->lit : &bounds->ambient;
+    if (!*block) {
+        rspq_block_begin();
+        draw_batches(level,p,count,points ? t3d_segment_address(ROOM_VERTEX_SEGMENT,NULL) : NULL);
+        *block=rspq_block_end();
+    }
+    if (points) t3d_segment_set(ROOM_VERTEX_SEGMENT,vertices);
+    rspq_block_run(*block);
+    return true;
 }
 
 // Immutable room frames and no-light colors can be prepared before gameplay.
@@ -460,7 +492,7 @@ static void prepare_room_lighting(level_t *level) {
         T3DVertPacked *prepared=NULL;
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,NULL,0,
                      level->room_light_colors+2*cache->offset,false,&prepared,
-                     level->room_light_frames+2*cache->offset,false,NULL,0,NULL),
+                     level->room_light_frames+2*cache->offset,false,NULL,0,NULL,0),
                      "invalid room lighting prewarm");
         index_beam_positions(cache,chunk,r->batch_count);
         cache->valid=true;cache->count=0;cache->frames_ready=true;
@@ -544,7 +576,7 @@ void level_draw_room(level_t *level, int room) {
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,lights,count,
                      level->room_light_colors+2*cache->offset,reuse,&vertices,
                      level->room_light_frames+2*cache->offset,cache->frames_ready,
-                     level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed,cache),"invalid dynamic room draw");
+                     level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed,cache,0),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
         memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;

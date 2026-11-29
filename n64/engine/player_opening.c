@@ -105,10 +105,8 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
         objects_pose_to_fixed(&frame[n], &nodes[n]);
         t3d_matrix_push(&frame[n]);
         const uint8_t *batches = geometry + metadata[n].batches;
-        if (lights) {
-            player_require(level_draw_lit_batches(&materials, batches, metadata[n].batch_count, &nodes[n],
-                    lights, light_count), "player limb shading");
-        } else level_draw_batches(&materials, batches, metadata[n].batch_count);
+        player_require(level_draw_player_batches(&materials, batches, metadata[n].batch_count, &nodes[n],
+                    lights, light_count, &bounds[part][n]), "player limb shading");
         t3d_matrix_pop(1);
     }
 }
