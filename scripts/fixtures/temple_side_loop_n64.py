@@ -78,7 +78,8 @@ class TempleSideLoop(N64SecretGem):
         yield from self.hold(.12)
         yield from self.steer((-12.15,-165.0),7)
         self.checkpoint('AC rail mid-corridor outcome',('AC',))
-        yield from self.wait_for(lambda:self.f('player_z') < -199.0,5)
+        release_z = getattr(self, 'ac_release_z', -199.0)
+        yield from self.wait_for(lambda:self.f('player_z') < release_z,5)
         self.checkpoint('far end platform approach',('AC',))
 
     def ride_lift(self):

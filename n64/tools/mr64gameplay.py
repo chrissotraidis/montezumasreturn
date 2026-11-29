@@ -1,6 +1,7 @@
 """Compile SAT/TSM contact damage and RAT regeneration zones into gameplay.bin.
 
 MR64GP01: magic; texture/body/regen counts and countdown seconds (four u16).
+MR64GP02 retains this layout and uses negative rates for safe landing materials.
 Texture damage rates, body damage rates (f32), then regeneration records:
 room:i16, reserved:u16, zone min/max, spawn XYZ and facing (ten f32).
 Optional MSG1 holds two objective strings. Optional ICE1 follows them and
@@ -13,7 +14,7 @@ import struct
 from src.formats import script
 
 
-def compile_gameplay(conv):
+def compile_gameplay(conv, *, landing_data=None):
     # Bonus 8's native lava landing uses its local mapping. Other stages keep
     # their verified contact tables and existing Pak asset identifiers.
     material_level = conv.level_name if conv.level_name == "BONUS8.LEV" else "MONTE"
@@ -22,6 +23,12 @@ def compile_gameplay(conv):
     textures = {row[0]: surfaces.get(row[1], 0.)
                 for row in surface_rows(conv, material_level, ".TSM") if len(row) >= 2}
     body_rates = [0.] * (max(conv.instance_of.values(), default=-1) + 1)
+    # The old positive-only table remains the Pak identity for these same objects.
+    if landing_data is not None:
+        safe = {row[0] for row in surface_rows(conv, conv.level_name, ".SAT")
+                if len(row) >= 5 and float(row[4]) < 0}
+        mapping = {row[0]: row[1] for row in surface_rows(conv, conv.level_name, ".TSM") if len(row) >= 2}
+        safe_indices = [i for i, (name, _) in enumerate(conv.images) if mapping.get(name, "DEFAULT") in safe]
     regens = []
 
     def value(tree, key, default=""):
@@ -33,6 +40,8 @@ def compile_gameplay(conv):
         if instance is not None:
             surface = value(tree, "body_sphere_collide_surface", "DEFAULT").upper()
             body_rates[instance] = surfaces.get(surface, 0.)
+            if landing_data is not None and surface in safe:
+                safe_indices.append(len(conv.images) + instance)
         if value(tree, "object_type").lower() == "flag_zone" and tree.find("position") and tree.find("zone"):
             box = script.zone_box(tree.find("zone").args)
             if box:
@@ -65,6 +74,11 @@ def compile_gameplay(conv):
             if len(data) >= 64 or any(c < 32 for c in data):
                 raise ValueError("invalid bonus objective text")
             out += data + b"\0"
+    if landing_data is not None:
+        landing_data.extend(out)
+        landing_data[:8] = b"MR64GP02"
+        for index in safe_indices:
+            struct.pack_into(">f", landing_data, 16 + index * 4, -1.)
     return bytes(out), dict(regeneration_points=len(regens),
                            damaging_textures=sum(v > 0 for v in rates),
                            damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))

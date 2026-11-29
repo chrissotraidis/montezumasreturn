@@ -124,6 +124,7 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
 // Flags of the room triangle being reported (TRI_DRUM), for resolve_touch.
+enum { CONTACT_SAFE_LANDING = 0x8000 };
 static uint16_t touch_flags;
 uint16_t world_contact_texture = LEVEL_NO_TEXTURE;
 float world_contact_damage;
@@ -437,14 +438,15 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
         for (int i = 0; i < 3; ++i) r->push[i] += n[i] * (depth - REST_DEPTH);
     player_t *pl = r->pl;
     float rate = world_contact_damage;
+    float texture_rate = 0;
     if (r->world->surface_damage && world_contact_texture < r->world->texture_count)
-        rate = fmaxf(rate, r->world->surface_damage[world_contact_texture]);
-    pl->surface_rate = fmaxf(pl->surface_rate, rate);
+        texture_rate = r->world->surface_damage[world_contact_texture];
+    pl->surface_rate = fmaxf(pl->surface_rate, fmaxf(rate, texture_rate));
     if (pl->contact_count < PLAYER_MAX_CONTACTS) {
         contact_t *c = &pl->contacts[pl->contact_count++];
         memcpy(c->n, n, 12);
         c->depth = depth;
-        c->flags = touch_flags;
+        c->flags = touch_flags | ((rate < 0 || texture_rate < 0) ? CONTACT_SAFE_LANDING : 0);
         c->texture = world_contact_texture;
         memcpy(c->v, surface_step, 12);   // displacement; substep() divides by h
     }
@@ -714,7 +716,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // Surfaces Max has sunk into past his resting depth stop motion into
     // them, relative to their own motion: a rising body carries Max with it
     // (FALL's skulls launch him at their speed). Lighter touches do not.
+    const float approach_y = v[1];
+    bool safe_landing = false;
     for (int c = 0; c < pl->contact_count; ++c) {
+        safe_landing |= (pl->contacts[c].flags & (CONTACT_SAFE_LANDING | TRI_DRUM)) != 0;
         if (pl->contacts[c].depth < REST_DEPTH) continue;
         float rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = v[i] - pl->contacts[c].v[i] / tick_dt;
@@ -725,6 +730,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
             if ((pl->contacts[c].flags & TRI_DRUM) && pl->contacts[c].n[1] > 0.7f && into < -1.0f)
                 for (int i = 0; i < 3; ++i) v[i] += pl->contacts[c].n[i] * fmaxf(-into, DRUM_BOUNCE);
         }
+    }
+    if (level->landing_impacts && !safe_landing && !wet) {
+        const float impact = v[1] - approach_y;
+        if (impact > pl->landing_impact) pl->landing_impact = impact;
     }
     float push[3];
     for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
@@ -977,6 +986,7 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
     const float previous_pitch = pl->pitch;
+    pl->landing_impact = level->landing_impacts ? 0 : -1;
     // Strikes: a fresh press of punch or kick starts one unless one is active.
     const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
     if (pl->attack_phase) {
@@ -1032,6 +1042,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         }
         if (level->rope_count) rope_catch(pl, level, in->dt);
     }
+    if (pl->landing_impact > 10) pl->health -= .01f * pl->landing_impact;
     // Native oxygen exhaustion charges one full tick of health loss when
     // that tick ends without air, including the first tick that empties it.
     if (level->swim[SWIM_TURN_MAX]>0) {

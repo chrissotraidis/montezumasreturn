@@ -54,6 +54,24 @@ class N64CampaignTests(unittest.TestCase):
         blob, _ = compile_gameplay(conv)
         self.assertEqual(struct.unpack_from(">f", blob, 16)[0], 0)
 
+    def test_safe_landing_material_preserves_legacy_identity(self):
+        class Archive(dict):
+            read = dict.__getitem__
+
+        materials = Archive({"MONTE.SAT": b"DEFAULT .7 .5 true 0",
+                             "REC.SAT": b"DEFAULT .7 .5 true 0\nSAND 1 .9 true -1",
+                             "REC.TSM": b"SOFT SAND"})
+        conv = SimpleNamespace(level_name="REC.LEV", library=SimpleNamespace(archives=[materials]),
+                               level=SimpleNamespace(rooms=[], timer=0, messages=[]), instance_of={},
+                               images=[("SOFT", None), ("HARD", None)])
+        runtime = bytearray()
+        identity, _ = compile_gameplay(conv, landing_data=runtime)
+        self.assertEqual(identity, compile_gameplay(conv)[0])
+        self.assertEqual(identity[:8], b"MR64GP01")
+        self.assertEqual(struct.unpack_from(">ff", identity, 16), (0, 0))
+        self.assertEqual(runtime[:8], b"MR64GP02")
+        self.assertEqual(struct.unpack_from(">ff", runtime, 16), (-1, 0))
+
     def test_contact_damage_and_hat_lifecycle(self):
         root = Path(__file__).resolve().parents[1]
         env = dict(os.environ)

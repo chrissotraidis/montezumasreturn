@@ -23,6 +23,9 @@ mkdir "$out"
 cp -R "$demo/fs" "$out/fs"
 export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
 assets="$out/fs/t1"
+if [[ $fixture == fixtures.temple_perfect && $(head -c 8 "$assets/gameplay.bin") == MR64GP02 ]]; then
+    fixture=fixtures.temple_perfect_landing
+fi
 # The simulator accepts a recording header at startup. All effective controls
 # and the 16 ms timestep come from the feedback route.
 python3 n64/tools/mr64rec.py local/retail-us/DATA/t1.rec "$out/retail.bin" >"$out/recording.json"

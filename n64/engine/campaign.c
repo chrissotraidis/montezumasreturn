@@ -11,7 +11,9 @@ static float f32(const uint8_t *p) {
 
 bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
                    int lives, const uint8_t *data, int size) {
-    if (!data || size < 16 || memcmp(data, "MR64GP01", 8)) return false;
+    if (!data || size < 16) return false;
+    const bool landing_impacts = !memcmp(data, "MR64GP02", 8);
+    if (!landing_impacts && memcmp(data, "MR64GP01", 8)) return false;
     const int textures = u16(data + 8), bodies = u16(data + 10), regens = u16(data + 12);
     if (textures != world->texture_count || !world->bodies || bodies != world->bodies->count ||
         16 + 4 * (textures + bodies) + 44 * regens > size) return false;
@@ -49,6 +51,7 @@ bool campaign_init(campaign_t *c, world_t *world, const player_t *player,
         for (int i = 0; i < 2 * textures; ++i) pairs[i] = f32(extra + 4 + 4 * i);
     }
     world->frictionless = frictionless;
+    world->landing_impacts = landing_impacts;
     for (int i = 0; i < textures; ++i) world->surface_damage[i] = f32(data + 16 + 4 * i);
     for (int i = 0; i < bodies; ++i)
         world->bodies->list[i].damage = f32(data + 16 + 4 * (textures + i));

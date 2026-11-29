@@ -959,12 +959,13 @@ class Converter:
         combat,combat_report=compile_combat(self)
         (dest / "combat.bin").write_bytes(combat)
         from mr64gameplay import compile_gameplay, frictionless_surfaces
-        gameplay, gameplay_report = compile_gameplay(self)
+        landing_data = bytearray()
+        gameplay, gameplay_report = compile_gameplay(self, landing_data=landing_data)
         # Friction supplements existing texture keys and has no saved indices.
         friction = frictionless_surfaces(self, self.level_name, player_coefficients=self.player_surface_friction,
                                         player_ice=self.level_name == "WOOD.LEV")
         gameplay_report["bytes"] += len(friction)
-        (dest / "gameplay.bin").write_bytes(gameplay + friction)
+        (dest / "gameplay.bin").write_bytes(landing_data + friction)
         from mr64music import compile_music
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects

@@ -30,6 +30,27 @@ int main(void) {
     player_tick(&player, &world, &input);
     assert(fabsf(player.health - .996f) < .000002f);
 
+    // Duplicate floor triangles produce one impact. Signed safe surfaces
+    // suppress the cue and landing damage and do not restore health.
+    world.landing_impacts = true;
+    for (int safe = 0; safe < 2; ++safe) {
+        rates[1] = safe ? -1 : 0;
+        player_spawn(&player, &world, (float[3]){0,.53f,0}, 0, 0);
+        player.v[1] = -14;
+        player_tick(&player, &world, &input);
+        if (safe) assert(player.landing_impact == 0 && player.health == 1);
+        else {
+            assert(player.landing_impact > 14 && player.landing_impact < 14.1f);
+            assert(fabsf(player.health - (1 - player.landing_impact*.01f)) < 1e-6f);
+        }
+        const float health = player.health;
+        player_tick(&player, &world, &input);
+        assert(player.health == health && player.landing_impact < 3);
+    }
+    rates[1] = .25f;
+    player_spawn(&player, &world, (float[3]){0,.4873f,0}, 0, 0);
+    player_tick(&player, &world, &input);
+
     body_t body = {0};
     bodies_t bodies = {.list=&body, .count=1};
     world.bodies = &bodies;

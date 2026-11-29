@@ -28,6 +28,7 @@ typedef struct {
     // updates their objects during the next tick (eye room first).
     int seen[WORLD_MAX_VISIBLE], seen_count;
     float health;                // 1 is full
+    float landing_impact;        // strongest ordinary landing this tick, for audio
     float surface_rate;          // largest SAT penalty touching Max this substep
     // Punch or kick: phase 1 strikes for ATTACK_ACTIVE seconds, phase 2
     // recovers (combat_phase in the native trace). serial counts strikes.

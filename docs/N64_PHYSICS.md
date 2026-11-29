@@ -406,3 +406,11 @@ that hull for Max. No radius, position or snapshot-layout changes are used.
 See [movable evidence](evidence/N5/movable-forces/RESULT.md); strict Cat opening AV,
 sustained/local performance, broader AI/corpse forces and full native contacts
 remain open.
+
+### Landing damage on the portable engine
+
+The landing candidate preserves the retail negative health-penalty marker for safe materials. An ordinary landing uses the upward change in velocity caused by collision resolution. Multiple triangles under Max at the same contact produce one landing. The signed material table also selects the original 3, 7 and 10 unit/s sound thresholds and the dizzy cue above 13. The original three-second dizzy locomotion state remains to be matched. Older converted stages keep their previous behavior. All 27 newly converted layouts retained their previous Pak asset identifiers.
+
+On ordinary controls the original Cat Caves lower-floor landing removed 0.139188 health. The new host measured 0.1392 on that floor, then completed the stage with 74/88, 68,400 points, three hats and zero deaths. In Lair the original drop shaft and spiral bridge landings removed 0.193953 and 0.147675. The portable host measured 0.1938 and 0.1478 respectively. The normal Lair, Dragonfly and Rat recordings from before landing damage require new routes. The other six regular campaign recordings reached their completion state.
+
+For the standalone Temple, releasing the AC rail before the last moving bar avoids repeated hard impacts on the far platform. The player fights the secret guard from beyond its defense range and can re-enter Jeffer after a checkpoint respawn. Two host runs reached SEEYA in 66,210 ordinary inputs with 84/84 treasures, 61,450 stage points, one hat and 0.70 health. The candidate diagnostic ROM has been assembled. The current review package and its cartridge receipts predate this change.

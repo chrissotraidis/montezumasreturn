@@ -398,9 +398,13 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     }
     else {
         if (p->jump_timer>previous.jump_timer && !previous.jump_spent) player_cue(JUMP,p,"jump");
-        if (p->grounded && !previous.grounded && previous.v[1]<-1)
+        if (p->landing_impact > 3)
+            player_cue(p->landing_impact > 10 ? LAND_HARD : p->landing_impact > 7 ? LAND_MEDIUM : LAND_SOFT,p,"land");
+        if (p->landing_impact > 13) player_cue(DIZZY,p,"dizzy");
+        if (p->landing_impact < 0 && p->grounded && !previous.grounded && previous.v[1]<-1)
             player_cue(previous.v[1]<-10 ? LAND_HARD : previous.v[1]<-5 ? LAND_MEDIUM : LAND_SOFT,p,"land");
-        if (p->health<previous.health && previous.health-p->health>.005f) player_cue(HURT,p,"hurt");
+        const float landing_loss = p->landing_impact > 10 ? .01f*p->landing_impact : 0;
+        if (previous.health-p->health-landing_loss>.005f) player_cue(HURT,p,"hurt");
         if (p->attack_serial!=previous.attack_serial) player_cue(p->attack_kind==ATTACK_KICK ? KICK : PUNCH,p,"strike");
         const float dx=p->p[0]-previous.p[0]-p->ground_v[0]*dt;
         const float dz=p->p[2]-previous.p[2]-p->ground_v[2]*dt;
