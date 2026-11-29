@@ -34,9 +34,8 @@ typedef struct {
 
 enum { TRI_DRUM = 1 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
 
-// A directional force field (FORCE.OAT). Inside the box a body is pushed
-// with drag * mass * (direction - velocity) for a velocity field, or
-// mass * direction for an acceleration field.
+// Directional FORCE.OAT zones act inside a world-space box. For velocity
+// fields, direction is the target velocity and drag is the response rate.
 enum { ZONE_VELOCITY = 0, ZONE_ACCELERATION = 1 };
 typedef struct {
     float min[3], max[3];

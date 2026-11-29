@@ -301,3 +301,20 @@ checked 1,114 commits and 5,442 history entries against the 154-file
 retail manifest. Running the packager from that extracted source with
 the same private inputs reproduced the guide update ZIP byte for byte.
 All 226 portable-core tests and 11 script tests passed.
+
+## Rebuilding the corrected Temple slide playtest
+
+The source ZIP for `b8d5665` matched all 1,379 Git entries. The
+reachable-history audit checked 1,119 commits and 5,463 entries against
+the 154-file retail manifest. Source ZIP SHA-256 was
+`0c68151ebcfac2d1bae6b027a7a18fc50c0f9a20cd7165d391eb3e9ba831c21c`.
+The extracted source passed 226 core tests and 11 script tests.
+
+The checkout built both interactive cartridges from the private retail
+inputs. The Android Temple ROM passed its 213-file filesystem check.
+The Android campaign ROM passed its 2,736-file check, including both
+ending streams, and occupied 62,373,888 bytes. A separate build from
+the extracted archive reused the previous playtest's staged assets and
+reproduced each little-endian ROM and the complete Android ZIP byte for
+byte. The ZIP SHA-256 is
+`c9f93f9c0441526fd3b885f84e337ecaea99086f4ffd522f5da6ecb425380e80`.

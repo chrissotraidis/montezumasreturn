@@ -1198,3 +1198,19 @@ pixel for pixel. Whole-stage throughput measured 31.151 and 31.176 fps,
 respectively. Windows below 30 fps fell from five to four. Neither mixer
 reported clipping or an underrun. These measurements cover the desktop
 Temple route. The Android cave benchmark is recorded separately above.
+
+### Independent 32 ms slide check
+
+A second original Mac opening used the 32 ms diagonal fixture. Over 528
+inputs Max kept full health. With the same input and time-step sequence,
+the earlier portable build finished at 0.8936 health and the corrected
+build at 1.0000. Ground position still differs. Immediately before the
+first diagonal the corrected position was 0.315 world units from the Mac.
+
+The two native physics captures contain 510 substeps at the shorter
+interval and 280 at the longer one. Selecting from each capture by
+the exported FUNNEL field bounds, speed above 6.25 units/s, and zero
+contacts on the current and previous substeps yields 71 and 35 samples.
+The corrected C helper plus gravity and air drag matched the requested
+velocity on all three axes. Maximum component errors at the printed
+precision were zero and 0.00000006 units/s respectively.
