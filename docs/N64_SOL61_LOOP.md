@@ -1,6 +1,8 @@
 # N64 continuation loop for Sol 6.1
 
-Normal Aztec Circus supplies the eighth verified default campaign exit. It finished with 18,500 points and 39,639 matching host states at 31.10 fps overall. The alternate also cleared. Halls remains the last default exit to verify on cartridge. [Circus results](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs)
+Normal Halls completed on the 8 MiB cartridge with 31,500 points. All 26,900 states matched the host through the boss, key and WSTART exit. All nine default stages now have individual cartridge exits. Halls averaged 31.23 fps. The opening descent was silent and the later gameplay clips were audible. [Halls cartridge evidence](evidence/N5/halls-throw-timing/RESULT.md#normal-halls-cartridge-exit)
+
+Normal Aztec Circus supplies the eighth verified default campaign exit. It finished with 18,500 points and 39,639 matching host states at 31.10 fps overall. The alternate also cleared. [Circus results](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs)
 
 Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 
