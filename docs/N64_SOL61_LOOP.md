@@ -1,6 +1,8 @@
 # N64 continuation loop for Sol 6.1
 
-Normal Dragonfly now supplies the seventh verified default campaign exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. Aztec Circus and Halls of Montezuma remain open. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
+Normal Aztec Circus supplies the eighth verified default campaign exit. It finished with 18,500 points and 39,639 matching host states at 31.10 fps overall. The alternate also cleared. Halls remains the last default exit to verify on cartridge. [Circus results](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs)
+
+Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 
 **The first assembled campaign handoff passes in ares.** A full controller recording earned the Temple clear and selected Cat Caves from the map. The 8 MiB cartridge accepted normal Cat movement, pause and resume. The shared filesystem now contains eight default stages and nine bonuses across 300 rooms. Halls, later campaign transfers and the ending remain open. [Temple to Cat Caves](evidence/N5/temple-cat-transfer/RESULT.md) · [Cartridge contents](evidence/N5/campaign-assets/RESULT.md)
 

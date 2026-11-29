@@ -10,7 +10,9 @@ The Temple controller now accepts movement and a new attack while the menu butto
 
 **Current Temple cartridge.** The private bundle is in `build/n64/review/temple-in-game-20261128/`. During gameplay the HUD shows hats, health, score and treasure. A recent hit leaves a short trail on the meter, and pickup feedback keeps the new treasure total visible. The cartridge completed Temple at 30.39 fps. Four actual gameplay captures are beside the ZIP in `gameplay.png`. [In-game HUD evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-health-lives-and-collection)
 
-Normal Dragonfly now supplies the seventh verified default campaign exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. Aztec Circus and Halls of Montezuma remain open. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
+Normal Aztec Circus supplies the eighth verified default campaign exit. It finished with 18,500 points and 39,639 matching host states at 31.10 fps overall. The alternate also cleared. Halls remains the last default exit to verify on cartridge. [Circus results](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs)
+
+Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 
 **First assembled transfer.** The cartridge matched all 55 sampled Temple states from 27,246 ordinary controller inputs, opened the earned map, and accepted turning, walking, pause and resume in Cat Caves. The independent host matched four Cat control transitions and the final resumed state. Seventeen stage asset sets passed the MIPS filesystem check. Physical console testing remains pending. [Transfer evidence](evidence/N5/temple-cat-transfer/RESULT.md)
 

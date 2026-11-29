@@ -1,6 +1,6 @@
 # Aztec Circus boss and exit
 
-Both shipped layouts reach ENDIT with ordinary controller input on the host simulator. The alternate cartridge reaches ENDIT after four hammer strikes. The last completed normal-layout cartridge check reaches KGROOM.
+Both shipped layouts reach ENDIT with ordinary controller input on the host simulator. The normal cartridge reaches ENDIT after three hammer strikes. The alternate cartridge reaches ENDIT after four.
 
 ## Route
 
@@ -45,3 +45,11 @@ The production converter enables spherical directional force falloff on the thre
 ## Reproduction
 
 Use the normal FLINGY conversion, first-room start and original normal-finish clock described in the [arena entry receipt](../circus-arena/RESULT.md). Generate live controller input with `fixtures.aztec_n64_finish`. Stage the campaign’s `t1/menu` assets and the recording as `t1/temple.bin`, build `n5_circus_finish.z64` and run in Ares with SDL audio. Check the log with `campaign_log.py`, `compare_replay.py`, `check_residency.py`, `check_audio_counters.py`, `av_log.py --circus-finish` and `check_profile.py --completion 'ok normal Circus exit'`. For the alternate layout, use FLINGYX, `fixtures.aztec_n64_alternate`, `n5_circus_alternate.z64`, `av_log.py --circus-alternate` and `check_profile.py --circus-alternate --completion 'ok alternate Circus exit'`. Host recordings and comparisons are under `build/ice/finish-proof.*`, `complete-host.*`, `alt-complete.*` and `alt-save.*` in the circus-friction worktree.
+
+## Verified full cartridge runs
+
+The normal retail HUD cartridge reached ENDIT with 18,500 points, 21 of 99 treasures and one hat. All 39,639 states matched the independently generated host route with zero position error. The 8 MiB ares run presented all 21,505 submitted frames at 31.096 fps. Its 15,000–18,000 input interval averaged 24.27 fps. The allocation footprint peaked at 7,636,992 bytes. Residency covered 33 rooms. Across 22,154,240 stereo frames the mixer reported zero clipped samples and underruns, and 30,720 audited samples matched. The four framebuffer/audio captures cover the opening, west key, hammer fight and exit. The walls and nearby hammer occupy much of the view in the two intermediate captures.
+
+The rebuilt alternate reached ENDIT with 5,000 points and three hats. All 3,457 states matched. Its 2,006 frames averaged 31.269 fps and the footprint peaked at 4,159,488 bytes. All four audiovisual windows, residency and the 2,060,288-frame audio gate passed. The opening capture shows King George facing Max.
+
+The normal and alternate SHA-256 values for these runs are `22095b43643d82d67359677c91f7357397f14889a84eebf728a0f67615cdff7b` and `68f071cf775f5030476d5b8dce28395859e045f98645fc871ce7bf329a145ad0`. The private outputs are in the circus-cartridge-check worktree under `build/verify/normal` and `build/verify/alternate`. These normal-entry runs used dedicated cartridge drivers. The assembled map transition and physical play remain open.
