@@ -22,3 +22,9 @@ Four retained framebuffer and PCM pairs cover opening, treasure, low health and 
 The fixed-clock live probe used 27,246 ordinary pad inputs, matched 55 sampled states, reached the results with eight treasures, two hats and 20,200 points, then restarted through Play Again. The initial live probe recorded one mixer underrun immediately after synchronously printing the results framebuffer. The diagnostic now retains the image until restart has been measured. The repeat preserved results frame 13,635 and all 55 state matches, then submitted 14,798,848 stereo frames with zero underruns, clipped samples or cache mismatches.
 
 Physical controls, analog video, listening, real Pak power cycling and sustained 30 fps remain open.
+
+## Stock RetroArch launch and cold restore
+
+The private review now includes **Launch Temple in RetroArch.command**. It selects the Vulkan frontend display driver on the tested Apple M2, the core's Angrylion renderer and cached interpreter, the 8 MiB Expansion Pak and a port-one Memory Pak. It creates a separate writable retroarch-session directory beside the ROM. It locates an installed core in the project or the usual user core directories, with MR64_PARALLEL_CORE for other installations.
+
+RetroArch 1.22.2 opened the exact big-endian production ROM. The screen showed textured NGCAVE and the gameplay HUD. Enter opened Pause and Q saved at 10.703919 seconds. Escape closed the first process. From a second launch, selecting Load Game at the title restored the same 12,816-byte note at 10.703919 with CRC f9780a98. The private kit includes actual window captures of the cave, save and restore. The separate exact little-endian cartridge also reached NGCAVE and saved through the libretro API. Metal frontend attempts reached the game-start log but did not produce a verified cave display during their observation windows.
