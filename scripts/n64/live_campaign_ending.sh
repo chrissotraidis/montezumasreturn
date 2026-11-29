@@ -2,10 +2,10 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, rat or monkey}"
+stage="${1:?new, bonus4, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
-if [[ $stage != new ]]; then
+if [[ $stage == rat || $stage == monkey ]]; then
     transfer="$(cd "${1:?directory from the selected stage transfer}" && pwd -P)"
     shift
 fi
@@ -13,6 +13,7 @@ label="${1:?fresh build label}"
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 2
 shift
 case "$stage" in
+    bonus4) target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
     new) target=n5_full_campaign_ending; levels=(t1 rec un water platter flingy t2 christ wood) ;;
     rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
     monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
@@ -28,7 +29,7 @@ mkdir -p "$(dirname "$out")"
 mkdir "$out"
 cp -R "$campaign/staged" "$out/fs"
 traces=()
-if [[ $stage != new ]]; then
+if [[ $stage == rat || $stage == monkey ]]; then
     cp "$transfer/fs/$entry/$entry-tail.bin" "$out/fs/$entry/live-route.bin"
     traces+=("$transfer/host.csv")
 fi
@@ -47,12 +48,14 @@ make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
     FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "$target.z64" >"$out/build.log" 2>&1
 run="$(mktemp -d "$out/run.XXXXXX")"
 mkdir -p "$run/saves/Nintendo 64"
-if [[ $stage != new ]]; then
+if [[ $stage == rat || $stage == monkey ]]; then
     cp "$transfer/seed.pak" "$run/saves/Nintendo 64/$target.pak"
 fi
 python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
     --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
-python3 n64/tools/check_live_chain.py --ending-start "$stage" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
+scope=(--ending-start "$stage")
+if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
+python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
 if [[ $stage == new ]]; then
     python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
 fi

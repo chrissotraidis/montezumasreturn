@@ -1,8 +1,12 @@
 # N64 resume plan
 
+Gopher64 earned the Dragonfly bonus from an uninterrupted New Game and collected all 107 treasures in ANGLES. All 729 sampled states matched independent host traces across the five levels. [Earned bonus run](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game)
+
 Gopher64 and ares have cleared all nine bonuses with perfect collections from their ordinary entrances. Bonus 8 finished with 48/48, 30,000 points, one hat and 1.770 seconds left. [Perfect bonus results](evidence/N5/bonus-stages/RESULT.md#perfect-collections-in-all-nine-bonuses)
 
 The current standalone Temple review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Gopher64 and ares averaged 31.264 and 31.121 fps. The slow boss interval measured 26.111 and 24.783 fps. Both passed rendering, audio, navigation and the 4 MiB notice. Physical playtesting remains pending. [Temple review and measurements](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
+
+The original Mac game and assembled cartridge both opened the cleared Cat Caves boss room from the map with one hat and an empty checkpoint. Gopher64 restored the new boss note after a cold boot and retained the older Rat and Halls notes. [Cleared Cat map and cold save](evidence/N5/alternate-exits/RESULT.md#cleared-cat-caves-from-the-original-and-cartridge-maps)
 
 The optional 27-layout campaign now opens the earned Temple Boss Start from the map. Gopher64 and ares restored the PLACEX note after a cold boot. In the production ROM, separate notes recovered the regular checkpoint and boss entrance before the first stage clear. [Temple Boss Start and Pak checks](evidence/N5/alternate-exits/RESULT.md#earned-temple-boss-start-on-the-cartridge)
 

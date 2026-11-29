@@ -79,6 +79,16 @@ int main(void) {
     campaign.map.boss[8].total=16;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"invalid checkpoint count rejected");
     campaign.map.boss[8].total=69;
+    boss_checkpoint_t halls=campaign.map.boss[8];
+    campaign.map.boss[8]=(boss_checkpoint_t){0};
+    actors.treasure=0;
+    const size_t cleared_size=snapshot_write(&state,19,again,sizeof again);
+    actors.treasure_total=3;
+    failed+=check(cleared_size && snapshot_read(&state,again,cleared_size,NULL) &&
+                  !actors.treasure_total && campaign.map.active_boss==9,"restore cleared stage with zero total");
+    campaign.map.boss[8].seconds=1;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject partial empty checkpoint");
+    campaign.map.boss[8]=halls;actors.treasure=1;actors.treasure_total=2;
     campaign.map.bonus_access=0x201;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"out-of-range bonus rejected");
     failed+=check(snapshot_read(&state,data,length,NULL) && !campaign.map.bonus_access &&

@@ -57,6 +57,7 @@ _Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must 
 static void restore_map_progress(const campaign_map_t *map) {
     if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
     frontend.bonus_access|=map->bonus_access;
+    if ((map->boss_access&(1u<<STAGE_HALLS)) && !map->boss[STAGE_HALLS].treasure) frontend.halls_cleared=true;
     for (unsigned i=0;i<STAGE_COUNT;++i)
         if ((map->boss_access&(1u<<i)) && map->boss[i].treasure>frontend.boss[i].treasure)
             frontend.boss[i]=map->boss[i];
@@ -667,6 +668,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_CLEARED_BOSS_PROBE
+        pad=cleared_boss_pad(&frontend,player,events,actors,campaign,level->world.rooms[player->room].name);
+#endif
 #ifdef MR64_MAP_PAK_PROBE
         pad=map_pak_pad(&frontend);
 #endif
@@ -763,7 +767,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if (saving) {
                 campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,.score=frontend.map_score,
                                                 .active_boss=frontend.in_boss ? frontend.stage+1 : 0};
-                for (unsigned i=0;i<STAGE_COUNT;++i) if (frontend.boss[i].treasure) {
+                for (unsigned i=0;i<STAGE_COUNT;++i) if (frontend.boss[i].treasure ||
+                        (frontend.in_boss && i==(unsigned)frontend.stage) ||
+                        (i==STAGE_HALLS && frontend.boss_layouts && frontend.halls_cleared)) {
                     campaign->map.boss_access|=1u<<i;
                     campaign->map.boss[i]=frontend.boss[i];
                 }
