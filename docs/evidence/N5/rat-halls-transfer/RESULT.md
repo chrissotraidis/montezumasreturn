@@ -59,3 +59,11 @@ Three generation-one notes from the cartridge transfer runs reopened 0.480000 se
 | Halls, CRC `e34dc51f` | 34,812 | WSTART, 32,000 | 13,846–14,054 bytes | RING at 331.379944 seconds, 14,131 remaining inputs |
 
 All 117,742 states fit the 14,336-byte budget. The fresh processes reproduced all 30 trace fields to each exit from new notes of 14,125 bytes (Spikes), 13,312 bytes (Rat Race) and 13,942 bytes (Halls). Repeat with the host checker above, the assembled build’s full normal-stage recording and fresh-start CSV, generation 1 and `--opening-turn`. The checker requires a neutral opening in the supplied recording and verifies the expected saved heading before comparing the routes.
+
+### Spikes save generations in HOWEST and ENDOR
+
+The current host build with player animation enabled earned two 14,125-byte Spikes notes on the ordinary 47,570-input route. The production Pak and snapshot code ran against file-backed test media. The first save was in HOWEST at 523.898132 seconds and the second in ENDOR at 527.895935 seconds. The source notes and an unrelated note were preserved while the checks operated on copies.
+
+A new process selected the ENDOR generation and reproduced all 30 gameplay fields across the remaining 14,571 states. With one byte changed in a copy of the newer note, another new process selected HOWEST and matched all 14,821 remaining states. Both matched the uninterrupted player pose sequence and finished in T2DOWN with 19,500 points, 23 treasures and two hats. The route reference for this build is the recovery-enabled Spikes trace. The earlier cartridge route earns 17,500 points and 21 treasures on the same controller inputs.
+
+Each note occupied 56 of the Pak's 123 data pages. Two separately constructed 32 KiB Pak images passed the SDK filesystem integrity check, including the image with a damaged game payload and an intact directory. Loading these images through the assembled cartridge on virtual Android is queued separately from the host checks.
