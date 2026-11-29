@@ -22,7 +22,7 @@ import struct, sys
 Path(sys.argv[1]).write_bytes(b"MR64RP01" + struct.pack(">IfH", 1, .016, 0))
 PY
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
-bash scripts/n64/sim.sh "$out/sim-build.log"
+MR64_START_FIRST=1 bash scripts/n64/sim.sh "$out/sim-build.log"
 MR64_START_FIRST=1 MR64_LEVEL_NAME="${stage}x" python3 n64/tools/sim_feedback.py fixtures.alternate_boss_exit \
     "$out/fs/t1/temple.bin" --assets "$out/assets" --recording "$out/neutral.bin" --dt .016 \
     --trace "$out/host.csv" >"$out/host.log" 2>&1
