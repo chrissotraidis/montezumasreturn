@@ -734,3 +734,51 @@ paused on Android with 857,439 stereo frames. Its five-second walking
 window measured 23.78 fps compared with 22.99 in the previous assembled
 trial. The 30 fps target remains open. All 224 host tests passed, and
 all 2,736 staged campaign asset files matched the previous walking build.
+
+### Checking walking silhouettes from the Android framebuffer
+
+The two Android view probes ran the same fixed inputs to frame 632. One
+omitted only the first-person body draw. All 601 recorded gameplay and
+animation states matched between the two probes. Seven selected 320 by 240
+framebuffers from each run isolated Max's legs directly, before the Android
+video plugin scaled or presented the picture.
+
+For the Mac comparison we replayed the cave walking fixture with and without
+the legs, recorded the last written presentation at each input callback, and
+compared the native and cartridge outlines at 160 by 120. Native comparisons
+included the 32 ms walk, its 16 ms equivalent with doubled input durations,
+and a 16 ms run that backed up first. To qualify a pair, the top 20 rows and
+both 16-column side margins had to agree within the RGB change threshold.
+For each cartridge view we selected the closest qualifying native walking
+frame in the same direction, using the animation phase before comparing
+pixels.
+
+| Cartridge frame | Direction | Difference in animation frames | Outline intersection / union |
+| ---: | --- | ---: | ---: |
+| 558 | Forward | 0.110 | 2344 / 2773 (84.5%) |
+| 562 | Forward | 1.098 | 2315 / 2699 (85.8%) |
+| 596 | Backward | 1.325 | 2080 / 2552 (81.5%) |
+| 606 | Backward | 0.798 | 1963 / 2463 (79.7%) |
+
+The other three cartridge captures had no clean same-direction Mac pair
+within two animation frames. Their nearest phase differences were 7.498,
+5.302 and 2.516 frames. Those poses still need closer visual references.
+The scores above measure outline agreement. Texture, illumination and pose
+timing need separate checks.
+
+For direct Android captures, build `n4_player_view.z64` and
+`n4_player_view_hidden.z64` with `MR64_PLAYER_OPENING=1`,
+`MR64_RDP_COMPAT=1`, `MR64_SHORT_FRAME_ROWS=1` and a fresh object directory.
+Capture the ISViewer lines from each ROM on the core. The short format
+writes at most 96 pixel bytes per message so the core's log line limit
+cannot cut off the right side. Decode each log with
+`python3 scripts/n64/decode_core_frames.py LOG NEW_DIRECTORY`.
+Use `python3 n64/tools/check_player_stance.py --walking MAC MAC_HIDDEN ROM ROM_HIDDEN`
+for a selected pair. The decoder also recovered all 14 synthetic lighting
+test images. The lighting checker passed coverage, light motion, ambient,
+directional, planar and flicker checks. It counted 2,893 changed pixels in
+the flicker comparison and the saved flicker state reproduced its image.
+
+The command-block play cartridge also loaded a copy of the previous walking
+Pak on Android, at stage time 15.103863 and walking frame 16.942346573.
+It resumed for 55,458 stereo frames and paused again at 16.527876.

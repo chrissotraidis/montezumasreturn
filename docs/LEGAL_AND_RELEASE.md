@@ -196,3 +196,23 @@ the 7409724 private handoff byte for byte.
 
 Private receipts are under `build/n64/review/source-6a16aa9` in the
 native-landings worktree.
+
+### Reproducing the Android Temple and campaign render trial
+
+The private source review ZIP for `4573f4a` contains 1,365 files. Every
+member matched its Git blob. The audit covered 1,098 reachable commits and
+5,340 path/blob entries against the 154-file retail manifest. The ZIP is
+5,715,411 bytes, SHA-256
+`5bbfd7e19a29ae295b054d6f532e1a0149a523906225d008b2a0b605f8cba555`.
+
+On the development Mac the extracted source passed 224 core tests and 11
+script tests. With the private retail data and pinned tools supplied
+separately, the normal standalone and campaign build commands
+(`MR64_PLAYER_OPENING=1`, `rdp-compat`, campaign mode `boss-starts`)
+regenerated all 2,736 staged campaign files. Both the big-endian and
+little-endian images matched their respective checkout builds byte for byte.
+The extracted source also reproduced the complete private Android ZIP,
+including both profiles, playing guide, notices and checksums, SHA-256
+`13a2ea23c332cd6b90879b584a9c84b8a14e13bd7ca007ef298783d6fb2d7120`.
+Receipts are under `build/n64/review/source-4573f4a` in the development
+worktree. Physical-device and second-Mac checks remain open.

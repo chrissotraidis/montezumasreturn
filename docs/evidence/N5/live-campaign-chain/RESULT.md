@@ -197,3 +197,19 @@ Run `python3 n64/tools/check_temple_campaign_parity.py DEMO_ARES CAMPAIGN_ARES`
 on the matching private captures. This verifies the recorded cue sequence
 and results screen. A final audio-buffer audit and ending check require
 the completed campaign log.
+
+### Uninterrupted hard-landing route from Temple through Lair
+
+The ares New Game session continued directly from Cat Caves through Lair
+without loading a Pak note. All 199 sampled Lair states matched the ten
+host fields on the recorded 49,262-input route (`lair-brake1.csv`). Max
+exited in UNDONE with full health, 21,700 stage points, 18/129 treasures
+and three hats. The 37,200-point results screen included 5,500 for health
+and 10,000 for spare hats. The mixer advanced by 29,493,760 stereo frames
+between Lair input one and the exit.
+
+The independently earned-Cat-save run took a different route. Both its
+Lair entrance and its Dragonfly entrance matched the uninterrupted run
+pixel for pixel at 320 by 240. Its Lair results showed the same score and
+bonuses with a 13:03 stage time, versus 13:07 on the uninterrupted route.
+The current replay continues from WENTER in Dragonfly.

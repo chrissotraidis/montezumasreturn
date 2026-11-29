@@ -26,6 +26,9 @@ ifeq ($(MR64_PLAYER_OPENING),1)
 N64_CFLAGS += -DMR64_PLAYER_OPENING
 ENGINE += $(BUILD_DIR)/player_opening.o
 endif
+ifeq ($(MR64_SHORT_FRAME_ROWS),1)
+$(BUILD_DIR)/harness.o $(BUILD_DIR)/tests/n4_player_view.o $(BUILD_DIR)/tests/n4_player_view_hidden.o: N64_CFLAGS += -DMR64_SHORT_FRAME_ROWS
+endif
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
@@ -87,8 +90,9 @@ n4_music.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_music.elf: $(BUILD_DIR)/tests/n4_music.o $(ENGINE)
 
 ifeq ($(MR64_PLAYER_OPENING),1)
-n4_player_view.z64 n4_player_view_ref.z64: $(BUILD_DIR)/t1.dfs
+n4_player_view.z64 n4_player_view_ref.z64 n4_player_view_hidden.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_player_view.elf: $(BUILD_DIR)/tests/n4_player_view.o $(ENGINE)
+$(BUILD_DIR)/n4_player_view_hidden.elf: $(BUILD_DIR)/tests/n4_player_view_hidden.o $(ENGINE)
 $(BUILD_DIR)/n4_player_view_ref.elf: $(BUILD_DIR)/tests/n4_player_view_ref.o $(ENGINE)
 endif
 

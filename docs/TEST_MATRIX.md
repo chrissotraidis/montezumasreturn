@@ -6,6 +6,7 @@ Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sam
 
 | Scope | Verified | Open |
 | --- | --- | --- |
+| Android walking render trial | 601 frame fingerprints match the previous renderer. The campaign walk measured 23.78 fps. The extracted source reproduced the Android download byte for byte. [Pacing](evidence/N64_DEMO/temple-interface/RESULT.md#temple-walking-and-stationary-render-pacing-on-android) | 30 fps in the cave, M64Plus FZ startup and physical phone/Kishi play |
 | Standalone Temple | Ordinary controls through Play Again, four gameplay captures and stereo windows, 49 menu images, fresh-process saves on Gopher64 and ares. Production Pak copies moved both ways between Gopher64 and RetroArch. [Temple review](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple) | Boss interval below 30 fps and physical controller, display, speaker and Pak checks |
 | Main campaign | New Game through all nine stages, normal-entry Lair and all 1,530 ending pictures on two emulators. [Campaign run](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares) | Full-route memory peaks, local timing and broader native fidelity |
 | Bonuses | Nine perfect clears from round entrances on both emulators. Gopher64 earned the Dragonfly bonus and its 107 treasures in the same New Game. [Earned bonus](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game) | Eight further uninterrupted stage-to-bonus unlocks |

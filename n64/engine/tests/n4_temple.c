@@ -396,7 +396,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
             level_draw_room(level,room);
         objects_draw_room(objects,level,room);
     }
-#ifdef MR64_PLAYER_OPENING
+#if defined(MR64_PLAYER_OPENING) && !defined(MR64_PLAYER_VIEW_HIDDEN)
 #ifdef MR64_PLAYER_VIEW_REFERENCE
     player_opening_draw(p, level, campaign->seconds, objects->frame, NULL);
 #else
@@ -450,6 +450,11 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx jump=%.6f kind=%u walking=%u stride=%.6f\n",
            (unsigned long)harness_frame_number(), campaign->seconds, level->world.rooms[p->room].name,
            p->attack_phase, p->strike_pose, (unsigned long)hash, p->jump_pose_seconds,p->attack_kind,p->walking,p->walk_frame);
+#ifdef MR64_SHORT_FRAME_ROWS
+    const unsigned frame=harness_frame_number();
+    if (frame==558 || frame==562 || frame==566 || frame==570 ||
+        frame==596 || frame==600 || frame==606) harness_dump_saved(fb,frame);
+#endif
     harness_frame(NULL);
     display_show(fb);
     return (uint32_t)get_ticks_us() - start;
