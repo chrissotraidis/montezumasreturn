@@ -113,7 +113,7 @@ int main(void) {
     expect(!snapshot_read(&state,other,packed,NULL),"reject set pickup padding");
     expect(snapshot_write(&state,9,legacy,sizeof legacy)==packed && !memcmp(again,legacy,packed),"invalid pickup record preserves state");
     free(actors.taken);actors.taken=NULL;actors.pickup_count=0;
-    enum { OBJECTS=720 };
+    enum { OBJECTS=740 };
     bool enabled[OBJECTS]={0},inside[OBJECTS]={0};
     int32_t counters[OBJECTS]={0};
     events.object_count=OBJECTS;events.enabled=enabled;events.inside=inside;events.counter=counters;
@@ -132,6 +132,19 @@ int main(void) {
     expect(!snapshot_read(&state,other,sparse,NULL),"unknown event flag rejected");
     expect(snapshot_write(&state,11,legacy,sizeof legacy)==sparse && !memcmp(again,legacy,sparse),
            "failed event validation preserves progress");
+    for (int i=0;i<OBJECTS;++i) counters[i]=i+1;
+    const size_t packed_bodies=snapshot_write(&state,12,other,SNAPSHOT_DENSE_LIMIT);
+    expect(packed_bodies && (other[38]&64),"body flags compact before rejecting an oversized stage");
+    list[0].dir[0]=1;list[0].on[1]=false;list[0].awake=true;list[0].enabled=false;
+    expect(snapshot_read(&state,other,packed_bodies,NULL) && list[0].dir[0]==-1 &&
+           list[0].on[1] && !list[0].awake && list[0].enabled,"packed body state restored");
+    list[0].dir[0]=0;
+    expect(snapshot_write(&state,12,again,sizeof again)==packed_bodies,"repack changed body direction");
+    const size_t direction_byte=changed_float(again,other,packed_bodies);
+    if (direction_byte>=packed_bodies) return 2;
+    other[direction_byte]|=3u<<5;crc(other,packed_bodies);
+    expect(!snapshot_read(&state,other,packed_bodies,NULL) && list[0].dir[0]==0,
+           "reserved direction rejected atomically");
     events.object_count=0;
     list[1].theta[0]=NAN;
     expect(!snapshot_write(&state,7,again,sizeof again),"authored nonfinite state rejected");

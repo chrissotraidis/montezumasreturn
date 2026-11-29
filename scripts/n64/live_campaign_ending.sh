@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Play to the ending from New Game or an earned Rat or Monkey note.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
+stage="${1:?new, rat or monkey}"
+campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
+shift 2
+if [[ $stage != new ]]; then
+    transfer="$(cd "${1:?directory from the selected stage transfer}" && pwd -P)"
+    shift
+fi
+label="${1:?fresh build label}"
+[[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 2
+shift
+case "$stage" in
+    new) target=n5_full_campaign_ending; levels=(t1 rec un water platter flingy t2 christ wood) ;;
+    rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
+    monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
+    *) exit 2 ;;
+esac
+[[ $# -eq ${#levels[@]} ]] || { echo "Supply one input.bin and host.csv directory for each complete stage: ${levels[*]}" >&2; exit 2; }
+routes=()
+for route in "$@"; do routes+=("$(cd "$route" && pwd -P)"); done
+cd "$mr64_repo"
+export PATH="$PWD/local/n64/venv/bin:$PATH"
+out="$PWD/build/n64/campaign/$label"
+mkdir -p "$(dirname "$out")"
+mkdir "$out"
+cp -R "$campaign/staged" "$out/fs"
+traces=()
+if [[ $stage != new ]]; then
+    cp "$transfer/fs/$entry/$entry-tail.bin" "$out/fs/$entry/live-route.bin"
+    traces+=("$transfer/host.csv")
+fi
+for i in "${!levels[@]}"; do
+    recording="${routes[$i]}/input.bin"
+    if [[ ! -f $recording ]]; then
+        case "${levels[$i]}" in
+            t1) recording="${routes[$i]}/fs/t1/temple.bin" ;;
+            un) recording="${routes[$i]}/fs/un/lair.bin" ;;
+        esac
+    fi
+    cp "$recording" "$out/fs/${levels[$i]}/live-route.bin"
+    traces+=("${routes[$i]}/host.csv")
+done
+make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
+    FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "$target.z64" >"$out/build.log" 2>&1
+run="$(mktemp -d "$out/run.XXXXXX")"
+mkdir -p "$run/saves/Nintendo 64"
+if [[ $stage != new ]]; then
+    cp "$transfer/seed.pak" "$run/saves/Nintendo 64/$target.pak"
+fi
+python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
+    --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
+python3 n64/tools/check_live_chain.py --ending-start "$stage" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
+cat "$run/chain.json"

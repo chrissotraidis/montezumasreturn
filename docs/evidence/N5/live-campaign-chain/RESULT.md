@@ -11,3 +11,41 @@ An 8 MiB ares run opened the assembled title and started a new game. Ordinary Co
 The host comparison matched the first, last and every 250th input for each stage on room, position, yaw, stage clock, health, score, hats and treasure. Six completed framebuffer captures show each entrance and its results. The game presented 59,155 frames and submitted 69,881,856 stereo frames with zero clipping and underruns. The cache audit matched 122,880 samples. See the [full per-input Lair comparison](../live-lair/RESULT.md) for continuous state coverage within Lair. The run did not measure hardware pacing.
 
 Use the current assembled staging, the output from temple_live_finish.sh and the output from live_lair.sh. Generate the fixed-clock Cat recording with scripts/n64/live_cat_route.sh using the converted rec stage and its retail reference recording. Pass the assembled, Temple, Cat and Lair directories in that order to scripts/n64/live_campaign_chain.sh with a fresh label. Its prepare and run modes can be used separately. The evidence is under build/n64/campaign/chain-main/run.0TaeYu in the live-campaign-chain worktree. Recordings belong only in the diagnostic cartridge.
+
+## Fixed-clock Dragonfly route
+
+The ordinary 16 ms host loop now completes Dragonfly from WENTER. It collects three opening pearls, takes both discs, installs them, rides the lifts, seats the two octopus keys and defeats all nine swarm members. The approach to the ZING launcher uses seven west strafe samples and the arena fight closes to a gap of 0.85 units. After 48,439 inputs Max entered WATEND with 33,500 points, 25 treasures and one hat. The earlier variable-timestep Dragonfly recording remains the reference for its separate cartridge comparison.
+
+Generate the new route with `fixtures.dragonfly_live_finish`, normal first-room mode, the WATER assets, a neutral recording header and `--dt .016 --max-ticks 60000`. Supply its directory (input.bin and host.csv) as the seventh argument to `scripts/n64/live_campaign_chain.sh` to extend the diagnostic from three clears to four. That diagnostic starts at the title, demands each earned results/map transition, compares the first, last and every 250th state, and enters playable Monkey Madness. The host result above is independent of that cartridge check.
+
+### Earned Circus save through normal Spikes and Rat
+
+The assembled Gopher64 v1.2.2 cartridge cold-loaded a copy of the earned Circus KGROOM note from the title. It played the final 3,548 Circus inputs, all 47,570 Spikes inputs from INCOME and all 32,283 Rat inputs from WELCOME. Ordinary results and stage-map selections led to playable Halls at DROPIN. All 339 sampled states across 83,401 inputs matched their independent host traces. Circus reached ENDIT with 18,500 points and one hat. Spikes reached T2DOWN with 17,500 and two hats. Rat finished RATEND with 17,300 and two hats.
+
+The cartridge presented 41,770 pictures. The reported mixer counters cover 48,422,912 stereo frames with zero clipping, underruns and audited cache mismatches. The source note came from an existing validated route and was copied to a fresh emulator Pak. The final pictures and log are private in the four-stage-live worktree under `build/fixed-late/cartridge/gopher`. The emulator finished the guest test before its UI close helper encountered an error with multiple Gopher64 windows. The guest completion marker, state comparisons and mixer audit were independently read from its log.
+
+Use `scripts/n64/late_campaign_chain.sh CAMPAIGN CIRCUS_TRANSFER SPIKES RAT LABEL` for the ares equivalent. The two full stages each supply input.bin and host.csv. The sixth-stage save and full Circus host trace come from the normal Circus-to-Spikes transfer.
+
+### Rat clear through the full Halls stage and ending
+
+A second assembled Gopher64 cartridge opened the earned Rat Race slot, played its last 2,299 controls, selected Halls from the map and played all 34,842 ordinary fixed-clock inputs from DROPIN. The Rat exit scored 16,800. Halls ended at WSTART with 32,000 stage points, 18 treasures, one hat and two deaths. The fixed-clock path took one extra treasure compared with the separately verified native-timed Halls controller replay. The final ordinary input launched the movie. All 1,530 pictures were presented in order, the soundtrack stopped on the last picture, Halls results restored the score and inventory, and the ninth map opened. The full Halls fixture reproduced the same controller file in two independent host runs.
+
+Private receipts are under `build/fixed-late/halls-ending/gopher` in the four-stage-live worktree. Reproduce with `scripts/n64/live_campaign_ending.sh rat CAMPAIGN RAT_TRANSFER LABEL HALLS`. HALLS supplies the recording and host.csv from `fixtures.halls_live_finish` at the ordinary 16 ms clock. The two stage traces are compared against every reported sample, including the final input in WSTART.
+
+### Monkey Madness at the ordinary controller clock
+
+From INAPE the host opened the timed door, recovered the spearhead from the moving LONGPOKE floater, boarded the first FIRECATC deck, seated both teeth and defeated Taylor. The normal exit at GONER took 45,117 inputs at 16 ms. Max had 18,600 stage points and 0.40 health. Two host runs produced identical recordings and complete state traces. Together with the fixed-clock Circus route (42,568 inputs, 22,000 stage points), this supplies ordinary controls for all nine normal entries.
+
+Generate Monkey inputs with fixtures.monkey_live_finish and the same normal-entry settings as Dragonfly, using the platter assets. The New Game diagnostic takes the assembled campaign and one route directory per stage in map order. Invoke scripts/n64/live_campaign_ending.sh new CAMPAIGN LABEL TEMPLE CAT LAIR DRAGONFLY MONKEY CIRCUS SPIKES RAT HALLS. It starts with a fresh private Pak directory. The checker requires each normal stage load and result, the full 1,530-frame movie, reconstructed Halls results and the final map.
+
+### New Game through four consecutive clears
+
+Gopher64 v1.2.2 started at the cover and completed Temple, Cat Caves, Lair of the Lavalord and Dragonfly Dungeon in one session. The four recordings supplied 166,647 ordinary fixed-clock inputs through the normal frontend. All 672 samples matched their host traces across every checked field. Scores at the exits were 12,700 at SEEYA, 38,400 at ENDIT, 20,700 at UNDONE and 33,500 at WATEND. The fourth map entered playable Monkey Madness at INAPE. The guest presented 83,384 pictures and mixed 95,562,240 stereo frames with zero clipping, underruns and audited mismatches. The complete guest log and comparison receipts are private under build/fixed-water/gopher in the four-stage-live worktree.
+
+### Independent four-stage run and earned Monkey-to-ending run
+
+Ares v148 independently completed the same four-stage New Game route with 166,647 inputs, matching all 672 samples and entering playable Monkey Madness. It also presented 83,384 pictures. The stereo mixer submitted 98,534,912 frames with zero underruns, clipping and cache mismatches. Receipts are in `build/n64/campaign/four-live/run.9YiN0v/` in the four-stage-live worktree.
+
+A separate Gopher64 session cold-loaded the earned Monkey Pak, finished the last 1,800 inputs at GONER, then completed four entire stages from their ordinary map entries. The route took 42,568 inputs through Circus, 47,570 through Spikes, 32,283 through Rat Race and 34,842 through Halls. All 645 sampled states across 159,063 inputs matched the independent host traces. Halls finished with 32,000 stage points, 18 treasures and one hat. The cartridge presented all 1,530 ending pictures, logged the last picture at 101.933 seconds and the audio at 102.002 seconds, restored those exact Halls results and opened the map with location nine selected. The guest completed at frame 79,600. The diagnostic and receipts are private under `build/fixed-late/second-half/`.
+
+Reproduce the second run with `scripts/n64/live_campaign_ending.sh monkey CAMPAIGN MONKEY_TRANSFER LABEL CIRCUS SPIKES RAT HALLS`. Use the earned Monkey note from the Circus transfer. The checker now verifies the logged movie frame and sound timing checkpoints as well as the restored results and final map.

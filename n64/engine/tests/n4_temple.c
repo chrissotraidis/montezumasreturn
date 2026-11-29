@@ -53,7 +53,35 @@ static frontend_t frontend;
 #ifdef MR64_ASSEMBLED
 static joypad_buttons_t stage_last_buttons;
 static bool stage_interface_ready;
+_Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must match the campaign map");
+static void restore_map_progress(const campaign_map_t *map) {
+    if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
+    frontend.bonus_access|=map->bonus_access;
+    if (map->unlocked || map->bonus_access || map->score) frontend.map_score=map->score;
+}
 static menu_action_t stage_entry;
+#ifdef MR64_LIVE
+#include "../finale.h"
+static uint8_t *ending_state;
+static size_t ending_bytes;
+static bool ending_requested;
+static unsigned ending_frames;
+static float ending_audio_position;
+static void ending_picture(void *ctx,int frame,float seconds,fmv_control_t *control) {
+    (void)ctx;
+    if (!finale_sync_audio(control,seconds,&ending_audio_position)) harness_done("fail campaign ending audio");
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
+    if (frame!=(int)ending_frames) harness_done("fail campaign ending frame order");
+    if (frame==1529) {
+        debugf("MR64 campaign final audio position=%.3f playing=%d\n",ending_audio_position,mixer_ch_playing(0));
+        if (seconds<101.f || ending_audio_position<101.8f || mixer_ch_playing(0))
+            harness_done("fail campaign ending final picture or audio");
+    }
+#endif
+    ++ending_frames;
+    if (!(frame%150) || frame==1529) debugf("MR64 campaign ending frame=%d seconds=%.3f audio=%.3f\n",frame,seconds,ending_audio_position);
+}
+#endif
 static const char *next_stage;
 #endif
 static surface_t menu_scene_history;
@@ -218,6 +246,18 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
 }
 #endif
 
+#ifdef MR64_FRONTEND
+static void retain_menu_scene(void) {
+    if(previous_frame && previous_frame!=&menu_scene_history){
+        if(!menu_scene_history.buffer)menu_scene_history=surface_alloc(FMT_RGBA16,320,240);
+        assertf(menu_scene_history.buffer,"frontend: scene history allocation");
+        rdpq_attach(&menu_scene_history,NULL);rdpq_set_mode_copy(false);
+        rdpq_tex_blit(previous_frame,0,0,NULL);rdpq_detach_wait();
+        previous_frame=&menu_scene_history;
+    }
+}
+#endif
+
 static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport,
                      const events_t *events, const actors_t *actors, const campaign_t *campaign,
                      bool paused, bool live) {
@@ -228,13 +268,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         // Preserve the last 3D frame before menus reuse the display buffers.
         // The original renderer retains uncovered pixels; neither menu pixels
         // nor a new black clear should replace that scene history on resume.
-        if(previous_frame && previous_frame!=&menu_scene_history){
-            if(!menu_scene_history.buffer)menu_scene_history=surface_alloc(FMT_RGBA16,320,240);
-            assertf(menu_scene_history.buffer,"frontend: scene history allocation");
-            rdpq_attach(&menu_scene_history,NULL);rdpq_set_mode_copy(false);
-            rdpq_tex_blit(previous_frame,0,0,NULL);rdpq_detach_wait();
-            previous_frame=&menu_scene_history;
-        }
+        retain_menu_scene();
         surface_t *menu_fb=display_get();rdpq_attach(menu_fb,NULL);
         if(frontend_over_scene(frontend.screen)){
             if(menu_scene_history.buffer && (frontend.screen==MENU_COMPLETE || frontend.screen==MENU_GAME_OVER)){
@@ -251,6 +285,18 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         }
         frontend_draw(&frontend,events->points,campaign->lives,actors->treasure,actors->treasure_total,
                       (unsigned)campaign->seconds,events->checkpoint);
+#if defined(MR64_LIVE_FINISH_PROBE) && !defined(MR64_ASSEMBLED)
+        if(retain_results){
+            rdpq_detach_wait();
+            earned_results=surface_alloc(FMT_RGBA16,320,240);
+            if(!earned_results.buffer)harness_done("fail results framebuffer allocation");
+            memcpy(earned_results.buffer,menu_fb->buffer,240*menu_fb->stride);
+            earned_frame=harness_frame_number();
+            retain_results=false;
+            harness_frame(NULL);display_show(menu_fb);
+            return (uint32_t)get_ticks_us()-start;
+        }
+#endif
         const bool dumping=harness_wants_dump();
         if(dumping){rdpq_detach_wait();harness_frame(menu_fb);display_show(menu_fb);}
         else {harness_frame(NULL);rdpq_detach_show();}
@@ -290,7 +336,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     t3d_viewport_attach(viewport);
     level_begin_frame(level,viewport,eye);
     // Preserve the original framebuffer history; clear depth every draw.
-    t3d_screen_clear_depth();
+    render_clear_depth();
     t3d_light_set_ambient((uint8_t[4]){255, 255, 255, 255});
     t3d_light_set_count(0);
     rdpq_mode_filter(FILTER_BILINEAR);
@@ -378,6 +424,9 @@ _Static_assert(MR64_IDLE_WARM_TICKS%2==0 && MR64_IDLE_MEASURE_TICKS%2==0,
 static void finish_menu(const events_t *events, const campaign_t *campaign, const player_t *player,
                         const actors_t *actors) {
     if (frontend.screen!=MENU_PLAY) return;
+#ifdef MR64_ASSEMBLED
+    if (events->complete && frontend.stage==STAGE_HALLS && !frontend.in_bonus) ending_requested=true;
+#endif
     frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
                     campaign->time_limit!=0,player->health,campaign->lives);
 #ifdef MR64_ASSEMBLED
@@ -414,6 +463,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         frontend_init(&frontend);
         frontend_art_init();
         stage_interface_ready=true;
+    } else if (ending_state) {
+        if (!snapshot_read(save_state,ending_state,ending_bytes,NULL)) harness_done("fail Halls results restore");
+        free(ending_state); ending_state=NULL;
+        hud_reset_feedback();effects_loaded(player,actors,campaign);
+        debugf("MR64 campaign ending results score=%d treasure=%d hats=%d\n",events->points,actors->treasure,campaign->lives);
     } else if (stage_entry==MENU_RETURN_MAP) {
         frontend.in_bonus=false;
         frontend.selected=frontend.stage;
@@ -438,6 +492,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         music_io_hold(false);
         frontend_stage_load_result(&frontend,result==PAK_OK,pak_message(result,false));
+        if (result==PAK_OK) restore_map_progress(&campaign->map);
         if (result!=PAK_OK) {
             // The original title still owns the selector and its failure notice.
             // Rebuild that stage before accepting Back, retry or a new game.
@@ -581,6 +636,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_MAP_PAK_PROBE
+        pad=map_pak_pad(&frontend);
+#endif
 #ifdef MR64_BONUS_MAP_PROBE
         pad=bonus_map_pad(&frontend,ticks,campaign,actors);
 #endif
@@ -589,6 +647,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_EARNED_STAGE_TRANSFER
         pad=transfer_pad(&frontend,ticks);
+#endif
+#ifdef MR64_FINALE_RETURN_PROBE
+        pad=finale_test_pad(&frontend,ticks,events,actors,campaign);
 #endif
 #ifdef MR64_CHAIN_ROUTE
         pad=chain_pad(&frontend,ticks);
@@ -607,6 +668,17 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
         if(events->complete || campaign_finished(campaign))finish_menu(events,campaign,player,actors);
+#ifdef MR64_ASSEMBLED
+        if (ending_requested) {
+            retain_menu_scene();
+            ending_state=malloc(SNAPSHOT_MAX);
+            if (!ending_state || !(ending_bytes=snapshot_write(save_state,0,ending_state,SNAPSHOT_MAX)))
+                harness_done("fail campaign ending state");
+            next_stage=frontend_stage_directory(STAGE_HALLS);
+            stage_last_buttons=last_buttons;
+            return;
+        }
+#endif
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
@@ -622,7 +694,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (action==MENU_LOAD_OTHER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
-            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness...","Loading Aztec Circus..."};
+            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness...","Loading Aztec Circus...","Loading Spikes...","Loading Rat Race...","Loading Halls..."};
             frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
@@ -648,6 +720,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FRONTEND_PROBE
             if(saving){menu_saved_stage=campaign->seconds;memcpy(menu_saved_position,player->p,sizeof menu_saved_position);}
 #endif
+#ifdef MR64_ASSEMBLED
+            if (saving) campaign->map=(campaign_map_t){frontend.unlocked,frontend.bonus_access,frontend.map_score};
+#endif
             const pak_result_t result=saving ? pak_save(save_state,&generation) : pak_load(save_state,&generation);
 #ifdef MR64_FRONTEND_PROBE
             if(result!=PAK_OK)harness_done("fail frontend Pak operation");
@@ -662,6 +737,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if(result!=(saving ? PAK_OK : PAK_EMPTY))harness_done("fail unexpected Pak result");
 #endif
             if(!saving && result==PAK_OK){
+#ifdef MR64_ASSEMBLED
+                restore_map_progress(&campaign->map);
+#endif
                 hud_reset_feedback();
                 music_reset();effects_loaded(player,actors,campaign);music_room(player->room);restarted_now=true;
             }
@@ -793,6 +871,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FRONTEND
         if(events->complete || campaign_finished(campaign)){
             finish_menu(events,campaign,player,actors);paused=frontend_blocked(&frontend);
+#ifdef MR64_ASSEMBLED
+            if (ending_requested) {
+#ifdef MR64_CHAIN_ENDING
+                chain_check(&frontend,level,player,events,actors,campaign);
+#endif
+                continue;
+            }
+#endif
         }
 #endif
 #ifdef MR64_EARNED_STAGE_TRANSFER
@@ -881,13 +967,20 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             debugf("MR64 results base=%d health=%.9f health_points=%d hats=%d hat_points=%d total=%d\n",
                    events->points,player->health,frontend.health_points,campaign->lives,frontend.hat_points,
                    events->points+frontend.health_points+frontend.hat_points);
-            harness_dump_at(harness_frame_number());changed=true;
+#ifdef MR64_ASSEMBLED
+            harness_dump_at(harness_frame_number());
+#else
+            retain_results=true;
+#endif
+            changed=true;
         }
 #ifdef MR64_ASSEMBLED
         }
 #else
         if(restarting && frontend.screen==MENU_PLAY && campaign->seconds>.12f){
             music_report();effects_report();
+            if(!earned_results.buffer)harness_done("fail missing results capture");
+            harness_dump_saved(&earned_results,earned_frame);
             harness_done(!events->complete && !events->points && !actors->treasure && campaign->lives==3 ?
                          "ok earned Temple results and Play Again" : "fail live Temple Play Again");
         }
@@ -1232,6 +1325,19 @@ load_stage:
     if (!strcmp(stage_rom_root(),"rom:/t1/")) debugf("MR64 Temple retired used=%u\n",(unsigned)mallinfo().uordblks);
     else if (!strcmp(stage_rom_root(),"rom:/rec/")) debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
     else debugf("MR64 %s retired used=%u\n",stage_rom_root(),(unsigned)mallinfo().uordblks);
+    if (ending_requested) {
+        ending_requested=false;ending_frames=0;ending_audio_position=0;
+        display_close();
+        audio_init(32000,4);mixer_init(8);
+        video_register_codec(&h264_codec);
+        fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=ending_picture});
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
+        if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
+#endif
+        mixer_close();audio_close();
+        display_init(RESOLUTION_320x240,DEPTH_16_BPP,3,GAMMA_NONE,FILTERS_RESAMPLE);
+        debugf("MR64 campaign ending presented=%u\n",ending_frames);
+    }
     stage_directory(next_stage);
     goto load_stage;
 #endif
@@ -1284,7 +1390,9 @@ load_stage:
     uint32_t logic_total = 0, logic_worst = 0, logic_ticks=0, frame_total = 0, frame_worst = 0, frames = 0;
 #ifdef MR64_AV
     av_init();
+#ifndef MR64_HALLS_COMPLETION
     av_request(0,1,0);
+#endif
 #endif
 #ifdef MR64_PROFILE
     profile_start();
@@ -1421,7 +1529,7 @@ load_stage:
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT) && !defined(MR64_CIRCUS_ALTERNATE)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_HALLS_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT) && !defined(MR64_CIRCUS_ALTERNATE)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1846,6 +1954,15 @@ load_stage:
 #endif
             }
         }
+#ifdef MR64_HALLS_COMPLETION
+        if (!strncmp(level.world.rooms[player.room].name,"WSTART",8))
+            av_request(0,replay.next+1,stage);
+        if (events.points>last_score) {
+            if (events.points==17500) av_request(1,replay.next+1,stage);
+            if (events.points==20500) av_request(2,replay.next+1,stage);
+            if (events.points==31500) av_request(3,replay.next+1,stage);
+        }
+#endif
 #ifdef MR64_RAT_COMPLETION
         if (!strncmp(level.world.rooms[player.room].name,"PURDIE",8) && events.points>last_score)
             av_request(1,replay.next+1,stage);
@@ -2110,6 +2227,8 @@ load_stage:
     av_dump((const char *[]){"opening","west_gong","elevator","thwack"});
 #elif defined(MR64_MONKEY_SOCKET)
     av_dump((const char *[]){"opening","far_shore","arrow","socket"});
+#elif defined(MR64_HALLS_COMPLETION)
+    av_dump((const char *[]){"landing","east_cube","north_cube","boss_key"});
 #elif defined(MR64_RAT_COMPLETION)
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
 #elif defined(MR64_HUD_SWIM_ROUTE)
@@ -2174,6 +2293,14 @@ load_stage:
 #elif defined(MR64_MONKEY_SOCKET)
     harness_done(replay.next==replay.ticks && installed_arrow && !campaign.deaths && campaign.lives==3 &&
                  !particles.rejected && !factories.rejected ? "ok normal Monkey arrow socket" : "fail Monkey arrow socket");
+#elif defined(MR64_HALLS_COMPLETION)
+    bool defeated=false;
+    for (int i=0;i<actors.count;++i)
+        if (!strcmp(actors.list[i].def->name,"MBOSS"))
+            defeated=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(replay.next==replay.ticks && events.complete && defeated && events.points==31500 &&
+                 actors.treasure==17 && campaign.lives==1 && !strncmp(level.world.rooms[player.room].name,"WSTART",8) &&
+                 !particles.rejected && !factories.rejected ? "ok normal Halls boss key and exit" : "fail normal Halls exit");
 #elif defined(MR64_RAT_COMPLETION)
     bool boss_dead=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"BOSSRAT"))

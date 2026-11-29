@@ -425,6 +425,12 @@ static bool strike_motion(actor_t *x,const player_t *pl,float impulse[3]) {
 void actors_strike_movable(actor_t *x,const player_t *pl) {
     if (x->def->physics&ACTOR_PUNCHABLE) (void)strike_motion(x,pl,NULL);
 }
+static void apply_hit_damage(actor_t *actor,events_t *events,float amount) {
+    actor->health-=amount;
+    const int object=actor->def->event;
+    if (amount>0 && events && object>=0 && object<events->object_count && events->objects[object].kind==EV_DAMAGEABLE_ACTOR)
+        events_fire(events,object,EV_TRIGGER,false);
+}
 static bool strike(actors_t *actors,int slot,player_t *pl) {
     actor_t *x=&actors->list[slot];float impulse[3];
     if (!strike_motion(x,pl,impulse)) return false;
@@ -446,7 +452,7 @@ static bool strike(actors_t *actors,int slot,player_t *pl) {
         combat_land_damage(direction,forward,impulse,d->side,d->back);
     const bool deferred=(d->flags&COMBAT_DELAYED) && actors->hit_complete;
     if (deferred) x->pending_damage=amount;
-    else x->health-=amount;
+    else apply_hit_damage(x,actors->events,amount);
     // The native punch state takes damage without leaving its attack when
     // STUN_WHILE_PUNCHING is false and the target remains within reach.
     // The current controller's attack cooldown includes its wait between bites;
@@ -739,13 +745,29 @@ static void walker(actor_t *x, const world_t *world, player_t *pl, float dt, flo
     (void)pl;
 }
 
+void actors_pickup_position(const pickup_def_t *pickup,const events_t *events,float position[3]) {
+    if (!events || pickup->event<0) {
+        memcpy(position,pickup->pos,3*sizeof(float));
+        return;
+    }
+    if ((pickup->flags&PICKUP_BODY_CENTER) && events->bodies) {
+        int instance=events->objects[pickup->event].instance;
+        if (instance>=0 && instance<events->bodies->count) {
+            const body_t *body=&events->bodies->list[instance];
+            xform_t frame=bodies_model_frame(body,&body->now);
+            memcpy(position,frame.t,sizeof frame.t);
+            return;
+        }
+    }
+    events_position(events,pickup->event,position);
+}
+
 void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *events, float dt) {
     for (int i = 0; i < a->pickup_count; ++i) {
         const pickup_def_t *k = &a->pickups[i];
         if (a->taken[i] || (events && k->event >= 0 && !events->enabled[k->event])) continue;
         float d[3], pos[3];
-        if (events && k->event >= 0) events_position(events, k->event, pos);
-        else memcpy(pos, k->pos, sizeof pos);
+        actors_pickup_position(k,events,pos);
         for (int j = 0; j < 3; ++j) d[j] = pl->p[j] - pos[j];
         const float reach = k->radius + PLAYER_RADIUS;
         if (dot3(d, d) > reach * reach) continue;
@@ -788,7 +810,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         if (x->alive && x->hit_active && a->hit_complete && a->hit_complete(a->hit_ctx,i,dt)) {
             const float amount=x->pending_damage;
-            x->health-=amount;x->pending_damage=0;x->hit_active=false;
+            apply_hit_damage(x,events,amount);x->pending_damage=0;x->hit_active=false;
             if (a->audit_write) a->audit_write("MR64HD %lu %d %lu %.9g %.9g\n",(unsigned long)a->audit_tick,i,(unsigned long)x->hit_pulse,x->health,amount);
             if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,events,dt);continue; }
         }

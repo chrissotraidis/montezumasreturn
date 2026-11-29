@@ -3,6 +3,13 @@
 #include "events.h"
 #include "player.h"
 
+enum { CAMPAIGN_MAP_STAGES = 9 };
+typedef struct {
+    uint8_t unlocked;
+    uint16_t bonus_access;
+    int32_t score;
+} campaign_map_t;
+
 typedef struct {
     const uint8_t *regens;
     int regen_count;
@@ -14,6 +21,7 @@ typedef struct {
     float spawn[3], yaw, pitch;
     float initial_spawn[3], initial_yaw, initial_pitch;
     int initial_lives;
+    campaign_map_t map;
 } campaign_t;
 
 static inline bool campaign_timed_out(const campaign_t *c) {

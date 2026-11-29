@@ -1,3 +1,4 @@
+#include "render_queue.h"
 #include "stage_paths.h"
 #include "hud.h"
 #include <libdragon.h>
@@ -17,7 +18,7 @@ typedef struct {
     } storage;
 } hud_label_t;
 static hud_label_t labels[HUD_LABELS];
-static rspq_syncpoint_t labels_last_use;
+static render_fence_t labels_last_use;
 static bool labels_submitted;
 static bool retail_skin;
 static void label(int slot,float x,float y,const char *format,...) {
@@ -37,7 +38,7 @@ static void label(int slot,float x,float y,const char *format,...) {
         // syncpoint avoids draining this frame's newly submitted scene too.
         // Font atlases remain owned by the HUD for the whole game session.
         if (cache->commands) {
-            if (labels_submitted) rspq_syncpoint_wait(labels_last_use);
+            if (labels_submitted) render_fence_wait(labels_last_use);
             rspq_block_free(cache->commands);cache->commands=NULL;
         }
         layout->capacity=HUD_TEXT_BYTES;
@@ -190,5 +191,5 @@ void hud_draw(const player_t *p, const events_t *e, const actors_t *a,
         } else rdpq_text_printf(NULL,1,81,127,"SCORE %d   HATS %d",e->points,c->lives);
     }
     rdpq_mode_pop();
-    labels_last_use=rspq_syncpoint_new();labels_submitted=true;
+    labels_last_use=render_fence_new();labels_submitted=true;
 }

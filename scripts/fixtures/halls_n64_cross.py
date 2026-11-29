@@ -15,7 +15,7 @@ class HallsPortableCross(HallsCrossReturn):
 
     def aim(self, angle, *args, **kwargs):
         if self.room == "FASTLANE" and angle == -2.624:
-            angle = 2.27
+            angle = 2.65
         yield from super().aim(angle, *args, **kwargs)
 
     def steer(self, target, seconds, **options):

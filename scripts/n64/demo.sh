@@ -7,6 +7,11 @@ export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
 if command -v xcrun >/dev/null 2>&1; then export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"; fi
 label="${1:-temple-demo-$(date -u +%Y%m%d-%H%M%S)}"
 [[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Use a simple fresh build label" >&2; exit 2; }
+case "${2:-standard}" in
+    standard) export MR64_RDP_COMPAT=0 ;;
+    rdp-compat) export MR64_RDP_COMPAT=1 ;;
+    *) echo "Choose standard or rdp-compat for the render queue." >&2; exit 2 ;;
+esac
 out="$mr64_repo/build/n64/demo/$label"
 [[ ! -e "$out" ]] || { echo "Existing demo preserved; choose a fresh label: $out" >&2; exit 2; }
 mkdir -p "$out"
@@ -22,11 +27,12 @@ python3 scripts/n64/rom_order.py "$out/Temple-Demo.z64" "$out/Temple-Demo.n64"
 python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"
 python3 - "$out" <<'PYCODE'
 from pathlib import Path
-import hashlib,json,subprocess,sys
+import hashlib,json,os,subprocess,sys
 out=Path(sys.argv[1])
 rom=out/'Temple-Demo.z64'
 paths=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z','n64','scripts','port'],text=True).split('\0')
 manifest=dict(scope='Interactive Temple N64 demo; visual QA status in Verification.md',
+              render_mode='rdp-compat' if os.environ['MR64_RDP_COMPAT']=='1' else 'standard',
               rom=rom.name,bytes=rom.stat().st_size,sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
               n64_sha256=hashlib.sha256((out/'Temple-Demo.n64').read_bytes()).hexdigest(),
               base_commit=(out/'base-commit.txt').read_text().strip(),

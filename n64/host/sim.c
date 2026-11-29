@@ -606,7 +606,11 @@ int main(int argc, char **argv) {
                     draw_offset+=count;
                 }
                 if (export_note) {
-                    if (!length || length>SNAPSHOT_DENSE_LIMIT) return 2;
+                    if (!length || length>SNAPSHOT_DENSE_LIMIT) {
+                        fprintf(stderr,"FAIL Pak export needs %zu bytes, budget %u at tick %u\n",
+                                length,(unsigned)SNAPSHOT_DENSE_LIMIT,t);
+                        return 2;
+                    }
                     FILE *note=fopen(export_note,"wbx");
                     if (!note) return 2;
                     bool written=fwrite(saved,1,length,note)==length;
@@ -623,8 +627,7 @@ int main(int argc, char **argv) {
                 if (!(item->flags&PICKUP_TREASURE) || actors.taken[k] ||
                     (item->event>=0 && !events.enabled[item->event])) continue;
                 float pos[3];
-                if (item->event>=0) events_position(&events,item->event,pos);
-                else memcpy(pos,item->pos,sizeof pos);
+                actors_pickup_position(item,&events,pos);
                 printf("ENT,TREASURE,%.4f,%.4f,%.4f,0,0,0,0,1,%.8s,%d,0,0,1\n",
                        pos[0],pos[1],pos[2],world.rooms[item->room].name,k);
             }
@@ -633,7 +636,7 @@ int main(int argc, char **argv) {
                 reported[k] = true;
                 const pickup_def_t *p = &actors.pickups[k];
                 float pos[3];
-                events_position(&events, p->event, pos);
+                actors_pickup_position(p,&events,pos);
                 fprintf(stderr, "MR64 pickup tick=%u event=%d room=%.8s points=%.0f pos=%.3f,%.3f,%.3f\n",
                         t, p->event, world.rooms[p->room].name, p->points, pos[0], pos[1], pos[2]);
             }

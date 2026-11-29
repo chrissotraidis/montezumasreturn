@@ -44,7 +44,7 @@ typedef struct {
     float pos[3], radius;
     float points, health;
 } pickup_def_t;
-enum { PICKUP_TREASURE = 1, PICKUP_TEMPLATE = 2 };
+enum { PICKUP_TREASURE = 1, PICKUP_TEMPLATE = 2, PICKUP_BODY_CENTER = 4 };
 
 typedef struct {
     const actor_def_t *def;
@@ -105,6 +105,7 @@ void actors_passive_step_cached(actor_t *actor,const world_t *world,float dt,sce
 // Moves every actor in a room Max saw last tick (or already chasing him),
 // lands Max's strikes and the actors' bites, fires death actions, and gives
 // Max the pickups he touches (points go to events->points).
+void actors_pickup_position(const pickup_def_t *pickup,const events_t *events,float position[3]);
 void actors_tick(actors_t *actors, const world_t *level, player_t *pl, events_t *events, float dt);
 // WAKE_UP messages (Gog): by event object. Matches events_t's wake hook.
 void actors_wake(void *actors, int event_object);
