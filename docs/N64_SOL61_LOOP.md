@@ -1,5 +1,7 @@
 # N64 continuation loop for Sol 6.1
 
+The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
+
 Temple’s earned Boss Start now restores the original 3/7 enemies on a cold Pak load. The alternate Dragonfly encounter also matched all nine original enemy births and defeats. [Enemy counts and production saves](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)
 
 Gopher64 earned the Dragonfly bonus from an uninterrupted New Game and collected all 107 treasures in ANGLES. All 729 sampled states matched independent host traces across the five levels. [Earned bonus run](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game)

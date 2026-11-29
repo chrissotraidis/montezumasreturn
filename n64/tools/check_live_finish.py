@@ -12,6 +12,7 @@ def main():
     parser.add_argument("cartridge_log", type=Path)
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
+    parser.add_argument("--treasure-room", action="store_true", help="require all fifteen post-Gog treasures")
     args = parser.parse_args()
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
@@ -33,7 +34,12 @@ def main():
     if len(tally) != 1:
         raise SystemExit("Expected exactly one earned Temple results screen")
     base, health, health_points, hats, hat_points, total = tally[0]
-    if (int(base), int(hats), int(health_points), int(hat_points), int(total)) != (12700, 2, 2500, 5000, 20200):
+    expected_base = 20700 if args.treasure_room else 12700
+    if args.treasure_room:
+        chamber = [row for row in rows if row["room"] == "TREASURE"]
+        if not chamber or (chamber[0]["treasure"], chamber[-1]["treasure"], chamber[-1]["score"]) != ("7", "22", "20700"):
+            raise SystemExit("Host did not collect all fifteen treasures beyond Gog")
+    if (int(base), int(hats), int(health_points), int(hat_points), int(total)) != (expected_base, 2, 2500, 5000, expected_base + 7500):
         raise SystemExit(f"Unexpected Temple result breakdown {tally[0]}")
     if abs(float(health) - float(rows[-1]["health"])) > .0001:
         raise SystemExit("Displayed finish health differs from the host")
