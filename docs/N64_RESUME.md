@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The standalone indexed Temple builds cold-loaded each other’s port-one saves in stock RetroArch and Gopher64. Both restored the original CRC and stage clock. [Transfer instructions and receipts](evidence/N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
+
 Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
 
 The indexed Temple build for RetroArch/ParaLLEl-N64 averages 30.918 fps. Its slowest boss interval improved from 19.142 to 22.679 fps. The packaged launcher cold-restored a fresh Controller Pak note. [ParaLLEl review and measurements](evidence/N64_DEMO/cartridge/RESULT.md#indexed-temple-on-parallel-n64).

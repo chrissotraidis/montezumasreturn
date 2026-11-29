@@ -7,6 +7,9 @@ import unittest
 from scripts.n64.copy_temple_gopher_pak import copy_pak, pak_name
 
 
+from scripts.n64.copy_temple_port_one import copy_port_one
+
+
 class GopherTemplePakTests(unittest.TestCase):
     def review(self, path, revision, identity):
         path.mkdir()
@@ -41,3 +44,27 @@ class GopherTemplePakTests(unittest.TestCase):
             (new / "Temple-Demo.z64").write_bytes(b"incomplete")
             with self.assertRaisesRegex(ValueError, "verified"):
                 copy_pak(old, new, saves, root / "unused")
+
+    def test_copy_port_one_between_emulators(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.review(root / "review", b"Temple", "same")
+            review = root / "review"
+            gopher = root / pak_name(review)[0]
+            retro = root / "Temple-Demo.srm"
+            gopher.write_bytes(bytes([17]) * 32768 + bytes([31]) * (3 * 32768))
+            retro.write_bytes(bytes([23]) * 296960)
+            for donor, template, offset, expected in ((gopher, retro, 2048, 17), (retro, gopher, 0, 23)):
+                before = template.read_bytes()
+                output = copy_port_one(review, donor, review, template, root / "new")
+                actual = output.read_bytes()
+                self.assertEqual(actual[:offset], before[:offset])
+                self.assertEqual(actual[offset:offset+32768], bytes([expected]) * 32768)
+                self.assertEqual(actual[offset+32768:], before[offset+32768:])
+                self.assertEqual(template.read_bytes(), before)
+                with self.assertRaises(FileExistsError):
+                    copy_port_one(review, donor, review, template, template.parent)
+            retro.write_bytes(b"unrecognized layout")
+            with self.assertRaisesRegex(ValueError, "expected the matching"):
+                copy_port_one(review, retro, review, gopher, root / "wrong")
+            self.assertFalse((root / "wrong").exists())
