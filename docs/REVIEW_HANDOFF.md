@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current ares and Gopher64 Temple review.** Open `build/n64/review/temple-directional-20261129/Temple-N64-Review/Launch Temple.command` or extract the ZIP in the same parent folder. Its SHA-256 is `c14b17cafdb5f1f111bcf23bb2b0b9d77b541bbaa54d61d5137f199fb9a4f6c9`. Two builds reproduced the cartridge. On ares the complete replay averaged 30.95 fps and the slowest thousand inputs averaged 23.52. The production Pak cold-restored in Gopher64. [Timing and gameplay evidence](evidence/N5/temple-palette-scale/RESULT.md#reusing-the-directional-light-distance)
+**Current ares and Gopher64 Temple review.** Open `build/n64/review/temple-prewarmed-20261129/Temple-N64-Review/Launch Temple.command` or extract the ZIP in the same parent folder. Its SHA-256 is `be6c4464f23b7ae780fa476d3ed0611182e298abdb79cc9ec4c3fda04ac3b69b`. Two builds reproduced the cartridge. On ares the complete replay averaged 31.03 fps and the slowest thousand inputs averaged 24.22. The production Pak cold-restored in Gopher64. [Timing and gameplay evidence](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
 **Previous fenced Temple cartridge.** The private bundle is in `build/n64/review/temple-fenced-20261128/`. Its ZIP SHA-256 is `fd1c47ccab5603b1a68594f18f2396ca70500001490e9ead386e29fe68cc23db`. Two independent builds matched in both byte orders. The exact production cartridge passed a cold title-menu save restore in Gopher64 v1.2.2. It preserves held movement through menu transitions and waits for a fresh jump or kick press after a menu confirmation. The ordinary-control test reached SEEYA after 27,246 inputs, displayed the 20,200-point result and restarted through Play Again. Sustained 30 fps and physical-console play remain open. [Temple interface evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
 
@@ -14,7 +14,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-directional-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `eed072ccab84a3cb5f79f0defcd9a9909146bfe36fea6ebfe75b8a9b8312f1e9`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-prewarmed-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `22dfd4eab15e0441b402d93c5f9c4d29764c447851105773287c5ecb5eb25393`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
 
