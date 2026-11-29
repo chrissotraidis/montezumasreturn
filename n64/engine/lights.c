@@ -52,7 +52,7 @@ bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[
 
 // Both entry points share the exact rounded arithmetic and derived checks.
 static inline bool point_strength_delta(float intensity,float material_response,const float delta[3],
-                                       const float normal[3],float *strength) {
+                                       const float normal[3],float *strength,float *squared_distance) {
     const float facing=normal[2]*delta[2]+normal[0]*delta[0]+normal[1]*delta[1];
     if (!isfinite(facing)) return false;
     if (facing<=0 || intensity==0 || material_response==0) { *strength=0;return true; }
@@ -63,6 +63,7 @@ static inline bool point_strength_delta(float intensity,float material_response,
     if (quantized<=0) return false;
     const float value=material_response*intensity*facing*(1.0f/quantized);
     if (!isfinite(value)) return false;
+    if (squared_distance) *squared_distance=quantized;
     *strength=value;return true;
 }
 
@@ -78,7 +79,7 @@ bool lights_point_strength(float intensity,float material_response,const float l
         if (!isfinite(light[k]) || !isfinite(position[k]) || !isfinite(normal[k])) return false;
         delta[k]=light[k]-position[k];if (!isfinite(delta[k])) return false;
     }
-    return point_strength_delta(intensity,material_response,delta,normal,strength);
+    return point_strength_delta(intensity,material_response,delta,normal,strength,NULL);
 }
 
 // Source fields come from a checked immutable batch. The shader separately
@@ -87,7 +88,7 @@ static inline bool point_strength_prepared(float intensity,float response,const 
                                           const float position[3],const float normal[3],float *strength) {
     float delta[3];
     for(int k=0;k<3;++k){delta[k]=light[k]-position[k];if(!isfinite(delta[k]))return false;}
-    return point_strength_delta(intensity,response,delta,normal,strength);
+    return point_strength_delta(intensity,response,delta,normal,strength,NULL);
 }
 
 bool lights_flicker_decode(const uint8_t record[24],light_flicker_def_t *definition) {
@@ -127,25 +128,30 @@ bool lights_flicker_step(const light_flicker_def_t *definition,light_flicker_t *
     *state=next;*random=seed;*value=result;return true;
 }
 
+static bool directional_strength_prepared(const light_point_t *light,float response,
+                                          const float position[3],const float normal[3],float *strength) {
+    const float delta[3]={light->position[0]-position[0],light->position[1]-position[1],light->position[2]-position[2]};
+    float base,quantized;
+    if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized)) return false;
+    if (base==0) { *strength=0;return true; }
+    const double beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+(double)delta[1]*light->direction[1])/sqrt((double)quantized);
+    if(!isfinite(beam))return false;
+    if(beam<=0){*strength=0;return true;}
+    double value=base;for(unsigned i=0;i<12;++i)value*=beam;
+    if(!isfinite(value) || fabs(value)>FLT_MAX)return false;
+    *strength=(float)value;return true;
+}
+
 bool lights_source_strength(const light_point_t *light,float response,const float position[3],const float normal[3],float *strength) {
     if (!light || !strength) return false;
     if (light->kind==LIGHT_POINT)
         return lights_point_strength(light->intensity,response,light->position,position,normal,strength);
     if(light->kind==LIGHT_DIRECTIONAL){
-        for(unsigned k=0;k<3;++k)if(!isfinite(light->direction[k]))return false;
-        float base;
-        if(!lights_point_strength(light->intensity,response,light->position,position,normal,&base))return false;
-        if(base==0){*strength=0;return true;}
-        const float delta[3]={light->position[0]-position[0],light->position[1]-position[1],light->position[2]-position[2]};
-        const float squared=delta[2]*delta[2]+delta[0]*delta[0]+delta[1]*delta[1];
-        uint32_t bits;memcpy(&bits,&squared,4);bits&=0xfffff800u;float quantized;memcpy(&quantized,&bits,4);
-        if(quantized<=0)return false;
-        const double beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+(double)delta[1]*light->direction[1])/sqrt((double)quantized);
-        if(!isfinite(beam))return false;
-        if(beam<=0){*strength=0;return true;}
-        double value=base;for(unsigned i=0;i<12;++i)value*=beam;
-        if(!isfinite(value) || fabs(value)>FLT_MAX)return false;
-        *strength=(float)value;return true;
+        if (!position || !normal || !isfinite(response) || !isfinite(light->intensity) || light->intensity<0) return false;
+        for(unsigned k=0;k<3;++k)
+            if(!isfinite(light->direction[k]) || !isfinite(light->position[k]) ||
+               !isfinite(position[k]) || !isfinite(normal[k])) return false;
+        return directional_strength_prepared(light,response,position,normal,strength);
     }
     if ((light->kind!=LIGHT_PLANAR && light->kind!=LIGHT_PLANAR_FILL && light->kind!=LIGHT_INFINITE_DIRECTIONAL) ||
         !position || !normal || !isfinite(response) || !isfinite(light->intensity) || light->intensity<0) return false;
@@ -273,6 +279,8 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
         if (i>=cache_slots || (changed&(1u<<i))) {
             const bool good=source_prepared && points[i].kind==LIGHT_POINT ?
                 point_strength_prepared(points[i].intensity,material->response,points[i].position,position,normal,&contribution) :
+                source_prepared && points[i].kind==LIGHT_DIRECTIONAL ?
+                directional_strength_prepared(&points[i],material->response,position,normal,&contribution) :
                 lights_source_strength(&points[i],material->response,position,normal,&contribution);
             if(!good)return false;
         } else {
