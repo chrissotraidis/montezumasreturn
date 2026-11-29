@@ -590,3 +590,9 @@ heading and stage-clock samples matched to the six logged decimal places.
 The standalone host trace using digital input matched the earlier digital
 trace byte for byte. That full-stick turn reached 1.422061 radians at
 release. Physical controller mapping still needs an on-device check.
+
+### Resuming the revised Lair route inside HBOSS
+
+The 49,262-input Lair route entered normally at ASTARTT. A fresh host simulator exported the ordinary LAVALORD.A note at tick 39,000 in HBOSS with 16,700 points, 18 treasures, three hats and a stage clock of 623.827209 seconds. The 14,243-byte note had full CRC `285523b8`. The SDK accepted it on a new private Controller Pak. A separate host process restored it and matched all 10,264 reference rows from load through the UNDONE exit at 787.945007 seconds. The fresh run also matched all 39,001 rows checked around the save.
+
+This comparison uses the revised Lair recording. The older 48,960-input recording ends in TICTACT when played with the updated physics. It remains the reference for the earlier cartridge that recorded it. Verification of this new HBOSS note in the Android campaign is pending.

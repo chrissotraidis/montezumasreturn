@@ -1,0 +1,40 @@
+import csv
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "n64/tools"))
+from campaign_room_pacing import measure
+
+
+class CampaignRoomPacingTests(unittest.TestCase):
+    def test_pause_room_change_and_incomplete_capture(self):
+        with TemporaryDirectory() as directory:
+            trace = Path(directory) / "host.csv"
+            log = Path(directory) / "ares.log"
+            with trace.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow("tick level room stage_seconds player_x player_y player_z lives".split())
+                for tick, room in enumerate(("A", "A", "A", "B", "B", "B", "B"), 1):
+                    writer.writerow([tick, "t1", room, tick - 1, tick, 0, 0, 3])
+            lines = ["MR64 chain image stage=0 input=1 frame=1"]
+            for tick in range(2, 8):
+                if tick == 6:
+                    lines.append("MR64 menu screen=3 selection=0 stage=4")
+                lines.append(f"MR64 live fps={tick + 20} stage={tick-1} pos={tick},0,0 paused=0 hats=3")
+            log.write_text("\n".join(lines) + "\n")
+            with self.assertRaisesRegex(ValueError, "completion"):
+                measure(log, trace)
+            report = measure(log, trace, in_progress=True)
+            self.assertFalse(report["complete"])
+            self.assertEqual(report["windows"], 4)
+            self.assertEqual(report["mixed_room_windows"], 1)
+            self.assertEqual(report["rooms"]["B"]["windows"], 2)
+            self.assertEqual(report["rooms"]["A"]["minimum_input_range"], [2, 2])
+            lines.append("MR64 chain audio stage=0 input=6 frames=50")
+            log.write_text("\n".join(lines) + "\n")
+            self.assertTrue(measure(log, trace)["complete"])
+            log.write_text(log.read_text().replace("pos=5,0,0", "pos=6,0,0"))
+            with self.assertRaisesRegex(ValueError, "position"):
+                measure(log, trace)

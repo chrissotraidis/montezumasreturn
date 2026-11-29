@@ -295,3 +295,23 @@ and 2,736-file checks, respectively. Each linked filesystem matched its prior
 release build byte for byte. The new guest startup log reports the skipped
 matrix bytes. The Android opening, cold save and campaign restore checks are
 queued. The downloadable Android playtest still uses the preceding build.
+
+## Five-second timing windows in the assembled ares campaign
+
+Run `python3 n64/tools/campaign_room_pacing.py CARTRIDGE_LOG HOST_STAGE_CSV` with the host route for the same build. Each running sample must match the host's stage clock, position and lives. A window is attributed to one room only if every intervening host row stayed there. The first sample establishes a baseline. A menu transition or paused sample starts a new baseline. The report includes the ordinary input range of the lowest measured rate. Use `--in-progress` to inspect an unfinished stage.
+
+The earlier assembled run through the ending yielded the following results. The room column selects the lowest median among rooms with at least three complete single-room windows. The stage totals include mixed-room windows.
+
+| Stage | Windows below 30 fps / total | Room | Room windows | Median room fps |
+| --- | ---: | --- | ---: | ---: |
+| Temple | 72 / 222 | AC | 26 | 24.45 |
+| Cat Caves | 75 / 190 | CCBHALLZ | 3 | 12.78 |
+| Lair | 121 / 182 | HBOSS | 46 | 21.36 |
+| Dragonfly | 115 / 219 | WRITE | 37 | 19.94 |
+| Monkey Madness | 16 / 144 | HUBEAST | 3 | 27.96 |
+| Circus | 36 / 139 | BASHOOT2 | 15 | 26.76 |
+| Spikes | 20 / 154 | SKBROOM | 7 | 21.33 |
+| Rat Race | 97 / 136 | RBOSS | 16 | 16.70 |
+| Halls | 24 / 112 | MROOM | 4 | 25.33 |
+
+The independent replay that started with perfect Temple again found all 46 measured HBOSS windows below target, with a 21.79 fps median. In Monkey, HUBEAST had three full windows below target with a 28.46 fps median. These are rates measured by the cartridge running in ares. Physical-console pacing remains open.
