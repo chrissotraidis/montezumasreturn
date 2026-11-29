@@ -117,7 +117,19 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     const char *room = scene->world.rooms[player->room].name;
     const bool descending = player->v[1] < 0 &&
         (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
-    if (!descending && !player->attack_phase && !player->jump_pose_seconds) return;
+    // The settled stance is visible on a downward glance. Measure motion
+    // relative to the supporting surface so a stationary rider keeps it.
+    bool standing = player->pitch < 0 && player->grounded && PLAYER_LOCOMOTION(player) == 1 &&
+                    fabsf(player->yaw_rate) < .01f;
+    if (standing) {
+        float speed_squared = 0;
+        for (int i = 0; i < 3; ++i) {
+            float relative = player->v[i] - player->ground_v[i];
+            speed_squared += relative * relative;
+        }
+        standing = speed_squared < .25f;
+    }
+    if (!standing && !descending && !player->attack_phase && !player->jump_pose_seconds) return;
     if (!geometry) load_opening();
     light_point_t selected[LIGHT_MAX_RENDER];
     unsigned count = 0;
@@ -129,7 +141,9 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         // Hold the last authored pose if a long jump outlasts the clip.
         draw_part(player, 0, ANIM_MOVE, 0, fminf(player->jump_pose_seconds, JUMP_POSE_DURATION-.0001f),
                   slot, lights, count, viewport);
-    } else if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
+    } else if (standing && !kick) {
+        draw_part(player, 0, ANIM_IDLE, 0, 9.999f / 30.f, slot, lights, count, viewport);
+    } else if (descending && !kick) draw_part(player, 0, ANIM_RUN, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward
         // frame 24. The controller's strike/recovery timer survives Pak loads.

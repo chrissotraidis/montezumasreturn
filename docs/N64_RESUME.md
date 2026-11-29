@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The experimental standalone and assembled cartridges now show Max’s boots when looking down at rest, before and after a jump. The next first-person animation comparisons are the transition from rest into walking and the duration of a held stomp. [Mac and Android silhouette measurements](evidence/N64_DEMO/temple-interface/RESULT.md#standing-boots-before-takeoff-and-after-landing)
+
 The interactive hard-landing campaign builds from a fresh private label with `bash scripts/n64/campaign_assets.sh LABEL boss-starts standard`. Use `rdp-compat` in the last argument for the alternate renderer and the Mac RetroArch campaign launcher. Each build writes `n5_campaign_play.z64` and its word-reversed `Campaign-Entry.n64` under `build/n64/campaign-assets/LABEL/`. The human player controls New Game, all normal and bonus stages, the earned boss entrances, and the ending. [Build checks and compatibility status](evidence/N5/live-campaign-chain/RESULT.md#interactive-hard-landing-campaign-cartridges)
 
 The revised hard-landing cartridge cleared Lair from the earned Cat save on ares. All 48,960 inputs matched the host through the Lair exit, and the run entered Dragonfly. [Route, image and sound checks](evidence/N5/live-campaign-chain/RESULT.md#hard-landing-lair-from-an-earned-cat-save)

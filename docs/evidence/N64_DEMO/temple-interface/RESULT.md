@@ -591,3 +591,33 @@ on Android, returned to Pause and delivered 858,993 stereo frames. The
 62,357,504-byte playable image passed the full 2,736-file check. Its only
 changed staged file relative to the visibility build was the player animation
 bundle. Stage save identities and both ending streams matched.
+
+### Standing boots before takeoff and after landing
+
+The opt-in first-person player renderer now draws the settled MNTRSTAN pose
+when Max looks down on dry ground. The Mac stance settles at animation frame
+9.999. The port uses that endpoint for either leading foot while Max is at
+rest relative to the floor. Walking, turning, and the brief transition into
+or out of the stance still need their own animation comparisons.
+
+We replayed the same Mac input fixture with and without the visible legs.
+On Android we paired each new cartridge with the preceding jump cartridge
+under the same controls. The checker crops the original Mac game viewport,
+resizes both platforms to 160 by 120 and isolates pixels whose largest RGB
+channel change exceeds 12 within each platform. It rejects pairs with changes
+in the top 35 rows. These figures measure the visible outline of the boots
+and legs in two poses. They do not measure texture, lighting or motion.
+
+| Moment | Mac presentation | Standalone / campaign callback | Pixels in both outlines / either outline | Overlap |
+| --- | ---: | ---: | ---: | ---: |
+| Looking down before takeoff | 830 | 1336 / 1340 | 2122 / 2412 | 87.98% |
+| Settled after landing | 930 | 1428 / 1432 | 2119 / 2435 | 87.02% |
+
+Run `python3 n64/tools/check_player_stance.py MAC MAC_WITHOUT_LEGS ROM PREVIOUS_ROM`
+with the four corresponding PPM captures. Both Android builds gave the same
+outline counts. The assembled campaign reached the cave at callback 982 and
+paused at 1667 after the control sequence, delivering 858,995 stereo frames.
+The 501-frame reference-versus-culled rendering check matched in all three
+rooms, including 12 stomp frames. All 224 host tests passed. Of the 2,736
+staged campaign files, only the Temple player animation bundle changed from
+the preceding midair-save build.

@@ -41,13 +41,15 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         if any(name not in authored for name in variants):
             raise ValueError(f"missing directional strike for player {body}")
         selected = [opening, strike, *variants]
-        takeoff = idle_clip
+        takeoff = stance = idle_clip
         if not prefix:
-            if "MNTJUMPY" not in authored:
-                raise ValueError(f"missing jump animation for player {body}")
-            takeoff = idle_clip + len(selected)
-            selected.append("MNTJUMPY")
-        bindings.append((index, (idle_clip, takeoff, idle_clip, idle_clip + 1, idle_clip, NONE)))
+            if not {"MNTJUMPY", "MNTRSTAN"} <= set(authored):
+                raise ValueError(f"missing jump or standing animation for player {body}")
+            takeoff = stance = idle_clip + len(selected)
+            stance = takeoff + 1
+            selected.extend(("MNTJUMPY", "MNTRSTAN"))
+        # Player bindings use idle for rest, move for takeoff and run for the fall.
+        bindings.append((index, (stance, takeoff, idle_clip, idle_clip + 1, idle_clip, NONE)))
         if all_clips:
             selected += [n for n in authored if n not in selected]
         for name in selected:
