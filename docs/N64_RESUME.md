@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The current standalone Temple review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Gopher64 and ares averaged 31.264 and 31.121 fps. The slow boss interval measured 26.111 and 24.783 fps. Both passed rendering, audio, navigation and the 4 MiB notice. Physical playtesting remains pending. [Temple review and measurements](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
+
 Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
 
 Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
