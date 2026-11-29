@@ -132,6 +132,7 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     if (world->resident_room) ((level_t *)world->room_ctx)->objects=o;
     world->bodies = o->bodies;
     const int count = o->bodies->count;
+    o->draw_next=malloc((size_t)count*sizeof *o->draw_next);
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
     o->blocks = calloc(count, sizeof(rspq_block_t *));
     o->geometry_blocks=calloc(models,sizeof *o->geometry_blocks);
@@ -150,6 +151,9 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
 
 void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events) {
     o->actors = actors;
+    o->draw_rooms_ready=false;
+    free(o->draw_actor_rooms);
+    o->draw_actor_rooms=calloc((size_t)actors->count,sizeof *o->draw_actor_rooms);
     o->resident_ready=false;
     o->resident_actor_rooms=malloc((size_t)(actors->count+1)*sizeof(int16_t));
     for (int i=0;i<actors->count;++i) o->resident_actor_rooms[i]=-1;
@@ -197,7 +201,32 @@ void objects_step_animations(objects_t *o, float dt, const int *seen, int seen_c
 
 void objects_audit_depth(objects_t *o,int actor,uint32_t tick) { o->depth_actor=actor; o->depth_tick=tick; }
 
+// A moving actor draws in its current room. Rebuild only when ownership
+// changes. Enabled flags and view culling are still sampled for each draw.
+static void prepare_draw_rooms(objects_t *o) {
+    if (!o->draw_next || (o->actors && o->actors->count && !o->draw_actor_rooms)) return;
+    bool rebuild=!o->draw_rooms_ready;
+    if (o->actors) for (int i=0;i<o->actors->count;++i) {
+        const int room=o->actors->list[i].room;
+        rebuild |= o->draw_actor_rooms[i]!=room;
+        o->draw_actor_rooms[i]=(int16_t)room;
+    }
+    if (!rebuild) return;
+    for (int r=0;r<64;++r) o->draw_first[r]=-1;
+    for (int i=o->bodies->count-1;i>=0;--i) {
+        const body_t *b=&o->bodies->list[i];
+        if (!o->drawable_models[b->inst->model]) continue;
+        const int actor=o->actor_of ? o->actor_of[i] : -1;
+        const int room=actor>=0 ? o->actors->list[actor].room : b->inst->room;
+        if (room<0 || room>=64) continue;
+        o->draw_next[i]=o->draw_first[room];
+        o->draw_first[room]=i;
+    }
+    o->draw_rooms_ready=true;
+}
+
 void objects_begin_frame(objects_t *o) {
+    prepare_draw_rooms(o);
     o->frame^=1;
     if (o->matrix_fence_valid[o->frame]) render_fence_wait(o->matrix_fence[o->frame]);
     o->matrix_fence_valid[o->frame]=false;o->frame_open=true;
@@ -214,10 +243,10 @@ void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) 
 
 #define DRAW_DISTANCE 80.0f
 
-static bool visible(const objects_t *o, const body_t *b) {
+static bool visible(const objects_t *o, const float position[3], float radius) {
     float d[3];
-    for (int i = 0; i < 3; ++i) d[i] = b->now.t[i] - o->eye[i];
-    const float r = b->radius + 2.0f;
+    for (int i = 0; i < 3; ++i) d[i] = position[i] - o->eye[i];
+    const float r = radius + 2.0f;
     const float along = d[0] * o->forward[0] + d[1] * o->forward[1] + d[2] * o->forward[2];
     if (along < -r) return false;
     return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < (DRAW_DISTANCE + r) * (DRAW_DISTANCE + r);
@@ -310,8 +339,7 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         if (x->remaining<=0 || a->room!=room) continue;
         const int index=p->defs[x->emitter].prototype;
         const body_t *b=&o->bodies->list[index];
-        body_t posed=*b; memcpy(posed.now.t,a->p,sizeof a->p);
-        if (!visible(o,&posed)) continue;
+        if (!visible(o,a->p,b->radius)) continue;
         prepare_geometry(o,level,index);
         const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
         xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
@@ -332,18 +360,18 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
 }
 void objects_draw_room(objects_t *o, level_t *level, int room) {
     draw_particles(o,level,room);
-    for (int i = 0; i < o->bodies->count; ++i) {
+    const bool indexed=o->draw_rooms_ready && room>=0 && room<64;
+    for (int i=indexed ? o->draw_first[room] : 0; i>=0 && i<o->bodies->count;
+         i=indexed ? o->draw_next[i] : i+1) {
         const body_t *b = &o->bodies->list[i];
         const int actor = o->actor_of ? o->actor_of[i] : -1;
         if (actor >= 0) {
             const actor_t *a = &o->actors->list[actor];
             if (!b->enabled || a->room != room) continue;
             if(o->drawable_models && !o->drawable_models[b->inst->model])continue;
-            body_t posed = *b;
-            memcpy(posed.now.t, a->p, sizeof a->p);
-            if (!visible(o, &posed)) continue;
+            if (!visible(o,a->p,b->radius)) continue;
         } else if (b->inst->room != room || !b->enabled ||
-                   (o->drawable_models && !o->drawable_models[b->inst->model]) || !visible(o, b)) continue;
+                   (o->drawable_models && !o->drawable_models[b->inst->model]) || !visible(o,b->now.t,b->radius)) continue;
         // Prepare shared nodes before opening any still-instance wrapper:
         // recording may not nest, while running a recorded block may nest.
         prepare_geometry(o,level,i);
