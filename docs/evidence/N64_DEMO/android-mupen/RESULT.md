@@ -226,3 +226,11 @@ restored the earlier touch save at 17.743933 seconds, with the same
 12,833 bytes and CRC `1d6f1dfb`. Dragging the virtual stick moved Max
 forward. Tapping A produced the jump input and JUMP2.WAV, and touch
 Start paused at 22.928175 seconds. The app used a private save copy.
+
+## Playing the corrected slide and restoring the previous Android campaign
+
+On virtual Android 15, the standalone Temple cartridge reached NGCAVE through New Game and the ordinary slide. A fresh ParaLLEl N64 process loaded its 51-page Controller Pak note at 15.631856 seconds with the right resting foot at frame 5.760000229. Decoding the saved player state showed full health. The previous build's note from the same input sequence held 0.8938 health. The updated note's CRC was `0b12e59e`.
+
+The interactive nine-stage cartridge reached the cave from New Game, walked forward and backward while looking down, and paused. The Android core driver recorded 1,139 changed sampled images over 2,883 callbacks and 1,505,875 stereo frames. A separate fresh process loaded a copy of the earlier touchscreen campaign note with CRC `1d6f1dfb` at 17.743933 seconds. Resumed audio produced 55,458 stereo frames with left and right peaks of 2,012 and 2,068.
+
+The stock RetroArch frontend on the virtual device loaded the same private copy through its touch overlay. Max walked forward, jumped and paused at 23.504202 seconds. Comparing the 1,055 × 810 game area with the preceding Android build yielded zero changed pixels on each of the title, main menu and Temple save-slot screens. These three captures measure frontend consistency. Physical Android and Kishi play and a full Android campaign clear remain open.

@@ -1182,7 +1182,7 @@ Three previously earned Android notes restored on the new host. All
 353 continuation rows matched the earlier host, including two generations
 of Cat Caves and the Temple resting-foot note. The 226-test suite passed.
 Both interactive Temple ROM variants built and passed filesystem checks.
-Android and ares gameplay for these builds require separate cartridge runs.
+The updated Android cartridges subsequently passed the [opening and cold-save checks](../android-mupen/RESULT.md#playing-the-corrected-slide-and-restoring-the-previous-android-campaign). The ares replays are queued.
 
 The assembled diagnostic ROM embeds the revised Temple and Cat recordings
 alongside the other seven regular stages and the ending. Its filesystem

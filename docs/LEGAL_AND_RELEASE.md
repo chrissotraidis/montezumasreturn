@@ -318,3 +318,5 @@ the extracted archive reused the previous playtest's staged assets and
 reproduced each little-endian ROM and the complete Android ZIP byte for
 byte. The ZIP SHA-256 is
 `c9f93f9c0441526fd3b885f84e337ecaea99086f4ffd522f5da6ecb425380e80`.
+
+The private transfer file is `Montezuma-Temple-Slide-Playtest.zip`. Its standalone and campaign cartridges passed the [Android opening and save checks](evidence/N64_DEMO/android-mupen/RESULT.md#playing-the-corrected-slide-and-restoring-the-previous-android-campaign).
