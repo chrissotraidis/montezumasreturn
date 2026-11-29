@@ -9,9 +9,7 @@ class CatCavesStatueRoom(CatCavesWindPearls):
     def cross_weapon_hall(self):
         yield from super().cross_weapon_hall()
         # Push the side of the rotating door, then jump between the three pedestals.
-        for x, z in ((110.4, 281.02), (111.95, 281.02), (113.4, 281.02), (116, 279.3),
-                     (120.6, 279.3), (122.68, 277.67), (126.74, 277.74), (126.67, 280.71)):
-            yield from self.air_point(x, z, duration=1.45, jump_hold=.52 if x > 121 else 0)
+        yield from self.approach_pedestals()
         self.checkpoint("entered the concealed statue room", ("SCHNOZRZ",))
         deadline = self.t + 18
         while self.t < deadline:
@@ -29,6 +27,11 @@ class CatCavesStatueRoom(CatCavesWindPearls):
         for x, z in ((126.5, 275.3), (125, 275.3), (120, 275.3), (117.2, 275.3),
                      (117.2, 279.3), (114.1, 281.0), (112.15, 281.0), (110, 281.0), (107.5, 278.1)):
             yield from self.air_point(x, z, duration=1.75, jump_hold=.5 if x == 126.5 else 0)
+
+    def approach_pedestals(self):
+        for x, z in ((110.4, 281.02), (111.95, 281.02), (113.4, 281.02), (116, 279.3),
+                     (120.6, 279.3), (122.68, 277.67), (126.74, 277.74), (126.67, 280.71)):
+            yield from self.air_point(x, z, duration=1.45, jump_hold=.52 if x > 121 else 0)
 
     def gate(self, threshold):
         yield from super().gate(threshold)

@@ -131,3 +131,10 @@ The revised `wind-pearls` hatch approach holds Max over the opening as he falls,
 The `statue-room` route opens the rotating side door in the weapon hall, jumps across three statue-room pedestals for 3,000 points and returns along the ledge beside the pit. Two fresh fixed-step host runs matched all 53,253 ordinary inputs and all 53,254 state rows. Both cleared ENDIT with 71/88 treasures, 65,900 points, three hats, 0.60 health and zero deaths. Cartridge verification of this route is pending.
 
 The Cat route checker now requires the completed campaign state in ENDIT. An early-ending recording reached the right room fourteen inputs before completion and failed this check. The original 43,099-input route still regenerates byte for byte.
+
+
+### Three lower-cave coins and the return bumper
+
+The `lower-cave` ordinary route drops through CURVCAVZ, collects all three 1,000-point coins, boards each of the three rising platforms and uses the bumper to return to the curved corridor. Two independent fixed-step host runs matched all 55,849 inputs and 55,850 state rows. ENDIT reached state 4 with 74/88 treasures, 68,400 points, three hats, 0.40 health and zero deaths. The original 43,099-input baseline retained identical inputs and state rows. The assembled Temple → Cat → Lair diagnostic containing the longer route has been built. Its cartridge result is pending.
+
+The original Mac engine independently reached all three coins from the regular Cat entrance using a fresh private direct-stage session. The run stopped in LOWCAVEZ with 7,000 points, 3/88 treasures and three hats at original tick 6,443. On the descent to the first coin the original reduced health from 0.532000 to 0.392812 at floor contact (tick 6,068). The portable route showed no health change there. The lift and bumper return above is verified on the host. The native evidence is in the main checkout under `build/n64/cat-original-lower-01`.

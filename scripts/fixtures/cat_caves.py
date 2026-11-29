@@ -146,13 +146,7 @@ class CatCaves(Temple):
         yield from self.point(60.65, 250.0)
         yield from self.point(60.3, 253.2)
         self.checkpoint("left Tony by the side route",("CURVCAVZ",))
-        yield from self.point(57.55, 254.30, tol=.23)
-        yield from self.point(55.60, 256.15, tol=.21)
-        yield from self.point(54.65, 258.45, tol=.23)
-        yield from self.point(54.92, 261.32, tol=.24)
-        yield from self.point(56.42, 262.83, tol=.22)
-        yield from self.point(59.4, 263.58, tol=.22)
-        yield from self.point(62.2, 264.57, tol=.22)
+        yield from self.cross_curved_cave()
         yield from self.point(62.54, 267.2)
         self.checkpoint("bouncer corridor",("CKWHALLZ",))
         yield from self.point(59.22, 270.63, seconds=2.4)
@@ -162,12 +156,14 @@ class CatCaves(Temple):
         yield from self.wait_for(lambda: self.room == "RPPUSHZ", 2)
         self.checkpoint("entered first keyholder chamber")
         yield from self.point(62.57, 274.55)
-        yield from self.fight("RPKING", int(self.row["score"]) + 2500, seconds=50)
+        defeat_score = int(self.row["score"]) + 2500
+        key_score = defeat_score + 100
+        yield from self.fight("RPKING", defeat_score, seconds=50)
         yield from self.hold(1.4)
         self.checkpoint("first keyholder defeated")
         self.phase = "approaching the original KEY drop"
         deadline = self.t + 9
-        while self.t < deadline and int(self.row["score"]) < start_score + 6600:
+        while self.t < deadline and int(self.row["score"]) < key_score:
             key = next((e for e in self.frame.entities.get("KEY", ()) if
                         e["home_room"] == "RPPUSHZ" and e.get("enabled",e["active"]) == "1" and e["x"]), None)
             if not key:
@@ -184,7 +180,7 @@ class CatCaves(Temple):
                 keys.append("x" if r > 0 else "z")
             yield keys
         self.checkpoint("collected the first KEY")
-        if int(self.row["score"]) != start_score + 6600:
+        if int(self.row["score"]) != key_score:
             raise ValueError("original KEY pickup did not award 100")
         yield from self.hold(2.1)
         self.checkpoint("RPPUSHZ blades reopened")
@@ -198,6 +194,15 @@ class CatCaves(Temple):
         self.phase = "leave through the opened blades"
         yield from self.wait_for(lambda: self.room == "CKWHALLZ", 3)
         self.checkpoint("walked out past the opened blades")
+
+    def cross_curved_cave(self):
+        yield from self.point(57.55, 254.30, tol=.23)
+        yield from self.point(55.60, 256.15, tol=.21)
+        yield from self.point(54.65, 258.45, tol=.23)
+        yield from self.point(54.92, 261.32, tol=.24)
+        yield from self.point(56.42, 262.83, tol=.22)
+        yield from self.point(59.4, 263.58, tol=.22)
+        yield from self.point(62.2, 264.57, tol=.22)
 
     def control(self, frame):
         if not frame.campaign:
