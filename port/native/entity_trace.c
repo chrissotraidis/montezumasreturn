@@ -462,7 +462,7 @@ void montezuma_observe_physics_sweep(X86 *c) {
             if (vectors) {
                 const char *plane_path=getenv("MONTE_PLAYER_CONTACT_PLANES");
                 if (plane_path && *plane_path) planes=fopen(plane_path,"w");
-                if (planes) fputs("sweep,tick,physics,contact,nx,ny,nz\n",planes);
+                if (planes) fputs("sweep,tick,physics,contact,nx,ny,nz,px,py,pz\n",planes);
                 setvbuf(vectors,NULL,_IOLBF,0);
                 fputs("tick,physics,h,x,y,z,vx,vy,vz,target_vx,target_vy,target_vz,reached_vx,reached_vy,reached_vz,contacts\n",vectors);
             }
@@ -492,8 +492,9 @@ void montezuma_observe_physics_sweep(X86 *c) {
         if (planes && count<=20 && guest_span(physics,0x96u+count*0x58u)) {
             for (unsigned i=0;i<count;++i) {
                 const uint32_t normal=physics+0x96u+i*0x58u+12u;
-                fprintf(planes,"%u,%u,%08x,%u,%.9g,%.9g,%.9g\n",sweep_index,vector_tick,physics,i,
-                        read_float(normal),read_float(normal+4u),read_float(normal+8u));
+                fprintf(planes,"%u,%u,%08x,%u,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",sweep_index,vector_tick,physics,i,
+                        read_float(normal),read_float(normal+4u),read_float(normal+8u),
+                        read_float(normal-12u),read_float(normal-8u),read_float(normal-4u));
             }
         }
         ++sweep_index;

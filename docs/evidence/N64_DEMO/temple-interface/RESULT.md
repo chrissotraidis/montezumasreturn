@@ -1329,3 +1329,21 @@ barycentric weights in double precision, still hit the second face early.
 The next physics comparison should measure how the original produces the
 contact point and normal in room coordinates. The recorded normals were
 used only to isolate the discrepancy and are absent from the cartridge.
+
+### Contact points on the opening slide
+
+The bounded native plane trace now includes the world-space surface point.
+Two fresh runs repeated the 16 and 32 ms input fixtures and reproduced the
+previous 790 sweep records byte for byte. For all 290 returned planes,
+subtracting the observed point from the starting sphere center and
+normalizing reproduced each surface-normal component within 0.000000030.
+Center-to-point distances ranged from 0.46875 to 0.49987 world units for
+the half-unit player sphere. Use the existing position checker with
+`--check-planes` and a sibling `planes.csv` for each capture.
+
+At the first 32 ms contact, a perpendicular projection onto the triangle
+built from the retail FUNNEL vertices gave a distance of 0.4915783. The Mac
+reported a point 0.4915233 units from the same sphere center. The largest
+position difference lay along world Z at about 0.0000645 units. This gives
+a direct point comparison for checking the native geometry transform before
+changing the slide response in the player.
