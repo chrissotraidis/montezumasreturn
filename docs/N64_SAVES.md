@@ -559,3 +559,28 @@ The previous held-stomp cartridge loaded a separate copy of the same note
 (CRC `0bd772b9`) and resumed with 55,460 stereo frames. The walk and jump
 trailers occupy the same optional slot because Max can only be in one of
 those motions at a time.
+
+### Partial-stick turns after an Android cold load
+
+The feedback simulator accepts two optional signed N64 stick bytes after
+the usual key mask and simulation step. For example, `0 .016 56 0`
+turns right with 70% stick travel. The cartridge and host share the stick
+mapping, including clamping and the directional action thresholds.
+Two-field input continues to use the original digital controls.
+
+Three Android ParaLLEl runs turned right for 35 simulation ticks after
+loading an earlier save. The core harness supplied 24,576 on the
+libretro horizontal axis. Replaying raw N64 X = 56 on the host matched
+the observed response. This value was inferred from the cartridge motion.
+At the first held tick and the first released tick, all six position,
+heading and stage-clock samples matched to the six logged decimal places.
+
+| Restored note | Stage | Heading on engagement | Heading on release |
+| --- | --- | ---: | ---: |
+| Earlier standalone Temple A | NGCAVE | 0.002384 | 0.994381 |
+| Campaign Cat Caves B | NEWJAG | −0.369302 | 0.622695 |
+| Fallback to earned Cat Caves A | NEWJAG | −1.424791 | −0.432794 |
+
+The standalone host trace using digital input matched the earlier digital
+trace byte for byte. That full-stick turn reached 1.422061 radians at
+release. Physical controller mapping still needs an on-device check.

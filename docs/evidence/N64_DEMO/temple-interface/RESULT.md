@@ -1115,3 +1115,23 @@ make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine"
     BUILD_DIR="$out/obj-idle-feet" FS_ROOT="$out/fs" MR64_PLAYER_OPENING=1 \
     MR64_RDP_COMPAT=1 -j8 n4_idle_feet.z64
 ```
+
+## Locating the forward-right discrepancy before the cave
+
+The portable host replayed the private 16 ms native diagonal recording
+from ordinary Temple entry. Each of the 1,056 updates used the original
+row's simulation step, including the two longer startup steps. Changes
+in the native key log took effect on their recorded next tick. Both
+runs entered FUNNEL before any directional input.
+
+At the first slide contact, tick 363, the three-dimensional position
+difference grew past 0.00001 world units for the first time, to 0.001698.
+Both players had been falling vertically at 25 units/s. At tick 381 the
+position difference reached 0.10537. The host then lost health at tick
+399 in FUNNEL, reaching 0.8938. The native player kept full health
+through the entire recording. Immediately before forward-right input at
+tick 781, the host was already 0.777767 units farther left and 0.166031
+units farther along positive Z. This narrows the next physics comparison
+to contact and damage on the opening slide, several seconds before the
+first diagonal. It also explains why matching the stride animation alone
+cannot align the two paths.

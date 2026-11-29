@@ -758,11 +758,18 @@ int main(int argc, char **argv) {
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4) || campaign_finished(&campaign)) break;
             unsigned mask = 0;
             float dt = 0.016f;
-            sscanf(line, "%x %f", &mask, &dt);
+            int stick_x, stick_y;
+            const int fields = sscanf(line, "%x %f %d %d", &mask, &dt, &stick_x, &stick_y);
+            if (fields == 3 || (fields == 4 && (stick_x < -128 || stick_x > 127 ||
+                                                stick_y < -128 || stick_y > 127))) {
+                fprintf(stderr, "FAIL expected two signed stick bytes after mask and dt\n");
+                return 2;
+            }
             input_t in = {.dt = dt};
             for (int k = 0; k < 11; ++k) if (mask >> k & 1) in.held |= key_actions[k];
             in.move = (in.held & ACT_FORWARD ? 1.f : 0.f) - (in.held & ACT_BACK ? 1.f : 0.f);
             in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
+            if (fields == 4) input_apply_stick(&in, stick_x, stick_y);
             if (!particles_tick(&particles,&pl,in.dt)) { fprintf(stderr,"FAIL particles\n"); return 2; }
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);

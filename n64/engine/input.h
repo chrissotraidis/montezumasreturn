@@ -16,6 +16,23 @@ typedef struct {
     float dt;           // seconds for this tick
 } input_t;
 
+// Replace directional button bits with the state of the physical stick.
+static inline void input_apply_stick(input_t *out, int8_t stick_x, int8_t stick_y) {
+    uint16_t held = out->held & ~(ACT_FORWARD | ACT_BACK | ACT_LEFT | ACT_RIGHT);
+    float move = stick_y / 80.0f, turn = stick_x / 80.0f;
+    if (move > 1) move = 1;
+    if (move < -1) move = -1;
+    if (turn > 1) turn = 1;
+    if (turn < -1) turn = -1;
+    if (move > 0.25f) held |= ACT_FORWARD;
+    if (move < -0.25f) held |= ACT_BACK;
+    if (turn < -0.25f) held |= ACT_LEFT;
+    if (turn > 0.25f) held |= ACT_RIGHT;
+    out->move = move;
+    out->turn = turn;
+    out->held = held;
+}
+
 typedef struct {
     const uint8_t *data;
     uint32_t ticks, next;
