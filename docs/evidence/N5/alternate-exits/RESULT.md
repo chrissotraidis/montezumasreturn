@@ -75,3 +75,11 @@ The optional 27-layout campaign stores known enemy pairs for the current layout 
 Every pre-existing host field matched across all 27,247 ordinary Temple states, 59,094 perfect normal Dragonfly states and 3,409 alternate Dragonfly states. Normal Temple ended at 4/7 and Dragonfly at 16/20. The exact production image loaded the new regular note (12,859 bytes, CRC `1d713705`) and the boss note in separate Gopher64 processes. Both accepted movement and pause. The donor Pak remained byte-identical.
 
 Two independent builds of the 27-layout campaign reproduced both byte orders. The private review is `build/n64/review/campaign-enemy-counts-20261129/`. Big-endian SHA-256 is `62ccb01e2b013c2bc9b8b21cfaa54de36fc1eb45698841df0dec7e0169625708`. Little-endian SHA-256 is `76ab3d6fd2209a10dbdb8c11e3bd53e362cb15029d086bfa7e806f4fbe110fae`. Physical Pak recovery and the other eight stage-specific cartridge enemy checkpoints remain open.
+
+## All nine Boss Starts after one New Game
+
+The 27-layout diagnostic ran from the title through the nine normal stages, the 1,530-frame ending and the Halls results in Gopher64. All 1,490 sampled states from 369,027 gameplay inputs matched the independent host traces. All 18 regular stage entry and exit captures matched the earlier assembled run pixel for pixel.
+
+From the earned map, standard controller inputs opened every Boss Start in reverse campaign order, moved, paused and returned to the map. Each entrance retained the normal stage checkpoint's score, treasure and whole seconds, and opened with one hat. Spikes used the later SWITCHD checkpoint (16,500 points, 20/109 treasures, 722 seconds). The mixer produced 201,479,168 stereo frames through the return to the map, with zero clipped frames, underruns or mismatches among 307,200 audited samples.
+
+Repeat with the boss-starts assembly and the nine normal host traces using the `boss-map` mode of `scripts/n64/live_campaign_ending.sh`. This result covers emulator play through the map. Physical console acceptance remains open.

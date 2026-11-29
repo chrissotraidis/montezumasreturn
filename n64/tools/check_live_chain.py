@@ -103,6 +103,10 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
                          "points": int(rows[-1]["score"]), "hats": int(rows[-1]["lives"])}
         if tour:
             checkpoint = next(row for row in rows if int(row["checkpoint"]))
+            if stage == "t2":
+                # ENDOR first unlocks Boss Start. Entering SWITCHD records the
+                # later, richer checkpoint used by the original skull encounter.
+                checkpoint = next(row for row in rows if row["room"] == "SWITCHD" and int(row["checkpoint"]))
             receipt = re.fullmatch(r"MR64 tour stage=(\d+) root=rom:/(\w+)/ room=(\w+) score=(\d+) "
                                    r"treasure=(\d+)/(\d+) seconds=(\d+) hats=(\d+) frame=(\d+)", visits[-1-stage_index])
             expected = (str(stage_index), stage + "x", rooms[stage_index], checkpoint["score"],
