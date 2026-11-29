@@ -996,3 +996,43 @@ The cartridge sampler reproduced all 1,755 original joint observations
 on the host, with a maximum component error below 0.000000269. These
 measurements cover pose data and establish the reference for the runtime
 transition. The current Android playtest still draws a fixed right stance.
+
+### Resting feet in the Android cartridge
+
+The interactive cartridges now choose a foot from the last walk frame
+and advance the standing clip as Max stops. An ordinary shuffle ends on
+the left resting foot. Both Android renderer configurations produced the
+same 931 frames. After 72 moving diagonal frames the checker compared
+all 56 following rest frames. Hiding the legs changed every one of those 56
+framebuffers. All 56 also differed from the prior fixed-stance build. At the four releases the Android cartridge
+and the 16 ms Mac run both selected left, right, left and right. The
+forward-right release still encounters different slope timing in the two
+runs. Android held frame 9.6 there and the Mac held 9.12.
+
+| Android frame | Mac tick | Foot | Phase difference | Boot outline intersection / union |
+| ---: | ---: | --- | ---: | ---: |
+| 851 | 828 | Left | 0.4800 | 2157 / 2458 (87.75%) |
+| 883 | 884 | Right | <0.000001 | 2269 / 2434 (93.22%) |
+| 915 | 948 | Left | <0.000001 | 1939 / 2403 (80.69%) |
+| 949 | 1016 | Right | <0.000001 | 2060 / 2391 (86.16%) |
+
+To repeat the image comparison, capture the native diagonal fixture with
+the normal and raised leg roots. Decode the visible and hidden cartridge
+framebuffers and run `check_walk_outlines.py NATIVE CARTRIDGE --resting`.
+The comparator checks that the input-driven native states and the two
+cartridge clocks agree before comparing silhouettes.
+
+On Android 15 arm64 with ParaLLEl-N64, the standalone ROM saved a
+right-foot transition at frame 4.800000191 and stage time 15.647856.
+A new process restored both numbers, produced 55,458 stereo frames and
+paused at 17.263910. The verified Pak payload occupied 51 pages with
+a 12-byte pose footer. The preceding diagonal cartridge loaded a copy of
+this note and resumed gameplay using its older standing pose. The new
+cartridge loaded a copy of the earlier moving diagonal note and restored
+walk frame 1.457657337.
+
+The assembled little-endian cartridge entered Temple from New Game,
+reached NGCAVE and paused at stage time 19.648022 with 858,507 stereo
+frames produced. The private transfer package is
+`Montezuma-Resting-Foot-Playtest.zip`, SHA-256
+`528171fdd7eea27938a8931494130de133c3e60af981f9815b13409eb43b1159`.

@@ -247,3 +247,15 @@ restore before Circus.
 ## Uninterrupted hard-landing route through Circus
 
 The same ares New Game run reached ENDIT after 42,568 Circus inputs and entered Spikes at INCOME. All 172 Circus samples matched the host, bringing the verified total across six completed stages to 1,289. Max finished Circus at 680.899841 stage seconds with 80% health, 22 treasures, 22,000 stage points and one hat. The mixer advanced by 22,554,624 stereo frames between input one and the exit. Ares captured Circus results at frame 160,025 and Spikes entry at frame 160,032.
+
+## Uninterrupted hard-landing route through Spikes
+
+The same ares New Game run cleared Spikes at T2DOWN after 47,570 inputs
+and entered Rat Race. The final sample recorded 760.887878 stage seconds,
+19,500 stage points, 23 treasures, two hats and 45.31% health. The mixer
+advanced by 24,989,696 stereo frames during Spikes. Ares captured the
+results at frame 183,817 and Rat Race entry at 183,824.
+
+All 192 ordered Spikes samples matched the host. Rechecking the traces
+from Temple onward matched all 1,481 samples across the seven completed
+stages, with one New Game and no intervening Pak load.

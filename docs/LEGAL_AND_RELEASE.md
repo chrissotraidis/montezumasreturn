@@ -236,3 +236,20 @@ notices, guide and both little-endian cartridges. Its SHA-256 was
 The source ZIP for revision `9df34b8` matched 1,377 Git entries. The audit checked the 154-file retail manifest against 5,399 path/blob entries across 1,105 commits. Source ZIP SHA-256 was `b4523f97d5c64084297b273491b43c35698c4d04c35f6c7fc5493a888e631c14`. The extracted source passed all 225 core and 11 script tests on the development Mac.
 
 With private inputs supplied locally, all 2,736 staged campaign files matched the checkout. The independent builds reproduced both cartridges and the complete Android transfer ZIP byte for byte. Transfer ZIP SHA-256 was `b9c7debdbda9c0e6ceec68ef1660a166a48706e71890021ccd41ede3bd41ec2f`.
+
+## Rebuilding the resting-foot Android playtest
+
+The private source archive at revision `2baf7c4` matched all 1,377 Git
+entries. Its SHA-256 was
+`59b844f4f9b42a0d8cb037d29878b3d1929ac944e8f8a68880e92c297fe7acff`.
+The history audit compared 5,420 entries across 1,108 commits with the
+154-file retail manifest. The extracted source passed 225 core and 11
+script tests on the development Mac with its selected Xcode SDK.
+
+Rebuilding both cartridges from that archive with private retail inputs and
+the pinned toolchain reproduced all 2,736 staged campaign files, both
+interactive ROMs and the complete transfer ZIP. The ZIP SHA-256 was
+`528171fdd7eea27938a8931494130de133c3e60af981f9815b13409eb43b1159`.
+The exact standalone little-endian file saved and cold-restored a mid-rest
+frame. The exact assembled file reached NGCAVE and paused on the virtual
+Android device. [Playable cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#resting-feet-in-the-android-cartridge)
