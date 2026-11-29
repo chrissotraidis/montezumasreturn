@@ -45,7 +45,7 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #include "../level.h"
 #include "../objects.h"
 #include "../hud.h"
-#if defined(MR64_FRONTEND) || defined(MR64_HUD_ROUTE)
+#if defined(MR64_FRONTEND) || defined(MR64_HUD_ROUTE) || defined(MR64_DRAGONFLY_HUD)
 #include "../frontend.h"
 #endif
 #ifdef MR64_FRONTEND
@@ -1140,6 +1140,8 @@ load_stage:
 #endif
 #ifdef MR64_HUD_ROUTE
     frontend_art_init();
+#elif defined(MR64_DRAGONFLY_HUD)
+    frontend_hud_art_init();
 #endif
     if (!music_init(STAGE_ROM("music.bin"), level.world.room_count)) harness_done("fail music");
     if (!effects_init(STAGE_ROM("effects.bin"), &objects, &events)) harness_done("fail effects");
@@ -1362,6 +1364,10 @@ load_stage:
 #ifdef MR64_HUD_SWIM_ROUTE
     bool swim_depleted=false;
 #endif
+#ifdef MR64_DRAGONFLY_FINISH
+    const char *water_enemies[]={"BIGMIKE","MMIKE0","MMIKE1","LMIKE0","LMIKE1","LMIKE2","LMIKE3","LMIKE4","LMIKE5"};
+    unsigned water_defeats=0;
+#endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
 #if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT)
@@ -1379,6 +1385,16 @@ load_stage:
 #endif
         TIMED(PROF_ACTORS,actors_tick(&actors, &level.world, &player, &events, in.dt));
         TIMED(PROF_CAMPAIGN,campaign_tick(&campaign, &player, &level.world, in.dt, actors.treasure, actors.treasure_total));
+#ifdef MR64_DRAGONFLY_FINISH
+        if (water_defeats!=0x1ff && !strncmp(level.world.rooms[player.room].name,"BMIKES",6)) {
+            for (int i=0;i<actors.count;++i) {
+                const actor_t *a=&actors.list[i];
+                if (!a->generation || a->health>0) continue;
+                for (unsigned j=0;j<9;++j)
+                    if (!strcmp(a->def->name,water_enemies[j])) water_defeats|=1u<<j;
+            }
+        }
+#endif
         TIMED(PROF_ANIMATION,objects_step_animations(&objects, in.dt, player.seen, player.seen_count));
         step_scene_lights(&player,&events,in.dt);
         TIMED(PROF_FACTORIES,if (!factories_tick(&factories)) harness_done("fail factory occupied"));
@@ -2079,6 +2095,14 @@ load_stage:
                  earned_award && events.points==boss_entry_score+5000 && campaign.lives>0 &&
                  !strncmp(level.world.rooms[player.room].name,"RATEND",8) && !factories.rejected &&
                  !particles.rejected ? "ok normal Rat Race boss and exit" : "fail normal Rat Race boss and exit");
+#elif defined(MR64_DRAGONFLY_FINISH)
+    const char *exit_room=level.world.rooms[player.room].name;
+    debugf("MR64 Dragonfly defeated_mask=%03x room=%.8s score=%u lives=%d deaths=%u\n",
+           water_defeats,exit_room,(unsigned)events.points,campaign.lives,(unsigned)campaign.deaths);
+    harness_done(replay.next==replay.ticks && events.complete && water_defeats==0x1ff &&
+                 (!strncmp(exit_room,"WATEND",8) || !strncmp(exit_room,"WATENDX",8)) &&
+                 campaign.lives>0 && !particles.rejected && !factories.rejected ?
+                 "ok Dragonfly boss and exit" : "fail Dragonfly boss and exit");
 #elif defined(MR64_LAIR_COMPLETION)
     harness_done(replay.next==replay.ticks && events.complete && earned_award &&
                  events.points==boss_entry_score+5000 && !strncmp(level.world.rooms[player.room].name,"UNDONE",8) &&

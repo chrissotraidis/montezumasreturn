@@ -19,6 +19,9 @@ class DragonflyNickpit(DragonflyShswing):
             raise ValueError("missed the high shore")
         yield from self.steer((-53.12, -81.7), 1.9)
         self.checkpoint("entered TOKEY2", ("TOKEY2",))
+        yield from self.cross_west_key_corridor()
+
+    def cross_west_key_corridor(self):
         yield from self.steer((-48.6, -82.0), 1.48)
         yield from self.steer((-45.25, -87.82), 2.2)
         yield from self.steer((-45.25, -94.71), 2.4)
