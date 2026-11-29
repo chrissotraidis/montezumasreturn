@@ -1,4 +1,4 @@
-// Play Temple, Cat Caves and Lair from the cover using the ordinary controller loop.
+// Stream ordinary controls across earned stage exits and maps.
 #include <libdragon.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,24 +13,76 @@
 #include "../stage_paths.h"
 
 static FILE *recording;
-static unsigned count,used,results_ticks,map_ticks,clears;
+static unsigned count,used,results_ticks,map_ticks;
+#if defined(MR64_CHAIN_MONKEY_TAIL)
+#define CHAIN_START STAGE_MONKEY
+#elif defined(MR64_CHAIN_RAT_TAIL)
+#define CHAIN_START STAGE_RAT
+#elif defined(MR64_CHAIN_CIRCUS_TAIL)
+#define CHAIN_START STAGE_CIRCUS
+#endif
+#ifdef CHAIN_START
+static unsigned clears=CHAIN_START;
+#else
+static unsigned clears;
+#endif
 static bool sample_pending;
-static unsigned dragonfly_ticks;
+static unsigned entry_ticks;
+#ifdef MR64_CHAIN_ENDING
+#define CHAIN_DESTINATION STAGE_COUNT
+#define CHAIN_ENTRY_ROOM ""
+#ifdef MR64_CHAIN_MONKEY_TAIL
+#define CHAIN_COMPLETE "ok live Monkey tail Circus Spikes Rat Halls ending chain"
+#elif defined(MR64_CHAIN_RAT_TAIL)
+#define CHAIN_COMPLETE "ok live Rat tail Halls ending chain"
+#else
+#define CHAIN_COMPLETE "ok live full campaign ending chain"
+#endif
+#elif defined(MR64_CHAIN_CIRCUS_TAIL)
+#define CHAIN_DESTINATION STAGE_HALLS
+#define CHAIN_ENTRY_ROOM "DROPIN"
+#define CHAIN_COMPLETE "ok live Circus tail Spikes Rat chain"
+#elif defined(MR64_CHAIN_DRAGONFLY)
+#define CHAIN_DESTINATION STAGE_MONKEY
+#define CHAIN_ENTRY_ROOM "INAPE"
+#define CHAIN_COMPLETE "ok live Temple Cat Lair Dragonfly chain"
+#else
+#define CHAIN_DESTINATION STAGE_DRAGONFLY
+#define CHAIN_ENTRY_ROOM "WENTER"
+#define CHAIN_COMPLETE "ok live Temple Cat Lair chain"
+#endif
 
 static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     joypad_inputs_t pad={0};
+#ifdef CHAIN_START
+    if (m->stage==STAGE_TEMPLE) {
+        const unsigned select_tick=32+4*CHAIN_START;
+        pad.btn.start=tick==8;
+        pad.btn.d_down=tick==16 || (tick>=32 && tick<select_tick && (tick-32)%4==0);
+        pad.btn.a=tick==24 || tick==select_tick;
+        if (tick>select_tick+5) harness_done("fail chain title load");
+        return pad;
+    }
+#endif
     if (m->screen==MENU_COMPLETE) {
         pad.btn.a=++results_ticks==6;
     } else if (m->screen==MENU_STAGE_MAP) {
+#ifdef MR64_CHAIN_ENDING
+        if (clears==STAGE_COUNT) {
+            if (m->selected!=STAGE_HALLS || m->unlocked!=STAGE_HALLS) harness_done("fail Halls final map");
+            if (++map_ticks==6) harness_done(CHAIN_COMPLETE);
+            return pad;
+        }
+#endif
         if (m->selected!=clears || frontend_count(m)!=clears+1) harness_done("fail earned map focus");
         pad.btn.start=++map_ticks==8;
     } else if (m->screen==MENU_ATTRACT || m->screen==MENU_TITLE) {
         pad.btn.start=tick==10 || tick==20;
     } else if (m->screen!=MENU_PLAY || m->stage!=clears) {
         harness_done("fail live campaign progression");
-    } else if (m->stage==STAGE_DRAGONFLY) {
-        ++dragonfly_ticks;
-        pad.stick_y=dragonfly_ticks>2 ? 60 : 0;
+    } else if (m->stage==CHAIN_DESTINATION) {
+        ++entry_ticks;
+        pad.stick_y=entry_ticks>2 ? 60 : 0;
     } else {
         if (!recording) {
             char magic[8];
@@ -52,10 +104,10 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 static bool chain_check(const frontend_t *m,const level_t *level,const player_t *p,const events_t *e,
                         const actors_t *a,const campaign_t *c) {
     const char *room=level->world.rooms[p->room].name;
-    if (dragonfly_ticks==24) {
+    if (entry_ticks==24) {
         music_report();effects_report();
-        harness_done(clears==3 && !strcmp(room,"WENTER") && c->seconds>.35f ?
-                     "ok live Temple Cat Lair chain" : "fail fourth campaign entrance");
+        harness_done(clears==CHAIN_DESTINATION && !strncmp(room,CHAIN_ENTRY_ROOM,8) && c->seconds>.35f ?
+                     CHAIN_COMPLETE : "fail next campaign entrance");
     }
     if (!sample_pending) return false;
     sample_pending=false;
