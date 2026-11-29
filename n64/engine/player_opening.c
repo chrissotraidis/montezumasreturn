@@ -12,6 +12,13 @@ static T3DMat4FP *matrices;
 static uint8_t *geometry;
 static unsigned nodes_per_slot;
 static level_batch_bounds_t *bounds[2];
+static struct {
+    xform_t *nodes;
+    float yaw;
+    uint16_t clip;
+    float seconds;
+    bool valid;
+} drawn_pose[2];
 
 static void player_require(bool ok, const char *message) {
     if (ok) return;
@@ -50,6 +57,8 @@ static void load_opening(void) {
     for (int part = 0; part < 2; ++part) {
         const object_node_t *nodes = bodies_nodes(&bodies, part);
         const int count = bodies.models[part].node_count;
+        drawn_pose[part].nodes = malloc(count * sizeof(xform_t));
+        player_require(drawn_pose[part].nodes != NULL, "player pose cache");
         bounds[part] = calloc(count, sizeof(*bounds[part]));
         player_require(bounds[part] != NULL, "player mesh bounds");
         for (int i = 0; i < count; ++i) {
@@ -84,9 +93,6 @@ static bool in_view(const T3DViewport *viewport, const level_batch_bounds_t *box
 static void draw_part(const player_t *player, int part, int role, int variant, float seconds, unsigned slot,
                       const light_point_t *lights, unsigned light_count, const T3DViewport *viewport) {
     body_t *body = &bodies.list[part];
-    const float c = cosf(player->yaw), s = sinf(player->yaw);
-    body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
-    memcpy(body->now.t, player->p, sizeof(body->now.t));
     animations_step(&animations, part, role, 0);
     animation_state_t *state = &animations.states[animations.binding_of[part]];
     // The exporter orders each part's directional clips immediately after
@@ -96,8 +102,19 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
     state->previous_clip = UINT16_MAX; // PLAYER.OAT disables smoothing on both bodies.
     const poses_t pose = {.bodies = &bodies, .animations = &animations};
     const int count = bodies.models[part].node_count;
-    xform_t nodes[count];
-    poses_draw_nodes(&pose, part, nodes);
+    xform_t *nodes = drawn_pose[part].nodes;
+    if (!drawn_pose[part].valid || drawn_pose[part].clip != state->clip ||
+        drawn_pose[part].seconds != seconds || drawn_pose[part].yaw != player->yaw ||
+        memcmp(body->now.t, player->p, sizeof(player->p))) {
+        const float c = cosf(player->yaw), s = sinf(player->yaw);
+        body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
+        memcpy(body->now.t, player->p, sizeof(body->now.t));
+        poses_draw_nodes(&pose, part, nodes);
+        drawn_pose[part].yaw = player->yaw;
+        drawn_pose[part].clip = state->clip;
+        drawn_pose[part].seconds = seconds;
+        drawn_pose[part].valid = true;
+    }
     const object_node_t *metadata = bodies_nodes(&bodies, part);
     T3DMat4FP *frame = matrices + slot * nodes_per_slot + (part ? bodies.models[0].node_count : 0);
     for (int n = 0; n < count; ++n) {
