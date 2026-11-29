@@ -8,14 +8,23 @@ import subprocess
 import tempfile
 
 
-def record(root, output):
+def checkout_revision(root):
     root = root.resolve()
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=root,
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    checkout = top.returncode == 0 and Path(top.stdout.rstrip("\n")).resolve() == root
+    if top.returncode or Path(top.stdout.rstrip("\n")).resolve() != root:
+        return None
+    head = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=root,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    return head.stdout.strip() if head.returncode == 0 else None
+
+
+def record(root, output):
+    root = root.resolve()
+    revision = checkout_revision(root)
     with tempfile.TemporaryDirectory() as temporary:
         git = ["git"]
-        if not checkout:
+        if revision is None:
             # Apply the archive's ignore rules independently of any enclosing repository.
             subprocess.run(["git", "init", "--bare", "--quiet", temporary], check=True)
             git += ["--git-dir", temporary, "--work-tree", str(root)]
@@ -29,8 +38,7 @@ def record(root, output):
         elif path.is_file():
             hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     encoded = json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode()
-    if checkout:
-        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    if revision is not None:
         diff = subprocess.check_output(["git", "diff", "HEAD"], cwd=root)
     else:
         revision = "source-tree-sha256-" + hashlib.sha256(encoded).hexdigest()
