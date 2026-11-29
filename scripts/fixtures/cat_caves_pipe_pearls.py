@@ -17,13 +17,17 @@ class CatCavesPipePearls(CatCavesLive):
         return [row for row in self.frame.entities.get("TREASURE", ())
                 if row["home_room"] == "CPPIPEZ"]
 
+    def swim_pipe(self):
+        # The hatch approach can collect the first pipe pearl before Max levels off.
+        if not self.recovered_checkpoint and len(self.pipe_pearls()) != 9:
+            raise ValueError("expected nine flooded pipe pearls before entering the hatch")
+        yield from super().swim_pipe()
+
     def cross_flooded_pipe(self):
         pearls = self.pipe_pearls()
         if not pearls and self.recovered_checkpoint:
             yield from super().cross_flooded_pipe()
             return
-        if len(pearls) != 9:
-            raise ValueError(f"expected nine pipe pearls at entry, found {len(pearls)}")
         deadline = self.t + self.pipe_seconds
         while pearls and self.t < deadline:
             target = min(pearls, key=lambda row: float(row["x"]))

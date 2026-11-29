@@ -22,8 +22,11 @@ class CatCavesWindKey(CatCavesSecondKey):
             yield from self.seq((min(.30, max(.034, (abs(error)-.04)/3.05)),
                                  "left" if error > 0 else "right"), (.16,))
 
-    def swim_pipe(self):
+    def enter_pipe_hatch(self):
         yield from self.point(55.37, 348.18, tol=.25)
+
+    def swim_pipe(self):
+        yield from self.enter_pipe_hatch()
         self.phase = "drop through opened CPPUSHZ hatch"
         yield from self.wait_for(lambda: self.room == "CPPIPEZ", 5)
         self.checkpoint("entered CPPIPEZ")

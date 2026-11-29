@@ -2,6 +2,10 @@
 
 Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. The assembled Temple-to-BOUNCE and cold bonus-history checks remain open. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
+The latest completed standalone timing comparisons in ares measured 25.657 fps in the slowest Temple interval with combined portal clipping and rope detection, and 25.443 fps with the newer pose change. Both averaged above 31 fps and reproduced the reference states and images. [Cartridge timings](evidence/N5/temple-gog-matrices/RESULT.md)
+
+Normal Cat Caves has reached 68/88 with ordinary inputs on the portable host. Max collected all 24 turtle pearls, all nine flooded-pipe pearls and all eight wind-platform treasures, then cleared the three Jaguars and ENDIT. [Routes and counts](evidence/N5/live-campaign-chain/RESULT.md#the-24-turtle-pearls-from-normal-entry)
+
 The integrated 27-layout campaign reproduced both 62,259,200-byte production ROMs across three builds, including a rebuild from the source review ZIP. All 2,725 staged files matched. [Source rebuild and checksums](LEGAL_AND_RELEASE.md#source-rebuild-of-the-27-layout-campaign)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)

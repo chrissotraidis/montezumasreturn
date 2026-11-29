@@ -4,6 +4,14 @@ from fixtures.cat_caves_cart_pearls import CatCavesCartPearls, ENTITY_NAMES
 
 
 class CatCavesWindPearls(CatCavesCartPearls):
+    def enter_pipe_hatch(self):
+        # Brake over the center of the hatch as Max falls past its treasure.
+        deadline = self.t + 6
+        while self.f("player_y") > 20:
+            if self.t >= deadline:
+                raise ValueError("missed the open CPPUSHZ hatch")
+            yield next(self.air_point(55.37, 348.18, duration=.03, jump_hold=0))
+
     def climb_wind_platforms(self):
         last_jump = -100
         previous_x = None
