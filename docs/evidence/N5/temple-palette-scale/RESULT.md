@@ -127,3 +127,11 @@ Room visibility now projects the four corners of a portal directly when they are
 On identical Temple recordings, Gopher64's slow boss interval improved from 26.538 to 26.667 fps and ares improved from 25.230 to 25.341 fps. Full-route averages were 31.264 fps for both Gopher64 builds and 31.167 to 31.191 fps for ares. The number of intervals below 30 fps remained three and five respectively. Peak memory was 7,673,856 bytes for the candidate on both emulators. Its ares footprint increased by 12,288 bytes relative to this control.
 
 Each emulator matched all 26,526 host states exactly and reproduced the previous four retained images pixel for pixel. The four paired audio/video windows and whole-route mixer checks passed. The private matched builds and logs are in the review-matrix and portal-near-clip worktrees under `build/cache/stock-4a179e6` and `build/cache/clip-4a179e6`.
+
+## Limiting rope catch checks to reachable rooms
+
+A room lookup records whether a horizontal or vertical rope belongs to the current room or one of its linked rooms. The player can skip the corresponding catch scan when that neighborhood contains none. Rope motion, attachment and release still use the live object transforms. The host probe covers catch eligibility from an adjacent room.
+
+With this change on the shared-beam Temple build, Gopher64 matched all 26,526 host states and averaged 31.264 fps. Its slowest 1,000-input window, inputs 24,001–25,000, reached 26.865 fps. Ares independently matched all states, averaged 31.199 fps and reached 25.407 fps in that same window. The shared-beam review measured 26.591 and 25.341 fps there. Three Gopher64 intervals and four ares intervals remain below 30 fps. All four retained images matched each emulator’s previous images. The ares mixer submitted 13,840,384 stereo frames with zero clipping, underruns or audited mismatches.
+
+After combining the rope change with the newer portal clipping code at revision `0948b3a`, two independent production builds reproduced both 5,292,032-byte ROMs. SHA-256 is `43f93e280a4c8a1b79ffde2a8468c78880d5593cff9eb78c21887b43a9feae8d` for .z64 and `4adfbc885e03e00f1674c5c4383f3227b96b589c3877ca3bcf635b371f1681ad` for .n64. The combined build passed 220 host tests. Its cartridge timing check is pending. The reviewed Temple package remains available in the private review directory.

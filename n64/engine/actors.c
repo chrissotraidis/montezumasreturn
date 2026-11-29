@@ -106,7 +106,11 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     a->pickups = (const pickup_def_t *)(data + pickups_at);
     if (extended) {
         a->rope_records=data+ropes_at;
-        a->owned_ropes=calloc((size_t)(a->rope_count ? a->rope_count : 1),sizeof(level_rope_t));
+        // Keep the room lookup with the immutable rope geometry for the stage lifetime.
+        a->rope_room_capacity=level ? level->room_count : 0;
+        if (a->rope_room_capacity<0) return false;
+        a->owned_ropes=calloc(1,(size_t)(a->rope_count ? a->rope_count : 1)*sizeof(level_rope_t)+
+                                  (size_t)a->rope_room_capacity);
         if (!a->owned_ropes) return false;
         for (int i=0;i<a->rope_count;++i)
             memcpy(&a->owned_ropes[i],a->rope_records+48*i,sizeof(level_rope_t));
@@ -557,7 +561,7 @@ static void transition_rope(void *ctx,int rope,bool attached) {
     events_fire(a->events,event,attached ? EV_ENTER : EV_EXIT,false);
 }
 bool actors_bind_ropes(actors_t *a,world_t *world) {
-    world->rope_ctx=NULL;world->rope_sample=NULL;world->rope_transition=NULL;
+    world->rope_ctx=NULL;world->rope_sample=NULL;world->rope_transition=NULL;world->rope_kinds=NULL;
     if (!a->rope_records) return true;
     if (!a->events) return false;
     for (int i=0;i<a->rope_count;++i) {
@@ -576,6 +580,20 @@ bool actors_bind_ropes(actors_t *a,world_t *world) {
         if (length<1e-12f) return false;
         const int parent=a->events->objects[event].parent;
         if (parent>=event || (parent>=0 && a->events->objects[parent].instance<0)) return false;
+    }
+    if (world->room_count>0 && world->room_count<=a->rope_room_capacity) {
+        uint8_t *kinds=(uint8_t *)(a->owned_ropes+(a->rope_count ? a->rope_count : 1));
+        memset(kinds,0,(size_t)world->room_count);
+        for (int i=0;i<a->rope_count;++i) {
+            uint16_t flags;memcpy(&flags,a->rope_records+48*i+38,2);
+            const uint8_t kind=flags&ROPE_VERTICAL ? ROPE_CATCH_VERTICAL : ROPE_CATCH_HORIZONTAL;
+            const int owner=a->ropes[i].room;
+            kinds[owner]|=kind;
+            for (int room=0;room<world->room_count;++room)
+                for (int side=0;side<6;++side)
+                    if (world->rooms[room].links[side]==owner) { kinds[room]|=kind;break; }
+        }
+        world->rope_kinds=kinds;
     }
     a->rope_world=world;world->rope_ctx=a;world->rope_sample=sample_rope;world->rope_transition=transition_rope;
     return true;

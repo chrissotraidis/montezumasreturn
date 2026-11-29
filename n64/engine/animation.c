@@ -413,9 +413,13 @@ MR64_POSE_TEXT bool animations_pose_key(const animations_t *a,int instance,anima
 }
 
 MR64_POSE_TEXT bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]) {
-    pose_key_t key={.node=node};
-    if (!animations_pose_key(a,instance,&key.animation)) return false;
-    const animation_pose_key_t *k=&key.animation;
+    animation_pose_key_t key;
+    return animations_pose_key(a,instance,&key) && animations_sample_key(a,&key,node,r,t);
+}
+
+MR64_POSE_TEXT bool animations_sample_key(const animations_t *a,const animation_pose_key_t *k,
+                                          int node,float r[9],float t[3]) {
+    const pose_key_t key={.animation=*k,.node=node};
     float frame,old_frame,blend;
     memcpy(&frame,&k->frame,sizeof frame);memcpy(&old_frame,&k->old_frame,sizeof old_frame);
     memcpy(&blend,&k->blend,sizeof blend);

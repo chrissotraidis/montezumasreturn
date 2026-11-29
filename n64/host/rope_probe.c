@@ -29,7 +29,10 @@ static void geometry(void) {
         .before={.r={.5f,0,0,0,.5f,0,0,0,.5f},.t={10,20,30}},
         .now={.r={.5f,0,0,0,.5f,0,0,0,.5f},.t={10,21,30}}};
     bodies_t bodies={.list=&body,.count=1};
-    level_room_t room={0};world_t world={.rooms=&room,.room_count=1,.bodies=&bodies};
+    level_room_t rooms[3]={
+        {.links={-1,-1,-1,-1,-1,-1}}, {.links={-1,0,-1,-1,-1,-1}}, {.links={-1,-1,-1,-1,-1,-1}}
+    };
+    world_t world={.rooms=rooms,.room_count=3,.bodies=&bodies};
     event_object_t objects[2]={{.parent=-1,.instance=0},{.parent=0,.instance=-1}};
     objects[1].lists[EV_ENTER][0]=0;objects[1].lists[EV_ENTER][1]=1;
     objects[1].lists[EV_EXIT][0]=1;objects[1].lists[EV_EXIT][1]=1;
@@ -42,6 +45,8 @@ static void geometry(void) {
     check(actors_init(&actors,bytes,sizeof bytes,&world),"AC06 loads");
     actors_bind_events(&actors,&events);
     check(actors_bind_ropes(&actors,&world),"AC06 binds events");
+    check(world.rope_kinds && world.rope_kinds[0]==ROPE_CATCH_HORIZONTAL &&
+          world.rope_kinds[1]==ROPE_CATCH_HORIZONTAL && !world.rope_kinds[2],"one-way neighbor and distant rope");
     rope_sample_t out;
     check(world.rope_sample(world.rope_ctx,0,.5f,.016f,&out),"parented sample");
     check(fabsf(out.line.a[0]-9.1f)<1e-5f && fabsf(out.line.b[0]-10.9f)<1e-5f &&
@@ -56,7 +61,10 @@ static void geometry(void) {
     check(events.points==7 && inside[1],"entry action fires");
     world.rope_transition(world.rope_ctx,0,false);
     check(events.points==18 && !inside[1],"exit action fires");
-    uint16_t flags=4;memcpy(bytes+54,&flags,2);
+    uint16_t flags=ROPE_VERTICAL;memcpy(bytes+54,&flags,2);
+    check(actors_bind_ropes(&actors,&world) && world.rope_kinds[0]==ROPE_CATCH_VERTICAL &&
+          world.rope_kinds[1]==ROPE_CATCH_VERTICAL && !world.rope_kinds[2],"vertical catches after rebinding");
+    flags=4;memcpy(bytes+54,&flags,2);
     check(!actors_bind_ropes(&actors,&world),"unknown rope flags rejected");
     free(actors.list);free(actors.taken);free(actors.owned_ropes);
     memcpy(bytes,"MR64AC05",8);

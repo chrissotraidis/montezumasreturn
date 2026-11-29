@@ -938,7 +938,7 @@ static void horizontal_rope_step(player_t *pl,const world_t *level,const input_t
 }
 
 static void horizontal_rope_catch(player_t *pl,const world_t *level,float fraction,float dt) {
-    if (pl->rope_cooldown>0) return;
+    if (pl->rope_cooldown>0 || (level->rope_kinds && !(level->rope_kinds[pl->room]&ROPE_CATCH_HORIZONTAL))) return;
     for (int i=0;i<level->rope_count;++i) {
         if (!rope_near(pl,level,i)) continue;
         rope_sample_t sample;
@@ -956,7 +956,7 @@ static void horizontal_rope_catch(player_t *pl,const world_t *level,float fracti
 // A rope catches Max when he moves toward its axis within the capture radius.
 static void rope_catch(player_t *pl, const world_t *level, float dt) {
     pl->rope_cooldown = fmaxf(0, pl->rope_cooldown - dt);
-    if (pl->rope_cooldown > 0) return;
+    if (pl->rope_cooldown>0 || (level->rope_kinds && !(level->rope_kinds[pl->room]&ROPE_CATCH_VERTICAL))) return;
     for (int i = 0; i < level->rope_count; ++i) {
         if (level->rope_sample && !rope_near(pl,level,i)) continue;
         rope_sample_t sample;
