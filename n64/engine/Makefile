@@ -343,7 +343,7 @@ n5_monkey_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_monkey_complete.elf: $(BUILD_DIR)/tests/n5_monkey_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 # Partial multi-stage cartridge filesystem, built by campaign_assets.sh.
-n5_campaign_assets.z64 n5_campaign_play.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
+n5_campaign_assets.z64 n5_campaign_play.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
 n5_campaign_assets.z64: N64_ROM_TITLE = "MR64 Campaign assets"
 n5_campaign_assets.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/campaign.dfs: N64_MKDFS_ROOT = $(FS_ROOT)
@@ -365,8 +365,9 @@ $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
 	$(CC) -c $(CFLAGS) -DMR64_ASSEMBLED -o $@ $<
 
 n5_campaign_play.z64: N64_ROM_TITLE = "Montezuma Campaign"
-n5_campaign_play.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: $(BUILD_DIR)/campaign.dfs
+n5_campaign_play.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/n5_campaign_bonus_map.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_bonus_map.o $(STAGED_ENGINE)
+$(BUILD_DIR)/n5_campaign_map_pak.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_map_pak.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_cold_pak.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_cold_pak.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_live_lair.elf: $(BUILD_DIR)/assembled/tests/n5_live_lair.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_circus_spikes_transfer.elf: $(BUILD_DIR)/assembled/tests/n5_circus_spikes_transfer.o $(STAGED_ENGINE)
@@ -414,6 +415,12 @@ n5_halls_actions.z64: $(BUILD_DIR)/halls-actions.dfs
 $(BUILD_DIR)/halls-actions.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-actions
 $(BUILD_DIR)/halls-actions.dfs: $(wildcard $(FS_ROOT)/halls-actions/*/*.bin)
 $(BUILD_DIR)/n5_halls_actions.elf: $(BUILD_DIR)/tests/n5_halls_actions.o $(ENGINE)
+
+n5_halls_clock.z64: N64_ROM_TITLE = "MR64 Halls Clock"
+n5_halls_clock.z64: $(BUILD_DIR)/halls-clock.dfs
+$(BUILD_DIR)/halls-clock.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-clock
+$(BUILD_DIR)/halls-clock.dfs: $(wildcard $(FS_ROOT)/halls-clock/*)
+$(BUILD_DIR)/n5_halls_clock.elf: $(BUILD_DIR)/tests/n5_halls_clock.o $(ENGINE)
 
 n5_halls_throws.z64: N64_ROM_TITLE = "MR64 Halls Throws"
 n5_halls_throws.z64: $(BUILD_DIR)/halls-throws.dfs

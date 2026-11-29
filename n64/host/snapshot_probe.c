@@ -52,6 +52,16 @@ int main(void) {
     uint32_t generation=0;
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
+    campaign.map=(campaign_map_t){8,0x181,31500};
+    const size_t map_size=snapshot_write(&state,19,again,sizeof again);
+    failed+=check(map_size==length+7,"campaign map costs seven bytes");
+    campaign.map=(campaign_map_t){0};
+    failed+=check(snapshot_read(&state,again,map_size,NULL) && campaign.map.unlocked==8 &&
+                  campaign.map.bonus_access==0x181 && campaign.map.score==31500,"cold restore of campaign map");
+    campaign.map.bonus_access=0x201;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"out-of-range bonus rejected");
+    failed+=check(snapshot_read(&state,data,length,NULL) && !campaign.map.bonus_access &&
+                  !campaign.map.unlocked && !campaign.map.score,"legacy record clears optional map state");
     // Change every mutable category, retaining only static ownership pointers.
     player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;player.fall_view=true;
     campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;
