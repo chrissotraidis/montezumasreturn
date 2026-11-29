@@ -1075,18 +1075,28 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
 static void update_walk_pose(player_t *pl, const input_t *in) {
     const float dt=in->dt;
     bool was_walking=pl->walking;
+    uint8_t previous=pl->walk_variant;
     pl->walking=false;
-    if ((!was_walking && in->move==0) || !pl->grounded || PLAYER_LOCOMOTION(pl)!=1 || dt<=0 ||
+    pl->walk_variant=GAIT_WALK;
+    if (!pl->grounded || PLAYER_LOCOMOTION(pl)!=1 || dt<=0 ||
         (pl->attack_phase && pl->attack_kind==ATTACK_KICK)) return;
     // Measure stride relative to the supporting surface.
     float vx=pl->v[0]-pl->ground_v[0], vz=pl->v[2]-pl->ground_v[2];
+    if (in->turn && !in->move && !(in->held & (ACT_SLIDE_LEFT|ACT_SLIDE_RIGHT)) && vx*vx+vz*vz<.25f) {
+        bool continuing=was_walking && previous!=GAIT_WALK;
+        pl->walk_variant=continuing ? previous : (in->turn<0 ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE);
+        pl->walk_frame=fmodf((continuing ? pl->walk_frame : 0.f)+30.f*dt,SHUFFLE_FRAMES);
+        pl->walking=true;
+        return;
+    }
+    if ((!was_walking || previous!=GAIT_WALK) && !in->move) return;
     float s=sinf(pl->yaw), c=cosf(pl->yaw);
     float forward=s*vx-c*vz, sideways=c*vx+s*vz;
     if (fabsf(forward)<.5f || fabsf(forward)<=fabsf(sideways)) return;
     float vy=pl->v[1]-pl->ground_v[1];
     float speed=sqrtf(vx*vx+vy*vy+vz*vz);
     float rate=copysignf(fminf(50.f,speed/.07f),forward);
-    float frame=(was_walking ? pl->walk_frame : 10.f) + rate*dt;
+    float frame=(was_walking && previous==GAIT_WALK ? pl->walk_frame : 10.f) + rate*dt;
     pl->walk_frame=fmodf(frame,WALK_FRAMES);
     if (pl->walk_frame<0) pl->walk_frame+=WALK_FRAMES;
     pl->walking=true;

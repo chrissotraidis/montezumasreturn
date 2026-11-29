@@ -82,7 +82,7 @@ static const char *note_path(int slot) {
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
-typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose; float jump_seconds, walk_frame; bool walking; } note_t;
+typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose, walk_variant; float jump_seconds, walk_frame; bool walking; } note_t;
 
 static pak_result_t mount_pak(void) {
     if (!joypad_is_connected(JOYPAD_PORT_1) ||
@@ -131,14 +131,16 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
                     offset=8;
                 }
                 tail+=offset;
-                if (extra>=offset+12 && (!memcmp(tail,"MRJ",4) || !memcmp(tail,"MRW",4)) &&
+                bool gait=extra>=offset+12 && !memcmp(tail,"MRW",3) && tail[3]<=GAIT_LEFT_SHUFFLE;
+                if (extra>=offset+12 && (!memcmp(tail,"MRJ",4) || gait) &&
                     be32(tail+8)==snapshot_crc(data,size+offset+8)) {
                     uint32_t bits=be32(tail+4);
                     if ((bits&0x7f800000u)!=0x7f800000u) {
                         float seconds;
                         memcpy(&seconds,&bits,4);
-                        if (!memcmp(tail,"MRW",4)) {
-                            if (seconds>=0 && seconds<WALK_FRAMES) {
+                        if (gait) {
+                            if (seconds>=0 && seconds<(tail[3] ? SHUFFLE_FRAMES : WALK_FRAMES)) {
+                                note.walk_variant=tail[3];
                                 note.walking=true;
                                 note.walk_frame=seconds;
                             }
@@ -185,7 +187,9 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     if (!isfinite(jump) || jump<0 || jump>JUMP_POSE_DURATION) { result=PAK_BAD_SAVE; goto done; }
     bool walking=state->player->walking;
     float frame=state->player->walk_frame;
-    if (walking && (jump || !isfinite(frame) || frame<0 || frame>=WALK_FRAMES)) { result=PAK_BAD_SAVE; goto done; }
+    unsigned variant=state->player->walk_variant;
+    if (variant && (!walking || variant>GAIT_LEFT_SHUFFLE)) { result=PAK_BAD_SAVE; goto done; }
+    if (walking && (jump || !isfinite(frame) || frame<0 || frame>=(variant ? SHUFFLE_FRAMES : WALK_FRAMES))) { result=PAK_BAD_SAVE; goto done; }
     if (pose || jump || walking) {
         if (pose && (pose>STRIKE_STOMP || !state->player->attack_phase ||
             !state->player->attack_kind || state->player->attack_kind>ATTACK_KICK ||
@@ -196,6 +200,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
         legacy.strike_pose=STRIKE_STRAIGHT;
         legacy.jump_pose_seconds=0;
         legacy.walking=false;
+        legacy.walk_variant=GAIT_WALK;
         size=snapshot_write(&compatible,next,data,SNAPSHOT_MAX);
     } else size=snapshot_write(state,next,data,SNAPSHOT_MAX);
     if (!size || size>PAK_SNAPSHOT_MAX) { result=PAK_TOO_LARGE; goto done; }
@@ -210,6 +215,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
         uint32_t bits;
         memcpy(&bits,walking ? &frame : &jump,4);
         memcpy(data+stored,walking ? "MRW" : "MRJ",4);
+        if (walking) data[stored+3]=variant;
         store_be32(data+stored+4,bits);
         store_be32(data+stored+8,snapshot_crc(data,stored+8));
         stored+=12;
@@ -229,11 +235,12 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     if (result!=PAK_OK) goto done;
     const note_t checked=read_note(state,target,verify);
     if (!checked.valid || checked.size!=size || checked.strike_pose!=pose || checked.jump_seconds!=jump ||
-        checked.walking!=walking || (walking && checked.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
+        checked.walking!=walking || checked.walk_variant!=variant || (walking && checked.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
     if (generation) *generation=next;
     debugf("MR64 pak saved slot=%c generation=%lu bytes=%lu pages=%lu crc=%08lx\n",
            'A'+target,(unsigned long)next,(unsigned long)size,(unsigned long)pages,
            (unsigned long)snapshot_crc(data,size));
+    if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
     if (state->player->walking) debugf("MR64 pak walk frame=%.9f\n",state->player->walk_frame);
     if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;
@@ -252,6 +259,7 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     const note_t selected=read_note(state,latest,data);
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
     state->player->jump_pose_seconds=selected.jump_seconds;
+    state->player->walk_variant=selected.walk_variant;
     state->player->walking=selected.walking;
     state->player->walk_frame=selected.walk_frame;
     if (selected.strike_pose && state->player->attack_phase && state->player->attack_kind &&
@@ -260,6 +268,7 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     debugf("MR64 pak loaded slot=%c generation=%lu bytes=%lu crc=%08lx\n",
            'A'+latest,(unsigned long)selected.generation,(unsigned long)selected.size,
            (unsigned long)snapshot_crc(data,selected.size));
+    if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
     if (state->player->walking) debugf("MR64 pak walk frame=%.9f\n",state->player->walk_frame);
     if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;

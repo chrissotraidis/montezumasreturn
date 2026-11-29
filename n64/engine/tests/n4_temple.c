@@ -447,9 +447,9 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     uint32_t hash = 2166136261u;
     for (size_t i = 0; i < (size_t)fb->height * fb->stride / sizeof(*pixels); ++i)
         hash = (hash ^ pixels[i]) * 16777619u;
-    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx jump=%.6f kind=%u walking=%u stride=%.6f\n",
+    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx jump=%.6f kind=%u walking=%u stride=%.6f shuffle=%u\n",
            (unsigned long)harness_frame_number(), campaign->seconds, level->world.rooms[p->room].name,
-           p->attack_phase, p->strike_pose, (unsigned long)hash, p->jump_pose_seconds,p->attack_kind,p->walking,p->walk_frame);
+           p->attack_phase, p->strike_pose, (unsigned long)hash, p->jump_pose_seconds,p->attack_kind,p->walking,p->walk_frame,p->walk_variant);
 #ifdef MR64_SHORT_FRAME_ROWS
     const unsigned frame=harness_frame_number();
     if (frame==558 || frame==562 || frame==566 || frame==570 ||
@@ -750,7 +750,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 1060) pad.btn.c_down = 1;
         if (ticks >= 1100 && ticks < 1150) pad.stick_y = 80;
         if (ticks >= 1180 && ticks < 1230) pad.stick_y = -80;
-        if (ticks == 1260) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
+        if (ticks >= 1280 && ticks < 1330) pad.stick_x = -80;
+        if (ticks >= 1330 && ticks < 1346) pad.stick_x = 80;
+        if (ticks >= 1380 && ticks < 1430) pad.stick_x = 80;
+        if (ticks == 1440) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
             !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
             "ok first-person view" : "fail first-person route");
 #endif

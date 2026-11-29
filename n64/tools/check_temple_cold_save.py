@@ -92,9 +92,15 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
     if expected_strike_pose is not None and strike_pose != expected_strike_pose:
         raise ValueError(f"expected strike pose {expected_strike_pose}, found {strike_pose}")
     motion = {}
+    shuffle = 0
+    if "MR64 pak shuffle=" in first or "MR64 pak shuffle=" in cold:
+        pattern = r"MR64 pak shuffle=([12])\b"
+        shuffle = int(once(pattern, first))
+        if int(once(pattern, cold)) != shuffle:
+            raise ValueError("shuffle direction differs after load")
     for tag, key, magic, low, high in (
             ("jump seconds", "jump_pose_seconds", b"MRJ\0", 0, 1.25),
-            ("walk frame", "walk_frame", b"MRW\0", 0, 38.999)):
+            ("walk frame", "walk_frame", b"MRW" + bytes([shuffle]), 0, 20.999 if shuffle else 38.999)):
         prefix = f"MR64 pak {tag}="
         if prefix not in first and prefix not in cold:
             continue
@@ -110,6 +116,10 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
             raise ValueError(f"invalid {tag} in the Pak")
         motion[key] = value
         stored += 12
+    if shuffle:
+        if "walk_frame" not in motion:
+            raise ValueError("missing shuffle frame")
+        motion["shuffle"] = shuffle
     if len(seen) != int(pages) or len(seen) != (stored + 255) // 256 or length < 52:
         raise ValueError("note length differs from its allocation")
     if (payload[:8] != b"MR64SV05" or struct.unpack_from(">I", payload, 8)[0] != length

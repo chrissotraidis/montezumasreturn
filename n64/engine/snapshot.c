@@ -117,13 +117,15 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
     // their exact prior representation.
     if ((io->mode==0 || io->mode==2) && (p.attack_kind>ATTACK_KICK || p.strike_pose>STRIKE_STOMP))
         io->good=false;
-    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2) | (p.walking ? 64u : 0u) | (p.jump_pose_seconds!=0 ? 128u : 0u),1);
+    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2) | (p.walk_variant ? 32u : 0u) | (p.walking ? 64u : 0u) | (p.jump_pose_seconds!=0 ? 128u : 0u),1);
     p.jump_pose_seconds=(strike & 128u) ? real(io,p.jump_pose_seconds) : 0;
     if (p.jump_pose_seconds<0 || p.jump_pose_seconds>JUMP_POSE_DURATION) io->good=false;
     p.walking=(strike & 64u)!=0;
+    p.walk_variant=(strike & 32u) ? number(io,p.walk_variant,1) : GAIT_WALK;
+    if ((strike & 32u) && (!p.walking || !p.walk_variant || p.walk_variant>GAIT_LEFT_SHUFFLE)) io->good=false;
     p.walk_frame=p.walking ? real(io,p.walk_frame) : 0;
-    if (p.walking && (p.jump_pose_seconds!=0 || p.walk_frame<0 || p.walk_frame>=WALK_FRAMES)) io->good=false;
-    strike &= 63u;
+    if (p.walking && (p.jump_pose_seconds!=0 || p.walk_frame<0 || p.walk_frame>=(p.walk_variant ? SHUFFLE_FRAMES : WALK_FRAMES))) io->good=false;
+    strike &= 31u;
     p.attack_kind=strike & 3;
     p.strike_pose=strike >> 2;
     if (p.strike_pose>STRIKE_STOMP || (p.strike_pose && (!p.attack_phase || !p.attack_kind)) ||

@@ -213,3 +213,19 @@ Lair entrance and its Dragonfly entrance matched the uninterrupted run
 pixel for pixel at 320 by 240. Its Lair results showed the same score and
 bonuses with a 13:03 stage time, versus 13:07 on the uninterrupted route.
 The current replay continues from WENTER in Dragonfly.
+
+### Uninterrupted hard-landing route through Dragonfly
+
+The same New Game cleared Dragonfly with 60/60 treasures and entered
+Monkey in INAPE through map selection 4. All 245 Dragonfly samples
+matched the ten host fields, including the final WATEND state on input
+60,934 at 974.594421 stage seconds, 54,500 stage points, 20% health and
+one hat. The mixer advanced by 35,341,312 stereo frames between the
+first and final input receipts. The emulator captured the Dragonfly
+results at frame 116,165 and Monkey entry at 116,173.
+
+The four completed stages account for 935 matching states (266 Temple,
+225 Cat Caves, 199 Lair and 245 Dragonfly). Each stage's input count comes
+from its own host trace in the running cartridge's ordered trace list.
+This replay uses the hard-landing campaign build. The separate interactive
+Android shuffle build has its own Temple checks.

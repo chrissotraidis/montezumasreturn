@@ -43,12 +43,12 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         selected = [opening, strike, *variants]
         walk = takeoff = stance = idle_clip
         if not prefix:
-            if not {"MNTJUMPY", "MNTRSTAN", "MNTWALK"} <= set(authored):
-                raise ValueError(f"missing jump or standing animation for player {body}")
+            if not {"MNTJUMPY", "MNTRSTAN", "MNTWALK", "MNTRSH", "MNTLSH"} <= set(authored):
+                raise ValueError(f"missing jump, standing or gait animation for player {body}")
             takeoff = idle_clip + len(selected)
             stance = takeoff + 1
             walk = stance + 1
-            selected.extend(("MNTJUMPY", "MNTRSTAN", "MNTWALK"))
+            selected.extend(("MNTJUMPY", "MNTRSTAN", "MNTWALK", "MNTRSH", "MNTLSH"))
         # Player-only roles select rest, jump, fall, strike and walking respectively.
         bindings.append((index, (stance, takeoff, idle_clip, idle_clip + 1, walk, NONE)))
         if all_clips:

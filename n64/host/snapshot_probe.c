@@ -79,6 +79,14 @@ int main(void) {
     player.walk_frame=0;
     failed+=check(walk_size==length+4 && snapshot_read(&state,again,walk_size,NULL) &&
                   player.walking && player.walk_frame==17.75f,"walk frame restored");
+    player.walk_variant=GAIT_LEFT_SHUFFLE;
+    size_t turn_size=snapshot_write(&state,19,again,sizeof again);
+    player.walk_variant=GAIT_WALK;
+    failed+=check(turn_size==walk_size+1 && snapshot_read(&state,again,turn_size,NULL) &&
+                  player.walk_variant==GAIT_LEFT_SHUFFLE && player.walk_frame==17.75f,"turn restored");
+    player.walk_frame=SHUFFLE_FRAMES;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject out-of-range shuffle frame");
+    player.walk_variant=GAIT_WALK;
     player.walk_frame=WALK_FRAMES;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject out-of-range walk frame");
     failed+=check(snapshot_read(&state,data,length,NULL) && !player.walking && player.walk_frame==0,

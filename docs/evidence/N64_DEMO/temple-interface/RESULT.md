@@ -824,3 +824,46 @@ records the Mac behavior for a future cartridge comparison.
 Run `python3 n64/tools/check_native_turn.py path/to/animation.csv` on the
 fixture's 32 ms trace to check every held tick, the loop wraps and releases.
 It matched 80 turning ticks, including the five immediately after reversal.
+
+## Turning in place in the Temple opening
+
+A stationary left turn selects the original right shuffle and a right turn
+selects the left shuffle. The authored frame advances at 30 frames per
+second and wraps at 20.999. A direct stick reversal retains the selected
+clip until release. Ground speed is measured relative to the supporting
+surface. This change covers stationary turns. Translating sideways and
+settling onto the correct resting foot remain open.
+
+The production Temple player animation bank matched all 720 native
+leg-joint records over the 80 turning ticks (405 right-shuffle and 315
+left-shuffle joints). The largest matrix or position component difference
+was 0.00000087. The host repeated both directions, a wrap, release and
+held reversal with 16 ms and 32 ms simulation steps.
+
+On the Android 15 arm64 virtual device, the ParaLLEl-N64 core ran both
+Temple view probes for 691 gameplay frames. Their framebuffer hashes and
+game state agreed on every frame, including 94 active shuffle frames. In
+the final stationary sequence, frames 642–674 retained the right shuffle
+through a stick reversal, frames 675–691 rested, and frames 692–716 used
+the left shuffle. Each displayed turn frame advanced by 0.96 modulo the
+authored loop length. Run `python3 n64/tools/check_player_view.py REFERENCE_LOG
+CANDIDATE_LOG` on the paired probes to repeat these checks.
+
+The standalone play cartridge saved during a left turn at stage time
+15.231861. A fresh Android core process loaded the same shuffle direction
+and frame 7.680000305, played 55,458 stereo sample frames and paused again
+at 16.799889. The save checker verified the footer against the Pak bytes.
+The current private Android transfer is `Montezuma-Turn-Trial.zip`, SHA-256
+`bd8e61203c5b048a56364c331c276ef89f3e1c546c07a7b672834b2c0673a640`.
+
+The little-endian standalone file in the transfer package also cold-loaded
+the same note at the same stage time and shuffle frame. A separate Android
+core process opened the little-endian assembled campaign, started New Game,
+reached NGCAVE and generated 857,441 stereo frames. These checks use
+ParaLLEl-N64 on the virtual device. The reported M64Plus FZ phone crash
+remains open.
+
+A third run hid the player body. All 691 gameplay records still agreed on
+stage time, room, attack and gait state. Removing the body changed the
+framebuffer on every one of the 33 consecutive right-shuffle frames and
+all 25 consecutive left-shuffle frames in the final stationary sequence.

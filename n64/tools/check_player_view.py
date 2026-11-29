@@ -8,7 +8,7 @@ import re
 
 FRAME = re.compile(
     r"MR64 player_view frame=(\d+) stage=([\d.]+) room=(\w+) "
-    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?(?: walking=([01]) stride=([\d.]+))?"
+    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?(?: walking=([01]) stride=([\d.]+))?(?: shuffle=([012]))?"
 )
 
 
@@ -23,7 +23,7 @@ def read_probe(path):
             done = re.search(r"MR64 DONE ok first-person view frames=(\d+)", line)
             if done:
                 end = int(done[1])
-    if end not in (532, 632) or [int(f[0]) for f in frames] != list(range(31, end)):
+    if end not in (532, 632, 722) or [int(f[0]) for f in frames] != list(range(31, end)):
         raise ValueError(f"incomplete Temple view run in {path}")
     return frames
 
@@ -31,6 +31,8 @@ def read_probe(path):
 def compare(reference, candidate):
     expected = read_probe(reference)
     actual = read_probe(candidate)
+    if len(expected) != len(actual):
+        raise ValueError("different Temple view run lengths")
     for baseline, tested in zip(expected, actual):
         if baseline != tested:
             raise ValueError(f"frame {baseline[0]} differs: {baseline[1:]} vs {tested[1:]}")
@@ -44,7 +46,7 @@ def compare(reference, candidate):
     if set(rooms) != {"CANNY", "FUNNEL", "NGCAVE"} or set(poses) != expected_poses:
         raise ValueError("missing opening rooms or strike variants")
     report = {"matched_frames": len(actual), "rooms": rooms, "active_strike_frames": poses}
-    if len(actual) == 601:
+    if len(actual) >= 601:
         # Compare consecutive full-speed strides, including a wrap in each direction.
         for start, stop, direction in ((558, 571, 1), (596, 602, -1)):
             samples = [f for f in actual if start <= int(f[0]) <= stop]
@@ -54,6 +56,17 @@ def compare(reference, candidate):
             if any(abs(delta % 38.999 - 1.6) > .002 for delta in deltas):
                 raise ValueError("walking animation diverged from native full-speed stride")
         report["walking_frames"] = sum(f[8] == "1" for f in actual)
+    if len(actual) == 691:
+        for first, last, variant in ((642, 674, "1"), (692, 716, "2")):
+            samples = [r for r in actual if first <= int(r[0]) <= last]
+            if abs(float(samples[0][9])-.96) > .002 or any(r[8] != "1" or r[10] != variant for r in samples):
+                raise ValueError("incorrect stationary turn or held reversal")
+            for a, b in zip(samples, samples[1:]):
+                if abs((float(b[9])-float(a[9])) % 20.999 - .96) > .002:
+                    raise ValueError("shuffle phase differs from native cadence")
+        if any(r[8] != "0" for r in actual if 675 <= int(r[0]) <= 691 or int(r[0]) >= 717):
+            raise ValueError("shuffle continued after release")
+        report["shuffle_frames"] = sum(r[10] in ("1", "2") for r in actual)
     return report
 
 

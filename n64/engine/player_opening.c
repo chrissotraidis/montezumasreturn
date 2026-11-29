@@ -141,7 +141,7 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         draw_part(player, 0, ANIM_MOVE, 0, fminf(player->jump_pose_seconds, JUMP_POSE_DURATION-.0001f),
                   slot, lights, count, viewport);
     } else if (walking && !kick) {
-        draw_part(player, 0, ANIM_HIT, 0, player->walk_frame / 30.f, slot, lights, count, viewport);
+        draw_part(player, 0, ANIM_HIT, player->walk_variant, player->walk_frame / 30.f, slot, lights, count, viewport);
     } else if (standing && !kick) {
         draw_part(player, 0, ANIM_IDLE, 0, 9.999f / 30.f, slot, lights, count, viewport);
     } else if (descending && !kick) draw_part(player, 0, ANIM_RUN, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);

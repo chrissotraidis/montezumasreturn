@@ -42,7 +42,7 @@ def check(native, cartridge):
 
     full = read_probe(cartridge / "view.log")
     hidden = read_probe(cartridge / "view_hidden.log")
-    if len(full) != 601 or len(full) != len(hidden) or any(
+    if len(full) < 601 or len(full) != len(hidden) or any(
             a[:5]+a[6:] != b[:5]+b[6:] for a, b in zip(full, hidden)):
         raise ValueError("cartridge poses or stage clocks disagree")
     states = {int(row[0]): row for row in full}

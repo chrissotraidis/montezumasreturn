@@ -30,6 +30,21 @@ int main(void) {
     player_tick(&player, &world, &input);
     assert(fabsf(player.health - .996f) < .000002f);
 #ifdef MR64_PLAYER_OPENING
+    for (int step=1;step<=2;++step) {
+        player_t turning=player;
+        input_t stick={.dt=.032f/step};
+        for (int tick=1;tick<=150*step;++tick) {
+            int t=(tick-1)/step;
+            stick.turn=(t<35 || (t>=140 && t<145)) ? -1.f :
+                      ((t>=70 && t<105) || t>=145) ? 1.f : 0.f;
+            player_tick(&turning,&world,&stick);
+            if (!stick.turn) { assert(!turning.walking); continue; }
+            int start=t<35 ? 0 : t<105 ? 70 : 140;
+            float expected=fmodf((tick-start*step)*.96f/step,SHUFFLE_FRAMES);
+            assert(turning.walking && fabsf(turning.walk_frame-expected)<.001f);
+            assert(turning.walk_variant==(start==70 ? GAIT_LEFT_SHUFFLE : GAIT_RIGHT_SHUFFLE));
+        }
+    }
     player_t jumping=player;
     input_t jump_press={.dt=.016f,.held=ACT_JUMP};
     player_tick(&jumping,&world,&jump_press);

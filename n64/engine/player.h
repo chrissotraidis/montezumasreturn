@@ -20,7 +20,8 @@ typedef struct {
     float jump_timer;
     float jump_pose_seconds;    // elapsed time in the dry take-off animation
     bool walking;
-    float walk_frame;           // authored MNTWALK frame, advances backward in reverse
+    uint8_t walk_variant;       // offset from the walk clip in the player animation bank
+    float walk_frame;
     bool jump_spent;        // jump held since the last take-off (a new jump needs a fresh press)
     int room;
     bool grounded;               // touching anything in the last substep
@@ -55,6 +56,8 @@ typedef struct {
 
 enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 enum { STRIKE_STRAIGHT, STRIKE_TURN_LEFT, STRIKE_TURN_RIGHT, STRIKE_AIR_KICK, STRIKE_STOMP };
+enum { GAIT_WALK, GAIT_RIGHT_SHUFFLE, GAIT_LEFT_SHUFFLE };
+#define SHUFFLE_FRAMES 20.999f
 #define WALK_FRAMES 38.999f
 #define JUMP_POSE_DURATION 1.25f  // 75 retail animation frames at 60 fps
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
