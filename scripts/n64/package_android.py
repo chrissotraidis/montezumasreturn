@@ -1,0 +1,48 @@
+"""Bundle the private Temple and full campaign compatibility builds for Android."""
+import argparse
+import hashlib
+from pathlib import Path
+import subprocess
+import zipfile
+
+from rom_order import little_endian_image
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def package(temple, campaign, output):
+    options = subprocess.check_output(["bash", ROOT / "scripts/n64/launch_parallel_demo.sh", "--print-core-options"])
+    files = {}
+    for folder, big, little, name in (
+        (temple, "Temple-Demo.z64", "Temple-Demo", "Temple-Demo-ParaLLEl"),
+        (campaign, "n5_campaign_play.z64", "Campaign-Entry", "Full-Campaign-ParaLLEl"),
+    ):
+        profile = (folder / (little + ".opt")).read_bytes()
+        rom = (folder / (little + ".n64")).read_bytes()
+        if profile != options:
+            raise ValueError(f"unexpected ParaLLEl core options in {folder}")
+        if rom != little_endian_image((folder / big).read_bytes()):
+            raise ValueError(f"cartridge byte orders differ in {folder}")
+        files[name + ".n64"] = rom
+        files[name + ".opt"] = profile
+    files["Android Play Guide.txt"] = (ROOT / "n64/ANDROID_PLAY_GUIDE.txt").read_bytes()
+    files["Runtime and Font Notices.txt"] = (ROOT / "n64/REVIEW_NOTICES.txt").read_bytes()
+    files["SHA256SUMS.txt"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
+    ).encode()
+    with zipfile.ZipFile(output, "x") as archive:
+        for name, data in sorted(files.items()):
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(entry, data)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("temple", "campaign", "output"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    package(args.temple, args.campaign, args.output)

@@ -21,6 +21,16 @@ A simultaneous pair reproduced both earlier cartridges byte for byte in both ROM
 
 Compatibility builds include a RetroArch core options file beside the cartridge. In RetroArch, find the Config directory under Settings → Directory. Copy the `.opt` into its `ParaLLEl N64` subdirectory and enable automatic loading of content-specific core options. The ROM and the options file must have the same base name. For example, pair `Temple-Demo-ParaLLEl.n64` with `Temple-Demo-ParaLLEl.opt`. Open the ROM using the ParaLLEl-N64 core. The file selects Angrylion, CXD4, the cached interpreter, expansion memory and a port-one Memory Pak. These are the same settings used for the Android arm64 campaign entry test. [RetroArch game-specific options](https://docs.libretro.com/guides/overrides/)
 
+### Transferring both builds to Android
+
+After building both RDP compatibility cartridges, the following command packages the playable ROMs, matching per-game options, runtime notices and the [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt) into one private ZIP:
+
+```sh
+python3 scripts/n64/package_android.py build/n64/demo/MY-TEMPLE build/n64/campaign-assets/MY-CAMPAIGN build/n64/Montezuma-Android.zip
+```
+
+Use your two build directory names and a fresh output path. Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line

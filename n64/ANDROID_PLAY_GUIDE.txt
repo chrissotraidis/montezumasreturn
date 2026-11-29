@@ -1,0 +1,39 @@
+Montezuma's Return! for RetroArch on Android
+Private N64 test builds
+
+Extract this ZIP on your phone. Full-Campaign-ParaLLEl.n64 contains all nine normal
+stages and the ending. Temple-Demo-ParaLLEl.n64 is the smaller standalone first level.
+
+1. In RetroArch, install the ParaLLEl N64 core. Under Settings > Directory,
+   find the Config directory. Copy both .opt files into its ParaLLEl N64
+   subdirectory. Keep the ROM and profile filenames as supplied.
+2. Enable automatic loading of content-specific core options. In Settings >
+   On-Screen Display > On-Screen Overlay, enable the overlay and select
+   gamepads/n64/n64.cfg from the installed overlays.
+3. Load the .n64 file with the ParaLLEl N64 core. The profiles select
+   Angrylion graphics, CXD4 RSP, the cached interpreter, expansion memory and
+   a Controller Pak on port one.
+4. Tap Start on the title art, then Start on Start Temple. Max drops into the
+   first cave. Start opens Pause and resumes play.
+
+Playing with touch
+The game reads the N64 analog stick for walking and turning. If the overlay
+shows four directional arrows, tap its small stick icon to switch to the
+analog layout. In portrait the switch is just left of Start. Push the stick
+up or down to walk and sideways to turn. A jumps, B kicks and Z punches.
+C-left and C-right strafe. C-up and C-down look up and down.
+
+Using a controller
+Assign the controller to port one in RetroArch. The game uses the N64
+buttons listed above. With a Kishi, confirm the left stick and Start in
+RetroArch first. The physical button labels depend on the active mapping.
+
+Saving
+Use Pause > Save Game and confirm with A. In the standalone demo L in Pause
+also saves. To restore, choose Load Game from the title. Close content
+normally in RetroArch so it can write the Controller Pak to storage.
+
+The Android 15 virtual-device check used touchscreen Start on the full
+campaign and reached, paused and resumed the playable cave. Temple saved and
+loaded across two Android core processes. Physical phones and Razer Kishi
+mappings are still awaiting a playtest.
