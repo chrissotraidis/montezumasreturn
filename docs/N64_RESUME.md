@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. Cartridge pacing and Pak restoration are still open for this physics trial. [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
+
 The uninterrupted perfect-Temple replay in ares cleared all nine stages, played all 1,530 ending pictures and returned to the final map. All 1,763 scheduled checkpoints matched across 437,467 controller inputs. The ending-audio drain in the newer player has its own pending cartridge test. [Complete replay](evidence/N5/live-campaign-chain/RESULT.md#perfect-temple-through-the-ending-and-final-map)
 
 The directional velocity field now preserves full health on the normal Temple opening in the portable host. All 69 sampled field responses matched the native Mac. The corrected host completed Temple with 84/84 treasures and Cat Caves with 74/88. The Android standalone cartridge saved and restored full health in the cave. The assembled Android cartridge reached the cave and reopened an older campaign save. The updated desktop perfect-Temple and full-campaign replays are queued. [Android slide and save checks](evidence/N64_DEMO/android-mupen/RESULT.md#playing-the-corrected-slide-and-restoring-the-previous-android-campaign) [Temple slide and campaign checks](evidence/N64_DEMO/temple-interface/RESULT.md#directional-field-on-the-temple-slide)

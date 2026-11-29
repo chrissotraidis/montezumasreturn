@@ -1394,3 +1394,27 @@ run reached the east ledge at tick 777 at full health. The private host
 trial collected all eight entrance treasures and kept full health through
 6,854 inputs, then failed to pass the moving eye gate. The established
 playable ROM and its perfect route remain the cartridge baseline.
+
+### Perfect Temple with the authored-plane host trial
+
+Changing the timing of jumps at the entrance gate did not free the blocked
+trial. The right eye panel was still enabled. Four-tick object samples
+showed that the fallback panel and the counter's disable actions had already
+fired before the right plate enabled its eye. In the successful reference
+route the right eye stayed disabled after both buttons. Both runs awarded
+the 200 entrance points, so the score alone could not establish passage.
+
+The new ordinary controller fixture lines up west of both plates and crosses
+each once going east. A fresh native Mac New Game reached FLEX at tick 6,282
+with 8/84 treasures, 5,200 points, full health and all three hats. The
+authored-plane host trial reached the same room with the same totals.
+In the later secret passage the guard followed Max through the door and
+dropped its gem on the Jeffer side. The controller collected it, walked back
+into SECROT and completed the east passage with its existing room checks.
+
+Two independent 16 ms host runs of `fixtures.temple_perfect_slide` from New
+Game matched all 65,336 controller inputs and all 65,337 state rows. Both
+finished in SEEYA with 84/84 treasures, 61,450 stage points, one hat,
+0.80 health and completion state 4. All 233 host tests passed. Cartridge
+execution, frame pacing and Pak restoration with this experimental collision
+implementation still need verification.

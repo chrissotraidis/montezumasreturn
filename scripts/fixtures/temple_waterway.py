@@ -88,6 +88,10 @@ class Temple:
             yield keys
         yield from self.hold(settle)
 
+    def press_entrance_buttons(self):
+        yield from self.go(-19.78,102.82,2.1,.28)
+        yield from self.go(-15.75,102.82,2.2,.28)
+
     def flex_cross(self):
         yield from self.aim(-1.57)
         end = self.t + 11
@@ -170,8 +174,7 @@ class Temple:
         self.checkpoint("entrance ramp")
         yield from self.aim(0.025)
         yield from self.go(-17.62,103.17,2.0,.25)
-        yield from self.go(-19.78,102.82,2.1,.28)
-        yield from self.go(-15.75,102.82,2.2,.28)
+        yield from self.press_entrance_buttons()
         self.checkpoint("both entrance buttons")
         if self.f("score") < 200:
             raise ValueError("did not press both original entrance buttons")
