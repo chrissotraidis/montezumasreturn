@@ -16,7 +16,7 @@ From the main checkout open `build/n64/review/temple-fenced-20261128/Temple-N64-
 
 ## Play the assembled campaign preview
 
-Open `build/n64/review/campaign-nine-stage-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+Open `build/n64/review/campaign-gembox-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The GEMBOX guards now drop all thirty gems through their damage actions. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 ## Download the 24 November baseline
 
