@@ -338,6 +338,9 @@ static float wrap_linear(float value,float lo,float hi) {
 }
 
 void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
+    uint64_t seen=0;
+    for (int r=0;r<room_count;++r)
+        if ((unsigned)rooms[r]<64) seen|=UINT64_C(1)<<rooms[r];
     ++bs->pose_epoch;
     for (int m = 0; m < bs->moving_count; ++m) {
         body_t *b = &bs->list[bs->moving[m]];
@@ -347,9 +350,10 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
         // Actor/animation-only frames already hold the preceding tick's
         // completed pose. They change in bodies_sync after gameplay, not here.
         if (!b->path_moving) continue;
-        bool active = false;
-        for (int r = 0; r < room_count; ++r)
-            active |= b->inst->room == rooms[r] || (rooms[r] < 64 && (b->also >> rooms[r] & 1));
+        const int home=b->inst->room;
+        bool active=(seen & b->also)!=0;
+        if ((unsigned)home<64) active|=(seen>>home)&1;
+        else for (int r=0;r<room_count;++r) active|=home==rooms[r];
         if (!active && !b->awake) {
             // A messaged parent can move outside visible rooms. Descendant
             // path clocks remain paused, but their placement follows it.

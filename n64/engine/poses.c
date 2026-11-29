@@ -120,16 +120,24 @@ void poses_bind(poses_t *p,bodies_t *b,actors_t *actors,
 }
 
 void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
-    for (int i=0;i<p->bodies->count;++i) {
+    for (int m=0;m<p->bodies->moving_count;++m) {
+        const int i=p->bodies->moving[m];
         body_t *b=&p->bodies->list[i];
         if (!b->driven) continue;
-        int role=ANIM_IDLE,room=b->inst->room;
+        const int actor=p->actor_of[i];
+        const actor_t *a=actor>=0 ? &p->actors->list[actor] : NULL;
+        const int room=a ? a->room : b->inst->room;
+        bool active=false;
+        for (int k=0;k<seen_count;++k) active|=room==seen[k];
+        // A controller crossing out of a seen room must finish its new pose.
+        if (a && !active) active=memcmp(b->now.t,a->p,sizeof b->now.t)!=0;
+        b->pose_active=active || (b->parent && b->parent->driven && b->parent->pose_active);
+        if (!active || !animations_bound(p->animations,i)) continue;
+
+        int role=ANIM_IDLE;
         float speed=0;
         uint32_t pulse=0;
-        const int actor=p->actor_of[i];
-        if (actor>=0) {
-            const actor_t *a=&p->actors->list[actor];
-            room=a->room;
+        if (a) {
             speed=sqrtf(a->v[0]*a->v[0]+a->v[2]*a->v[2]);
             if (a->awake && speed>.1f) role=speed>a->def->walk_speed+.1f ? ANIM_RUN : ANIM_MOVE;
             if (!a->awake && (a->def->flags&ACTOR_ASLEEP)) role=ANIM_SLEEP;
@@ -139,14 +147,7 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
             if (a->hit_active) { role=ANIM_HIT; pulse=a->hit_pulse; }
             if (!a->alive) role=ANIM_DEATH;
         }
-        bool active=false;
-        for (int k=0;k<seen_count;++k) active|=room==seen[k];
-        // A controller can cross out of a seen room on this tick. Finish its
-        // changed root/children once even if the destination is not visible.
-        if (actor>=0) active|=memcmp(b->now.t,p->actors->list[actor].p,sizeof b->now.t)!=0;
-        b->pose_active=active || (b->parent && b->parent->driven && b->parent->pose_active);
-        if (active && animations_bound(p->animations,i))
-            animations_control(p->animations,i,role,dt,speed,pulse);
+        animations_control(p->animations,i,role,dt,speed,pulse);
     }
     bodies_sync(p->bodies);
 }
