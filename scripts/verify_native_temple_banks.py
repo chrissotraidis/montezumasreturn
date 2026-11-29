@@ -6,13 +6,17 @@ import math
 from pathlib import Path
 
 from fixtures.temple_entrance_treasure import steer
-from verify_native_feedback import ROOT, run_feedback
+from verify_native_feedback import ROOT, TEMPLE_MENU, run_feedback
 
 
-def verify(reference, output, host, bridge=False):
-    with (reference / "keys.csv").open(newline="") as stream:
-        changes = {int(row["sequence"]): tuple(filter(None, row["held_for_next_tick"].split(":")))
-                   for row in csv.DictReader(stream)}
+def verify(reference, output, host, bridge=False, opening=None):
+    if reference is not None:
+        with (reference / "keys.csv").open(newline="") as stream:
+            changes = {int(row["sequence"]): tuple(filter(None, row["held_for_next_tick"].split(":")))
+                       for row in csv.DictReader(stream)}
+        menu = (reference / "menu.keys").read_text()
+    else:
+        menu = TEMPLE_MENU
     # Cross the west and east banks, then jump the two steps to the high row.
     path = ((-55.7, 49.6), (-60.1, 49.8), (-60.1, 44), (-60.1, 37),
             (-55.5, 37), (-51, 37), (-50.6, 49.85), (-50.6, 40), (-54.8, 37),
@@ -42,6 +46,8 @@ def verify(reference, output, host, bridge=False):
         row = frame.campaign
         if index is None:
             if not row or row["room"] != room or float(row["player_z"]) >= trigger_z:
+                if opening is not None:
+                    return opening.control(frame) if row and row["state"] == "3" else ()
                 held = changes.get(frame.sequence, held)
                 if "stop" in held:
                     raise ValueError(f"recording ended before {room}")
@@ -71,8 +77,9 @@ def verify(reference, output, host, bridge=False):
             start = frame.tick
         return keys
 
-    frame = run_feedback(output, drive, host=host, seconds=seconds, clock_step=8, entity_ids="PLAYER",
-                         frame_every=1000000, menu=(reference / "menu.keys").read_text(), close_on_stop=True)
+    frame = run_feedback(output, drive, host=host, seconds=300 if opening else seconds, clock_step=8,
+                         entity_ids="PLAYER,EAGLEX1,EAGLEX2" if opening else "PLAYER",
+                         frame_every=1000000, menu=menu, close_on_stop=True)
     if collected != len(awards):
         raise ValueError(f"native run ended after {collected}/{len(awards)} pickups in {room}")
     return frame

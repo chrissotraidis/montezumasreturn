@@ -92,7 +92,7 @@ class EntranceTreasure(TempleTreasureFinish):
             if self.t > end:
                 raise ValueError("eagles survived the hall encounter")
             x, _, z, yaw = self.xyzh()
-            birds = [bird for name in ("EAGLEX1", "EAGLEX2") for bird in self.frame.entities[name]
+            birds = [bird for name in ("EAGLEX1", "EAGLEX2") for bird in self.frame.entities.get(name, ())
                      if float(bird["health"]) > 0]
             if not birds:
                 yield ()
