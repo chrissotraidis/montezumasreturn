@@ -1,5 +1,7 @@
 # N64 continuation loop for Sol 6.1
 
+The standalone Temple route now finishes with 48/84 treasures. The original Mac game and cartridge both collected all eleven pearls while riding the JAMES handle. [Normal Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#taking-the-moving-handle-through-the-james-pearls)
+
 The 27-layout cartridge now retains partial and perfect bonus records. Gopher64 cold-loaded Lair, showed its original 18% TRAP result and reopened the bonus with one hat. [Bonus history and production Pak](evidence/N5/earned-bonus-map/RESULT.md#partial-and-perfect-bonus-records)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)

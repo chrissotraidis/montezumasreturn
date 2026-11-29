@@ -230,24 +230,35 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
             cam[k][1] = d[0] * v->u[0] + d[1] * v->u[1] + d[2] * v->u[2];
             cam[k][2] = d[0] * v->f[0] + d[1] * v->f[1] + d[2] * v->f[2];
         }
-        int n = 0;
-        for (int k = 0; k < 4; ++k) {
-            const float *p = cam[k], *q = cam[(k + 1) % 4];
-            const bool pin = p[2] >= v->near, qin = q[2] >= v->near;
-            if (pin) memcpy(clip[n++], p, 12);
-            if (pin != qin) {
-                const float t = (v->near - p[2]) / (q[2] - p[2]);
-                for (int i = 0; i < 3; ++i) clip[n][i] = p[i] + (q[i] - p[i]) * t;
-                ++n;
+        // Most windows lie wholly on one side of the near plane. Preserve
+        // the four projected corners directly when no edge needs clipping.
+        unsigned inside=0;
+        for (int k=0;k<4;++k)
+            if (cam[k][2]>=v->near) inside|=1u<<k;
+        if (!inside) continue;
+        const float (*polygon)[3]=cam;
+        int n=4;
+        if (inside!=15) {
+            polygon=clip;
+            n=0;
+            for (int k = 0; k < 4; ++k) {
+                const float *p = cam[k], *q = cam[(k + 1) % 4];
+                const bool pin = p[2] >= v->near, qin = q[2] >= v->near;
+                if (pin) memcpy(clip[n++], p, 12);
+                if (pin != qin) {
+                    const float t = (v->near - p[2]) / (q[2] - p[2]);
+                    for (int i = 0; i < 3; ++i) clip[n][i] = p[i] + (q[i] - p[i]) * t;
+                    ++n;
+                }
             }
         }
         if (n < 3) continue;
         float nearest = 1e9f;
-        for (int k = 0; k < n; ++k) nearest = fminf(nearest, clip[k][2]);
+        for (int k = 0; k < n; ++k) nearest = fminf(nearest, polygon[k][2]);
         if (nearest > world_vis_far) continue;
         float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
         for (int k = 0; k < n; ++k) {
-            const float sx = clip[k][0] / (clip[k][2] * VIS_TAN_H), sy = clip[k][1] / (clip[k][2] * VIS_TAN_V);
+            const float sx = polygon[k][0] / (polygon[k][2] * VIS_TAN_H), sy = polygon[k][1] / (polygon[k][2] * VIS_TAN_V);
             lx = fminf(lx, sx), hx = fmaxf(hx, sx), ly = fminf(ly, sy), hy = fmaxf(hy, sy);
         }
         lx = fmaxf(lx, x0), hx = fminf(hx, x1), ly = fmaxf(ly, y0), hy = fminf(hy, y1);

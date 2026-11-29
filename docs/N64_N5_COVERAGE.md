@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Both ares and Gopher64 now verify the uninterrupted Dragonfly unlock, perfect ANGLES bonus and return to the map from New Game. [Five-stage controller and framebuffer checks](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game)
+
 The original and portable engines collected all eight treasures in the opening canyon, upper cave and entrance hall. The standalone cartridge carried them through Gog to finish with 30/84. [Ordinary Temple collection route](evidence/N5/earned-bonus-map/RESULT.md#eight-opening-treasures-and-the-normal-temple-finish)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
@@ -163,3 +165,5 @@ with a peak of seven simultaneously active. First-observed ticks are 37,372,
 The private summary is `build/n64/inventory/t2-factory-observation-20261118-1.json`.
 These observations establish simultaneous capacity, not removal cause, full
 lifetimes, or which factory owns each object.
+
+The [post-ending Boss Start run](evidence/N5/alternate-exits/RESULT.md#all-nine-boss-starts-after-one-new-game) verified that a fresh 27-layout campaign reaches all nine alternate entrances with its earned checkpoint values after the normal ending.
