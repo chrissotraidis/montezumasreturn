@@ -26,6 +26,9 @@ class DragonflyLifts(DragonflySockets):
         self.phase = "boarding the low HICHAIR lift"
         yield from self.swim_to(-16.68, 3.64, 9.93, 10, .55,
                                 lambda: self.f("player_y") > 6.3 and self.f("player_z") < 11.6)
+        yield from self.ride_boarded_lift()
+
+    def ride_boarded_lift(self):
         self.checkpoint("lifted out of the HICHAIR water")
         yield from self.steer((-16.68, 10.92), .80)
         self.phase = "waiting for the two lifts to align"
@@ -44,6 +47,9 @@ class DragonflyLifts(DragonflySockets):
         if self.f("player_y") < 36.4:
             raise ValueError("missed the upper HICHAIR slab")
         self.checkpoint("landed on the upper HICHAIR slab")
+        yield from self.cross_upper_slab()
+
+    def cross_upper_slab(self):
         yield from self.steer((-16.70, 8.45), .48)
         yield from self.steer((-16.70, 5.36), 1.12, jump=True)
         self.checkpoint("reached TSQUARE", ("TSQUARE",))

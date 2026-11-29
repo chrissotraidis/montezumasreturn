@@ -22,7 +22,7 @@ class DragonflyN64Lifts(DragonflyWriteReturn, DragonflyLifts):
         if not self.active("DISCSR"):
             raise ValueError("east disc was not installed")
         self.checkpoint("placed the east disc")
-        yield from self.hold(2)
+        yield from self.leave_east_socket()
         self.phase = "waiting for the pool respawn after the east socket"
         yield from self.wait_for(lambda: self.f("lives") == 2, 12)
         yield from self.wait_for(lambda: self.room == "HICHAIR" and self.row["locomotion"] == "2", 12)
@@ -30,6 +30,9 @@ class DragonflyN64Lifts(DragonflyWriteReturn, DragonflyLifts):
             raise ValueError("lost installed discs at the pool respawn")
         self.checkpoint("pool respawn with both discs installed")
         yield from self.ride_lifts()
+
+    def leave_east_socket(self):
+        yield from self.hold(2)
 
 
 ENTITY_NAMES = ("FBZOO", "FZONE", "DISCSL", "DISCSR", "RUSTL", "RUSTH")

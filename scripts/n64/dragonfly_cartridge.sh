@@ -4,13 +4,13 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 action=${1:?build or verify}
-layout=${2:?normal, pearls, arc, dome or alternate}
-host=${3:?host-finish, host-pearls, host-arc, host-dome or host-swarm output directory}
+layout=${2:?normal, pearls, arc, dome, perfect or alternate}
+host=${3:?host-finish, host-pearls, host-arc, host-dome, host-perfect or host-swarm output directory}
 out=${4:?private cartridge output directory}
 [[ $host = /* ]] || host="$mr64_repo/$host"
 [[ $out = /* ]] || out="$mr64_repo/$out"
 case $layout in
-    dome|arc|pearls|normal) stage=WATER; label=Dragonfly-Dungeon; profile=() ;;
+    perfect|dome|arc|pearls|normal) stage=WATER; label=Dragonfly-Dungeon; profile=() ;;
     alternate) stage=WATERX; label=Dragonfly-Dungeon-Boss; profile=(--dragonfly-drain-prefix) ;;
     *) exit 2 ;;
 esac
@@ -23,7 +23,7 @@ case $action in
         diff -qr "$host/fs/water" "$out/fs/water" -x menu
         mv "$out/fs/water" "$out/fs/t1"
         probe=finish
-        if [[ $layout == pearls || $layout == arc || $layout == dome ]]; then probe=collection; fi
+        if [[ $layout == pearls || $layout == arc || $layout == dome || $layout == perfect ]]; then probe=collection; fi
         for target in play "$probe"; do
             name="$label"
             if [[ $target = "$probe" ]]; then
@@ -40,11 +40,12 @@ case $action in
         log="${5:-$out/ares/log.txt}"
         python3 n64/tools/campaign_log.py "$log" "$out/rom.csv" "$out/rom-entities.csv"
         status=0
-        if [[ $layout == pearls || $layout == arc || $layout == dome ]]; then
+        if [[ $layout == pearls || $layout == arc || $layout == dome || $layout == perfect ]]; then
             python3 n64/tools/check_dragonfly_inventory.py "$layout" "$host/host.csv" "$host/host.log" >"$out/collection.json"
             score=39000
             if [[ $layout == arc ]]; then score=40500; fi
             if [[ $layout == dome ]]; then score=44000; fi
+            if [[ $layout == perfect ]]; then score=54500; fi
             if ! grep -Fxq "MR64 Dragonfly defeated_mask=1ff room=WATEND score=$score lives=1 deaths=2" "$log"; then
                 echo "Missing normal Dragonfly collection and boss exit" >&2
                 status=1

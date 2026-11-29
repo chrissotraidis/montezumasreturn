@@ -3,9 +3,9 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
-mode=${1:?supply drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome or host-swarm}
+mode=${1:?supply drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome, host-perfect or host-swarm}
 out=${2:?supply a fresh private build directory}
-if [[ $mode == host-pearls || $mode == host-arc || $mode == host-dome ]]; then
+if [[ $mode == host-pearls || $mode == host-arc || $mode == host-dome || $mode == host-perfect ]]; then
     clock=(--dt .016)
 else
     clock=(--dt-from "${3:?supply the matching private native campaign.csv}")
@@ -15,10 +15,11 @@ stage=water
 probe=n5_dragonfly_water
 export MR64_DRAGONFLY_DRAIN_PROBE=0
 case "$mode" in
-    host-pearls|host-arc|host-dome)
+    host-pearls|host-arc|host-dome|host-perfect)
         fixture=fixtures.dragonfly_write_pearls
         if [[ $mode == host-arc ]]; then fixture=fixtures.dragonfly_opening_arc; fi
         if [[ $mode == host-dome ]]; then fixture=fixtures.dragonfly_dome_pearls; fi
+        if [[ $mode == host-perfect ]]; then fixture=fixtures.dragonfly_perfect; fi
         export MR64_TREASURE_ENTITIES=1
         ;;
     host-swarm)
@@ -62,7 +63,7 @@ case "$mode" in
         export MR64_ENTITY_NAMES=BIGMIKE,MMIKE0,MMIKE1,BMLIGHT
         cartridge=Dragonfly-Dungeon-Boss
         ;;
-    *) echo "Choose drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome or host-swarm" >&2; exit 2 ;;
+    *) echo "Choose drain, normal, discs, bridge, boss, host-west, host-arena, host-finish, host-pearls, host-arc, host-dome, host-perfect or host-swarm" >&2; exit 2 ;;
 esac
 [[ $out = /* ]] || out="$mr64_repo/$out"
 mkdir "$out"

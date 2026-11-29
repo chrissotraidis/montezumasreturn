@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
+
 Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
 
 Normal Dragonfly has a 36/60 cartridge collection from WENTER through WATEND. All eleven WRITE pearls and nine boss enemies were earned. The 54,301-state trace, mixer and captures pass. The instrumented Gopher64 run averaged 28.617 fps. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#eleven-pearls-in-the-write-pool).
