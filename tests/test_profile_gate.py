@@ -61,6 +61,14 @@ class ProfileGateTests(unittest.TestCase):
         def inspect(lines, totals=total):
             return GATE.temple_intervals("\n".join(lines), totals, 26525)
         self.assertEqual(inspect(records)["below_30"], 0)
+        self.assertEqual(inspect(records)["frame_counter"], "frames")
+        presented = [f"{line} presented={int(line.split('frames=')[1]) - 1}" for line in records]
+        current = inspect(presented)
+        self.assertEqual(current["frame_counter"], "presented")
+        self.assertEqual(current["windows"][0]["frames"], 499)
+        self.assertEqual(current["windows"][-1]["frames"], 264)
+        self.assertFalse(inspect([records[0], *presented[1:]])["valid"])
+        self.assertFalse(inspect([records[0] + " presented=501", *presented[1:]])["valid"])
         slow = inspect(records, dict(total, elapsed_us=426000000))
         self.assertEqual(slow["below_30"], 1)
         self.assertEqual(slow["slowest"]["start_tick"], 26000)

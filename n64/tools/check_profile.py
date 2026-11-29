@@ -21,17 +21,23 @@ def temple_intervals(log, timing, ticks):
     expected = list(range(1000, ticks + 1, 1000))
     if ticks != 26525 or [r.get("progress") for r in records] != expected:
         return {"valid": False, "reason": "incomplete standalone Temple trace"}
+    has_presented = ["presented" in row for row in records]
+    if any(has_presented) and not all(has_presented):
+        return {"valid": False, "reason": "missing presentation count"}
+    counter = "presented" if all(has_presented) else "frames"
+    if any(row.get(counter, 0) > row.get("frames", 0) for row in records):
+        return {"valid": False, "reason": "presentation count exceeds submitted frames"}
     previous_tick = previous_frames = previous_us = 0
     windows = []
-    for row in [*records, dict(progress=ticks, frames=timing["frames"], elapsed_us=timing["elapsed_us"])]:
-        frames = row.get("frames", 0) - previous_frames
+    for row in [*records, {"progress": ticks, counter: timing["frames"], "elapsed_us": timing["elapsed_us"]}]:
+        frames = row.get(counter, 0) - previous_frames
         elapsed = row.get("elapsed_us", 0) - previous_us
         if frames < 1 or elapsed < 1:
             return {"valid": False, "reason": "invalid frame or clock counter"}
         windows.append(dict(start_tick=previous_tick, end_tick=row["progress"], frames=frames,
                             elapsed_us=elapsed, fps=frames * 1_000_000 / elapsed))
-        previous_tick, previous_frames, previous_us = row["progress"], row["frames"], row["elapsed_us"]
-    return dict(valid=True, windows=windows, slowest=min(windows, key=lambda window: window["fps"]),
+        previous_tick, previous_frames, previous_us = row["progress"], row[counter], row["elapsed_us"]
+    return dict(valid=True, frame_counter=counter, windows=windows, slowest=min(windows, key=lambda window: window["fps"]),
                 below_30=sum(window["fps"] < 30 for window in windows))
 
 
@@ -100,7 +106,8 @@ def check(path, completion='ok Temple complete', *, drain_prefix=False, circus_a
         intervals = temple_intervals(log, timing, sections.get("player", {}).get("count", 0))
         timing["intervals"] = intervals
         checks["temple_interval_rate"] = (completion == "ok Temple complete" and presentation is not None and
-                                         intervals["valid"] and intervals["below_30"] == 0)
+                                         intervals["valid"] and intervals["frame_counter"] == "presented" and
+                                         intervals["below_30"] == 0)
     return dict(passed=all(checks.values()),schema=schema,checks=checks,timing=timing,memory=memory,presentation=presentation,
                 sections=sections,counter=counter,memory_observer=observer,
                 rdp_fence_is_pipeline_upper_bound=True,

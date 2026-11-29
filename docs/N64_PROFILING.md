@@ -217,3 +217,9 @@ The movement solver uses the same facing direction across many of its ten physic
 On the signed-material Temple route from normal entry through 84/84 treasure, a counted host run reused the pair on 500,578 of 584,717 ordinary movement substeps (85.6%). The 66,210 controller inputs produced the same full trace. All nine normal-stage traces matched byte for byte over 437,467 inputs with four in-memory save/load checks per stage. The unit suite passed all 222 tests.
 
 The before and after Temple HUD diagnostic ROMs contain identical DragonFS images. Both are queued for the same ares route, including four captured frames, entity and player traces, audio counters and guest pacing measurements. The substep count measures avoided calculations. The effect on Temple boss-room frame rate remains open.
+
+### Submitted and presented frames at Temple interval boundaries
+
+The standalone Temple profiler now samples completed presentation callbacks and guest time together every 1,000 inputs. This permits the interval containing a slow frame to be identified even when a frame is still in flight at the boundary. The final report already waits for every submitted frame. Historical standalone logs retain their whole-stage rates and expose submitted-frame interval estimates under `frame_counter: frames`. The sustained 30 fps milestone requires `frame_counter: presented` for all intervals.
+
+The baseline and heading-reuse diagnostic cartridges were rebuilt with this counter and identical stage assets. The private comparison checks all 26,526 player rows (including the starting pose), the entity trace, room occupancy and every interval through the last 525 inputs. A rehearsal on two previous ares logs located the uninterrupted PLACE boss-room window at inputs 24,001–25,000. Their submitted-frame estimates were 25.44 and 25.66 fps. The new pair's presentation measurements are pending.
