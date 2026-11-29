@@ -331,3 +331,9 @@ Across 144 complete gameplay timing windows in Monkey, nine fell below 30 fps. T
 ### Circus results and normal Spikes entry after perfect Temple
 
 The same New Game completed Circus at input 42,568 in ENDIT with 22,000 points, 22 treasures and one hat. All 172 scheduled states matched the host. The mixer advanced by 22,382,080 stereo frames during the stage. The Circus entrance, Circus results and Spikes entrance each matched the previous assembled-cartridge capture pixel for pixel. The map opened Spikes in INCOME and the next 250 inputs took Max to FOYA. The 26 Circus music requests matched the route's 23 track starts and three stops. All 1,297 sound-effect entries matched the earlier cartridge run. [Campaign audio evidence](../../../N64_AUDIO.md#room-music-across-the-normal-campaign)
+
+### Spikes results and normal Rat Race entry after perfect Temple
+
+The uninterrupted New Game completed Spikes at input 47,570 with 17,500 points, 21 treasures and two hats in T2DOWN. All 192 scheduled samples matched the host. The earned map opened Rat Race in WELCOME. Its entrance matched all 320 × 240 pixels of the earlier assembled run. The two Spikes results screens differed in 216 pixels; the earlier recovery-enabled build earned 19,500 points and 23 treasures.
+
+Spikes issued all 25 expected music requests (22 starts and three stops). The stereo mixer advanced 24,881,664 frames from entry to exit. Across 154 gameplay timing windows, the median was 31.16 fps and 17 windows fell below 30. The slowest was 19.33 fps over inputs 46,824–47,017 in SKBROOM.
