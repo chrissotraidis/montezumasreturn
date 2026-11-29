@@ -121,16 +121,18 @@ typedef struct {
     uint16_t room, points;
     uint8_t state, checkpoint, treasure, lives, deaths;
 } trace_row_t;
-static trace_row_t *trace_rows;
 static uint32_t trace_count, trace_capacity;
-static void trace_dump(const world_t *w) {
-    for (uint32_t i=0;i<trace_count;++i) {
-        const trace_row_t *r=&trace_rows[i];
-        debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
-               (unsigned long)(i+1),r->p[0],r->p[1],r->p[2],r->yaw,r->pitch,w->rooms[r->room].name,
-               r->points,r->state,r->checkpoint,r->health,r->treasure,r->stage,r->lives,r->deaths);
-    }
+static void trace_print(const world_t *w,uint32_t tick,const trace_row_t *r) {
+    debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
+           (unsigned long)tick,r->p[0],r->p[1],r->p[2],r->yaw,r->pitch,w->rooms[r->room].name,
+           r->points,r->state,r->checkpoint,r->health,r->treasure,r->stage,r->lives,r->deaths);
 }
+#ifndef MR64_STREAM_TRACE
+static trace_row_t *trace_rows;
+static void trace_dump(const world_t *w) {
+    for (uint32_t i=0;i<trace_count;++i) trace_print(w,i+1,&trace_rows[i]);
+}
+#endif
 #endif
 #if defined(MR64_RING_PROBE) || defined(MR64_MONKEY_SOCKET) || defined(MR64_CIRCUS_WEST_KEY) || defined(MR64_WATER_BUBBLES)
 static uint32_t inventory_stock(const events_t *events,uint32_t name) {
@@ -144,9 +146,14 @@ static void trace(uint32_t tick, float stage, const player_t *p, const world_t *
 #ifdef MR64_PROFILE
     (void)w;
     if (trace_count>=trace_capacity || tick!=trace_count+1) harness_done("fail profile trace capacity/order");
-    trace_rows[trace_count++]=(trace_row_t){.p={p->p[0],p->p[1],p->p[2]},.yaw=p->yaw,.pitch=p->pitch,
+    const trace_row_t row={.p={p->p[0],p->p[1],p->p[2]},.yaw=p->yaw,.pitch=p->pitch,
         .health=p->health,.stage=stage,.room=p->room,.points=e->points,.state=e->complete ? 4 : c->time_limit && campaign_finished(c) ? 6 : 3,
         .checkpoint=e->checkpoint,.treasure=a->treasure,.lives=c->lives,.deaths=c->deaths};
+#ifdef MR64_STREAM_TRACE
+    trace_print(w,++trace_count,&row);
+#else
+    trace_rows[trace_count++]=row;
+#endif
 #else
     debugf("MR64C %lu %.6f %.6f %.6f %.6f %.6f %.8s %d %d %d %.4f %d %.6f %d %d\n",
            (unsigned long)tick, p->p[0], p->p[1], p->p[2], p->yaw, p->pitch,
@@ -1124,8 +1131,10 @@ load_stage:
     if (!replay_open(&replay, STAGE_ROM("temple.bin"))) harness_done("fail replay load");
 #ifdef MR64_PROFILE
     trace_capacity=replay.ticks+1;
+#ifndef MR64_STREAM_TRACE
     trace_rows=malloc(trace_capacity*sizeof *trace_rows);
     if (!trace_rows) harness_done("fail profile trace allocation");
+#endif
 #endif
 #endif
     int size;
@@ -2212,7 +2221,9 @@ load_stage:
     sys_get_heap_stats(&heap);
 #ifdef MR64_PROFILE
     music_io_hold(true);
+#ifndef MR64_STREAM_TRACE
     trace_dump(&level.world);
+#endif
 #endif
 #ifdef MR64_AV
 #if defined(MR64_ALTERNATE_EXIT)
