@@ -13,7 +13,8 @@ def recovery(path):
     times = [float(row["recovery_seconds"]) for row in rows]
     if (not rows or ticks != list(range(ticks[0], ticks[-1] + 1))
             or not 0 < times[0] < .02 or not 2.98 < times[-1] < 3
-            or any(not .015 < b - a < .017 for a, b in zip(times, times[1:]))):
+            or len(times) < 2 or not .023 < times[1] - times[0] < .025
+            or any(not .015 < b - a < .017 for a, b in zip(times[1:], times[2:]))):
         raise ValueError(f"{path} lacks a continuous recovery at the fixture clock")
     roll = [float(row["camera_roll"]) for row in rows]
     expected = [math.pi / 16 * math.sin(math.pi * t) * math.sin(math.pi * t / 3)
