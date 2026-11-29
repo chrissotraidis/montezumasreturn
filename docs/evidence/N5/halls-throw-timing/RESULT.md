@@ -32,3 +32,51 @@ The two projectile factories can receive a light fade in the same event list tha
 The normal comparison spans 3,375 consecutive ticks around the boss fight. At tick 29,292 Max lost a hat. The native row reports the new life’s reset timestep after the light had already advanced with the previously scheduled 24 ms. The normal fixture uses the preceding campaign row's scheduled timestep throughout. The alternate comparison spans all 4,838 ticks. Both cartridges matched light activation, position, fade target and fading state for their recorded generations. The probes run without rendering. Ordinary boss behavior and the full playable Halls exit remain open.
 
 Use n64/tools/halls_light_fixture.py with --observed-fades and --layout WOOD or WOODX. Place its output in FS_ROOT/halls-light, build n5_halls_light.z64 and run the result under ares. The original runs need projectile positions, light world frames, light controller telemetry and consecutive campaign rows. Private evidence is under build/check in the halls-fade-timing worktree.
+
+## Selecting the throw
+
+An opt-in native trace reads the boss controller's queue cursors, pending
+commands, selected throw, action phase and timer. The queue has six circular
+slots and keeps one empty to distinguish full from empty. A throw remains at
+the front during its windup. Release mode 681 dispatches the selected action
+and consumes the front request. Mode 682 ends the animation sequence.
+
+In the normal WOOD fight, all 3,903 active boss states and seven releases
+matched the portable queue on both the host and an 8 MiB ares cartridge.
+WOODX matched across 4,717 states and nine releases. The alternate fight
+held throw 1 and throw 0 simultaneously. Frame 24 released throw 1 at
+tick 3,372, leaving throw 0 pending until tick 4,286. The checker compares
+the resulting DIZZY, EXPLODE or MGEORGE birth on the next update against
+the original entity trace. It also checks wrap, full-queue rejection and
+empty releases. The normal native run reached its WSTART exit at tick 32,331.
+
+The cartridge probe receives observed request arrivals and animation frame
+crossings. It verifies queue order, release selection and final queue contents.
+The Halls game still needs its own boss movement, throw timing, release actions
+and full-stage run before this counts as a campaign exit.
+
+Use the native controllers above with `MONTE_ENTITY_BOSS_QUEUE=1` and
+`MONTE_ENTITY_CLIP_IDS=MBOSS`. For the normal run, allow the original
+message loop to continue after the last controller packet and use
+`--accept-level-exit wood`. Build the two private fixtures with
+`n64/tools/halls_throw_queue_fixture.py DISC WOOD ENTITIES normal.bin`
+and the equivalent WOODX invocation for `alternate.bin`. Place both
+files in `FS_ROOT/halls-throws/` for `n5_halls_throws.z64`.
+
+## Full Halls conversion and release dispatch
+
+Both WOOD and WOODX now convert their complete gameplay assets. Normal Halls has 44 rooms, 81 textures, five streamed music tracks and 80 effects. The alternate has six rooms, 34 textures, one music track and 35 effects. Each has distinct event, factory, scene light, animation and save identity data.
+
+For the two flying projectile products the retail definitions contain an empty default animation list and no KIP clip. The original flyer damage handler subtracts health only after receiving animation mode 1. The converter records the absence of that cue. Animated flyers still require a supported authored damage cue. Tests cover both cases.
+
+The event compiler associates the three boss requests with their animation clip, release frame, playback rate and ordinary action range. The shared dispatcher now delivers both the initial room trigger and the delayed repeat requests to the boss queue. Releases run the same factory, counter and light paths as other game events. All three products, 19 light dispatches and the two delayed requeues matched on the host and on the 8 MiB ares MIPS cartridge in each layout. The MIPS run used owner 121 in the normal layout and owner 11 in the alternate. The test invokes the release boundary directly. Boss movement, animation selection, body scaling and a full earned ending need further verification.
+
+For the isolated check, run n64/tools/halls_action_assets.py on the private retail DATA directory into FS_ROOT/halls-actions, then build n5_halls_actions.z64. For playable assets, run mr64conv.py with --scene-lighting and the normal or alternate WOOD level. The first normal portable playthrough enters DROPIN, lands in WSTART and reaches OUNDIE through the rotating bridge, Rooter and Fastlane. It defeated the cross guard with 3,000 points.
+
+### Normal-entry Halls cross
+
+The portable host ran 11,229 ordinary control intervals from DROPIN to RAMPOUT. Max took the cross from the guard-room lift, rode the moving decks back, collected the four ramp pickups and installed it at the socket. The fixture checks that SCROSS becomes enabled and BLZONE becomes disabled before Max passes through the gate. He exited the gate with 9,000 points and half health. The native normal-exit trace supplied the timestep schedule. A new controller recording and host trace are private under `build/cross/installed.*` in the halls-action-routing worktree.
+
+Run `n64/tools/sim_feedback.py fixtures.halls_n64_cross OUTPUT --assets WOOD_ASSETS --recording RETAIL_RECORDING --dt-from NATIVE_CAMPAIGN_CSV --trace HOST_CSV` with `MR64_START_FIRST=1`, `MR64_LEVEL_NAME=wood` and the current host simulator. The fixture uses ordinary movement, turning, jumping and combat through the normal starting room. The following east-branch flippers and eventual boss exit have separate checks.
+
+From the same opening, the host fixture `fixtures.halls_n64_flippers` crossed all four rotating flippers into CLOW at input 12,139 with 9,000 points. It uses the native feedback controller's launch windows. For this fixture the simulator presents matrix telemetry in the native column-major order. Facing along the paddles lets Max use forward speed for the gaps. An independent longer run reproduced every one of those control intervals and reached the upper Crepe floor. The two slimes on the Crepe approach and landing can still cost a hat.

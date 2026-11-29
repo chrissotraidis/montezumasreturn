@@ -26,3 +26,17 @@ class CombatConversionTests(unittest.TestCase):
     def test_default_and_false_preserve_previous_recipe(self):
         self.assertEqual(self.packet('')[0],5)
         self.assertEqual(self.packet('STUN_WHILE_PUNCHING false\n')[0],5)
+
+    def test_body_without_a_hit_animation_cannot_deliver_damage_mode(self):
+        actor=script.parse('CONTROLLER_TYPE bat2\n')
+        conv=SimpleNamespace(combat_trees=[actor],library=None)
+        with patch('n64.tools.mr64combat.definitions',return_value=[]):
+            raw,_=compile_combat(conv)
+        self.assertEqual(struct.unpack_from('>H',raw,18)[0],19)
+        self.assertEqual(struct.unpack_from('>f',raw,28)[0],-1)
+
+    def test_unresolved_hit_cue_on_an_animated_flyer_still_rejects(self):
+        actor=script.parse('CONTROLLER_TYPE bat2\nBODY_ANIM FLIGHT\n')
+        conv=SimpleNamespace(combat_trees=[actor],library=None)
+        with patch('n64.tools.mr64combat.definitions',return_value=[]), self.assertRaises(ValueError):
+            compile_combat(conv)
