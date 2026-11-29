@@ -5,7 +5,7 @@ The converter reads the stage clock and two authored objective strings. All nine
 | Stage | Clock | Ordinary entrance test | Compared host/cartridge states |
 | --- | ---: | --- | ---: |
 | 1, BOUNCE | 60 s | Neutral timeout and a separate chase collecting all 20 moving gems, 20,000 points | 1,085 on the perfect run |
-| 2, WHIRL | 50 s | Neutral timeout | 3,127 |
+| 2, WHIRL | 50 s | Neutral timeout and a perfect 82-gem collection, 46,500 points | 3,127 on timeout, 2,145 on perfect collection |
 | 3, TRAP | 40 s | Neutral timeout | 2,501 |
 | 4, ANGLES | 65 s | Neutral timeout | 4,064 |
 | 5, TOP | 60 s | Neutral input stomps the first block, then loses the last hat with 55.534 seconds remaining. A second route stomps every block and earns 29,000 points | 185 on death, 2,090 on perfect collection |
@@ -23,3 +23,31 @@ Bonus 5 ends quickly enough that the four two-second stereo capture windows over
 Use `bash scripts/n64/bonus_clock.sh bonus9 build/<fresh-label>` for neutral timeout or append a native campaign.csv and `death` for the Bonus 5 death check. Use `perfect` for Bonus 1's chase or Bonus 5's block route. Private native traces, inputs, playable .n64 and .z64 files, AV and parity receipts are in the lair-cobra worktree under build/bonus-clock. Existing saves and the delivered Temple demo have separate directories.
 
 The integrated source passed all 184 host tests. The Temple frontend probe exercised ten screens, one Pak save and two restores, with all 42 captured PNGs identical to the reviewed interface. This evidence covers direct level entry. Normal campaign unlock, entry, return, rewards, earned Pak continuation across levels and the assembled ending remain open.
+
+
+## Bonus 2 perfect collection
+
+From the ordinary WHIRL entrance, the route clears four floor rows, intercepts
+the lower rotating spiral, rides the central lift, collects the upper spiral
+from the narrow plank and jumps to the five-gem drop. Ares matched all 2,145
+host states across 2,144 controller inputs, with zero position error. It finished
+with 82/82 treasures, 46,500 points, one hat and 15.697 seconds remaining.
+All 1,388,544 stereo frames passed the clipping and underrun checks.
+
+On the native Mac reference the same steering routine followed the original
+moving gems on its own clock. It reached state 6 at tick 1,533 with 82/82,
+46,500 points, one hat and 12.528 seconds remaining. The original stopped
+requesting gameplay input on completion. The verifier read its final campaign
+row and checked the positive timer, full collection, health, lives and clean
+close. This is direct bonus entry on both machines. Earning access from a
+campaign level is a separate check.
+
+To reproduce, create a fresh ignored output directory for each invocation.
+
+```sh
+bash scripts/n64/bonus_clock.sh bonus2 build/whirl-clock '' perfect
+MONTE_ENTITY_ANONYMOUS_ROOM=WHIRL MR64_WHIRL_HOST_ENTITIES="$PWD/build/whirl-clock/host-entities.csv" \
+  python3 scripts/verify_native_feedback.py build/native/whirl-reference \
+  --route scripts/fixtures/bonus2_native.py --guest-args='-wbonus2.wpr bonus2' \
+  --entity-ids PLAYER --clock-step 8 --seconds 12 --accept-perfect-bonus bonus2 --close-on-stop
+```
