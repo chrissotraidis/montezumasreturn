@@ -44,6 +44,10 @@ New review packages include the runtime and font notices beside the ROM and hash
 
 ## Source review snapshot
 
+On 29 November the private source ZIP for `b8c0921` was extracted into a fresh directory. All 206 core tests and 11 script tests passed there using the existing host Python environment and compiler. The extracted tree had no linked retail data, saves, source disc or Git checkout. This checks the source distribution on the development Mac. The owner’s independent Mac build and playtest remain pending.
+
+The ZIP contains 1,249 files. Every member matched its Git blob and the history audit compared 4,540 entries across 887 commits against the 154 retail files. The private archive is `build/n64/review/source-b8c0921/Source.zip`, 5,496,008 bytes, SHA-256 `1810f413d75f2fc917a25d20b6ea29017d0e399ec8ed3c5dfaa4110d2e8fdb90`. The verification receipt and both extracted-tree test logs sit beside the archive.
+
 The source bundle for the playable Temple–Cat–Lair handoff, finale playback
 diagnostic and Halls projectile lights is at
 `build/n64/review/source-3e01bfa/Source.zip` in the main checkout. Its

@@ -25,6 +25,15 @@ def check(log, traces, circus_start=None, ending_start=None):
         else:
             stages = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood")
             completion = "full campaign ending"
+            if lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
+                raise ValueError("Expected one fresh New Game")
+            if any(line.startswith("MR64 pak loaded ") for line in lines):
+                raise ValueError("New Game chain restored a Pak note")
+            expected_maps = [*range(1, 9), 8]
+            maps = [int(line.split("selection=")[1].split()[0]) for line in lines
+                    if line.startswith("MR64 menu screen=10 selection=")]
+            if maps != expected_maps:
+                raise ValueError(f"Unexpected New Game map selections: {maps}")
         # Halls is reopened after the movie to present the saved results.
         entries = (*stages, "wood") if ending_start == "new" else ("t1", *stages, "wood")
         if len(traces) != len(stages) or "MR64 campaign ending presented=1530" not in lines:
