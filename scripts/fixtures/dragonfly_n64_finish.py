@@ -6,6 +6,8 @@ from fixtures.guard_fight import punch_guard
 
 
 class DragonflyN64Finish(SwarmEvidence, DragonflyN64BossEntry):
+    swarm_gap = 1.05
+
     def cross_guard_hall(self):
         yield from punch_guard(self, "LNICK", 35, gap=1.13)
         yield from super().cross_guard_hall()
@@ -55,7 +57,7 @@ class DragonflyN64Finish(SwarmEvidence, DragonflyN64BossEntry):
             if name == "MMIKE1":
                 # Pull the remaining medium guard away from the door jamb.
                 yield from self.steer((-20.6, -52.8), 5.5)
-            yield from punch_guard(self, name, 90, gap=1.05, attacks=("shift", "space"))
+            yield from punch_guard(self, name, 90, gap=self.swarm_gap, attacks=("shift", "space"))
         self.verify_swarm()
         yield from self.wait_for(lambda: float(self.frame.entities["WEXIT"][0]["y"]) > 11.8, 12)
         yield from self.aim(0)

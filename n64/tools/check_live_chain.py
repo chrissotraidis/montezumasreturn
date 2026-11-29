@@ -1,4 +1,4 @@
-"""Compare the three completed fixed-clock campaign stages against their independent host traces."""
+"""Compare the completed fixed-clock campaign stages against their independent host traces."""
 import argparse
 import csv
 import json
@@ -11,12 +11,16 @@ FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "h
 def check(log, traces):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
-    if [line.split()[3] for line in markers] != ["rom:/t1/", "rom:/rec/", "rom:/un/", "rom:/water/"]:
+    stages = ("t1", "rec", "un", "water", "platter")
+    if len(traces) not in (3, 4):
+        raise ValueError("Supply one trace for every completed stage (three or four)")
+    if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in stages[:len(traces)+1]]:
         raise ValueError("Unexpected stage entry order")
-    if not any("DONE ok live Temple Cat Lair chain" in line for line in lines):
-        raise ValueError("Missing earned Dragonfly entry")
+    completion = "Temple Cat Lair Dragonfly" if len(traces) == 4 else "Temple Cat Lair"
+    if not any(f"DONE ok live {completion} chain" in line for line in lines):
+        raise ValueError("Missing final playable stage entry")
     report = {}
-    for stage, trace in zip(("t1", "rec", "un"), traces):
+    for stage, trace in zip(stages, traces):
         with trace.open(newline="") as file:
             rows = list(csv.DictReader(file))
         count = len(rows) - 1
@@ -39,6 +43,6 @@ def check(log, traces):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
-    parser.add_argument("traces", type=Path, nargs=3, metavar="HOST_CSV")
+    parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
     args = parser.parse_args()
     print(json.dumps(check(args.log, args.traces), indent=2))

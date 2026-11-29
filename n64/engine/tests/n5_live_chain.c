@@ -15,7 +15,16 @@
 static FILE *recording;
 static unsigned count,used,results_ticks,map_ticks,clears;
 static bool sample_pending;
-static unsigned dragonfly_ticks;
+static unsigned entry_ticks;
+#ifdef MR64_CHAIN_DRAGONFLY
+#define CHAIN_DESTINATION STAGE_MONKEY
+#define CHAIN_ENTRY_ROOM "INAPE"
+#define CHAIN_COMPLETE "ok live Temple Cat Lair Dragonfly chain"
+#else
+#define CHAIN_DESTINATION STAGE_DRAGONFLY
+#define CHAIN_ENTRY_ROOM "WENTER"
+#define CHAIN_COMPLETE "ok live Temple Cat Lair chain"
+#endif
 
 static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     joypad_inputs_t pad={0};
@@ -28,9 +37,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
         pad.btn.start=tick==10 || tick==20;
     } else if (m->screen!=MENU_PLAY || m->stage!=clears) {
         harness_done("fail live campaign progression");
-    } else if (m->stage==STAGE_DRAGONFLY) {
-        ++dragonfly_ticks;
-        pad.stick_y=dragonfly_ticks>2 ? 60 : 0;
+    } else if (m->stage==CHAIN_DESTINATION) {
+        ++entry_ticks;
+        pad.stick_y=entry_ticks>2 ? 60 : 0;
     } else {
         if (!recording) {
             char magic[8];
@@ -52,10 +61,10 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 static bool chain_check(const frontend_t *m,const level_t *level,const player_t *p,const events_t *e,
                         const actors_t *a,const campaign_t *c) {
     const char *room=level->world.rooms[p->room].name;
-    if (dragonfly_ticks==24) {
+    if (entry_ticks==24) {
         music_report();effects_report();
-        harness_done(clears==3 && !strcmp(room,"WENTER") && c->seconds>.35f ?
-                     "ok live Temple Cat Lair chain" : "fail fourth campaign entrance");
+        harness_done(clears==CHAIN_DESTINATION && !strncmp(room,CHAIN_ENTRY_ROOM,8) && c->seconds>.35f ?
+                     CHAIN_COMPLETE : "fail next campaign entrance");
     }
     if (!sample_pending) return false;
     sample_pending=false;
