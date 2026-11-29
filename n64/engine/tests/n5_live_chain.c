@@ -13,10 +13,19 @@
 #include "../stage_paths.h"
 
 static FILE *recording;
-static unsigned count,used,results_ticks,map_ticks,clears;
+static unsigned count,used,results_ticks,map_ticks;
+#ifdef MR64_CHAIN_CIRCUS_TAIL
+static unsigned clears=STAGE_CIRCUS;
+#else
+static unsigned clears;
+#endif
 static bool sample_pending;
 static unsigned entry_ticks;
-#ifdef MR64_CHAIN_DRAGONFLY
+#ifdef MR64_CHAIN_CIRCUS_TAIL
+#define CHAIN_DESTINATION STAGE_HALLS
+#define CHAIN_ENTRY_ROOM "DROPIN"
+#define CHAIN_COMPLETE "ok live Circus tail Spikes Rat chain"
+#elif defined(MR64_CHAIN_DRAGONFLY)
 #define CHAIN_DESTINATION STAGE_MONKEY
 #define CHAIN_ENTRY_ROOM "INAPE"
 #define CHAIN_COMPLETE "ok live Temple Cat Lair Dragonfly chain"
@@ -28,6 +37,16 @@ static unsigned entry_ticks;
 
 static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     joypad_inputs_t pad={0};
+#ifdef MR64_CHAIN_CIRCUS_TAIL
+    if (m->stage==STAGE_TEMPLE) {
+        const unsigned select_tick=32+4*STAGE_CIRCUS;
+        pad.btn.start=tick==8;
+        pad.btn.d_down=tick==16 || (tick>=32 && tick<select_tick && (tick-32)%4==0);
+        pad.btn.a=tick==24 || tick==select_tick;
+        if (tick>select_tick+5) harness_done("fail Circus title load");
+        return pad;
+    }
+#endif
     if (m->screen==MENU_COMPLETE) {
         pad.btn.a=++results_ticks==6;
     } else if (m->screen==MENU_STAGE_MAP) {

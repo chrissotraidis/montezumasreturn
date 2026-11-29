@@ -8,21 +8,31 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def check(log, traces):
+def check(log, traces, circus_start=None):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
-    stages = ("t1", "rec", "un", "water", "platter")
-    if len(traces) not in (3, 4):
-        raise ValueError("Supply one trace for every completed stage (three or four)")
-    if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in stages[:len(traces)+1]]:
+    if circus_start is None:
+        if len(traces) not in (3, 4):
+            raise ValueError("Supply three or four completed stage traces")
+        entries = ("t1", "rec", "un", "water", "platter")[:len(traces)+1]
+        stages = entries[:-1]
+        completion = "Temple Cat Lair Dragonfly" if len(traces) == 4 else "Temple Cat Lair"
+    else:
+        if len(traces) != 3 or circus_start < 0:
+            raise ValueError("Supply Circus, Spikes and Rat traces and the saved Circus input index")
+        entries = ("t1", "flingy", "t2", "christ", "wood")
+        stages = entries[1:-1]
+        completion = "Circus tail Spikes Rat"
+    if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
-    completion = "Temple Cat Lair Dragonfly" if len(traces) == 4 else "Temple Cat Lair"
     if not any(f"DONE ok live {completion} chain" in line for line in lines):
         raise ValueError("Missing final playable stage entry")
     report = {}
     for stage, trace in zip(stages, traces):
         with trace.open(newline="") as file:
             rows = list(csv.DictReader(file))
+        if stage == "flingy":
+            rows = rows[circus_start:]
         count = len(rows) - 1
         if rows[-1]["state"] != "4":
             raise ValueError(f"Incomplete {stage} oracle")
@@ -44,5 +54,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
+    parser.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces), indent=2))
+    print(json.dumps(check(args.log, args.traces, args.circus_start), indent=2))
