@@ -74,6 +74,22 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 #ifdef MR64_CHAIN_BOSS_START
     if (boss_probe_pad(m,tick,&pad)) return pad;
 #endif
+#ifdef MR64_CHAIN_EARNED_BONUS
+    if (bonus_finished && m->stage==STAGE_MONKEY) {
+        ++entry_ticks;
+        pad.stick_y=entry_ticks>2 && entry_ticks<20 ? 60 : 0;
+        pad.btn.start=entry_ticks==21;
+        pad.btn.l=entry_ticks==24;
+        if (entry_ticks==28) {
+            if (m->screen!=MENU_PAUSE || !m->notice || strcmp(m->notice,"Saved to Controller Pak") ||
+                m->perfect_bonuses!=(1u<<STAGE_DRAGONFLY)) harness_done("fail earned bonus Pak");
+            debugf("MR64 saved bonus access=%u perfect=%u stage=%u\n",m->bonus_access,m->perfect_bonuses,m->stage);
+            music_report();effects_report();
+            harness_done("ok earned Dragonfly bonus perfect and map saved in Monkey");
+        }
+        return pad;
+    }
+#endif
     if (m->screen==MENU_COMPLETE) {
         const bool confirm=++results_ticks==6;
 #ifdef MR64_CHAIN_EARNED_BONUS
@@ -97,12 +113,12 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 #endif
 #ifdef MR64_CHAIN_EARNED_BONUS
         if (bonus_finished) {
-            if (m->selected!=STAGE_DRAGONFLY || m->unlocked!=STAGE_MONKEY ||
-                !frontend_bonus_available(m) || m->in_bonus) harness_done("fail earned Dragonfly bonus map");
-            if (++map_ticks==6) {
-                music_report();effects_report();
-                harness_done("ok earned Dragonfly bonus perfect and map");
-            }
+            ++map_ticks;
+            if (map_ticks==2 && (m->selected!=STAGE_DRAGONFLY || m->unlocked!=STAGE_MONKEY ||
+                !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=(1u<<STAGE_DRAGONFLY)))
+                harness_done("fail earned Dragonfly bonus map");
+            pad.btn.d_down=map_ticks==6;
+            pad.btn.a=map_ticks==10;
             return pad;
         }
 #endif
@@ -139,11 +155,13 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
 #ifdef MR64_CHAIN_BOSS_START
     if (m->in_boss) return boss_probe_check(m,room,p,e,a,c);
 #endif
+#ifndef MR64_CHAIN_EARNED_BONUS
     if (entry_ticks==24) {
         music_report();effects_report();
         harness_done(clears==CHAIN_DESTINATION && !strncmp(room,CHAIN_ENTRY_ROOM,8) && c->seconds>.35f ?
                      CHAIN_COMPLETE : "fail next campaign entrance");
     }
+#endif
     if (!sample_pending) return false;
     sample_pending=false;
     if (used==1 || used%250==0 || used==count)

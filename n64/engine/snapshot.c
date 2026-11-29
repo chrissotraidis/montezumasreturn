@@ -139,16 +139,32 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
         if (c.remaining<0 || c.remaining>c.time_limit) io->good=false;
     }
     if (io->campaign_map) {
-        // Legacy maps use just the stage index. Bit 7 introduces sparse
-        // earned Boss Start records after the original seven map bytes.
-        const unsigned tag=number(io,c.map.unlocked|(c.map.enemy_stats ? 0x40u : 0)|(c.map.boss_access ? 0x80u : 0),1);
-        c.map.unlocked=tag&0x3f;
+        // Older maps omit bonus records. Perfect results imply 100 percent.
+        unsigned extra_percent=0;
+        for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
+            if (c.map.best_bonus_percent[i] && !(c.map.perfect_bonuses&(1u<<i))) extra_percent|=1u<<i;
+        }
+        const unsigned tag=number(io,c.map.unlocked|(extra_percent ? 0x10u : 0)|(c.map.perfect_bonuses ? 0x20u : 0)|(c.map.enemy_stats ? 0x40u : 0)|(c.map.boss_access ? 0x80u : 0),1);
+        c.map.unlocked=tag&0xf;
         io->enemy_stats=c.map.enemy_stats=(tag&0x40)!=0;
         c.map.bonus_access=number(io,c.map.bonus_access,2);
         c.map.score=(int32_t)number(io,(uint32_t)c.map.score,4);
         if (c.map.unlocked>=CAMPAIGN_MAP_STAGES || c.map.score<0 ||
             (c.map.bonus_access>>(c.map.unlocked+1)))
             io->good=false;
+        c.map.perfect_bonuses=tag&0x20 ? number(io,c.map.perfect_bonuses,2) : 0;
+        if ((tag&0x20) && (!c.map.perfect_bonuses || (c.map.perfect_bonuses&~c.map.bonus_access)))
+            io->good=false;
+        const unsigned percentages=tag&0x10 ? number(io,extra_percent,2) : 0;
+        if ((tag&0x10) && (!percentages || (percentages&~c.map.bonus_access) ||
+                (percentages&c.map.perfect_bonuses))) io->good=false;
+        for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
+            const unsigned bit=1u<<i;
+            c.map.best_bonus_percent[i]=percentages&bit ? number(io,c.map.best_bonus_percent[i],1) :
+                                         (c.map.perfect_bonuses&bit ? 100 : 0);
+            if ((percentages&bit) && (!c.map.best_bonus_percent[i] || c.map.best_bonus_percent[i]>100))
+                io->good=false;
+        }
         const unsigned bosses=tag&0x80 ? number(io,c.map.boss_access|(c.map.active_boss<<12),2) : 0;
         c.map.boss_access=bosses&0xfff;
         c.map.active_boss=bosses>>12;
@@ -612,7 +628,7 @@ static io_t write_io(const snapshot_state_t *s,void *data,size_t size,int mode){
         .particle_state=s->world->particles && s->world->particles->continuous,
         .particle_lights=s->world->particles && s->world->particles->lighting,
         .particle_order=s->world->particles && s->world->particles->light_order,
-        .campaign_map=s->campaign->map.enemy_stats || s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score || s->campaign->map.boss_access,
+        .campaign_map=s->campaign->map.perfect_bonuses || s->campaign->map.enemy_stats || s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score || s->campaign->map.boss_access,
         .scene_lights=s->world->scene_lights!=NULL,.throw_queues=s->events->throw_controller_count!=0};
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {

@@ -14,7 +14,8 @@ typedef struct {
 
 typedef struct {
     uint8_t unlocked;
-    uint16_t bonus_access;
+    uint16_t bonus_access, perfect_bonuses;
+    uint8_t best_bonus_percent[CAMPAIGN_MAP_STAGES];
     int32_t score;
     uint16_t boss_access;
     bool enemy_stats; // Save live and checkpoint counters when alternate layouts are present.
