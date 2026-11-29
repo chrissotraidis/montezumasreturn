@@ -9,7 +9,8 @@ label="${3:?fresh label}"
 case "${4:-normal}" in
     normal) fixture=fixtures.cat_caves_n64_live ;;
     pipe-pearls) fixture=fixtures.cat_caves_pipe_pearls; export MR64_TREASURE_ENTITIES=1 ;;
-    *) echo "expected normal or pipe-pearls" >&2; exit 2 ;;
+    key-shelf) fixture=fixtures.cat_caves_key_shelf; export MR64_TREASURE_ENTITIES=1 ;;
+    *) echo "expected normal, pipe-pearls or key-shelf" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$PWD/build/n64/campaign/$label"
