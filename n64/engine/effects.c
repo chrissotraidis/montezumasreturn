@@ -1,3 +1,4 @@
+#include "bumper_audio.h"
 // Stream effects from original script descriptors. No game assets embedded.
 #include "stage_paths.h"
 #include "effects.h"
@@ -31,7 +32,37 @@ static bool particle_sound(void *ctx,int command,int slot,int event,const float 
 static float *actor_health;
 static uint32_t *actor_generation;
 static uint32_t *object_serial;
-static const events_t *source_events;
+static events_t *source_events;
+typedef struct {
+    int bumper;
+    bumper_audio_t hits;
+} bumper_contacts_t;
+static bumper_contacts_t *bumper_contacts;
+static int used_contacts, contact_capacity;
+
+static bumper_audio_t *contact_history(int bumper) {
+    for (int i=0;i<used_contacts;++i)
+        if (bumper_contacts[i].bumper==bumper) return &bumper_contacts[i].hits;
+    return NULL;
+}
+static void remember_bumper_hit(int bumper,uint32_t serial,const float position[3]) {
+    bumper_audio_t *history=contact_history(bumper);
+    if (!history) {
+        // Retain only pads actually contacted during this simulation update.
+        // Distant pads otherwise take heap space from the active room models.
+        if (used_contacts==contact_capacity) {
+            const int capacity=contact_capacity ? contact_capacity*2 : 2;
+            bumper_contacts_t *grown=realloc(bumper_contacts,(size_t)capacity*sizeof *grown);
+            if (!grown) return;
+            bumper_contacts=grown;
+            contact_capacity=capacity;
+        }
+        bumper_contacts_t *entry=&bumper_contacts[used_contacts++];
+        *entry=(bumper_contacts_t){.bumper=bumper};
+        history=&entry->hits;
+    }
+    bumper_audio_hit(history,serial,position);
+}
 static factory_clock_t *factory_clocks;
 static bool *factory_active;
 static bool audit_factories;
@@ -56,7 +87,7 @@ static bool midi_cue(const uint8_t *c) {
     return length>=4 && !memcmp(name+length-4,".XMI",4);
 }
 
-bool effects_init(const char *path, const objects_t *o, const events_t *e) {
+bool effects_init(const char *path, const objects_t *o, events_t *e) {
     int size; data = asset_load(path, &size);
     if (!data || size < 24 || memcmp(data, "MR64FX02", 8)) return false;
     sample_count=u16(data+8); cue_count=u16(data+10); player_count=u16(data+12);
@@ -102,6 +133,9 @@ bool effects_init(const char *path, const objects_t *o, const events_t *e) {
     object_rearmed=calloc((size_t)object_count+1,sizeof(bool));
     object_serial=has_bumper ? calloc((size_t)object_count+1,sizeof(uint32_t)) : NULL;
     source_events=e;
+    if (has_bumper && e->bumper_count) {
+        e->bumper_sound=remember_bumper_hit;
+    }
     pickup_index=malloc(((size_t)object_count+1)*sizeof *pickup_index);
     taken=calloc((size_t)o->actors->pickup_count+1, sizeof(bool));
     actor_health=calloc((size_t)o->actors->count+1, sizeof(float));
@@ -281,6 +315,7 @@ void effects_reset(const player_t *p,const actors_t *a) {
     for (int i=0;i<VOICES;++i) close_voice(i);
     memset(object_active,0,(size_t)object_count*sizeof(bool));
     memset(object_rearmed,0,(size_t)object_count*sizeof(bool));
+    used_contacts=0;
     if (object_serial) for (int i=0;i<object_count;++i)
         object_serial[i]=(uint32_t)source_events->counter[u16(objects+8*i)];
     memset(previous_animation,0,(size_t)animation_bindings*sizeof(animation_cursor_t));
@@ -400,7 +435,16 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
             const uint32_t serial=(uint32_t)e->counter[event];
             uint32_t count=serial-object_serial[i];
             if (count>PLAYER_SUBSTEPS) { ++rejected;count=PLAYER_SUBSTEPS; }
-            for (uint32_t hit=0;hit<count;++hit) play(cue,event,2,p->p,p,"bumper");
+            if (count) {
+                int index=0;
+                while (index<e->bumper_count && e->bumpers[index].event!=event) ++index;
+                const bumper_audio_t *history=contact_history(index);
+                for (uint32_t offset=0;offset<count;++offset) {
+                    const uint32_t sequence=serial-count+1+offset;
+                    const float *origin=history ? bumper_audio_origin(history,sequence) : NULL;
+                    play(cue,event,2,origin ? origin : p->p,p,"bumper");
+                }
+            }
             object_serial[i]=serial;latched=false;
         } else {
             if (kind==FX_TOUCH) active=active && e->inside[event];
@@ -461,6 +505,7 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
         *old=(animation_cursor_t){s->revision,s->loops,s->frame};
     }
     previous=*p;
+    used_contacts=0;
 }
 void effects_report(void) {
     uint32_t attempts=0,products=0;
@@ -476,6 +521,7 @@ void effects_stage_close(void) {
     free(object_active); free(object_rearmed); free(object_serial);
     free(pickup_index); free(taken); free(actor_health); free(actor_generation);
     free(factory_clocks); free(factory_active); free(previous_animation); free(particle_cues);
-    source_events=NULL;
+    if (source_events) source_events->bumper_sound=NULL;
+    free(bumper_contacts);bumper_contacts=NULL;used_contacts=contact_capacity=0;source_events=NULL;
 }
 #endif

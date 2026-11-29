@@ -816,6 +816,7 @@ static void bumper_contact(void *ctx,const float p[3],float v[3],float radius,fl
         for (int k=0;k<3;++k) v[k]+=n[k]*(target-along);
         int32_t *serial=&e->counter[b->event];
         *serial=*serial==INT32_MAX ? INT32_MIN : *serial+1;
+        if (e->bumper_sound) e->bumper_sound(i,(uint32_t)*serial,p);
         queue_list(e,b->event,EV_ENTER,-1);
     }
 }
