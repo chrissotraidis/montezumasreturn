@@ -82,6 +82,14 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
         payload.extend(pak[page * 256:(page + 1) * 256])
         page = struct.unpack_from(">H", pak, 256 + page * 2)[0]
     length = int(size)
+    if not 52 <= length <= len(payload):
+        raise ValueError("snapshot length falls outside the allocated pages")
+    # The cartridge computes this checksum with its four-byte field zeroed.
+    header_crc = zlib.crc32(payload[:12])
+    header_crc = zlib.crc32(bytes(4), header_crc)
+    header_crc = zlib.crc32(payload[16:length], header_crc)
+    if struct.unpack_from(">I", payload, 12)[0] != header_crc:
+        raise ValueError("invalid snapshot header checksum")
     stored = length
     strike_pose = 0
     if (len(payload) >= stored + 8 and payload[stored:stored+3] == b"MRP"
@@ -129,7 +137,7 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
         if "walk_frame" not in motion:
             raise ValueError("missing shuffle frame")
         motion["shuffle"] = shuffle
-    if len(seen) != int(pages) or len(seen) != (stored + 255) // 256 or length < 52:
+    if len(seen) != int(pages) or len(seen) != (stored + 255) // 256:
         raise ValueError("note length differs from its allocation")
     if (payload[:8] != b"MR64SV05" or struct.unpack_from(">I", payload, 8)[0] != length
             or struct.unpack_from(">I", payload, 20)[0] != int(generation)

@@ -499,7 +499,7 @@ The assembled diagnostic `n5_cold_landing.z64` uses the ordinary title's Load Ga
 
 ### Checking a standalone ParaLLEl cold load against the saved bytes
 
-Run `python3 n64/tools/check_temple_cold_save.py FIRST_LOG COLD_LOG SAVE_RAM` on an ordinary Temple save followed by a fresh launch and Load Game from the title. The checker reads the port-one Controller Pak directory in a ParaLLEl-N64 save RAM file and follows the note's allocation chain. It compares the snapshot size, generation and full CRC with the saved and loaded receipts, then checks that the title returned to gameplay with the original stage clock.
+Run `python3 n64/tools/check_temple_cold_save.py FIRST_LOG COLD_LOG SAVE_RAM` on an ordinary Temple save followed by a fresh launch and Load Game from the title. The checker reads the port-one Controller Pak directory in a ParaLLEl-N64 save RAM file and follows the note's allocation chain. It compares the snapshot size, generation and full CRC with the saved and loaded receipts, then checks that the title returned to gameplay with the original stage clock. It also validates the snapshot’s internal CRC with the header checksum field zeroed, as the cartridge does. The Android slide-demo note passed this check. A private copy with a damaged header checksum was rejected even when the outer CRC receipts and pose checksum matched the modified bytes.
 
 Two separate desktop RetroArch runs each restored a 12,816-byte generation-one Temple note across 51 pages. One returned to 10.703919 seconds with CRC `f9780a98`; the other returned to 10.671920 seconds with CRC `90c56e50`. Changing one payload byte in a test copy made the check fail.
 
