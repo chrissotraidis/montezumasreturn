@@ -1,12 +1,14 @@
 # N64 continuation loop for Sol 6.1
 
+Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)
+
 All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. Ordinary campaign selection of these layouts remains unverified. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)
 
 Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 
 The standalone Temple review in `build/n64/review/temple-prewarmed-20261129/` completes the full reference route at 31.03 fps in ares and 31.18 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
-Bonus 8 now places all 48 collectibles on their moving drums and applies the authored ice and lethal lava. An ordinary cartridge route collected eleven pearls. The native reference and cartridge also both lost the initial hat after sliding into the lava. [Roller and lava evidence](evidence/N5/bonus-stages/RESULT.md#bonus-8-roller-contacts-and-lava)
+Bonus 8 now places all 48 collectibles on their moving drums and applies the authored ice and lethal lava. An earlier ordinary cartridge route collected eleven pearls. The native reference and cartridge also both lost the initial hat after sliding into the lava. [Roller and lava evidence](evidence/N5/bonus-stages/RESULT.md#bonus-8-roller-contacts-and-lava)
 
 Ares and Gopher64 both completed four consecutive normal stages from New Game and entered playable Monkey Madness. A separate earned Monkey Pak run continued through the four remaining stages, all 1,530 ending pictures and the ninth map location. Its 645 sampled gameplay states matched. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#independent-four-stage-run-and-earned-monkey-to-ending-run) · [Standalone Temple compatibility](evidence/N64_DEMO/parallel-temple/RESULT.md)
 
