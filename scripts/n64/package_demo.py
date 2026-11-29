@@ -93,6 +93,8 @@ def main():
                     'Runtime and Font Notices.txt':(ROOT/'n64/REVIEW_NOTICES.txt').read_bytes(),'configure.py':CONFIGURE.encode(),
                     'Launch Temple.command':LAUNCHER.encode(),
                     'playtest_profile.py':(ROOT/'n64/tools/playtest_profile.py').read_bytes()})
+    if manifest.get('render_mode') == 'rdp-compat':
+        entries['Launch Temple in RetroArch.command']=(ROOT/'scripts/n64/launch_parallel_demo.sh').read_bytes()
     if args.screenshots:
         for frame,name in [(0,'title'),(15,'main-menu'),(152,'pause'),(244,'controls'),(31,'gameplay')]:
             entries['previews/'+name+'.png']=(args.screenshots/f'frame-{frame}.png').read_bytes()
