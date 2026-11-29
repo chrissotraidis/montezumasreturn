@@ -5,16 +5,16 @@ import tempfile
 import unittest
 import wave
 
-from n64.tools.cat_opening_reference import cat_opening_reference
+from n64.tools.cat_opening_reference import cat_opening_reference, halls_opening_reference
 
 
 class CatOpeningAudioTest(unittest.TestCase):
-    def record(self, path, room, seconds, audible):
+    def record(self, path, room, seconds, audible, *, level="rec", entrance="SEEYA"):
         path.mkdir()
         with (path / "campaign.csv").open("w", newline="") as stream:
             rows = csv.writer(stream)
             rows.writerow(("level", "room", "stage_seconds", "state", "replay"))
-            rows.writerows((("rec", "SEEYA", ".04", 3, 0), ("rec", room, seconds, 3, 0)))
+            rows.writerows(((level, entrance, ".04", 3, 0), (level, room, seconds, 3, 0)))
         (path / "keys.csv").write_text("held_for_next_tick,prior_tick\n,0\nstop,100\n")
         frames = int(48000 * (seconds + .1))
         with wave.open(str(path / "audio.wav"), "wb") as audio:
@@ -44,4 +44,13 @@ class CatOpeningAudioTest(unittest.TestCase):
             self.record(quiet, "SEEYA", 2.1, False)
             self.record(landed, "DWAYZ", 3.5, False)
             with self.assertRaisesRegex(ValueError, "unexpected native audio"):
+                cat_opening_reference(quiet, landed)
+
+    def test_halls_requires_the_wood_entrance(self):
+        with tempfile.TemporaryDirectory() as root:
+            quiet, landed = Path(root) / "quiet", Path(root) / "landed"
+            self.record(quiet, "WSTART", 2.1, False, level="wood", entrance="DROPIN")
+            self.record(landed, "WSTART", 3.5, True, level="wood", entrance="DROPIN")
+            self.assertEqual([r["peak"] for r in halls_opening_reference(quiet, landed)], [0, 1])
+            with self.assertRaisesRegex(ValueError, "SEEYA"):
                 cat_opening_reference(quiet, landed)

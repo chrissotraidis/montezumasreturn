@@ -112,3 +112,11 @@ Generate each private input with `n64/tools/halls_throw_clock_fixture.py NATIVE_
 ### First Halls landing
 
 An independent Gopher64 v1.2.2 cartridge replay repeated the full WSTART exit. All 26,900 states matched the host with zero position error. Sampling began at input 127 when Max first entered WSTART during the drop. The next two seconds included the landing cue at input 165 and peaked at 10,549. All four 64,000-frame stereo windows passed, including the east cube (5,623), north cube (4,412) and boss key (4,572). The complete mixer audit counted 17,845,248 stereo frames without clipping, underruns or cache mismatches. The earlier ares opening sample still documents the silent initial descent. The private replay and captured buffers are under `build/ice/landing-cart/gopher`. Extract the four captures with `n64/tools/av_log.py LOG OUT --halls-finish`.
+
+### Original Halls opening audio
+
+Two neutral original Mac runs started in DROPIN and reached WSTART. The first stopped during the fall at 2.128000 stage seconds and all 164,914 captured stereo frames were silent. The second stopped after landing at 3.527997 seconds and reached a peak of 20,299 across 233,312 frames. The captures include original startup time.
+
+The complete ares cartridge’s opening window began at input 1, framebuffer 0 and audio sample 0. All 64,000 stereo frames were silent. Its east cube, north cube and boss-key windows were audible and unclipped. All four completed framebuffers were present. The independent Gopher64 landing capture above covers the later transition to audible output.
+
+To reproduce, set `OPENING_AUDIO_SECONDS` to 2.1 and 3.5 in separate fresh original reference directories, set `RECOMP_HOST_AUDIO_CAPTURE` to the absolute audio.wav in each, then run the native feedback driver with `--route scripts/fixtures/opening_audio.py --guest-args='-wwood.wpr wood' --entity-ids PLAYER --seconds 30 --frame-every 600 --close-on-stop`. Run `n64/tools/av_log.py ARES_LOG OUTPUT --halls-opening-reference QUIET_RUN LANDED_RUN`. This checks the silent two seconds and requires nonzero audio in all later windows.

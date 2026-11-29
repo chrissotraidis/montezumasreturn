@@ -7,19 +7,19 @@ import sys
 import wave
 
 
-def check_native(directory, room, minimum, maximum, silent):
+def check_native(directory, room, minimum, maximum, silent, *, level="rec", entrance="SEEYA"):
     with (directory / "campaign.csv").open(newline="") as stream:
         rows = csv.DictReader(stream)
         first = next(rows, None)
-        if not first or first["room"] != "SEEYA" or not 0 <= float(first["stage_seconds"]) <= .1:
-            raise ValueError("native Cat run must start at the SEEYA entrance")
+        if not first or first["room"] != entrance or not 0 <= float(first["stage_seconds"]) <= .1:
+            raise ValueError(f"native {level} run must start at the {entrance} entrance")
         for last in chain((first,), rows):
-            if last["level"] != "rec" or last["state"] != "3" or last["replay"] != "0":
-                raise ValueError("unexpected native Cat level, state or replay")
+            if last["level"] != level or last["state"] != "3" or last["replay"] != "0":
+                raise ValueError("unexpected native opening level, state or replay")
     with (directory / "keys.csv").open(newline="") as stream:
         keys = [r["held_for_next_tick"] for r in csv.DictReader(stream)]
         if keys != ["", "stop"]:
-            raise ValueError("native Cat reference requires neutral input through the capture")
+            raise ValueError("native reference requires neutral input through the capture")
     seconds = float(last["stage_seconds"])
     if last["room"] != room or not minimum <= seconds <= maximum:
         raise ValueError(f"expected native Cat recording to end in {room} at {minimum}–{maximum} seconds")
@@ -41,3 +41,7 @@ def check_native(directory, room, minimum, maximum, silent):
 def cat_opening_reference(quiet: Path, landed: Path):
     return [check_native(quiet, "SEEYA", 2.0, 2.25, True),
             check_native(landed, "DWAYZ", 3.25, 4.0, False)]
+
+def halls_opening_reference(quiet: Path, landed: Path):
+    return [check_native(quiet, "WSTART", 2.0, 2.25, True, level="wood", entrance="DROPIN"),
+            check_native(landed, "WSTART", 3.25, 4.0, False, level="wood", entrance="DROPIN")]
