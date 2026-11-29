@@ -133,3 +133,14 @@ bash scripts/n64/dragonfly_cartridge.sh verify pearls build/dragonfly-pearls-hos
 ```
 
 The verifier also accepts a decoded emulator log as its fifth argument. Its profile report keeps the 30 fps gate visible alongside the independent parity, audio, residency and capture reports.
+
+## Opening arc and DOME shaft
+
+From WENTER the original Mac engine collected eight opening pearls in HICHAIR for 4,000 points and three hats in two headless replays. On cartridge the opening arc and eleven WRITE pearls led to a WATEND exit with 40/60. A second route timed the jump from the DOME high bank to collect four pearls above the shaft and finished with 45/60. Both defeated all nine boss enemies, with one hat and two deaths at the exit.
+
+| Gopher64 collection diagnostic | Inputs | Score | Host states matched | Stereo frames | Average fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Opening arc | 54,576 | 40,500 | 54,577 | 30,400,512 | 28.748 |
+| DOME shaft | 54,681 | 44,000 | 54,682 | 30,372,352 | 28.833 |
+
+Both full traces had zero position error. The residency and capture checks passed, with zero mixer underruns and clipping. The instrumented runs missed the 30 fps target. Use the preceding private build and verification commands with host mode `host-arc` or `host-dome` and matching cartridge layout `arc` or `dome`. The controller recordings have SHA-256 digests `2ed0649cb46053266cf570754945e5d4bc4149be0eb9d43abd5277aa74624356` and `5ff62b850f82a70ebfc3ef51dfd6361d80583a4e153fcf4e6487a145c9806724`, respectively.
