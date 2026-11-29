@@ -44,6 +44,16 @@ New review packages include the runtime and font notices beside the ROM and hash
 
 ## Source review snapshot
 
+On 29 November the private source ZIP for `b8c0921` was extracted into a fresh directory. All 206 core tests and 11 script tests passed there using the existing host Python environment and compiler. The extracted tree had no linked retail data, saves, source disc or Git checkout. This checks the source distribution on the development Mac. The owner’s independent Mac build and playtest remain pending.
+
+A second extraction of the same ZIP passed the README build on the development Mac. Its private copy of the supported disc supplied the data, and the build created its own extraction, translation, dependencies and writable profile. The translation reported 3,585 functions and emitted 3,583 bodies with two traps. The resulting arm64 app passed strict recursive code-signature verification and its Info.plist passed validation. An automated headless run from the fresh build directly entered and rendered each of the nine default stages and nine bonuses. All 18 probes confirmed their guest arguments and produced frames. This rehearsal covers source setup and level entry on the development machine. The independent owner's interactive playtest is deferred.
+
+The private build log, doctor output and smoke report are under `build/n64/review/source-b8c0921/` in the main checkout. The smoke report is `mac-build/build/fresh-level-check/report.json`. The generated translation, app, original input and frames stay in that ignored directory.
+
+The standalone Temple production build also completed from an unpacked source archive at `ec473c7` on this Mac. It used the rehearsal’s newly extracted retail data and existing pinned cross-toolchain, Tiny3D, fonts and Python environment. Its 202 staged asset hashes and both 5,292,032-byte ROMs matched the 29 November prewarmed Temple review. The archive had no Git metadata and was unpacked within another checkout. Its build identified the extracted sources by content and produced an empty source diff. The checkout build continues to record its own Git revision and changes.
+
+The ZIP contains 1,249 files. Every member matched its Git blob and the history audit compared 4,540 entries across 887 commits against the 154 retail files. The private archive is `build/n64/review/source-b8c0921/Source.zip`, 5,496,008 bytes, SHA-256 `1810f413d75f2fc917a25d20b6ea29017d0e399ec8ed3c5dfaa4110d2e8fdb90`. The verification receipt and both extracted-tree test logs sit beside the archive.
+
 The source bundle for the playable Temple–Cat–Lair handoff, finale playback
 diagnostic and Halls projectile lights is at
 `build/n64/review/source-3e01bfa/Source.zip` in the main checkout. Its

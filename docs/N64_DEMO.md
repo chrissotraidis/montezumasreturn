@@ -51,7 +51,7 @@ tools and Homebrew. Dependency versions and hashes are in
    open 'build/n64/demo/my-temple-demo/Launch Temple.command'
    ```
 
-Use a new label for another build; existing demos and saves are preserved.
+Use a new label for another build to preserve existing demos and saves. The same command works from an extracted source ZIP. In a checkout the manifest records the commit and source hashes. In an archive it records a SHA-256 fingerprint of the source files, including when the archive is unpacked inside another Git repository.
 The output contains `Temple-Demo.z64` (big-endian) and `Temple-Demo.n64` (little-endian). Both contain the complete standalone Temple cartridge. The folder also holds the launcher, isolated emulator settings
 and saves, `Play Guide.txt`, `Verification.md`, build logs and a SHA-256 manifest.
 The demo conversion does not need native reference traces, developer test

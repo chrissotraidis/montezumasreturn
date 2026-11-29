@@ -331,6 +331,11 @@ n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_level_prefix_av.elf: $(BUILD_DIR)/tests/n5_level_prefix_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_alternate_exit.z64: N64_ROM_TITLE = "MR64 Alternate exit"
+n5_alternate_exit.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_alternate_exit.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_alternate_exit.elf: $(BUILD_DIR)/tests/n5_alternate_exit.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_dragonfly_finish.z64: N64_ROM_TITLE = "Dragonfly replay"
 n5_dragonfly_finish.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_dragonfly_finish.z64: $(BUILD_DIR)/t1.dfs

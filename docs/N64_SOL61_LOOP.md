@@ -1,6 +1,10 @@
 # N64 continuation loop for Sol 6.1
 
-The standalone Temple review in `build/n64/review/temple-directional-20261129/` completes the full reference route at 30.95 fps in ares and 31.12 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-the-directional-light-distance)
+All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. Ordinary campaign selection of these layouts remains unverified. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)
+
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
+
+The standalone Temple review in `build/n64/review/temple-prewarmed-20261129/` completes the full reference route at 31.03 fps in ares and 31.18 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
 Bonus 8 now places all 48 collectibles on their moving drums and applies the authored ice and lethal lava. An ordinary cartridge route collected eleven pearls. The native reference and cartridge also both lost the initial hat after sliding into the lava. [Roller and lava evidence](evidence/N5/bonus-stages/RESULT.md#bonus-8-roller-contacts-and-lava)
 
@@ -8,7 +12,7 @@ Ares and Gopher64 both completed four consecutive normal stages from New Game an
 
 Standalone Temple now has a separate ParaLLEl-N64 compatibility build. It completes the reference route at 30.45 fps overall, renders the cave with depth testing and cold-loads an earned save in the production cartridge. [Build and measurements](evidence/N64_DEMO/parallel-temple/RESULT.md)
 
-The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests and the full uninterrupted campaign remain open. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests remain pending. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 Normal Halls completed on the 8 MiB cartridge with 31,500 points. All 26,900 states matched the host through the boss, key and WSTART exit. All nine default stages now have individual cartridge exits. Halls averaged 31.23 fps. The opening descent was silent and the later gameplay clips were audible. [Halls cartridge evidence](evidence/N5/halls-throw-timing/RESULT.md#normal-halls-cartridge-exit)
 

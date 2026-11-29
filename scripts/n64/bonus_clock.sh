@@ -38,6 +38,11 @@ elif [[ $outcome == perfect && $level == bonus2 ]]; then
     entities=(--entities "$out/host-entities.csv")
     fixture=fixtures.bonus2_whirl
     export MR64_TREASURE_ENTITIES=1
+elif [[ $outcome == perfect && $level == bonus3 ]]; then
+    entities=(--entities "$out/host-entities.csv")
+    fixture=fixtures.bonus3_trap
+    export MR64_TREASURE_ENTITIES=1
+    check_args=(--collection 58 58 33500)
 elif [[ $outcome == perfect && $level == bonus4 ]]; then
     fixture=fixtures.bonus4_angles
     export MR64_TREASURE_ENTITIES=1
@@ -68,7 +73,7 @@ elif [[ $outcome == gems && $level == bonus9 ]]; then
     outcome=timeout
     check_args=(--collection 12 30 12000)
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus4, bonus5, bonus6, bonus7 or bonus9, pearls for bonus8, and gems for bonus9" >&2
+    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7 or bonus9, pearls for bonus8, and gems for bonus9" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"

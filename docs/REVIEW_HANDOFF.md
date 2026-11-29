@@ -9,7 +9,7 @@
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
 controls pages, safe confirmations, Pak feedback and retained scene history.
-This is the first-level N64 demo. The rest of the N64 campaign remains unfinished.
+This standalone cartridge contains Temple. The assembled campaign preview below includes all nine stages and nine bonuses.
 The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
@@ -17,6 +17,8 @@ The original-engine macOS build path remains in the same repository.
 From the main checkout open `build/n64/review/temple-prewarmed-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `22dfd4eab15e0441b402d93c5f9c4d29764c447851105773287c5ecb5eb25393`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
+
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 
 Open `build/n64/review/campaign-finale-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The Halls exit plays the complete stereo ending and restores the results and map. The ares playback and earned-exit checks reported zero cache-coherence warnings. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Earned ending and production checks](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
@@ -134,4 +136,4 @@ The portable packaging test covers archive/file hashes, executable launcher
 metadata, first-launch configuration, movement between folders with spaces and
 preservation of custom input settings. It does not certify a second physical
 machine. Remaining work includes native rendering differences, brief gameplay
-stalls, additional emulator/hardware checks and the remaining N64 campaign.
+stalls, additional emulator and hardware checks, Bonus 8 collection and earned campaign-map bonus access.

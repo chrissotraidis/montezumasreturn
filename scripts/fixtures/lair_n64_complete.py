@@ -45,7 +45,8 @@ class LairPortable(LairComplete):
             yield self.steer(-68.42, 120.2)
         if self.f("score") != start_score + 5000:
             raise ValueError("returned mines did not earn the boss defeat award")
-        self.checkpoint("defeated the Lavalord with his own mines", ("HBOSS",))
+        room = "HBOSSX" if self.row["level"] == "unx" else "HBOSS"
+        self.checkpoint("defeated the Lavalord with his own mines", (room,))
 
     def play(self):
         yield from super().play()
