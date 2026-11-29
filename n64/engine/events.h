@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "bodies.h"
+#include "throw_queue.h"
 
 enum { EV_ZONE = 1, EV_COUNTER = 2, EV_TOUCH = 3, EV_BODY = 4, EV_DAMAGE = 6, EV_WATER = 9, EV_SUBMERGED = 10, EV_BUMPER = 11, EV_FORCE = 12, EV_FORCE_GATE = 13 };
 enum { EV_ENTER, EV_EXIT, EV_TRIGGER, EV_ACTIONS, EV_DEATH, EV_PREDEATH, EV_LISTS };
@@ -53,6 +54,15 @@ typedef struct {
     };
 } event_force_t;
 typedef struct { uint16_t action,slot;float fraction,period; } event_light_message_t;
+typedef struct {
+    uint16_t clip, frame, first_action, count;
+    float fps;
+} event_throw_action_t;
+typedef struct {
+    uint16_t object;
+    throw_queue_t queue;
+    event_throw_action_t actions[3];
+} event_throw_controller_t;
 typedef enum { EV_LINEAGE_RESERVE, EV_LINEAGE_BIRTH, EV_LINEAGE_RETIRE } event_lineage_step_t;
 typedef struct {
     uint16_t event, mode;
@@ -73,6 +83,8 @@ typedef struct {
     int32_t *counter;
     event_pending_t pending[EVENTS_PENDING];
     int pending_count;
+    event_throw_controller_t *throw_controllers;
+    unsigned throw_controller_count;
     int points;
     bool checkpoint;              // GAME BOSS_SAVE reached (the campaign boss checkpoint)
     bool complete;                // bare TYPE GAME action: level complete
@@ -112,6 +124,9 @@ typedef struct {
     float damage_integral;
 } events_t;
 
+bool events_throw_actions(events_t *events, const uint8_t *data, int size, unsigned clips);
+event_throw_controller_t *events_throw_controller(events_t *events, int object);
+bool events_throw_release(events_t *events, event_throw_controller_t *controller);
 bool events_forces(events_t *events,const uint8_t *data,int size);
 // Optional parameter table for new light SET/FADE messages, big-endian. Complete
 // coverage is required; malformed/rebound tables fail without changing state.

@@ -56,7 +56,7 @@ void campaign_stage_close(level_t *level, objects_t *objects, events_t *e,
     free(p->defs); free(p->emitters); free(p->list); free(p->query_cache);
     free(f->list);
     free(e->enabled); free(e->inside); free(e->counter); free(e->damage_objects);
-    free(e->water_objects); free(e->light_messages); free(e->bumpers); free(e->forces);
+    free(e->throw_controllers); free(e->water_objects); free(e->light_messages); free(e->bumpers); free(e->forces);
     free(e->inventory_names); free(e->inventory_counts); free(e->inventory_pickup); free(e->inventory_gate);
     free(a->list); free(a->taken); free(a->owned_ropes); free(a->combat);
     free(assets->events); free(assets->actors); free(assets->clips); free(assets->gameplay);

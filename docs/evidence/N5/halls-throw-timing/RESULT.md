@@ -62,3 +62,13 @@ message loop to continue after the last controller packet and use
 `n64/tools/halls_throw_queue_fixture.py DISC WOOD ENTITIES normal.bin`
 and the equivalent WOODX invocation for `alternate.bin`. Place both
 files in `FS_ROOT/halls-throws/` for `n5_halls_throws.z64`.
+
+## Full Halls conversion and release dispatch
+
+Both WOOD and WOODX now convert their complete gameplay assets. Normal Halls has 44 rooms, 81 textures, five streamed music tracks and 80 effects. The alternate has six rooms, 34 textures, one music track and 35 effects. Each has distinct event, factory, scene light, animation and save identity data.
+
+For the two flying projectile products the retail definitions contain an empty default animation list and no KIP clip. The original flyer damage handler subtracts health only after receiving animation mode 1. The converter records the absence of that cue. Animated flyers still require a supported authored damage cue. Tests cover both cases.
+
+The event compiler associates the three boss requests with their animation clip, release frame, playback rate and ordinary action range. The shared dispatcher now delivers both the initial room trigger and the delayed repeat requests to the boss queue. Releases run the same factory, counter and light paths as other game events. All three products, 19 light dispatches and the two delayed requeues matched on the host in each layout. The test invokes the release boundary directly. Boss movement, animation selection, body scaling and a full earned ending need further verification.
+
+For the isolated check, run n64/tools/halls_action_assets.py on the private retail DATA directory into FS_ROOT/halls-actions, then build n5_halls_actions.z64. For playable assets, run mr64conv.py with --scene-lighting and the normal or alternate WOOD level. The first normal portable playthrough enters DROPIN, lands in WSTART and reaches OUNDIE through the rotating bridge, Rooter and Fastlane. It defeated the cross guard with 3,000 points.
