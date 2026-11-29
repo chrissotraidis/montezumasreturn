@@ -372,7 +372,11 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         }
 #ifdef MR64_ASSEMBLED
         if (m->in_bonus && m->screen==MENU_RESTART) {heading="Restart bonus round?";detail="Reset the bonus timer.";}
-        if (m->in_bonus && m->screen==MENU_LEAVE) {heading="Return to stage map?";detail="Leave this bonus round.";}
+        if (m->in_boss && m->screen==MENU_RESTART) {heading="Restart boss?";detail="Use your earned checkpoint.";}
+        if (frontend_leave_to_map(m) && m->screen==MENU_LEAVE) {
+            heading="Return to stage map?";
+            detail=m->in_bonus ? "Leave this bonus round." : "Leave this stage.";
+        }
 #endif
         temple_tablet(41,42,238,156);
         text(3,2,49,71,222,heading);

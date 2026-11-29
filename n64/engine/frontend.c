@@ -13,6 +13,9 @@ const char *frontend_boss_directory(menu_stage_t stage) {
 static bool has_boss_start(const frontend_t *m,unsigned stage) {
     return m->boss_layouts && stage<STAGE_COUNT && m->boss[stage].treasure>0;
 }
+bool frontend_leave_to_map(const frontend_t *m) {
+    return m->in_boss || m->in_bonus || has_boss_start(m,m->stage);
+}
 bool frontend_boss_available(const frontend_t *m) {
     return m->screen==MENU_STAGE_MAP && has_boss_start(m,m->selected);
 }
@@ -79,8 +82,10 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if(item>=frontend_count(m))return "";
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
+    if (m->in_boss && ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)))
+        return "Restart boss";
     if (m->in_boss && m->screen==MENU_GAME_OVER) return item ? "Restart boss" : "Stage Map";
-    if (m->in_boss || m->in_bonus || has_boss_start(m,m->stage)) {
+    if (frontend_leave_to_map(m)) {
         if (m->screen==MENU_PAUSE && item==5) return "Stage Map";
         if (m->screen==MENU_LEAVE && item==1) return "Return to map";
     }
@@ -181,7 +186,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             back_to_parent(m);break;
         case MENU_LEAVE:
 #ifdef MR64_ASSEMBLED
-            if((m->in_bonus || m->in_boss || has_boss_start(m,m->stage)) && m->selected)return MENU_RETURN_MAP;
+            if(frontend_leave_to_map(m) && m->selected)return MENU_RETURN_MAP;
 #endif
             if(m->selected)enter(m,MENU_ATTRACT);else back_to_parent(m);break;
         case MENU_LOAD:

@@ -52,6 +52,7 @@ const char *frontend_item(const frontend_t *menu, unsigned item);
 #ifdef MR64_ASSEMBLED
 void frontend_earned_exit(frontend_t *menu,int score,int treasure,int total);
 const char *frontend_bonus_directory(menu_stage_t stage);
+bool frontend_leave_to_map(const frontend_t *menu);
 bool frontend_boss_available(const frontend_t *menu);
 bool frontend_bonus_available(const frontend_t *menu);
 void frontend_stage_load_result(frontend_t *menu,bool success,const char *message);
