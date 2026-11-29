@@ -202,3 +202,11 @@ completed mixer output; AI still receives the original uncached buffer.
 Final SV05 Pak/menu tests hold/re-prime music around actual SI I/O and pass
 fresh-process continuation. The paired windows retain generation timestamps;
 AI queue latency prevents a sample-exact AV alignment claim.
+
+### Room music across the normal campaign
+
+The assembled ares run through the ending issued 167 room music requests across nine stages. All 158 track starts matched the expected room, track number, original XMIDI name and requested volume. All nine stops matched the room transition. An independent read of the private retail level and RAT scripts checked all 331 room entries against the converted music tables, including 122 rooms with an authored SOUND request. Track names, loop-during-fade flags and 32-bit volume values agreed. This measures cue selection and settings. Mixer continuity and audible output have separate checks.
+
+Use `python3 n64/tools/check_music_order.py CONVERTED_STAGE HOST_ROUTE_CSV CARTRIDGE_LOG --campaign-stage flingy` for Circus, substituting the appropriate stage name for other routes. For Temple, the checker uses the New Game reset to distinguish its opening track from the earlier title playback.
+
+The newer uninterrupted run matched the expected music requests through Circus. Comparing the same controller routes across the two cartridge runs, all 1,996 in-stage Temple sound-effect log entries, 2,166 Cat Caves entries, 2,954 Dragonfly entries and 1,297 Circus entries matched, including input tick, sample, gains and pitch. In Monkey, all 1,254 effects had the same ordered identities and pitch. One lava-pool effect started one tick later with left gain 0.00667 versus 0.00615. The right gain was 0.03580 in both.

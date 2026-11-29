@@ -327,3 +327,7 @@ Dragonfly still misses the 30 fps target in sections. Matching the cartridge tim
 The same uninterrupted New Game completed Monkey Madness at input 45,117 in GONER with 18,600 points, 19 treasures and one hat. All 182 scheduled states matched the host. The mixer advanced by 23,268,864 stereo frames between the Monkey boundary samples. The map opened Circus in FIVEJUMP, where the first 250 inputs gave Max two treasures and 1,000 points. The Monkey entrance, Monkey results and Circus entrance all matched the previous assembled-cartridge captures pixel for pixel.
 
 Across 144 complete gameplay timing windows in Monkey, nine fell below 30 fps. The median was 31.155 fps. The slowest window measured 26.34 fps over inputs 8,418 through 8,681 in HUBEAST.
+
+### Circus results and normal Spikes entry after perfect Temple
+
+The same New Game completed Circus at input 42,568 in ENDIT with 22,000 points, 22 treasures and one hat. All 172 scheduled states matched the host. The mixer advanced by 22,382,080 stereo frames during the stage. The Circus entrance, Circus results and Spikes entrance each matched the previous assembled-cartridge capture pixel for pixel. The map opened Spikes in INCOME and the next 250 inputs took Max to FOYA. The 26 Circus music requests matched the route's 23 track starts and three stops. All 1,297 sound-effect entries matched the earlier cartridge run. [Campaign audio evidence](../../../N64_AUDIO.md#room-music-across-the-normal-campaign)
