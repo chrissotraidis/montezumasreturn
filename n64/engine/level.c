@@ -202,6 +202,8 @@ static void draw_batches(level_t *level,const uint8_t *p,int count,const T3DVert
 
 void level_draw_batches(level_t *level,const uint8_t *p,int count) { draw_batches(level,p,count,NULL); }
 
+// Later lights still contribute in authored order whenever a room is reshaded.
+enum { ROOM_CACHED_LIGHTS=4 };
 bool level_lighting_init(level_t *level,const uint8_t *data,size_t size,unsigned packed_pairs) {
     if (!level || !data || size<16 || memcmp(data,"MR64LM01",8) || data[10] || data[11] ||
         data[12] || data[13] || data[14] || data[15] || level->light_materials ||
@@ -218,7 +220,7 @@ bool level_lighting_init(level_t *level,const uint8_t *data,size_t size,unsigned
         cache=calloc(level->world.room_count,sizeof *cache);
         colors=malloc(2u*packed_pairs*sizeof *colors);
         frames=malloc(2u*packed_pairs*sizeof *frames);
-        contributions=malloc(2u*packed_pairs*LIGHT_MAX_RENDER*sizeof *contributions);
+        contributions=malloc(2u*packed_pairs*ROOM_CACHED_LIGHTS*sizeof *contributions);
         if(!cache || !colors || !frames || !contributions){free(cache);free(colors);free(frames);free(contributions);free_uncached(vertices);free(materials);return false;}
     }
     level->light_materials=materials;level->light_material_count=count;
@@ -294,8 +296,8 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 for (int k=0;k<3;++k) frame->normal[k]*=(determinant<0 ? -1 : 1)/length;
             }
             const bool good=contributions ?
-                lights_shade_palette_batch_cached_rgba(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
-                                                 contributions+i*LIGHT_MAX_RENDER,changed,rgba) : level->world.room_lighting ?
+                lights_shade_palette_batch_slots(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
+                                                 contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : level->world.room_lighting ?
                 lights_shade_palette_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba) :
                 lights_shade_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba);
             if(!good)return false;
@@ -303,7 +305,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
         }
         if(colors)colors+=2*((batch->vertex_count+1)/2);
         if(frames)frames+=2*((batch->vertex_count+1)/2);
-        if(contributions)contributions+=2*((batch->vertex_count+1)/2)*LIGHT_MAX_RENDER;
+        if(contributions)contributions+=2*((batch->vertex_count+1)/2)*ROOM_CACHED_LIGHTS;
         target+=(batch->vertex_count+1)/2;
     }
     // No command references the scratch vertices until the complete draw is valid.
@@ -422,7 +424,7 @@ void level_draw_room(level_t *level, int room) {
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,lights,count,
                      level->room_light_colors+2*cache->offset,reuse,&vertices,
                      level->room_light_frames+2*cache->offset,cache->frames_ready,
-                     level->room_light_contributions+2*cache->offset*LIGHT_MAX_RENDER,changed),"invalid dynamic room draw");
+                     level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
         memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;
@@ -514,7 +516,7 @@ static void report_cache(const char *name,const residency_cache_t *c) {
 }
 void level_report(const level_t *level) {
     if(level->room_light_contributions)debugf("MR64 room contribution cache bytes=%u slots=%u\n",
-        (unsigned)(2u*level->light_capacity*LIGHT_MAX_RENDER*sizeof *level->room_light_contributions),LIGHT_MAX_RENDER);
+        (unsigned)(2u*level->light_capacity*ROOM_CACHED_LIGHTS*sizeof *level->room_light_contributions),ROOM_CACHED_LIGHTS);
     if(level->room_light_frames)debugf("MR64 room world frames bytes=%u capacity=%u\n",
         (unsigned)(2u*level->light_capacity*sizeof *level->room_light_frames),2u*level->light_capacity);
     if(level->room_light_cache)debugf("MR64 room lighting cache hits=%u misses=%u pairs=%u/%u scratch_peak=%u\n",

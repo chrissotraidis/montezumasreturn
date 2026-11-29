@@ -698,7 +698,7 @@ void events_fire(events_t *e, int object, int list, bool disable) {
 // Scene order is parent-before-child. Reset a proven factory lineage without
 // affecting any sibling, then rebuild derived transforms after the spawn.
 void events_tree(events_t *e,int root,bool reset) {
-    if(e->light_tree && !e->light_tree(e->light_ctx,root))e->light_failed=true;
+    if(e->light_tree && !e->light_tree(e->light_ctx,root,reset ? EV_LINEAGE_BIRTH : EV_LINEAGE_RETIRE))e->light_failed=true;
     for (int i=root;i<e->object_count;++i) {
         int ancestor=i;
         while (ancestor>=0 && ancestor!=root) ancestor=e->objects[ancestor].parent;

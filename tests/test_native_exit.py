@@ -39,3 +39,15 @@ class NativeExitTests(unittest.TestCase):
                 self.assertIsNone(self.module().authored_exit_frame(Path(directory),'t2'))
         with tempfile.TemporaryDirectory() as directory:
             self.assertIsNone(self.module().authored_exit_frame(Path(directory),'t2'))
+
+    def test_perfect_bonus_requires_full_collection_and_remaining_time(self):
+        result = dict(level='bonus2', state='6', exit_flag='0', treasure='82',
+                      treasure_total='82', timer='12.52')
+        cases = ({}, {'treasure':'81'}, {'treasure':'0','treasure_total':'0'},
+                 {'timer':'0'}, {'timer':'nan'}, {'lives':'0'}, {'state':'4'},
+                 {'level':'bonus3'}, {'exit_flag':'1'}, {'replay':'1'})
+        for changes in cases:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                self.write(directory, {**result, **changes})
+                frame = self.module().authored_exit_frame(Path(directory), 'bonus2', perfect_bonus=True)
+                self.assertEqual(frame is not None, not changes)
