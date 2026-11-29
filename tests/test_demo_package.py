@@ -68,3 +68,29 @@ class DemoPackageTests(unittest.TestCase):
                 self.assertEqual(packed.read(prefix + "Temple-Demo.opt"), profile)
                 self.assertIn(b"Temple-Demo.opt", packed.read(prefix + "README.txt"))
                 self.assertIn(b'parallel-n64-gfxplugin = "angrylion"', profile)
+
+    def test_android_transfer_is_published_only_after_readback(self):
+        from unittest.mock import patch
+        with patch.object(sys, "path", [str(ROOT / "scripts/n64"), *sys.path]):
+            from package_android import package, little_endian_image
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            options = subprocess.check_output(["bash", ROOT / "scripts/n64/launch_parallel_demo.sh",
+                                               "--print-core-options"])
+            for index, (big, little) in enumerate((("Temple-Demo", "Temple-Demo"),
+                                                   ("n5_campaign_play", "Campaign-Entry"))):
+                rom = bytes.fromhex("80371240") + bytes([index]) * 4096
+                (root / (big + ".z64")).write_bytes(rom)
+                (root / (little + ".n64")).write_bytes(little_endian_image(rom))
+                (root / (little + ".opt")).write_bytes(options)
+            output = root / "Android.zip"
+            with patch.object(zipfile.ZipFile, "read", return_value=b"corrupted"):
+                with self.assertRaisesRegex(ValueError, "differs from its input"):
+                    package(root, root, output)
+            self.assertFalse(output.exists())
+            package(root, root, output)
+            previous = output.read_bytes()
+            with self.assertRaises(FileExistsError):
+                package(root, root, output)
+            self.assertEqual(output.read_bytes(), previous)

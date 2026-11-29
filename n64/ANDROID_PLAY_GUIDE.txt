@@ -4,6 +4,10 @@ Private N64 test builds
 Extract this ZIP on your phone. Full-Campaign-ParaLLEl.n64 contains all nine normal
 stages and the ending. Temple-Demo-ParaLLEl.n64 is the smaller standalone first level.
 
+These cartridges have been tested with RetroArch and its ParaLLEl N64 core
+on virtual Android 15. M64Plus FZ currently fails during startup. If your
+phone uses FZ, use RetroArch for this playtest.
+
 1. In RetroArch, install the ParaLLEl N64 core. Under Settings > Directory,
    find the Config directory. Copy both .opt files into its ParaLLEl N64
    subdirectory. Keep the ROM and profile filenames as supplied.
@@ -28,11 +32,18 @@ Assign the controller to port one in RetroArch. The game uses the N64
 buttons listed above. With a Kishi, confirm the left stick and Start in
 RetroArch first. The physical button labels depend on the active mapping.
 
+Updating an earlier playtest
+Keep the game filenames and your existing RetroArch save directory. This ZIP
+contains the two cartridges and their profiles. Your Controller Pak data lives
+in RetroArch SaveRAM. Launch the updated cartridge, then use Load Game from
+the title menu to restore your in-game save.
+
 Saving
 Use Pause > Save Game and confirm with A, or tap L in Pause. In RetroArch
 Settings > Saving, set the SaveRAM autosave interval to one second. Give
 the app a few seconds to write the Pak. To restore after a fresh launch,
-choose Load Game on the title menu, select the Temple slot and press Start.
+choose Load Game on the title menu. The standalone demo opens the Temple
+save directly. In the full campaign, select the stage you saved and press Start.
 
 On an Android 15 virtual device, the full campaign saved after walking and
 jumping with the touch overlay. A fresh RetroArch process loaded that save

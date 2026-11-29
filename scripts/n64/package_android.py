@@ -1,8 +1,10 @@
 """Bundle the private Temple and full campaign compatibility builds for Android."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import subprocess
+import tempfile
 import zipfile
 
 from rom_order import little_endian_image
@@ -31,13 +33,22 @@ def package(temple, campaign, output):
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
-    with zipfile.ZipFile(output, "x") as archive:
-        for name, data in sorted(files.items()):
-            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(entry, data)
+    # Publish only after the closed archive can be read back. Linking keeps
+    # the existing exclusive-create guarantee even for concurrent packagers.
+    with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
+        candidate = Path(scratch) / "Android.zip"
+        with zipfile.ZipFile(candidate, "x") as archive:
+            for name, data in sorted(files.items()):
+                entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(entry, data)
+        with zipfile.ZipFile(candidate) as archive:
+            if archive.namelist() != sorted(files) or any(
+                    archive.read(name) != data for name, data in files.items()):
+                raise ValueError("Android transfer ZIP differs from its input files")
+        os.link(candidate, output)
 
 
 if __name__ == "__main__":
