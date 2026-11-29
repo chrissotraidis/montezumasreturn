@@ -606,7 +606,11 @@ int main(int argc, char **argv) {
                     draw_offset+=count;
                 }
                 if (export_note) {
-                    if (!length || length>SNAPSHOT_DENSE_LIMIT) return 2;
+                    if (!length || length>SNAPSHOT_DENSE_LIMIT) {
+                        fprintf(stderr,"FAIL Pak export needs %zu bytes, budget %u at tick %u\n",
+                                length,(unsigned)SNAPSHOT_DENSE_LIMIT,t);
+                        return 2;
+                    }
                     FILE *note=fopen(export_note,"wbx");
                     if (!note) return 2;
                     bool written=fwrite(saved,1,length,note)==length;

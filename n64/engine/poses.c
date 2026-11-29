@@ -22,6 +22,10 @@ MR64_POSE_TEXT static void root_pose(void *ctx,int instance,xform_t *pose) {
     const int actor=p->actor_of[instance];
     if (actor<0) return;
     const actor_t *a=&p->actors->list[actor];
+    if (p->actor_angles) {
+        p->actor_angles[actor][0]=a->yaw;
+        p->actor_angles[actor][1]=a->pitch;
+    }
     const float angle=a->yaw-a->def->yaw,c=cosf(angle),s=sinf(angle);
     const float cp=cosf(a->pitch),sp=sinf(a->pitch);
     const xform_t turn={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{0,0,0}};
@@ -99,6 +103,7 @@ static bool hit_complete(void *ctx,int actor,float dt) {
 void poses_bind(poses_t *p,bodies_t *b,actors_t *actors,
                 const events_t *events,animations_t *animations) {
     *p=(poses_t){.bodies=b,.actors=actors,.animations=animations,.cached_instance=-1};
+    p->actor_angles=calloc(actors->count,sizeof *p->actor_angles);
     p->actor_of=malloc((size_t)b->count*sizeof(int16_t));
     for (int i=0;i<b->count;++i) p->actor_of[i]=-1;
     for (int i=0;i<actors->count;++i) {
@@ -145,7 +150,11 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
         // A controller can cross out of a seen room on this tick. Finish its
         // changed root/children once even if the destination is not visible.
         if (actor>=0) active|=memcmp(b->now.t,p->actors->list[actor].p,sizeof b->now.t)!=0;
-        b->pose_active=active || (b->parent && b->parent->driven && b->parent->pose_active);
+        // A stationary offscreen walker can continue turning. Keep its body
+        // transform current without advancing its invisible animation clock.
+        bool turned=actor>=0 && (!p->actor_angles || p->actor_angles[actor][0]!=p->actors->list[actor].yaw ||
+                                 p->actor_angles[actor][1]!=p->actors->list[actor].pitch);
+        b->pose_active=active || turned || (b->parent && b->parent->driven && b->parent->pose_active);
         if (active && animations_bound(p->animations,i))
             animations_control(p->animations,i,role,dt,speed,pulse);
     }

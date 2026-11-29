@@ -1,4 +1,6 @@
 """Pre-render room XMIDI into streamed WAV64 music; all outputs stay private."""
+from contextlib import contextmanager
+from fcntl import LOCK_EX, flock
 import hashlib
 import json
 import os
@@ -21,6 +23,14 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+@contextmanager
+def audio_cache_lock(directory):
+    # Independent cartridge builds share each content-addressed audio entry.
+    with (directory / ".lock").open("a+b") as lock:
+        flock(lock, LOCK_EX)
+        yield
+
+
 def music_tools():
     toolkit = ROOT / "local/tools/recomp-toolkit"
     font = toolkit / "third_party/soundfonts/generaluser-gs/GeneralUser-GS.sf2"
@@ -34,9 +44,12 @@ def music_tools():
     cache = ROOT / "build/n64/music-cache" / _sha(json.dumps(config, sort_keys=True).encode())[:16]
     cache.mkdir(parents=True, exist_ok=True)
     executable = cache / "render_midi"
-    if not executable.exists():
-        subprocess.run(["clang", *RENDER_FLAGS, "-I" + str(tsf.parent), str(renderer),
-                        "-o", str(executable), "-lm"], check=True)
+    with audio_cache_lock(cache):
+        if not executable.exists():
+            temporary = executable.with_suffix(".tmp")
+            subprocess.run(["clang", *RENDER_FLAGS, "-I" + str(tsf.parent), str(renderer),
+                            "-o", str(temporary), "-lm"], check=True)
+            temporary.replace(executable)
     return config, cache, executable, font, audioconv
 
 
@@ -49,21 +62,22 @@ def convert_track(source, name, tools):
     track.mkdir(exist_ok=True)
     wave64 = track / "music.wav64"
     stamp = track / "complete.json"
-    valid = False
-    if stamp.exists() and wave64.exists() and (track / "render.log").exists():
-        try:
-            valid = json.loads(stamp.read_text())["sha256"] == _sha(wave64.read_bytes())
-        except (ValueError, KeyError):
-            pass
-    if not valid:
-        (track / "events.bin").write_bytes(events)
-        with (track / "render.log").open("w") as log:
-            subprocess.run([str(executable), str(track / "events.bin"), str(font),
-                            str(track / "music.wav"), "1", str(GAIN_DB)], stdout=log, check=True)
-        with (track / "compress.log").open("w") as log:
-            subprocess.run([str(audioconv), "--wav-compress", CODEC, "--wav-loop", "true",
-                            "-o", str(track), str(track / "music.wav")], stdout=log, stderr=log, check=True)
-        stamp.write_text(json.dumps(dict(sha256=_sha(wave64.read_bytes()))) + "\n")
+    with audio_cache_lock(track):
+        valid = False
+        if stamp.exists() and wave64.exists() and (track / "render.log").exists():
+            try:
+                valid = json.loads(stamp.read_text())["sha256"] == _sha(wave64.read_bytes())
+            except (ValueError, KeyError):
+                pass
+        if not valid:
+            (track / "events.bin").write_bytes(events)
+            with (track / "render.log").open("w") as log:
+                subprocess.run([str(executable), str(track / "events.bin"), str(font),
+                                str(track / "music.wav"), "1", str(GAIN_DB)], stdout=log, check=True)
+            with (track / "compress.log").open("w") as log:
+                subprocess.run([str(audioconv), "--wav-compress", CODEC, "--wav-loop", "true",
+                                "-o", str(track), str(track / "music.wav")], stdout=log, stderr=log, check=True)
+            stamp.write_text(json.dumps(dict(sha256=_sha(wave64.read_bytes()))) + "\n")
     data = wave64.read_bytes()
     render_report = (track / "render.log").read_text().strip()
     clipping = re.search(r"\bclipped=(\d+)\b", render_report)

@@ -6,7 +6,7 @@
 
 static const struct { const char *stage, *first_room; } stages[]={
     {"t1","CANNY"},{"rec","SEEYA"},{"un","ASTARTT"},{"water","WENTER"},{"platter","INAPE"},
-    {"flingy","FIVEJUMP"},{"t2","INCOME"},{"christ","WELCOME"},{"bonus1","BOUNCE"},{"bonus2","WHIRL"},
+    {"flingy","FIVEJUMP"},{"t2","INCOME"},{"christ","WELCOME"},{"wood","DROPIN"},{"bonus1","BOUNCE"},{"bonus2","WHIRL"},
     {"bonus3","TRAP"},{"bonus4","ANGLES"},{"bonus5","TOP"},{"bonus6","BONUS8"},
     {"bonus7","FLIPPER"},{"bonus8","BA"},{"bonus9","GEMBOX"},
 };
@@ -75,9 +75,10 @@ int main(void) {
         for (unsigned prev=0;prev<i;++prev)
             if (save_ids[i]==save_ids[prev]) harness_done("fail assembly save identity");
         check_file("events.bin");check_file("actors.bin");
+        if (!strcmp(stage,"wood")) check_file("throw-actions.bin");
         unsigned music=streams(true),effects=streams(false);
         debugf("MR64 assembled %s first=%.8s rooms=%u textures=%u music=%u effects=%u save=%08lx\n",
                stage,first,header.rooms,header.textures,music,effects,(unsigned long)save_ids[i]);
     }
-    harness_done("ok eight campaign and nine bonus asset sets");
+    harness_done("ok nine campaign and nine bonus asset sets");
 }

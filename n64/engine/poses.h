@@ -7,6 +7,7 @@ typedef struct {
     bodies_t *bodies;
     const actors_t *actors;
     animations_t *animations;
+    float (*actor_angles)[2]; // orientation used to build the current actor root
     int16_t *actor_of;
     int cached_instance, cached_node;
     uint32_t cached_epoch;

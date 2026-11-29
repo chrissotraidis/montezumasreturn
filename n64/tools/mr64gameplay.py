@@ -93,7 +93,7 @@ def surface_rows(conv, level_name, extension):
     return []
 
 
-def frictionless_surfaces(conv, level_name, *, player_coefficients=False):
+def frictionless_surfaces(conv, level_name, *, player_coefficients=False, player_ice=False):
     """Mark static room textures with authored zero kinetic friction."""
     coefficients = {}
     for fields in surface_rows(conv, level_name, ".SAT"):
@@ -108,9 +108,10 @@ def frictionless_surfaces(conv, level_name, *, player_coefficients=False):
     table = bytearray()
     for index, (name, _) in enumerate(conv.images):
         static, kinetic = coefficients.get(mapping.get(name, "DEFAULT"), default)
-        if player_coefficients:
-            table += struct.pack(">ff", static, kinetic)
+        if player_coefficients or player_ice:
+            pair = (static, kinetic) if player_coefficients or kinetic == 0 else (.7, .5)
+            table += struct.pack(">ff", *pair)
         if kinetic == 0:
             mask[index // 8] |= 1 << (index % 8)
     ice = b"ICE1" + mask if any(mask) else b""
-    return ice + (b"FRI1" + table if player_coefficients else b"")
+    return ice + (b"FRI1" + table if table else b"")

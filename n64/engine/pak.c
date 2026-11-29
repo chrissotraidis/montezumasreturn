@@ -11,6 +11,12 @@
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
 static const char *note_path(int slot) {
 #ifdef MR64_ASSEMBLED
+    if (!strcmp(stage_rom_root(),"rom:/t2/"))
+        return slot ? "cpak1:/MR64.HB-SPIKES.B" : "cpak1:/MR64.HB-SPIKES.A";
+    if (!strcmp(stage_rom_root(),"rom:/wood/"))
+        return slot ? "cpak1:/MR64.HB-HALLS.B" : "cpak1:/MR64.HB-HALLS.A";
+    if (!strcmp(stage_rom_root(),"rom:/christ/"))
+        return slot ? "cpak1:/MR64.HB-RAT RACE.B" : "cpak1:/MR64.HB-RAT RACE.A";
     const char *root=stage_rom_root();
     if (!strncmp(root,"rom:/bonus",10) && root[10]>='1' && root[10]<='9' && root[11]=='/' && !root[12]) {
         static char bonus_note[]="cpak1:/MR64.HB-BONUS1.A";
@@ -146,6 +152,9 @@ const char *pak_message(pak_result_t result,bool saved) {
     case PAK_FULL:return "Controller Pak is full";
     case PAK_EMPTY:
 #ifdef MR64_ASSEMBLED
+        if (!strcmp(stage_rom_root(),"rom:/t2/")) return "No Spikes save on this Pak";
+        if (!strcmp(stage_rom_root(),"rom:/wood/")) return "No Halls save on this Pak";
+        if (!strcmp(stage_rom_root(),"rom:/christ/")) return "No Rat Race save on this Pak";
         if (!strncmp(stage_rom_root(),"rom:/bonus",10)) return "No bonus save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/flingy/")) return "No Circus save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/platter/")) return "No Monkey save on this Pak";
