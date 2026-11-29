@@ -160,6 +160,19 @@ int main(void) {
     player.health=NAN;
     failed+=check(!snapshot_write(&state,0,again,sizeof again),"non-finite state rejected");
     failed+=check(snapshot_read(&state,data,length,NULL),"legacy dry save remains readable");
+    world.landing_impacts=true;
+    player.dizzy_elapsed=.625f;
+    const size_t dizzy_length=snapshot_write(&state,20,again,sizeof again);
+    player.dizzy_elapsed=0;
+    failed+=check(dizzy_length==length+4 && snapshot_read(&state,again,dizzy_length,NULL) &&
+                  player.dizzy_elapsed==.625f,"restore exact recovery clock");
+    world.landing_impacts=false;
+    failed+=check(!snapshot_read(&state,again,dizzy_length,NULL) && player.dizzy_elapsed==.625f,
+                  "reject unsupported recovery before modifying player");
+    player.dizzy_elapsed=NAN;
+    failed+=check(!snapshot_write(&state,20,again,sizeof again),"reject corrupt recovery clock");
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.dizzy_elapsed==0,
+                  "ordinary legacy note clears live recovery");
     world.swim[SWIM_PERIOD]=1;
     player.air=.6f;player.swim_clock=.2f;player.pitch_rate=.4f;player.water_mode=2;
     const size_t wet_length=snapshot_write(&state,20,again,sizeof again);

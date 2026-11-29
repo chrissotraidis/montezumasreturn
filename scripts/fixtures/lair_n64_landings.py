@@ -5,6 +5,7 @@ from fixtures.temple_n64 import N64Temple
 
 class LairLandings(LairLive):
     def approach_fuse_room(self):
+        yield from self.wait_for(lambda: self.f("locomotion") != 6, 3.2)
         # Draw the guard back to the shaft while Max still has health.
         yield from self.go(-43.44, 39.7, 2, .22)
         yield from N64Temple.fight_guard(self, "BEGIN2", 45)
@@ -31,6 +32,16 @@ class LairLandings(LairLive):
             yield from N64Temple.fight_guard(self, enemy, 45)
         else:
             yield from super().fight_guard(enemy, *bounds)
+
+    def vertical_approach_key(self):
+        # Brake as the rope comes within reach so Max stays beside it while
+        # the half-second release cooldown expires.
+        gap = self.f("player_z") - 150.58
+        return "down" if self.player_velocity("z") < -min(2.1, max(.22, gap * 1.8)) else "up"
+
+    def north_transfer(self):
+        return (self.f("player_y") > 39.2 and self.f("player_z") < 151.9 and
+                self.player_velocity("z") < -.4 and self.player_velocity("y") > 3.4)
 
     def west_release(self):
         return (self.f("player_x") < -59.32 and self.f("player_y") > 27.5 and

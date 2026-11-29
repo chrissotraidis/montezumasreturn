@@ -15,6 +15,9 @@ class LairMaze(LairWave):
         return (self.f("player_z") < 152.25 and self.player_velocity("z") < -1.6 and
                 self.player_velocity("y") > 1)
 
+    def vertical_approach_key(self):
+        return "up"
+
     def play(self):
         yield from super().play()
         yield from self.wave_move(-33.22, 153.75, 1.65)
@@ -35,7 +38,7 @@ class LairMaze(LairWave):
         self.phase = "catching the vertical rope"
         end = self.t + 1.7
         while self.t < end and self.row["locomotion"] != "4":
-            keys = ["up"]
+            keys = [self.vertical_approach_key()]
             if self.f("player_x") > -28.93:
                 keys.append("z")
             if self.f("player_x") < -29.19:

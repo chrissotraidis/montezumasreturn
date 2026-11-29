@@ -546,7 +546,10 @@ static bool fields(io_t *io,snapshot_state_t *state) {
     }
     if (io->fall_view) {
         player_t *p=state->player;
-        const unsigned view=number(io,(p->fall_view ? 1u : 0u) | (p->dizzy_elapsed > 0 ? 2u : 0u),1);
+        const bool writing=io->mode==0 || io->mode==2;
+        if (writing && (!isfinite(p->dizzy_elapsed) || p->dizzy_elapsed<0)) return false;
+        const unsigned flags=(p->fall_view ? 1u : 0u) | (writing && p->dizzy_elapsed>0 ? 2u : 0u);
+        const unsigned view=number(io,flags,1);
         if (view>3 || ((view&2) && !state->world->landing_impacts)) return false;
         const float elapsed=(view&2) ? real(io,p->dizzy_elapsed) : 0;
         if ((view&2) && (elapsed<=0 || elapsed>=3)) return false;
