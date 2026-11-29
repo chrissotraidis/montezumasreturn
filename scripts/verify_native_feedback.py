@@ -168,7 +168,7 @@ def control_game(listener, process, output, controller, deadline):
         objects.close()
 
 
-def authored_exit_frame(output, expected_level):
+def authored_exit_frame(output, expected_level, *, perfect_bonus=False):
     """Observe a direct-level exit after gameplay stops requesting key input."""
     path = output / "campaign.csv"
     if not path.exists():
@@ -178,11 +178,17 @@ def authored_exit_frame(output, expected_level):
         for last in csv.DictReader(stream):
             pass
     if not last or any(last.get(key) != value for key, value in
-                       (("level", expected_level.lower()), ("state", "4"), ("exit_flag", "1"),
+                       (("level", expected_level.lower()), ("state", "6" if perfect_bonus else "4"),
+                        ("exit_flag", "0" if perfect_bonus else "1"),
                         ("replay", "0"), ("campaign_enabled", "0"))):
         return None
     try:
         tick, lives, health = int(last["tick"]), int(last["lives"]), float(last["health"])
+        if perfect_bonus:
+            total = int(last["treasure_total"])
+            timer = float(last["timer"])
+            if total <= 0 or int(last["treasure"]) != total or not math.isfinite(timer) or timer <= 0:
+                return None
     except (KeyError, TypeError, ValueError):
         return None
     if tick <= 0 or lives <= 0 or not math.isfinite(health) or health <= 0:
@@ -195,7 +201,7 @@ def authored_exit_frame(output, expected_level):
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
                  guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300,
-                 terminal_level=None):
+                 terminal_level=None, perfect_bonus=False):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1 or frame_every < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -259,12 +265,12 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
     if (process.returncode != 0 and not guest_close) or "undeliverable calls: none" not in log:
         raise ValueError(f"native host did not shut down cleanly; see {output / 'run.log'}")
     if terminal_level:
-        observed = authored_exit_frame(output, terminal_level)
+        observed = authored_exit_frame(output, terminal_level, perfect_bonus=perfect_bonus)
         if observed is None:
             raise ValueError(f"expected authored {terminal_level} exit was not observed; see {output}")
         (output / "terminal-exit.json").write_text(json.dumps(dict(
             method="authored exit observed after gameplay feedback", expected_level=terminal_level.lower(),
-            tick=observed.tick, controller_returned_stop=final is not None, clean_native_close=True), indent=2) + "\n")
+            tick=observed.tick, perfect_bonus=perfect_bonus, controller_returned_stop=final is not None, clean_native_close=True), indent=2) + "\n")
         final = observed
     if final is None:
         raise ValueError(f"controller did not finish before native close; see {output}")
@@ -333,8 +339,11 @@ def main():
     parser.add_argument("--guest-args", help="explicit original command line for a separate diagnostic")
     parser.add_argument("--close-on-stop", action="store_true",
                         help="close through the original message loop as soon as the route stops")
-    parser.add_argument("--accept-level-exit", metavar="LEVEL",
+    terminal = parser.add_mutually_exclusive_group()
+    terminal.add_argument("--accept-level-exit", metavar="LEVEL",
                         help="require and report the authored direct-level exit after gameplay feedback ends")
+    terminal.add_argument("--accept-perfect-bonus", choices=[f"bonus{i}" for i in range(1, 10)],
+                          help="require a live direct bonus finish with all treasure and time remaining")
     parser.add_argument("--fmv", action="store_true",
                         help="retain the retail configuration for movie playback")
     args = parser.parse_args()
@@ -363,7 +372,8 @@ def main():
                              guest_args=args.guest_args,
                              resume_profile=args.resume_profile,
                              close_on_stop=args.close_on_stop,
-                             terminal_level=args.accept_level_exit,
+                             terminal_level=args.accept_level_exit or args.accept_perfect_bonus,
+                             perfect_bonus=bool(args.accept_perfect_bonus),
                              fmv=args.fmv, frame_every=args.frame_every,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))
