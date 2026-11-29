@@ -4,9 +4,9 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
-import subprocess
 import zipfile
 
+from demo_provenance import checkout_revision
 from rom_order import little_endian_image
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -100,10 +100,10 @@ def main():
             entries['previews/'+name+'.png']=(args.screenshots/f'frame-{frame}.png').read_bytes()
     entries['review-build.json']=(json.dumps({
         'rom_source':manifest['base_commit'],'rom_sha256':manifest['sha256'],
-        'packaged_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        'packaged_commit':checkout_revision(ROOT),
         'packager_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'file_sha256':{n:hashlib.sha256(b).hexdigest() for n,b in sorted(entries.items())},
-        'scope':'Private Temple demo review; full campaign unfinished'},indent=2)+'\n').encode()
+        'scope':'Private standalone Temple demo review'},indent=2)+'\n').encode()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(args.output,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
         for name,data in sorted(entries.items()):
