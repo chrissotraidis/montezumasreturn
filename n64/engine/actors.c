@@ -745,13 +745,29 @@ static void walker(actor_t *x, const world_t *world, player_t *pl, float dt, flo
     (void)pl;
 }
 
+void actors_pickup_position(const pickup_def_t *pickup,const events_t *events,float position[3]) {
+    if (!events || pickup->event<0) {
+        memcpy(position,pickup->pos,3*sizeof(float));
+        return;
+    }
+    if ((pickup->flags&PICKUP_BODY_CENTER) && events->bodies) {
+        int instance=events->objects[pickup->event].instance;
+        if (instance>=0 && instance<events->bodies->count) {
+            const body_t *body=&events->bodies->list[instance];
+            xform_t frame=bodies_model_frame(body,&body->now);
+            memcpy(position,frame.t,sizeof frame.t);
+            return;
+        }
+    }
+    events_position(events,pickup->event,position);
+}
+
 void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *events, float dt) {
     for (int i = 0; i < a->pickup_count; ++i) {
         const pickup_def_t *k = &a->pickups[i];
         if (a->taken[i] || (events && k->event >= 0 && !events->enabled[k->event])) continue;
         float d[3], pos[3];
-        if (events && k->event >= 0) events_position(events, k->event, pos);
-        else memcpy(pos, k->pos, sizeof pos);
+        actors_pickup_position(k,events,pos);
         for (int j = 0; j < 3; ++j) d[j] = pl->p[j] - pos[j];
         const float reach = k->radius + PLAYER_RADIUS;
         if (dot3(d, d) > reach * reach) continue;

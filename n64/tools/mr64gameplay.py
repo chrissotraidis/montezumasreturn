@@ -14,24 +14,13 @@ from src.formats import script
 
 
 def compile_gameplay(conv):
-    def text(name):
-        for archive in conv.library.archives:
-            try:
-                return archive.read(name).decode("latin-1")
-            except KeyError:
-                pass
-        return ""
-
-    surfaces = {}
-    for line in text("MONTE.SAT").splitlines():
-        fields = line.split("#", 1)[0].split()
-        if len(fields) >= 5:
-            surfaces[fields[0].upper()] = max(0., float(fields[4]))
-    textures = {}
-    for line in text("MONTE.TSM").splitlines():
-        fields = line.split("#", 1)[0].split()
-        if len(fields) >= 2:
-            textures[fields[0].upper()] = surfaces.get(fields[1].upper(), 0.)
+    # Bonus 8's native lava landing uses its local mapping. Other stages keep
+    # their verified contact tables and existing Pak asset identifiers.
+    material_level = conv.level_name if conv.level_name == "BONUS8.LEV" else "MONTE"
+    surfaces = {row[0]: max(0., float(row[4]))
+                for row in surface_rows(conv, material_level, ".SAT") if len(row) >= 5}
+    textures = {row[0]: surfaces.get(row[1], 0.)
+                for row in surface_rows(conv, material_level, ".TSM") if len(row) >= 2}
     body_rates = [0.] * (max(conv.instance_of.values(), default=-1) + 1)
     regens = []
 

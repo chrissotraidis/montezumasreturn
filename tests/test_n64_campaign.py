@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from n64.tools.mr64gameplay import frictionless_surfaces
+from n64.tools.mr64gameplay import compile_gameplay, frictionless_surfaces
 
 
 class N64CampaignTests(unittest.TestCase):
@@ -36,6 +36,23 @@ class N64CampaignTests(unittest.TestCase):
         self.assertEqual(frictionless_surfaces(conv, "stagex.lev"), b"ICE1\x00\x01")
         archive["STAGE.TSM"] = b"FLOOR DEFAULT"
         self.assertEqual(frictionless_surfaces(conv, "stage.lev"), b"")
+
+    def test_roller_lava_uses_stage_material_mapping(self):
+        class Archive(dict):
+            read = dict.__getitem__
+
+        materials = Archive({"MONTE.SAT": b"DEFAULT .7 .5 true 0",
+                             "MONTE.TSM": b"LAVA1 DEFAULT",
+                             "BONUS8.SAT": b"DEADLY .7 .5 true 100",
+                             "BONUS8.TSM": b"LAVA1 DEADLY"})
+        conv = SimpleNamespace(level_name="BONUS8.LEV", library=SimpleNamespace(archives=[materials]),
+                               level=SimpleNamespace(rooms=[], timer=65, messages=[]), instance_of={},
+                               images=[("LAVA1", None)])
+        blob, _ = compile_gameplay(conv)
+        self.assertEqual(struct.unpack_from(">f", blob, 16)[0], 100)
+        del materials["BONUS8.TSM"]
+        blob, _ = compile_gameplay(conv)
+        self.assertEqual(struct.unpack_from(">f", blob, 16)[0], 0)
 
     def test_contact_damage_and_hat_lifecycle(self):
         root = Path(__file__).resolve().parents[1]
