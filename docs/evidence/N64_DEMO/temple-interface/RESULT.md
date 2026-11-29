@@ -300,3 +300,19 @@ Both byte orders and all ZIP file hashes passed after extraction. The
 private package and four-image gameplay sheet are under
 `build/n64/review/temple-in-game-20261128/`. Physical console controls,
 CRT readability and the owner's Mac playtest remain pending.
+
+### Reusing the fenced room vertices
+
+When a room occupies the same offset on the next use of a fenced vertex buffer and its ordered lighting inputs are unchanged, the renderer can submit the retained vertex data. The complete Temple replay with this optimization and four cached light contributions matched all 26,526 host states with zero position error. All four captured framebuffers matched the prior fenced-buffer run pixel for pixel. Native campaign and regeneration comparisons, music/effect ordering and asset residency checks passed.
+
+The 8 MiB emulator presented 13,484 frames at 30.70 fps overall. Inputs 24,000–25,000 in PLACE averaged 22.61 fps, the slowest 1,000-input interval. Observed peak memory was 7,665,664 bytes. SDL audio submitted 14,063,616 stereo frames with zero clipping and underruns. The separate build with eight cached contributions averaged 30.89 fps with the same four captures. Private combined receipts are under `build/integrated` in the temple-room-slots worktree. Sustained 30 fps and physical playback remain open.
+
+Two independent production builds of `dac2dbe` reproduced both 5,292,032-byte cartridge orders. The big-endian SHA-256 is `6f8396588a2aef2600bde0d4fa5e217310a33212a939da08bc4bf5dbea516b88`. The little-endian SHA-256 is `8555ccde38e9a421a8274537050b364d8207524c4683f8bd2963419d25eaa978`.
+
+Gopher64 v1.2.2 built from unmodified upstream source booted that little-endian production image in a fresh portable directory with Expansion Pak enabled and overclocking off. Keyboard input opened the title, started Temple, moved Max and opened Pause. The save confirmation and cartridge log agreed on generation 1. After a normal window close, a second emulator process used Load Game at the title and resumed Temple at 2.608002 stage seconds. The loaded 12,812-byte note matched the first process's CRC `0b3c767e`. Private title, save-confirmation and resumed-gameplay captures are in `build/integrated/gopher-window`.
+
+### Standalone delivery with fenced room vertices
+
+Both production builds emitted identical 5,292,032-byte cartridges in each byte order. The ordinary interactive run consumed 27,246 fixed-clock inputs. All 55 sampled states matched through SEEYA. Results showed eight treasures, two hats, 12,700 stage points and 20,200 total. Play Again restarted Temple. The mixer submitted 14,858,752 stereo frames with zero clipping, underruns and audited cache mismatches. The full reference replay averaged 30.70 fps. Its slowest thousand-input interval averaged 22.61 fps.
+
+The frontend cartridge saved once and restored twice. Its 49 captures matched the prior frontend pixel for pixel. The exact production cartridge presented its Expansion Pak notice at 4 MiB and cold-restored the same note across two Gopher64 launches. The private ZIP and extracted launcher are under `build/n64/review/temple-fenced-20261128/`. ZIP SHA-256 is `fd1c47ccab5603b1a68594f18f2396ca70500001490e9ead386e29fe68cc23db`. Each packaged member was verified. Console timing, analog output and physical Pak persistence still need hardware.
