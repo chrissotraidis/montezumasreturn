@@ -515,7 +515,15 @@ static void swim_axis(float *angle,float *rate,float input,float h,float maximum
     *rate=next;*angle+=next*h;
 }
 
-static void substep(player_t *pl, const world_t *level, const input_t *in, float h) {
+// A tick has ten substeps. Reuse the movement basis while the yaw bits match,
+// including the sign of zero. Rope motion can change yaw between substeps.
+typedef struct {
+    uint32_t yaw_bits;
+    float sine, cosine;
+    bool valid;
+} heading_t;
+
+static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading) {
     pl->surface_rate = 0;
     // Original command layout: turn and forward are digital +-1 from keys.
     const float turn = in->turn;
@@ -580,11 +588,19 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (oriented && pl->water_mode==3) move *= .75f;
 
     // The original walks along (sin yaw, 0, -cos yaw); turning right raises yaw.
+    uint32_t yaw_bits;
+    memcpy(&yaw_bits, &pl->yaw, sizeof(yaw_bits));
+    if (!heading->valid || heading->yaw_bits != yaw_bits) {
+        heading->sine = sinf(pl->yaw);
+        heading->cosine = cosf(pl->yaw);
+        heading->yaw_bits = yaw_bits;
+        heading->valid = true;
+    }
     const float surface_pitch=oriented && pl->water_mode==3 ? -swim[SWIM_SURFACE_TILT] : 0;
     const float surface_cos=surface_pitch ? cosf(surface_pitch) : 1;
-    const float fwd[3] = {sinf(pl->yaw)*surface_cos, surface_pitch ? sinf(surface_pitch) : 0,
-                          -cosf(pl->yaw)*surface_cos};
-    const float right[3] = {cosf(pl->yaw), 0, sinf(pl->yaw)};
+    const float fwd[3] = {heading->sine*surface_cos, surface_pitch ? sinf(surface_pitch) : 0,
+                          -heading->cosine*surface_cos};
+    const float right[3] = {heading->cosine, 0, heading->sine};
     float force[3] = {0, -GRAVITY * PLAYER_MASS * medium.gravity, 0};
     // Gravity and drag only: the original's friction normal force (walking
     // into a wall does not make it grip).
@@ -641,7 +657,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (floating) force[1] += GRAVITY * PLAYER_MASS * JUMP_FLOAT_FRACTION;
     if (wet) {
         const float pitch=oriented ? pl->swim_pitch : pl->pitch;
-        const float facing[3]={sinf(pl->yaw)*cosf(pitch),sinf(pitch),-cosf(pl->yaw)*cosf(pitch)};
+        const float facing[3]={heading->sine*cosf(pitch),sinf(pitch),-heading->cosine*cosf(pitch)};
         if (stroke && pl->swim_clock<=0 && (pl->water_mode==2 || !pl->jump_spent)) {
             pl->jump_timer=pl->swim_clock=swim[SWIM_PERIOD];pl->jump_spent=true;
             if (pl->water_mode==3) impulse_up=(in->held&ACT_KICK) ?
@@ -1015,6 +1031,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // The original updates objects in the rooms it drew last frame.
     if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
     player_time_bodies += CLOCK() - tb;
+    heading_t heading = {0};
     rope_sample_t attached;
     const bool horizontal=pl->rope>=0 && rope_sample(level,pl->rope,0,in->dt,&attached) && !(attached.flags&ROPE_VERTICAL);
     if (level->rope_sample && (pl->rope<0 || horizontal)) {
@@ -1028,7 +1045,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
                 if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
             }
             else {
-                substep(pl,level,in,h);
+                substep(pl,level,in,h,&heading);
                 horizontal_rope_catch(pl,level,fraction,in->dt);
             }
         }
@@ -1038,7 +1055,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,in->dt)*in->dt;
     } else {
         for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
-            substep(pl, level, in, h);
+            substep(pl, level, in, h, &heading);
         }
         if (level->rope_count) rope_catch(pl, level, in->dt);
     }

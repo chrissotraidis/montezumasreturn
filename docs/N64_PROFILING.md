@@ -209,3 +209,11 @@ In Dragonfly, the slowest measured interval (inputs 5,001–6,000) spent 162 inp
 The player samples water repeatedly during a physics tick. The engine now records the first and last water entries belonging to the current room and refreshes that range on room changes. Entries inside the range retain their authored ordering. Every sample still checks the room, enabled ancestors, activator flags and moving-body geometry. A swimming probe covers nonadjacent volumes, leaving for a dry room and disabling a volume between samples.
 
 On the 60-treasure Dragonfly route, 608,466 water samples inspected 401,834 entries including range setup, down from 11,560,854. All nine complete signed-material host routes matched their original CSVs byte-for-byte with four save/load checks per stage. All 222 tests passed. The original and updated Dragonfly diagnostics use identical stage assets and inputs. Their completed-frame pacing comparison remains pending. This lookup was inactive during the Temple and Lair reference runs.
+
+### Player facing direction in Temple
+
+The movement solver uses the same facing direction across many of its ten physics substeps per tick. It now reuses the sine and cosine of yaw within the tick whenever the exact 32-bit angle matches. A turn or rope movement that changes yaw causes both values to be recomputed before the movement force is applied.
+
+On the signed-material Temple route from normal entry through 84/84 treasure, a counted host run reused the pair on 500,578 of 584,717 ordinary movement substeps (85.6%). The 66,210 controller inputs produced the same full trace. All nine normal-stage traces matched byte for byte over 437,467 inputs with four in-memory save/load checks per stage. The unit suite passed all 222 tests.
+
+The before and after Temple HUD diagnostic ROMs contain identical DragonFS images. Both are queued for the same ares route, including four captured frames, entity and player traces, audio counters and guest pacing measurements. The substep count measures avoided calculations. The effect on Temple boss-room frame rate remains open.
