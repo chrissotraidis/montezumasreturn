@@ -10,6 +10,8 @@ HOLLY/FALL trace, health losses are integer multiples of SKULLSIZ's
 passes must not multiply that rate; the synthetic C lifecycle test checks
 this, separately from actual gameplay evidence.
 
+The retail landing check at `0x00455df5` measures the increase in vertical velocity at contact. Its soft, medium and hard cue thresholds are strictly above 3, 7 and 10 units/s. Above 10 the ordinary damaging landing subtracts 0.01 times that velocity change from health. Above 13 the original also enters locomotion mode 6 and plays the dizzy cue. At Cat Caves tick 6,068 the native lower-cave floor landing reduced health by 0.139188 and entered mode 6. The portable lower-cave run currently omits that damage. [Original lower-cave reference](evidence/N5/live-campaign-chain/RESULT.md#three-lower-cave-coins-and-the-return-bumper)
+
 Regeneration positions and facing come from RAT flag zones. The native
 boss death refills Max and preserves Gog's damage, inventory, score and
 elapsed time. The [ares death run](evidence/N4/damage-respawn/RESULT.md)
