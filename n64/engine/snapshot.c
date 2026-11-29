@@ -222,6 +222,12 @@ static void actor_fields(io_t *io,snapshot_state_t *state) {
         a.hit_active=boolean(io,a.hit_active);a.pending_damage=real(io,a.pending_damage);
         a.hit_pulse=number(io,a.hit_pulse,4);
         if (a.pending_damage<0) io->good=false;
+        if (a.area) {
+            a.plan.target_x=real(io,a.plan.target_x);a.plan.target_z=real(io,a.plan.target_z);
+            a.plan.last_range=real(io,a.plan.last_range);a.plan.remaining=real(io,a.plan.remaining);
+            a.plan.random=number(io,a.plan.random,4);
+            a.plan.valid=boolean(io,a.plan.valid);a.plan.retreat=boolean(io,a.plan.retreat);
+        }
         a.death_remaining=real(io,a.death_remaining); a.death_elapsed=real(io,a.death_elapsed);
         if (a.death_remaining<0 || a.death_elapsed<0) io->good=false;
         if (a.room<0 || a.room>=state->world->room_count || a.bitten<0) io->good=false;
