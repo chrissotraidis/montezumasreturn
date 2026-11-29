@@ -724,6 +724,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FEEDBACK_PROBE
         pad=feedback_pad(ticks);
 #endif
+#ifdef MR64_AC_PACING
+        pad=ac_pad(frontend.screen,ticks);
+#endif
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
@@ -1219,6 +1222,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if (idle_start) ++idle_frames;
 #endif
         }
+#ifdef MR64_AC_PACING
+        ac_after_draw(level->world.rooms[player->room].name,player,campaign->seconds);
+#endif
 #ifdef MR64_LIVE_IDLE_PROBE
         if (ticks==MR64_IDLE_WARM_TICKS) {
 #ifdef MR64_IDLE_FEET_PROBE

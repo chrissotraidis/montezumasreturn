@@ -539,6 +539,10 @@ $(BUILD_DIR)/n5_tri_query.elf: $(BUILD_DIR)/tests/n5_tri_query.o $(ENGINE)
 n5_render.z64: N64_ROM_TITLE = "MR64 Render check"
 $(BUILD_DIR)/n5_render.elf: $(BUILD_DIR)/tests/n5_render.o $(ENGINE)
 
+n4_ac_pacing.z64: N64_ROM_TITLE = "MR64 Temple AC pacing"
+n4_ac_pacing.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_ac_pacing.elf: $(BUILD_DIR)/tests/n4_ac_pacing.o $(ENGINE)
+
 n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"
 n4_idle.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_idle.elf: $(BUILD_DIR)/tests/n4_idle.o $(ENGINE)

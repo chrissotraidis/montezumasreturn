@@ -202,3 +202,20 @@ quits normally with exit 0. Physical keys/gamepads, owner listening and owner
 completion remain pending. See the [current acceptance ledger](../../../N64_TEMPLE_PLAYTEST.md).
 No verification process remains active. Full-game N5, secondary-emulator and
 hardware claims remain separate and unproven.
+
+### Pacing during the perfect Temple route
+
+On ares, the 66,210-input perfect Temple run reported a median of 31.15 fps across its five-second timing windows in both cartridges. The standalone cartridge had 61 of 222 windows below 30 fps. The assembled cartridge had 47 of 220. For room attribution, each window was compared with every host room row between its two stage timestamps. Windows crossing a doorway were excluded from the room comparisons.
+
+| Room | Standalone complete windows | Median fps | Assembled complete windows | Median fps |
+| --- | ---: | ---: | ---: | ---: |
+| AC | 26 | 24.36 | 24 | 25.76 |
+| PLACE | 8 | 26.72 | 8 | 26.08 |
+| UPWEGO | 20 | 30.96 | 22 | 31.15 |
+| WATERWAY | 6 | 31.16 | 5 | 31.16 |
+
+AC had the lowest median on both cartridges among rooms with at least three complete windows. Its standalone windows ranged from 21.18 to 31.74 fps. The relative costs of CPU work and graphics submission in this room remain unmeasured.
+
+The focused standalone pacing cartridge uses the title menu to load an AC save and plays 1,152 ordinary inputs. The host recreated the 12,816-byte note from tick 25,701 on the newer perfect route and matched every field from a fresh process through the measured interval. After 128 warm-up inputs, the cartridge drains the render queue and times 1,024 inputs with 512 expected drawn frames. The checker compares both endpoint positions, headings and stage times with the host. It reports completed fps and whether the interval reached 30 fps. Two independent builds produced byte-identical 5,914,624-byte diagnostic cartridges. The focused cartridge timing is pending.
+
+From the development worktree, prepare it with `scripts/n64/temple_ac_pacing.sh prepare OUTPUT STANDALONE_FS HOST_SIM RECORDING HOST_CSV SAVED_TICK`, then use `scripts/n64/temple_ac_pacing.sh run OUTPUT`. The run uses a fresh copy of the private Controller Pak. Keep the filesystem, recording, save, ROM and emulator output in the ignored build directory.

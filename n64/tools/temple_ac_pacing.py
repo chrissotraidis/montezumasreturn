@@ -1,0 +1,99 @@
+"""Prepare a cold Temple AC pacing run, or check the completed cartridge sample."""
+import argparse
+import csv
+import itertools
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import tempfile
+
+from sim_feedback import ACTION_BITS
+
+
+WARM = 128
+MEASURE = 1024
+COUNT = WARM + MEASURE
+POSE = ("player_x", "player_y", "player_z", "yaw", "stage_seconds")
+
+
+def prepare(out, sim, level, recording, trace, tick):
+    raw = recording.read_bytes()
+    if (raw[:8] != b"MR64RP01" or len(raw) < 12 or
+            len(raw) != 12 + 6 * struct.unpack_from(">I", raw, 8)[0]):
+        raise ValueError("invalid controller recording")
+    with trace.open(newline="") as stream:
+        rows = list(itertools.islice(csv.DictReader(stream), tick - 1, tick + COUNT))
+    if (len(rows) != COUNT + 1 or any(int(r["tick"]) != tick + i or r["room"] != "AC"
+                                     for i, r in enumerate(rows))):
+        raise ValueError("choose a complete AC interval in the fresh-start host route")
+    note = out / "notes" / "MR64.HB-TEMPLE.A"
+    note.parent.mkdir()
+    env = dict(os.environ, MR64_START_FIRST="1", MR64_LEVEL_NAME="t1")
+    with tempfile.TemporaryFile(mode="w+") as inputs:
+        tail = bytearray()
+        start = None
+        for i, (dt, held) in enumerate(struct.iter_unpack(">fH", raw[12:])):
+            if i == tick - 1:
+                start = inputs.tell()
+            if i >= tick - 1:
+                if abs(dt - .016) > 1e-8 or held & ~0x7ff:
+                    raise ValueError("expected ordinary 16 ms controller inputs")
+                tail.extend(struct.pack(">H", held))
+            mask = sum(1 << bit for bit, action in enumerate(ACTION_BITS) if held & (1 << action))
+            inputs.write(f"{mask:x} {dt:.9g}\n")
+            if len(tail) == 2 * COUNT:
+                break
+        if len(tail) != 2 * COUNT:
+            raise ValueError("AC interval extends beyond the recording")
+        inputs.write("STOP\n")
+        inputs.seek(0)
+        args = [sim, level, recording, "feedback"]
+        subprocess.run(args, stdin=inputs, stdout=subprocess.DEVNULL, check=True,
+                       env=dict(env, MR64_SNAPSHOT_EXPORT=str(note), MR64_SNAPSHOT_TICKS=str(tick)))
+        inputs.seek(start)
+        with subprocess.Popen(args, stdin=inputs, stdout=subprocess.PIPE, text=True,
+                              env=dict(env, MR64_SNAPSHOT_IMPORT=str(note))) as proc:
+            current = csv.DictReader(line for line in proc.stdout if line.startswith("tick,") or line[:1].isdigit())
+            for original, restored in zip(rows, current, strict=True):
+                if restored != original:
+                    raise ValueError(f"cold host differs at tick {original['tick']}")
+            if proc.wait():
+                raise ValueError("cold host replay failed")
+    (out / "fs/t1/ac-buttons.bin").write_bytes(tail)
+    (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
+
+
+def check(out, log):
+    text = log.read_text()
+    expected = json.loads((out / "expected.json").read_text())
+    samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
+    if [s[0] for s in samples] != [str(WARM), str(COUNT)] or any(list(s[1:]) != expected[s[0]] for s in samples):
+        raise ValueError("cartridge AC window differs from the cold host route")
+    match = re.search(r"^MR64 AC frames=(\d+) elapsed_us=(\d+) fps=([\d.]+)$", text, re.M)
+    if not match or "MR64 DONE ok AC pacing sample " not in text:
+        raise ValueError("missing completed AC pacing interval")
+    frames, elapsed = map(int, match.groups()[:2])
+    if frames != MEASURE // 2 or elapsed <= 0:
+        raise ValueError("invalid AC frame or clock count")
+    return dict(frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed,
+                meets_30_fps=frames*1000000 >= 30*elapsed)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("prepare")
+    for name in ("out", "sim", "level", "recording", "trace"):
+        build.add_argument(name, type=Path)
+    build.add_argument("tick", type=int)
+    audit = commands.add_parser("check")
+    audit.add_argument("out", type=Path)
+    audit.add_argument("log", type=Path)
+    args = vars(parser.parse_args())
+    if args.pop("command") == "prepare":
+        prepare(**args)
+    else:
+        print(json.dumps(check(**args), indent=2))
