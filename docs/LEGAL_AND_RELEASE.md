@@ -135,3 +135,5 @@ Before any publication, review the exact source or binary candidate and
 its notices, the statically linked components, and the rights for the
 material it contains. The source scan and local runtime tests do not clear
 an app package or the repository for publication.
+
+The private source checkpoint for `8b04f1b` includes the Temple cold-restore report, the sixth campaign map and the Halls request dispatcher. All 1,209 archive members matched their Git blobs. The audit compared 4,273 distinct path/blob entries across 792 reachable commits against all 154 retail manifest files. The 5,435,322-byte archive is in `build/n64/review/source-8b04f1b/Source.zip` with SHA-256 `f0c0f361a808160e450d1d1051f98b514c2b2c0700985620d5f43e33d9e697ff`.
