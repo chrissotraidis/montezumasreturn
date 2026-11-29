@@ -43,6 +43,8 @@ if __name__=="__main__":
                          const=("opening","west_gong","elevator","thwack"))
     windows.add_argument("--circus-alternate",dest="names",action="store_const",
                          const=("opening","first_hammer","last_hammer","exit"))
+    windows.add_argument("--halls-finish",dest="names",action="store_const",
+                         const=("landing","east_cube","north_cube","boss_key"))
     windows.add_argument("--circus-finish",dest="names",action="store_const",
                          const=("opening","west_key","hammer","exit"))
     windows.add_argument("--circus-arena",dest="names",action="store_const",
