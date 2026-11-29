@@ -112,6 +112,12 @@ int main(void){
     down(&m);assert(m.selected==STAGE_CAT && key(&m,MENU_A)==MENU_NEW_GAME);
     m.stage=STAGE_LAIR;key(&m,MENU_START);
     assert(!strcmp(frontend_item(&m,4),"Restart Lair"));
+    key(&m,MENU_START);frontend_finish(&m,true,false,.8f,3);frontend_earned_exit(&m);
+    key(&m,MENU_A);
+    assert(frontend_count(&m)==4 && m.selected==STAGE_DRAGONFLY);
+    assert(!strcmp(frontend_stage_directory(m.selected),"water"));
+    assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
+    down(&m);assert(m.selected==STAGE_TEMPLE);
 #endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

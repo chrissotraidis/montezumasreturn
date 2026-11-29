@@ -11,7 +11,8 @@ core="$2"; frames="$3"; out="$4"
 retroarch="${MR64_RETROARCH:-/Applications/RetroArch.app/Contents/MacOS/RetroArch}"
 dylib="$mr64_repo/local/n64/cores/${core}_libretro.dylib"
 [[ -f $dylib ]] || { echo "Missing core $dylib" >&2; exit 1; }
-mkdir -p "$out"
+mkdir -p "$(dirname "$out")"
+mkdir "$out"
 out="$(cd "$out" && pwd -P)"
 shasum -a 256 "$rom" "$dylib" > "$out/hashes.txt"
 "$retroarch" --version > "$out/version.txt" 2>&1
@@ -37,6 +38,7 @@ cat >"$out/core-options.cfg" <<CFG
 parallel-n64-gfxplugin = "${MR64_RA_RDP:-parallel}"
 parallel-n64-rspplugin = "parallel"
 parallel-n64-cpucore = "${MR64_RA_CPU:-dynamic_recompiler}"
+# The option value names the Expansion Pak itself despite its historical key.
 parallel-n64-disable_expmem = "enabled"
 mupen64plus-rdp-plugin = "${MR64_RA_RDP:-parallel}"
 mupen64plus-rsp-plugin = "parallel"
@@ -56,5 +58,9 @@ except subprocess.TimeoutExpired:
 PYRUN
 status=$?
 set -e
-ls "$out"/*.png 2>/dev/null || echo "no screenshot"
-exit $status
+if [[ $status != 0 ]]; then exit "$status"; fi
+if [[ ! -s "$out/frame-$frames.png" ]]; then
+    echo "RetroArch exited without the requested frame" >&2
+    exit 1
+fi
+ls "$out/frame-$frames.png"
