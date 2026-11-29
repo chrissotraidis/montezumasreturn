@@ -60,8 +60,8 @@ int main(void) {
                   campaign.map.bonus_access==0x181 && campaign.map.score==31500,"cold restore of campaign map");
     campaign.map.boss_access=0x101;
     campaign.map.active_boss=9;
-    campaign.map.boss[0]=(boss_checkpoint_t){6700,359,7,84};
-    campaign.map.boss[8]=(boss_checkpoint_t){20500,564,17,69};
+    campaign.map.boss[0]=(boss_checkpoint_t){6700,359,7,84,{0}};
+    campaign.map.boss[8]=(boss_checkpoint_t){20500,564,17,69,{0}};
     const size_t boss_size=snapshot_write(&state,19,again,sizeof again);
     failed+=check(boss_size==map_size+26,"two sparse checkpoints");
     campaign.map=(campaign_map_t){0};
@@ -72,6 +72,17 @@ int main(void) {
                   campaign.map.boss[0].score==6700 && campaign.map.boss[8].seconds==564 &&
                   campaign.map.boss[8].treasure==17 && campaign.map.boss[8].total==69 && actors.treasure_total==69 &&
                   campaign.map.active_boss==9,"restore earned Boss Starts");
+    campaign.map.enemy_stats=true;
+    campaign.map.boss[0].enemies=(enemy_counts_t){3,7,true};
+    actors.enemies=(enemy_counts_t){4,9,true};
+    size_t counts_size=snapshot_write(&state,19,again,sizeof again);
+    failed+=check(counts_size==boss_size+18,"store two known enemy counter pairs");
+    actors.enemies=(enemy_counts_t){0};campaign.map=(campaign_map_t){0};
+    failed+=check(snapshot_read(&state,again,counts_size,NULL) && actors.enemies.known &&
+                  actors.enemies.killed==4 && actors.enemies.total==9 && campaign.map.boss[0].enemies.known &&
+                  campaign.map.boss[0].enemies.killed==3 && campaign.map.boss[0].enemies.total==7 &&
+                  !campaign.map.boss[8].enemies.known,"restore live and independently known checkpoint counts");
+    campaign.map.enemy_stats=false;
     campaign.map.active_boss=8;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject active layout without a checkpoint");
     campaign.map.active_boss=9;

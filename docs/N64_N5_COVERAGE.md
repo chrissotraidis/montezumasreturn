@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Temple’s earned Boss Start now restores the original 3/7 enemies on a cold Pak load. The alternate Dragonfly encounter also matched all nine original enemy births and defeats. [Enemy counts and production saves](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)
+
 The shared-beam Temple build passed both complete controller routes in Gopher64 and ares. Its slow boss interval improved to 26.591 and 25.341 fps respectively. [Temple pacing and compatibility](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple)
 
 Gopher64 earned the Dragonfly bonus from an uninterrupted New Game and collected all 107 treasures in ANGLES. All 729 sampled states matched independent host traces across the five levels. [Earned bonus run](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game)
