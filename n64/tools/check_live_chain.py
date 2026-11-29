@@ -142,6 +142,25 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     return report
 
 
+def check_cold_bonus(warm, cold, temple):
+    root, room, total, bit, name = ("bonus1", "BOUNCE", 20, 1, "Temple") if temple else (
+        "bonus4", "ANGLES", 107, 8, "Dragonfly")
+    saved = re.findall(r"^MR64 pak saved slot=A generation=1 bytes=(\d+) pages=\d+ crc=([0-9a-f]{8})$",
+                       warm.read_text(), re.MULTILINE)
+    log = cold.read_text()
+    loaded = re.findall(r"^MR64 pak loaded slot=A generation=1 bytes=(\d+) crc=([0-9a-f]{8})$",
+                        log, re.MULTILINE)
+    if len(saved) != 1 or loaded != saved or "MR64 pak saved " in log:
+        raise ValueError("Cold replay must restore the earned note with its original size and CRC")
+    markers = [f"MR64 campaign entered rom:/{root}/ room={room} ",
+               f"MR64 cold {room} replay treasure=0/{total} hats=1 bonus={bit:x} perfect={bit:x}",
+               f"MR64 DONE ok cold earned perfect {name} bonus replay "]
+    offset = log.index("MR64 pak loaded ")
+    for marker in markers:
+        offset = log.index(marker, offset) + len(marker)
+    return dict(room=room, note_bytes=int(saved[0][0]), crc=saved[0][1], perfect=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
@@ -151,5 +170,11 @@ if __name__ == "__main__":
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     start.add_argument("--earned-temple-bonus", action="store_true", help="verify the earned Temple Bonus Round 1, map and Cat Caves save")
+    parser.add_argument("--cold-log", type=Path, help="also match a fresh-process bonus replay to its earned Pak")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus), indent=2))
+    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus)
+    if args.cold_log:
+        if not (args.earned_bonus or args.earned_temple_bonus):
+            parser.error("--cold-log requires an earned bonus route")
+        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus)
+    print(json.dumps(result, indent=2))

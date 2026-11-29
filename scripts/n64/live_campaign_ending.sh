@@ -19,8 +19,8 @@ case "$stage" in
             target=n5_full_boss_map
         fi
         levels=(t1 rec un water platter flingy t2 christ wood) ;;
-    bonus1) target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
-    bonus4) target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
+    bonus1) cold=n5_temple_bonus_cold; target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
+    bonus4) cold=n5_perfect_bonus_cold; target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
     rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
     monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
     *) exit 2 ;;
@@ -50,8 +50,10 @@ for i in "${!levels[@]}"; do
     cp "$recording" "$out/fs/${levels[$i]}/live-route.bin"
     traces+=("${routes[$i]}/host.csv")
 done
+targets=("$target.z64")
+if [[ $stage == bonus1 || $stage == bonus4 ]]; then targets+=("$cold.z64"); fi
 make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
-    FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "$target.z64" >"$out/build.log" 2>&1
+    FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "${targets[@]}" >"$out/build.log" 2>&1
 run="$(mktemp -d "$out/run.XXXXXX")"
 mkdir -p "$run/saves/Nintendo 64"
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -62,6 +64,16 @@ python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
 scope=(--ending-start "$stage")
 if [[ $stage == bonus1 ]]; then scope=(--earned-temple-bonus); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
+if [[ $stage == bonus1 || $stage == bonus4 ]]; then
+    mkdir -p "$run/cold-saves/Nintendo 64"
+    original="$run/saves/Nintendo 64/$target.pak"
+    copy="$run/cold-saves/Nintendo 64/$cold.pak"
+    cp "$original" "$copy"
+    python3 scripts/n64/run_ares.py "$out/$cold.z64" "$run/cold" --timeout 180 \
+        --save-memory --save-dir "$run/cold-saves" --audio SDL >"$run/cold-result.json"
+    cmp "$original" "$copy"
+    scope+=(--cold-log "$run/cold/log.txt")
+fi
 python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
 if [[ $stage == new || $stage == boss-map ]]; then
     python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
