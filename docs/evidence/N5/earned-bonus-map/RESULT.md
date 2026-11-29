@@ -68,3 +68,13 @@ The original Mac game reached UPWEGO by ordinary play. Staying on the moving bar
 The portable host route combines those three gems with both Waterway pearls and the JAMES descent. It regenerated all 37,589 inputs exactly and finished at SEEYA with 52/84 treasures, 43,450 stage points, one hat and 0.7 health. To run the cartridge check, use `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL lift-gems`. It checks the input, room, score, treasure and movement mode at every change in the treasure counter, including two pickups obtained on the same input.
 
 Ares independently completed the earlier 22/84 chamber route, matched all 56 host samples over 27,601 inputs, displayed the 28,200-point result and restarted. Its 320×240 results screen matched Gopher64 pixel for pixel. The mixer submitted 14,527,488 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples.
+
+## All 84 Temple treasures from New Game
+
+The fixed-clock portable host reached SEEYA with 84/84 treasures, 61,450 stage points, one hat and 0.7 health after two deaths. Rebuilding the route from the controller fixture reproduced all 82,166 inputs byte for byte. In the original Mac game, an independent ordinary-control run picked up both lower gems and six raised pearls in ENTERT. Its eighth pickup registered at tick 6,863 with 6,200 points and three hats.
+
+The perfect route collects 15 in AC, 15 beyond Gog, 13 in DRUM, 11 on the JAMES handle, eight in ENTERT, six in ENTER, four on BRIDGE, three in UPWEGO, two in WATERWAY, two in SECROT, and one each in CANNY, NGCAVE, SECTOUP, JEFFER and EXIT. On the return through SECROT, circle back to the AC rail until the counter has advanced by 15 there. All 15 registered while attached. On the rotating Whiz deck, move in toward its pivot before jumping for the single raised gem.
+
+Run the standalone cartridge comparison with `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL perfect`. The probe expects the input and movement mode of every pickup, the sampled gameplay states, the 65,450-point results tally and Play Again. The assembled probe starts a new campaign, takes the earned Bonus Round, chases the 20 moving gems in BOUNCE, returns to the map and saves in Cat Caves. Its fixed-clock bonus host route took 1,981 ordinary inputs and earned 20,000 points. Both perfect-route cartridge comparisons are pending.
+
+Ares also completed the shorter 30/84 route. It matched all 62 host samples across 30,981 inputs, displayed 33,200 total points and restarted. The 320×240 results image matched Gopher64 pixel for pixel. The mixer submitted 16,286,208 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples.

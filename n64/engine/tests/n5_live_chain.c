@@ -28,6 +28,21 @@ static unsigned clears;
 #endif
 #ifdef MR64_CHAIN_EARNED_BONUS
 static bool bonus_finished;
+#ifdef MR64_CHAIN_TEMPLE_BONUS
+#define BONUS_ROOT "rom:/bonus1/"
+#define BONUS_STAGE STAGE_TEMPLE
+#define AFTER_BONUS STAGE_CAT
+enum { NORMAL_COUNT=84,
+       NORMAL_SCORE=61450, BONUS_COUNT=20, BONUS_SCORE=20000 };
+#define BONUS_SAVED "ok earned Temple bonus perfect and map saved in Cat"
+#else
+#define BONUS_ROOT "rom:/bonus4/"
+#define BONUS_STAGE STAGE_DRAGONFLY
+#define AFTER_BONUS STAGE_MONKEY
+enum { NORMAL_COUNT=60,
+       NORMAL_SCORE=54500, BONUS_COUNT=107, BONUS_SCORE=60000 };
+#define BONUS_SAVED "ok earned Dragonfly bonus perfect and map saved in Monkey"
+#endif
 #endif
 static bool sample_pending;
 static unsigned entry_ticks;
@@ -82,17 +97,17 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     if (boss_probe_pad(m,tick,&pad)) return pad;
 #endif
 #ifdef MR64_CHAIN_EARNED_BONUS
-    if (bonus_finished && m->stage==STAGE_MONKEY) {
+    if (bonus_finished && m->stage==AFTER_BONUS) {
         ++entry_ticks;
         pad.stick_y=entry_ticks>2 && entry_ticks<20 ? 60 : 0;
         pad.btn.start=entry_ticks==21;
         pad.btn.l=entry_ticks==24;
         if (entry_ticks==28) {
             if (m->screen!=MENU_PAUSE || !m->notice || strcmp(m->notice,"Saved to Controller Pak") ||
-                m->perfect_bonuses!=(1u<<STAGE_DRAGONFLY)) harness_done("fail earned bonus Pak");
+                m->perfect_bonuses!=(1u<<BONUS_STAGE)) harness_done("fail earned bonus Pak");
             debugf("MR64 saved bonus access=%u perfect=%u stage=%u\n",m->bonus_access,m->perfect_bonuses,m->stage);
             music_report();effects_report();
-            harness_done("ok earned Dragonfly bonus perfect and map saved in Monkey");
+            harness_done(BONUS_SAVED);
         }
         return pad;
     }
@@ -100,9 +115,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     if (m->screen==MENU_COMPLETE) {
         const bool confirm=++results_ticks==6;
 #ifdef MR64_CHAIN_EARNED_BONUS
-        // ANGLES opens with a fresh jump. Use Start for this menu choice
+        // A Bonus Round can open with a fresh jump. Use Start for this menu choice
         // so the production frontend can recognize the new A press.
-        if (m->stage==STAGE_DRAGONFLY && !m->in_bonus) pad.btn.start=confirm;
+        if (m->stage==BONUS_STAGE && !m->in_bonus) pad.btn.start=confirm;
         else
 #endif
         pad.btn.a=confirm;
@@ -121,9 +136,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 #ifdef MR64_CHAIN_EARNED_BONUS
         if (bonus_finished) {
             ++map_ticks;
-            if (map_ticks==2 && (m->selected!=STAGE_DRAGONFLY || m->unlocked!=STAGE_MONKEY ||
-                !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=(1u<<STAGE_DRAGONFLY)))
-                harness_done("fail earned Dragonfly bonus map");
+            if (map_ticks==2 && (m->selected!=BONUS_STAGE || m->unlocked!=AFTER_BONUS ||
+                !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=(1u<<BONUS_STAGE)))
+                harness_done("fail earned bonus map");
             pad.btn.d_down=map_ticks==6;
             pad.btn.a=map_ticks==10;
             return pad;
@@ -182,15 +197,15 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
         if (used!=count) harness_done("fail live campaign exit input count");
 #ifdef MR64_CHAIN_EARNED_BONUS
         if (m->in_bonus) {
-            if (strcmp(stage_rom_root(),"rom:/bonus4/") || !c->bonus_perfect || c->deaths ||
-                c->lives!=1 || c->remaining<=0 || a->treasure!=107 || a->treasure_total!=107 ||
-                e->points!=60000 || strcmp(frontend_item(m,0),"No, stage map"))
-                harness_done("fail earned bonus four result");
+            if (strcmp(stage_rom_root(),BONUS_ROOT) || !c->bonus_perfect || c->deaths ||
+                c->lives!=1 || c->remaining<=0 || a->treasure!=BONUS_COUNT || a->treasure_total!=BONUS_COUNT ||
+                e->points!=BONUS_SCORE || strcmp(frontend_item(m,0),"No, stage map"))
+                harness_done("fail earned bonus result");
             bonus_finished=true;
-        } else if (m->stage==STAGE_DRAGONFLY) {
-            if (!e->complete || !m->perfect_stage || a->treasure!=60 || a->treasure_total!=60 ||
-                e->points!=54500 || strcmp(frontend_item(m,0),"Bonus Round"))
-                harness_done("fail Dragonfly perfect exit");
+        } else if (m->stage==BONUS_STAGE) {
+            if (!e->complete || !m->perfect_stage || a->treasure!=NORMAL_COUNT || a->treasure_total!=NORMAL_COUNT ||
+                e->points!=NORMAL_SCORE || strcmp(frontend_item(m,0),"Bonus Round"))
+                harness_done("fail perfect stage exit");
         } else
 #endif
         {

@@ -116,8 +116,7 @@ class TempleJeffer(TempleToRope):
         yield from self.steer((-31.88, -126.85), 2.3)
         self.checkpoint("waiting for the Whiz walkway")
         yield from self.wait_for(lambda: self.deck("whiz")[2] > -127.20, 15)
-        yield from self.steer(lambda: self.ride_point("whiz"), 1.08, jump=True)
-        self.checkpoint("boarded the Whiz walkway")
+        yield from self.board_whiz()
         end = self.t + 14
         while self.t < end and self.deck("whiz")[2] > -129.98:
             if self.f("player_y") < -36.0:
@@ -133,6 +132,10 @@ class TempleJeffer(TempleToRope):
         self.checkpoint("SouthBridge trigger pillar", ("EXIT",))
         yield from self.wait_for(self.bridge_raised, 13)
         self.checkpoint("original SouthBridge is rising", ("EXIT",))
+
+    def board_whiz(self):
+        yield from self.steer(lambda: self.ride_point("whiz"), 1.08, jump=True)
+        self.checkpoint("boarded the Whiz walkway")
 
     def bridge_raised(self):
         return any(row["x"] and abs(float(row["x"]) + 55.56) < .3 and float(row["y"]) > -50

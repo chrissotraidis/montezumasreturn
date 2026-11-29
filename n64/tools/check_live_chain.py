@@ -9,22 +9,26 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False):
+def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
     tour = ending_start == "boss-map"
-    if earned_bonus:
+    if earned_temple_bonus:
+        earned_bonus = True
+        stages = ("t1", "bonus1")
+        entries = (*stages, "t1", "rec")
+        completion_marker = "DONE ok earned Temple bonus perfect and map saved in Cat"
+        if ("MR64 saved bonus access=1 perfect=1 stage=1" not in lines or
+                not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
+            raise ValueError("Expected earned Temple bonus access and a new Cat Caves Pak note")
+    elif earned_bonus:
         stages = ("t1", "rec", "un", "water", "bonus4")
         saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
         entries = (*stages, "water", "platter") if saved_bonus else (*stages, "water")
         if saved_bonus and ("MR64 saved bonus access=8 perfect=8 stage=4" not in lines or
                             not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
             raise ValueError("missing earned perfect bonus counters or first Pak generation")
-        if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
-            raise ValueError("Expected five earned stage traces from one New Game")
-        if any(line.startswith("MR64 pak loaded ") for line in lines):
-            raise ValueError("Earned bonus chain restored a Pak note")
         completion_marker = "DONE ok earned Dragonfly bonus perfect and map"
     elif ending_start:
         if ending_start == "rat":
@@ -72,7 +76,12 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
         skip["flingy"] = circus_start
     if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
-    if not earned_bonus:
+    if earned_bonus:
+        if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
+            raise ValueError("Expected all earned stage traces from one New Game")
+        if any(line.startswith("MR64 pak loaded ") for line in lines):
+            raise ValueError("Earned bonus chain restored a Pak note")
+    else:
         completion_marker = f"DONE ok live {completion} chain"
     if not any(completion_marker in line for line in lines):
         raise ValueError("Missing final playable stage entry")
@@ -88,7 +97,7 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
             rows = list(csv.DictReader(file))
         rows = rows[skip.get(stage, 0):]
         count = len(rows) - 1
-        if rows[-1]["state"] != ("6" if stage == "bonus4" else "4"):
+        if rows[-1]["state"] != ("6" if stage.startswith("bonus") else "4"):
             raise ValueError(f"Incomplete {stage} oracle")
         prefix = f"MR64 chain {stage} "
         samples = [line[len(prefix):].split() for line in lines if line.startswith(prefix)]
@@ -141,5 +150,6 @@ if __name__ == "__main__":
     start.add_argument("--ending-start", choices=("rat", "monkey", "new", "boss-map"), help="start from a saved stage or New Game and reach the ending")
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
+    start.add_argument("--earned-temple-bonus", action="store_true", help="verify the earned Temple Bonus Round 1, map and Cat Caves save")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus), indent=2))
+    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus), indent=2))

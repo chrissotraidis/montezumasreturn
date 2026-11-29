@@ -5,12 +5,14 @@ from fixtures.temple_side_loop_n64 import TempleSideLoop
 
 
 class HandleFinish(EntranceTreasure):
+    cross_ac_rail = TempleSideLoop.cross_ac_rail
+    cross_baffle = TempleSideLoop.cross_baffle
     ride_lift = TempleSideLoop.ride_lift
 
     def enter_jeffer(self):
         yield from super().enter_jeffer()
         yield from SecretGem.collect_secret_gem(self)
-        yield from TempleSideLoop.traverse_side_loop(self)
+        yield from self.collect_side_loop()
         yield from self.steer((-22.5, -126.6), 2.5)
         yield from self.steer((-30.0, -126.6), 4)
         yield from self.steer((-36.2, -131.5), 4)
@@ -18,6 +20,9 @@ class HandleFinish(EntranceTreasure):
         if self.room == "EXIT":
             yield from super().enter_jeffer()
         self.checkpoint("returned from the secret loop", ("JEFFER",))
+
+    def collect_side_loop(self):
+        yield from TempleSideLoop.traverse_side_loop(self)
 
     def descend_james(self):
         approach = self.steer((-22.5, -196.3), 2.3, jump=True)

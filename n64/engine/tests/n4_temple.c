@@ -1027,7 +1027,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             }
         } else {
 #endif
-#ifdef MR64_TEMPLE_LIFT_GEMS
+#if defined(MR64_TEMPLE_LIFT_GEMS) || defined(MR64_TEMPLE_PERFECT)
         static int previous_treasure;
         if (!restarting && actors->treasure!=previous_treasure) {
             debugf("MR64 live pickup input=%u room=%.8s count=%d score=%d locomotion=%d\n",

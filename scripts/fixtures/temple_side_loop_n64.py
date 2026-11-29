@@ -18,8 +18,7 @@ class TempleSideLoop(N64SecretGem):
         self.checkpoint('east passage approach',('SECROT',))
         yield from self.steer((-16.8,-122.9),3)
         self.checkpoint('east connecting passage',('SECTOUP',))
-        yield from self.steer((-17.0,-121.8),2)
-        self.checkpoint("around the wooden passage baffle",("SECTOUP",))
+        yield from self.cross_baffle()
         yield from self.steer((-12.2,-121.8),4)
         self.checkpoint('side lift room entry',('UPWEGO',))
         yield from self.aim(0)
@@ -43,17 +42,7 @@ class TempleSideLoop(N64SecretGem):
         yield from self.hold(1)
         yield from self.steer((-12.15,-139.4),5)
         self.checkpoint('AC raised ramp takeoff',('AC',))
-        self.phase='jumping from the raised ramp to the rail'
-        end=self.t+3
-        while self.row['locomotion']!='4':
-            if self.t>end:raise ValueError('raised ramp rail was not grabbed')
-            yield from self.steer((-12.15,-145.0),.08,jump=True)
-        self.checkpoint('attached to AC rail',('AC',))
-        yield from self.hold(.12)
-        yield from self.steer((-12.15,-165.0),7)
-        self.checkpoint('AC rail mid-corridor outcome',('AC',))
-        yield from self.wait_for(lambda:self.f('player_z') < -199.0,5)
-        self.checkpoint('far end platform approach',('AC',))
+        yield from self.cross_ac_rail()
         yield from self.hold(.08,'ctrl')
         yield from self.steer((-12.3,-199.6),1.2)
         self.checkpoint('end platform landing')
@@ -74,6 +63,23 @@ class TempleSideLoop(N64SecretGem):
         self.checkpoint('JAMES exit lip')
         yield from self.steer((-22.5,-131.0),3,jump=True)
         self.checkpoint('side loop return outcome',('SECROT',))
+
+    def cross_baffle(self):
+        yield from self.steer((-17.0,-121.8),2)
+        self.checkpoint("around the wooden passage baffle",("SECTOUP",))
+
+    def cross_ac_rail(self):
+        self.phase='jumping from the raised ramp to the rail'
+        end=self.t+3
+        while self.row['locomotion']!='4':
+            if self.t>end:raise ValueError('raised ramp rail was not grabbed')
+            yield from self.steer((-12.15,-145.0),.08,jump=True)
+        self.checkpoint('attached to AC rail',('AC',))
+        yield from self.hold(.12)
+        yield from self.steer((-12.15,-165.0),7)
+        self.checkpoint('AC rail mid-corridor outcome',('AC',))
+        yield from self.wait_for(lambda:self.f('player_z') < -199.0,5)
+        self.checkpoint('far end platform approach',('AC',))
 
     def ride_lift(self):
         yield from self.wait_for(lambda: self.f("player_y") > 1.0, 20)

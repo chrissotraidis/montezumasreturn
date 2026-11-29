@@ -277,9 +277,7 @@ class N64Temple(CompleteTemple):
         # Native jumps from z -105.4 as the hammer swings past x -55.71 going -x.
         self.checkpoint("reached central bridge", ("BRIDGE",))
         yield from self.steer_water(-55.79, -83.6, .95)
-        yield from self.go(-55.78, -104.6, 8, .3)
-        yield from self.nudge(-55.75, -105.0)
-        self.checkpoint("on the high bridge")
+        yield from self.climb_high_bridge()
         self.phase = "waiting for the hammer"
         end, prior = self.t + 5, self.hammer_x()
         while True:
@@ -292,6 +290,11 @@ class N64Temple(CompleteTemple):
             yield ()
         yield from self.steer_water(-55.77, -112.15, 2.2, True)
         self.checkpoint("entered Exit rope room", ("EXIT",))
+
+    def climb_high_bridge(self):
+        yield from self.go(-55.78, -104.6, 8, .3)
+        yield from self.nudge(-55.75, -105.0)
+        self.checkpoint("on the high bridge")
 
     def finish_temple(self):
         # As the native fixture, but leave Gog's arena from where the native

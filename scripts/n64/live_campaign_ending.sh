@@ -2,7 +2,7 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, boss-map, bonus4, rat or monkey}"
+stage="${1:?new, boss-map, bonus1, bonus4, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -19,6 +19,7 @@ case "$stage" in
             target=n5_full_boss_map
         fi
         levels=(t1 rec un water platter flingy t2 christ wood) ;;
+    bonus1) target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
     bonus4) target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
     rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
     monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
@@ -59,6 +60,7 @@ fi
 python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
     --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
 scope=(--ending-start "$stage")
+if [[ $stage == bonus1 ]]; then scope=(--earned-temple-bonus); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
 python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
 if [[ $stage == new || $stage == boss-map ]]; then

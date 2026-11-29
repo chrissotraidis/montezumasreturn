@@ -1,5 +1,7 @@
 # Verification matrix
 
+Temple’s 84/84 host route reproduces 82,166 ordinary inputs byte for byte. The standalone and assembled perfect-clear cartridge comparisons are pending. The 30/84 route now has matching results screens and sampled states in both emulators. [Temple evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+
 ## Current N64 checks
 
 | Scope | Verified | Open |

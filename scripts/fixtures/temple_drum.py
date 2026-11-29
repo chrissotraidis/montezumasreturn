@@ -11,6 +11,10 @@ class TempleDrum(TempleToRope):
         yield from super().play()
         yield from self.drum_bridge()
 
+    def follow_drum_rim(self):
+        yield from self.steer_water(-93.22, -128.18, 3.55)
+        self.checkpoint("high Drum walkway")
+
     def drum_bridge(self):
         # Stay below the pillar until the upper return from DRUM.
         yield from self.steer_water(-55.73, -125.88, 4.15)
@@ -47,8 +51,7 @@ class TempleDrum(TempleToRope):
         self.checkpoint("landed on west Drum rim")
         if self.f("player_y") < -38.0:
             raise ValueError("missed the high rim west of the third drum")
-        yield from self.steer_water(-93.22, -128.18, 3.55)
-        self.checkpoint("high Drum walkway")
+        yield from self.follow_drum_rim()
         yield from self.steer_water(-69.24, -128.22, 7.03)
         self.checkpoint("upper west portal approach")
         yield from self.steer_water(-66.6, -128.22, 1.05, True)

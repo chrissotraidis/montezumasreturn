@@ -1,5 +1,7 @@
 # Current status
 
+Temple now has a reproducible 84/84 ordinary-control host route and a fixed-clock 20/20 route through its earned bonus. The new cartridges have been built for independent comparison. The shorter 30/84 standalone finish has passed in both emulators. [Temple evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
 
 Temple’s earned Boss Start now restores the original 3/7 enemies on a cold Pak load. The alternate Dragonfly encounter also matched all nine original enemy births and defeats. [Enemy counts and production saves](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)

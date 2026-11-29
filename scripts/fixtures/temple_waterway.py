@@ -208,14 +208,12 @@ class Temple:
         self.checkpoint("crossed Flex bridge",("CURVE",))
         yield from self.go(-55.35,64.15,3,.30)
         yield from self.aim(0)
-        yield from self.go(-55.85,35.95,10,.28)
-        self.checkpoint("ENTERT stairs")
+        yield from self.approach_entrance_stairs()
         yield from self.aim(.13)
         yield from self.seq((1.03,"up"),(.87,"ctrl","up"),(.28,))
         self.checkpoint("ENTERT upper bank")
         yield from self.aim(0)
-        yield from self.go(-54.9,29.5,2.4,.35)
-        self.checkpoint("ENTERT central passage")
+        yield from self.cross_central_passage()
         yield from self.go(-55.42,4.0,8.1,.31)
         self.checkpoint("HOLLY portal approach")
         yield from self.go(-55.44,-13.0,5.4,.22)
@@ -224,6 +222,14 @@ class Temple:
         yield from self.aim(0)
         yield from self.go(-55.55,-39.3,3,.29)
         yield from self.collect_waterway_pearls()
+
+    def approach_entrance_stairs(self):
+        yield from self.go(-55.85,35.95,10,.28)
+        self.checkpoint("ENTERT stairs")
+
+    def cross_central_passage(self):
+        yield from self.go(-54.9,29.5,2.4,.35)
+        self.checkpoint("ENTERT central passage")
 
     def collect_waterway_pearls(self):
         yield from self.go(-58.49,-40.78,1.9,.25)
