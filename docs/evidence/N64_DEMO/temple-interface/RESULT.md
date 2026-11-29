@@ -453,3 +453,21 @@ samples from clips outside the trial bundle.
 The assembled directional-strike candidate also built with normal starts,
 boss starts, bonuses and both ending streams. The cartridge audit verified
 all 2,735 staged files inside the 62,324,736-byte playable image.
+
+### Android cartridge captures of punches and kicks
+
+The Android arm64 ParaLLEl core accepted ordinary emulated controller
+input from the title through the cave. Separate runs captured the earlier
+bodyless cartridge, the standalone strike trial and the assembled standing
+strike trial. At cave-relative video callbacks 86 and 94 the two trials
+show Max's arm extending and retracting. At callback 132 both show the boot
+projecting into the cave. The corresponding bodyless frames show the floor.
+
+A second pair of runs checked the directional standalone cartridge. Captures
+at offsets 82 and 132 show opposite arms swinging in from opposite edges
+after left and right turn punches. Offsets 182 and 232 show opposite boots
+on turn kicks, and offset 282 shows the side kick after a jump. The run
+returned to Pause and the core delivered 674,412 stereo frames. The image
+check establishes which limb is visible for those inputs. Native joint
+comparisons above cover the animation data. Exact attack silhouette alignment
+against matched Mac camera frames and physical-controller checks remain open.
