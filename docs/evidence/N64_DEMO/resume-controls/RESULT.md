@@ -1,0 +1,9 @@
+# Overlapping controller inputs after a menu
+
+The original live frontend discarded every controller action, including analog axes, until it saw a sample with all buttons released. Holding B to leave Pause could therefore discard a new punch or forward movement for the entire hold. Ares reproduced this in the old production loop: at input 645 the analog value was zero and the action mask was zero with B, Z and 75% forward applied.
+
+The live frontend now consumes the transition sample and tracks held jump and kick separately until release. On the following sample the same input produced forward plus punch with a 0.75 axis. Releasing and pressing B again while holding Z added kick. The frontend cartridge covered all ten screens, one Controller Pak save and two exact restores. All 48 prior framebuffer captures matched byte for byte; a 49th captured the return to play. The test used synthetic Controller 1 samples in ares v148.
+
+The assembled cartridge cold-loaded an earned Cat note, played the remaining 799 controls to ENDIT and selected Lair. Its first turn takes effect on tick two, the first actual right-stick sample. All 799 Cat and 86 Lair tick samples matched the host. The five results, map, portrait, caption and HUD checks passed. The audio backend submitted 521,728 stereo frames with no clipped samples or underruns, and its 92,160-sample audit matched. The private Pak copy matched its seed after the normal flush.
+
+Private evidence is in the temple-review-controls worktree under `build/control/{before,fixed,transfer}`. Build `n4_frontend.z64` against the Temple demo filesystem and run it with `scripts/n64/run_ares.py` to repeat the controller gate. The Cat-to-Lair checker accepts `--refresh-lair-oracle SIM LEVEL RECORDING` in place of the old Lair CSV, using UN's level and the recording header. It models the stick and all pause intervals independently of the cartridge log.
