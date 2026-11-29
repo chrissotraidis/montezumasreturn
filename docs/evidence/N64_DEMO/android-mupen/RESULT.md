@@ -97,3 +97,27 @@ The Android ParaLLEl core harness used the pause menu to save at 9.967929 stage 
 Two more cold processes loaded copies of the earlier desktop note with CRC `f9780a98`. The handed-off compatibility demo and the new model residency build both restored 10.703919 seconds and paused again at 12.159901 seconds. Across the two builds, all nine captured images and the 55,458 stereo frames were byte-identical. Both input save files retained their original contents. Physical speaker output and a full demo playthrough on Android remain open.
 
 The FZ cached interpreter repeated the private graphics initialization probe with its own ParaLLEl RSP plugin. It reached the same queue timeout as CXD4 and produced zero game frames in the eight observations.
+
+### Touch movement, jump and save in the stock frontend
+
+In the unmodified Android 15 arm64 RetroArch app, the portrait overlay
+entered the full campaign, paused and resumed in NGCAVE, then switched
+to the analog stick. Dragging the stick forward moved Max from z 177.05
+to 168.96. Tapping A produced the player's jump sound at tick 968. Touch
+Start reopened Pause, and L wrote slot A at 17.567924 stage seconds
+(12,833 bytes, 51 pages, generation 1, CRC dccfa8c8). This run ended by
+force-stopping the app. The frontend save directory was empty afterward.
+A cold load of this exact full-campaign note remains pending.
+
+### First-person Temple opening on the Android core
+
+The experimental standalone compatibility ROM booted from its title, rendered
+the animated boots and trousers on the way down and reached Pause in NGCAVE
+at 9.999928 seconds on the Android 15 arm64 ParaLLEl core harness. In the
+original standalone cartridge the foreground showed the scenery alone. At
+core frame 400 the two captures had matching upper thirds within 14 color
+levels per channel after scaling to 320 × 240. The change covered 18.49
+percent of the bottom half. Frame 550 showed the other boot extended.
+These are two distinct falling poses. An exact phase and silhouette comparison
+against native retail is still open. The campaign, Kishi and physical-phone
+coverage of this renderer remains pending.
