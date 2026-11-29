@@ -5,6 +5,11 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 demo="$(cd "${1:?supply the directory built by demo.sh}" && pwd -P)"
 label="${2:-live-finish-$(date -u +%Y%m%d-%H%M%S)}"
 [[ "$label" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Use a fresh build label" >&2; exit 2; }
+case "${3:-ordinary}" in
+    ordinary) fixture=fixtures.temple_live_finish; target=n4_live_finish; options=() ;;
+    treasure-room) fixture=fixtures.temple_treasure_room; target=n4_treasure_finish; options=(--treasure-room) ;;
+    *) echo "Choose ordinary or treasure-room" >&2; exit 2 ;;
+esac
 cd "$mr64_repo"
 out="$mr64_repo/build/n64/campaign/$label"
 mkdir -p "$(dirname "$out")"
@@ -18,13 +23,13 @@ python3 n64/tools/mr64rec.py local/retail-us/DATA/t1.rec "$out/retail.bin" >"$ou
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$assets/level.bin" MR64_SIM_RECORDING="$out/retail.bin"
 bash scripts/n64/sim.sh "$out/retail.log" >"$out/sim-build.log"
 MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
-    python3 n64/tools/sim_feedback.py fixtures.temple_live_finish "$assets/temple.bin" \
+    python3 n64/tools/sim_feedback.py "$fixture" "$assets/temple.bin" \
     --assets "$assets" --recording "$out/retail.bin" --dt .016 --trace "$out/host.csv" \
     --entities "$out/entities.csv" >"$out/host.log" 2>&1
 grep -q 'fixture finished' "$out/host.log"
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
-    FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 n4_live_finish.z64 >"$out/build.log" 2>&1
-python3 scripts/n64/run_ares.py "$out/n4_live_finish.z64" "$out/ares" --audio SDL --timeout "${MR64_LIVE_FINISH_TIMEOUT:-3600}" >"$out/result.json"
-python3 n64/tools/check_live_finish.py "$out/host.csv" "$out/ares/log.txt" >"$out/live-finish.json"
+    FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "$target.z64" >"$out/build.log" 2>&1
+python3 scripts/n64/run_ares.py "$out/$target.z64" "$out/ares" --audio SDL --timeout "${MR64_LIVE_FINISH_TIMEOUT:-3600}" >"$out/result.json"
+python3 n64/tools/check_live_finish.py ${options[@]+"${options[@]}"} "$out/host.csv" "$out/ares/log.txt" >"$out/live-finish.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
 cat "$out/live-finish.json"

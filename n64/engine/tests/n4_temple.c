@@ -1033,8 +1033,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    events->points,campaign->lives,actors->treasure,campaign->seconds);
         if(frontend.screen==MENU_COMPLETE && !result_ticks){
             if(route_used!=route_count || !events->complete || !events->checkpoint ||
-               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
-               campaign->lives!=2 || actors->treasure!=8)
+               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=FINISH_POINTS ||
+               campaign->lives!=2 || actors->treasure!=FINISH_TREASURE)
                 harness_done("fail live Temple finish");
 #ifdef MR64_ASSEMBLED
             if (strcmp(frontend_item(&frontend,0),"Stage Map")) harness_done("fail first results action");
