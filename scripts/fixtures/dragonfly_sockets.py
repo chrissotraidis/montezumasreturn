@@ -28,6 +28,9 @@ class DragonflySockets(DragonflyWrite):
         self.phase = "descending through the DOME air shaft"
         yield from self.swim_to(-16.675, -21.97, -6.76, 14, .48)
         self.checkpoint("at the ARCH tunnel", ("ARCH",))
+        yield from self.return_from_arch()
+
+    def return_from_arch(self):
         self.phase = "swimming back to DRAIN"
         yield from self.swim_to(-16.675, -21.96, 12.38, 13, .47)
         self.checkpoint("below the DRAIN opening", ("DRAIN",))
