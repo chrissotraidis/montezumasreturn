@@ -1,5 +1,6 @@
 #include "player_opening.h"
 #include "objects.h"
+#include "camera.h"
 #include "stage_paths.h"
 #include <math.h>
 #include <string.h>
@@ -10,6 +11,7 @@ static level_t materials;
 static T3DMat4FP *matrices;
 static uint8_t *geometry;
 static unsigned nodes_per_slot;
+static level_batch_bounds_t *bounds[2];
 
 static void player_require(bool ok, const char *message) {
     if (ok) return;
@@ -47,9 +49,14 @@ static void load_opening(void) {
     materials.palette_lighting = true;
     for (int part = 0; part < 2; ++part) {
         const object_node_t *nodes = bodies_nodes(&bodies, part);
-        for (int i = 0; i < bodies.models[part].node_count; ++i)
-            player_require(level_bake_ambient(&materials, geometry + nodes[i].batches, nodes[i].batch_count),
-                           "player ambient colors");
+        const int count = bodies.models[part].node_count;
+        bounds[part] = calloc(count, sizeof(*bounds[part]));
+        player_require(bounds[part] != NULL, "player mesh bounds");
+        for (int i = 0; i < count; ++i) {
+            if (!nodes[i].batch_count) continue;
+            player_require(level_bake_ambient(&materials, geometry + nodes[i].batches, nodes[i].batch_count,
+                                              &bounds[part][i]), "player ambient colors");
+        }
     }
     data_cache_hit_writeback(geometry, geometry_bytes);
     nodes_per_slot = bodies.models[0].node_count + bodies.models[1].node_count;
@@ -57,8 +64,25 @@ static void load_opening(void) {
     player_require(matrices != NULL, "player pose matrices");
 }
 
+static bool in_view(const T3DViewport *viewport, const level_batch_bounds_t *box, const xform_t *pose) {
+    T3DVec3 lo, hi;
+    for (int i = 0; i < 3; ++i) {
+        float center = pose->t[i], radius = 0;
+        for (int j = 0; j < 3; ++j) {
+            const float basis = pose->r[3*i+j];
+            center += basis * box->center.v[j];
+            radius += fabsf(basis) * box->extent.v[j];
+        }
+        // Keep a full near-plane distance around limbs crossing the camera.
+        // This also covers fixed-point model and view rounding.
+        lo.v[i] = (center-radius-.10f) * RENDER_UNITS_PER_WORLD_UNIT;
+        hi.v[i] = (center+radius+.10f) * RENDER_UNITS_PER_WORLD_UNIT;
+    }
+    return t3d_frustum_vs_aabb(&viewport->viewFrustum, &lo, &hi);
+}
+
 static void draw_part(const player_t *player, int part, int role, int variant, float seconds, unsigned slot,
-                      const light_point_t *lights, unsigned light_count) {
+                      const light_point_t *lights, unsigned light_count, const T3DViewport *viewport) {
     body_t *body = &bodies.list[part];
     const float c = cosf(player->yaw), s = sinf(player->yaw);
     body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
@@ -77,7 +101,7 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
     const object_node_t *metadata = bodies_nodes(&bodies, part);
     T3DMat4FP *frame = matrices + slot * nodes_per_slot + (part ? bodies.models[0].node_count : 0);
     for (int n = 0; n < count; ++n) {
-        if (!metadata[n].batch_count) continue;
+        if (!metadata[n].batch_count || (viewport && !in_view(viewport, &bounds[part][n], &nodes[n]))) continue;
         objects_pose_to_fixed(&frame[n], &nodes[n]);
         t3d_matrix_push(&frame[n]);
         const uint8_t *batches = geometry + metadata[n].batches;
@@ -89,7 +113,7 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
     }
 }
 
-void player_opening_draw(const player_t *player, level_t *scene, float seconds, unsigned slot) {
+void player_opening_draw(const player_t *player, level_t *scene, float seconds, unsigned slot, const T3DViewport *viewport) {
     const char *room = scene->world.rooms[player->room].name;
     const bool descending = player->v[1] < 0 &&
         (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
@@ -101,13 +125,13 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     if (lit && count) level_lighting_begin(&materials);
     const light_point_t *lights = lit && count ? selected : NULL;
     bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
-    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count);
+    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward
         // frame 24. The controller's strike/recovery timer survives Pak loads.
         float frame = player->attack_phase == 1
             ? fminf(4.9999f, (ATTACK_ACTIVE - player->attack_timer) * (kick ? 66.67f : 100.f))
             : fminf(24.f, 4.9999f + (ATTACK_RECOVER - player->attack_timer) * 73.64f);
-        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot, lights, count);
+        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot, lights, count, viewport);
     }
 }

@@ -397,7 +397,11 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         objects_draw_room(objects,level,room);
     }
 #ifdef MR64_PLAYER_OPENING
-    player_opening_draw(p, level, campaign->seconds, objects->frame);
+#ifdef MR64_PLAYER_VIEW_REFERENCE
+    player_opening_draw(p, level, campaign->seconds, objects->frame, NULL);
+#else
+    player_opening_draw(p, level, campaign->seconds, objects->frame, viewport);
+#endif
 #endif
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);
@@ -436,6 +440,20 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     return elapsed;
 #endif
 #else
+#ifdef MR64_PLAYER_VIEW_PROBE
+    rdpq_detach_wait();
+    level_end_frame(level);
+    const uint32_t *pixels = fb->buffer;
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < (size_t)fb->height * fb->stride / sizeof(*pixels); ++i)
+        hash = (hash ^ pixels[i]) * 16777619u;
+    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx\n",
+           (unsigned long)harness_frame_number(), campaign->seconds, level->world.rooms[p->room].name,
+           p->attack_phase, p->strike_pose, (unsigned long)hash);
+    harness_frame(NULL);
+    display_show(fb);
+    return (uint32_t)get_ticks_us() - start;
+#endif
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     level_end_frame(level);
@@ -713,6 +731,20 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         pad=cat_lair_pad(&frontend,ticks);
+#endif
+#ifdef MR64_PLAYER_VIEW_PROBE
+        pad = (joypad_inputs_t){0};
+        if (ticks == 30 || ticks == 60) pad.btn.start = 1;
+        if (ticks == 780 || ticks == 840 || ticks == 900) pad.btn.z = 1;
+        if (ticks == 810 || ticks == 870 || ticks == 930 || ticks == 965) pad.btn.b = 1;
+        if (ticks >= 835 && ticks <= 875) pad.stick_x = -60;
+        if (ticks >= 895 && ticks <= 935) pad.stick_x = 60;
+        if (ticks == 957) pad.btn.a = 1;
+        if (ticks >= 990 && ticks < 1030) pad.btn.c_down = 1;
+        if (ticks == 1015) pad.btn.b = 1;
+        if (ticks == 1060) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
+            !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
+            "ok first-person view" : "fail first-person route");
 #endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};

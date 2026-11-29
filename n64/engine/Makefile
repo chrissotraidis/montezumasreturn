@@ -86,6 +86,12 @@ n4_music.z64: N64_ROM_TITLE = "MR64 N4 music"
 n4_music.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_music.elf: $(BUILD_DIR)/tests/n4_music.o $(ENGINE)
 
+ifeq ($(MR64_PLAYER_OPENING),1)
+n4_player_view.z64 n4_player_view_ref.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_player_view.elf: $(BUILD_DIR)/tests/n4_player_view.o $(ENGINE)
+$(BUILD_DIR)/n4_player_view_ref.elf: $(BUILD_DIR)/tests/n4_player_view_ref.o $(ENGINE)
+endif
+
 n4_controls.z64: N64_ROM_TITLE = "MR64 N4 controls"
 n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)

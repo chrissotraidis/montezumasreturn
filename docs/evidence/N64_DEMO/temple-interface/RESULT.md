@@ -514,3 +514,40 @@ only the player's object geometry changed and one player lighting table
 was added. Every stage, save identity and ending asset remained byte-identical.
 The full campaign entered the cave from its title on Android, responded to
 both attacks, reached Pause and delivered 795,537 stereo frames.
+
+### First-person visibility and Temple pacing
+
+The renderer now bounds each rigid player mesh from its packed vertices.
+At draw time it transforms the bounds with that joint's current pose and
+expands the box by one near-plane distance on each side. A mesh outside
+the camera frustum skips matrix upload, lighting and drawing.
+
+Two arm64 Android ParaLLEl diagnostic ROMs drove the normal title, drop,
+landing, straight and turning attacks, jumping side kick and a downward look
+during a front kick with the same scripted controller samples. The reference
+drew every player mesh. Both calculated a 32-bit fingerprint over all 76,800
+RGBA16 pixels after the RDP finished each gameplay frame. All 501 frame
+fingerprints matched: 175 in CANNY, 132 in FUNNEL and 194 in NGCAVE. This
+included 90 frames of active strikes. A smaller 0.025-unit margin differed
+on frames 517 and 518 during the downward-looking kick recovery. The final
+0.10-unit margin passed both frames and the remainder of the run.
+
+With the ordinary standalone cartridge, the Android probe took 610 video
+callbacks from Start Temple to the cave marker, down from 652 with all
+lit meshes submitted. The earlier fixed-shading cartridge took 606.
+The lighting trial's second FPS sample rose from 25.53 to 28.56. These are
+emulator measurements. All 213 standalone files and all 2,736 assembled
+cartridge files matched the previous lighting trial byte for byte. The
+assembled cartridge reached the cave in 609 callbacks, displayed both
+strikes, paused, and delivered 773,675 stereo frames.
+
+To reproduce the framebuffer comparison, use a standalone Temple demo build's
+filesystem and object directory. With the N64 SDK environment active, set
+`MR64_PLAYER_OPENING=1` and `MR64_RDP_COMPAT=1` and build the
+`n4_player_view_ref.z64` and `n4_player_view.z64` targets with the engine
+Makefile. Run each ROM from a fresh boot through its completion marker,
+capture the ISViewer log, then run:
+
+```sh
+python3 n64/tools/check_player_view.py reference.log candidate.log
+```

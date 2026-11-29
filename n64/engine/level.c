@@ -401,13 +401,19 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     return true;
 }
 // Prepare immutable player geometry once for rooms without an active light.
-bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count) {
+bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count,level_batch_bounds_t *bounds) {
+    int16_t lo[3]={INT16_MAX,INT16_MAX,INT16_MAX},hi[3]={INT16_MIN,INT16_MIN,INT16_MIN};
     const float origin[3]={0};
     for (unsigned b=0;b<count;++b) {
         unsigned vertices=((level_batch_t *)p)->vertex_count;
         T3DVertPacked *pairs=(T3DVertPacked *)(p+8);
         for (unsigned i=0;i<vertices;++i) {
             T3DVertPacked *pair=&pairs[i/2];
+            const int16_t *pos=i&1 ? pair->posB : pair->posA;
+            for (int k=0;k<3;++k) {
+                if (pos[k]<lo[k]) lo[k]=pos[k];
+                if (pos[k]>hi[k]) hi[k]=pos[k];
+            }
             unsigned index=i&1 ? pair->normB : pair->normA;
             uint32_t *color=i&1 ? &pair->rgbaB : &pair->rgbaA;
             if (index>=level->light_material_count) return false;
@@ -415,6 +421,10 @@ bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count) {
             if (!lights_shade_palette_rgba(m,origin,m->normal,NULL,0,(uint8_t)*color,color)) return false;
         }
         p=(uint8_t *)next_batch(p);
+    }
+    for (int k=0;k<3;++k) {
+        bounds->center.v[k]=.5f*(hi[k]+lo[k]);
+        bounds->extent.v[k]=.5f*(hi[k]-lo[k]);
     }
     return true;
 }
