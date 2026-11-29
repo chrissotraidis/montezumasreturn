@@ -47,3 +47,15 @@ Three late-stage Controller Pak notes from the earlier cartridge transfers also 
 | Rat Race | 24,833 | `375a0bc0` | 2,299 | RATEND | 16,800 |
 
 Run `n64/tools/check_legacy_campaign_tail.py` with the current host simulator, staged level directory, extracted note, complete original controller recording, historical host CSV, generation and expected exit room. It verifies the loaded note generation and size, compares every historical field and requires the final state to be a stage clear. The same check reproduced the Monkey boss finish and detected the known divergence in the earlier Dragonfly recording at tick 43,025. These are host results. The cartridge and capture results above describe the earlier builds.
+
+### Opening saves for Spikes, Rat Race and Halls
+
+Three generation-one notes from the cartridge transfer runs reopened 0.480000 seconds into the next level. In each note the player had turned right while the fresh-start recording had remained neutral. Twelve left-turn inputs and seven neutral inputs brought the two headings back together. From input 19 to the exit all 29 gameplay fields matched the current fresh-start route on every row. The first 19 rows differed only in heading. The checker also verified the 30-tick offset between the saved generation counter and the fresh-start trace.
+
+| Saved opening | Inputs to clear | Exit and score | Snapshot size across the entire route | Fresh-process continuation |
+| --- | ---: | --- | --- | --- |
+| Spikes, CRC `23aa5aa3` | 47,540 | T2DOWN, 19,500 | 14,011–14,191 bytes | SKBROOM at 727.434265 seconds, 2,092 remaining inputs |
+| Rat Race, CRC `92c44016` | 35,387 | RATEND, 17,300 | 12,996–13,622 bytes | RBOSS at 520.731873 seconds, 2,865 remaining inputs |
+| Halls, CRC `e34dc51f` | 34,812 | WSTART, 32,000 | 13,846–14,054 bytes | RING at 331.379944 seconds, 14,131 remaining inputs |
+
+All 117,742 states fit the 14,336-byte budget. The fresh processes reproduced all 30 trace fields to each exit from new notes of 14,125 bytes (Spikes), 13,312 bytes (Rat Race) and 13,942 bytes (Halls). Repeat with the host checker above, the assembled build’s full normal-stage recording and fresh-start CSV, generation 1 and `--opening-turn`. The checker requires a neutral opening in the supplied recording and verifies the expected saved heading before comparing the routes.
