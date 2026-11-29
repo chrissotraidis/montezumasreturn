@@ -262,7 +262,7 @@ static bool shade_rgb(const float albedo[3],float brightness,uint32_t *rgb) {
 }
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
-                       float *cached,unsigned changed,bool source_prepared) {
+                       float *cached,unsigned cache_slots,unsigned changed,bool source_prepared) {
     if (!material || !position || !normal || !rgba || count>LIGHT_MAX_RENDER || (count && !points) ||
         !isfinite(material->ambient) || !isfinite(material->response)) return false;
     for (int k=0;k<3;++k) if (!isfinite(position[k]) || !isfinite(normal[k]) ||
@@ -270,7 +270,7 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
     float brightness=0,prepared[LIGHT_MAX_RENDER];
     for (unsigned i=0;i<count;++i) {
         float contribution;
-        if (!cached || (changed&(1u<<i))) {
+        if (i>=cache_slots || (changed&(1u<<i))) {
             const bool good=source_prepared && points[i].kind==LIGHT_POINT ?
                 point_strength_prepared(points[i].intensity,material->response,points[i].position,position,normal,&contribution) :
                 lights_source_strength(&points[i],material->response,position,normal,&contribution);
@@ -279,7 +279,7 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
             contribution=cached[i];
             if (!isfinite(contribution)) return false;
         }
-        if(cached)prepared[i]=contribution;
+        if(i<cache_slots)prepared[i]=contribution;
         // Keep the original order and f32 additions, including signed responses.
         brightness+=contribution;
     }
@@ -305,30 +305,36 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
             result=channel*0x010101u;
         }else if(!shade_rgb(material->albedo,(float)scale/256,&result))return false;
     }else if(!shade_rgb(material->albedo,brightness+material->ambient,&result))return false;
-    if(cached)memcpy(cached,prepared,count*sizeof *cached);
+    if(cached)memcpy(cached,prepared,(count<cache_slots ? count : cache_slots)*sizeof *cached);
     *rgba=result<<8|alpha;return true;
 }
 bool lights_shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,0,false);
 }
 bool lights_shade_palette_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,0,false);
 }
 
 bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                       const light_point_t *points,unsigned count,uint8_t alpha,
                                       float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
     if(!cached)return false;
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,changed,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,LIGHT_MAX_RENDER,changed,false);
 }
 
 bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                             const light_batch_t *batch,uint8_t alpha,
                                             float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
-    if(!batch || !cached)return false;
-    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,changed,true);
+    return lights_shade_palette_batch_slots(material,position,normal,batch,alpha,cached,LIGHT_MAX_RENDER,changed,rgba);
+}
+
+bool lights_shade_palette_batch_slots(const light_material_t *material,const float position[3],const float normal[3],
+                                     const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
+                                     unsigned changed,uint32_t *rgba) {
+    if (!batch || !cached || slots>LIGHT_MAX_RENDER) return false;
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true);
 }
 
 static unsigned color_half(const uint8_t *p){return (unsigned)p[0]<<8|p[1];}

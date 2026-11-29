@@ -33,9 +33,35 @@ static float *actor_health;
 static uint32_t *actor_generation;
 static uint32_t *object_serial;
 static events_t *source_events;
-static bumper_audio_t *bumper_hits;
+typedef struct {
+    int bumper;
+    bumper_audio_t hits;
+} bumper_contacts_t;
+static bumper_contacts_t *bumper_contacts;
+static int used_contacts, contact_capacity;
+
+static bumper_audio_t *contact_history(int bumper) {
+    for (int i=0;i<used_contacts;++i)
+        if (bumper_contacts[i].bumper==bumper) return &bumper_contacts[i].hits;
+    return NULL;
+}
 static void remember_bumper_hit(int bumper,uint32_t serial,const float position[3]) {
-    bumper_audio_hit(&bumper_hits[bumper],serial,position);
+    bumper_audio_t *history=contact_history(bumper);
+    if (!history) {
+        // Retain only pads actually contacted during this simulation update.
+        // Distant pads otherwise take heap space from the active room models.
+        if (used_contacts==contact_capacity) {
+            const int capacity=contact_capacity ? contact_capacity*2 : 2;
+            bumper_contacts_t *grown=realloc(bumper_contacts,(size_t)capacity*sizeof *grown);
+            if (!grown) return;
+            bumper_contacts=grown;
+            contact_capacity=capacity;
+        }
+        bumper_contacts_t *entry=&bumper_contacts[used_contacts++];
+        *entry=(bumper_contacts_t){.bumper=bumper};
+        history=&entry->hits;
+    }
+    bumper_audio_hit(history,serial,position);
 }
 static factory_clock_t *factory_clocks;
 static bool *factory_active;
@@ -108,8 +134,6 @@ bool effects_init(const char *path, const objects_t *o, events_t *e) {
     object_serial=has_bumper ? calloc((size_t)object_count+1,sizeof(uint32_t)) : NULL;
     source_events=e;
     if (has_bumper && e->bumper_count) {
-        bumper_hits=calloc(e->bumper_count,sizeof *bumper_hits);
-        if (!bumper_hits) return false;
         e->bumper_sound=remember_bumper_hit;
     }
     pickup_index=malloc(((size_t)object_count+1)*sizeof *pickup_index);
@@ -291,7 +315,7 @@ void effects_reset(const player_t *p,const actors_t *a) {
     for (int i=0;i<VOICES;++i) close_voice(i);
     memset(object_active,0,(size_t)object_count*sizeof(bool));
     memset(object_rearmed,0,(size_t)object_count*sizeof(bool));
-    if (bumper_hits) memset(bumper_hits,0,source_events->bumper_count*sizeof *bumper_hits);
+    used_contacts=0;
     if (object_serial) for (int i=0;i<object_count;++i)
         object_serial[i]=(uint32_t)source_events->counter[u16(objects+8*i)];
     memset(previous_animation,0,(size_t)animation_bindings*sizeof(animation_cursor_t));
@@ -414,10 +438,10 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
             if (count) {
                 int index=0;
                 while (index<e->bumper_count && e->bumpers[index].event!=event) ++index;
+                const bumper_audio_t *history=contact_history(index);
                 for (uint32_t offset=0;offset<count;++offset) {
                     const uint32_t sequence=serial-count+1+offset;
-                    const float *origin=bumper_hits && index<e->bumper_count ?
-                        bumper_audio_origin(&bumper_hits[index],sequence) : NULL;
+                    const float *origin=history ? bumper_audio_origin(history,sequence) : NULL;
                     play(cue,event,2,origin ? origin : p->p,p,"bumper");
                 }
             }
@@ -481,6 +505,7 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
         *old=(animation_cursor_t){s->revision,s->loops,s->frame};
     }
     previous=*p;
+    used_contacts=0;
 }
 void effects_report(void) {
     uint32_t attempts=0,products=0;
@@ -497,6 +522,6 @@ void effects_stage_close(void) {
     free(pickup_index); free(taken); free(actor_health); free(actor_generation);
     free(factory_clocks); free(factory_active); free(previous_animation); free(particle_cues);
     if (source_events) source_events->bumper_sound=NULL;
-    free(bumper_hits);bumper_hits=NULL;source_events=NULL;
+    free(bumper_contacts);bumper_contacts=NULL;used_contacts=contact_capacity=0;source_events=NULL;
 }
 #endif
