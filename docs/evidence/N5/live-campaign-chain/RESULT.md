@@ -229,3 +229,17 @@ The four completed stages account for 935 matching states (266 Temple,
 from its own host trace in the running cartridge's ordered trace list.
 This replay uses the hard-landing campaign build. The separate interactive
 Android shuffle build has its own Temple checks.
+
+### Uninterrupted hard-landing route through Monkey
+
+The same ares New Game cleared Monkey in GONER after 45,117 recorded
+inputs and entered Circus through the map. All 182 sampled Monkey states
+matched the host across room, position, yaw, stage time, health, points,
+hats and treasure. The final state had 18,600 stage points, 19 treasures,
+one hat, 40% health and 721.661438 stage seconds. The mixer advanced by
+23,327,744 stereo frames between input one and the exit. Ares captured
+Monkey results at frame 138,732 and Circus entry at 138,741.
+
+The checker compared the complete ordered sample sets in all five host
+traces again. All 1,117 states matched, with one New Game and no Pak
+restore before Circus.
