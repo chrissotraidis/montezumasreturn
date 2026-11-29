@@ -40,3 +40,11 @@ screens did not establish playable 3D compatibility on this core. Private
 captures and the exact configuration are in the temple-live-finish worktree
 under `build/live/retro-sync`.
 [Upstream core option definitions](https://github.com/libretro/parallel-n64/blob/master/libretro/libretro_core_options.h)
+
+## Four-slot lighting candidate on Gopher64
+
+The exact 5,292,032-byte Temple demo with little-endian SHA-256 `e3c9e20d129807835c5a4f9e164552e6c79bb17f203013ad8bf6bf2c6187dee9` booted on a locally compiled macOS arm64 Gopher64 v1.2.2. Start opened the title menu and started the game. Two upward stick presses moved Max. Pause and the L shortcut wrote generation 1 to Controller Pak slot A. A screen capture showed the saved confirmation.
+
+After closing the gameplay window normally, a fresh process selected Load Game on the title menu. The cartridge read the same 12,812-byte note, CRC `fbd3993b`, restored the 4.336001-second clock, and resumed gameplay with the HUD and three hats. The emulator stored the Pak in a new adjacent portable_data directory. Both processes used the identical production ROM, normal CPU speed and 8 MiB.
+
+This test used the unmodified upstream v1.2.2 sources and locked dependencies, with release LTO disabled, LLVM 20 libc++ and the Mac release's MoltenVK library. The separately tested signed distribution appears above. Logs, window captures, the isolated emulator and its Pak are under `build/compat/temple-gopher-source` in the monkey-map worktree. Physical-controller feel, analog video, speaker output and physical Pak persistence still need hardware.
