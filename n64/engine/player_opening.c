@@ -8,36 +8,57 @@ static bodies_t bodies;
 static animations_t animations;
 static level_t materials;
 static T3DMat4FP *matrices;
-static const uint8_t *geometry;
+static uint8_t *geometry;
 static unsigned nodes_per_slot;
+
+static void player_require(bool ok, const char *message) {
+    if (ok) return;
+    assertf(false, "%s", message);
+    fprintf(stderr, "%s\n", message);
+    abort();
+}
 
 static void load_opening(void) {
     int bytes;
     geometry = asset_load(PLAYER_ROM("objects.bin"), &bytes);
-    assertf(geometry && bodies_init(&bodies, geometry, bytes, 1), "player geometry");
+    const int geometry_bytes = bytes;
+    player_require(geometry && bodies_init(&bodies, geometry, bytes, 1), "player geometry");
     const uint8_t *clips = asset_load(PLAYER_ROM("animations.bin"), &bytes);
-    assertf(clips && animations_init(&animations, clips, bytes, bodies.count), "player clips");
+    player_require(clips && animations_init(&animations, clips, bytes, bodies.count), "player clips");
     animations_reset(&animations);
     const level_texture_t *textures = asset_load(PLAYER_ROM("textures.bin"), &bytes);
-    assertf(textures && bytes > 0 && bytes % sizeof(*textures) == 0, "player textures");
+    player_require(textures && bytes > 0 && bytes % sizeof(*textures) == 0, "player textures");
     const unsigned count = bytes / sizeof(*textures);
     materials.world.textures = textures;
     materials.world.texture_count = count;
     materials.sprites = calloc(count, sizeof(*materials.sprites));
     materials.sprite_used = calloc(count, sizeof(*materials.sprite_used));
-    assertf(materials.sprites && materials.sprite_used, "player texture table");
+    player_require(materials.sprites && materials.sprite_used, "player texture table");
     for (unsigned t = 0; t < count; ++t) {
         char path[80];
         snprintf(path, sizeof(path), PLAYER_ROM("%.8s.sprite"), textures[t].name);
         materials.sprites[t] = sprite_load(path);
-        assertf(materials.sprites[t], "player texture %.8s", textures[t].name);
+        player_require(materials.sprites[t] != NULL, path);
     }
+    uint32_t *lighting = asset_load(PLAYER_ROM("lighting.bin"), &bytes);
+    player_require(lighting && bytes > 4 && level_lighting_init(&materials,(const uint8_t *)(lighting+1),
+            bytes-4,lighting[0]), "player lighting");
+    free(lighting);
+    materials.palette_lighting = true;
+    for (int part = 0; part < 2; ++part) {
+        const object_node_t *nodes = bodies_nodes(&bodies, part);
+        for (int i = 0; i < bodies.models[part].node_count; ++i)
+            player_require(level_bake_ambient(&materials, geometry + nodes[i].batches, nodes[i].batch_count),
+                           "player ambient colors");
+    }
+    data_cache_hit_writeback(geometry, geometry_bytes);
     nodes_per_slot = bodies.models[0].node_count + bodies.models[1].node_count;
     matrices = malloc_uncached(2 * nodes_per_slot * sizeof(*matrices));
-    assertf(matrices, "player pose matrices");
+    player_require(matrices != NULL, "player pose matrices");
 }
 
-static void draw_part(const player_t *player, int part, int role, int variant, float seconds, unsigned slot) {
+static void draw_part(const player_t *player, int part, int role, int variant, float seconds, unsigned slot,
+                      const light_point_t *lights, unsigned light_count) {
     body_t *body = &bodies.list[part];
     const float c = cosf(player->yaw), s = sinf(player->yaw);
     body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
@@ -59,24 +80,34 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
         if (!metadata[n].batch_count) continue;
         objects_pose_to_fixed(&frame[n], &nodes[n]);
         t3d_matrix_push(&frame[n]);
-        level_draw_batches(&materials, geometry + metadata[n].batches, metadata[n].batch_count);
+        const uint8_t *batches = geometry + metadata[n].batches;
+        if (lights) {
+            player_require(level_draw_lit_batches(&materials, batches, metadata[n].batch_count, &nodes[n],
+                    lights, light_count), "player limb shading");
+        } else level_draw_batches(&materials, batches, metadata[n].batch_count);
         t3d_matrix_pop(1);
     }
 }
 
-void player_opening_draw(const player_t *player, const char room[8], float seconds, unsigned slot) {
+void player_opening_draw(const player_t *player, level_t *scene, float seconds, unsigned slot) {
+    const char *room = scene->world.rooms[player->room].name;
     const bool descending = player->v[1] < 0 &&
         (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
     if (!descending && !player->attack_phase) return;
     if (!geometry) load_opening();
+    light_point_t selected[LIGHT_MAX_RENDER];
+    unsigned count = 0;
+    const bool lit = level_select_lights(scene,player->room,selected,&count);
+    if (lit && count) level_lighting_begin(&materials);
+    const light_point_t *lights = lit && count ? selected : NULL;
     bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
-    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot);
+    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward
         // frame 24. The controller's strike/recovery timer survives Pak loads.
         float frame = player->attack_phase == 1
             ? fminf(4.9999f, (ATTACK_ACTIVE - player->attack_timer) * (kick ? 66.67f : 100.f))
             : fminf(24.f, 4.9999f + (ATTACK_RECOVER - player->attack_timer) * 73.64f);
-        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot);
+        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot, lights, count);
     }
 }

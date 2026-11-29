@@ -397,7 +397,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         objects_draw_room(objects,level,room);
     }
 #ifdef MR64_PLAYER_OPENING
-    player_opening_draw(p, level->world.rooms[p->room].name, campaign->seconds, objects->frame);
+    player_opening_draw(p, level, campaign->seconds, objects->frame);
 #endif
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);

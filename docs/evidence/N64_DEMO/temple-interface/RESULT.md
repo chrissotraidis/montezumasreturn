@@ -471,3 +471,46 @@ returned to Pause and the core delivered 674,412 stereo frames. The image
 check establishes which limb is visible for those inputs. Native joint
 comparisons above cover the animation data. Exact attack silhouette alignment
 against matched Mac camera frames and physical-controller checks remain open.
+
+### Cave lighting on the first-person body
+
+The standing forearm in the previous Android cartridge was visibly brighter
+than in the Mac game. The opt-in renderer now animates the face normals
+with the joints and shades the skin, clothes and boots with the active
+room lights and the original palette brightness curve. The material table
+contains 281 entries. The vertex storage covers 436 packed pairs when both
+models draw. Rooms with no selected light use prepared ambient colors.
+
+The Android ParaLLEl probe waited another 300 video callbacks after entering
+the cave before pressing punch and kick. At 240 × 180 review resolution,
+five-by-five patches on the forearm and trouser leg gave these median RGB
+values. These samples compare locally corresponding surfaces. The original
+and cartridge cameras and attack frames are not registered pixel for pixel.
+
+| Surface | Native Mac | Previous cartridge | New cartridge |
+| --- | --- | --- | --- |
+| Forearm | 73, 51, 38 | 177, 133, 104 | 40, 28, 21 |
+| Trouser leg | 28, 14, 8 | 101, 51, 37 | 36, 20, 13 |
+
+For the Mac samples, crop the gameplay window at (56,36) to (261,164)
+exclusive in native fixture frames 780 and 855, then resize to 240 × 180.
+The patch centers are (66,123) and (136,137). The cartridge centers are
+(66,117) for the forearm in both builds and (122,151) and (117,145) for the
+old and new trouser samples. The cartridge offsets are 374 and 436 relative
+to each run's cave marker.
+
+Shading every corner independently took 785 video callbacks from starting
+the game to the cave marker on this Android probe. Sharing illumination
+across adjacent corners with the same material on the same rigid part took
+652 callbacks, compared with 606 for the old fixed shading. The optimized
+trial reached Pause after both strikes and delivered 794,191 stereo frames.
+The forearm still measures darker than the native sample, and the opening
+still costs more to draw. These measurements are from the Android virtual
+device. The lighting trial remains opt-in.
+
+The assembled lighting trial passed the 2,736-file cartridge check at
+62,341,120 bytes. Compared with the previous assembled directional build,
+only the player's object geometry changed and one player lighting table
+was added. Every stage, save identity and ending asset remained byte-identical.
+The full campaign entered the cave from its title on Android, responded to
+both attacks, reached Pause and delivered 795,537 stereo frames.

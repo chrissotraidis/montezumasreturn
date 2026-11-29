@@ -6,6 +6,7 @@ import struct
 from pathlib import Path
 
 from mr64conv import Converter, intrinsic_frame
+from mr64lighting import MaterialTable
 from mr64anim import NONE, bind_nodes, pack_animations
 from src.formats.kip import parse_kip
 from src.formats.model import parse_model
@@ -17,6 +18,8 @@ def compile_opening(main, stage, level, dest, all_clips=False):
     player = conv.library.oat("PLAYER")
     models, instances, clips, bindings = [], [], [], []
     textures = set()
+    materials = MaterialTable()
+    vertex_pairs = 0
     for prefix, opening, strike in (("", "MNTFALL", "MNTFKICK"), ("arms:", "ARMSROPE", "ARMSHURC")):
         props = {key[len(prefix):]: value for key, value in player.items()
                  if key.startswith(prefix) and ":" not in key[len(prefix):]}
@@ -27,7 +30,8 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         model = parse_model(main.read(body + ".VRX"))
         for part in model.parts.values():
             textures.update(face.surface.texture for face in part.faces if face.surface.texture)
-        nodes = conv.model_nodes(model)
+        nodes = conv.model_nodes(model, material_table=materials)
+        vertex_pairs += sum((len(vertices) + 1) // 2 for node in nodes for _, vertices, _ in node[-1])
         models.append((body, nodes, b""))
         index = len(instances)
         instances.append((index, 0, (0, 0, 0), (0, 0, 0), (1, 1, 1), [], 0, 0, intrinsic_frame(props)))
@@ -62,6 +66,7 @@ def compile_opening(main, stage, level, dest, all_clips=False):
     geometry = conv.pack_objects(models, instances)
     poses = pack_animations(clips, bindings)
     dest.mkdir(parents=True, exist_ok=False)
+    (dest / "lighting.bin").write_bytes(struct.pack(">I", vertex_pairs) + materials.binary())
     (dest / "objects.bin").write_bytes(geometry)
     (dest / "animations.bin").write_bytes(poses)
     (dest / "tex").mkdir()

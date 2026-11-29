@@ -79,6 +79,14 @@ def intrinsic_frame(props):
     return (*basis,*offset)
 
 
+def face_normal(vertices, face):
+    a, b, c = (vertices[i].xyz for i in face.indices)
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    cross = (ab[1]*ac[2] - ab[2]*ac[1], ab[2]*ac[0] - ab[0]*ac[2], ab[0]*ac[1] - ab[1]*ac[0])
+    return cross if any(cross) else None
+
+
 def work_shade(face_xyz, surface) -> float:
     """Diagnostic light shared with ScenePreview until room lights are decoded."""
     a, b, c = face_xyz
@@ -346,10 +354,8 @@ class Converter:
             zero_area=0
             def normal(face):
                 nonlocal zero_area
-                a,b,c=[mesh.vertices[i].xyz for i in face.indices]
-                ab=[b[i]-a[i] for i in range(3)];ac=[c[i]-a[i] for i in range(3)]
-                cross=(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0])
-                if any(cross):
+                cross = face_normal(mesh.vertices, face)
+                if cross is not None:
                     return cross
                 zero_area+=1
                 return None
@@ -791,7 +797,7 @@ class Converter:
                                    sum(a * b for a, b in zip(n, p[0])), self.texture(face.surface.texture), 0)
         return bytes(out)
 
-    def model_nodes(self, model, *, visible=True):
+    def model_nodes(self, model, *, visible=True, material_table=None):
         from mr64factory import model_depths
         nodes = []
         for node, depth in zip(model.nodes,model_depths(model)):
@@ -802,7 +808,8 @@ class Converter:
                 scale = MAX_SCALE
                 while extent * scale > 32000:
                     scale //= 2
-                chunks, _ = self.batches(part.vertices, part.faces, scale)
+                chunks, _ = self.batches(part.vertices, part.faces, scale, material_table=material_table,
+                                         normal_for_face=lambda face: face_normal(part.vertices, face))
             # RenderWare's VRX bases use row vectors; Tiny3D uses columns.
             # Keep this rendering conversion separate from the existing
             # trace-fitted rest-mesh collision approximation above.
