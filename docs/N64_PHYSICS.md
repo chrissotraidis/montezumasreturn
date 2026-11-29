@@ -446,3 +446,13 @@ A damaging dry impact above 13 units/s starts mode 6 at the contact substep. Max
 The fixed-step Cat lower-cave route enters recovery at tick 6,459. Four input variants (idle, forward/jump, turn/look/strike and fresh pulses) spent 187 ticks in mode 6. Across those runs the pitch differed from the corresponding native traces by at most 0.0072 radians when aligned to the first contact sample and interpolated by elapsed stage time. Holding forward and jump moved Max 7.62 units across the floor without a jump. The fourth fresh pulse after recovery produced a jump. Six save/load points per variant, from impact through the first ordinary tick, reproduced the uninterrupted host trace byte for byte. In-recovery Cat notes used 13,726 bytes.
 
 The ordinary Temple recording still reached SEEYA with 84/84 treasures. Cat reached ENDIT with 74/88, 68,400 points and three hats. Seven other recorded routes were tested. Dragonfly, Monkey, Circus, Spikes, Rat and Halls reached their exits. The old Lair recording loses its last hat after the added recovery changes combat timing. The replacement waits at the base of the shaft until Max can fight the fuse guard, releases the first maze rope while rising, and brakes beside the vertical rope until Max can catch it. Two independent feedback runs matched all 49,262 controller inputs and 49,263 state rows. Normal Lair ended in UNDONE after Lavalord with 21,700 points, 18 treasures, three hats, zero deaths and full health. The updated campaign diagnostic uses 437,769 ordinary inputs for its nine stages. Its uninterrupted cartridge run and ending comparison are queued. All nine separate bonus replays still collected every treasure and matched their prior traces on every shared field. Visual roll and screen effects have not been compared on cartridge.
+
+### Native recovery camera roll
+
+Set `MONTE_CAMERA_ORIENTATION=1` alongside campaign telemetry to append roll,
+recovery phase and recovery seconds. The Cat Caves coast and held-turn fixtures
+each recorded 187 samples during the same three-second recovery. Both produced
+the same roll while their headings diverged. With elapsed time in seconds, the
+measured roll followed `(π/16) sin(πt) sin(πt/3)` to within 0.000027 radians.
+The observed range was −0.196294 to +0.110443 radians. After recovery the
+coasting camera leveled out. Held turning produced a separate banking effect.
