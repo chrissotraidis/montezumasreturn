@@ -441,3 +441,9 @@ python3 scripts/n64/copy_temple_gopher_pak.py \
 The tool verifies both review ROMs against their manifests, compares the level save identities and copies the complete four-port image under the destination name. It stops if that name already exists. Use the destination folder from a fresh Gopher64 profile in that case. The original Pak stays in place.
 
 The prewarmed and room-indexed production ROMs each cold-loaded the other's 12,812-byte note in a new Gopher64 process. Both accepted movement after loading. The earlier note retained CRC `99578c61` and the newer note retained CRC `177ae6c9`. Both source profiles matched their pre-test file hashes. Retaining the old filename alone produced an empty-slot result in the updated ROM.
+
+### Capacity and interrupted creation of named campaign profiles
+
+The assembled campaign checks both free Controller Pak pages and free directory entries before reserving a note for its player list. When the older directory generation already exists, its page and directory entry are available for replacement. A full Pak can therefore switch between existing players when the older copy has enough space. A zero-byte directory left by an interrupted creation can be retried. Unrecognized nonempty data and the newest committed directory stay intact.
+
+The host filesystem regression exercises an exhausted page table, an exhausted note table, an empty first note, reuse on a full Pak, recovery of the previous valid generation after corruption, and preservation of an unrelated file at the other directory path. It also checks independent normal, boss and bonus filenames. The development Mac passed all 220 tests on this branch. The two named-player cartridges rebuilt for the queued fresh-process Controller Pak checks.

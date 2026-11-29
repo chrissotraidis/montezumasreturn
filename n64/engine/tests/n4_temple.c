@@ -53,6 +53,7 @@ static frontend_t frontend;
 #ifdef MR64_ASSEMBLED
 static joypad_buttons_t stage_last_buttons;
 static bool stage_interface_ready;
+static bool initial_player_pending=true;
 _Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must match the campaign map");
 static void restore_map_progress(const campaign_map_t *map) {
     if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
@@ -479,7 +480,6 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
     #ifdef MR64_LIVE_FINISH_PROBE
     const bool cat=!strcmp(stage_rom_root(),"rom:/rec/");
 #endif
-    if (!stage_interface_ready) joypad_init();
 #else
     joypad_init();
 #endif
@@ -682,6 +682,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_CLEARED_BOSS_PROBE
         pad=cleared_boss_pad(&frontend,player,events,actors,campaign,level->world.rooms[player->room].name);
 #endif
+#ifdef MR64_PLAYERS_PROBE
+        pad=players_pad(&frontend,campaign);
+#endif
 #ifdef MR64_MAP_PAK_PROBE
         pad=map_pak_pad(&frontend);
 #endif
@@ -728,8 +731,53 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
+        #ifdef MR64_ASSEMBLED
+        if (pressed.d_left) buttons|=MENU_LEFT;
+        if (pressed.d_right) buttons|=MENU_RIGHT;
+#endif
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
+        if (initial_player_pending && previous_menu==MENU_ATTRACT && frontend.screen==MENU_TITLE) {
+            // Accessory detection is asynchronous after joypad_init. Read on
+            // the first controller-driven title entry, after input polling.
+            music_io_hold(true);
+            const pak_result_t result=pak_players_read(&frontend.players);
+            music_io_hold(false);
+            if (result==PAK_OK && frontend.players.selected)
+                strcpy(frontend.active_name,frontend.players.names[frontend.players.selected-1]);
+            pak_use_player(&frontend.players);
+            initial_player_pending=false;
+            debugf("MR64 initial player result=%d selected=%u count=%u\n",result,frontend.players.selected,frontend.players.count);
+        }
+        if (previous_menu==MENU_PLAYER_NAME && buttons) changed=true;
+        if (action==MENU_READ_PLAYERS) {
+            music_io_hold(true);
+            const pak_result_t result=pak_players_read(&frontend.players);
+            music_io_hold(false);
+            if (result!=PAK_OK) {
+                frontend.screen=MENU_TITLE;frontend.selected=3;frontend.notice=pak_message(result,false);
+            } else frontend.selected=frontend.players.selected;
+            changed=true;
+        }
+        if (action==MENU_SWITCH_PLAYER) {
+            const char *choice=frontend_player_choice(&frontend);
+            const bool switching=strcmp(frontend.active_name,choice)!=0;
+            music_io_hold(true);
+            const pak_result_t result=pak_player_select(choice,&frontend.players);
+            music_io_hold(false);
+            if (result!=PAK_OK) frontend.notice=pak_message(result,false);
+            else if (switching) {
+                pak_use_player(&frontend.players);
+                frontend_close_map();
+                frontend_player_changed(&frontend);
+                next_stage=frontend_stage_directory(STAGE_TEMPLE);
+                stage_entry=MENU_NONE;stage_last_buttons=last_buttons;
+                return;
+            } else {
+                frontend.screen=MENU_TITLE;frontend.selected=0;frontend.notice=NULL;
+            }
+            changed=true;
+        }
         if (previous_menu==MENU_STAGE_MAP && action!=MENU_NONE) frontend_close_map();
         if (action==MENU_ENTER_BOSS) {
             next_stage=frontend_boss_directory(frontend.selected);
@@ -1178,6 +1226,9 @@ int main(void) {
         display_show(screen);
         harness_done("Expansion Pak required");
     }
+#endif
+#if defined(MR64_ASSEMBLED) && defined(MR64_LIVE)
+    joypad_init();
 #endif
     t3d_init((T3DInitParams){});
 #ifdef MR64_PROFILE

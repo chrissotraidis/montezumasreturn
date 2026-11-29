@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
-static const char *note_path(int slot) {
+static const char *legacy_note_path(int slot) {
 #ifdef MR64_ASSEMBLED
     if (!strcmp(stage_rom_root(),"rom:/t2/"))
         return slot ? "cpak1:/MR64.HB-SPIKES.B" : "cpak1:/MR64.HB-SPIKES.A";
@@ -45,6 +45,38 @@ static const char *note_path(int slot) {
         return slot ? "cpak1:/MR64.HB-CAT CAVES.B" : "cpak1:/MR64.HB-CAT CAVES.A";
 #endif
     return paths[slot];
+}
+#ifdef MR64_ASSEMBLED
+static char player_name[PLAYER_NAME_LENGTH+1];
+void pak_use_player(const player_names_t *players) {
+    if (players->selected && players->selected<=players->count)
+        memcpy(player_name,players->names[players->selected-1],sizeof player_name);
+    else player_name[0]=0;
+}
+#endif
+static const char *note_path(int slot) {
+#ifdef MR64_ASSEMBLED
+    if (player_name[0]) {
+        // The first two characters encode the layout and stage. The name and
+        // generation fit the Controller Pak's 16-character title limit.
+        static const char *const regular[]={"t1","rec","un","water","platter","flingy","t2","christ","wood"};
+        const char *root=stage_rom_root()+5;
+        char type='S',stage='1';
+        if (!strncmp(root,"bonus",5)) {type='T';stage=root[5];}
+        else {
+            for (unsigned i=0;i<9;++i) {
+                const size_t n=strlen(regular[i]);
+                if (!strncmp(root,regular[i],n) && (root[n]=='/' || root[n]=='x')) {
+                    type=root[n]=='x' ? 'B' : 'S';stage=(char)('1'+i);break;
+                }
+            }
+        }
+        static char path[48];
+        snprintf(path,sizeof path,"cpak1:/MR64.HB-%c%c %s.%c",type,stage,player_name,slot ? 'B' : 'A');
+        return path;
+    }
+#endif
+    return legacy_note_path(slot);
 }
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
@@ -96,6 +128,15 @@ static pak_result_t io_result(void) {
     return errno==ENOSPC || errno==EMFILE ? PAK_FULL : PAK_IO;
 }
 
+// Opening a new note reserves a directory entry before the first page is allocated.
+static pak_result_t check_space(const note_t *target,size_t pages) {
+    cpakfs_stats_t stats;
+    if (cpakfs_get_stats(JOYPAD_PORT_1,&stats)<0) return PAK_IO;
+    const size_t available=(size_t)(stats.pages.total-stats.pages.used)+(target->allocation+255)/256;
+    if (pages>available || (!target->exists && stats.notes.used>=stats.notes.total)) return PAK_FULL;
+    return PAK_OK;
+}
+
 pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     pak_result_t result=mount_pak();
     if (result!=PAK_OK) return result;
@@ -107,13 +148,9 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     const uint32_t next=latest<0 ? 1 : notes[latest].generation+1;
     const size_t size=snapshot_write(state,next,data,SNAPSHOT_MAX);
     if (!size || size>PAK_SNAPSHOT_MAX) { result=PAK_TOO_LARGE; goto done; }
-    cpakfs_stats_t stats;
-    if (cpakfs_get_stats(JOYPAD_PORT_1,&stats)<0) { result=PAK_IO; goto done; }
     const size_t pages=(size+255)/256;
-    const size_t available=(size_t)(stats.pages.total-stats.pages.used)+(notes[target].allocation+255)/256;
-    if (pages>available || (!notes[target].exists && stats.notes.used>=stats.notes.total)) {
-        result=PAK_FULL; goto done;
-    }
+    result=check_space(&notes[target],pages);
+    if (result!=PAK_OK) goto done;
     FILE *f=fopen(note_path(target),"wb");
     if (!f) { result=io_result(); goto done; }
     bool written=fwrite(data,1,size,f)==size;
@@ -178,3 +215,104 @@ const char *pak_message(pak_result_t result,bool saved) {
     default:return "Controller Pak I/O failed";
     }
 }
+
+#ifdef MR64_ASSEMBLED
+// Two single-page directory notes retain a committed selection if a write is interrupted.
+typedef struct {
+    uint8_t magic[8],generation[4];
+    player_names_t players;
+    uint8_t crc[4];
+} player_directory_t;
+_Static_assert(sizeof(player_directory_t)<=256,"player directory must fit one Pak page");
+
+static const uint8_t directory_magic[8]={'M','R','6','4','N','M','0','1'};
+static const char *directory_paths[]={"cpak1:/MR64.HB-PLAYERS.A","cpak1:/MR64.HB-PLAYERS.B"};
+
+static void store_be32(uint8_t p[4],uint32_t n) {
+    p[0]=(uint8_t)(n>>24);p[1]=(uint8_t)(n>>16);p[2]=(uint8_t)(n>>8);p[3]=(uint8_t)n;
+}
+static bool valid_name(const char *name) {
+    for (unsigned i=0;i<=PLAYER_NAME_LENGTH;++i) {
+        const char c=name[i];
+        if (!c) return i>0;
+        if (!(c>='A' && c<='Z') && !(c>='0' && c<='9')) return false;
+    }
+    return false;
+}
+static bool valid_directory(const player_directory_t *dir) {
+    const player_names_t *p=&dir->players;
+    if (be32(dir->crc)!=snapshot_crc(dir,sizeof *dir-sizeof dir->crc) || p->count>PLAYER_NAME_COUNT ||
+        p->selected>p->count) return false;
+    for (unsigned i=0;i<p->count;++i) {
+        if (!valid_name(p->names[i])) return false;
+        for (unsigned j=0;j<i;++j) if (!strcmp(p->names[i],p->names[j])) return false;
+    }
+    return true;
+}
+static note_t read_directory(int slot,player_directory_t *dir) {
+    note_t note={0};
+    FILE *f=fopen(directory_paths[slot],"rb");
+    if (!f) {note.exists=errno!=ENOENT;return note;}
+    note.exists=true;
+    struct stat st;
+    if (fstat(fileno(f),&st)==0 && st.st_size>=0) note.allocation=(size_t)st.st_size;
+    note.size=fread(dir,1,sizeof *dir,f);
+    // An interrupted first write can leave the reserved note with zero bytes.
+    note.owned=(!note.size && feof(f) && !ferror(f)) ||
+               (note.size>=sizeof directory_magic && !memcmp(dir->magic,directory_magic,sizeof directory_magic));
+    if (note.size==sizeof *dir && note.owned && valid_directory(dir)) {
+        note.valid=true;note.generation=be32(dir->generation);
+    }
+    fclose(f);
+    return note;
+}
+static pak_result_t player_directory(const char *requested,player_names_t *players) {
+    pak_result_t result=mount_pak();
+    if (result!=PAK_OK) return result;
+    player_directory_t dirs[2]={0},next={0};
+    note_t notes[2]={read_directory(0,&dirs[0]),read_directory(1,&dirs[1])};
+    int last=newest(notes);
+    if (last>=0) next=dirs[last];
+    else for (int i=0;i<2;++i) {
+        if (notes[i].exists && (!notes[i].owned || notes[i].size)) {result=PAK_BAD_SAVE;goto done;}
+    }
+    if (requested) {
+        unsigned selected=0;
+        if (*requested) {
+            if (!valid_name(requested)) {result=PAK_BAD_SAVE;goto done;}
+            for (selected=1;selected<=next.players.count;++selected)
+                if (!strcmp(next.players.names[selected-1],requested)) break;
+            if (selected>next.players.count) {
+                if (next.players.count==PLAYER_NAME_COUNT) {result=PAK_FULL;goto done;}
+                strcpy(next.players.names[next.players.count++],requested);
+            }
+        }
+        if (selected!=next.players.selected) {
+            const int target=last==0 ? 1 : 0;
+            if (notes[target].exists && !notes[target].owned) {result=PAK_BAD_SAVE;goto done;}
+            result=check_space(&notes[target],1);
+            if (result!=PAK_OK) goto done;
+            next.players.selected=(uint8_t)selected;
+            memcpy(next.magic,directory_magic,sizeof next.magic);
+            store_be32(next.generation,last<0 ? 1 : notes[last].generation+1);
+            store_be32(next.crc,snapshot_crc(&next,sizeof next-sizeof next.crc));
+            FILE *f=fopen(directory_paths[target],"wb");
+            if (!f) {result=io_result();goto done;}
+            bool ok=fwrite(&next,1,sizeof next,f)==sizeof next;
+            if (fclose(f)) ok=false;
+            if (!ok) {result=io_result();goto done;}
+            result=mount_pak();
+            if (result!=PAK_OK) goto done;
+            if (!read_directory(target,&dirs[target]).valid || memcmp(&dirs[target],&next,sizeof next)) {
+                result=PAK_IO;goto done;
+            }
+        }
+    }
+    *players=next.players;
+done:
+    cpakfs_unmount(JOYPAD_PORT_1);
+    return result;
+}
+pak_result_t pak_players_read(player_names_t *players) {return player_directory(NULL,players);}
+pak_result_t pak_player_select(const char *name,player_names_t *players) {return player_directory(name,players);}
+#endif

@@ -4,7 +4,34 @@
 #include <string.h>
 static menu_action_t key(frontend_t *m,unsigned button){return frontend_step(m,button,0);}
 static void down(frontend_t *m){frontend_step(m,0,0);frontend_step(m,0,1);}
+#ifdef MR64_ASSEMBLED
+static void player_editor(void) {
+    frontend_t m;frontend_init(&m);
+    key(&m,MENU_START);for (int i=0;i<3;++i) down(&m);
+    assert(!strcmp(frontend_item(&m,3),"Players") && key(&m,MENU_A)==MENU_READ_PLAYERS);
+    down(&m);key(&m,MENU_A);
+    assert(m.screen==MENU_PLAYER_NAME && key(&m,MENU_START)==MENU_NONE);
+    down(&m);down(&m);key(&m,MENU_A);
+    frontend_step(&m,0,-1);key(&m,0);frontend_step(&m,0,-1);key(&m,MENU_A);
+    down(&m);down(&m);down(&m);key(&m,MENU_LEFT);key(&m,MENU_A);
+    assert(!strcmp(frontend_player_choice(&m),"MAX"));
+    key(&m,MENU_L);key(&m,MENU_A);
+    assert(key(&m,MENU_START)==MENU_SWITCH_PLAYER && !strcmp(frontend_player_choice(&m),"MAX"));
+    for (int i=0;i<10;++i) key(&m,MENU_A);
+    assert(strlen(m.editing_name)==8);
+    key(&m,MENU_B);assert(m.screen==MENU_PLAYERS && m.selected==1 && !m.players.count);
+    key(&m,MENU_B);assert(m.screen==MENU_TITLE && m.selected==3);
+    m.players=(player_names_t){.count=1,.selected=1,.names={"MAX"}};
+    m.unlocked=STAGE_HALLS;m.boss_layouts=true;
+    frontend_player_changed(&m);
+    assert(m.screen==MENU_TITLE && m.stage==STAGE_TEMPLE && m.boss_layouts && !m.unlocked);
+    assert(!strcmp(m.active_name,"MAX"));
+}
+#endif
 int main(void){
+#ifdef MR64_ASSEMBLED
+    player_editor();
+#endif
     frontend_t m;frontend_init(&m);
     assert(frontend_blocked(&m));
     assert(key(&m,MENU_START)==MENU_NONE && m.screen==MENU_TITLE);
