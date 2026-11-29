@@ -26,11 +26,12 @@ class HandleFinish(EntranceTreasure):
                 raise ValueError("missed the JAMES takeoff") from exc
             yield keys
         before = int(self.row["treasure"])
-        # Max faces east on this platform. Strafe into the gap and jump for the bar.
+        # The rail can leave Max facing east or west. Strafe toward increasing Z.
+        toward_gap = "x" if self.f("yaw") > 0 else "z"
         for tick in range(150):
             if self.row["locomotion"] == "4":
                 break
-            yield ("x", "ctrl") if 18 <= tick < 36 else ("x",)
+            yield (toward_gap, "ctrl") if 18 <= tick < 36 else (toward_gap,)
         else:
             raise ValueError("missed the JAMES handle")
         yield from self.wait_for(lambda: self.f("player_z") > -147.25, 16)
