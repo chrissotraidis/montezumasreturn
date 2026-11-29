@@ -106,7 +106,7 @@ int montezuma_entity_trace_enabled(void) {
         if (include_ai_state)
             fputs(",ai_state,ai_action,ai_step,ai_yaw", output);
         if (include_boss_queue)
-            fputs(",throw_read,throw_write,throw_selected,throw_phase,throw_timer,throw_pending", output);
+            fputs(",throw_read,throw_write,throw_selected,throw_phase,throw_timer,throw_pending,throw_min,throw_max,throw_ready", output);
         if (include_object_audit)
             fputs(",enabled,is_enemy,is_treasure,vtable", output);
         if (include_body_state)
@@ -171,11 +171,13 @@ static void write_boss_queue(uint32_t object, uint32_t getter, const char *id) {
                         rd32(ai+0x2b1u),read_float(ai+0x3edu));
                 for (unsigned i=read;i!=write;i=(i+1)%6)
                     fprintf(output,"%s%u",i==read ? "" : ":",rd32(ai+0x3b5u+4*i));
+                fprintf(output,",%.9g,%.9g,%u",read_float(ai+0x3e5u),
+                        read_float(ai+0x3e9u),rd32(ai+0x3f1u));
                 return;
             }
         }
     }
-    fputs(",,,,,,",output);
+    fputs(",,,,,,,,,",output);
 }
 
 static void write_ai_state(uint32_t object, uint32_t getter) {

@@ -414,6 +414,12 @@ $(BUILD_DIR)/halls-actions.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-actions
 $(BUILD_DIR)/halls-actions.dfs: $(wildcard $(FS_ROOT)/halls-actions/*/*.bin)
 $(BUILD_DIR)/n5_halls_actions.elf: $(BUILD_DIR)/tests/n5_halls_actions.o $(ENGINE)
 
+n5_halls_clock.z64: N64_ROM_TITLE = "MR64 Halls Clock"
+n5_halls_clock.z64: $(BUILD_DIR)/halls-clock.dfs
+$(BUILD_DIR)/halls-clock.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-clock
+$(BUILD_DIR)/halls-clock.dfs: $(wildcard $(FS_ROOT)/halls-clock/*)
+$(BUILD_DIR)/n5_halls_clock.elf: $(BUILD_DIR)/tests/n5_halls_clock.o $(ENGINE)
+
 n5_halls_throws.z64: N64_ROM_TITLE = "MR64 Halls Throws"
 n5_halls_throws.z64: $(BUILD_DIR)/halls-throws.dfs
 $(BUILD_DIR)/halls-throws.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-throws
