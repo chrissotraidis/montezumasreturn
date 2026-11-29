@@ -470,6 +470,9 @@ int main(int argc, char **argv) {
             uint8_t *raw=read_file(path,&bytes);
             if (!factories_init(&factories,raw,bytes,&world,&events,&actors,&animations)) return 2;
             free(raw);
+            raw = read_optional_near(argv[1], "throw-actions.bin", &bytes);
+            if (raw && !events_throw_actions(&events,raw,bytes,animations.clip_count)) return 2;
+            free(raw);
             raw = read_optional_near(argv[1], "clip-actions.bin", &bytes);
             if (!factories_bind_clips(&factories, raw, bytes)) return 2;
         }

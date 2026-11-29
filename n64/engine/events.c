@@ -14,7 +14,7 @@ enum { TO_PATH = 1, TO_OBJECT = 2, TO_COUNTER = 3, TO_FACTORY = 4, TO_LIGHT = 5,
 #define TOUCH_REACH 0.7f    // Max's radius plus a margin
 #define TOUCH_EDGE 0.1f
 enum { MSG_ON = 1, MSG_OFF = 2, MSG_FORWARD = 3, MSG_BACKWARD = 4, MSG_ENABLE = 5, MSG_DISABLE = 6,
-       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11, MSG_LIGHT_SET = 12, MSG_LIGHT_FADE = 13, MSG_REVERSE = 14 };
+       MSG_ADD = 7, MSG_WAKE = 10, MSG_DIE = 11, MSG_LIGHT_SET = 12, MSG_LIGHT_FADE = 13, MSG_REVERSE = 14, MSG_THROW0 = 15, MSG_THROW2 = 17 };
 
 bool events_init(events_t *e, const uint8_t *data, int size, bodies_t *bodies) {
     if (!data || size < 16 || memcmp(data, "MR64EV03", 8))
@@ -68,6 +68,54 @@ static float bumper_f32(const uint8_t *p) {
     const uint32_t bits=(uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3];
     float value;memcpy(&value,&bits,4);return value;
 }
+event_throw_controller_t *events_throw_controller(events_t *e, int object) {
+    for (unsigned i=0; i<e->throw_controller_count; ++i)
+        if (e->throw_controllers[i].object==object) return &e->throw_controllers[i];
+    return NULL;
+}
+
+bool events_throw_actions(events_t *e, const uint8_t *data, int size, unsigned clips) {
+    if (!data) return size==0 && !e->throw_controller_count;
+    if (size<16 || memcmp(data,"MR64TH01",8)) return false;
+    unsigned rows=bumper_u16(data+8);
+    if (!rows || rows%3 || size!=16+(int)rows*16 || bumper_u16(data+10)!=e->object_count ||
+        bumper_u16(data+12)!=e->action_count || bumper_u16(data+14)) return false;
+    event_throw_controller_t *controllers=calloc(rows/3,sizeof *controllers);
+    if (!controllers) return false;
+    for (unsigned i=0; i<rows; ++i) {
+        const uint8_t *p=data+16+i*16;
+        const unsigned owner=bumper_u16(p), command=bumper_u16(p+2);
+        event_throw_controller_t *controller=&controllers[i/3];
+        if (command!=i%3 || owner>=(unsigned)e->object_count ||
+            (command && owner!=controller->object) || (!command && i && owner<=controllers[i/3-1].object))
+            goto invalid;
+        controller->object=owner;
+        event_throw_action_t *a=&controller->actions[command];
+        *a=(event_throw_action_t){bumper_u16(p+4),bumper_u16(p+6),bumper_u16(p+8),
+                                  bumper_u16(p+10),bumper_f32(p+12)};
+        if (a->clip>=clips || !a->count || a->first_action+a->count>e->action_count ||
+            !isfinite(a->fps) || a->fps<=0) goto invalid;
+    }
+    free(e->throw_controllers);
+    e->throw_controllers=controllers;
+    e->throw_controller_count=rows/3;
+    return true;
+invalid:
+    free(controllers);
+    return false;
+}
+
+bool events_throw_release(events_t *e, event_throw_controller_t *controller) {
+    int command=throw_queue_front(&controller->queue);
+    if (command<0) return false;
+    const event_throw_action_t *a=&controller->actions[command];
+    bool dispatched=true;
+    for (unsigned i=0; i<a->count; ++i)
+        if (!events_queue_action(e,a->first_action+i)) dispatched=false;
+    throw_queue_release(&controller->queue);
+    return dispatched;
+}
+
 bool events_light_messages(events_t *e,const uint8_t *data,int size){
     if(!e || e->action_count<0 || e->object_count<0 || e->target_count<0 || (e->action_count && !e->actions))return false;
     unsigned expected=0;
@@ -301,6 +349,8 @@ static bool inventory_enter(events_t *e,int event) {
 }
 
 void events_reset(events_t *e) {
+    for (unsigned i=0; i<e->throw_controller_count; ++i)
+        e->throw_controllers[i].queue=(throw_queue_t){0};
     e->light_failed=false;
     e->bumper_query_valid=false;
     if (e->inventory_counts) memset(e->inventory_counts,0,(size_t)e->inventory_items*sizeof *e->inventory_counts);
@@ -544,6 +594,9 @@ static void run(events_t *e, const event_action_t *a) {
             } else if (to == TO_FACTORY) {
                 if (what==MSG_ON || what==MSG_OFF) e->counter[target]=what==MSG_ON;
                 if (e->factory_message) e->factory_message(e->factory_ctx,target,what);
+            } else if (to==TO_CONTROLLER && what>=MSG_THROW0 && what<=MSG_THROW2) {
+                event_throw_controller_t *controller=events_throw_controller(e,target);
+                if (controller) throw_queue_push(&controller->queue,what-MSG_THROW0);
             } else if (to == TO_CONTROLLER && what == MSG_WAKE) {
                 if (e->wake) e->wake(e->wake_ctx, target);   // actors_wake (Gog)
             } else if (to==TO_LIGHT && (what==MSG_LIGHT_SET || what==MSG_LIGHT_FADE)) {

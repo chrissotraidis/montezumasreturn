@@ -397,6 +397,12 @@ n5_lit_geometry.z64: N64_ROM_TITLE = "MR64 Lit Geometry"
 $(BUILD_DIR)/n5_lit_geometry.elf: $(BUILD_DIR)/tests/n5_lit_geometry.o $(ENGINE)
 # Authored controller program in isolated private staging.
 n5_scene_lights.z64: N64_ROM_TITLE = "MR64 Scene Lights"
+n5_halls_actions.z64: N64_ROM_TITLE = "MR64 Halls Actions"
+n5_halls_actions.z64: $(BUILD_DIR)/halls-actions.dfs
+$(BUILD_DIR)/halls-actions.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-actions
+$(BUILD_DIR)/halls-actions.dfs: $(wildcard $(FS_ROOT)/halls-actions/*/*.bin)
+$(BUILD_DIR)/n5_halls_actions.elf: $(BUILD_DIR)/tests/n5_halls_actions.o $(ENGINE)
+
 n5_halls_throws.z64: N64_ROM_TITLE = "MR64 Halls Throws"
 n5_halls_throws.z64: $(BUILD_DIR)/halls-throws.dfs
 $(BUILD_DIR)/halls-throws.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/halls-throws

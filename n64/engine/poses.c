@@ -90,6 +90,7 @@ MR64_POSE_TEXT static bool node_pose(void *ctx,int instance,int node,xform_t *ou
 
 static bool hit_complete(void *ctx,int actor,float dt) {
     const poses_t *p=ctx;
+    if (p->actors->combat && (p->actors->combat[actor].flags&COMBAT_NO_HIT_CUE)) return false;
     for (int i=0;i<p->bodies->count;++i) if (p->actor_of[i]==actor)
         return animations_reaches(p->animations,i,dt,p->actors->combat ? p->actors->combat[actor].mode1_frame : -1);
     return false;

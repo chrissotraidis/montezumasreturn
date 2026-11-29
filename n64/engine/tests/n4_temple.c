@@ -1073,6 +1073,13 @@ load_stage:
     data=asset_load(STAGE_ROM("factories.bin"),&size);
     if (!factories_init(&factories,data,size,&level.world,&events,&actors,&objects.animations)) harness_done("fail factories");
     free(data);
+    const int throw_file=dfs_open(STAGE_DFS("throw-actions.bin"));
+    if (throw_file>=0) {
+        dfs_close(throw_file);
+        data=asset_load(STAGE_ROM("throw-actions.bin"),&size);
+        if (!data || !events_throw_actions(&events,data,size,objects.animations.clip_count)) harness_done("fail throw action bindings");
+        free(data);
+    }
     const int clip_file = dfs_open(STAGE_DFS("clip-actions.bin"));
     if (clip_file >= 0) {
         dfs_close(clip_file);

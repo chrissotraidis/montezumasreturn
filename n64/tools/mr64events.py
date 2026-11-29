@@ -12,6 +12,7 @@ import math
 import struct
 
 from src.formats import script
+from n64.tools.mr64animprog import definitions
 from n64.tools.mr64factory import body_depth, death_parameters, is_template, compile_factories, produced_factories
 
 MAGIC = b"MR64EV03"
@@ -110,6 +111,7 @@ def rope_record(tree, event, room, pos, parent):
 
 
 def compile_events(conv, rooms, *, light_messages=False):
+    conv.throw_actions = None
     conv.light_messages=None
     conv.combat_trees=[]
     objects, actions, targets, unknown = [], [], [], {}
@@ -261,6 +263,8 @@ def compile_events(conv, rooms, *, light_messages=False):
                             raise ValueError("invalid light message fraction or period")
                         light_parameters.append((len(actions),len(record["messages"]),f,p))
                         record["messages"].append((5,12 if c=="set_intensity_fraction" else 13))
+                    elif t == "controller" and c in ("throw0", "throw1", "throw2"):
+                        record["messages"].append((TARGET[t], 15 + int(c[-1])))
                     elif t == "counter" and c == "add":
                         amount = float(_value(msg, "value", "1"))
                         if not amount.is_integer() or not -128 <= amount <= 127:
@@ -314,6 +318,40 @@ def compile_events(conv, rooms, *, light_messages=False):
         if count:
             clip_sites.append((owners[spec["instance"]], first, count))
             clip_bindings.append((definition, first, count))
+    throw_bindings = []
+    for instance, tree in getattr(conv, "animation_trees", {}).items():
+        raw = tree.find("landai_message_list")
+        if raw is None:
+            continue
+        controller = script.merge_tree(conv.library, raw)
+        if not any(controller.find(f"throw{i}_action") for i in range(3)):
+            continue
+        specs = definitions(conv.library, tree)
+        owner = owners[instance]
+        for command in range(3):
+            key = f"throw{command}"
+            block = controller.find(key + "_action")
+            clips = [spec for spec in specs if key + "_messages" in spec["path"]]
+            if block is None or len(clips) != 1:
+                raise ValueError(f"incomplete land throw program {key}")
+            spec, = clips
+            clip = conv.animation_clips[instance][spec["name"]]
+            item = spec["tree"]
+            modes = [pair.split(":") for pair in item.find("set_mode").args if ":" in pair]
+            if (len(modes) != 1 or modes[0][1] != "681" or _value(item, "init_mode") != "680"
+                    or _value(item, "exit_mode") != "682" or _value(item, "play_type").upper() != "TIMES"
+                    or float(_value(item, "repeat_value")) != 1):
+                raise ValueError(f"unsupported land throw sequence {key}")
+            first = len(actions)
+            for entry in block.children or ():
+                compile_action(entry, key + "_action")
+            count = len(actions) - first
+            clip_sites.append((owner, first, count))
+            throw_bindings.append((owner, command, clip, int(modes[0][0]), first, count,
+                                   float(_value(item, "fps", "30"))))
+    if throw_bindings:
+        conv.throw_actions = b"MR64TH01" + struct.pack(">4H", len(throw_bindings), len(objects), len(actions), 0)
+        conv.throw_actions += b"".join(struct.pack(">6Hf", *row) for row in throw_bindings)
     conv.clip_actions = None
     if clip_bindings:
         conv.clip_actions = b"MR64CA01" + struct.pack(">4H", len(clip_bindings), len(conv.animation_program_defs),
