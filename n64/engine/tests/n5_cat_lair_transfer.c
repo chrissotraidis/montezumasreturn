@@ -18,8 +18,16 @@ static uint32_t count, used;
 static unsigned results_ticks, map_ticks;
 static bool earned_results, entered_map;
 
+#ifdef MR64_FULL_LAIR_ROUTE
+static bool capture(const char *name);
+#include "live_lair_route.h"
+#endif
+
 static joypad_inputs_t cat_lair_pad(const frontend_t *m, unsigned tick) {
     joypad_inputs_t pad={0};
+#ifdef MR64_FULL_LAIR_ROUTE
+    if (m->stage>=STAGE_LAIR) return full_lair_pad(m,tick);
+#endif
     if (m->stage==STAGE_TEMPLE) {
         // Cover -> Load Game -> Cat Caves. Enter through the regular Pak reader.
         if (tick==8) pad.btn.start=1;
@@ -64,6 +72,9 @@ static bool cat_lair_check(const frontend_t *m,unsigned tick,const level_t *leve
                            const campaign_t *campaign) {
     if (m->stage==STAGE_TEMPLE) return false;
     const char *room=level->world.rooms[p->room].name;
+#ifdef MR64_FULL_LAIR_ROUTE
+    if (m->stage>=STAGE_LAIR) return full_lair_check(m,tick,room,p,events,actors,campaign);
+#endif
     if (m->stage==STAGE_CAT && !tick &&
         (strcmp(room,"NEWJAG") || events->complete || events->points!=40900 || campaign->lives!=2))
         harness_done("fail earned Cat Pak state");

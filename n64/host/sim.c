@@ -603,9 +603,11 @@ int main(int argc, char **argv) {
                     draw_offset+=count;
                 }
                 if (export_note) {
+                    if (!length || length>SNAPSHOT_DENSE_LIMIT) return 2;
                     FILE *note=fopen(export_note,"wbx");
-                    if (!note || !length || length>SNAPSHOT_DENSE_LIMIT ||
-                        fwrite(saved,1,length,note)!=length || fclose(note)) return 2;
+                    if (!note) return 2;
+                    bool written=fwrite(saved,1,length,note)==length;
+                    if (fclose(note) || !written) { remove(export_note);return 2; }
                 }
                 free(saved_draw); free(saved_frames);
                 fprintf(stderr,"MR64 snapshot restored tick=%u bytes=%zu score=%d treasure=%d hats=%d\n",

@@ -33,6 +33,47 @@ static float motion_value(const uint8_t *p) {
     return value;
 }
 
+static unsigned nav_u16(const uint8_t *data) { return (unsigned)data[0]<<8 | data[1]; }
+
+static bool load_navigation(actors_t *a,const uint8_t *data,size_t size,const world_t *world,const actor_def_t *defs) {
+    if (size<8 || memcmp(data,"NAV1",4)) return false;
+    unsigned count=nav_u16(data+4), textures=nav_u16(data+6);
+    if (count>(unsigned)a->count || (textures && textures!=(unsigned)world->texture_count) || size<8+4u*textures) return false;
+    a->contact_penalties=textures ? data+8 : NULL;
+    for(unsigned i=0;i<textures;++i) {
+        float penalty=motion_value(data+8+4*i);
+        if (!isfinite(penalty) || penalty<0) return false;
+    }
+    size_t pos=8+4u*textures;
+    // Store the descriptors with the actor list. Cells and penalties refer
+    // to the retained actors.bin payload, like pickup and rope definitions.
+    walker_area_t *areas=(walker_area_t *)(a->list+a->count);
+    for (unsigned i=0;i<count;++i) {
+        if(size-pos<36) return false;
+        const uint8_t *r=data+pos;
+        unsigned actor=nav_u16(r);
+        walker_area_t *g=&areas[i];
+        g->plane=nav_u16(r+2);g->width=nav_u16(r+4);g->height=nav_u16(r+6);
+        g->cell_x=nav_u16(r+8);g->cell_z=nav_u16(r+10);
+        g->origin_x=motion_value(r+12);g->origin_z=motion_value(r+16);
+        g->step_x=motion_value(r+20);g->step_z=motion_value(r+24);
+        g->retreat_min=motion_value(r+28);g->retreat_max=motion_value(r+32);
+        const size_t bytes=((g->width+1u)/2u)*(size_t)g->height;
+        pos+=36;
+        if(actor>=(unsigned)a->count || a->list[actor].area || defs[actor].kind!=ACTOR_WALKER || !(defs[actor].flags&ACTOR_SCARED) || g->plane>7 ||
+           g->cell_x>=g->width || g->cell_z>=g->height || bytes>size-pos ||
+           !isfinite(g->origin_x) || !isfinite(g->origin_z) ||
+           !isfinite(g->step_x) || !isfinite(g->step_z) || g->step_x<=0 || g->step_z<=0 ||
+           !isfinite(g->retreat_min) || !isfinite(g->retreat_max) || g->retreat_min<0 || g->retreat_max<g->retreat_min)
+            return false;
+        g->cells=data+pos;pos+=bytes;
+        a->list[actor].area=g;
+    }
+    for (int i=0;i<a->count;++i)
+        if ((defs[i].flags&ACTOR_CONTACT_PENALTY) && (!textures || defs[i].kind!=ACTOR_WALKER)) return false;
+    return pos==size;
+}
+
 bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *level) {
     memset(a, 0, sizeof *a);
     if (!data || size < 16) return false;
@@ -45,12 +86,21 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     const size_t ropes_at = pickups_at + sizeof(pickup_def_t) * (size_t)a->pickup_count;
     const size_t rope_stride=extended ? 48 : sizeof(level_rope_t);
     const size_t motion_at=ropes_at + rope_stride * (size_t)a->rope_count;
-    if (motion_at>(size_t)size || data[14] || data[15]>1) return false;
+    if (motion_at>(size_t)size || data[14]>1 || data[15]>1) return false;
     if (data[15]) {
-        if ((size_t)size != motion_at + 20u*(size_t)a->count) return false;
+        if ((size_t)size < motion_at + 20u*(size_t)a->count) return false;
         a->initial_motion=data+motion_at;
         for (int i=0;i<5*a->count;++i)
             if (!isfinite(motion_value(a->initial_motion+4*i))) return false;
+    }
+    const size_t navigation_at=motion_at+(data[15] ? 20u*(size_t)a->count : 0);
+    if (!data[14] && (size_t)size!=navigation_at) return false;
+    const size_t actor_slots=(size_t)(a->count ? a->count : 1);
+    size_t descriptors=0;
+    if (data[14]) {
+        if ((size_t)size-navigation_at<8) return false;
+        descriptors=nav_u16(data+navigation_at+4);
+        if (descriptors>(unsigned)a->count) return false;
     }
     const actor_def_t *defs = (const actor_def_t *)(data + 16);
     a->pickups = (const pickup_def_t *)(data + pickups_at);
@@ -64,7 +114,10 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
     } else a->ropes = (const level_rope_t *)(data + ropes_at);
     a->taken = calloc((size_t)(a->pickup_count ? a->pickup_count : 1), sizeof(bool));
     for (int i = 0; i < a->pickup_count; ++i) a->treasure_total += (a->pickups[i].flags & PICKUP_TEMPLATE) ? 0 : (a->pickups[i].flags & PICKUP_TREASURE);
-    a->list = calloc((size_t)(a->count ? a->count : 1), sizeof(actor_t));
+    a->list = calloc(1,actor_slots*sizeof(actor_t)+descriptors*sizeof(walker_area_t));
+    if(!a->list || !a->taken || (data[14] && !load_navigation(a,data+navigation_at,(size_t)size-navigation_at,level,defs))) {
+        free(a->taken);free(a->list);free(a->owned_ropes);memset(a,0,sizeof *a);return false;
+    }
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
         x->def = &defs[i];
@@ -79,7 +132,10 @@ void actors_reset(actors_t *a, const world_t *level) {
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
         const actor_def_t *def = x->def;
+        const walker_area_t *area=x->area;
         memset(x, 0, sizeof *x);
+        x->area=area;
+        x->plan.random=1;
         x->def = def;
         memcpy(x->p, def->pos, sizeof x->p);
         if (a->initial_motion) {
@@ -101,7 +157,9 @@ void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],con
     actor_t *x=&a->list[slot];
     const actor_def_t *def=x->def;
     const uint32_t generation=x->generation+1;
+    const walker_area_t *area=x->area;
     memset(x,0,sizeof *x);
+    x->area=area;x->plan.random=1;
     x->def=def; x->generation=generation; x->alive=true; x->health=def->health; x->yaw=rotation[1];
     x->pitch=rotation[0]; x->pitch_rate=angular[0]; x->yaw_rate=angular[1];
     memcpy(x->p,p,sizeof x->p); memcpy(x->v,v,sizeof x->v);
@@ -118,7 +176,9 @@ void actors_wake(void *ctx, int event_object) {
 
 typedef struct {
     float push[3], n_sum[3];
-    float radius;
+    float radius,penalty;
+    const uint8_t *rates;
+    unsigned textures;
     int contacts;
     bool ground;
 } push_t;
@@ -129,15 +189,17 @@ static void push_touch(void *ctx, const float n[3], float dist) {
     if (depth <= 0) return;
     for (int i = 0; i < 3; ++i) p->push[i] += n[i] * depth, p->n_sum[i] += n[i];
     p->contacts++;
+    if(p->rates && world_contact_texture<p->textures)
+        p->penalty=fmaxf(p->penalty,motion_value(p->rates+4*world_contact_texture));
     if (n[1] > 0.5f) p->ground = true;
 }
 
 // Moves the actor's sphere by v * dt and pushes it out of the world,
 // removing velocity into what it touched.
-static void move(actor_t *x, const world_t *level, float dt) {
+static float move(actor_t *x, const world_t *level, float dt,const uint8_t *rates) {
     float next[3];
     for (int i = 0; i < 3; ++i) next[i] = x->p[i] + x->v[i] * dt;
-    push_t p = {.radius = x->def->radius};
+    push_t p = {.radius = x->def->radius,.rates=rates,.textures=level->texture_count};
     if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
         scene_query_parts(level,x->room,next,x->def->radius,
                           x->def->physics & ACTOR_ENV_COLLIDE,x->def->physics & ACTOR_BODY_COLLIDE,push_touch,&p);
@@ -152,9 +214,11 @@ static void move(actor_t *x, const world_t *level, float dt) {
             if (into < 0) for (int i = 0; i < 3; ++i) x->v[i] -= into * n[i] * (1 + (x->def->kind==ACTOR_MOVABLE ? x->def->bounce : 0));
         }
     }
+    x->health-=p.penalty;
     x->grounded = p.ground;
     memcpy(x->p, next, sizeof next);
     x->room = world_locate(level, x->room, x->p);
+    return p.penalty;
 }
 
 // Passive bodies use the same ten integration substeps and physical force
@@ -548,18 +612,118 @@ static bool walk_support(const actor_t *x,const world_t *world,float vx,float vz
     return false;
 }
 
+// A map row stores even X in the low nibble. The low three bits give
+// clearance for AREA_PLANE; the high bit marks an obstructed cell.
+static bool cell_walkable(const walker_area_t *area, float x, float z) {
+    const float cx = area->cell_x + (x-area->origin_x)/area->step_x + .5f;
+    const float cz = area->cell_z + (z-area->origin_z)/area->step_z + .5f;
+    if (!(cx>=0 && cx<area->width && cz>=0 && cz<area->height)) return false;
+    const unsigned column=(unsigned)cx, row=(unsigned)cz;
+    const unsigned stride = (area->width+1)/2;
+    const unsigned pair = area->cells[(unsigned)row*stride + (unsigned)column/2];
+    const unsigned cell = (pair >> (4*(column&1))) & 15;
+    return (cell&7) >= area->plane && !(cell&8);
+}
+
+static float walkable_distance(const actor_t *actor, float angle, float requested) {
+    const walker_area_t *area = actor->area;
+    const float dx = sinf(angle), dz = -cosf(angle);
+    const float step = fminf(area->step_x, area->step_z);
+    const unsigned limit = area->width + area->height;
+    float distance = 0;
+    for (unsigned i = 1; i <= limit && distance < requested; ++i) {
+        const float next = step*i;
+        if (!cell_walkable(area, actor->p[0]+next*dx, actor->p[2]+next*dz)) break;
+        distance = next;
+    }
+    return fminf(requested, distance);
+}
+
+static unsigned walker_random(walker_plan_t *plan) {
+    plan->random = plan->random*1103515245u + 12345u;
+    return (plan->random >> 16) & 32767;
+}
+
+static void choose_retreat(actor_t *actor, const float to[3]) {
+    walker_plan_t *plan = &actor->plan;
+    float best = -1;
+    // The original samples sixteen headings with requested lengths of 4–7.
+    for (int i = 0; i < 16; ++i) {
+        const float heading = actor->yaw + 6.2831853f*walker_random(plan)/32767.f;
+        const float requested = 4.f + 3.f*walker_random(plan)/32767.f;
+        const float length = walkable_distance(actor, heading, requested);
+        if (length < actor->def->radius+.3f) continue;
+        const float dx = sinf(heading)*length, dz = -cosf(heading)*length;
+        if (dx*to[0] + dz*to[2] > 0) continue;
+        const float separation = hypotf(dx-to[0], dz-to[2]);
+        if (separation > best) {
+            best = separation;
+            plan->target_x = actor->p[0]+dx;
+            plan->target_z = actor->p[2]+dz;
+            plan->valid = true;
+        }
+    }
+    if (!plan->valid) plan->retreat = false;
+}
+
+static void choose_walking_goal(actor_t *actor) {
+    walker_plan_t *plan = &actor->plan;
+    const walker_area_t *area = actor->area;
+    // Sample reachable destinations on the authored plane. This controller
+    // supports direct paths; other walkers retain their existing steering.
+    for (int i = 0; i < 200; ++i) {
+        const int column = (int)(walker_random(plan)%area->width);
+        const int row = (int)(walker_random(plan)%area->height);
+        const float x = area->origin_x + area->step_x*(column-(int)area->cell_x);
+        const float z = area->origin_z + area->step_z*(row-(int)area->cell_z);
+        if (!cell_walkable(area,x,z)) continue;
+        const float dx = x-actor->p[0], dz = z-actor->p[2];
+        const float length = hypotf(dx,dz);
+        if (length < 7.f*fminf(area->step_x,area->step_z)) continue;
+        if (walkable_distance(actor,atan2f(dx,-dz),length)+.2f < length) continue;
+        plan->target_x = x;
+        plan->target_z = z;
+        plan->valid = true;
+        return;
+    }
+}
+
+static float navigation_heading(actor_t *actor, const float to[3], float dt, float distance) {
+    walker_plan_t *plan = &actor->plan;
+    const walker_area_t *area = actor->area;
+    const float range = hypotf(actor->p[0]-plan->target_x, actor->p[2]-plan->target_z);
+    if (!plan->retreat && distance < actor->def->scared_retreat+actor->def->radius+PLAYER_RADIUS) {
+        plan->retreat = true;
+        plan->remaining = area->retreat_min+(area->retreat_max-area->retreat_min)*walker_random(plan)/32767.f;
+        plan->valid = false;
+    }
+    if (plan->retreat) {
+        plan->remaining -= dt;
+        if (plan->remaining <= 0) {
+            plan->retreat = false;
+            plan->valid = false;
+        }
+    }
+    if (range < .35f || (range < .8f && range > plan->last_range)) plan->valid = false;
+    plan->last_range = range;
+    if (!plan->valid && plan->retreat) choose_retreat(actor,to);
+    if (!plan->valid) choose_walking_goal(actor);
+    return plan->valid ? atan2f(plan->target_x-actor->p[0],actor->p[2]-plan->target_z) : actor->yaw;
+}
+
 static void walker(actor_t *x, const world_t *world, player_t *pl, float dt, float dist, const float to[3]) {
     x->v[1] -= ACTOR_GRAVITY * dt;
     if (x->stun > 0 || x->hit_active) return;
     const bool scared=x->def->flags & ACTOR_SCARED;
     const float direction=scared ? -1 : 1;
-    const float want = atan2f(direction*to[0], -direction*to[2]);
+    const float want = x->area ? navigation_heading(x,to,dt,dist) : atan2f(direction*to[0], -direction*to[2]);
     const float turn = wrap(want - x->yaw), step = x->def->turn_rate * dt;
     x->yaw = wrap(x->yaw + fmaxf(-step, fminf(step, turn)));
     // Close in at the slower of the two limits (the rat lists walk 4.5, run 2.8).
     float speed = dist > 5.5f ? x->def->speed : fminf(x->def->walk_speed, x->def->speed);
     if (scared) speed=dist<x->def->scared_retreat ? x->def->speed : x->def->walk_speed;
-    if ((!scared && dist < x->def->reach) || (scared && dist>=x->def->attack_dist) || fabsf(turn)>1.2f) speed=0;
+    if ((!scared && dist < x->def->reach) || (scared && !x->area && dist>=x->def->attack_dist) || fabsf(turn)>1.2f) speed=0;
+    if (x->area && walkable_distance(x,x->yaw,.3f)<.3f) speed=0;
     float tx = sinf(x->yaw) * speed, tz = -cosf(x->yaw) * speed;
     if (x->grounded && !walk_support(x,world,tx,tz,dt)) {
         // Retain the supported component closest to the desired direction.
@@ -674,7 +838,18 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         } else {
             continue;
         }
-        move(x, level, dt);
+        const float health_before=x->health;
+        if ((x->def->flags&ACTOR_CONTACT_PENALTY) && a->contact_penalties) {
+            for (int step=0;step<10 && x->health>0;++step) {
+                const float penalty=move(x,level,dt*.1f,x->hit_active ? NULL : a->contact_penalties);
+                // The measured land hit-recovery threshold is half a health point.
+                // During the hit pose, further contact still resolves the body.
+                if (penalty>=.5f && a->hit_complete && a->combat && (a->combat[i].flags&COMBAT_RECOVERY)) {
+                    ++x->hit_pulse;
+                    x->hit_active=true;
+                }
+            }
+        } else move(x,level,dt,NULL);
         const bool received_damage=strike(a,i,pl);
         // Bites and punches at Max.
         if (!asleep && !x->hit_active && x->stun <= 0 && x->cooldown <= 0 && dist < x->def->reach) {
@@ -690,7 +865,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         // Check for death when a hit delivers health damage. Some authored
         // walkers start at zero and remain active until a hit or a script.
-        if (received_damage && x->health <= 0) begin_death(x,events,dt);
+        if ((received_damage || x->health<health_before) && x->health <= 0) begin_death(x,events,dt);
     }
 }
 
