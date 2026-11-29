@@ -55,6 +55,7 @@ def main() -> int:
     env = os.environ.copy()
     if getattr(module, "ENTITY_FRAMES", False):
         env["MR64_ENTITY_FRAMES"] = "1"
+    native_matrix_order = getattr(module, "NATIVE_MATRIX_ORDER", False)
     names = list(getattr(module, "ENTITY_NAMES", ()))
     if names:
         names.extend(filter(None, env.get("MR64_ENTITY_NAMES", "").split(",")))
@@ -86,7 +87,12 @@ def main() -> int:
                      "object":identity,"initial_health":initial_health,"kind":kind,
                      "enabled":fields[14] if len(fields)>=15 else active})
                 if len(fields)>=24:
-                    entities[ident][-1].update(zip((f"m{i}{j}" for i in range(3) for j in range(3)),fields[15:24]))
+                    # Native callbacks expose column-major matrices. Keep the original
+                    # simulator order for fixtures written against portable telemetry.
+                    for i in range(3):
+                        for j in range(3):
+                            index = 3*j+i if native_matrix_order else 3*i+j
+                            entities[ident][-1][f"m{i}{j}"] = fields[15+index]
                 line = sim.stdout.readline()
             if not line:
                 result = "simulator ended"

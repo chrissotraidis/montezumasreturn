@@ -93,7 +93,7 @@ int main(void){
     for(int i=0;i<1000;++i){frontend_step(&m,0,1);assert(m.selected<frontend_count(&m));}
 #ifdef MR64_ASSEMBLED
     frontend_init(&m);key(&m,MENU_START);key(&m,MENU_A);
-    frontend_finish(&m,true,false,.4f,2);frontend_earned_exit(&m);
+    frontend_finish(&m,true,false,.4f,2);frontend_earned_exit(&m,12700,8,84);
     assert(!strcmp(frontend_item(&m,0),"Stage Map"));
     assert(key(&m,MENU_A)==MENU_NONE && m.screen==MENU_STAGE_MAP && m.selected==1);
     assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
@@ -102,7 +102,7 @@ int main(void){
     m.stage=STAGE_CAT;key(&m,MENU_START);
     assert(!strcmp(frontend_item(&m,4),"Restart Cat Caves"));
     key(&m,MENU_START);frontend_finish(&m,true,false,.8f,3);
-    frontend_earned_exit(&m);
+    frontend_earned_exit(&m,12700,8,84);
     key(&m,MENU_A);
     assert(frontend_count(&m)==3 && m.selected==STAGE_LAIR);
     assert(!strcmp(frontend_stage_name(m.selected),"Lair of the Lavalord"));
@@ -112,24 +112,44 @@ int main(void){
     down(&m);assert(m.selected==STAGE_CAT && key(&m,MENU_A)==MENU_NEW_GAME);
     m.stage=STAGE_LAIR;key(&m,MENU_START);
     assert(!strcmp(frontend_item(&m,4),"Restart Lair"));
-    key(&m,MENU_START);frontend_finish(&m,true,false,.8f,3);frontend_earned_exit(&m);
+    key(&m,MENU_START);frontend_finish(&m,true,false,.8f,3);frontend_earned_exit(&m,12700,8,84);
     key(&m,MENU_A);
     assert(frontend_count(&m)==4 && m.selected==STAGE_DRAGONFLY);
     assert(!strcmp(frontend_stage_directory(m.selected),"water"));
     assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
     down(&m);assert(m.selected==STAGE_TEMPLE);
     m.stage=STAGE_DRAGONFLY;m.screen=MENU_PLAY;
-    frontend_finish(&m,true,false,.6f,1);frontend_earned_exit(&m);key(&m,MENU_A);
+    frontend_finish(&m,true,false,.6f,1);frontend_earned_exit(&m,12700,8,84);key(&m,MENU_A);
     assert(frontend_count(&m)==5 && m.selected==STAGE_MONKEY);
     assert(!strcmp(frontend_stage_name(m.selected),"Monkey Madness"));
     assert(!strcmp(frontend_stage_directory(m.selected),"platter"));
     assert(key(&m,MENU_A)==MENU_ENTER_STAGE);
     m.stage=STAGE_MONKEY;m.screen=MENU_PLAY;
-    frontend_finish(&m,true,false,.4f,1);frontend_earned_exit(&m);key(&m,MENU_A);
+    frontend_finish(&m,true,false,.4f,1);frontend_earned_exit(&m,18600,19,113);key(&m,MENU_A);
     assert(frontend_count(&m)==6 && m.selected==STAGE_CIRCUS);
     assert(!strcmp(frontend_stage_name(m.selected),"Aztec Circus"));
     assert(!strcmp(frontend_stage_directory(m.selected),"flingy"));
     assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
+    frontend_init(&m);m.stage=STAGE_TEMPLE;m.screen=MENU_PLAY;
+    frontend_finish(&m,true,false,1,3);
+    frontend_earned_exit(&m,1000,0,0);key(&m,MENU_A);
+    assert(!frontend_bonus_available(&m) && key(&m,MENU_R)==MENU_NONE);
+    m.selected=STAGE_TEMPLE;frontend_earned_exit(&m,1000,83,84);
+    assert(!frontend_bonus_available(&m));
+    frontend_earned_exit(&m,1000,84,84);
+    assert(frontend_bonus_available(&m) && key(&m,MENU_R)==MENU_ENTER_BONUS);
+    m.selected=STAGE_CAT;
+    assert(!frontend_bonus_available(&m) && !strcmp(frontend_bonus_directory(m.selected),"bonus2"));
+    m.in_bonus=true;m.screen=MENU_PLAY;
+    frontend_finish(&m,false,true,1,1);
+    assert(key(&m,MENU_A)==MENU_RETURN_MAP);
+    down(&m);assert(key(&m,MENU_A)==MENU_NEW_GAME);
+    frontend_finish(&m,true,true,1,1);
+    assert(key(&m,MENU_A)==MENU_RETURN_MAP);
+    frontend_init(&m);m.stage=STAGE_CAT;m.screen=MENU_PLAY;
+    frontend_finish(&m,true,false,1,2);frontend_earned_exit(&m,1000,10,10);
+    assert(!strcmp(frontend_item(&m,0),"Bonus Round"));
+    assert(key(&m,MENU_A)==MENU_ENTER_BONUS && m.selected==STAGE_CAT);
 #endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

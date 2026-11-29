@@ -162,7 +162,7 @@ static menu_stage_t portrait_stage;
 void frontend_close_map(void) {
     if (map) {rspq_wait();sprite_free(map);map=NULL;}
 }
-static void stage_map(const frontend_t *m,int score,int treasure,int total) {
+static void stage_map(const frontend_t *m) {
     static const char *const maps[STAGE_COUNT]={
         MENU_ROM("campaign-map.sprite"), MENU_ROM("campaign-map.sprite"),
         MENU_ROM("campaign-map-lair.sprite"), MENU_ROM("campaign-map-dragonfly.sprite"),
@@ -195,8 +195,9 @@ static void stage_map(const frontend_t *m,int score,int treasure,int total) {
         return;
     }
     box(34,187,286,225,RGBA32(38,24,14,255));
-    rdpq_text_printf(NULL,4,45,201,"Score  %d",score+m->health_points+m->hat_points);
-    if (treasure<total) left(4,1,153,201,"Bonus round restricted");
+    rdpq_text_printf(NULL,4,45,201,"Score  %d",m->map_score);
+    if (frontend_bonus_available(m)) button(164,201,'R',"Bonus round");
+    else left(4,1,153,201,"Bonus round restricted");
     left(4,0,45,219,"Up / Down   Choose stage");
     button(211,219,'A',"Enter");
 }
@@ -224,7 +225,8 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         stage_name=captions[m->stage];
         portrait=stage_portrait;
     }
-    if (m->screen==MENU_STAGE_MAP) { stage_map(m,score,treasure,total);rdpq_mode_pop();return; }
+    if (m->in_bonus) stage_name="BONUS ROUND";
+    if (m->screen==MENU_STAGE_MAP) { stage_map(m);rdpq_mode_pop();return; }
 #endif
     if(!frontend_over_scene(m->screen))cover();
     if(m->screen==MENU_ATTRACT){
@@ -304,7 +306,11 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             result_font=2;
         }
 #endif
-        text(result_font,2,30,50,260,m->screen==MENU_COMPLETE ? complete : "Game Over");
+        const char *heading=m->screen==MENU_COMPLETE ? complete : "Game Over";
+#ifdef MR64_ASSEMBLED
+        if (m->in_bonus) heading=m->screen==MENU_COMPLETE ? "Perfect! Restart?" : "Restart bonus round?";
+#endif
+        text(result_font,2,30,50,260,heading);
         if(m->stage_bonus){
             rdpq_set_mode_standard();
             rdpq_sprite_blit(portrait,39,57,&(rdpq_blitparms_t){.scale_x=.8f,.scale_y=.8f});
@@ -357,6 +363,10 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             if (m->stage==STAGE_CAT) detail="Leave this Cat Caves run.";
 #endif
         }
+#ifdef MR64_ASSEMBLED
+        if (m->in_bonus && m->screen==MENU_RESTART) {heading="Restart bonus round?";detail="Reset the bonus timer.";}
+        if (m->in_bonus && m->screen==MENU_LEAVE) {heading="Return to stage map?";detail="Leave this bonus round.";}
+#endif
         temple_tablet(41,42,238,156);
         text(3,2,49,71,222,heading);
         box(51,78,269,169,ink);
