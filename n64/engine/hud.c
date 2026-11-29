@@ -64,6 +64,27 @@ void hud_use_retail_skin(void) {
     retail_skin=true;
 }
 
+static rspq_block_t *inventory_plate(bool treasure) {
+    static rspq_block_t *plates[2];
+    if (!plates[treasure]) {
+        // Both plates use the same resident atlas and screen positions on every frame.
+        rspq_block_begin();
+        rdpq_set_mode_standard();
+        rdpq_mode_alphacompare(1);
+        rdpq_sprite_blit(inventory_art, 18, 17,
+            &(rdpq_blitparms_t){.width=80, .height=32});
+        rdpq_sprite_blit(inventory_art, 222, 17,
+            &(rdpq_blitparms_t){.t0=32, .width=80, .height=treasure ? 32 : 17});
+        if (!treasure) {
+            // Use the unmarked lower edge of the hat plate to close the score row.
+            rdpq_sprite_blit(inventory_art, 222, 34,
+                &(rdpq_blitparms_t){.t0=26, .width=80, .height=6});
+        }
+        plates[treasure]=rspq_block_end();
+    }
+    return plates[treasure];
+}
+
 void hud_init(bool generic_level) {
     complete_title=generic_level ? "LEVEL COMPLETE" : "TEMPLE COMPLETE";
     play_again=generic_level ? "A  PLAY LEVEL AGAIN" : "A  PLAY TEMPLE AGAIN";
@@ -113,12 +134,7 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
     feedback.treasure=a->treasure;
     const bool pickup=seconds<feedback.pickup_until;
 
-    // Draw each half of the atlas at its own corner. The opaque interior
-    // clears old numbers on the retained framebuffer.
-    rdpq_set_mode_standard();
-    rdpq_mode_alphacompare(1);
-    rdpq_sprite_blit(inventory_art,18,17,&(rdpq_blitparms_t){.width=80,.height=32});
-    rdpq_sprite_blit(inventory_art,222,17,&(rdpq_blitparms_t){.t0=32,.width=80,.height=32});
+    rspq_block_run(inventory_plate(a->treasure_total>0));
     label(5,48,32,"x %d",hats);
 
     const surface_t meter=sprite_get_pixels(health_atlas);
@@ -136,7 +152,7 @@ static void temple_hud(const player_t *p, const actors_t *a, bool checkpoint, fl
         const int right=trail+(trail>0 ? (trail-1)/10 : 0);
         if(right>left)box(31+left,39,31+right,44,RGBA32(224,98,53,255));
     }
-    label(1,244,45,"%d/%d",a->treasure,a->treasure_total);
+    if (a->treasure_total>0) label(1,244,45,"%d/%d",a->treasure,a->treasure_total);
     if(p->water_mode || p->air<1){
         label(0,242,30,"Air %d%%",(int)(100*fminf(1,fmaxf(0,p->air))));
     }else if(seconds<feedback.checkpoint_until){

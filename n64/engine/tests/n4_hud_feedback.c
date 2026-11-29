@@ -89,5 +89,19 @@ int main(void) {
         memcpy(active,scene.buffer,bytes);
         harness_dump_saved(&scene,23+i);
     }
+    // A boss-only stage has no treasure row. Its score still changes on a kill.
+    actors.treasure=actors.treasure_total=0;
+    events.checkpoint=false;
+    hud_reset_feedback();
+    for (unsigned i=0;i<2;++i) {
+        events.points=i*5000;
+        rdpq_attach(&scene,NULL);
+        if (!i) rdpq_clear(RGBA32(75,63,49,255));
+        hud_draw(&player,&events,&actors,&campaign,"BOSS",false,true);
+        rdpq_detach_wait();
+        if (!i) memcpy(active,scene.buffer,bytes);
+        else assert(memcmp(active,scene.buffer,bytes)!=0);
+        harness_dump_saved(&scene,26+i);
+    }
     harness_done("ok retained HUD feedback");
 }
