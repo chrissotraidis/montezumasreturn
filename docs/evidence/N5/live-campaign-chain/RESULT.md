@@ -337,3 +337,9 @@ The same New Game completed Circus at input 42,568 in ENDIT with 22,000 points, 
 The uninterrupted New Game completed Spikes at input 47,570 with 17,500 points, 21 treasures and two hats in T2DOWN. All 192 scheduled samples matched the host. The earned map opened Rat Race in WELCOME. Its entrance matched all 320 × 240 pixels of the earlier assembled run. The two Spikes results screens differed in 216 pixels; the earlier recovery-enabled build earned 19,500 points and 23 treasures.
 
 Spikes issued all 25 expected music requests (22 starts and three stops). The stereo mixer advanced 24,881,664 frames from entry to exit. Across 154 gameplay timing windows, the median was 31.16 fps and 17 windows fell below 30. The slowest was 19.33 fps over inputs 46,824–47,017 in SKBROOM.
+
+### Rat Race results and normal Halls entry after perfect Temple
+
+The uninterrupted New Game cleared Rat Race at input 35,417 in RATEND with 17,300 points, 13 treasures, 70% health and one hat. All 143 scheduled samples matched the host. The earned map opened Halls. Its first 250 inputs advanced from DROPIN to WSTART. The Rat Race entrance, results and Halls entrance matched all 320 × 240 pixels of the earlier assembled run.
+
+The mixer advanced 21,533,184 stereo frames between the Rat Race entry and exit samples. The cartridge issued all 13 expected room music starts, and all 1,522 sound-effect requests matched the previous cartridge run, including the 25 pickups. Frame pacing remains below target. Across 133 measured intervals, 89 fell below 30 fps. All 15 intervals wholly within RBOSS fell below target, with a median of 17.93 fps and a minimum of 11.93 over inputs 35,093–35,213.
