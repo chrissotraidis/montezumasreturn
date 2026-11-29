@@ -45,8 +45,11 @@ class DragonflyN64Finish(SwarmEvidence, DragonflyN64BossEntry):
         self.checkpoint("cleared the high NJ guard", ("TOKEY1",))
         yield from self.follow_statues_corridor()
 
-    def return_from_upper_vent(self):
+    def defeat_vent_guard(self):
         yield from punch_guard(self, "NICKEL", 25, gap=1.13, attacks=("shift", "space"))
+
+    def return_from_upper_vent(self):
+        yield from self.defeat_vent_guard()
         yield from super().return_from_upper_vent()
 
     def finish_dragonfly(self):

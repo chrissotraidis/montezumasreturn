@@ -156,3 +156,9 @@ Gopher64 at stock clock with 8 MiB matched all 59,094 host states at zero positi
 The second Gopher64 run independently matched all 59,094 states, submitted 32,185,856 clean stereo frames and averaged 29.400 fps. Rebuilding the previous 36-, 40- and 45-treasure route fixtures after the shared controller refactor reproduced each earlier recording byte for byte.
 
 Use `scripts/n64/dragonfly_water.sh host-perfect` and the matching `perfect` layout in `scripts/n64/dragonfly_cartridge.sh` with fresh private host and cartridge directories as above. The original Mac comparison covers the eight opening pearls. The perfect route above is a host and cartridge result. The private evidence is in the dragonfly-opening-arc worktree under `build/perfect-host`, `build/perfect-cart` and `build/perfect-candidate`.
+
+### Perfect Dragonfly with retail hard landings
+
+The earlier perfect recording lost 0.2299 health landing beside the DIVE bridge on the updated materials. The revised route keeps distance from the VENT guard, drops into the original PLUNGE water beneath the bridge and swims back to the surface. Max climbs onto the socket floor at y=0.485 with the same 0.4429 health he had on the bridge. Both octopus keys still go into their original sockets. Max survives the second drop into BMIKES, defeats all nine enemies, and exits through WATEND with 60 treasures, 54,500 points, one hat and two deaths.
+
+Two runs from WENTER matched across all 60,934 ordinary inputs and all 60,935 host rows. The recording SHA-256 is `e17043c394752b56e39881042533b19156c109d69dd87c0385ac5945308b787d`. The existing `host-perfect` and cartridge `build perfect` commands select the updated route for GP02 stage data. The interactive ROM and the independent collection diagnostic have been built. The emulator comparison and physical playtest for these new binaries remain pending.
