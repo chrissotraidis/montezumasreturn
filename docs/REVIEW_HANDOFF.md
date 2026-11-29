@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-light-cache-20261128/`. Its ZIP SHA-256 is `18ea5e826c92e04cb1cb85410abf22347035f92f7a56a52e21fdecd4449d2bd4`. Two independent builds matched in both byte orders. The exact production cartridge passed a cold title-menu save restore in Gopher64 v1.2.2. It preserves held movement through menu transitions and waits for a fresh jump or kick press after a menu confirmation. The ordinary-control test reached SEEYA after 27,246 inputs, displayed the 20,200-point result and restarted through Play Again. Sustained 30 fps and physical-console play remain open. [Temple interface evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
+**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-fenced-20261128/`. Its ZIP SHA-256 is `fd1c47ccab5603b1a68594f18f2396ca70500001490e9ead386e29fe68cc23db`. Two independent builds matched in both byte orders. The exact production cartridge passed a cold title-menu save restore in Gopher64 v1.2.2. It preserves held movement through menu transitions and waits for a fresh jump or kick press after a menu confirmation. The ordinary-control test reached SEEYA after 27,246 inputs, displayed the 20,200-point result and restarted through Play Again. Sustained 30 fps and physical-console play remain open. [Temple interface evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,11 +10,11 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-light-cache-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `e3c9e20d129807835c5a4f9e164552e6c79bb17f203013ad8bf6bf2c6187dee9`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-fenced-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `8555ccde38e9a421a8274537050b364d8207524c4683f8bd2963419d25eaa978`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
 
-Open `build/n64/review/campaign-nine-stage-20261128/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. Two simultaneous conversions and a separate checkout reproduced this nine-default, nine-bonus ROM in both byte orders. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+Open `build/n64/review/campaign-nine-stage-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 ## Download the 24 November baseline
 
