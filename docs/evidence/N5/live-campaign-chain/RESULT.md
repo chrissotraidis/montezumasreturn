@@ -80,3 +80,21 @@ Ares v148 at 8 MiB started one fresh New Game and completed all nine default sta
 Lair exited UNDONE with 20,700 points and three hats. Rat Race exited RATEND at 17,300 with two hats. Halls exited WSTART with 32,000 points, 18 treasures and one hat. The normal exit started the full 1,530-picture ending. The last picture was presented at 101.933 seconds with the stereo cursor at 102.002 seconds. Ares restored the earned Halls results and returned to map selection eight (the ninth location), finishing at frame 184,602. There were two host graphics pipeline compile stalls logged. No RSP cache-coherence warning appeared in the run.
 
 The private diagnostic is 55,754,752 bytes, big-endian SHA-256 `5464bc642133d879e10f0c8e6faf4166deb90cb575a4dc95cd9e80fe224a4736`. Its staging includes the private controller recordings and decoder padding. The room-vertex-shading worktree holds the session, 18 PNGs, nine-stage host comparison and ares stderr under `build/full-ares/`. Use the New Game reproduction command above. Full-campaign mixer counter measurements on the later instrumented build are tracked separately.
+
+## Continuous mixer coverage from New Game to the ending
+
+The stock 8 MiB Gopher64 run sampled cumulative stereo frame counts at the first and final controller input of every default stage. Counts increased across all 18 boundaries. The gameplay mixer submitted 201,326,592 stereo frames. Its peak was 19,959 with zero clipped samples and zero underruns. All 307,200 audited samples matched across 393,216 buffers. The separate movie player showed all 1,530 ending pictures and the campaign returned to the ninth map. Counters measure mixer continuity and integrity. Physical speaker output remains pending.
+
+| Stage | Stereo frames between its two gameplay samples |
+| --- | ---: |
+| Temple | 14,322,176 |
+| Cat Caves | 23,419,392 |
+| Lair | 28,182,528 |
+| Dragonfly Dungeon | 26,433,024 |
+| Monkey Madness | 23,349,248 |
+| Aztec Circus | 22,348,800 |
+| Spikes | 24,862,208 |
+| Rat Race | 19,951,616 |
+| Halls | 18,237,440 |
+
+All 1,490 state samples across 369,027 ordinary inputs again matched the host, including the normal Lair clear and the earned Halls exit. The 18 gameplay framebuffers, mixer and chain receipts are private in the campaign-mixer-proof worktree under `build/full/gopher`. The standard New Game verification script now checks these boundaries. The integrated host suite passed 217 tests.
