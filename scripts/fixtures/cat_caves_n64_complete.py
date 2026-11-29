@@ -202,6 +202,9 @@ class CatCavesN64Complete(CatCavesN64, CatCavesComplete):
             yield from super().wait_for(predicate, seconds, *keys)
             return
 
+        yield from self.wait_for_turtle(phase, *keys)
+
+    def wait_for_turtle(self, phase, *keys):
         # Active-room clocks differ after the portable approach. These are the
         # authored platforms' observed poses at ordinary boarding opportunities.
         def arriving():

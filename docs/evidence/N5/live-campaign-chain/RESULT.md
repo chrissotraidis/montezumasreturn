@@ -108,3 +108,14 @@ Max entered the pipe with 11,200 points and left with 15,700. The full run colle
 To reproduce, pass `pipe-pearls` as the fourth argument of `scripts/n64/live_cat_route.sh` with the converted normal Cat assets, retail recording and a fresh label. The N64 input fixture steers toward active pearls using ordinary swim controls. Its host trace uses the same 16 ms clock as the playable cartridge. The assembled Temple → Cat → Lair cartridge carrying the new recording has been built. Its independent emulator comparison remains pending.
 
 The `key-shelf` route builds on the pipe collection. It jumps to both ends of the wind-key shelf and centers Max before the final exit doorway after the third Jaguar. Two fixed-clock runs reproduced all 44,392 controller inputs and all 44,393 state rows. The finish had 32/88 treasures (six in BUNCHALZ and seven in CHURLZ), 43,900 points, three hats and 0.70 health. Input SHA-256 was `6331bc4b02b5cca958e3525209adf5c664e382efb78c9e982604d6fb8eac8b79`. Pass `key-shelf` as the fourth argument to run this host route. The normal Cat perfect collection still needs 56 more treasures.
+
+### The 24 turtle pearls from normal entry
+
+The ordinary controller route now rides each of the three circling turtle shells through its ring of eight pearls. Jump as the turtle approaches each suspended pearl and steer back over the moving shell. After finishing a ring, ride until the next shell comes alongside and jump across. This lifted the TURTLE collection from 4/24 to 24/24. The next nine pearls were collected in the flooded pipe on both routes below.
+
+| Fourth argument to live_cat_route.sh | Inputs | ENDIT treasures | Stage score | Hats | Deaths |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `turtle-rings` | 46,423 | 52/88 | 53,900 | 3 | 0 |
+| `turtle-recovery` | 49,447 | 53/88 | 54,900 | 2 | 1 |
+
+The first route steers slightly beyond each pipe pearl. The second takes a slower underwater approach, exhausts its air and regains control at the earned CPPUSHZ checkpoint. The nine pipe pickups stayed collected across the respawn. It also picked up a 1,000-point CPPUSHZ treasure. Both defeated all three Jaguars and cleared ENDIT. Two host runs of each route matched every controller input and every state row. The original 43,099-input route still reproduces byte for byte. These results use the portable host at 16 ms per input.

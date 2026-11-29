@@ -10,7 +10,9 @@ case "${4:-normal}" in
     normal) fixture=fixtures.cat_caves_n64_live ;;
     pipe-pearls) fixture=fixtures.cat_caves_pipe_pearls; export MR64_TREASURE_ENTITIES=1 ;;
     key-shelf) fixture=fixtures.cat_caves_key_shelf; export MR64_TREASURE_ENTITIES=1 ;;
-    *) echo "expected normal, pipe-pearls or key-shelf" >&2; exit 2 ;;
+    turtle-rings) fixture=fixtures.cat_caves_turtle_pearls; export MR64_TREASURE_ENTITIES=1 ;;
+    turtle-recovery) fixture=fixtures.cat_caves_turtle_recovery; export MR64_TREASURE_ENTITIES=1 ;;
+    *) echo "expected normal, pipe-pearls, key-shelf, turtle-rings or turtle-recovery" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$PWD/build/n64/campaign/$label"
