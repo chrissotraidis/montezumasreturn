@@ -487,6 +487,49 @@ void bodies_query(const bodies_t *bs, const int *rooms, int room_count, const fl
     bodies_query_excluding(bs,rooms,room_count,p,reach,-1,touch,ctx);
 }
 
+static void query_body(const bodies_t *bs,body_t *b,const body_t *excluded,
+                       const float p[3],float reach,body_touch_fn touch,void *ctx) {
+    if (!b->enabled) return;
+    bool own=false;
+    if (excluded) for (const body_t *ancestor=b;ancestor;ancestor=ancestor->parent)
+        if (ancestor==excluded) { own=true;break; }
+    if (own) return;
+    const xform_t *x = &b->now;
+    float d[3];
+    for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];
+    const float dist2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], lim = b->radius + reach;
+    if (dist2 > lim * lim) return;
+    if (b->sphere > 0) {
+        // BODY_SPHERE_COLLIDE: a sphere of the script's RADIUS at the origin.
+        const float len = sqrtf(dist2);
+        if (len < 1e-6f) return;
+        float n[3], step[3];
+        for (int i = 0; i < 3; ++i) n[i] = d[i] / len, step[i] = x->t[i] - b->before.t[i];
+        world_contact_texture = LEVEL_NO_TEXTURE;
+        world_contact_damage = b->damage;
+        touch(ctx, n, len - b->sphere, step);
+        world_contact_damage = 0;
+        return;
+    }
+    ++b->query_requests;
+    if (!b->query_cached || b->query_epoch!=bs->pose_epoch) {
+        b->query_now=bodies_model_frame(b,&b->now);
+        b->query_before=bodies_model_frame(b,&b->before);
+        b->query_epoch=bs->pose_epoch;b->query_cached=true;++b->query_builds;
+    }
+    x=&b->query_now;
+    for (int k=0;k<3;++k) d[k]=p[k]-x->t[k];
+    // Into model space: r is rotation times scale, so divide by scale squared.
+    const float s2 = b->scale * b->scale;
+    float local[3];
+    for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
+    local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
+                       .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
+    const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
+    const float *box=model_boxes(bs,b->inst->model,tris,b->tri_count);
+    b->query_candidates+=model_query(b,tris,b->tri_count,box,local,reach/b->scale,&q);
+}
+
 void bodies_query_excluding(const bodies_t *bs, const int *rooms, int room_count,
                             const float p[3], float reach, int owner,
                             body_touch_fn touch, void *ctx) {
@@ -495,46 +538,37 @@ void bodies_query_excluding(const bodies_t *bs, const int *rooms, int room_count
     for (int r = 0; r < room_count; ++r)
     for (int k = bs->room_first[rooms[r]]; k < bs->room_first[rooms[r] + 1]; ++k) {
         body_t *b = &bs->list[bs->by_room[k]];
-        if (!b->enabled) continue;
-        bool own=false;
-        if (excluded) for (const body_t *ancestor=b;ancestor;ancestor=ancestor->parent)
-            if (ancestor==excluded) { own=true;break; }
-        if (own) continue;
-        const xform_t *x = &b->now;
-        float d[3];
-        for (int k = 0; k < 3; ++k) d[k] = p[k] - x->t[k];
-        const float dist2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], lim = b->radius + reach;
-        if (dist2 > lim * lim) continue;
-        if (b->sphere > 0) {
-            // BODY_SPHERE_COLLIDE: a sphere of the script's RADIUS at the origin.
-            const float len = sqrtf(dist2);
-            if (len < 1e-6f) continue;
-            float n[3], step[3];
-            for (int i = 0; i < 3; ++i) n[i] = d[i] / len, step[i] = x->t[i] - b->before.t[i];
-            world_contact_texture = LEVEL_NO_TEXTURE;
-            world_contact_damage = b->damage;
-            touch(ctx, n, len - b->sphere, step);
-            world_contact_damage = 0;
-            continue;
-        }
-        ++b->query_requests;
-        if (!b->query_cached || b->query_epoch!=bs->pose_epoch) {
-            b->query_now=bodies_model_frame(b,&b->now);
-            b->query_before=bodies_model_frame(b,&b->before);
-            b->query_epoch=bs->pose_epoch;b->query_cached=true;++b->query_builds;
-        }
-        x=&b->query_now;
-        for (int k=0;k<3;++k) d[k]=p[k]-x->t[k];
-        // Into model space: r is rotation times scale, so divide by scale squared.
-        const float s2 = b->scale * b->scale;
-        float local[3];
-        for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
-        local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
-                           .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
-        const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
-        const float *box=model_boxes(bs,b->inst->model,tris,b->tri_count);
-        b->query_candidates+=model_query(b,tris,b->tri_count,box,local,reach/b->scale,&q);
+        query_body(bs,b,excluded,p,reach,touch,ctx);
     }
+}
+
+void bodies_gather_near(const bodies_t *bs,const int *rooms,int room_count,const float p[3],
+                        float extent,body_region_t *region) {
+    region->count=0;
+    if (!bs) return;
+    memcpy(region->center,p,sizeof region->center);
+    region->extent=extent;
+    region->epoch=bs->pose_epoch;
+    for (int r=0;r<room_count;++r) {
+        for (int k=bs->room_first[rooms[r]];k<bs->room_first[rooms[r]+1];++k) {
+            const int index=bs->by_room[k];
+            body_t *body=&bs->list[index];
+            const float limit=body->radius+extent+.01f;
+            if (fabsf(p[0]-body->now.t[0])>limit || fabsf(p[1]-body->now.t[1])>limit ||
+                fabsf(p[2]-body->now.t[2])>limit) continue;
+            if (region->count==BODY_REGION_CAPACITY) {region->count=-1;return;}
+            region->indices[region->count++]=index;
+        }
+    }
+}
+
+bool bodies_query_region(const bodies_t *bs,const body_region_t *region,const float p[3],float reach,
+                         body_touch_fn touch,void *ctx) {
+    if (!bs || region->count<0 || region->epoch!=bs->pose_epoch) return false;
+    for (int axis=0;axis<3;++axis)
+        if (fabsf(p[axis]-region->center[axis])+reach>region->extent) return false;
+    for (int i=0;i<region->count;++i) query_body(bs,&bs->list[region->indices[i]],NULL,p,reach,touch,ctx);
+    return true;
 }
 
 bool bodies_support(const bodies_t *bs,const int *rooms,int room_count,const float from[3],const float to[3]) {

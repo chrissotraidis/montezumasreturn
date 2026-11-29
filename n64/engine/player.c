@@ -194,6 +194,7 @@ static void near_visit(void *ctx, const level_tri_t *tri) {
 static level_tri_t tick_tris[TICK_TRIS];
 static int tick_count = -1;      // -1: no gather (fall back to the grid)
 static int tick_rooms[7], tick_room_count;
+static body_region_t tick_body_region;
 static float tick_dt = 1.0f;
 
 enum { TICK_QUERY_SLOTS=4, TICK_QUERY_CONTACTS=64 };
@@ -296,7 +297,8 @@ static void tick_bodies_query(const world_t *level,const float point[3],float re
     q->valid=false;q->overflow=false;q->count=0;
     memcpy(q->point,point,sizeof q->point);q->reach=reach;
     tick_body_record_t record={q,{touch,ctx}};
-    bodies_query(level->bodies,tick_rooms,tick_room_count,point,reach,tick_body_record_touch,&record);
+    if (!bodies_query_region(level->bodies,&tick_body_region,point,reach,tick_body_record_touch,&record))
+        bodies_query(level->bodies,tick_rooms,tick_room_count,point,reach,tick_body_record_touch,&record);
     q->valid=!q->overflow;
 }
 
@@ -998,12 +1000,14 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // he can move at the speed cap, and a margin.
     const float speed = sqrtf(dot3(pl->v, pl->v)) + 10.0f * in->dt;   // plus what one tick can add
     tick_dt = in->dt > 0 ? in->dt : 1.0f;
-    gather_tick(level, pl->room, pl->p, PLAYER_RADIUS * JUMP_REACH + speed * in->dt + 0.25f);
+    const float reach=PLAYER_RADIUS * JUMP_REACH + speed * in->dt + 0.25f;
+    gather_tick(level, pl->room, pl->p, reach);
     // Bodies are posed once per tick (cheaper on the N64); their contacts
     // report the tick's displacement as surface velocity.
     const uint32_t tb = CLOCK();
     // The original updates objects in the rooms it drew last frame.
     if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
+    if (tick_count>=0) bodies_gather_near(level->bodies,tick_rooms,tick_room_count,pl->p,reach,&tick_body_region);
     player_time_bodies += CLOCK() - tb;
     rope_sample_t attached;
     const bool horizontal=pl->rope>=0 && rope_sample(level,pl->rope,0,in->dt,&attached) && !(attached.flags&ROPE_VERTICAL);

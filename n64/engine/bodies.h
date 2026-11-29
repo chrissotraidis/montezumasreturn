@@ -138,6 +138,17 @@ xform_t bodies_model_frame(const body_t *body, const xform_t *object_frame);
 // only updates objects it draws) and of awake bodies.
 void bodies_step(bodies_t *bodies, float dt, const int *rooms, int room_count);
 typedef void (*body_touch_fn)(void *ctx, const float n[3], float distance, const float velocity[3]);
+// Ordered collider candidates for one fixed pose. Queries outside this region use the full room lists.
+enum { BODY_REGION_CAPACITY=48 };
+typedef struct {
+    int indices[BODY_REGION_CAPACITY],count;
+    float center[3],extent;
+    uint32_t epoch;
+} body_region_t;
+void bodies_gather_near(const bodies_t *bs,const int *rooms,int room_count,const float p[3],
+                        float extent,body_region_t *region);
+bool bodies_query_region(const bodies_t *bs,const body_region_t *region,const float p[3],float reach,
+                         body_touch_fn touch,void *ctx);
 // Reports every body triangle within reach of p, with the surface velocity there.
 // Only bodies placed in the given rooms are tested.
 void bodies_query(const bodies_t *bodies, const int *rooms, int room_count, const float p[3],
