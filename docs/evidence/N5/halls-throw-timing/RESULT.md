@@ -95,6 +95,12 @@ The full normal-entry host route used 26,899 ordinary inputs. After collecting t
 
 Use `fixtures.halls_n64_complete` with the same assets and native timestep schedule. The private receipt is `build/ice/complete.csv`. Set `MR64_SNAPSHOT_TICKS=26850` and `MR64_SNAPSHOT_EXPORT` to a fresh private file to reproduce the late save. The standalone MIPS completion target is `n5_halls_complete.z64`. It checks the consumed input count, boss death, WSTART exit, score, treasure, hats and effect-pool rejection counts.
 
+### Normal Halls cartridge exit
+
+The 8 MiB ares run completed the normal route from DROPIN to WSTART. All 26,900 cartridge states matched the portable host, including position, boss defeat, key pickup and the earned return to the exit. The earlier cube-only cartridge also matched all 20,914 states. This verifies the ninth of nine default stage exits in individual cartridge runs.
+
+The full route presented 17,415 pictures at 31.23 fps on average. It mixed 17,853,440 stereo frames with a peak of 10,549, zero clipped samples and zero underruns. All 30,720 audited cache samples matched. The first two seconds of the DROPIN descent were silent, so the original four-clip audibility check failed. The landing cue first fired at input 165. The east cube, north cube and boss-key clips had peaks of 4,672, 4,496 and 4,630. The four gameplay captures, audio, profile and parity receipts are private under `build/ice/complete-cart`.
+
 ### Boss cooldown and deferred attack readiness
 
 Fresh private Mac reference runs reached the normal WSTART ending at tick 32,331 and defeated the alternate-layout boss at tick 4,837. The opt-in boss trace now reports the controller's live minimum, maximum and ready flag. Both layouts used effective cooldown bounds of 0 and 1. The retail handler adds 0.01 seconds to the random interval. An update latches readiness on a strict crossing below zero. The flag can stay set while the boss finishes a stun, stomp or walk.
