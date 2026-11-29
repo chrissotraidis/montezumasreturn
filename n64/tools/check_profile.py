@@ -15,7 +15,27 @@ def numbers(line):
     return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", line)}
 
 
-def check(path, completion='ok Temple complete', *, drain_prefix=False, circus_alternate=False):
+def temple_intervals(log, timing, ticks):
+    """Measure successive 1,000-input windows and the tail through the final fence."""
+    records = [numbers(line) for line in log.splitlines() if line.startswith("MR64 profile progress=")]
+    expected = list(range(1000, ticks + 1, 1000))
+    if ticks != 26525 or [r.get("progress") for r in records] != expected:
+        return {"valid": False, "reason": "incomplete standalone Temple trace"}
+    previous_tick = previous_frames = previous_us = 0
+    windows = []
+    for row in [*records, dict(progress=ticks, frames=timing["frames"], elapsed_us=timing["elapsed_us"])]:
+        frames = row.get("frames", 0) - previous_frames
+        elapsed = row.get("elapsed_us", 0) - previous_us
+        if frames < 1 or elapsed < 1:
+            return {"valid": False, "reason": "invalid frame or clock counter"}
+        windows.append(dict(start_tick=previous_tick, end_tick=row["progress"], frames=frames,
+                            elapsed_us=elapsed, fps=frames * 1_000_000 / elapsed))
+        previous_tick, previous_frames, previous_us = row["progress"], row["frames"], row["elapsed_us"]
+    return dict(valid=True, windows=windows, slowest=min(windows, key=lambda window: window["fps"]),
+                below_30=sum(window["fps"] < 30 for window in windows))
+
+
+def check(path, completion='ok Temple complete', *, drain_prefix=False, circus_alternate=False, temple_pacing=False):
     log=path.read_text()
     sections={}
     for name, fields in re.findall(r"MR64 profile section=(\w+) (.+)",log):
@@ -76,6 +96,11 @@ def check(path, completion='ok Temple complete', *, drain_prefix=False, circus_a
             presentation["presented"]==presentation["submitted"]==timing["frames"] and
             sections["completion_fence"]["count"]==presentation["presented"])
         checks["retained_capture_waits"]=presentation["capture_waits"]==4
+    if temple_pacing:
+        intervals = temple_intervals(log, timing, sections.get("player", {}).get("count", 0))
+        timing["intervals"] = intervals
+        checks["temple_interval_rate"] = (completion == "ok Temple complete" and presentation is not None and
+                                         intervals["valid"] and intervals["below_30"] == 0)
     return dict(passed=all(checks.values()),schema=schema,checks=checks,timing=timing,memory=memory,presentation=presentation,
                 sections=sections,counter=counter,memory_observer=observer,
                 rdp_fence_is_pipeline_upper_bound=True,
@@ -91,8 +116,10 @@ if __name__=="__main__":
                              help="check the complete 64.15-second alternate Circus recording")
     short_route.add_argument("--dragonfly-drain-prefix", action="store_true",
                         help="require 1,200 frames and 40,000 samples for the 41-second swim")
+    short_route.add_argument("--temple-pacing", action="store_true",
+                             help="require at least 30 fps in every measured standalone Temple interval")
     args=parser.parse_args()
     result=check(args.log,args.completion,drain_prefix=args.dragonfly_drain_prefix,
-                 circus_alternate=args.circus_alternate)
+                 circus_alternate=args.circus_alternate,temple_pacing=args.temple_pacing)
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result["passed"] else 1)
