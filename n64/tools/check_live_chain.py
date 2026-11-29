@@ -1,0 +1,44 @@
+"""Compare the three completed fixed-clock campaign stages against their independent host traces."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+
+FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
+
+
+def check(log, traces):
+    lines = log.read_text().splitlines()
+    markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
+    if [line.split()[3] for line in markers] != ["rom:/t1/", "rom:/rec/", "rom:/un/", "rom:/water/"]:
+        raise ValueError("Unexpected stage entry order")
+    if not any("DONE ok live Temple Cat Lair chain" in line for line in lines):
+        raise ValueError("Missing earned Dragonfly entry")
+    report = {}
+    for stage, trace in zip(("t1", "rec", "un"), traces):
+        with trace.open(newline="") as file:
+            rows = list(csv.DictReader(file))
+        count = len(rows) - 1
+        if rows[-1]["state"] != "4":
+            raise ValueError(f"Incomplete {stage} oracle")
+        prefix = f"MR64 chain {stage} "
+        samples = [line[len(prefix):].split() for line in lines if line.startswith(prefix)]
+        expected = sorted({1, count, *range(250, count + 1, 250)})
+        if [int(sample[0]) for sample in samples] != expected:
+            raise ValueError(f"Missing samples for {stage}")
+        for index, sample in zip(expected, samples):
+            oracle = [rows[index][field] for field in FIELDS]
+            if sample[1:] != oracle:
+                raise ValueError(f"{stage} input {index} differs: {sample[1:]} vs {oracle}")
+        report[stage] = {"inputs": count, "sampled_states": len(expected), "exit": rows[-1]["room"],
+                         "points": int(rows[-1]["score"]), "hats": int(rows[-1]["lives"])}
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log", type=Path)
+    parser.add_argument("traces", type=Path, nargs=3, metavar="HOST_CSV")
+    args = parser.parse_args()
+    print(json.dumps(check(args.log, args.traces), indent=2))

@@ -1,0 +1,80 @@
+// Play Temple, Cat Caves and Lair from the cover using the ordinary controller loop.
+#include <libdragon.h>
+#include <stdio.h>
+#include <string.h>
+#include "../actors.h"
+#include "../campaign.h"
+#include "../frontend.h"
+#include "../harness.h"
+#include "../input_n64.h"
+#include "../level.h"
+#include "../music.h"
+#include "../effects.h"
+#include "../stage_paths.h"
+
+static FILE *recording;
+static unsigned count,used,results_ticks,map_ticks,clears;
+static bool sample_pending;
+static unsigned dragonfly_ticks;
+
+static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
+    joypad_inputs_t pad={0};
+    if (m->screen==MENU_COMPLETE) {
+        pad.btn.a=++results_ticks==6;
+    } else if (m->screen==MENU_STAGE_MAP) {
+        if (m->selected!=clears || frontend_count(m)!=clears+1) harness_done("fail earned map focus");
+        pad.btn.start=++map_ticks==8;
+    } else if (m->screen==MENU_ATTRACT || m->screen==MENU_TITLE) {
+        pad.btn.start=tick==10 || tick==20;
+    } else if (m->screen!=MENU_PLAY || m->stage!=clears) {
+        harness_done("fail live campaign progression");
+    } else if (m->stage==STAGE_DRAGONFLY) {
+        ++dragonfly_ticks;
+        pad.stick_y=dragonfly_ticks>2 ? 60 : 0;
+    } else {
+        if (!recording) {
+            char magic[8];
+            recording=fopen(STAGE_ROM("live-route.bin"),"rb");
+            if (!recording || fread(magic,1,8,recording)!=8 || memcmp(magic,"MR64RP01",8) ||
+                fread(&count,4,1,recording)!=1 || !count) harness_done("fail live campaign recording");
+            used=results_ticks=map_ticks=0;
+        }
+        float dt;
+        uint16_t keys;
+        if (used>=count || fread(&dt,4,1,recording)!=1 || dt!=.016f ||
+            fread(&keys,2,1,recording)!=1 || (keys&~0x7ffu)) harness_done("fail live campaign inputs");
+        pad=input_replay_pad(keys);
+        ++used;sample_pending=true;
+    }
+    return pad;
+}
+
+static bool chain_check(const frontend_t *m,const level_t *level,const player_t *p,const events_t *e,
+                        const actors_t *a,const campaign_t *c) {
+    const char *room=level->world.rooms[p->room].name;
+    if (dragonfly_ticks==24) {
+        music_report();effects_report();
+        harness_done(clears==3 && !strcmp(room,"WENTER") && c->seconds>.35f ?
+                     "ok live Temple Cat Lair chain" : "fail fourth campaign entrance");
+    }
+    if (!sample_pending) return false;
+    sample_pending=false;
+    if (used==1 || used%250==0 || used==count)
+        debugf("MR64 chain %s %u %.8s %.6f %.6f %.6f %.6f %.6f %.4f %d %d %d\n",
+               frontend_stage_directory(m->stage),used,room,p->p[0],p->p[1],p->p[2],p->yaw,c->seconds,
+               p->health,e->points,c->lives,a->treasure);
+    if (m->screen==MENU_COMPLETE) {
+        if (used!=count || !e->complete || strcmp(frontend_item(m,0),"Stage Map"))
+            harness_done("fail live campaign exit");
+        fclose(recording);recording=NULL;++clears;
+    }
+    if (used==1 || m->screen==MENU_COMPLETE) {
+        debugf("MR64 chain image stage=%u input=%u frame=%u\n",m->stage,used,(unsigned)harness_frame_number());
+        harness_dump_at(harness_frame_number());return true;
+    }
+    return false;
+}
+#define MR64_CHAIN_ROUTE 1
+#define MR64_LIVE 1
+#define MR64_FRONTEND 1
+#include "n4_temple.c"
