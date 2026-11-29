@@ -52,16 +52,37 @@ int main(void) {
     uint32_t generation=0;
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
-    campaign.map=(campaign_map_t){8,0x181,31500};
+    campaign.map=(campaign_map_t){.unlocked=8,.bonus_access=0x181,.score=31500};
     const size_t map_size=snapshot_write(&state,19,again,sizeof again);
     failed+=check(map_size==length+7,"campaign map costs seven bytes");
     campaign.map=(campaign_map_t){0};
     failed+=check(snapshot_read(&state,again,map_size,NULL) && campaign.map.unlocked==8 &&
                   campaign.map.bonus_access==0x181 && campaign.map.score==31500,"cold restore of campaign map");
+    campaign.map.boss_access=0x101;
+    campaign.map.active_boss=9;
+    campaign.map.boss[0]=(boss_checkpoint_t){6700,359,7,84};
+    campaign.map.boss[8]=(boss_checkpoint_t){20500,564,17,69};
+    const size_t boss_size=snapshot_write(&state,19,again,sizeof again);
+    failed+=check(boss_size==map_size+26,"two sparse checkpoints");
+    campaign.map=(campaign_map_t){0};
+    // The alternate initially describes only its own pickups. A cold load
+    // must also restore the total from the original earned level.
+    actors.treasure_total=1;
+    failed+=check(snapshot_read(&state,again,boss_size,NULL) && campaign.map.boss_access==0x101 &&
+                  campaign.map.boss[0].score==6700 && campaign.map.boss[8].seconds==564 &&
+                  campaign.map.boss[8].treasure==17 && campaign.map.boss[8].total==69 && actors.treasure_total==69 &&
+                  campaign.map.active_boss==9,"restore earned Boss Starts");
+    campaign.map.active_boss=8;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject active layout without a checkpoint");
+    campaign.map.active_boss=9;
+    actors.treasure_total=2;
+    campaign.map.boss[8].total=16;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"invalid checkpoint count rejected");
+    campaign.map.boss[8].total=69;
     campaign.map.bonus_access=0x201;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"out-of-range bonus rejected");
     failed+=check(snapshot_read(&state,data,length,NULL) && !campaign.map.bonus_access &&
-                  !campaign.map.unlocked && !campaign.map.score,"legacy record clears optional map state");
+                  !campaign.map.unlocked && !campaign.map.score && !campaign.map.boss_access,"legacy record clears optional map state");
     // Change every mutable category, retaining only static ownership pointers.
     player.health=.1f; player.p[0]=999; player.contacts[0].depth=5; player.attack_serial=9;player.fall_view=true;
     campaign.lives=1; campaign.spawn[2]=999; body.theta[0]=99; body.enabled=false;

@@ -12,11 +12,13 @@ typedef enum {
 enum { MENU_A=1, MENU_B=2, MENU_START=4, MENU_L=8, MENU_R=16 };
 typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME
 #ifdef MR64_ASSEMBLED
-    , MENU_ENTER_STAGE, MENU_LOAD_OTHER_STAGE, MENU_ENTER_BONUS, MENU_RETURN_MAP
+    , MENU_ENTER_STAGE, MENU_LOAD_OTHER_STAGE, MENU_LOAD_BOSS, MENU_ENTER_BONUS, MENU_ENTER_BOSS, MENU_RETURN_MAP
 #endif
 } menu_action_t;
 #ifdef MR64_ASSEMBLED
 typedef enum { STAGE_TEMPLE, STAGE_CAT, STAGE_LAIR, STAGE_DRAGONFLY, STAGE_MONKEY, STAGE_CIRCUS, STAGE_SPIKES, STAGE_RAT, STAGE_HALLS, STAGE_COUNT } menu_stage_t;
+#include "campaign.h"
+const char *frontend_boss_directory(menu_stage_t stage);
 const char *frontend_stage_directory(menu_stage_t stage);
 const char *frontend_stage_name(menu_stage_t stage);
 #endif
@@ -28,7 +30,8 @@ typedef struct {
     const char *notice;
 #ifdef MR64_ASSEMBLED
     menu_stage_t stage, unlocked;
-    bool earned_map, in_bonus, perfect_stage;
+    bool earned_map, in_bonus, in_boss, boss_layouts, perfect_stage;
+    boss_checkpoint_t boss[STAGE_COUNT];
     uint16_t bonus_access;
     int map_score;
 #endif
@@ -49,6 +52,7 @@ const char *frontend_item(const frontend_t *menu, unsigned item);
 #ifdef MR64_ASSEMBLED
 void frontend_earned_exit(frontend_t *menu,int score,int treasure,int total);
 const char *frontend_bonus_directory(menu_stage_t stage);
+bool frontend_boss_available(const frontend_t *menu);
 bool frontend_bonus_available(const frontend_t *menu);
 void frontend_stage_load_result(frontend_t *menu,bool success,const char *message);
 #endif

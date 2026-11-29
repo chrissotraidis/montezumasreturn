@@ -9,6 +9,7 @@ typedef struct {
     bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies,campaign_map;
     int32_t scene_savings,particle_savings;
     size_t event_savings;
+    uint16_t boss_treasure_total;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
 } io_t;
 static uint32_t number(io_t *io, uint32_t value, int bytes) {
@@ -128,12 +129,33 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
         if (c.remaining<0 || c.remaining>c.time_limit) io->good=false;
     }
     if (io->campaign_map) {
-        c.map.unlocked=number(io,c.map.unlocked,1);
+        // Legacy maps use just the stage index. Bit 7 introduces sparse
+        // earned Boss Start records after the original seven map bytes.
+        const unsigned tag=number(io,c.map.unlocked|(c.map.boss_access ? 0x80u : 0),1);
+        c.map.unlocked=tag&0x7f;
         c.map.bonus_access=number(io,c.map.bonus_access,2);
         c.map.score=(int32_t)number(io,(uint32_t)c.map.score,4);
         if (c.map.unlocked>=CAMPAIGN_MAP_STAGES || c.map.score<0 ||
             (c.map.bonus_access>>(c.map.unlocked+1)))
             io->good=false;
+        const unsigned bosses=tag&0x80 ? number(io,c.map.boss_access|(c.map.active_boss<<12),2) : 0;
+        c.map.boss_access=bosses&0xfff;
+        c.map.active_boss=bosses>>12;
+        if (c.map.active_boss>CAMPAIGN_MAP_STAGES ||
+            (c.map.active_boss && !(c.map.boss_access&(1u<<(c.map.active_boss-1))))) io->good=false;
+        if ((tag&0x80) && (!c.map.boss_access || c.map.unlocked>=CAMPAIGN_MAP_STAGES ||
+            (c.map.boss_access>>(c.map.unlocked+1)))) io->good=false;
+        for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
+            boss_checkpoint_t *boss=&c.map.boss[i];
+            if (!(c.map.boss_access&(1u<<i))) { *boss=(boss_checkpoint_t){0}; continue; }
+            boss->score=(int32_t)number(io,(uint32_t)boss->score,4);
+            boss->seconds=number(io,boss->seconds,4);
+            boss->treasure=number(io,boss->treasure,2);
+            boss->total=number(io,boss->total,2);
+            if (c.map.active_boss==i+1) io->boss_treasure_total=boss->total;
+            if (boss->score<0 || !boss->treasure || boss->treasure>boss->total || boss->seconds>INT32_MAX)
+                io->good=false;
+        }
     } else c.map=(campaign_map_t){0};
     reals(io,c.spawn,3); c.yaw=real(io,c.yaw); c.pitch=real(io,c.pitch);
     if (c.lives<0 || c.deaths<0 || c.seconds<0 || (c.game_over && c.lives!=0)) io->good=false;
@@ -212,7 +234,8 @@ static void event_fields(io_t *io,snapshot_state_t *state) {
 static void actor_fields(io_t *io,snapshot_state_t *state) {
     actors_t *actors=state->actors;
     int treasure=(int)number(io,(uint32_t)actors->treasure,2);
-    int capacity=actors->treasure_total;
+    int capacity=io->boss_treasure_total ? io->boss_treasure_total : actors->treasure_total;
+    if (io->mode==1 && io->boss_treasure_total) actors->treasure_total=io->boss_treasure_total;
     for (int i=0;actors->pickups && i<actors->pickup_count;++i)
         if ((actors->pickups[i].flags & (PICKUP_TREASURE|PICKUP_TEMPLATE))==(PICKUP_TREASURE|PICKUP_TEMPLATE)) ++capacity;
     if (treasure>capacity) io->good=false;
@@ -548,7 +571,7 @@ static io_t write_io(const snapshot_state_t *s,void *data,size_t size,int mode){
         .particle_state=s->world->particles && s->world->particles->continuous,
         .particle_lights=s->world->particles && s->world->particles->lighting,
         .particle_order=s->world->particles && s->world->particles->light_order,
-        .campaign_map=s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score,
+        .campaign_map=s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score || s->campaign->map.boss_access,
         .scene_lights=s->world->scene_lights!=NULL,.throw_queues=s->events->throw_controller_count!=0};
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {

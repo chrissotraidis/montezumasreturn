@@ -6,6 +6,14 @@ const char *frontend_stage_directory(menu_stage_t stage) {
     static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water","platter","flingy","t2","christ","wood"};
     return dirs[stage];
 }
+const char *frontend_boss_directory(menu_stage_t stage) {
+    static const char *const dirs[STAGE_COUNT]={"t1x","recx","unx","waterx","platterx","flingyx","t2x","christx","woodx"};
+    return dirs[stage];
+}
+bool frontend_boss_available(const frontend_t *m) {
+    return m->screen==MENU_STAGE_MAP && m->boss_layouts && m->selected<STAGE_COUNT &&
+           m->boss[m->selected].treasure>0;
+}
 const char *frontend_stage_name(menu_stage_t stage) {
     static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon","Monkey Madness","Aztec Circus","Spikes 'n' Skulls","Rat Race","Halls of Montezuma"};
     return names[stage];
@@ -69,6 +77,11 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if(item>=frontend_count(m))return "";
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
+    if (m->in_boss) {
+        if (m->screen==MENU_GAME_OVER) return item ? "Restart boss" : "Stage Map";
+        if (m->screen==MENU_PAUSE && item==5) return "Stage Map";
+        if (m->screen==MENU_LEAVE && item==1) return "Return to map";
+    }
     if (m->in_bonus) {
         if (m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER)
             return item ? "Yes, restart" : "No, stage map";
@@ -136,6 +149,8 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         }
     }
 #ifdef MR64_ASSEMBLED
+    if (m->screen==MENU_STAGE_SAVES && m->boss_layouts && (pressed&MENU_L)) return MENU_LOAD_BOSS;
+    if ((pressed&MENU_L) && frontend_boss_available(m)) return MENU_ENTER_BOSS;
     if ((pressed&MENU_R) && frontend_bonus_available(m)) return MENU_ENTER_BONUS;
 #endif
     if(!(pressed&(MENU_A|MENU_START)))return MENU_NONE;
@@ -164,7 +179,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             back_to_parent(m);break;
         case MENU_LEAVE:
 #ifdef MR64_ASSEMBLED
-            if(m->in_bonus && m->selected)return MENU_RETURN_MAP;
+            if((m->in_bonus || m->in_boss) && m->selected)return MENU_RETURN_MAP;
 #endif
             if(m->selected)enter(m,MENU_ATTRACT);else back_to_parent(m);break;
         case MENU_LOAD:
@@ -173,14 +188,14 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
 #ifdef MR64_ASSEMBLED
         case MENU_STAGE_SAVES:
             m->notice=NULL;
-            return m->selected==(unsigned)m->stage ? MENU_LOAD_GAME : MENU_LOAD_OTHER_STAGE;
+            return m->selected==(unsigned)m->stage && !m->in_boss ? MENU_LOAD_GAME : MENU_LOAD_OTHER_STAGE;
         case MENU_STAGE_MAP:
-            if (m->selected!=m->stage) return MENU_ENTER_STAGE;
+            if (m->selected!=m->stage || m->in_boss) return MENU_ENTER_STAGE;
             enter(m,MENU_PLAY);return MENU_NEW_GAME;
 #endif
         case MENU_COMPLETE:case MENU_GAME_OVER:
 #ifdef MR64_ASSEMBLED
-            if (m->in_bonus) {
+            if (m->in_bonus || (m->in_boss && m->screen==MENU_GAME_OVER)) {
                 if (!m->selected) return MENU_RETURN_MAP;
                 enter(m,MENU_PLAY);return MENU_NEW_GAME;
             }
