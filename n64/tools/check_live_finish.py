@@ -12,7 +12,9 @@ def main():
     parser.add_argument("cartridge_log", type=Path)
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
-    parser.add_argument("--treasure-room", action="store_true", help="require all fifteen post-Gog treasures")
+    route = parser.add_mutually_exclusive_group()
+    route.add_argument("--entrance-treasure", action="store_true", help="require both entrance staircases and the post-Gog chamber")
+    route.add_argument("--treasure-room", action="store_true", help="require all fifteen post-Gog treasures")
     args = parser.parse_args()
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
@@ -34,10 +36,18 @@ def main():
     if len(tally) != 1:
         raise SystemExit("Expected exactly one earned Temple results screen")
     base, health, health_points, hats, hat_points, total = tally[0]
-    expected_base = 20700 if args.treasure_room else 12700
-    if args.treasure_room:
+    expected_base = 25700 if args.entrance_treasure else 20700 if args.treasure_room else 12700
+    if args.entrance_treasure:
+        expected_pickups = {"CANNY": 1, "NGCAVE": 1, "ENTER": 6, "TREASURE": 15}
+        for room, count in expected_pickups.items():
+            pickups = sum(int(after["treasure"]) - int(before["treasure"])
+                          for before, after in zip(rows, rows[1:]) if after["room"] == room)
+            if pickups != count:
+                raise SystemExit(f"Expected {count} pickups in {room}, observed {pickups}")
+    if args.treasure_room or args.entrance_treasure:
         chamber = [row for row in rows if row["room"] == "TREASURE"]
-        if not chamber or (chamber[0]["treasure"], chamber[-1]["treasure"], chamber[-1]["score"]) != ("7", "22", "20700"):
+        expected_chamber = ("15", "30", "25700") if args.entrance_treasure else ("7", "22", "20700")
+        if not chamber or (chamber[0]["treasure"], chamber[-1]["treasure"], chamber[-1]["score"]) != expected_chamber:
             raise SystemExit("Host did not collect all fifteen treasures beyond Gog")
     if (int(base), int(hats), int(health_points), int(hat_points), int(total)) != (expected_base, 2, 2500, 5000, expected_base + 7500):
         raise SystemExit(f"Unexpected Temple result breakdown {tally[0]}")

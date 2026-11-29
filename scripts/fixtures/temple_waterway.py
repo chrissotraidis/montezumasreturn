@@ -184,12 +184,13 @@ class Temple:
             yield from self.go(-17.5,69,4,.32)
         yield from self.go(-17.84,65.92,2.0,.40)
         yield from self.aim(-1.57)
+        self.flex_entry_score = self.f("score")
         for i in range(75):
-            if self.f("score") >= 1200:
+            if self.f("score") >= self.flex_entry_score + 1000:
                 break
             yield from self.seq((.10,"shift","ctrl"),(.33,)) if i % 4 == 0 else self.seq((.09,"shift"),(.24,))
         self.checkpoint("both birds defeated")
-        if self.f("score") < 1200:
+        if self.f("score") < self.flex_entry_score + 1000:
             raise ValueError("did not defeat both original birds")
         # Original delay 2.5 s plus 1.57 rad at .2 rad/s.
         yield from self.hold(12.3)

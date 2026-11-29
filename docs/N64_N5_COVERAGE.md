@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+The original and portable engines collected all eight treasures in the opening canyon, upper cave and entrance hall. The standalone cartridge carried them through Gog to finish with 30/84. [Ordinary Temple collection route](evidence/N5/earned-bonus-map/RESULT.md#eight-opening-treasures-and-the-normal-temple-finish)
+
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
 
 Temple’s earned Boss Start now restores the original 3/7 enemies on a cold Pak load. The alternate Dragonfly encounter also matched all nine original enemy births and defeats. [Enemy counts and production saves](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)
