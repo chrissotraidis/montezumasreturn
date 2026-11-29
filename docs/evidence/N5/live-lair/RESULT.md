@@ -1,0 +1,11 @@
+# Full Lair from the earned Cat Caves map
+
+The assembled cartridge completed Lair of the Lavalord from its normal ASTARTT entrance and continued through the results and map into Dragonfly Dungeon. The run starts at the Temple cover and cold-loads a private Cat Caves note. Its first 799 ordinary controller inputs earn the remaining Cat battle and ENDIT exit. The map starts Lair with three hats, zero points, zero treasures and a fresh stage clock.
+
+The cartridge then consumed 47,863 ordinary 16 ms controller inputs without a Lair save, restore, reset or skipped room. Every input matched the independently generated host row for room, position, yaw, stage time, health, points, hats and treasure. The stage clock ended at 765.573303 seconds. Max defeated Lavalord, reached UNDONE with 20,700 stage points, 20 of 129 treasures and three hats, and earned 36,200 points after the results bonuses. The map selected Dragonfly and the next cartridge scene accepted movement in WENTER. The audited Cat Pak copy stayed byte-identical after writeback.
+
+Nine completed framebuffer captures show the Cat results, the two map selections, the two stage entrances, three points in Lair and the Lair results. The Lair captures show the fountain room, the coin corridor and Lavalord in the boss arena. The cartridge submitted 31,187,968 stereo frames with zero clipping, underruns or mismatches in 122,880 audited samples. This instrumented run logs every Lair input and includes menu time. Use the separate pacing profiles for a frame-rate measurement.
+
+The native normal campaign also reaches UNDONE, with 21,200 stage points and three hats in the saved reference. The two routes use different controller inputs. [Native campaign chain](../../M7/campaign-chain/RESULT.md)
+
+Run `scripts/n64/live_lair.sh CAMPAIGN_DIRECTORY EARNED_CAT_FIXTURE LABEL` in a private checkout with the local SDK. The Cat fixture supplies `cat-earned.pak` and `cat-tail.bin`. Use optional `prepare` and `run` arguments to split host simulation and cartridge testing. The original evidence is in the continuous-lair worktree under `build/n64/campaign/contiguous-01/run.ZY8EHl`. Playback on a physical N64 remains pending.
