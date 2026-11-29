@@ -1,6 +1,6 @@
 # Current status
 
-Temple now has a reproducible 84/84 ordinary-control host route and a fixed-clock 20/20 route through its earned bonus. The new cartridges have been built for independent comparison. The shorter 30/84 standalone finish has passed in both emulators. Ares has since verified the longer 52/84 route, including every pickup and Play Again. [Temple evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. The assembled Temple-to-BOUNCE and cold bonus-history checks remain open. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
 

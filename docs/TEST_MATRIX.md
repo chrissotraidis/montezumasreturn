@@ -1,6 +1,6 @@
 # Verification matrix
 
-Temple’s 84/84 host route reproduces 82,166 ordinary inputs byte for byte. The standalone and assembled perfect-clear cartridge comparisons are pending. The 30/84 route now has matching results screens and sampled states in both emulators. Ares has since verified the longer 52/84 route, including every pickup and Play Again. [Temple evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. The assembled Temple-to-BOUNCE and cold bonus-history checks remain open. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 ## Current N64 checks
 
