@@ -158,3 +158,23 @@ All nine ordinary bonus entrance recordings reached perfect completion (state 6)
 | 9 | 30 | 30,000 | 1,570 |
 
 The nine perfect-result ares replays each started the expected retail music track once at the requested full volume. The assembled cartridge build also checked all 13 bonus rooms against their retail music commands. See [bonus music and alternate boss starts](../../../N64_AUDIO.md#bonus-music-and-alternate-boss-starts).
+
+### Perfect-route audio and frame pacing
+
+The retained direct-entry ares runs presented every submitted framebuffer. Six routes averaged at least 30 completed frames per second. WHIRL, ANGLES and GEMBOX missed that target. These measurements belong to the cartridge builds used for the original perfect routes. They establish baselines for checking later renderer changes.
+
+| Bonus | Presented frames | Average fps | Peak memory footprint (bytes) |
+| --- | ---: | ---: | ---: |
+| 1 | 814 | 31.25 | 3,405,824 |
+| 2 | 1,073 | 24.86 | 3,684,352 |
+| 3 | 1,238 | 31.27 | 3,663,872 |
+| 4 | 1,624 | 26.88 | 3,880,960 |
+| 5 | 1,777 | 31.24 | 3,602,432 |
+| 6 | 2,641 | 31.27 | 3,831,808 |
+| 7 | 1,426 | 31.26 | 3,618,816 |
+| 8 | 1,977 | 31.26 | 3,627,008 |
+| 9 | 785 | 23.98 | 3,770,368 |
+
+The mixer submitted 14,533,632 stereo frames across the nine runs, with zero reported clips or underruns. The cached PCM matched the audio interface buffer in all 30,720 channel samples audited per run. Re-extracting the four capture windows per stage yielded 36 non-silent stereo excerpts of 64,000 frames each. Comparing the mixed gameplay openings to isolated music renders did not pass the project's music-only waveform gate. The captured audio establishes delivery and level, while musical fidelity during gameplay remains a separate listening and comparison task.
+
+For a current GEMBOX comparison, the rebuilt host replay matched all 1,570 reference states, including the 30/30 finish, with zero position error. Current cartridge timing still needs a fresh measurement.
