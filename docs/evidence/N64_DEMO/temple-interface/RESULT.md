@@ -1214,3 +1214,25 @@ contacts on the current and previous substeps yields 71 and 35 samples.
 The corrected C helper plus gravity and air drag matched the requested
 velocity on all three axes. Maximum component errors at the printed
 precision were zero and 0.00000006 units/s respectively.
+
+### Contact timing at the original player position
+
+A host probe loaded the production Temple collision mesh and queried it at the
+recorded Mac player center on each physics substep. Across 510 substeps at
+16 ms and 280 at 32 ms, contact presence matched on every row (168 and 112
+positive contacts). Querying one requested displacement ahead detected the
+first contact one substep early in both captures. Each capture then had two
+false positives and one missed contact. Applying a minimum penetration of
+0.0127 at the original center excluded 79 and 52 genuine contacts.
+
+On the 280 positive contacts, projecting the original requested velocity
+against the mesh normals at the original center reproduced the constrained
+Mac velocity to within 0.00414 units/s per component. Probing at the
+predicted position raised the worst component errors to 0.676 and 0.480
+units/s. For the 251 positive-contact rows with a subsequent sample in the
+same tick, advancing by constrained velocity times substep duration predicted
+the next Mac position to within 0.0000082 world units per component.
+
+This isolates a timing discrepancy in static slide contact. The comparison
+starts each sample at the original Mac position. It does not establish
+free-running trajectory agreement or cover moving platforms and drum skins.
