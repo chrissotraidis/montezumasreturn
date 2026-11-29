@@ -1287,3 +1287,19 @@ acceleration on both captures to the displayed four decimals. Applying
 that load and the native velocity tolerance together still left position
 errors of 0.443 and 0.882 units at the end of the two openings. The published
 ROM retains its verified cave traversal.
+
+### Position after each native slide contact
+
+On the opening slide, multiplying the returned velocity by the substep
+duration and adding the starting position reproduced the next Mac position
+on all three axes for every adjacent pair. Both arithmetic operations use
+single precision. The 16 ms capture matched 509 advances and the 32 ms
+capture matched 279, including all ten observed advances with two contact
+planes. Using the requested velocity instead missed 155 and 93 advances
+respectively. This bounds the search for the early second-face contact:
+there was no measurable additional position adjustment after applying the
+returned velocity in these windows. A free-running N64 comparison still
+needs to reproduce the velocities and face choices from its own positions.
+
+Run `python3 n64/tools/check_slide_positions.py PATH16/steps.csv PATH32/steps.csv`
+on the two continuous ten-substep captures from the native vector observer.
