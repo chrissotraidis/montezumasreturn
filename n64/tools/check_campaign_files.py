@@ -1,17 +1,44 @@
-"""Verify the embedded DragonFS 2.1 lookup table against the staged campaign."""
+"""Verify the cartridge startup filesystem and its DragonFS entries against staging."""
 import argparse
 import json
 import struct
 from pathlib import Path
 
 
+def startup_filesystem(rom):
+    if rom[:4] != bytes.fromhex("80371240"):
+        raise ValueError("expected a big-endian N64 cartridge")
+    # libdragon searches 1024 aligned addresses starting at PI offset 0x1000.
+    for toc in range(0x1000, 0x5000, 16):
+        if rom[toc:toc + 4] == b"TOC0":
+            break
+    else:
+        raise ValueError("cartridge startup table missing")
+    if toc + 16 > len(rom):
+        raise ValueError("truncated cartridge startup header")
+    size, stride, count = struct.unpack_from(">IHH", rom, toc + 8)
+    if not (8 < stride < 1024 and count < 1024 and 16 + count * stride <= size <= len(rom) - toc):
+        raise ValueError("invalid cartridge startup table bounds")
+    for i in range(count):
+        entry = toc + 16 + i * stride
+        offset, length = struct.unpack_from(">II", rom, entry)
+        name, terminator, _ = rom[entry + 8:entry + stride].partition(b"\0")
+        if not terminator:
+            raise ValueError("unterminated cartridge startup filename")
+        if name.endswith(b".dfs"):
+            if offset + length > len(rom):
+                raise ValueError("startup filesystem extends beyond cartridge")
+            return offset, length
+    raise ValueError("no startup filesystem in cartridge table")
+
+
 def check(staged, filesystem, cartridge):
     expected = {f.relative_to(staged).as_posix(): f for f in staged.rglob("*") if f.is_file()}
     data = filesystem.read_bytes()
     rom = cartridge.read_bytes()
-    offset = rom.find(data)
-    if offset < 0 or rom[:4] != bytes.fromhex("80371240"):
-        raise ValueError("campaign filesystem missing from big-endian cartridge")
+    offset, length = startup_filesystem(rom)
+    if length != len(data) or memoryview(rom)[offset:offset + length] != data:
+        raise ValueError("startup filesystem differs from the built DragonFS image")
     table_size, flags, table = struct.unpack_from(">III", data)
     if flags != 0xffffffff or data[12:25] != b"DragonFS 2.1\0":
         raise ValueError("unexpected filesystem version")

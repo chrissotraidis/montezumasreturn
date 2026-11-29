@@ -22,6 +22,7 @@ MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
     bash scripts/n64/assets.sh t1 T1.LEV > "$out/assets.log" 2>&1
 make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
 mv n64/engine/n4_play.z64 "$out/Temple-Demo.z64"
+python3 n64/tools/check_campaign_files.py "$out/fs/t1" "$out/obj/t1.dfs" "$out/Temple-Demo.z64" > "$out/cartridge-files.json"
 python3 scripts/n64/rom_order.py "$out/Temple-Demo.z64" "$out/Temple-Demo.n64"
 python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"
 if [[ "$MR64_RDP_COMPAT" == 1 ]]; then

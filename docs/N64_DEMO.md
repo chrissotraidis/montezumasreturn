@@ -90,6 +90,14 @@ menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-
 
 ## Verification and limitations
 
+Both production build scripts follow libdragon’s aligned boot-table search and
+select its first `.dfs` entry. They verify the selected range against the built
+filesystem, then read its lookup table and compare every file with staging.
+The private `cartridge-files.json` records the offset, file count and payload
+size. For the landing-camera build this covered 202 Temple files at ROM offset
+0x87230 and 2,725 full-campaign files at 0xA2330. In separate copies of each
+ROM, shifting just the startup pointer by 16 bytes caused verification to fail.
+
 The current renderer/gameplay source has completed the Temple controller route
 on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
 audio and memory checks. That is scripted evidence, separate from manual play.

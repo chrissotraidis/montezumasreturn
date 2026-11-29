@@ -176,3 +176,23 @@ At integrated revision `32f8213`, two fresh conversions and a third conversion f
 | Production campaign, little-endian | 62,259,200 | `b38503bd3a386b09c45a2667bfb49d04c6f0bf118a6b3db35544120de7e1eda4` |
 
 The archive audit covered 1,022 reachable commits, 4,996 path/blob entries and 154 retail-manifest files. Local receipts are under `build/n64/review/source-32f8213/`, including the extracted-suite log, staged comparison and production hashes.
+
+### Rebuilding the landing-camera review cartridges
+
+The source ZIP at revision `6a16aa9` passed the reachable-history audit across
+1,064 commits and 5,176 path/blob entries against the 154-file retail manifest.
+All 1,341 archive members matched Git. The ZIP was 5,657,780 bytes with SHA-256
+`bb36e45c1125abe0faa9151abe10c50dd1ce7a98671f09e936bc910b3ce0025e`.
+
+With private inputs and the pinned SDK supplied separately, the extracted
+source passed 222 core and 11 script tests. The ordinary standalone and
+27-layout campaign build commands both reproduced the little-endian files in
+the 7409724 private handoff byte for byte.
+
+| Cartridge | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Temple | 5,292,032 | `9e7e9f312acc05c0c43a68a24a9790d855e861ec58ad20fdfcd6f2c668412322` |
+| Full campaign | 62,259,200 | `fd6ae76575b642f5bbc171d85f0e8eeec2ca65556a010a8cb102e157d1eda73f` |
+
+Private receipts are under `build/n64/review/source-6a16aa9` in the
+native-landings worktree.
