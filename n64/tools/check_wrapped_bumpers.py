@@ -11,7 +11,7 @@ from check_inventory import stock
 from mr64events import fnv
 
 
-def check(assets, host, rom, campaign):
+def check(assets, host, rom, campaign, expected_score=11000):
     bumper = check_bumpers(assets, host, rom)
     manifest = json.loads((assets / 'manifest.json').read_text())
     events = (assets / 'events.bin').read_bytes()
@@ -44,19 +44,20 @@ def check(assets, host, rom, campaign):
     passed = (bumper['passed'] and len(records) == 2 and all(mode == 1 and value < 0 for _, mode, value in records)
               and bool(launches) and inventory_exact and [value for _, value in changes] == [0, 1, 2]
               and position == len(route) and earned_restore and len(host_ticks) == 6
-              and any(t > start for t in host_ticks) and last['room'] == 'MCEAST' and int(last['score']) == 11000
+              and any(t > start for t in host_ticks) and last['room'] == 'MCEAST' and int(last['score']) == expected_score
               and int(last['lives']) == 3 and int(last['deaths']) == 0)
     return dict(passed=passed, converted_bumpers=count, funnel_records=records, launches=launches,
                 inventory_rows=len(inventory), inventory_exact=inventory_exact, hidden_key_transitions=changes,
                 route_complete=position == len(route), earned_bumper_restore=earned_restore,
-                host_restore_ticks=host_ticks, bumper=bumper)
+                host_restore_ticks=host_ticks, expected_score=expected_score, observed_score=int(last['score']), bumper=bumper)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('assets', 'host', 'rom', 'campaign'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--expected-score',type=int,default=11000)
     args = parser.parse_args()
-    result = check(args.assets, args.host, args.rom, args.campaign)
+    result = check(args.assets, args.host, args.rom, args.campaign, args.expected_score)
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['passed'] else 1)

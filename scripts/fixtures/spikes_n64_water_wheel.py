@@ -16,6 +16,25 @@ class SpikesN64WaterRoute(SpikesN64RouteBase):
         yield from self.steer((73.79, 47.44), .78)
         self.checkpoint("at the south BOOJUMP ledge")
         yield from self.aim(0)
+        # Observe the moving support before leaving the static ledge. A later
+        # arrival can put the second plate's outward face in the landing path.
+        def support():
+            return next(e for e in self.frame.entities.get("", ())
+                        if e["home_room"]=="BOOJUMP" and e["x"] and e["y"] and e["z"]
+                        and abs(float(e["x"])-73.7916)<.03 and float(e["y"])< -4.4
+                        and 45.2<float(e["z"])<45.5)
+        self.phase="wait on the ledge for the rotating-pad approach phase"
+        prior=float(support()["z"])
+        deadline=self.t+20
+        while self.t<deadline:
+            body=support();current=float(body["z"])
+            if 45.3547<=current<=45.3552 and current<prior and float(body["y"])< -4.546:
+                self.checkpoint(f"observed south pad approach phase y={body['y']} z={body['z']}")
+                break
+            prior=current
+            yield ()
+        else:
+            raise ValueError("rotating pads did not reach the approach phase")
         yield from self.hold(.12, "up")
         self.phase = "jump onto the south rotating pad"
         start = self.t
@@ -25,23 +44,25 @@ class SpikesN64WaterRoute(SpikesN64RouteBase):
             yield from self.steer((73.79, 45.35), .026, jump=self.t < start + .72, maximum=4.25)
         # Keep centered until the rotating support lifts Max into reach.
         until=self.t+3
-        while self.t<until and self.f("player_y")< -2.88:
+        while self.t<until and self.f("player_y")< -3.05:
             yield from self.steer((73.79,45.35),.026,maximum=2)
         self.checkpoint("landed on the south rotating pad")
-        if self.f("player_y") < -3.1 or abs(self.f("player_z") - 45.35) > .2:
+        if self.f("player_y") < -3.2 or abs(self.f("player_z") - 45.35) > .4:
             raise ValueError("did not land on the original south rotating pad")
 
         # Leave while the first pad still supplies a launch contact. Use the
         # second pad for the remaining jump instead of relying on a long flight.
         self.phase = "move to the north lip of the first rotating pad"
-        yield from self.wait_for(lambda: self.f("player_z") < 45.05, .85, "up")
+        # Position alone can already be over the lip while the support is
+        # carrying Max south. Build the same northward run-up before jumping.
+        yield from self.wait_for(lambda: self.f("player_z") < 45.05 and self.f("vz") < -3, .85, "up")
         self.checkpoint("takeoff from the north side of the first rotating pad")
         self.phase = "land on the second rotating pad"
         start=self.t
         while self.t<start+1.4:
             yield from self.steer((73.79,42.32),.026,jump=self.t<start+.72,maximum=4.25)
         self.checkpoint("landed on the second rotating pad")
-        if self.f("player_y")< -3.2:
+        if self.f("player_y")< -3.2 or abs(self.f("player_z")-42.32)>.3:
             raise ValueError("missed the second pad")
         yield from self.hold(.1)
         self.phase = "jump from the second pad to the north ledge"

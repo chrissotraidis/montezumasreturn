@@ -283,7 +283,7 @@ class Converter:
         return bytes(out)
 
     def force_zones(self, room) -> bytes:
-        """Directional velocity fields: world box, direction and drag factor."""
+        """Directional fields and bounded vertical axis-radial acceleration."""
         name = room.name + ".RAT"
         if name not in self.entries:
             return b""
@@ -295,7 +295,7 @@ class Converter:
             box = script.zone_box(props.get("zone", []))
             kind = props.get("force_field:field_type", [""])[0].lower()
             effect = props.get("force_field:effect_type", [""])[0].lower()
-            if box is None or kind != "directional" or effect not in ("velocity", "acceleration"):
+            if box is None or kind not in ("directional", "axis_radial") or effect not in ("velocity", "acceleration"):
                 self.warnings.append(f"{room.name}: unsupported force zone {kind}/{effect}")
                 continue
             pos, rot, _ = script.object_frame(obj)
@@ -304,10 +304,25 @@ class Converter:
             base = [p + t for p, t in zip(pos, room.translation)]
             lo = [base[i] + min(box[i], box[i + 3]) for i in range(3)]
             hi = [base[i] + max(box[i], box[i + 3]) for i in range(3)]
-            direction = [float(v) for v in props["force_field:direction"][:3]]
-            drag = float(props.get("force_field:drag_factor", ["1"])[0])
-            out += struct.pack(">3f3f3ffI", *lo, *hi, *direction, drag,
-                               0 if effect == "velocity" else 1)
+            if kind == "axis_radial":
+                axis = [float(v) for v in props.get("force_field:axis", [])]
+                _, _, scale = script.object_frame(obj)
+                if effect != "acceleration" or axis != [0., 1., 0.] or any(rot) or list(scale) != [1., 1., 1.]:
+                    raise ValueError(f"{room.name}: unsupported axis-radial force profile")
+                center = [float(v) for v in props.get("force_field:position", [])]
+                falloff = props.get("force_field:falloff", ["false"])[0].lower()
+                if len(center) != 3 or falloff not in ("false", "true"):
+                    raise ValueError(f"{room.name}: invalid axis-radial force parameters")
+                direction = [base[i] + center[i] for i in range(3)]
+                drag = float(props["force_field:magnitude"][0])
+                tag = 3 if falloff == "true" else 2
+                if not all(math.isfinite(v) for v in (*lo, *hi, *direction, drag)):
+                    raise ValueError(f"{room.name}: nonfinite axis-radial force")
+            else:
+                direction = [float(v) for v in props["force_field:direction"][:3]]
+                drag = float(props.get("force_field:drag_factor", ["1"])[0])
+                tag = 0 if effect == "velocity" else 1
+            out += struct.pack(">3f3f3ffI", *lo, *hi, *direction, drag, tag)
         return bytes(out)
 
     def objects(self) -> tuple[bytes, dict]:

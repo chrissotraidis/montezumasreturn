@@ -34,14 +34,15 @@ typedef struct {
 
 enum { TRI_DRUM = 1 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
 
-// A directional force field (FORCE.OAT). Inside the box a body is pushed
-// with drag * mass * (direction - velocity) for a velocity field, or
-// mass * direction for an acceleration field.
-enum { ZONE_VELOCITY = 0, ZONE_ACCELERATION = 1 };
+// FORCE.OAT fields retain a 44-byte bounded payload. Directional velocity
+// fields drive only the component along their direction; acceleration fields
+// add mass * direction. Radial tags instead store a vertical axis origin.
+enum { ZONE_VELOCITY = 0, ZONE_ACCELERATION = 1,
+       ZONE_AXIS_RADIAL_ACCELERATION = 2, ZONE_AXIS_RADIAL_FALLOFF = 3 };
 typedef struct {
     float min[3], max[3];
-    float direction[3];
-    float drag;
+    union { float direction[3]; float origin[3]; };
+    float drag; // directional drag or radial acceleration magnitude
     uint32_t effect;
 } level_zone_t;
 

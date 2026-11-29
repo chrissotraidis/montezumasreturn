@@ -19,7 +19,7 @@ is corroborated by each native trace's `level` column.
 | Campaign stage | Archive and records | Current N64 evidence / next requirement |
 | --- | --- | --- |
 | Temple | t1: T1, T1X | T1 complete in ares under [N4](evidence/N4/completion/RESULT.md); [authored drums/current-asset Pak regression](evidence/N5/wrapped-bumpers/RESULT.md) passes; T1X normal entry/progression not verified |
-| Cat Caves | rec: REC, RECX | Records parse; conversion/gameplay NOT RUN |
+| Cat Caves | rec: REC, RECX | Records parse; [initial conversion stops on three finite body/force-zone products](evidence/N5/axis-radial/RESULT.md); gameplay NOT RUN |
 | Lair of the Lavalord | un: UN, UNX | Records parse; conversion/gameplay NOT RUN |
 | Dragonfly Dungeon | water: WATER, WATERB, WATERX | WATER/WATERB parse; WATERX has absent DROPINX link; conversion/gameplay NOT RUN |
 | Monkey Madness | platter: PLATTER, PLATTERX | PLATTER has absent PLATEND link; PLATTERX parses; conversion/gameplay NOT RUN |
@@ -40,10 +40,10 @@ Determine how alternates and WATERB participate in ordinary progression.
 | Deterministic assembled cartridge, 64 MB cap | OPEN — Temple bundles pass; remaining assets, special MIDI effects/metadata, full-game assembly and repeatability pending |
 | Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
 | Campaign progression and ending | NOT RUN on N64 — complete assembled-ROM campaign required |
-| Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
+| Menus, name entry, HUD, pause, restart and recovery | PARTIAL — Temple and T2 component pause/restart controls pass; live T2 earned-Pak and full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-code old Temple reader/media controls and earned two-generation T2 Pak/reboot/corrupt-newest fallback pass; live T2 menu-earned save and assembled campaign/bonus continuation remain open |
 | Representative framebuffers and audio | PARTIAL — Temple and full normal-start T2 through T2DOWN have inspected gameplay/AV captures and measured audio; remaining campaign/transitions are open |
-| 8 MiB / 30 completed fps | PARTIAL — elapsed-time cadence Temple passes 30.5160289 completed fps / 5,666,816 bytes; full T2 passes 30.5443354 fps / 5,531,648 bytes and save-inclusive T2 30.4281368 fps / 5,634,048 bytes, with four inspected AV windows per run; other levels and final assembled campaign remain open |
+| 8 MiB / 30 completed fps | PARTIAL — current Temple passes 30.8120186 completed fps / 5,666,816 bytes; prior T2 save-inclusive proof passes 30.4281368 fps / 5,634,048 bytes; current axis-radial T2 AV is pending; other levels and final assembled campaign remain open |
 | Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
 | Regressions and reproducible handoff | OPEN — update as each slice gains actual evidence |
 | Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
@@ -105,6 +105,15 @@ unrelated note/Pak images. Full save-inclusive AV completes 24,002 frames at
 30.4281368 fps / 5,634,048 bytes; 80 tests, old Temple reader/current media
 controls pass. Save pause/local hitches and live T2 menu-earned save scope
 remain explicit. Continue FUNNEL radial-force/native evidence next.
+The [axis-radial slice](evidence/N5/axis-radial/RESULT.md) is in progress:
+318 native evaluations / 36 scalar cases, 34,841 exact full-T2 states,
+fourteen products, earned restores, 172 verified images and current Pak
+newest/fallback continuation pass. T2 ID `d8edf224`; 84 tests and current
+Temple AV (30.8120186 fps / 5,666,816 bytes) pass. Current T2 save-inclusive
+AV/final regressions remain pending. Cat Caves' finite point-radial factory
+products are the next campaign dependency; nested source fields were outside
+the original 58-field inventory scope.
+
 Other conveyor profiles, remaining body
 fade/light/path-reset actions, missing texture references, inventory UI and
 native motion/contact fidelity. Generic direct-level completion/restart text
@@ -117,3 +126,21 @@ with a peak of seven simultaneously active. First-observed ticks are 37,372,
 The private summary is `build/n64/inventory/t2-factory-observation-20261118-1.json`.
 These observations establish simultaneous capacity, not removal cause, full
 lifetimes, or which factory owns each object.
+
+Before the renderer correction, the conservative triangle-query bound fixed
+an N2b regression (33.613 ms) and passed the unchanged seven-ROM baseline at
+33.376 ms (limit about 33.430 ms), with N3 5/5. The N64 differential query
+passes 262,144 cases / zero mismatches and 85 host tests pass. These timing
+numbers precede the GPU correction. The current renderer passes the normal
+3,000-input-tick Temple prefix with all 3,019 player/entity rows unchanged and
+122 personally inspected screenshots. Its new canonical baseline passes
+at `build/n64/runs/renderer-final-baseline-20261120-1` (observed exit 0): seven
+ROMs, N3 5/5, all three timed walks and the added synthetic rendering gate.
+N2b worst is 33.322 ms. Fresh full Temple/T2/Pak/AV checks are serialized by
+`build/n64/diagnostics/renderer-full-pipeline-20261120-1.sh`; inspect its live
+handle and terminal results before acceptance. Full-game N5 remains open.
+
+**Rendering failure (20 November):** fresh dense Temple opening screenshots
+show ordinary-view missing geometry/black holes during CANNY descent. The [GPU precision correction](evidence/N5/render-precision/RESULT.md) restores
+the failing frame and passes synthetic N64 8/8. Full current temporal/gameplay/
+performance acceptance remains pending.

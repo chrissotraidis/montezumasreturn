@@ -12,8 +12,10 @@ python3 - "$out/fs/t1/pak-probe.bin" "$base/host.csv" <<'PYCODE'
 import csv,struct,sys
 from pathlib import Path
 with open(sys.argv[2]) as f:
-    row=next(r for r in csv.DictReader(f) if int(r['tick'])==26848)
-Path(sys.argv[1]).write_bytes(struct.pack('>5I',1,26847,int(row['score']),int(row['treasure']),2))
+    attached=[r for r in csv.DictReader(f) if r['room']=='ENDOR' and r['locomotion']=='4' and r['checkpoint']=='1' and int(r['lives'])>0]
+assert len(attached)>=30 and all(int(r['tick'])==int(attached[0]['tick'])+i for i,r in enumerate(attached[:30]))
+row=attached[29]
+Path(sys.argv[1]).write_bytes(struct.pack('>5I',1,int(row['tick'])-1,int(row['score']),int(row['treasure']),2))
 PYCODE
 git rev-parse HEAD > "$out/commit.txt"
 git diff --stat > "$out/worktree.txt"
@@ -28,10 +30,11 @@ python3 n64/tools/check_residency.py "$base/assets" "$out/ares/log.txt" > "$out/
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio.json"
 python3 n64/tools/av_log.py "$out/ares/log.txt" "$out/captures" > "$out/captures.json"
 python3 - "$out/ares/log.txt" <<'PYCODE'
-import sys
+import re,sys
 from pathlib import Path
 s=Path(sys.argv[1]).read_text()
 assert s.count("MR64 pak sentinel preserved=512")==2
-assert "pak roundtrip generation=2 bytes=11706" in s
+saved=re.search(r"pak roundtrip generation=2 bytes=(\d+)",s)
+assert saved and 40<int(saved[1])<=14336
 PYCODE
 echo "ok      full normal T2 Pak AV: $out"

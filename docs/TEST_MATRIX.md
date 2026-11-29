@@ -1,5 +1,30 @@
 # Verification matrix
 
+**Temple candidate 9 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
+[PR #65](https://github.com/chrissotraidis/montezumasreturn/pull/65) merges the
+particle-query optimization and capture-integrity fix. All 101 host tests,
+baseline/render/live/control/save checks and older earned-Pak continuation pass;
+26,529 exact states, 502 pixel-identical views, 30.639 completed fps / 5,941,248
+bytes. FLEX improves to 27.048 fps; a 61.375-ms draw hitch remains. Candidate 9
+renders FUNNEL/NGCAVE on first launch without reload and quits normally.
+Physical controls, listening and owner acceptance remain open. Candidates 8/7/6
+and their saves are preserved. Full N5 stays open; later-level expansion remains
+deferred. See [playtest](N64_TEMPLE_PLAYTEST.md) and
+[evidence](evidence/N5/empty-regions/RESULT.md).
+
+**Temple candidate 8 is ready for owner playtesting.** Source `b7c9f13` in
+[PR #64](https://github.com/chrissotraidis/montezumasreturn/pull/64) skips empty
+particle slots while preserving behavior. All 97 host tests, seven baseline
+ROMs, rendering/live/control/save gates and the older earned Pak continuation
+pass. The normal route has 26,529 identical states and 502 pixel-identical
+captures. Full AV: 30.661359 completed fps, 5,937,152 / 8,388,608 bytes, zero
+audio clips/underruns. The FLEX test window improves 21.56 to 24.50 fps; a
+61.213-ms draw hitch remains. Candidate 8 visibly renders NGCAVE after a GUI
+reload and exits normally; physical controls/listening remain unverified.
+Candidates 7/6 and saves are preserved. Owner acceptance and full N5 stay open.
+See [playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/particle-span/RESULT.md).
+
 | Capability | macOS ARM64 | iPadOS | iOS |
 | --- | --- | --- | --- |
 | AOT retail initialization and original input | PASS — original CD check, DirectInput/DirectDraw, game menus | NOT RUN | NOT RUN |
@@ -50,16 +75,36 @@ The app has yet to run on physical hardware.
 
 ## N64 ROM
 
-Temple source isolation passes on 20 November: [independent evidence](evidence/N5/temple-source/RESULT.md).
-All 84 host tests; seven baseline ROMs; clipping/model/HUD regressions;
-early/steady 31.217288 / 31.264653 fps; current controls/media; full 26,529-state
-replay, 31.258235 completed fps and 5,789,696-byte footprint pass. The synthetic
-N64 FPU sphere/triangle differential has 262,144 cases and zero mismatches.
-The 44.826-ms transition hitch, owner feedback and full-game N5 remain open.
+**Merged Temple source:** [PR #61](https://github.com/chrissotraidis/montezumasreturn/pull/61),
+`3bdf039`, independently passes 84 host tests, baseline/render/live/control
+checks and 26,529 exact full states. Full profile: 31.258235 fps, 5,789,696-byte
+footprint, 44.826-ms worst draw. Source early/steady: 31.217288 / 31.264653 fps.
+N64 FPU: 262,144 cases, zero mismatches. [Evidence](evidence/N5/temple-source/RESULT.md).
+The existing candidate-6 integration package retains its own measurements below.
+
+
+**20 November Temple polish candidate 6:** [current owner playtest and evidence](N64_TEMPLE_PLAYTEST.md).
+Early/steady live gates pass at 30.510595 / 31.258661 completed fps; full AV
+26,529 exact states, 31.258231 fps and 5,789,696-byte footprint. Corrected HUD
+fence removes its 69.615-ms regression; worst draw remains 44.130 ms and actual
+launcher windows include 29.92 fps. Controls/media and synthetic HUD pixels
+pass. Owner physical controls/listening/completion, temporal fidelity and
+full-game N5 remain open. All current runs are terminal; candidate 5 is preserved.
 
 
 Evidence for [the N64 goal loop](N64_GOAL_LOOP.md). Emulator results only;
 no real hardware.
+
+Current first-level polish: [Temple acceptance ledger](N64_TEMPLE_PLAYTEST.md).
+Candidate 5 remains ready and rebuilds byte-identically after the profiler-only
+correction. Current full AV: 31.258304 completed fps / 5,769,216 bytes, 26,529 exact
+states and four inspected unchanged captures. All 88 polish-tree tests pass.
+The conservative footprint remains allocation-level; live-used bytes are frame
+samples. Corrected profiled worst draw is 43.330 ms, not a game speedup. Ordinary
+idle is 31.290394 fps; the actual 27.52 fps animated launch window stays open.
+Owner controls/listening/completion remain pending. All runs are terminal.
+[Draft PR #60](https://github.com/chrissotraidis/montezumasreturn/pull/60) isolates
+the observer correction with 82 clean-branch tests and its actual memory pulse.
 
 | Capability | ares | simple64 | RetroArch ParaLLEl |
 | --- | --- | --- | --- |
@@ -85,6 +130,11 @@ no real hardware.
 | T2 CONVOY platforms (N5 component) | PASS — [13,776 native/C poses; normal boarding/ride/moving restore/SWITCHD; 31,057 exact states, 14,820 platform rows, 118 verified captures/audio, 74 tests; Temple 30.3509 fps/5,646,336 bytes, fresh Pak reader and all seven baseline ROMs/N3 5/5](evidence/N5/conveyors/RESULT.md); full T2/full N5 remain open | NOT RUN | NOT RUN |
 | Normal T2 authored exit (N5 component) | PASS — [34,052 exact states, 18,924 lifecycle rows/all fourteen products, mixed boss restore, 162 verified captures; full T2 30.5443 fps/5,531,648 bytes, Temple 30.5160 fps/5,666,816 bytes, 79 tests and live menus; fidelity/reuse scope explicit](evidence/N5/t2-completion/RESULT.md); T2 Pak verified below; full N5 remains open | NOT RUN | NOT RUN |
 | Earned compact T2 Controller Pak (N5 component) | PASS — [11,706-byte two-generation writer/reset/load, 34,052 exact states; newest/corrupt-newest fallback each 7,205 exact states, unrelated note and reader images preserved; save-inclusive 30.4281 fps/5,634,048 bytes, old Temple reader/media controls and 80 tests](evidence/N5/sparse-pak/RESULT.md); live T2 menu-earned save/full N5 remain open | NOT RUN | NOT RUN |
+| Temple ordinary-live local performance (polish) | **PASS** — [500 completed NGCAVE frames / 15,979,345 us = 31.290394 fps](evidence/N5/temple-hitch/RESULT.md); full AV passes at 31.258304 fps / 5,769,216 bytes; baseline/controls remain unchanged. A 27.52 fps packaged-launch window, hitches and owner playtest remain open | NOT RUN | NOT RUN |
+| Shared-model node matrices (Temple polish) | **PASS** — [six direct/cached poses with two instances/both buffers/static wrapper; omitted-base negative fails all six](evidence/N5/temple-hitch/RESULT.md). Full baseline/controls/AV pass, 26,529 exact states and four unchanged AV images. Historical 129.412→90.506 ms used costly heap observation; corrected profiler records 43.330 ms. Owner acceptance pending | NOT RUN | NOT RUN |
+| Allocation-level transient RAM bound (profiler) | **PASS** — [3 MiB temporary pulse captured before frame sample; frame-only negative misses it](evidence/N5/temple-hitch/RESULT.md). Full corrected profile retains 5,769,216-byte footprint and all 13,483 completed frames; observer scopes explicit, over-budget/frame-only cases rejected. [Draft PR #60](https://github.com/chrissotraidis/montezumasreturn/pull/60) | NOT RUN | NOT RUN |
+| N64 ordinary-view geometry / temporal rendering | **REPRODUCED DEFECTS CORRECTED** — [GPU precision](evidence/N5/render-precision/RESULT.md), synthetic 8/8 with old-unit negative control; [pitch-aware culling](evidence/N5/pitch-cull/RESULT.md), three zero-hole actual control views with wrong-cull negative control; current full AV/baseline pass. Representative captures inspected; broader temporal/native fidelity and owner play remain open | NOT RUN | NOT RUN |
+| Vertical axis-radial force (N5 component) | IN PROGRESS — [318 native evaluations/36 scalar cases, 34,841 exact full-T2 states, fourteen products/earned restores/172 verified captures, current Pak newest/fallback each 7,450 states; Temple 30.8120 fps/5,666,816 bytes and 84 tests pass](evidence/N5/axis-radial/RESULT.md); current T2 save-inclusive AV/final regressions pending | NOT RUN | NOT RUN |
 | Walk connected rooms at 30 fps (N2) | PASS — [11 rooms, worst frame 22.3 ms](evidence/N2/temple-walk/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Max matches the original (N3) | PASS — [5 routes; 63 of 125 segments on the resumed M2 baseline](evidence/N3/max-segments/RESULT.md) | NO MAC BUILD | NOT RUN |
 | Temple controller route (N4 subset) | PASS — [12,700 points, native event order, host/ROM state parity](evidence/N4/rom-actors/RESULT.md) | NOT RUN | NOT RUN |

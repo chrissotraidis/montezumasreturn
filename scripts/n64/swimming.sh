@@ -72,8 +72,10 @@ elif [[ $component == n5_rope ]]; then
 elif [[ $component == n5_appearance ]]; then
     python3 n64/tools/check_appearance.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" "$out/rom.csv" > "$out/appearance.json"
 else
+    score_args=()
+    [[ -z ${MR64_COMPONENT_EXPECTED_SCORE:-} ]] || score_args=(--expected-score "$MR64_COMPONENT_EXPECTED_SCORE")
     python3 n64/tools/check_swimming.py "$out/host.log" "$out/ares/log.txt" "$out/host-entities.csv" \
-        --destination "$destination" > "$out/swimming.json"
+        --destination "$destination" "${score_args[@]}" > "$out/swimming.json"
 fi
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio.json"
 echo "ok      normal T2 $component component: $out"
