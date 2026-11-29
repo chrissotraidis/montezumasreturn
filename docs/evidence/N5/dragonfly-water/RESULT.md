@@ -162,3 +162,22 @@ Use `scripts/n64/dragonfly_water.sh host-perfect` and the matching `perfect` lay
 The earlier perfect recording lost 0.2299 health landing beside the DIVE bridge on the updated materials. The revised route keeps distance from the VENT guard, drops into the original PLUNGE water beneath the bridge and swims back to the surface. Max climbs onto the socket floor at y=0.485 with the same 0.4429 health he had on the bridge. Both octopus keys still go into their original sockets. Max survives the second drop into BMIKES, defeats all nine enemies, and exits through WATEND with 60 treasures, 54,500 points, one hat and two deaths.
 
 Two runs from WENTER matched across all 60,934 ordinary inputs and all 60,935 host rows. The recording SHA-256 is `e17043c394752b56e39881042533b19156c109d69dd87c0385ac5945308b787d`. The existing `host-perfect` and cartridge `build perfect` commands select the updated route for GP02 stage data. The interactive ROM and the independent collection diagnostic have been built. The emulator comparison and physical playtest for these new binaries remain pending.
+
+### Entrance view against the native Mac renderer
+
+A fresh native headless run entered WATER directly, held the controller neutral for five ticks and captured every fourth presentation. Presentation 56 shows the original WENTER view inside the low-memory HUD. The earlier Gopher64 perfect route captured the corresponding cartridge view at input 1, before the first fall. Across the center half of each gameplay viewport, the ceiling meets the dark wall at row 47 of 128 on Mac and row 88 of 240 on cartridge. The difference is 0.125 cartridge rows after scaling. The largest channel difference between average ceiling and wall colors was 2.14 out of 255. This measures the opening geometry and broad lighting. Texture detail, later rooms and the separate HUD are outside this comparison.
+
+To reproduce the native capture, run this from the checkout with a configured native host and a fresh private output directory:
+
+```sh
+PYTHONPATH=scripts python3 - <<'PY'
+from pathlib import Path
+from verify_native_feedback import run_feedback
+
+run_feedback(Path("build/native/wenter-view"), lambda frame: None if frame.tick >= 5 else (),
+             menu="", entity_ids="PLAYER", clock_step=16, guest_args="-wwater.wpr water",
+             close_on_stop=True, frame_every=4)
+PY
+```
+
+Pass the native gameplay PPM after the emulator log as the sixth argument to `dragonfly_cartridge.sh verify`. The optional check writes `opening-view.json`. The checker rejected the blank boot image, a cartridge opening shifted down eight rows, and the boss capture.
