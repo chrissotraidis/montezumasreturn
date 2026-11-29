@@ -418,3 +418,13 @@ rate matched all 127 walking samples using the magnitude of the full velocity
 vector, capped at 3.5 units per second, scaled to 50 animation frames per
 second and reversed for backward travel. Turning in place can animate the
 strafe pose with zero translational speed.
+
+In a separate 1,011-tick native check, each punch and kick was repeated
+while moving forward, backward, strafing, turning and jumping. A left turn
+with punch selected the right hook (ARMSRHK), while a right turn selected
+the left hook (ARMSLHK). The corresponding kicks selected MNTRKICK and
+MNTLKICK. There were also airborne side kicks (MNTSKICK). Comparing the
+full player clip bundle with the native joint cache passed all 32,352
+samples, with maximum component error 0.000001013. The current trial
+renders the straight punch and front kick; it still needs controller-driven
+selection for the hooks, roundhouse kicks and airborne side kick.
