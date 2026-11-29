@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The interactive hard-landing campaign builds from a fresh private label with `bash scripts/n64/campaign_assets.sh LABEL boss-starts standard`. Use `rdp-compat` in the last argument for the alternate renderer and the Mac RetroArch campaign launcher. Each build writes `n5_campaign_play.z64` and its word-reversed `Campaign-Entry.n64` under `build/n64/campaign-assets/LABEL/`. The human player controls New Game, all normal and bonus stages, the earned boss entrances, and the ending. [Build checks and compatibility status](evidence/N5/live-campaign-chain/RESULT.md#interactive-hard-landing-campaign-cartridges)
+
 Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sampled states and 83 pickup inputs matched the host. The results screen showed 65,450 points, and Play Again restarted Temple. Gopher64 also earned the assembled BOUNCE round, collected 20/20, saved in Cat Caves and reopened BOUNCE from a cold Pak load. [Perfect Temple route and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
