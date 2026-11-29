@@ -7,9 +7,9 @@ The converter reads the stage clock and two authored objective strings. All nine
 | 1, BOUNCE | 60 s | Neutral timeout and a separate chase collecting all 20 moving gems, 20,000 points | 1,085 on the perfect run |
 | 2, WHIRL | 50 s | Neutral timeout and a perfect 82-gem collection, 46,500 points | 3,127 on timeout, 2,145 on perfect collection |
 | 3, TRAP | 40 s | Neutral timeout | 2,501 |
-| 4, ANGLES | 65 s | Neutral timeout | 4,064 |
+| 4, ANGLES | 65 s | Neutral timeout and perfect 107/107 collection, 60,000 points | 4,064 on timeout, 3,247 on perfect collection |
 | 5, TOP | 60 s | Neutral input stomps the first block, then loses the last hat with 55.534 seconds remaining. A second route stomps every block and earns 29,000 points | 185 on death, 2,090 on perfect collection |
-| 6 | 90 s | Native-timed neutral timeout | 3,750 |
+| 6 | 90 s | Native-timed neutral timeout and perfect 58/58 collection, 37,000 points | 3,750 on timeout, 5,279 on perfect collection |
 | 7, FLIPPER | 50 s | Neutral timeout and perfect 32/32 collection, 22,000 points | 3,127 on timeout, 2,852 on perfect collection |
 | 8, BA | 65 s | Native-clock neutral lava death and an eleven-pearl run | 238 on neutral death, 2,860 on collection |
 | 9, GEMBOX | 60 s | Neutral timeout, twelve-gem timeout and perfect 30/30 collection | 3,752 on timeout, 1,570 on perfect collection |
@@ -85,3 +85,11 @@ The private production review is in `build/n64/review/campaign-rollers-20261129/
 From the ordinary Bonus 7 entrance, the controller dropped through the central pearls, rode the twelve flippers to collect the outer gems, then used the final launch to return for the last pearl. Gopher64 and ares each finished with 32/32 treasures, 22,000 points, one hat, zero deaths and 4.384706 seconds remaining. Both matched every one of the host’s 2,852 reported positions exactly. The stereo audits covered 1,466,880 frames on Gopher64 and 1,467,392 on ares with zero clipping, underruns or cache mismatches.
 
 The separate native Mac reference collected five of the 32 treasures for 5,000 points. Its initial descent missed the central column. The perfect route is verified on the portable host and both emulators. Reproduce it with `bash scripts/n64/bonus_clock.sh bonus7 NEW_PRIVATE_DIRECTORY '' perfect`. The private emulator receipts are under `build/flipper/perfect-cart` in the bonus-damage-actions worktree.
+
+## Angled shelves and lower pearl groups
+
+In Bonus 4 the controller crossed the angled shelves and the narrow bridge, rode the center shaft, collected the roof rings and dropped back down for the final gems. It collected 107/107 for 60,000 points with 13.065681 seconds left. The separate native Mac retail run collected 95/107 for 50,000 points.
+
+In Bonus 6 the controller crossed the upper lanes, steered through the chute and collected the five lower pearl groups in BONUS5. It collected 58/58 for 37,000 points with 5.555591 seconds left. The separate native Mac run entered BONUS5 and collected 39/58 for 24,500 points.
+
+Both perfect runs finished with one hat and zero deaths. In each emulator every recorded position matched the portable host exactly. The stereo counters recorded zero underruns and clipping. Reproduce each route using `bash scripts/n64/bonus_clock.sh bonus4 NEW_PRIVATE_DIRECTORY '' perfect` or substitute `bonus6` and a separate output directory.
