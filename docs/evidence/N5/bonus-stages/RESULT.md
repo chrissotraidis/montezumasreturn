@@ -140,3 +140,19 @@ The last missing route started in BA, collected all 36 interior pearls and all t
 Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' perfect`. Private receipts are in the bonus-outer-gems worktree under `build/inside/perfect-cart` and `build/inside/ares-perfect`. The original Mac engine independently collected 17/48 on the exterior route above. On its own clock the new controller collected one pearl before falling into lava.
 
 Ares also completed TRAP with 58/58 and 0.416 seconds left and GEMBOX with 30/30 and 34.898 seconds left. It matched all 2,475 and 1,570 host states and passed audio checks on 1,273,856 and 1,054,208 stereo frames. These checks complete ordinary-entrance perfect routes for all nine bonus cartridges in both emulators. Normal campaign unlock and return have separate evidence for each stage.
+
+### Bonus routes after the landing-damage update
+
+All nine ordinary bonus entrance recordings reached perfect completion (state 6) on the updated GP02 assets in the host simulator. Every campaign field present in the earlier host trace matched at every row, including health, room, position, time, treasure and score. The checks ran against the assembled campaign’s bonus directories. The prior emulator receipts above use the earlier converted assets.
+
+| Bonus | Treasures | Score | Host states matched |
+| --- | ---: | ---: | ---: |
+| 1 | 20 | 20,000 | 1,085 |
+| 2 | 82 | 46,500 | 2,132 |
+| 3 | 58 | 33,500 | 2,475 |
+| 4 | 107 | 60,000 | 3,247 |
+| 5 | 29 | 29,000 | 2,090 |
+| 6 | 58 | 37,000 | 5,279 |
+| 7 | 32 | 22,000 | 2,852 |
+| 8 | 48 | 30,000 | 3,953 |
+| 9 | 30 | 30,000 | 1,570 |

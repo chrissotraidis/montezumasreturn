@@ -453,3 +453,26 @@ The host filesystem regression exercises an exhausted page table, an exhausted n
 On the integrated campaign, the Gopher64 controller probe created MAX and B and saved a 12,829-byte Temple checkpoint for each. Both first-generation notes had distinct CRCs (MAX `ffd9041e`, B `21724080`). Selecting MAX recovered his original note. A fresh emulator loaded the retained MAX selection, recovered the same note and verified an empty Original saves slot on that test Pak.
 
 A separate check used the production 62,259,200-byte cartridge and ordinary controller input. Starting with a copy of an older Temple Pak, the title's Players screen created A. A had an empty Load Game slot. After restarting, the title retained A. Returning to Original saves restored the older 12,859-byte generation-1 checkpoint (CRC `1d713705`) at 391.203064 seconds. Max moved and paused after the load. The donor Pak matched its original bytes. Private inputs, logs and screenshots are in the integration worktree under `build/integration/title-*` and `build/integration/legacy-*`.
+
+
+### Signed-material campaign restore checks
+
+All nine normal routes reached their recorded exits after 32 in-memory save/restart/load checks per route. A second pass used the same 32 positions and a synthetic populated campaign map with nine Boss Start records, enemy counters, all bonus access bits and a mixture of partial and perfect bonus results. Both passes reproduced the complete uninterrupted host CSV for every stage. Each restore also rewrote the note and compared its bytes, the body transforms and the actor draw transforms. Four additional restores per stage covered specific route events including the Dragonfly swim and Rat Race regeneration. In total the 612 restores exercised 437,467 ordinary inputs per campaign pass.
+
+| Stage | Largest stage-only sample | Largest sample with populated map |
+| --- | ---: | ---: |
+| t1 | 12,826 | 13,037 |
+| rec | 14,334 | 14,322 |
+| un | 14,320 | 12,367 |
+| water | 14,237 | 14,111 |
+| platter | 12,181 | 12,392 |
+| flingy | 13,356 | 13,567 |
+| t2 | 14,135 | 14,336 |
+| christ | 13,452 | 13,663 |
+| wood | 14,046 | 14,257 |
+
+Sizes are serialized bytes. The largest populated-map Spikes sample exactly filled the 14,336-byte note limit. The compact representations become active at different sizes, so a populated Lair map can yield a smaller note. These are sampled sizes. The map fixture measures save capacity independently of earning its contents through the frontend.
+
+Cat Caves produced 14,334-byte notes on consecutive inputs 5,404 and 5,405. Each was exported with the staged asset ID. The SDK Controller Pak tool wrote both to an empty 32 KiB image as CAT CAVES.A and CAT CAVES.B, found no filesystem issues, and extracted both payloads unchanged. This exercise used a new private image. Cold emulator loads and physical Pak writes have separate checks.
+
+To reproduce the stage-only sweep, pass the normal-stage route to the feedback simulator with `--inputs-from`, fixed 16 ms inputs, and `MR64_SNAPSHOT_TICKS` set to 1, the 30 interior multiples of the recording length divided by 31 (rounded down), and the penultimate input. Compare the resulting full CSV with the uninterrupted run. Private receipts are in the native-landings worktree under `build/landing/campaign-sweep.json`, `map-sweep.json`, `campaign-restore.json` and `cat-limit/`.
