@@ -8,10 +8,11 @@
 #include "events.h"
 #include "player.h"
 #include "combat.h"
+#include "walker_navigation.h"
 
 enum { ACTOR_FLYER = 1, ACTOR_WALKER = 2, ACTOR_MOVABLE = 3, ACTOR_TIMED = 4, ACTOR_COBRA = 5 };
 enum { ACTOR_ASLEEP = 1 };     // START_ASLEEP: waits for a wake message
-enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8, ACTOR_FINITE_LIFE = 16 };
+enum { ACTOR_NOT_ENEMY = 2, ACTOR_SCARED = 4, ACTOR_TEMPLATE = 8, ACTOR_FINITE_LIFE = 16, ACTOR_CONTACT_PENALTY = 32 };
 enum { ACTOR_GRAVITY_ON = 1, ACTOR_ENV_COLLIDE = 2, ACTOR_BODY_COLLIDE = 4, ACTOR_PUNCHABLE = 8, ACTOR_OTHER_COLLIDE = 16 };
 
 // actors.bin record (MR64AC05, big-endian on disc).
@@ -47,6 +48,8 @@ enum { PICKUP_TREASURE = 1, PICKUP_TEMPLATE = 2 };
 
 typedef struct {
     const actor_def_t *def;
+    const walker_area_t *area;
+    walker_plan_t plan;
     float p[3], v[3], yaw, health;
     float pitch, pitch_rate, yaw_rate;
     float repulsion[3], friction_normal[3], bounce_impulse[3];
@@ -73,6 +76,7 @@ typedef struct {
     uint32_t audit_tick;
     void (*audit_write)(const char *,...);
     const pickup_def_t *pickups;
+    const uint8_t *contact_penalties;
     const uint8_t *initial_motion; // optional five big-endian floats per placed actor
     bool *taken;
     int pickup_count, treasure, treasure_total;

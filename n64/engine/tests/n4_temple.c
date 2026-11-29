@@ -45,7 +45,7 @@ static void step_scene_lights(const player_t *player,events_t *events,float dt){
 #include "../level.h"
 #include "../objects.h"
 #include "../hud.h"
-#if defined(MR64_FRONTEND) || defined(MR64_HUD_ROUTE) || defined(MR64_DRAGONFLY_HUD)
+#if defined(MR64_FRONTEND) || defined(MR64_HUD_ROUTE) || defined(MR64_DRAGONFLY_HUD) || defined(MR64_CIRCUS_FINISH) || defined(MR64_CIRCUS_ALTERNATE)
 #include "../frontend.h"
 #endif
 #ifdef MR64_FRONTEND
@@ -574,6 +574,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LAIR_DRAGONFLY_TRANSFER
         pad=transfer_pad(&frontend,ticks);
 #endif
+#ifdef MR64_CHAIN_ROUTE
+        pad=chain_pad(&frontend,ticks);
+#endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         pad=cat_lair_pad(&frontend,ticks);
 #endif
@@ -772,6 +775,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_LAIR_DRAGONFLY_TRANSFER
         if (transfer_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
+#endif
+#ifdef MR64_CHAIN_ROUTE
+        if (chain_check(&frontend,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         if (cat_lair_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
@@ -1144,7 +1150,7 @@ load_stage:
 #else
     hud_init(false);
 #endif
-#ifdef MR64_HUD_ROUTE
+#if defined(MR64_HUD_ROUTE) || defined(MR64_CIRCUS_FINISH) || defined(MR64_CIRCUS_ALTERNATE)
     frontend_art_init();
 #elif defined(MR64_DRAGONFLY_HUD)
     frontend_hud_art_init();
@@ -1321,6 +1327,15 @@ load_stage:
     int boss_entry_score=-1;
     bool earned_award=false;
 #endif
+#if defined(MR64_CIRCUS_FINISH) || defined(MR64_CIRCUS_ALTERNATE)
+    const actor_t *king=NULL;
+    for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"KINGG")) king=&actors.list[i];
+    if (!king || !king->area || king->health!=10) harness_done("fail Circus king setup");
+    int arena_score=-1,hammer_hits=0;
+    uint32_t last_contact_tick=0;
+    float king_health=king->health;
+    bool king_award=false;
+#endif
 #ifdef MR64_CIRCUS_GONG
     const actor_t *ball=NULL;
     int west_gate=-1;
@@ -1377,7 +1392,7 @@ load_stage:
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT) && !defined(MR64_CIRCUS_ALTERNATE)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1826,6 +1841,27 @@ load_stage:
         if (events.complete) av_request(3,replay.next+1,stage);
 #endif
 #endif
+#if defined(MR64_CIRCUS_FINISH) || defined(MR64_CIRCUS_ALTERNATE)
+        const char *boss_room=level.world.rooms[player.room].name;
+        if (!strncmp(boss_room,"KGROOM",6)) {
+            if (arena_score<0) arena_score=events.points;
+            if (king->health<king_health) {
+                if (replay.next-last_contact_tick>60) ++hammer_hits;
+                last_contact_tick=replay.next;
+                king_health=king->health;
+                debugf("MR64 Circus hammer pass=%d tick=%lu health=%.4f\n",hammer_hits,
+                       (unsigned long)replay.next,king_health);
+#ifdef MR64_CIRCUS_ALTERNATE
+                if (hammer_hits==1) av_request(1,replay.next+1,stage);
+                if (hammer_hits==4) av_request(2,replay.next+1,stage);
+#else
+                av_request(2,replay.next+1,stage);
+#endif
+            }
+            if (hammer_hits==MR64_EXPECTED_HAMMER_PASSES && !king->alive && events.points==arena_score+5000) king_award=true;
+        }
+        if (king_award && !strncmp(boss_room,"ENDIT",8)) av_request(3,replay.next+1,stage);
+#endif
 #ifdef MR64_CIRCUS_GONG
         if (!hit_ramp && !events.enabled[west_gate] && ball->p[2]>126) {
             hit_ramp=true;
@@ -1867,11 +1903,15 @@ load_stage:
 #ifdef MR64_CIRCUS_ARENA
         if (earned_key && !strncmp(circus_room,"HELP",8) && events.counter[block_counter]==7) {
             raised_blocks=true;
+#ifndef MR64_CIRCUS_FINISH
             av_request(2,replay.next+1,stage);
+#endif
         }
         if (raised_blocks && !events.counter[block_counter]) reset_blocks=true;
         if (reset_blocks && !strncmp(circus_room,"GONE2",8) && player.p[1]>30) cleared_shaft=true;
+#ifndef MR64_CIRCUS_FINISH
         if (cleared_shaft && !strncmp(circus_room,"KGROOM",8)) av_request(3,replay.next+1,stage);
+#endif
 #endif
 #else
         if (rode_elevator && !strncmp(circus_room,"THWACK",8) && player.p[1]>9)
@@ -2029,7 +2069,11 @@ load_stage:
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#ifdef MR64_CIRCUS_ARENA
+#if defined(MR64_CIRCUS_ALTERNATE)
+    av_dump((const char *[]){"opening","first_hammer","last_hammer","exit"});
+#elif defined(MR64_CIRCUS_FINISH)
+    av_dump((const char *[]){"opening","west_key","hammer","exit"});
+#elif defined(MR64_CIRCUS_ARENA)
     av_dump((const char *[]){"opening","west_key","blocks","arena"});
 #elif defined(MR64_CIRCUS_WEST_KEY)
     av_dump((const char *[]){"opening","west_gong","elevator","west_key"});
@@ -2064,6 +2108,13 @@ load_stage:
 #elif defined(MR64_BONUS_TIMEOUT)
     harness_done(campaign_timed_out(&campaign) && !events.complete && replay.next==replay.ticks &&
                  campaign.lives==1 && !campaign.deaths ? "ok bonus clock expired" : "fail bonus clock");
+#elif defined(MR64_CIRCUS_ALTERNATE)
+    harness_done(replay.next==replay.ticks && king_award && events.complete && !strncmp(level.world.rooms[player.room].name,"ENDIT",8) &&
+                 campaign.lives>0 && !particles.rejected && !factories.rejected ? "ok alternate Circus exit" : "fail alternate Circus exit");
+#elif defined(MR64_CIRCUS_FINISH)
+    harness_done(replay.next==replay.ticks && cleared_shaft && king_award && events.complete &&
+                 !inventory_stock(&events,west_key) && !strncmp(level.world.rooms[player.room].name,"ENDIT",8) &&
+                 campaign.lives>0 && !particles.rejected && !factories.rejected ? "ok normal Circus exit" : "fail normal Circus exit");
 #elif defined(MR64_CIRCUS_ARENA)
     harness_done(replay.next==replay.ticks && cleared_shaft && !inventory_stock(&events,west_key) &&
                  !strncmp(level.world.rooms[player.room].name,"KGROOM",8) && campaign.lives>0 &&
