@@ -31,6 +31,8 @@ python3 scripts/n64/package_android.py build/n64/demo/MY-TEMPLE build/n64/campai
 
 Use your two build directory names and a fresh output path. Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
 
+For the original Android Razer Kishi, the expected controls are A to jump, X to kick, L2 to punch and Function Right for Start. A virtual controller using the original USB identity exercised the stock Android profile. [Controller test and full mapping](evidence/N64_DEMO/android-mupen/RESULT.md#original-android-kishi-controller-profile)
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line

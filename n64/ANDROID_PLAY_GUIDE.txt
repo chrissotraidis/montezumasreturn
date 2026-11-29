@@ -28,9 +28,22 @@ up or down to walk and sideways to turn. A jumps, B kicks and Z punches.
 C-left and C-right strafe. C-up and C-down look up and down.
 
 Using a controller
-Assign the controller to port one in RetroArch. The game uses the N64
-buttons listed above. With a Kishi, confirm the left stick and Start in
-RetroArch first. The physical button labels depend on the active mapping.
+Assign the controller to port one in RetroArch. For the original Razer
+Kishi for Android, the expected default controls with ParaLLEl N64 are:
+
+  Function Right (right triangle)   Start, pause, resume
+  Left stick                        Walk and turn
+  A                                 Jump (N64 A)
+  X                                 Kick (N64 B)
+  L2                                Punch (N64 Z)
+  L1 while paused                   Save Game
+
+RetroArch on virtual Android 15 selected its Kishi profile automatically
+for a simulated controller with the original model's USB ID 27f8:0bbf.
+Its button labels and both sticks reached port one. A physical Kishi
+playtest is pending. Other models and custom remaps can differ. If the
+buttons differ, open RetroArch's Quick Menu > Controls > Port 1 Controls
+and check the bindings. Touch alone also works in the tested RetroArch app.
 
 Updating an earlier playtest
 Keep the game filenames and your existing RetroArch save directory. This ZIP

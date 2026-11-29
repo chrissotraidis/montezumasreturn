@@ -234,3 +234,20 @@ On virtual Android 15, the standalone Temple cartridge reached NGCAVE through Ne
 The interactive nine-stage cartridge reached the cave from New Game, walked forward and backward while looking down, and paused. The Android core driver recorded 1,139 changed sampled images over 2,883 callbacks and 1,505,875 stereo frames. A separate fresh process loaded a copy of the earlier touchscreen campaign note with CRC `1d6f1dfb` at 17.743933 seconds. Resumed audio produced 55,458 stereo frames with left and right peaks of 2,012 and 2,068.
 
 The stock RetroArch frontend on the virtual device loaded the same private copy through its touch overlay. Max walked forward, jumped and paused at 23.504202 seconds. Comparing the 1,055 × 810 game area with the preceding Android build yielded zero changed pixels on each of the title, main menu and Temple save-slot screens. These three captures measure frontend consistency. Physical Android and Kishi play and a full Android campaign clear remain open.
+
+### Original Android Kishi controller profile
+
+On the Android 15 virtual device, a virtual USB input device named Razer Kishi reported vendor 27f8 and product 0bbf. Android selected its installed model-specific key layout, and the unmodified RetroArch frontend logged that it configured the Kishi in port one. A small input-reader core sampled the frontend's controls with the overlay disabled. No physical controller was attached.
+
+| Kishi label | Observed RetroPad input | Expected ParaLLEl N64 action in this game |
+| --- | --- | --- |
+| Function Right | Start | Start, pause or resume |
+| A | B | N64 A, jump |
+| X | Y | N64 B, kick |
+| L2 | L2 | N64 Z, punch |
+| L1 | L | N64 L, save while paused |
+| Left stick | Left analog X and Y | Walk and turn |
+
+The reader also observed B and Y as RetroPad A and X, the right stick as right analog X and Y, and the hat as D-pad inputs. The face-button masks for A and X were 0x0001 and 0x0002. L2 produced 0x1000 and Function Right produced 0x0008. Earlier Android cartridge tests exercised the corresponding RetroPad gameplay inputs. This test covers Android device recognition and stock RetroArch input translation. Physical USB behavior, other Kishi versions, custom mappings and a physical-phone playthrough remain open.
+
+The downloaded playtest ZIP reproduced byte for byte from the two builds used by the earlier Android compatibility test. The little-endian standalone ROM SHA-256 is `37ada7a4aeaa5c2f3e6288cc6b9fad3efe71852a1d174af4eb9773dc44275a4e`. The campaign ROM SHA-256 is `65378246aa360346479a3dcf44e217460793cb3906b15c2cfafc949faf840204`. The controller-guide revision uses the same two ROMs and per-game options.
