@@ -150,6 +150,20 @@ int main(void){
     frontend_finish(&m,true,false,1,2);frontend_earned_exit(&m,1000,10,10);
     assert(!strcmp(frontend_item(&m,0),"Bonus Round"));
     assert(key(&m,MENU_A)==MENU_ENTER_BONUS && m.selected==STAGE_CAT);
+    frontend_init(&m);
+    m.screen=MENU_STAGE_MAP;m.boss[0]=(boss_checkpoint_t){6700,391,7,84};
+    assert(key(&m,MENU_L)==MENU_NONE);
+    m.boss_layouts=true;
+    assert(key(&m,MENU_L)==MENU_ENTER_BOSS && !strcmp(frontend_boss_directory(m.stage),"t1x"));
+    m.selected=STAGE_CAT;
+    assert(key(&m,MENU_L)==MENU_NONE);
+    m.screen=MENU_GAME_OVER;m.selected=1;
+    assert(!strcmp(frontend_item(&m,1),"Stage Map") && key(&m,MENU_A)==MENU_RETURN_MAP);
+    m.screen=MENU_PAUSE;m.selected=5;
+    assert(!strcmp(frontend_item(&m,5),"Stage Map") && key(&m,MENU_A)==MENU_NONE && m.screen==MENU_LEAVE);
+    down(&m);assert(key(&m,MENU_A)==MENU_RETURN_MAP);
+    m.screen=MENU_STAGE_SAVES;m.selected=STAGE_TEMPLE;
+    assert(key(&m,MENU_L)==MENU_LOAD_BOSS);
 #endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

@@ -10,9 +10,11 @@ const char *frontend_boss_directory(menu_stage_t stage) {
     static const char *const dirs[STAGE_COUNT]={"t1x","recx","unx","waterx","platterx","flingyx","t2x","christx","woodx"};
     return dirs[stage];
 }
+static bool has_boss_start(const frontend_t *m,unsigned stage) {
+    return m->boss_layouts && stage<STAGE_COUNT && m->boss[stage].treasure>0;
+}
 bool frontend_boss_available(const frontend_t *m) {
-    return m->screen==MENU_STAGE_MAP && m->boss_layouts && m->selected<STAGE_COUNT &&
-           m->boss[m->selected].treasure>0;
+    return m->screen==MENU_STAGE_MAP && has_boss_start(m,m->selected);
 }
 const char *frontend_stage_name(menu_stage_t stage) {
     static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon","Monkey Madness","Aztec Circus","Spikes 'n' Skulls","Rat Race","Halls of Montezuma"};
@@ -77,8 +79,8 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if(item>=frontend_count(m))return "";
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
-    if (m->in_boss) {
-        if (m->screen==MENU_GAME_OVER) return item ? "Restart boss" : "Stage Map";
+    if (m->in_boss && m->screen==MENU_GAME_OVER) return item ? "Restart boss" : "Stage Map";
+    if (m->in_boss || m->in_bonus || has_boss_start(m,m->stage)) {
         if (m->screen==MENU_PAUSE && item==5) return "Stage Map";
         if (m->screen==MENU_LEAVE && item==1) return "Return to map";
     }
@@ -86,10 +88,10 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
         if (m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER)
             return item ? "Yes, restart" : "No, stage map";
         if (m->screen==MENU_PAUSE && item==4) return "Restart bonus round";
-        if (m->screen==MENU_PAUSE && item==5) return "Stage Map";
-        if (m->screen==MENU_LEAVE && item==1) return "Return to map";
+
         if (m->screen==MENU_RESTART && item==1) return "Restart bonus round";
     }
+    if (m->screen==MENU_GAME_OVER && item && has_boss_start(m,m->stage)) return "Stage Map";
     if (m->screen==MENU_COMPLETE && m->earned_map && m->perfect_stage) return item ? "Stage Map" : "Bonus Round";
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
     static const char *const start[STAGE_COUNT]={
@@ -179,7 +181,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             back_to_parent(m);break;
         case MENU_LEAVE:
 #ifdef MR64_ASSEMBLED
-            if((m->in_bonus || m->in_boss) && m->selected)return MENU_RETURN_MAP;
+            if((m->in_bonus || m->in_boss || has_boss_start(m,m->stage)) && m->selected)return MENU_RETURN_MAP;
 #endif
             if(m->selected)enter(m,MENU_ATTRACT);else back_to_parent(m);break;
         case MENU_LOAD:
@@ -199,6 +201,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
                 if (!m->selected) return MENU_RETURN_MAP;
                 enter(m,MENU_PLAY);return MENU_NEW_GAME;
             }
+            if (m->screen==MENU_GAME_OVER && m->selected && has_boss_start(m,m->stage)) return MENU_RETURN_MAP;
             if (m->screen==MENU_COMPLETE && m->earned_map && m->perfect_stage && !m->selected) {
                 m->selected=m->stage;
                 return MENU_ENTER_BONUS;

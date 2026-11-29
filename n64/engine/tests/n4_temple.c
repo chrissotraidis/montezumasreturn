@@ -735,7 +735,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
         }
-        if (action==MENU_ENTER_STAGE && (frontend.earned_map || frontend.in_boss)) {
+        if (action==MENU_ENTER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);stage_entry=action;
             stage_last_buttons=last_buttons;
             debugf("MR64 earned %s map score=%d treasure=%d/%d hats=%d\n",frontend.stage==STAGE_TEMPLE ? "Temple" : frontend_stage_name(frontend.stage),events->points,actors->treasure,actors->treasure_total,campaign->lives);
