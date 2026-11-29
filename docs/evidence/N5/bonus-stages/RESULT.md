@@ -111,3 +111,11 @@ The ordinary controller now follows the rotating lower pearls across both drums.
 The original Mac engine independently followed the same approach to the first three pearls and stopped at tick 689 with 1,500 points and one hat, 10.375032 seconds into BA. The native adapter associates all 48 starting positions with stable identities before running the controller. This original check covers the opening approach. The 31-pearl crossing was verified in Gopher64.
 
 Run `bash scripts/n64/bonus_clock.sh bonus8 build/roller-crossing '' drums` for the cartridge workflow. For a native comparison, set `MR64_ROLLER_HOST_ENTITIES` to its host-entities.csv, `MONTE_ENTITY_ANONYMOUS_ROOM=BA` and `MONTE_ENTITY_OBJECT_AUDIT=1`. Run `scripts/verify_native_feedback.py NEW_PRIVATE_NATIVE_DIRECTORY --route scripts/fixtures/bonus8_native.py --guest-args='-wbonus8.wpr bonus8' --entity-ids PLAYER --clock-step 5 --seconds 55 --close-on-stop`. The Gopher64 and native receipts are under `build/angles/far-drum-route-cart/` and `build/native/roller-three-confirmed/` in the bonus-damage-actions worktree.
+
+## Exterior gems on the rotating drums
+
+Inside Bonus 8, the ordinary controls first intercept 28 pearls. Steering up the outside of the far drum then collects five 1,000-point gems. Gopher64 v1.2.2 reached the 65-second timeout with 33/48, 19,000 points, one hat and zero deaths. All 4,064 cartridge states matched the independent host trace with zero position error. The mixer produced 2,087,424 stereo frames with peak 9,805, zero clipped samples and zero underruns. The recording's SHA-256 is `54badba26e81dc3c5bac8b86f4af50cecfbcc40cc82718ccd1f59012b42e69d7`.
+
+The original Mac engine independently demonstrated the outside ride on the first drum. After three interior pearls, ordinary controls carried Max to all six exterior gems. The original reported 9/48, 7,500 points and the starting hat at 25.780 seconds. The two drums rotate in opposite directions. Perfect Bonus 8 remains open.
+
+Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' rim` for the new cartridge route. For the Mac reference, use the environment and arguments from the two-drum section above with `--route scripts/fixtures/bonus8_native_outer.py`. The native reference and portable runs use separate writable directories.

@@ -1,5 +1,7 @@
 # Current status
 
+Bonus 8 now reaches 33/48 and 19,000 points in Gopher64 by riding the far drum to collect five exterior gems. The original Mac engine earned all six exterior gems on the first drum. [Bonus 8 evidence](evidence/N5/bonus-stages/RESULT.md#exterior-gems-on-the-rotating-drums).
+
 The assembled campaign with the indexed Temple renderer is in `build/n64/review/campaign-indexed-20261129/`. Two independent 53,542,912-byte production builds matched. Gopher64 verified all eighteen asset sets and cold-restored an ordinary Temple save. [Build and save evidence](evidence/N5/campaign-assets/RESULT.md#assembled-preview-with-the-indexed-temple-renderer).
 
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)
