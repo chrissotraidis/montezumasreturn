@@ -21,6 +21,8 @@ typedef struct {
     unsigned offset,pairs,count;
     bool valid,frames_ready;
     uint8_t current_colors;
+    uint8_t *beam_positions;
+    unsigned beam_count;
     unsigned slot_frame[2],slot_offset[2];
     light_point_t lights[LIGHT_MAX_RENDER];
     unsigned hits,misses,source_changes[LIGHT_MAX_RENDER];

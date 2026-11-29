@@ -7,6 +7,7 @@ static void close_level(level_t *l) {
     world_t *w=&l->world;
     residency_destroy(&l->room_stream.cache);
     for (int i=0;i<w->room_count;++i) {
+        if (l->room_light_cache) free(l->room_light_cache[i].beam_positions);
         if (l->blocks[i]) rspq_block_free(l->blocks[i]);
         world_drop_room_grid(w,i);
     }

@@ -129,13 +129,19 @@ bool lights_flicker_step(const light_flicker_def_t *definition,light_flicker_t *
 }
 
 static bool directional_strength_prepared(const light_point_t *light,float response,
-                                          const float position[3],const float normal[3],float *strength) {
+                                          const float position[3],const float normal[3],float *strength,double *cached_beam) {
     const float delta[3]={light->position[0]-position[0],light->position[1]-position[1],light->position[2]-position[2]};
     float base,quantized;
     if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized)) return false;
     if (base==0) { *strength=0;return true; }
-    const double beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+(double)delta[1]*light->direction[1])/sqrt((double)quantized);
-    if(!isfinite(beam))return false;
+    double beam;
+    if (cached_beam && !isnan(*cached_beam)) beam=*cached_beam;
+    else {
+        beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+
+               (double)delta[1]*light->direction[1])/sqrt((double)quantized);
+        if (!isfinite(beam)) return false;
+        if (cached_beam) *cached_beam=beam;
+    }
     if(beam<=0){*strength=0;return true;}
     double value=base;for(unsigned i=0;i<12;++i)value*=beam;
     if(!isfinite(value) || fabs(value)>FLT_MAX)return false;
@@ -151,7 +157,7 @@ bool lights_source_strength(const light_point_t *light,float response,const floa
         for(unsigned k=0;k<3;++k)
             if(!isfinite(light->direction[k]) || !isfinite(light->position[k]) ||
                !isfinite(position[k]) || !isfinite(normal[k])) return false;
-        return directional_strength_prepared(light,response,position,normal,strength);
+        return directional_strength_prepared(light,response,position,normal,strength,NULL);
     }
     if ((light->kind!=LIGHT_PLANAR && light->kind!=LIGHT_PLANAR_FILL && light->kind!=LIGHT_INFINITE_DIRECTIONAL) ||
         !position || !normal || !isfinite(response) || !isfinite(light->intensity) || light->intensity<0) return false;
@@ -268,7 +274,7 @@ static bool shade_rgb(const float albedo[3],float brightness,uint32_t *rgb) {
 }
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
-                       float *cached,unsigned cache_slots,unsigned changed,bool source_prepared,bool vertex_prepared) {
+                       float *cached,unsigned cache_slots,unsigned changed,bool source_prepared,bool vertex_prepared,const light_batch_t *batch) {
     if (!vertex_prepared) {
         if (!material || !position || !normal || !rgba || count>LIGHT_MAX_RENDER || (count && !points) ||
             !isfinite(material->ambient) || !isfinite(material->response)) return false;
@@ -282,7 +288,8 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
             const bool good=source_prepared && points[i].kind==LIGHT_POINT ?
                 point_strength_prepared(points[i].intensity,material->response,points[i].position,position,normal,&contribution) :
                 source_prepared && points[i].kind==LIGHT_DIRECTIONAL ?
-                directional_strength_prepared(&points[i],material->response,position,normal,&contribution) :
+                directional_strength_prepared(&points[i],material->response,position,normal,&contribution,
+                                              batch && batch->beam_slot==i ? batch->beam : NULL) :
                 lights_source_strength(&points[i],material->response,position,normal,&contribution);
             if(!good)return false;
         } else {
@@ -323,18 +330,18 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
 }
 bool lights_shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,0,false,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,0,false,false,NULL);
 }
 bool lights_shade_palette_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,0,false,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,0,false,false,NULL);
 }
 
 bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                       const light_point_t *points,unsigned count,uint8_t alpha,
                                       float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
     if(!cached)return false;
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,LIGHT_MAX_RENDER,changed,false,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,LIGHT_MAX_RENDER,changed,false,false,NULL);
 }
 
 bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
@@ -347,7 +354,7 @@ bool lights_shade_palette_batch_slots(const light_material_t *material,const flo
                                      const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
                                      unsigned changed,uint32_t *rgba) {
     if (!batch || !cached || slots>LIGHT_MAX_RENDER) return false;
-    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,false);
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,false,NULL);
 }
 
 // The level prewarm validated this immutable vertex and material with the
@@ -355,7 +362,7 @@ bool lights_shade_palette_batch_slots(const light_material_t *material,const flo
 bool lights_shade_prewarmed_vertex(const light_material_t *material,const float position[3],const float normal[3],
                                    const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
                                    unsigned changed,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,true);
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,true,batch);
 }
 
 static unsigned color_half(const uint8_t *p){return (unsigned)p[0]<<8|p[1];}
