@@ -191,3 +191,9 @@ force, texture triggers, inventory UI/other fades, moving bumper activation,
 surface mappings, fuller native contact/fluid/rope/AI behavior, the remaining
 campaign/alternate/bonus records, assembled ROM/progression/ending, secondary
 emulators and physical hardware retain their own open N5 gates.
+
+### Localizing the two extra gems in the recovery-enabled cartridge
+
+The two assembled ares runs used identical Spikes controller recordings. They entered SKBROOM with 16,500 points and 20 treasures. The earlier build collected one 1,000-point factory gem there and finished with 17,500 points. The recovery-enabled build collected three and finished with 19,500. Its cartridge played MAGIC-3.WAV at inputs 46,764, 47,012 and 47,170. Each cue matched its own host pickup event, bound sample and pitch. A cold continuation from ENDOR reproduced the same three pickups and final score.
+
+The private retail SKBROOM room script gives the SKGEMS factory product a half-unit radius, 1,000 points, treasure status and that same sound. The normal-entry native Mac reference took a different route. It earned its last treasure in SLIDE, then crossed SKBROOM without gaining points. Both the native run and the earlier cartridge finished with 17,500 points and 21 treasures, but they collected different items. These observations verify the award and sound when the portable player reaches a gem. Native trajectory and pickup-contact fidelity remain open.
