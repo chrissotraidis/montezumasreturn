@@ -8,7 +8,7 @@ import re
 
 FRAME = re.compile(
     r"MR64 player_view frame=(\d+) stage=([\d.]+) room=(\w+) "
-    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})"
+    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?"
 )
 
 
@@ -35,7 +35,12 @@ def compare(reference, candidate):
             raise ValueError(f"frame {baseline[0]} differs: {baseline[1:]} vs {tested[1:]}")
     rooms = Counter(f[2] for f in actual)
     poses = Counter(f[4] for f in actual if f[3] != "0")
-    if set(rooms) != {"CANNY", "FUNNEL", "NGCAVE"} or set(poses) != {"0", "1", "2", "3"}:
+    expected_poses = {"0", "1", "2", "3"}
+    if actual[0][6] is not None:
+        expected_poses.add("4")
+        if not any(f[6] and float(f[6]) > 0 and f[7] == "1" and f[3] != "0" for f in actual):
+            raise ValueError("missing simultaneous jump and punch")
+    if set(rooms) != {"CANNY", "FUNNEL", "NGCAVE"} or set(poses) != expected_poses:
         raise ValueError("missing opening rooms or strike variants")
     return {"matched_frames": len(actual), "rooms": rooms, "active_strike_frames": poses}
 

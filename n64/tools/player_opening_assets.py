@@ -36,11 +36,18 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         index = len(instances)
         instances.append((index, 0, (0, 0, 0), (0, 0, 0), (1, 1, 1), [], 0, 0, intrinsic_frame(props)))
         idle_clip = len(clips)
-        bindings.append((index, (idle_clip, idle_clip, idle_clip, idle_clip + 1, idle_clip, NONE)))
-        variants = ["MNTRKICK", "MNTLKICK", "MNTSKICK"] if not prefix else ["ARMSRHK", "ARMSLHK"]
+
+        variants = ["MNTRKICK", "MNTLKICK", "MNTSKICK", "MNTSTOMP"] if not prefix else ["ARMSRHK", "ARMSLHK"]
         if any(name not in authored for name in variants):
             raise ValueError(f"missing directional strike for player {body}")
         selected = [opening, strike, *variants]
+        takeoff = idle_clip
+        if not prefix:
+            if "MNTJUMPY" not in authored:
+                raise ValueError(f"missing jump animation for player {body}")
+            takeoff = idle_clip + len(selected)
+            selected.append("MNTJUMPY")
+        bindings.append((index, (idle_clip, takeoff, idle_clip, idle_clip + 1, idle_clip, NONE)))
         if all_clips:
             selected += [n for n in authored if n not in selected]
         for name in selected:
@@ -58,7 +65,7 @@ def compile_opening(main, stage, level, dest, all_clips=False):
                 raise ValueError(f"invalid node bindings for {body}/{name}")
             # Locomotion and attack drive their own frame cursor. The fall
             # and default arm clips use the rates measured during the drop.
-            fps = 24 if name == "MNTFALL" else 30
+            fps = {"MNTFALL": 24, "MNTJUMPY": 60}.get(name, 30)
             clips.append((name, animation.frames, fps, list(zip(bound, animation.tracks))))
 
     if textures != set(conv.textures) or any("using first loaded texture" in w for w in conv.warnings):

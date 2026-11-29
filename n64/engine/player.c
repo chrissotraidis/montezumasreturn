@@ -687,6 +687,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     bool floating = false;
     float impulse_up = 0;
     float swim_impulse[3]={0,0,0};
+#ifdef MR64_PLAYER_OPENING
+    if (pl->jump_pose_seconds > 0)
+        pl->jump_pose_seconds = fminf(JUMP_POSE_DURATION, pl->jump_pose_seconds + h);
+#endif
     pl->jump_timer -= h;
     if (pl->jump_timer >= 0) floating = jump && !wet;
     else pl->jump_timer = 0;
@@ -700,6 +704,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         player_time_jump += CLOCK() - tj;
         if (launch.count) {
             impulse_up = JUMP_IMPULSE;
+#ifdef MR64_PLAYER_OPENING
+            pl->jump_pose_seconds = h;
+#endif
             pl->fall_view = false;
             pl->jump_timer = JUMP_FLOAT_TIME;
             pl->jump_spent = true;
@@ -1080,6 +1087,12 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     }
     if (!strike) pl->attack_spent = false;
     else if (pl->dizzy_elapsed > 0) pl->attack_spent = true;
+#ifdef MR64_PLAYER_OPENING
+    // Retail tests the camera angle before applying this tick's glance input.
+    const bool looking_down = pl->pitch < 0;
+    const bool stomp = looking_down && !pl->grounded && PLAYER_LOCOMOTION(pl)==1 && (in->held & ACT_KICK);
+    if (strike && looking_down && !stomp) pl->attack_spent = true;
+#endif
     if (strike && pl->dizzy_elapsed == 0 && !pl->attack_spent && pl->attack_phase != 1) {
         pl->attack_phase = 1;
         pl->attack_timer = ATTACK_ACTIVE;
@@ -1089,7 +1102,8 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
 #ifdef MR64_PLAYER_OPENING
         // Retail samples turn input at press time, even during an airborne
         // kick or while Max is still rotating from a previous input.
-        if (in->held & ACT_LEFT) pl->strike_pose = STRIKE_TURN_LEFT;
+        if (stomp) pl->strike_pose = STRIKE_STOMP;
+        else if (in->held & ACT_LEFT) pl->strike_pose = STRIKE_TURN_LEFT;
         else if (in->held & ACT_RIGHT) pl->strike_pose = STRIKE_TURN_RIGHT;
         else if (pl->attack_kind == ATTACK_KICK && !pl->grounded) pl->strike_pose = STRIKE_AIR_KICK;
 #endif
@@ -1134,6 +1148,11 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         }
         if (level->rope_count) rope_catch(pl, level, in->dt);
     }
+#ifdef MR64_PLAYER_OPENING
+    if (pl->grounded || pl->water_mode || pl->rope >= 0 ||
+        (pl->attack_phase && pl->attack_kind == ATTACK_KICK))
+        pl->jump_pose_seconds = 0;
+#endif
     if (pl->landing_impact > 10) pl->health -= .01f * pl->landing_impact;
     // Native oxygen exhaustion charges one full tick of health loss when
     // that tick ends without air, including the first tick that empties it.

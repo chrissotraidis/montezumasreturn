@@ -30,6 +30,31 @@ int main(void) {
     player_tick(&player, &world, &input);
     assert(fabsf(player.health - .996f) < .000002f);
 #ifdef MR64_PLAYER_OPENING
+    player_t jumping=player;
+    input_t jump_press={.dt=.016f,.held=ACT_JUMP};
+    player_tick(&jumping,&world,&jump_press);
+    assert(fabsf(jumping.jump_pose_seconds-.016f)<1e-5f);
+    player_t landing=jumping;
+    for (int i=0;i<160;++i) player_tick(&landing,&world,&input);
+    assert(landing.grounded && landing.jump_pose_seconds==0);
+    jump_press.held=ACT_PUNCH;
+    player_tick(&jumping,&world,&jump_press);
+    assert(fabsf(jumping.jump_pose_seconds-.032f)<1e-5f);
+    jumping=player;
+    jump_press.held=ACT_JUMP;
+    player_tick(&jumping,&world,&jump_press);
+    jump_press.held=ACT_KICK;
+    player_tick(&jumping,&world,&jump_press);
+    assert(jumping.strike_pose==STRIKE_AIR_KICK && jumping.jump_pose_seconds==0);
+    for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
+        player_t angled=player;
+        angled.pitch=-.001f;
+        angled.grounded=!air;
+        input_t press={.dt=.016f,.held=ACT_RIGHT|(kick ? ACT_KICK : ACT_PUNCH)};
+        player_tick(&angled,&world,&press);
+        assert(angled.attack_phase==(air && kick));
+        if (angled.attack_phase) assert(angled.strike_pose==STRIKE_STOMP);
+    }
     // Opposite angular momentum must not choose or replace a latched hook.
     for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
         for (int turn=-1;turn<=1;++turn) {

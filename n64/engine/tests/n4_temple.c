@@ -447,9 +447,9 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     uint32_t hash = 2166136261u;
     for (size_t i = 0; i < (size_t)fb->height * fb->stride / sizeof(*pixels); ++i)
         hash = (hash ^ pixels[i]) * 16777619u;
-    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx\n",
+    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx jump=%.6f kind=%u\n",
            (unsigned long)harness_frame_number(), campaign->seconds, level->world.rooms[p->room].name,
-           p->attack_phase, p->strike_pose, (unsigned long)hash);
+           p->attack_phase, p->strike_pose, (unsigned long)hash, p->jump_pose_seconds,p->attack_kind);
     harness_frame(NULL);
     display_show(fb);
     return (uint32_t)get_ticks_us() - start;
@@ -735,11 +735,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_PLAYER_VIEW_PROBE
         pad = (joypad_inputs_t){0};
         if (ticks == 30 || ticks == 60) pad.btn.start = 1;
-        if (ticks == 780 || ticks == 840 || ticks == 900) pad.btn.z = 1;
+        if (ticks == 758 || ticks == 780 || ticks == 840 || ticks == 900) pad.btn.z = 1;
         if (ticks == 810 || ticks == 870 || ticks == 930 || ticks == 965) pad.btn.b = 1;
         if (ticks >= 835 && ticks <= 875) pad.stick_x = -60;
         if (ticks >= 895 && ticks <= 935) pad.stick_x = 60;
-        if (ticks == 957) pad.btn.a = 1;
+        if (ticks == 750 || ticks == 957 || ticks == 1008) pad.btn.a = 1;
         if (ticks >= 990 && ticks < 1030) pad.btn.c_down = 1;
         if (ticks == 1015) pad.btn.b = 1;
         if (ticks == 1060) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&

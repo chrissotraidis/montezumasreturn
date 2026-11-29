@@ -3,6 +3,7 @@
 #include "stage_paths.h"
 #include <libdragon.h>
 #include <errno.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -81,7 +82,7 @@ static const char *note_path(int slot) {
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
-typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose; } note_t;
+typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose; float jump_seconds; } note_t;
 
 static pak_result_t mount_pak(void) {
     if (!joypad_is_connected(JOYPAD_PORT_1) ||
@@ -93,6 +94,9 @@ static pak_result_t mount_pak(void) {
     return PAK_OK;
 }
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
+static void store_be32(uint8_t p[4],uint32_t n) {
+    p[0]=(uint8_t)(n>>24);p[1]=(uint8_t)(n>>16);p[2]=(uint8_t)(n>>8);p[3]=(uint8_t)n;
+}
 static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     note_t note={0};
     FILE *f=fopen(note_path(index),"rb");
@@ -116,10 +120,27 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
             // Earlier cartridges stop reading at the length in the header.
             // Bind the optional cosmetic footer to this exact snapshot so a
             // stale footer in the final Pak page cannot select a different pose.
-            if (note.valid && size+8<=SNAPSHOT_MAX && fread(data+size,1,8,f)==8 &&
-                !memcmp(data+size,"MRP",3) && data[size+3]>=STRIKE_TURN_LEFT &&
-                data[size+3]<=STRIKE_AIR_KICK && be32(data+size+4)==snapshot_crc(data,size+4))
-                note.strike_pose=data[size+3];
+            if (note.valid && size+8<=SNAPSHOT_MAX) {
+                uint8_t *tail=data+size;
+                size_t available=SNAPSHOT_MAX-size;
+                size_t extra=fread(tail,1,available<20 ? available : 20,f);
+                size_t offset=0;
+                if (extra>=8 && !memcmp(tail,"MRP",3) && tail[3]>=STRIKE_TURN_LEFT &&
+                    tail[3]<=STRIKE_STOMP && be32(tail+4)==snapshot_crc(data,size+4)) {
+                    note.strike_pose=tail[3];
+                    offset=8;
+                }
+                tail+=offset;
+                if (extra>=offset+12 && !memcmp(tail,"MRJ",4) &&
+                    be32(tail+8)==snapshot_crc(data,size+offset+8)) {
+                    uint32_t bits=be32(tail+4);
+                    if ((bits&0x7f800000u)!=0x7f800000u) {
+                        float seconds;
+                        memcpy(&seconds,&bits,4);
+                        if (seconds>0 && seconds<=JUMP_POSE_DURATION) note.jump_seconds=seconds;
+                    }
+                }
+            }
         }
     }
     fclose(f);
@@ -155,24 +176,34 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     const uint32_t next=latest<0 ? 1 : notes[latest].generation+1;
     size_t size;
     const unsigned pose=state->player->strike_pose;
-    if (pose) {
-        if (pose>STRIKE_AIR_KICK || !state->player->attack_phase ||
+    const float jump=state->player->jump_pose_seconds;
+    if (!isfinite(jump) || jump<0 || jump>JUMP_POSE_DURATION) { result=PAK_BAD_SAVE; goto done; }
+    if (pose || jump) {
+        if (pose && (pose>STRIKE_STOMP || !state->player->attack_phase ||
             !state->player->attack_kind || state->player->attack_kind>ATTACK_KICK ||
-            (pose==STRIKE_AIR_KICK && state->player->attack_kind!=ATTACK_KICK)) { result=PAK_BAD_SAVE; goto done; }
+            (pose>=STRIKE_AIR_KICK && state->player->attack_kind!=ATTACK_KICK))) { result=PAK_BAD_SAVE; goto done; }
         player_t legacy=*state->player;
         snapshot_state_t compatible=*state;
         compatible.player=&legacy;
         legacy.strike_pose=STRIKE_STRAIGHT;
+        legacy.jump_pose_seconds=0;
         size=snapshot_write(&compatible,next,data,SNAPSHOT_MAX);
     } else size=snapshot_write(state,next,data,SNAPSHOT_MAX);
     if (!size || size>PAK_SNAPSHOT_MAX) { result=PAK_TOO_LARGE; goto done; }
     size_t stored=size;
     if (pose) {
-        memcpy(data+size,"MRP",3);
-        data[size+3]=pose;
-        uint32_t crc=snapshot_crc(data,size+4);
-        for (int i=0;i<4;++i) data[size+4+i]=(uint8_t)(crc>>(24-i*8));
+        memcpy(data+stored,"MRP",3);
+        data[stored+3]=pose;
+        store_be32(data+stored+4,snapshot_crc(data,stored+4));
         stored+=8;
+    }
+    if (jump) {
+        uint32_t bits;
+        memcpy(&bits,&jump,4);
+        memcpy(data+stored,"MRJ",4);
+        store_be32(data+stored+4,bits);
+        store_be32(data+stored+8,snapshot_crc(data,stored+8));
+        stored+=12;
     }
     const size_t pages=(stored+255)/256;
     result=check_space(&notes[target],pages);
@@ -188,11 +219,12 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     result=mount_pak();
     if (result!=PAK_OK) goto done;
     const note_t checked=read_note(state,target,verify);
-    if (!checked.valid || checked.size!=size || checked.strike_pose!=pose || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
+    if (!checked.valid || checked.size!=size || checked.strike_pose!=pose || checked.jump_seconds!=jump || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
     if (generation) *generation=next;
     debugf("MR64 pak saved slot=%c generation=%lu bytes=%lu pages=%lu crc=%08lx\n",
            'A'+target,(unsigned long)next,(unsigned long)size,(unsigned long)pages,
            (unsigned long)snapshot_crc(data,size));
+    if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;
 done:
     free(data); free(verify); cpakfs_unmount(JOYPAD_PORT_1);
@@ -208,12 +240,14 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     if (latest<0) { result=notes[0].exists || notes[1].exists ? PAK_BAD_SAVE : PAK_EMPTY; goto done; }
     const note_t selected=read_note(state,latest,data);
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
+    state->player->jump_pose_seconds=selected.jump_seconds;
     if (selected.strike_pose && state->player->attack_phase && state->player->attack_kind &&
-        (selected.strike_pose!=STRIKE_AIR_KICK || state->player->attack_kind==ATTACK_KICK))
+        (selected.strike_pose<STRIKE_AIR_KICK || state->player->attack_kind==ATTACK_KICK))
         state->player->strike_pose=selected.strike_pose;
     debugf("MR64 pak loaded slot=%c generation=%lu bytes=%lu crc=%08lx\n",
            'A'+latest,(unsigned long)selected.generation,(unsigned long)selected.size,
            (unsigned long)snapshot_crc(data,selected.size));
+    if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;
 done:
     free(data); cpakfs_unmount(JOYPAD_PORT_1);
@@ -257,9 +291,7 @@ _Static_assert(sizeof(player_directory_t)<=256,"player directory must fit one Pa
 static const uint8_t directory_magic[8]={'M','R','6','4','N','M','0','1'};
 static const char *directory_paths[]={"cpak1:/MR64.HB-PLAYERS.A","cpak1:/MR64.HB-PLAYERS.B"};
 
-static void store_be32(uint8_t p[4],uint32_t n) {
-    p[0]=(uint8_t)(n>>24);p[1]=(uint8_t)(n>>16);p[2]=(uint8_t)(n>>8);p[3]=(uint8_t)n;
-}
+
 static bool valid_name(const char *name) {
     for (unsigned i=0;i<=PLAYER_NAME_LENGTH;++i) {
         const char c=name[i];

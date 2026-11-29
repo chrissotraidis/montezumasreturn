@@ -36,6 +36,23 @@ static void strike_note(void) {
     assert(pak_save(&state,&generation)==PAK_OK && generation==2);
     f=fopen(note_path(1),"rb");assert(f);
     assert(fread(stored,1,sizeof stored,f)==size);fclose(f);
+    player.attack_kind=ATTACK_PUNCH;
+    player.jump_pose_seconds=.656f;
+    player.strike_pose=STRIKE_TURN_LEFT;
+    assert(pak_save(&state,&generation)==PAK_OK && generation==3);
+    f=fopen(note_path(0),"rb");assert(f);
+    bytes=fread(stored,1,sizeof stored,f);fclose(f);
+    player.jump_pose_seconds=0;
+    player.strike_pose=STRIKE_STRAIGHT;
+    assert(snapshot_write(&state,3,legacy,sizeof legacy)==size);
+    assert(bytes==size+20 && !memcmp(legacy,stored,size));
+    assert(pak_load(&state,&generation)==PAK_OK && player.jump_pose_seconds==.656f &&
+           player.strike_pose==STRIKE_TURN_LEFT);
+    assert(snapshot_write(&state,3,legacy,sizeof legacy)==size+4);
+    player.jump_pose_seconds=0;
+    assert(snapshot_read(&state,legacy,size+4,NULL) && player.jump_pose_seconds==.656f);
+    f=fopen(note_path(0),"r+b");assert(f);fseek(f,-1,SEEK_END);fputc(stored[bytes-1]^1,f);fclose(f);
+    assert(pak_load(&state,&generation)==PAK_OK && !player.jump_pose_seconds && player.strike_pose==STRIKE_TURN_LEFT);
 }
 int main(void) {
     strike_note();

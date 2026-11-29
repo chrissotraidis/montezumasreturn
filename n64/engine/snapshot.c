@@ -115,13 +115,16 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
     // The legacy kind occupies the low two bits. A directional pose is
     // present only for an active strike. Straight and idle notes retain
     // their exact prior representation.
-    if ((io->mode==0 || io->mode==2) && (p.attack_kind>ATTACK_KICK || p.strike_pose>STRIKE_AIR_KICK))
+    if ((io->mode==0 || io->mode==2) && (p.attack_kind>ATTACK_KICK || p.strike_pose>STRIKE_STOMP))
         io->good=false;
-    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2),1);
+    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2) | (p.jump_pose_seconds!=0 ? 128u : 0u),1);
+    p.jump_pose_seconds=(strike & 128u) ? real(io,p.jump_pose_seconds) : 0;
+    if (p.jump_pose_seconds<0 || p.jump_pose_seconds>JUMP_POSE_DURATION) io->good=false;
+    strike &= 127u;
     p.attack_kind=strike & 3;
     p.strike_pose=strike >> 2;
-    if (p.strike_pose>STRIKE_AIR_KICK || (p.strike_pose && (!p.attack_phase || !p.attack_kind)) ||
-        (p.strike_pose==STRIKE_AIR_KICK && p.attack_kind!=ATTACK_KICK)) io->good=false;
+    if (p.strike_pose>STRIKE_STOMP || (p.strike_pose && (!p.attack_phase || !p.attack_kind)) ||
+        (p.strike_pose>=STRIKE_AIR_KICK && p.attack_kind!=ATTACK_KICK)) io->good=false;
     p.attack_spent=boolean(io,p.attack_spent); p.attack_timer=real(io,p.attack_timer);
     p.attack_serial=number(io,p.attack_serial,4); p.rope=(int16_t)number(io,(uint16_t)p.rope,2);
     p.rope_cooldown=real(io,p.rope_cooldown);

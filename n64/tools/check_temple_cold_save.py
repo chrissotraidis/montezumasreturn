@@ -82,7 +82,24 @@ def check(first_log, cold_log, memory, neutral_host_trace=None):
         payload.extend(pak[page * 256:(page + 1) * 256])
         page = struct.unpack_from(">H", pak, 256 + page * 2)[0]
     length = int(size)
-    if len(seen) != int(pages) or len(seen) != (length + 255) // 256 or length < 52:
+    stored = length
+    if (len(payload) >= stored + 8 and payload[stored:stored+3] == b"MRP"
+            and 1 <= payload[stored+3] <= 4
+            and struct.unpack_from(">I", payload, stored+4)[0] == zlib.crc32(payload[:stored+4])):
+        stored += 8
+    jump = None
+    if "MR64 pak jump seconds=" in first or "MR64 pak jump seconds=" in cold:
+        pattern = r"MR64 pak jump seconds=([0-9]+\.[0-9]+)"
+        jump = once(pattern, first)
+        if (once(pattern, cold) != jump or payload[stored:stored+4] != b"MRJ\0"
+                or len(payload) < stored + 12
+                or struct.unpack_from(">I", payload, stored+8)[0] != zlib.crc32(payload[:stored+8])):
+            raise ValueError("stored jump pose differs from its save/load receipts")
+        seconds = struct.unpack_from(">f", payload, stored+4)[0]
+        if not 0 < seconds <= 1.25 or f"{seconds:.9f}" != jump:
+            raise ValueError("invalid jump time in the Pak")
+        stored += 12
+    if len(seen) != int(pages) or len(seen) != (stored + 255) // 256 or length < 52:
         raise ValueError("note length differs from its allocation")
     if (payload[:8] != b"MR64SV05" or struct.unpack_from(">I", payload, 8)[0] != length
             or struct.unpack_from(">I", payload, 20)[0] != int(generation)
@@ -90,6 +107,9 @@ def check(first_log, cold_log, memory, neutral_host_trace=None):
         raise ValueError("stored snapshot differs from the cartridge receipts")
     result = dict(slot=slot, generation=int(generation), bytes=length, pages=len(seen), crc=crc,
                   restored_stage_seconds=saved[1])
+    if jump is not None:
+        result["jump_pose_seconds"] = jump
+        result["stored_bytes"] = stored
     if neutral_host_trace:
         # In MR64SV05 the first field after the 40-byte header is the player position.
         result["matched_running_samples"] = check_neutral_play(

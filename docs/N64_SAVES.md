@@ -515,3 +515,21 @@ tree and revision `10ba296` on a fresh test card. The older reader opened a
 generation-one directional kick at 111 points and 0.75 health, then saved
 generation two. The current reader reopened generation two. The Pak probe
 also checks the legacy bytes and the damaged-trailer recovery.
+
+### Pausing and cold-loading in the middle of a jump
+
+The jump trial stores a twelve-byte optional trailer when the legs are
+animating after takeoff. Its checksum covers the playable snapshot and
+any preceding directional-strike trailer. An intact strike trailer can
+still restore a hook if the later jump trailer is damaged. Old cartridges
+read the ordinary snapshot through its header length.
+
+On Android ParaLLEl the standalone Temple cartridge jumped, paused in
+midair and wrote generation one at 15.455858 stage seconds. A fresh process
+loaded the note from the title screen at the same time with the same
+0.255999714 seconds elapsed in the jump animation. The playable snapshot
+was 12,816 bytes (CRC `b4851a77`), and the note including the jump trailer
+occupied 12,828 bytes on 51 pages. The resumed audio contained 55,458
+stereo frames. The preceding lighting cartridge loaded a separate copy of
+the new card at the same stage time and resumed with stereo audio.
+Changing a jump-time byte in a private copy failed the cold-save checker.

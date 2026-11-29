@@ -551,3 +551,43 @@ capture the ISViewer log, then run:
 ```sh
 python3 n64/tools/check_player_view.py reference.log candidate.log
 ```
+
+### Jumping and looking down in Temple
+
+Three jumps in the original cave used ordinary Ctrl with Page Down held.
+The native game drew the knees rising, then the boots extending beneath the
+camera. The jump clip MNTJUMPY advanced at 60 animation frames per simulation
+second. Across four native recordings, all 234 samples in 12 jump intervals
+agreed with that rate within 0.000031 frames. Releasing jump did not rewind
+the legs. A kick interrupted them. The separate 555-tick downward-view
+fixture contributed 639 jump joints and 144 stomp joints. All 15,920
+comparable joint transforms in that fixture matched the packaged sampler
+within 0.000000865 per component.
+
+A further 36 native input combinations varied pitch, strike and airborne
+state. Another 48 tested pressing or releasing the glance on the attack tick,
+including attacks while turning. Retail evaluates the previous camera pitch.
+At negative pitch, an airborne kick selects MNTSTOMP even with a turn held.
+A grounded kick or punch at negative pitch does not start. Pressing the
+downward glance and strike together from level view still allows the ordinary
+strike. Upward glances allow the ordinary straight or turning attack.
+
+The opt-in cartridge starts the leg clock on an actual dry takeoff. A
+level-view airborne punch can show the arms and jumping legs together.
+On Android ParaLLEl, three controller jumps under a downward glance showed
+Max's rising knees and extending boots. The last kick displayed both boots
+in the stomp. The same view in the previous cartridge showed only the floor
+during an ordinary jump. The two rendering probes again matched all 501
+frame fingerprints, including 12 active stomp frames. Both probes included the new pose selection.
+
+To repeat the Mac run, use scripts/fixtures/temple_jump_view.py with the
+Temple direct entry, PLAYER entity filter, animation trace, five-presentation
+capture interval and 16 ms pinned clock. The resting stance visible between
+jumps in these native captures is still missing from the cartridge. Retail
+also varies the attack hold duration; exact held-stomp timing remains open.
+
+The assembled campaign trial also completed the three-jump control sequence
+on Android, returned to Pause and delivered 858,993 stereo frames. The
+62,357,504-byte playable image passed the full 2,736-file check. Its only
+changed staged file relative to the visibility build was the player animation
+bundle. Stage save identities and both ending streams matched.

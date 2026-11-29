@@ -117,7 +117,7 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     const char *room = scene->world.rooms[player->room].name;
     const bool descending = player->v[1] < 0 &&
         (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
-    if (!descending && !player->attack_phase) return;
+    if (!descending && !player->attack_phase && !player->jump_pose_seconds) return;
     if (!geometry) load_opening();
     light_point_t selected[LIGHT_MAX_RENDER];
     unsigned count = 0;
@@ -125,7 +125,11 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     if (lit && count) level_lighting_begin(&materials);
     const light_point_t *lights = lit && count ? selected : NULL;
     bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
-    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
+    if (player->jump_pose_seconds > 0 && !kick) {
+        // Hold the last authored pose if a long jump outlasts the clip.
+        draw_part(player, 0, ANIM_MOVE, 0, fminf(player->jump_pose_seconds, JUMP_POSE_DURATION-.0001f),
+                  slot, lights, count, viewport);
+    } else if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward
         // frame 24. The controller's strike/recovery timer survives Pak loads.
