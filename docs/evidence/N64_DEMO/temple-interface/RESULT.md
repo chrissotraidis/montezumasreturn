@@ -381,3 +381,40 @@ MR64_PLAYER_OPENING=1 bash scripts/n64/demo.sh temple-opening-review rdp-compat
 The opt-in build adds ten player files. All 202 existing staged files,
 including the save identity, matched the private compatibility release.
 Only the opening descent in CANNY and FUNNEL currently draws the model.
+
+### Standing punch and front kick
+
+The private headless retail run pressed Shift to punch and Space to kick in
+the first cave. The arm model selected ARMSHURC and the leg model selected
+MNTFKICK. In both moves the pose advances to frame five, holds and retracts.
+The Mac animation trace captured 21,792 joint transforms in 681 ticks.
+The cartridge sampler reproduced all of them within 0.000001013 per
+component, including 7,383 arm-punch and 279 front-kick joint samples.
+
+The experimental renderer now selects these two clips from ordinary N64
+controller actions. It derives their poses from the existing saved strike
+and recovery timers. The existing cartridge timers approximate the original
+hold and release behavior. Native pose samples establish clip geometry;
+phase-matched strike pictures on the cartridge remain pending. The opening
+fall and both combat actions have separate fenced matrix storage as needed.
+
+The normal assembled build supports the same option. The shared limb assets
+reside under the Temple directory and can be loaded from any stage, including
+a direct save load. The boss-start compatibility build contains 2,735 files
+in a 62,308,352-byte cartridge. Its 2,725 existing files matched the prior
+compatibility campaign byte for byte, including all 27 save identities and
+both ending streams. The ten additional files are the player bodies, poses,
+texture table and seven textures. This is a filesystem comparison; a complete
+campaign playthrough with the experimental renderer is still outstanding.
+
+```sh
+MR64_PLAYER_OPENING=1 bash scripts/n64/campaign_assets.sh player-review boss-starts rdp-compat
+```
+
+For the native input fixture, use scripts/fixtures/temple_player_poses.py at
+a 16 ms pinned clock step. It continues the standing strikes with forward
+and backward walking, strafes and a turn. From tick 650, the forward/backward
+rate matched all 127 walking samples using the magnitude of the full velocity
+vector, capped at 3.5 units per second, scaled to 50 animation frames per
+second and reversed for backward travel. Turning in place can animate the
+strafe pose with zero translational speed.

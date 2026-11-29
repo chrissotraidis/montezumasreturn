@@ -17,13 +17,13 @@ def compile_opening(main, stage, level, dest, all_clips=False):
     player = conv.library.oat("PLAYER")
     models, instances, clips, bindings = [], [], [], []
     textures = set()
-    for prefix, opening in (("", "MNTFALL"), ("arms:", "ARMSROPE")):
+    for prefix, opening, strike in (("", "MNTFALL", "MNTFKICK"), ("arms:", "ARMSROPE", "ARMSHURC")):
         props = {key[len(prefix):]: value for key, value in player.items()
                  if key.startswith(prefix) and ":" not in key[len(prefix):]}
         body = props["body"][0].upper()
         authored = list(dict.fromkeys(entry.upper() for entry in props["body_anim"]))
-        if opening not in authored:
-            raise ValueError(f"{opening} missing from player {body}")
+        if opening not in authored or strike not in authored:
+            raise ValueError(f"missing opening or strike animation for player {body}")
         model = parse_model(main.read(body + ".VRX"))
         for part in model.parts.values():
             textures.update(face.surface.texture for face in part.faces if face.surface.texture)
@@ -31,8 +31,12 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         models.append((body, nodes, b""))
         index = len(instances)
         instances.append((index, 0, (0, 0, 0), (0, 0, 0), (1, 1, 1), [], 0, 0, intrinsic_frame(props)))
-        bindings.append((index, (len(clips),) * 6))
-        for name in [opening] + ([n for n in authored if n != opening] if all_clips else []):
+        idle_clip = len(clips)
+        bindings.append((index, (idle_clip, idle_clip, idle_clip, idle_clip + 1, idle_clip, NONE)))
+        selected = [opening, strike]
+        if all_clips:
+            selected.extend(n for n in authored if n not in (opening, strike))
+        for name in selected:
             animation = parse_kip(main.read(name + ".KIP"))
             bound = bind_nodes(animation, model.nodes)
             if body == "MLEGS" and name == "MNTSKICK":

@@ -9,15 +9,16 @@ static animations_t animations;
 static level_t materials;
 static T3DMat4FP *matrices;
 static const uint8_t *geometry;
+static unsigned nodes_per_slot;
 
 static void load_opening(void) {
     int bytes;
-    geometry = asset_load(STAGE_ROM("player/objects.bin"), &bytes);
+    geometry = asset_load(PLAYER_ROM("objects.bin"), &bytes);
     assertf(geometry && bodies_init(&bodies, geometry, bytes, 1), "player geometry");
-    const uint8_t *clips = asset_load(STAGE_ROM("player/animations.bin"), &bytes);
+    const uint8_t *clips = asset_load(PLAYER_ROM("animations.bin"), &bytes);
     assertf(clips && animations_init(&animations, clips, bytes, bodies.count), "player clips");
     animations_reset(&animations);
-    const level_texture_t *textures = asset_load(STAGE_ROM("player/textures.bin"), &bytes);
+    const level_texture_t *textures = asset_load(PLAYER_ROM("textures.bin"), &bytes);
     assertf(textures && bytes > 0 && bytes % sizeof(*textures) == 0, "player textures");
     const unsigned count = bytes / sizeof(*textures);
     materials.world.textures = textures;
@@ -27,33 +28,52 @@ static void load_opening(void) {
     assertf(materials.sprites && materials.sprite_used, "player texture table");
     for (unsigned t = 0; t < count; ++t) {
         char path[80];
-        snprintf(path, sizeof(path), "%splayer/%.8s.sprite", stage_rom_root(), textures[t].name);
+        snprintf(path, sizeof(path), PLAYER_ROM("%.8s.sprite"), textures[t].name);
         materials.sprites[t] = sprite_load(path);
         assertf(materials.sprites[t], "player texture %.8s", textures[t].name);
     }
-    matrices = malloc_uncached(2 * bodies.models[0].node_count * sizeof(*matrices));
+    nodes_per_slot = bodies.models[0].node_count + bodies.models[1].node_count;
+    matrices = malloc_uncached(2 * nodes_per_slot * sizeof(*matrices));
     assertf(matrices, "player pose matrices");
 }
 
-void player_opening_draw(const player_t *player, const char room[8], float seconds, unsigned slot) {
-    if ((strncmp(room, "CANNY", 8) && strncmp(room, "FUNNEL", 8)) || player->v[1] >= 0) return;
-    if (!geometry) load_opening();
-    body_t *legs = &bodies.list[0];
+static void draw_part(const player_t *player, int part, int role, float seconds, unsigned slot) {
+    body_t *body = &bodies.list[part];
     const float c = cosf(player->yaw), s = sinf(player->yaw);
-    legs->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
-    memcpy(legs->now.t, player->p, sizeof(legs->now.t));
-    animations.states[animations.binding_of[0]].seconds = seconds;
+    body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
+    memcpy(body->now.t, player->p, sizeof(body->now.t));
+    animations_step(&animations, part, role, 0);
+    animation_state_t *state = &animations.states[animations.binding_of[part]];
+    state->seconds = seconds;
+    state->previous_clip = UINT16_MAX; // PLAYER.OAT disables smoothing on both bodies.
     const poses_t pose = {.bodies = &bodies, .animations = &animations};
-    const int count = bodies.models[0].node_count;
+    const int count = bodies.models[part].node_count;
     xform_t nodes[count];
-    poses_draw_nodes(&pose, 0, nodes);
-    const object_node_t *metadata = bodies_nodes(&bodies, 0);
-    T3DMat4FP *frame = matrices + slot * count;
+    poses_draw_nodes(&pose, part, nodes);
+    const object_node_t *metadata = bodies_nodes(&bodies, part);
+    T3DMat4FP *frame = matrices + slot * nodes_per_slot + (part ? bodies.models[0].node_count : 0);
     for (int n = 0; n < count; ++n) {
         if (!metadata[n].batch_count) continue;
         objects_pose_to_fixed(&frame[n], &nodes[n]);
         t3d_matrix_push(&frame[n]);
         level_draw_batches(&materials, geometry + metadata[n].batches, metadata[n].batch_count);
         t3d_matrix_pop(1);
+    }
+}
+
+void player_opening_draw(const player_t *player, const char room[8], float seconds, unsigned slot) {
+    const bool descending = player->v[1] < 0 &&
+        (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
+    if (!descending && !player->attack_phase) return;
+    if (!geometry) load_opening();
+    bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
+    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, seconds, slot);
+    if (player->attack_phase) {
+        // The original extends to frame five, holds, then retracts toward
+        // frame 24. The controller's strike/recovery timer survives Pak loads.
+        float frame = player->attack_phase == 1
+            ? fminf(4.9999f, (ATTACK_ACTIVE - player->attack_timer) * (kick ? 66.67f : 100.f))
+            : fminf(24.f, 4.9999f + (ATTACK_RECOVER - player->attack_timer) * 73.64f);
+        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, frame / 30.f, slot);
     }
 }

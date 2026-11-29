@@ -388,6 +388,9 @@ $(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(B
 
 # Only stage-local file lookups need a different object in the campaign build.
 STAGED_NAMES = level objects effects music frontend frontend_draw hud pak
+ifeq ($(MR64_PLAYER_OPENING),1)
+STAGED_NAMES += player_opening
+endif
 STAGED_ENGINE = $(FINALE_OBJECTS) $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
                 $(addprefix $(BUILD_DIR)/assembled/,$(addsuffix .o,$(STAGED_NAMES) stage_paths campaign_stage))
 $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
