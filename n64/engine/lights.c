@@ -268,11 +268,13 @@ static bool shade_rgb(const float albedo[3],float brightness,uint32_t *rgb) {
 }
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
-                       float *cached,unsigned cache_slots,unsigned changed,bool source_prepared) {
-    if (!material || !position || !normal || !rgba || count>LIGHT_MAX_RENDER || (count && !points) ||
-        !isfinite(material->ambient) || !isfinite(material->response)) return false;
-    for (int k=0;k<3;++k) if (!isfinite(position[k]) || !isfinite(normal[k]) ||
-        !isfinite(material->albedo[k]) || material->albedo[k]<0) return false;
+                       float *cached,unsigned cache_slots,unsigned changed,bool source_prepared,bool vertex_prepared) {
+    if (!vertex_prepared) {
+        if (!material || !position || !normal || !rgba || count>LIGHT_MAX_RENDER || (count && !points) ||
+            !isfinite(material->ambient) || !isfinite(material->response)) return false;
+        for (int k=0;k<3;++k) if (!isfinite(position[k]) || !isfinite(normal[k]) ||
+            !isfinite(material->albedo[k]) || material->albedo[k]<0) return false;
+    }
     float brightness=0,prepared[LIGHT_MAX_RENDER];
     for (unsigned i=0;i<count;++i) {
         float contribution;
@@ -285,9 +287,12 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
             if(!good)return false;
         } else {
             contribution=cached[i];
-            if (!isfinite(contribution)) return false;
+            if (!vertex_prepared && !isfinite(contribution)) return false;
         }
-        if(i<cache_slots)prepared[i]=contribution;
+        if(i<cache_slots) {
+            if(vertex_prepared) cached[i]=contribution;
+            else prepared[i]=contribution;
+        }
         // Keep the original order and f32 additions, including signed responses.
         brightness+=contribution;
     }
@@ -313,23 +318,23 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
             result=channel*0x010101u;
         }else if(!shade_rgb(material->albedo,(float)scale/256,&result))return false;
     }else if(!shade_rgb(material->albedo,brightness+material->ambient,&result))return false;
-    if(cached)memcpy(cached,prepared,(count<cache_slots ? count : cache_slots)*sizeof *cached);
+    if(cached && !vertex_prepared)memcpy(cached,prepared,(count<cache_slots ? count : cache_slots)*sizeof *cached);
     *rgba=result<<8|alpha;return true;
 }
 bool lights_shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,0,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,false,NULL,0,0,false,false);
 }
 bool lights_shade_palette_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba) {
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,0,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,NULL,0,0,false,false);
 }
 
 bool lights_shade_palette_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                       const light_point_t *points,unsigned count,uint8_t alpha,
                                       float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba) {
     if(!cached)return false;
-    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,LIGHT_MAX_RENDER,changed,false);
+    return shade_rgba(material,position,normal,points,count,alpha,rgba,true,cached,LIGHT_MAX_RENDER,changed,false,false);
 }
 
 bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
@@ -342,7 +347,15 @@ bool lights_shade_palette_batch_slots(const light_material_t *material,const flo
                                      const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
                                      unsigned changed,uint32_t *rgba) {
     if (!batch || !cached || slots>LIGHT_MAX_RENDER) return false;
-    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true);
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,false);
+}
+
+// The level prewarm validated this immutable vertex and material with the
+// checked shader. The draw owner discards the room on any evaluation failure.
+bool lights_shade_prewarmed_vertex(const light_material_t *material,const float position[3],const float normal[3],
+                                   const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
+                                   unsigned changed,uint32_t *rgba) {
+    return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,true);
 }
 
 static unsigned color_half(const uint8_t *p){return (unsigned)p[0]<<8|p[1];}

@@ -315,7 +315,9 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 if (!isfinite(length) || length<=0) return false;
                 for (int k=0;k<3;++k) frame->normal[k]*=(determinant<0 ? -1 : 1)/length;
             }
-            const bool good=contributions ?
+            const bool good=contributions && reuse_frames ?
+                lights_shade_prewarmed_vertex(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
+                                              contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : contributions ?
                 lights_shade_palette_batch_slots(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
                                                  contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : level->world.room_lighting ?
                 lights_shade_palette_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba) :

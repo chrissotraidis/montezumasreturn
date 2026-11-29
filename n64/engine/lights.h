@@ -111,6 +111,9 @@ bool lights_shade_palette_cached_rgba(const light_material_t *material,const flo
 bool lights_shade_palette_batch_slots(const light_material_t *material,const float position[3],const float normal[3],
                                      const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
                                      unsigned changed,uint32_t *rgba);
+bool lights_shade_prewarmed_vertex(const light_material_t *material,const float position[3],const float normal[3],
+                                     const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
+                                     unsigned changed,uint32_t *rgba);
 bool lights_shade_palette_batch_cached_rgba(const light_material_t *material,const float position[3],const float normal[3],
                                             const light_batch_t *batch,uint8_t alpha,
                                             float cached[LIGHT_MAX_RENDER],unsigned changed,uint32_t *rgba);
