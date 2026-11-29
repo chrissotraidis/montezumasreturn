@@ -165,3 +165,9 @@ The earned GP02 results framebuffer showed 84/84, a 61,450 stage score, a 4,000 
 The full normal-entry Lair check now reads the nine captured cartridge framebuffers from Cat results through the Dragonfly entrance and associates the three gameplay captures with inputs 12,000, 30,000 and 45,000. On the completed GP01 route, all 47,863 controller states matched the host. The earned Lair and Dragonfly map emblems matched their respective 32×32 regions in the retail-derived campaign artwork within the existing RGBA16 tolerance. The largest mean error over any RGB channel was 2.76 levels out of 255 for Lair and 2.69 for Dragonfly. Substituting the earlier map for the unlocked Dragonfly map failed the check.
 
 The GP02 run uses a different controller route. Its Cat results, earned Lair map and Lair entrance matched all pixels of the earlier cartridge captures. At input 12,000 GP02 reached UPPLATST while GP01 was in BOUNCE, so that pair shows different locations.
+
+### Hard-landing Lair from an earned Cat save
+
+The revised cartridge on ares opened a copy of the earned Cat save, advanced through the results and map, and played from Lair’s ordinary entrance to UNDONE. All 48,960 controller inputs matched the host trace. Max finished with 21,700 stage points, 18 treasures and three hats, then entered Dragonfly at WENTER. The copied Controller Pak matched its starting file byte for byte after the run.
+
+The verifier checked nine framebuffer captures, including UPPLATST, FHITT and HBOSS. On the Lair and Dragonfly map emblems the largest mean per-channel difference from the retail artwork was 2.76 levels out of 255. The mixer produced 29,522,432 stereo frames with zero clipping and underruns. All 143,360 audited samples matched. The private evidence is in `build/n64/campaign/impact-lair-01/run.phEaBo`. To repeat the picture checks, pass the matching converted campaign directory to `check_live_lair.py` with `--art`.
