@@ -117,8 +117,10 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
     // The settled stance is visible on a downward glance. Measure motion
     // relative to the supporting surface so a stationary rider keeps it.
+    // A released shuffle has already selected a resting foot while yaw coasts.
+    const bool settling = player->walk_variant >= GAIT_RIGHT_REST;
     bool standing = player->pitch < 0 && player->grounded && PLAYER_LOCOMOTION(player) == 1 &&
-                    fabsf(player->yaw_rate) < .01f;
+                    (settling || fabsf(player->yaw_rate) < .01f);
     if (standing) {
         float speed_squared = 0;
         for (int i = 0; i < 3; ++i) {
@@ -143,7 +145,6 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     } else if (walking && !kick) {
         draw_part(player, 0, ANIM_HIT, player->walk_variant, player->walk_frame / 30.f, slot, lights, count, viewport);
     } else if (standing && !kick) {
-        bool settling = player->walk_variant >= GAIT_RIGHT_REST;
         draw_part(player, 0, ANIM_IDLE, player->walk_variant == GAIT_LEFT_REST,
                   (settling ? player->walk_frame : 9.999f) / 30.f, slot, lights, count, viewport);
     } else if (descending && !kick) draw_part(player, 0, ANIM_RUN, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);

@@ -29,7 +29,7 @@ def read_probe(path):
     return frames
 
 
-def compare(reference, candidate, diagonal_native=None):
+def compare(reference, candidate, diagonal_native=None, hidden=None):
     expected = read_probe(reference)
     actual = read_probe(candidate)
     if len(expected) != len(actual):
@@ -118,6 +118,18 @@ def compare(reference, candidate, diagonal_native=None):
         if gaps[0] > 2.3 or max(gaps[1:]) > .05:
             raise ValueError(f"diagonal stride differs from the native reference: {gaps}")
         report["diagonal_phase_errors"] = gaps
+    if hidden:
+        invisible = read_probe(hidden)
+        if len(invisible) != len(actual) or len(actual) < 691:
+            raise ValueError("missing paired turn-release captures")
+        if any(a[:5]+a[6:] != b[:5]+b[6:] for a, b in zip(actual, invisible)):
+            raise ValueError("hidden and visible player traces differ")
+        release_frames = [int(a[0]) for a in actual if 675 <= int(a[0]) <= 691 or 717 <= int(a[0]) <= 721]
+        for frame in release_frames:
+            shown, omitted = actual[frame-31], invisible[frame-31]
+            if shown[8] != "0" or shown[10] != "4" or shown[5] == omitted[5]:
+                raise ValueError(f"missing resting foot after turn at frame {frame}")
+        report["visible_turn_release_frames"] = len(release_frames)
     return report
 
 
@@ -126,5 +138,6 @@ if __name__ == "__main__":
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--diagonal-native", type=Path, help="16 ms diagonal animation CSV")
+    parser.add_argument("--hidden", type=Path, help="verify visible boots immediately after releasing both turns")
     args = parser.parse_args()
-    print(json.dumps(compare(args.reference, args.candidate, args.diagonal_native), indent=2))
+    print(json.dumps(compare(args.reference, args.candidate, args.diagonal_native, args.hidden), indent=2))
