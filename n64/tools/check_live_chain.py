@@ -13,6 +13,7 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
+    tour = ending_start == "boss-map"
     if earned_bonus:
         stages = ("t1", "rec", "un", "water", "bonus4")
         saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
@@ -44,10 +45,16 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
             expected_maps = [*range(1, 9), 8]
             maps = [int(line.split("selection=")[1].split()[0]) for line in lines
                     if line.startswith("MR64 menu screen=10 selection=")]
+            if tour:
+                expected_maps.extend(range(7, -1, -1))
             if maps != expected_maps:
                 raise ValueError(f"Unexpected New Game map selections: {maps}")
         # Halls is reopened after the movie to present the saved results.
-        entries = (*stages, "wood") if ending_start == "new" else ("t1", *stages, "wood")
+        entries = (*stages, "wood") if ending_start in ("new", "boss-map") else ("t1", *stages, "wood")
+        if tour:
+            entries += tuple(entry for stem in reversed(stages) for entry in (stem + "x", stem))
+            if not any(line.startswith("MR64 DONE ok live full campaign ending chain and nine earned Boss Starts ") for line in lines):
+                raise ValueError("Missing completed Boss Start tour")
         if len(traces) != len(stages) or "MR64 campaign ending presented=1530" not in lines:
             raise ValueError("Missing normal campaign traces or complete ending")
     elif circus_start is None:
@@ -70,7 +77,13 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
     if not any(completion_marker in line for line in lines):
         raise ValueError("Missing final playable stage entry")
     report = {}
-    for stage, trace in zip(stages, traces):
+    if tour:
+        visits = [line for line in lines if line.startswith("MR64 tour ")]
+        if len(visits) != len(stages):
+            raise ValueError("Expected nine playable alternate entrances")
+        rooms = ("PLACEX", "ZX", "SURFACEX", "DROPITX", "GONE2X", "KGROOMX", "SWITCHDX", "RBOSSX", "MROOMX")
+        totals = (84, 88, 129, 60, 113, 99, 109, 84, 69)
+    for stage_index, (stage, trace) in enumerate(zip(stages, traces)):
         with trace.open(newline="") as file:
             rows = list(csv.DictReader(file))
         rows = rows[skip.get(stage, 0):]
@@ -88,6 +101,20 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False)
                 raise ValueError(f"{stage} input {index} differs: {sample[1:]} vs {oracle}")
         report[stage] = {"inputs": count, "sampled_states": len(expected), "exit": rows[-1]["room"],
                          "points": int(rows[-1]["score"]), "hats": int(rows[-1]["lives"])}
+        if tour:
+            checkpoint = next(row for row in rows if int(row["checkpoint"]))
+            if stage == "t2":
+                # ENDOR first unlocks Boss Start. Entering SWITCHD records the
+                # later, richer checkpoint used by the original skull encounter.
+                checkpoint = next(row for row in rows if row["room"] == "SWITCHD" and int(row["checkpoint"]))
+            receipt = re.fullmatch(r"MR64 tour stage=(\d+) root=rom:/(\w+)/ room=(\w+) score=(\d+) "
+                                   r"treasure=(\d+)/(\d+) seconds=(\d+) hats=(\d+) frame=(\d+)", visits[-1-stage_index])
+            expected = (str(stage_index), stage + "x", rooms[stage_index], checkpoint["score"],
+                        checkpoint["treasure"], str(totals[stage_index]), str(int(float(checkpoint["stage_seconds"]))), "1")
+            if not receipt or receipt.groups()[:-1] != expected:
+                raise ValueError(f"{stage} Boss Start differs from the normal host checkpoint: {visits[-1-stage_index]}")
+            report[stage]["boss_start"] = dict(room=receipt[3], score=int(receipt[4]), treasure=int(receipt[5]),
+                                               total=int(receipt[6]), seconds=int(receipt[7]), frame=int(receipt[9]))
     if ending_start:
         # The regular Halls results must be restored *after* the movie, before the map.
         finish = report["wood"]
@@ -111,7 +138,7 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
     start = parser.add_mutually_exclusive_group()
-    start.add_argument("--ending-start", choices=("rat", "monkey", "new"), help="start from a saved stage or New Game and reach the ending")
+    start.add_argument("--ending-start", choices=("rat", "monkey", "new", "boss-map"), help="start from a saved stage or New Game and reach the ending")
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     args = parser.parse_args()

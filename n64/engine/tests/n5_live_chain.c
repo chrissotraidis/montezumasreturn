@@ -59,8 +59,15 @@ static unsigned entry_ticks;
 #include "boss_start_probe.h"
 #endif
 
+#ifdef MR64_CHAIN_BOSS_MAP_TOUR
+#include "boss_map_tour.h"
+#endif
+
 static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     joypad_inputs_t pad={0};
+#ifdef MR64_CHAIN_BOSS_MAP_TOUR
+    if (tour_started || (clears==STAGE_COUNT && m->screen==MENU_STAGE_MAP)) return tour_pad(m);
+#endif
 #ifdef CHAIN_START
     if (m->stage==STAGE_TEMPLE) {
         const unsigned select_tick=32+4*CHAIN_START;
@@ -152,6 +159,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 static bool chain_check(const frontend_t *m,const level_t *level,const player_t *p,const events_t *e,
                         const actors_t *a,const campaign_t *c) {
     const char *room=level->world.rooms[p->room].name;
+#ifdef MR64_CHAIN_BOSS_MAP_TOUR
+    if (tour_started) return m->in_boss && tour_check(m,room,e,a,c);
+#endif
 #ifdef MR64_CHAIN_BOSS_START
     if (m->in_boss) return boss_probe_check(m,room,p,e,a,c);
 #endif
