@@ -1,4 +1,4 @@
-"""Compare the three completed fixed-clock campaign stages against their independent host traces."""
+"""Compare the completed fixed-clock campaign stages against their independent host traces."""
 import argparse
 import csv
 import json
@@ -8,17 +8,48 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def check(log, traces):
+def check(log, traces, circus_start=None, ending_start=None):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
-    if [line.split()[3] for line in markers] != ["rom:/t1/", "rom:/rec/", "rom:/un/", "rom:/water/"]:
+    skip = {}
+    if ending_start:
+        if ending_start == "rat":
+            stages = ("christ", "wood")
+            completion = "Rat tail Halls ending"
+            skip["christ"] = 24832
+        elif ending_start == "monkey":
+            stages = ("platter", "flingy", "t2", "christ", "wood")
+            completion = "Monkey tail Circus Spikes Rat Halls ending"
+            skip["platter"] = 43000
+        else:
+            stages = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood")
+            completion = "full campaign ending"
+        # Halls is reopened after the movie to present the saved results.
+        entries = (*stages, "wood") if ending_start == "new" else ("t1", *stages, "wood")
+        if len(traces) != len(stages) or "MR64 campaign ending presented=1530" not in lines:
+            raise ValueError("Missing normal campaign traces or complete ending")
+    elif circus_start is None:
+        if len(traces) not in (3, 4):
+            raise ValueError("Supply three or four completed stage traces")
+        entries = ("t1", "rec", "un", "water", "platter")[:len(traces)+1]
+        stages = entries[:-1]
+        completion = "Temple Cat Lair Dragonfly" if len(traces) == 4 else "Temple Cat Lair"
+    else:
+        if len(traces) != 3 or circus_start < 0:
+            raise ValueError("Supply Circus, Spikes and Rat traces and the saved Circus input index")
+        entries = ("t1", "flingy", "t2", "christ", "wood")
+        stages = entries[1:-1]
+        completion = "Circus tail Spikes Rat"
+        skip["flingy"] = circus_start
+    if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
-    if not any("DONE ok live Temple Cat Lair chain" in line for line in lines):
-        raise ValueError("Missing earned Dragonfly entry")
+    if not any(f"DONE ok live {completion} chain" in line for line in lines):
+        raise ValueError("Missing final playable stage entry")
     report = {}
-    for stage, trace in zip(("t1", "rec", "un"), traces):
+    for stage, trace in zip(stages, traces):
         with trace.open(newline="") as file:
             rows = list(csv.DictReader(file))
+        rows = rows[skip.get(stage, 0):]
         count = len(rows) - 1
         if rows[-1]["state"] != "4":
             raise ValueError(f"Incomplete {stage} oracle")
@@ -39,6 +70,9 @@ def check(log, traces):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
-    parser.add_argument("traces", type=Path, nargs=3, metavar="HOST_CSV")
+    parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--ending-start", choices=("rat", "monkey", "new"), help="start from a saved stage or New Game and reach the ending")
+    start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces), indent=2))
+    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start), indent=2))

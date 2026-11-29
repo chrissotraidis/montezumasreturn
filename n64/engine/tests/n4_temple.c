@@ -70,7 +70,7 @@ static float ending_audio_position;
 static void ending_picture(void *ctx,int frame,float seconds,fmv_control_t *control) {
     (void)ctx;
     if (!finale_sync_audio(control,seconds,&ending_audio_position)) harness_done("fail campaign ending audio");
-#ifdef MR64_FINALE_RETURN_PROBE
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
     if (frame!=(int)ending_frames) harness_done("fail campaign ending frame order");
     if (frame==1529) {
         debugf("MR64 campaign final audio position=%.3f playing=%d\n",ending_audio_position,mixer_ch_playing(0));
@@ -860,7 +860,12 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(events->complete || campaign_finished(campaign)){
             finish_menu(events,campaign,player,actors);paused=frontend_blocked(&frontend);
 #ifdef MR64_ASSEMBLED
-            if (ending_requested) continue;
+            if (ending_requested) {
+#ifdef MR64_CHAIN_ENDING
+                chain_check(&frontend,level,player,events,actors,campaign);
+#endif
+                continue;
+            }
 #endif
         }
 #endif
@@ -1307,7 +1312,7 @@ load_stage:
         audio_init(32000,4);mixer_init(8);
         video_register_codec(&h264_codec);
         fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=ending_picture});
-#ifdef MR64_FINALE_RETURN_PROBE
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
         if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
 #endif
         mixer_close();audio_close();
