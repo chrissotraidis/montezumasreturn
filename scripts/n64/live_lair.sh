@@ -40,7 +40,7 @@ if [[ $mode != prepare ]]; then
     python3 scripts/n64/run_ares.py "$out/n5_live_lair.z64" "$run/ares" --timeout 2400 \
         --save-memory --save-dir "$run/saves" --audio SDL > "$run/result.json"
     cmp "$pak" "$out/cat-earned.pak"
-    python3 n64/tools/check_live_lair.py "$out/host.csv" "$run/ares/log.txt" > "$run/parity.json"
+    python3 n64/tools/check_live_lair.py "$out/host.csv" "$run/ares/log.txt" --art "$campaign" > "$run/parity.json"
     python3 n64/tools/check_audio_counters.py "$run/ares/log.txt" > "$run/audio.json"
     cat "$run/parity.json"
 fi

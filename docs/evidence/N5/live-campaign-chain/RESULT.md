@@ -159,3 +159,9 @@ The GP02 Temple route on ares finished through ordinary controller input. All 13
 The production GP02 campaign with the RDP compatibility renderer passed New Game, entered NGCAVE and opened Pause on desktop ParaLLEl-N64. An earlier GP01 production campaign also passed the same entry check. The revised campaign's continuous cartridge run through the ending remains pending.
 
 The earned GP02 results framebuffer showed 84/84, a 61,450 stage score, a 4,000 health bonus, zero spare-hat points, a 65,450 final score and Play Again selected. Against the earlier earned GP01 perfect finish, exactly 207 pixels changed on the 276×196 tablet. All were in the elapsed time, which fell from 21:54 to 17:38 on the revised route. The normal standalone perfect-route check now verifies the RGB pixels of the tablet outside the clock digits against the reviewed capture. The scene behind the tablet varies with the exit position.
+
+### Earned Lair and Dragonfly map artwork
+
+The full normal-entry Lair check now reads the nine captured cartridge framebuffers from Cat results through the Dragonfly entrance and associates the three gameplay captures with inputs 12,000, 30,000 and 45,000. On the completed GP01 route, all 47,863 controller states matched the host. The earned Lair and Dragonfly map emblems matched their respective 32×32 regions in the retail-derived campaign artwork within the existing RGBA16 tolerance. The largest mean error over any RGB channel was 2.76 levels out of 255 for Lair and 2.69 for Dragonfly. Substituting the earlier map for the unlocked Dragonfly map failed the check.
+
+The GP02 run uses a different controller route. Its Cat results, earned Lair map and Lair entrance matched all pixels of the earlier cartridge captures. At input 12,000 GP02 reached UPPLATST while GP01 was in BOUNCE, so that pair shows different locations.
