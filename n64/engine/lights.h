@@ -60,10 +60,11 @@ enum { LIGHT_POINT=0, LIGHT_DIRECTIONAL=1, LIGHT_PLANAR=2, LIGHT_PLANAR_FILL=3, 
 typedef struct { float position[3],intensity,direction[3];uint32_t kind; } light_point_t;
 // A checked borrow of selected source fields. Keep the array immutable and
 // alive through every shader call; prepare again after any source change.
+typedef struct { double beam; float inverse; } light_beam_t;
 typedef struct {
     const light_point_t *points;
     unsigned count, beam_slot;
-    double *beam; // Optional per-position cache for one immutable source in this draw.
+    light_beam_t *beam; // Zero means empty. A negative value caches a beam outside the light cone.
 } light_batch_t;
 // Invalid input preserves the previous batch. No allocation or GPU references.
 bool lights_batch_prepare(light_batch_t *batch,const light_point_t *points,unsigned count);

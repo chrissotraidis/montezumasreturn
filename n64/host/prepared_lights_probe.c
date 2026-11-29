@@ -63,10 +63,10 @@ static int checks(void){
     // normals, material responses, albedos and alpha values.
     for (unsigned trial=0;trial<256;++trial) {
         light_point_t source={.kind=LIGHT_DIRECTIONAL,.intensity=.1f*(1+trial%11),
-                              .position={1,2,3},.direction={0,0,trial%2 ? -1 : 1}};
+                              .position={1,2,3},.direction={0,0,trial%3==0 ? 0 : (trial%3==1 ? -1 : 1)}};
         light_batch_t shared={0};
         CHECK(lights_batch_prepare(&shared,&source,1));
-        double beam=NAN;
+        light_beam_t beam={0};
         shared.beam=&beam;
         for (unsigned face=0;face<9;++face) {
             const float point[]={trial*.002f,.33f,.5f};

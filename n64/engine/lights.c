@@ -52,7 +52,7 @@ bool lights_key_step(const light_keys_t *keys,float *clock,float dt,float color[
 
 // Both entry points share the exact rounded arithmetic and derived checks.
 static inline bool point_strength_delta(float intensity,float material_response,const float delta[3],
-                                       const float normal[3],float *strength,float *squared_distance) {
+                                       const float normal[3],float *strength,float *squared_distance,float *inverse_distance) {
     const float facing=normal[2]*delta[2]+normal[0]*delta[0]+normal[1]*delta[1];
     if (!isfinite(facing)) return false;
     if (facing<=0 || intensity==0 || material_response==0) { *strength=0;return true; }
@@ -61,7 +61,9 @@ static inline bool point_strength_delta(float intensity,float material_response,
     uint32_t bits;memcpy(&bits,&squared,4);bits&=0xfffff800u;
     float quantized;memcpy(&quantized,&bits,4);
     if (quantized<=0) return false;
-    const float value=material_response*intensity*facing*(1.0f/quantized);
+    const float inverse=1.0f/quantized;
+    const float value=material_response*intensity*facing*inverse;
+    if (inverse_distance) *inverse_distance=inverse;
     if (!isfinite(value)) return false;
     if (squared_distance) *squared_distance=quantized;
     *strength=value;return true;
@@ -79,7 +81,7 @@ bool lights_point_strength(float intensity,float material_response,const float l
         if (!isfinite(light[k]) || !isfinite(position[k]) || !isfinite(normal[k])) return false;
         delta[k]=light[k]-position[k];if (!isfinite(delta[k])) return false;
     }
-    return point_strength_delta(intensity,material_response,delta,normal,strength,NULL);
+    return point_strength_delta(intensity,material_response,delta,normal,strength,NULL,NULL);
 }
 
 // Source fields come from a checked immutable batch. The shader separately
@@ -88,7 +90,7 @@ static inline bool point_strength_prepared(float intensity,float response,const 
                                           const float position[3],const float normal[3],float *strength) {
     float delta[3];
     for(int k=0;k<3;++k){delta[k]=light[k]-position[k];if(!isfinite(delta[k]))return false;}
-    return point_strength_delta(intensity,response,delta,normal,strength,NULL);
+    return point_strength_delta(intensity,response,delta,normal,strength,NULL,NULL);
 }
 
 bool lights_flicker_decode(const uint8_t record[24],light_flicker_def_t *definition) {
@@ -129,18 +131,25 @@ bool lights_flicker_step(const light_flicker_def_t *definition,light_flicker_t *
 }
 
 static bool directional_strength_prepared(const light_point_t *light,float response,
-                                          const float position[3],const float normal[3],float *strength,double *cached_beam) {
+                                          const float position[3],const float normal[3],float *strength,light_beam_t *cached_beam) {
     const float delta[3]={light->position[0]-position[0],light->position[1]-position[1],light->position[2]-position[2]};
-    float base,quantized;
-    if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized)) return false;
-    if (base==0) { *strength=0;return true; }
+    float base;
     double beam;
-    if (cached_beam && !isnan(*cached_beam)) beam=*cached_beam;
-    else {
+    if (cached_beam && cached_beam->beam!=0) {
+        const float facing=normal[2]*delta[2]+normal[0]*delta[0]+normal[1]*delta[1];
+        if (!isfinite(facing)) return false;
+        if (facing<=0 || light->intensity==0 || response==0) { *strength=0;return true; }
+        base=response*light->intensity*facing*cached_beam->inverse;
+        if (!isfinite(base)) return false;
+        beam=cached_beam->beam;
+    } else {
+        float quantized,inverse;
+        if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized,&inverse)) return false;
+        if (base==0) { *strength=0;return true; }
         beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+
                (double)delta[1]*light->direction[1])/sqrt((double)quantized);
         if (!isfinite(beam)) return false;
-        if (cached_beam) *cached_beam=beam;
+        if (cached_beam) *cached_beam=(light_beam_t){beam>0 ? beam : -1,inverse};
     }
     if(beam<=0){*strength=0;return true;}
     double value=base;for(unsigned i=0;i<12;++i)value*=beam;

@@ -294,13 +294,13 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     // returns. Queued commands reference only the fenced output vertices.
     light_batch_t source_batch={0};
     if(contributions && !reuse && !lights_batch_prepare(&source_batch,points,light_count))return false;
-    static double beams[ROOM_BEAM_POSITIONS];
+    static light_beam_t beams[ROOM_BEAM_POSITIONS];
     const uint8_t *beam_positions=NULL;
     if (reuse_frames && !reuse && room_cache && room_cache->beam_positions) {
         for (unsigned i=0;i<light_count;++i) if ((changed&(1u<<i)) && points[i].kind==LIGHT_DIRECTIONAL) {
             beam_positions=room_cache->beam_positions;
             source_batch.beam_slot=i;
-            memset(beams,0xff,room_cache->beam_count*sizeof *beams);
+            memset(beams,0,room_cache->beam_count*sizeof *beams);
             break;
         }
     }
