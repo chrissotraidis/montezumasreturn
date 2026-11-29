@@ -300,3 +300,9 @@ Both byte orders and all ZIP file hashes passed after extraction. The
 private package and four-image gameplay sheet are under
 `build/n64/review/temple-in-game-20261128/`. Physical console controls,
 CRT readability and the owner's Mac playtest remain pending.
+
+### Reusing the fenced room vertices
+
+When a room occupies the same offset on the next use of a fenced vertex buffer and its ordered lighting inputs are unchanged, the renderer can submit the retained vertex data. The complete Temple replay with this optimization and four cached light contributions matched all 26,526 host states with zero position error. All four captured framebuffers matched the prior fenced-buffer run pixel for pixel. Native campaign and regeneration comparisons, music/effect ordering and asset residency checks passed.
+
+The 8 MiB emulator presented 13,484 frames at 30.70 fps overall. Inputs 24,000–25,000 in PLACE averaged 22.61 fps, the slowest 1,000-input interval. Observed peak memory was 7,665,664 bytes. SDL audio submitted 14,063,616 stereo frames with zero clipping and underruns. The separate build with eight cached contributions averaged 30.89 fps with the same four captures. Private combined receipts are under `build/integrated` in the temple-room-slots worktree. Sustained 30 fps and physical playback remain open.
