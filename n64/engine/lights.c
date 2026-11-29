@@ -134,9 +134,12 @@ static bool directional_strength_prepared(const light_point_t *light,float respo
     float base,quantized;
     if (!point_strength_delta(light->intensity,response,delta,normal,&base,&quantized)) return false;
     if (base==0) { *strength=0;return true; }
-    const double beam=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+(double)delta[1]*light->direction[1])/sqrt((double)quantized);
+    const double projection=-((double)delta[2]*light->direction[2]+(double)delta[0]*light->direction[0]+(double)delta[1]*light->direction[1]);
+    // A nonzero base guarantees a positive finite squared distance. Its square
+    // root cannot change the sign of a projection behind the beam.
+    if(projection<=0){*strength=0;return true;}
+    const double beam=projection/sqrt((double)quantized);
     if(!isfinite(beam))return false;
-    if(beam<=0){*strength=0;return true;}
     double value=base;for(unsigned i=0;i<12;++i)value*=beam;
     if(!isfinite(value) || fabs(value)>FLT_MAX)return false;
     *strength=(float)value;return true;
