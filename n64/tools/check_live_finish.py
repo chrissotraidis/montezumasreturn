@@ -7,13 +7,17 @@ from pathlib import Path
 import re
 
 
-def check_perfect_frame(run_directory):
-    from PIL import Image
-
+def perfect_frame_path(run_directory):
     frames = json.loads((run_directory / "result.json").read_text())["frames"]
     if len(frames) != 1 or not re.fullmatch(r"frame-[0-9]+\.png", frames[0]):
         raise ValueError("expected the single earned results framebuffer")
-    with Image.open(run_directory / frames[0]) as source:
+    return run_directory / frames[0]
+
+
+def check_perfect_frame(run_directory):
+    from PIL import Image
+
+    with Image.open(perfect_frame_path(run_directory)) as source:
         if source.size != (320, 240):
             raise ValueError("unexpected framebuffer dimensions")
         image = source.convert("RGB")

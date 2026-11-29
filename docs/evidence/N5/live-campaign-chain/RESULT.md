@@ -289,3 +289,23 @@ slot. The mixer advanced through all nine stages and reported
 All 329,728 audited samples matched. The route used the desktop ares
 diagnostic build. Android interactive cartridge checks are recorded
 [separately](../../N64_DEMO/android-mupen/RESULT.md).
+
+### Perfect Temple handoff on the 66,210-input cartridge
+
+The independent ares run of the earlier assembled cartridge completed
+Temple with all 84 treasures, 61,450 stage points and one hat. All 266
+sampled Temple states matched the host. The earned map opened Cat Caves
+and the next 3,250 inputs matched at all 14 scheduled samples. The
+mixer advanced 35,268,608 stereo frames between the Temple boundaries.
+
+Temple opening, earned results and Cat Caves opening were pixel-identical
+to the corresponding 320 × 240 frames from the previous full campaign run.
+Against the standalone demo, all 17,240 input changes, 61 room changes,
+1,998 sound cues and 26 music events matched. The results images differed
+only in the lower menu choices. The scorecard checker also matched the
+reviewed standalone scorecard.
+
+The parity checker reads the final perfect exit input and the standalone
+capture filename from the run so it can also check the updated slide route.
+It compares both cartridges' exit position and stage clock. The 84,012-input
+slide route has its own queued cartridge runs.
