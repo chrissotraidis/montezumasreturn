@@ -14,3 +14,9 @@ void profile_report(void);
 
 void profile_pipeline(void);
 void profile_present(surface_t *fb,bool wait);
+
+enum { ATTR_LOGIC, ATTR_DRAW, ATTR_PACE, ATTR_PHASES };
+extern volatile unsigned attr_phase;
+extern uint32_t attr_room_draw,attr_object_draw;
+void attr_snapshot(uint32_t tick);
+

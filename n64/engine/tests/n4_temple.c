@@ -48,6 +48,17 @@ static frontend_t frontend;
 static surface_t menu_scene_history;
 #endif
 static surface_t *previous_frame;
+static level_t *attr_level;
+void attr_shader_counts(uint32_t result[6]) {
+    if (!attr_level) return;
+    for (int i=0;i<attr_level->world.room_count;i++) {
+        const room_light_cache_t *c=&attr_level->room_light_cache[i];
+        result[0]+=c->hits;result[1]+=c->misses;result[2]+=(uint32_t)c->shade_us;
+        result[3]+=(uint32_t)c->copy_us;
+        if (!strncmp(attr_level->world.rooms[i].name,"PLACE",8))result[4]+=(uint32_t)c->shade_us;
+        if (!strncmp(attr_level->world.rooms[i].name,"JEFFER",8))result[5]+=(uint32_t)c->shade_us;
+    }
+}
 #include "../session.h"
 #include "../music.h"
 #include "../effects.h"
@@ -286,9 +297,13 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     for (int i=0;i<room_count;++i) {
         const int room=rooms[i];
         // Mesh bounds do not include actors, attached parts or particles.
+        uint32_t attr_began=(uint32_t)get_ticks_us();
         if (room==p->room || level_room_in_view(level,room,viewport))
             level_draw_room(level,room);
+        attr_room_draw+=(uint32_t)get_ticks_us()-attr_began;
+        attr_began=(uint32_t)get_ticks_us();
         objects_draw_room(objects,level,room);
+        attr_object_draw+=(uint32_t)get_ticks_us()-attr_began;
     }
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);
@@ -1077,7 +1092,10 @@ int main(void) {
 #ifdef MR64_HUD_SWIM_ROUTE
     bool swim_depleted=false;
 #endif
+    attr_level=&level;
+    attr_snapshot(replay.next);
     while (replay_next(&replay, &in)) {
+        attr_phase=ATTR_LOGIC;
         const uint32_t t0 = (uint32_t)get_ticks_us();
 #if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET)
         // Retain a late view of the behavior the prefix actually tests. Leave
@@ -1603,6 +1621,7 @@ int main(void) {
         // Keep draw cadence when recorded logic dt is 24/32 ms as well as 16.
         const bool draw_due=render_clock_step(&draw_clock,in.dt);
         if (draw_due || capture) {
+            attr_phase=ATTR_DRAW;
 #ifndef MR64_PROFILE
             if (capture) harness_dump_at(harness_frame_number());
 #endif
@@ -1619,7 +1638,9 @@ int main(void) {
         }
         if (campaign.game_over && !campaign.time_limit) harness_done("fail no hats remaining");
 #ifdef MR64_PROFILE
+        attr_phase=ATTR_PACE;
         profile_pace(in.dt,replay.next);
+        if(replay.next%60==0 || replay.next%1000==0 || replay.next==24817 || replay.next==23898 || replay.next==25274 || replay.next==25380 || replay.next==26525) attr_snapshot(replay.next);
         if (!(replay.next%1000)) profile_progress(replay.next,stage);
 #endif
         if (events.complete || campaign_finished(&campaign)) break;

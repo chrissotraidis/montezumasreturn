@@ -2,6 +2,7 @@
 #include <libdragon.h>
 #include <malloc.h>
 #include "music.h"
+#include "player.h"
 
 extern char *__heap_end;
 extern int __heap_top_allocated_size;
@@ -21,6 +22,44 @@ static bool pipelined;
 static volatile uint32_t completed,capture_waits;
 typedef struct { surface_t *fb;uint32_t start,tick;volatile bool used; } presentation_t;
 static presentation_t presentations[3];
+
+volatile unsigned attr_phase;
+uint32_t attr_room_draw, attr_object_draw;
+extern void attr_shader_counts(uint32_t result[6]);
+static volatile uint32_t phase_samples[ATTR_PHASES], phase_rsp[ATTR_PHASES], phase_rdp[ATTR_PHASES];
+static volatile uint32_t last_presented, gap_max, over_budget;
+typedef struct {
+    uint32_t tick, elapsed, due, frames, presented, gaps_over, max_gap;
+    uint32_t section[PROF_COUNT], bodies, sweep, jump, room_draw, object_draw, shading[6];
+    uint32_t cpu[ATTR_PHASES], rsp[ATTR_PHASES], rdp[ATTR_PHASES];
+} window_t;
+static window_t windows[510]; static unsigned nwin;
+void attr_snapshot(uint32_t tick) {
+    assertf(nwin<510,"attr window overflow");
+    window_t *r=&windows[nwin++];
+    disable_interrupts();
+    r->tick=tick; r->elapsed=(uint32_t)get_ticks_us()-started;
+    r->due=(uint32_t)due_us; r->frames=frames; r->presented=completed;
+    r->gaps_over=over_budget; r->max_gap=gap_max; gap_max=0;
+    for(int i=0;i<PROF_COUNT;i++)r->section[i]=(uint32_t)totals[i];
+    r->bodies=player_time_bodies;r->sweep=player_time_sweep;r->jump=player_time_jump;
+    for(int i=0;i<ATTR_PHASES;i++){
+        r->cpu[i]=phase_samples[i];r->rsp[i]=phase_rsp[i];r->rdp[i]=phase_rdp[i];
+    }
+    enable_interrupts();
+    r->room_draw=attr_room_draw;r->object_draw=attr_object_draw;attr_shader_counts(r->shading);
+}
+static void attr_report(void) {
+    for(unsigned n=0;n<nwin;n++) {
+        const window_t *r=&windows[n];
+        debugf("AS %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu",(unsigned long)r->tick,(unsigned long)r->elapsed,(unsigned long)r->due,(unsigned long)r->frames,(unsigned long)r->presented,(unsigned long)r->gaps_over,(unsigned long)r->max_gap,(unsigned long)r->bodies,(unsigned long)r->sweep,(unsigned long)r->jump);
+        for(int i=0;i<PROF_COUNT;i++)debugf(" %lu",(unsigned long)r->section[i]);
+        for(int i=0;i<ATTR_PHASES;i++)debugf(" %lu %lu %lu",(unsigned long)r->cpu[i],(unsigned long)r->rsp[i],(unsigned long)r->rdp[i]);
+        debugf(" %lu %lu",(unsigned long)r->room_draw,(unsigned long)r->object_draw);
+        for(int i=0;i<6;i++) debugf(" %lu",(unsigned long)r->shading[i]);
+        debugf("\n");
+    }
+}
 
 static void memory_observe(bool sample_used) {
     if (observing) return;
@@ -73,8 +112,11 @@ static void sample(int overflow) {
     previous_us=now;
     if (gap>max_gap) max_gap=gap;
     ++samples;
-    rsp_active+=!(*SP_STATUS & SP_STATUS_HALTED);
-    rdp_active+=!!(*DP_STATUS & (DP_STATUS_BUSY|DP_STATUS_PIPE_BUSY));
+    const unsigned work_rsp=!(*SP_STATUS & SP_STATUS_HALTED);
+    rsp_active+=work_rsp;
+    const unsigned work_rdp=!!(*DP_STATUS & (DP_STATUS_BUSY|DP_STATUS_PIPE_BUSY));
+    rdp_active+=work_rdp;
+    phase_samples[attr_phase]++; phase_rsp[attr_phase]+=work_rsp; phase_rdp[attr_phase]+=work_rdp;
     const uint32_t clock=*DP_CLOCK, busy=*DP_BUSY, pipe=*DP_PIPE_BUSY;
     dp_clock_ticks+=(clock-previous_clock)&0xffffff;
     if (busy>busy_max) busy_max=busy;
@@ -108,6 +150,13 @@ void profile_pipeline(void) { pipelined=true; }
 static void presented(void *ctx) {
     presentation_t *p=ctx;
     record(PROF_FENCE,(uint32_t)get_ticks_us()-p->start,p->tick);
+    const uint32_t now=(uint32_t)get_ticks_us();
+    if(last_presented) {
+        const uint32_t delta=now-last_presented;
+        if(delta>gap_max)gap_max=delta;
+        if(delta>33333)over_budget++;
+    }
+    last_presented=now;
     ++completed;display_show(p->fb);p->used=false;
 }
 void profile_present(surface_t *fb,bool wait) {
@@ -141,6 +190,7 @@ void profile_report(void) {
     if (pipelined) rspq_wait(); // Include completion of every submitted frame.
     const uint32_t elapsed=(uint32_t)get_ticks_us()-started;
     delete_timer(sampler);
+    attr_report();
     if (pipelined) {
         assertf(completed==frames,"profile: incomplete presentation %lu/%lu",(unsigned long)completed,(unsigned long)frames);
         debugf("MR64 profile pipeline=1 presented=%lu submitted=%lu capture_waits=%lu\n",
