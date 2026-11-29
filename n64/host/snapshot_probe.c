@@ -72,6 +72,17 @@ int main(void) {
     failed+=check(snapshot_read(&state,data,length,NULL) && player.strike_pose==STRIKE_STRAIGHT &&
                   snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),
                   "old straight strike restores and reserializes identically");
+    player.walking=true;
+    player.walk_frame=17.75f;
+    size_t walk_size=snapshot_write(&state,19,again,sizeof again);
+    player.walking=false;
+    player.walk_frame=0;
+    failed+=check(walk_size==length+4 && snapshot_read(&state,again,walk_size,NULL) &&
+                  player.walking && player.walk_frame==17.75f,"walk frame restored");
+    player.walk_frame=WALK_FRAMES;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject out-of-range walk frame");
+    failed+=check(snapshot_read(&state,data,length,NULL) && !player.walking && player.walk_frame==0,
+                  "legacy snapshot clears active walk");
     player.strike_pose=STRIKE_AIR_KICK;player.attack_kind=ATTACK_PUNCH;
     failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject side kick on a punch");
     player.strike_pose=STRIKE_STRAIGHT;player.attack_kind=ATTACK_KICK;

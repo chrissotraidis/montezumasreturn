@@ -19,6 +19,8 @@ typedef struct {
     float yaw, yaw_rate, pitch;
     float jump_timer;
     float jump_pose_seconds;    // elapsed time in the dry take-off animation
+    bool walking;
+    float walk_frame;           // authored MNTWALK frame, advances backward in reverse
     bool jump_spent;        // jump held since the last take-off (a new jump needs a fresh press)
     int room;
     bool grounded;               // touching anything in the last substep
@@ -53,6 +55,7 @@ typedef struct {
 
 enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 enum { STRIKE_STRAIGHT, STRIKE_TURN_LEFT, STRIKE_TURN_RIGHT, STRIKE_AIR_KICK, STRIKE_STOMP };
+#define WALK_FRAMES 38.999f
 #define JUMP_POSE_DURATION 1.25f  // 75 retail animation frames at 60 fps
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
 #define STOMP_EXTEND_SECONDS .075f  // first five kick frames at 66.67 fps

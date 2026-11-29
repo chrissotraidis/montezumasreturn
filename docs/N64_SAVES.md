@@ -545,3 +545,17 @@ stereo frames. The host snapshot probe also restored the active stomp's
 elapsed time past the ordinary strike duration. To require the stomp trailer
 in a matching private save and cold-load run, pass `--expected-strike-pose 4`
 to `n64/tools/check_temple_cold_save.py`.
+
+### Cold-loading a walking pose
+
+The standalone Android Temple cartridge paused during a forward stride
+and saved generation one at 15.103863 stage seconds. A fresh process loaded
+Max at that time and at the same walk animation frame, 16.942346573. The
+checker verified the twelve-byte walk trailer against both logs and its CRC.
+The note occupied 51 pages, with 12,816 snapshot bytes and 12,828 stored
+bytes. Play advanced to 16.511875 seconds with 55,458 resumed stereo frames.
+
+The previous held-stomp cartridge loaded a separate copy of the same note
+(CRC `0bd772b9`) and resumed with 55,460 stereo frames. The walk and jump
+trailers occupy the same optional slot because Max can only be in one of
+those motions at a time.

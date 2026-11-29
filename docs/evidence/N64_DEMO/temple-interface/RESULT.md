@@ -672,3 +672,34 @@ campaign byte for byte. [Saving during a held stomp](../../../N64_SAVES.md#cold-
 All 224 host tests passed. On Android the culled and unculled test renderers
 matched for all 501 frames in CANNY, FUNNEL and NGCAVE, including ten frames
 with the stomp selected.
+
+### Walking forward and backward while looking down
+
+The experimental player renderer now draws MNTWALK while Max walks forward,
+backs up or coasts after releasing the stick. The original starts the stride
+at frame ten, reverses the cycle when walking backward, and advances at up
+to 50 animation frames per second. The cartridge measures velocity relative
+to the floor. Neutral motion during the opening drop does not initiate a
+walk. Side steps, turning in place and the foot transition into the resting
+pose remain open.
+
+The Mac fixture `scripts/fixtures/temple_walk_view.py` holds the downward
+glance, walks forward in NGCAVE, rests and backs up. With a 16 ms pinned
+clock the fixture checked all 68 moving updates, including coast and wrap
+in each direction. Using the standalone ROM's staged animation bundle and
+the host build of the cartridge sampler, all 612 local joint samples matched
+the original nine-part leg skeleton within 0.000000954 per component. This
+is a joint comparison. The paired native captures had background differences
+during movement, so they do not support a whole-frame pixel accuracy score.
+
+On Android ParaLLEl the deterministic renderer probe now continues after the
+stomp through two ordinary stick movements in the cave. The optimized and
+unculled renderers matched for 601 consecutive frame fingerprints in three
+rooms. The 39 rendered walking frames included the forward and reverse
+wraps. In the sampled full-speed sections the cycle advanced or retreated
+1.6 animation frames per two 16 ms simulation updates, as on the Mac.
+The assembled play cartridge reached Pause after both walks and delivered
+858,995 stereo frames. It reported 22.99 fps in the sampled downward-looking
+cave interval. That interval remains below the 30 fps target. Of 2,736 staged
+files, only the Temple player animation bundle differed from the held-stomp
+campaign. All 224 host tests passed.

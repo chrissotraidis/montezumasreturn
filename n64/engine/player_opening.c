@@ -129,7 +129,8 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         }
         standing = speed_squared < .25f;
     }
-    if (!standing && !descending && !player->attack_phase && !player->jump_pose_seconds) return;
+    bool walking = player->walking && player->pitch < 0;
+    if (!walking && !standing && !descending && !player->attack_phase && !player->jump_pose_seconds) return;
     if (!geometry) load_opening();
     light_point_t selected[LIGHT_MAX_RENDER];
     unsigned count = 0;
@@ -141,6 +142,8 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         // Hold the last authored pose if a long jump outlasts the clip.
         draw_part(player, 0, ANIM_MOVE, 0, fminf(player->jump_pose_seconds, JUMP_POSE_DURATION-.0001f),
                   slot, lights, count, viewport);
+    } else if (walking && !kick) {
+        draw_part(player, 0, ANIM_HIT, 0, player->walk_frame / 30.f, slot, lights, count, viewport);
     } else if (standing && !kick) {
         draw_part(player, 0, ANIM_IDLE, 0, 9.999f / 30.f, slot, lights, count, viewport);
     } else if (descending && !kick) draw_part(player, 0, ANIM_RUN, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);

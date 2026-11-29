@@ -8,21 +8,22 @@ import re
 
 FRAME = re.compile(
     r"MR64 player_view frame=(\d+) stage=([\d.]+) room=(\w+) "
-    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?"
+    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?(?: walking=([01]) stride=([\d.]+))?"
 )
 
 
 def read_probe(path):
     frames = []
-    finished = False
+    end = 0
     with path.open(errors="replace") as source:
         for line in source:
             match = FRAME.search(line)
             if match:
                 frames.append(match.groups())
-            if "MR64 DONE ok first-person view frames=532" in line:
-                finished = True
-    if not finished or [int(f[0]) for f in frames] != list(range(31, 532)):
+            done = re.search(r"MR64 DONE ok first-person view frames=(\d+)", line)
+            if done:
+                end = int(done[1])
+    if end not in (532, 632) or [int(f[0]) for f in frames] != list(range(31, end)):
         raise ValueError(f"incomplete Temple view run in {path}")
     return frames
 
@@ -42,7 +43,18 @@ def compare(reference, candidate):
             raise ValueError("missing simultaneous jump and punch")
     if set(rooms) != {"CANNY", "FUNNEL", "NGCAVE"} or set(poses) != expected_poses:
         raise ValueError("missing opening rooms or strike variants")
-    return {"matched_frames": len(actual), "rooms": rooms, "active_strike_frames": poses}
+    report = {"matched_frames": len(actual), "rooms": rooms, "active_strike_frames": poses}
+    if len(actual) == 601:
+        # Compare consecutive full-speed strides, including a wrap in each direction.
+        for start, stop, direction in ((558, 571, 1), (596, 602, -1)):
+            samples = [f for f in actual if start <= int(f[0]) <= stop]
+            if any(f[8] != "1" for f in samples):
+                raise ValueError("missing forward or reverse walk")
+            deltas = [direction*(float(b[9])-float(a[9])) for a,b in zip(samples,samples[1:])]
+            if any(abs(delta % 38.999 - 1.6) > .002 for delta in deltas):
+                raise ValueError("walking animation diverged from native full-speed stride")
+        report["walking_frames"] = sum(f[8] == "1" for f in actual)
+    return report
 
 
 if __name__ == "__main__":

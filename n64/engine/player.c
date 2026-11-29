@@ -1071,6 +1071,28 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
     }
 }
 
+#ifdef MR64_PLAYER_OPENING
+static void update_walk_pose(player_t *pl, const input_t *in) {
+    const float dt=in->dt;
+    bool was_walking=pl->walking;
+    pl->walking=false;
+    if ((!was_walking && in->move==0) || !pl->grounded || PLAYER_LOCOMOTION(pl)!=1 || dt<=0 ||
+        (pl->attack_phase && pl->attack_kind==ATTACK_KICK)) return;
+    // Measure stride relative to the supporting surface.
+    float vx=pl->v[0]-pl->ground_v[0], vz=pl->v[2]-pl->ground_v[2];
+    float s=sinf(pl->yaw), c=cosf(pl->yaw);
+    float forward=s*vx-c*vz, sideways=c*vx+s*vz;
+    if (fabsf(forward)<.5f || fabsf(forward)<=fabsf(sideways)) return;
+    float vy=pl->v[1]-pl->ground_v[1];
+    float speed=sqrtf(vx*vx+vy*vy+vz*vz);
+    float rate=copysignf(fminf(50.f,speed/.07f),forward);
+    float frame=(was_walking ? pl->walk_frame : 10.f) + rate*dt;
+    pl->walk_frame=fmodf(frame,WALK_FRAMES);
+    if (pl->walk_frame<0) pl->walk_frame+=WALK_FRAMES;
+    pl->walking=true;
+}
+#endif
+
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
     const float previous_pitch = pl->pitch, previous_yaw=pl->yaw, previous_elapsed=pl->dizzy_elapsed;
@@ -1170,6 +1192,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     if (pl->grounded || pl->water_mode || pl->rope >= 0 ||
         (pl->attack_phase && pl->attack_kind == ATTACK_KICK))
         pl->jump_pose_seconds = 0;
+    update_walk_pose(pl,in);
 #endif
     if (pl->landing_impact > 10) pl->health -= .01f * pl->landing_impact;
     // Native oxygen exhaustion charges one full tick of health loss when

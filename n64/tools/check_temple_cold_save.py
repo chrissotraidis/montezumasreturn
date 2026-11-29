@@ -91,17 +91,24 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
         stored += 8
     if expected_strike_pose is not None and strike_pose != expected_strike_pose:
         raise ValueError(f"expected strike pose {expected_strike_pose}, found {strike_pose}")
-    jump = None
-    if "MR64 pak jump seconds=" in first or "MR64 pak jump seconds=" in cold:
-        pattern = r"MR64 pak jump seconds=([0-9]+\.[0-9]+)"
-        jump = once(pattern, first)
-        if (once(pattern, cold) != jump or payload[stored:stored+4] != b"MRJ\0"
+    motion = {}
+    for tag, key, magic, low, high in (
+            ("jump seconds", "jump_pose_seconds", b"MRJ\0", 0, 1.25),
+            ("walk frame", "walk_frame", b"MRW\0", 0, 38.999)):
+        prefix = f"MR64 pak {tag}="
+        if prefix not in first and prefix not in cold:
+            continue
+        pattern = re.escape(prefix) + r"([0-9]+\.[0-9]+)"
+        value = once(pattern, first)
+        if (motion or once(pattern, cold) != value or payload[stored:stored+4] != magic
                 or len(payload) < stored + 12
                 or struct.unpack_from(">I", payload, stored+8)[0] != zlib.crc32(payload[:stored+8])):
-            raise ValueError("stored jump pose differs from its save/load receipts")
-        seconds = struct.unpack_from(">f", payload, stored+4)[0]
-        if not 0 < seconds <= 1.25 or f"{seconds:.9f}" != jump:
-            raise ValueError("invalid jump time in the Pak")
+            raise ValueError(f"stored {tag} differs from its save/load receipts")
+        number = struct.unpack_from(">f", payload, stored+4)[0]
+        valid = low < number <= high if key == "jump_pose_seconds" else low <= number < high
+        if not valid or f"{number:.9f}" != value:
+            raise ValueError(f"invalid {tag} in the Pak")
+        motion[key] = value
         stored += 12
     if len(seen) != int(pages) or len(seen) != (stored + 255) // 256 or length < 52:
         raise ValueError("note length differs from its allocation")
@@ -113,8 +120,7 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
                   restored_stage_seconds=saved[1])
     if strike_pose:
         result["strike_pose"] = strike_pose
-    if jump is not None:
-        result["jump_pose_seconds"] = jump
+    result.update(motion)
     if stored != length:
         result["stored_bytes"] = stored
     if neutral_host_trace:
