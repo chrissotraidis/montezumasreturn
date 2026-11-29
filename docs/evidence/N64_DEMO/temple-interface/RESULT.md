@@ -1183,3 +1183,18 @@ Three previously earned Android notes restored on the new host. All
 of Cat Caves and the Temple resting-foot note. The 226-test suite passed.
 Both interactive Temple ROM variants built and passed filesystem checks.
 Android and ares gameplay for these builds require separate cartridge runs.
+
+The assembled diagnostic ROM embeds the revised Temple and Cat recordings
+alongside the other seven regular stages and the ending. Its filesystem
+check verified 2,734 members and 64,136,783 payload bytes in a
+64,995,328-byte cartridge. The normal route totals 455,182 controller
+inputs. This verifies assembly. An uninterrupted replay must still verify
+the stage transitions and ending on this revision.
+
+A separate ares Temple comparison measured the existing body lookup change
+using the earlier physics build. Both cartridges completed Temple and
+matched all 26,526 host positions. The four sampled framebuffers matched
+pixel for pixel. Whole-stage throughput measured 31.151 and 31.176 fps,
+respectively. Windows below 30 fps fell from five to four. Neither mixer
+reported clipping or an underrun. These measurements cover the desktop
+Temple route. The Android cave benchmark is recorded separately above.
