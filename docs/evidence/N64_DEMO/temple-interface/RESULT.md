@@ -1135,3 +1135,12 @@ units farther along positive Z. This narrows the next physics comparison
 to contact and damage on the opening slide, several seconds before the
 first diagonal. It also explains why matching the stride animation alone
 cannot align the two paths.
+
+The velocity traces narrow down the health loss. From ticks 398 to 399,
+the host's vertical velocity changed from −21.14 to −10.41 units/s.
+Its 0.1062 health loss is consistent with the existing impact rule of
+one percent of the entire impact once it exceeds ten units/s. The native player was already slowing on approach.
+Its sharpest change in that interval came one tick later, from −18.37 to
+−8.91. Those are whole-tick velocities. The cartridge evaluates impact
+in substeps, so these rows identify the contact to inspect without
+establishing a different damage threshold.
