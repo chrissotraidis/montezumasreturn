@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
+
 Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
 
 Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
