@@ -13,7 +13,17 @@ const char *frontend_stage_name(menu_stage_t stage) {
 static menu_stage_t next_stage(menu_stage_t stage) {
     return stage+1<STAGE_COUNT ? stage+1 : stage;
 }
-void frontend_earned_exit(frontend_t *m) {
+const char *frontend_bonus_directory(menu_stage_t stage) {
+    static const char *const bonus[]={"bonus1","bonus2","bonus3","bonus4","bonus5","bonus6","bonus7","bonus9","bonus8"};
+    return bonus[stage];
+}
+bool frontend_bonus_available(const frontend_t *m) {
+    return m->screen==MENU_STAGE_MAP && (m->bonus_access & (1u<<m->selected));
+}
+void frontend_earned_exit(frontend_t *m,int score,int treasure,int total) {
+    m->perfect_stage=treasure==total && total>0;
+    if (m->perfect_stage) m->bonus_access|=(uint16_t)(1u<<m->stage);
+    m->map_score=score+m->health_points+m->hat_points;
     const menu_stage_t next=next_stage(m->stage);
     if (m->unlocked<next) m->unlocked=next;
     m->earned_map=true;
@@ -59,6 +69,15 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if(item>=frontend_count(m))return "";
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
+    if (m->in_bonus) {
+        if (m->screen==MENU_COMPLETE || m->screen==MENU_GAME_OVER)
+            return item ? "Yes, restart" : "No, stage map";
+        if (m->screen==MENU_PAUSE && item==4) return "Restart bonus round";
+        if (m->screen==MENU_PAUSE && item==5) return "Stage Map";
+        if (m->screen==MENU_LEAVE && item==1) return "Return to map";
+        if (m->screen==MENU_RESTART && item==1) return "Restart bonus round";
+    }
+    if (m->screen==MENU_COMPLETE && m->earned_map && m->perfect_stage) return item ? "Stage Map" : "Bonus Round";
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
     static const char *const start[STAGE_COUNT]={
         "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus"
@@ -116,6 +135,9 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             m->notice=NULL;
         }
     }
+#ifdef MR64_ASSEMBLED
+    if ((pressed&MENU_R) && frontend_bonus_available(m)) return MENU_ENTER_BONUS;
+#endif
     if(!(pressed&(MENU_A|MENU_START)))return MENU_NONE;
     switch(m->screen){
         case MENU_TITLE:
@@ -141,6 +163,9 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
             if(m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}
             back_to_parent(m);break;
         case MENU_LEAVE:
+#ifdef MR64_ASSEMBLED
+            if(m->in_bonus && m->selected)return MENU_RETURN_MAP;
+#endif
             if(m->selected)enter(m,MENU_ATTRACT);else back_to_parent(m);break;
         case MENU_LOAD:
             if(m->selected){m->notice=NULL;return MENU_LOAD_GAME;}
@@ -155,7 +180,15 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
 #endif
         case MENU_COMPLETE:case MENU_GAME_OVER:
 #ifdef MR64_ASSEMBLED
-            if (m->screen==MENU_COMPLETE && m->earned_map && !m->selected) {
+            if (m->in_bonus) {
+                if (!m->selected) return MENU_RETURN_MAP;
+                enter(m,MENU_PLAY);return MENU_NEW_GAME;
+            }
+            if (m->screen==MENU_COMPLETE && m->earned_map && m->perfect_stage && !m->selected) {
+                m->selected=m->stage;
+                return MENU_ENTER_BONUS;
+            }
+            if (m->screen==MENU_COMPLETE && m->earned_map && (!m->selected || m->perfect_stage)) {
                 enter(m,MENU_STAGE_MAP);m->selected=next_stage(m->stage);return MENU_NONE;
             }
 #endif

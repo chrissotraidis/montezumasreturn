@@ -375,12 +375,15 @@ _Static_assert(MR64_IDLE_WARM_TICKS%2==0 && MR64_IDLE_MEASURE_TICKS%2==0,
 #endif
 #ifdef MR64_LIVE
 #ifdef MR64_FRONTEND
-static void finish_menu(const events_t *events, const campaign_t *campaign, const player_t *player) {
-#ifdef MR64_ASSEMBLED
-    if (events->complete) frontend_earned_exit(&frontend);
-#endif
+static void finish_menu(const events_t *events, const campaign_t *campaign, const player_t *player,
+                        const actors_t *actors) {
+    if (frontend.screen!=MENU_PLAY) return;
     frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
                     campaign->time_limit!=0,player->health,campaign->lives);
+#ifdef MR64_ASSEMBLED
+    if (events->complete && !campaign->time_limit)
+        frontend_earned_exit(&frontend,events->points,actors->treasure,actors->treasure_total);
+#endif
 }
 #endif
 #ifndef MR64_ASSEMBLED
@@ -411,9 +414,17 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         frontend_init(&frontend);
         frontend_art_init();
         stage_interface_ready=true;
-    } else if (stage_entry==MENU_ENTER_STAGE) {
+    } else if (stage_entry==MENU_RETURN_MAP) {
+        frontend.in_bonus=false;
+        frontend.selected=frontend.stage;
+        frontend.screen=MENU_STAGE_MAP;
+        frontend.wait_neutral=true;
+        frontend.notice=NULL;
+        hud_reset_feedback();
+    } else if (stage_entry==MENU_ENTER_STAGE || stage_entry==MENU_ENTER_BONUS) {
+        frontend.in_bonus=stage_entry==MENU_ENTER_BONUS;
         frontend.stage=(menu_stage_t)frontend.selected;
-        frontend.earned_map=false;
+        frontend.earned_map=frontend.in_bonus;
         frontend.notice=NULL;
         frontend.screen=MENU_PLAY;
         hud_reset_feedback();
@@ -570,6 +581,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_BONUS_MAP_PROBE
+        pad=bonus_map_pad(&frontend,ticks,campaign,actors);
+#endif
 #ifdef MR64_COLD_PAK_PROBE
         pad=cold_pad();
 #endif
@@ -592,13 +606,19 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const float before_menu_stage=campaign->seconds;
 #endif
         const unsigned previous_selection=frontend.selected,previous_page=frontend.controls_page;
-        if(events->complete || campaign_finished(campaign))finish_menu(events,campaign,player);
+        if(events->complete || campaign_finished(campaign))finish_menu(events,campaign,player,actors);
         unsigned buttons=(pressed.a ? MENU_A : 0)|(pressed.b ? MENU_B : 0)|
             (pressed.start ? MENU_START : 0)|(pressed.l ? MENU_L : 0)|(pressed.r ? MENU_R : 0);
         const int vertical=frontend_vertical(&frontend,pad.stick_y,pad.btn.d_up,pad.btn.d_down);
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
-        if (previous_menu==MENU_STAGE_MAP && (action==MENU_ENTER_STAGE || action==MENU_NEW_GAME)) frontend_close_map();
+        if (previous_menu==MENU_STAGE_MAP && action!=MENU_NONE) frontend_close_map();
+        if (action==MENU_RETURN_MAP || action==MENU_ENTER_BONUS) {
+            next_stage=action==MENU_RETURN_MAP ? frontend_stage_directory(frontend.stage) :
+                                                 frontend_bonus_directory(frontend.selected);
+            stage_entry=action;stage_last_buttons=last_buttons;
+            return;
+        }
         if (action==MENU_LOAD_OTHER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
@@ -607,7 +627,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
         }
-        if (action==MENU_ENTER_STAGE && events->complete) {
+        if (action==MENU_ENTER_STAGE && frontend.earned_map) {
             next_stage=frontend_stage_directory(frontend.selected);stage_entry=action;
             stage_last_buttons=last_buttons;
             debugf("MR64 earned %s map score=%d treasure=%d/%d hats=%d\n",frontend.stage==STAGE_TEMPLE ? "Temple" : frontend_stage_name(frontend.stage),events->points,actors->treasure,actors->treasure_total,campaign->lives);
@@ -772,7 +792,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_FRONTEND
         if(events->complete || campaign_finished(campaign)){
-            finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
+            finish_menu(events,campaign,player,actors);paused=frontend_blocked(&frontend);
         }
 #endif
 #ifdef MR64_EARNED_STAGE_TRANSFER
