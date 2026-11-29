@@ -171,3 +171,29 @@ The GP02 run uses a different controller route. Its Cat results, earned Lair map
 The revised cartridge on ares opened a copy of the earned Cat save, advanced through the results and map, and played from Lair’s ordinary entrance to UNDONE. All 48,960 controller inputs matched the host trace. Max finished with 21,700 stage points, 18 treasures and three hats, then entered Dragonfly at WENTER. The copied Controller Pak matched its starting file byte for byte after the run.
 
 The verifier checked nine framebuffer captures, including UPPLATST, FHITT and HBOSS. On the Lair and Dragonfly map emblems the largest mean per-channel difference from the retail artwork was 2.76 levels out of 255. The mixer produced 29,522,432 stereo frames with zero clipping and underruns. All 143,360 audited samples matched. The private evidence is in `build/n64/campaign/impact-lair-01/run.phEaBo`. To repeat the picture checks, pass the matching converted campaign directory to `check_live_lair.py` with `--art`.
+
+### From New Game through Cat Caves into Lair on ares
+
+The hard-landing full-campaign replay cleared Temple and Cat Caves in one
+session. All 266 Temple and 225 Cat Caves samples matched the independent
+host traces across the ten checked fields, including the room, position,
+stage clock, health and treasure. Temple ended on input 66,210 with 84/84
+treasures. Cat Caves ended on input 55,849 in ENDIT with 74/88 treasures,
+68,400 stage points and three hats. Lair opened at ASTARTT. Its first captured
+frame matched all 320 by 240 pixels from the separate earned-Cat-save run.
+The mixer advanced by 35,867,136 stereo frames across the sampled Temple
+boundaries and 30,716,928 across Cat Caves.
+
+The standalone and assembled Temple replays also agreed on the complete
+ordered stream of 17,240 input-change records, 61 room-residency changes,
+1,998 sound events and 26 music events from New Game through the final
+input. The sound records include tick, owner, cue, sample, stereo gains and
+pitch. The results screens displayed the same 65,450 total. Every changed
+pixel lay within the bottom menu choices, where the assembled game offers
+Bonus Round and Stage Map. A private copy with one sound cue removed and
+another with a single score-panel pixel altered each failed the comparison.
+
+Run `python3 n64/tools/check_temple_campaign_parity.py DEMO_ARES CAMPAIGN_ARES`
+on the matching private captures. This verifies the recorded cue sequence
+and results screen. A final audio-buffer audit and ending check require
+the completed campaign log.
