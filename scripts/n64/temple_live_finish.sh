@@ -8,7 +8,8 @@ label="${2:-live-finish-$(date -u +%Y%m%d-%H%M%S)}"
 case "${3:-ordinary}" in
     ordinary) fixture=fixtures.temple_live_finish; target=n4_live_finish; options=() ;;
     treasure-room) fixture=fixtures.temple_treasure_room; target=n4_treasure_finish; options=(--treasure-room) ;;
-    *) echo "Choose ordinary or treasure-room" >&2; exit 2 ;;
+    entrance-treasure) fixture=fixtures.temple_entrance_treasure; target=n4_entrance_treasure_finish; options=(--entrance-treasure) ;;
+    *) echo "Choose ordinary, treasure-room or entrance-treasure" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$mr64_repo/build/n64/campaign/$label"

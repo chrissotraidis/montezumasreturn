@@ -34,7 +34,7 @@ class N64Temple(CompleteTemple):
                     jump_at = self.t
                 yield ("up", "ctrl") if self.t < jump_at + .4 else ("up",)
             return
-        if self.room == "FLEX" and self.f("score") == 200 and any("shift" in s for s in steps):
+        if self.room == "FLEX" and any("shift" in s for s in steps) and self.f("score") == self.flex_entry_score:
             # The native run defeats EAGLEX2 before EAGLEX1. Aim at that
             # bird and wait for a clear strike, using controller inputs.
             end, release, next_attack = self.t + 25, 0, 0
