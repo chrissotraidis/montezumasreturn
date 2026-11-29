@@ -66,3 +66,22 @@ The [Android arm64 ParaLLEl-N64 core](https://buildbot.libretro.com/nightly/andr
 On the Android 15 arm64 virtual device, a second run of the ParaLLEl compatibility campaign let Max drop into NGCAVE from New Game, then used the emulated controller’s Start button to pause at 9.983929 stage seconds. The core supplied 317 changed pictures and 489,530 audio frames, with peak amplitude 18,848. These counters came from the libretro test harness.
 
 A separate test launched the unmodified RetroArch Android 1.22.2 frontend with the same core and a game-specific settings file. Its log recorded a core load followed by an unload. Android reported an input-dispatch timeout during the touchscreen test. No game title or in-game touch action was verified in the app. A second private FZ build using 32-bit cartridge reads also produced zero game frames. Physical Android, Kishi and physical N64 playtests are still open.
+
+### Comparing Android core output with desktop RetroArch
+
+The core harness captured the idle title, the first playable NGCAVE view and the Pause menu on Android. The comparison uses the same three screens from the desktop RetroArch campaign. It scales each gameplay viewport to 320×240 and checks fixed regions. The largest mean difference in any RGB channel was 4.86/255 for the title art, 3.53 for the health and hat display, 2.97 for the score and treasure display, and 1.54 for the pause choices (values rounded upward). Swapping the cave and pause captures failed the health-display check. The two cave pictures were taken at different moments during the fall, so only their HUD regions entered the comparison.
+
+Run the following from the native-landings worktree with the private captures:
+
+```sh
+desktop=build/landing/dizzy/playable/parallel
+android=build/landing/android/parallel/neutral-out
+python3 n64/tools/check_campaign_opening_images.py \
+    --reference "$desktop/title.png" "$desktop/cave.png" "$desktop/pause.png" \
+    --reference-box 112 132 1392 1092 \
+    --candidate "$android/frame-356.ppm" "$android/frame-956.ppm" "$android/frame-973.ppm"
+```
+
+### FZ graphics initialization
+
+The experimental 32-bit cartridge-read build on the FZ cached interpreter advanced as far as the playable campaign's main function. It reported 8 MiB and entered graphics initialization. With the CXD4 signal processor and dummy video, the first queue synchronization timed out after 200 ms inside `rdpq_init`. The ROM emitted a guest backtrace and presented zero frames across eight one-second observations. This narrows the remaining startup failure for that private build. The downloadable ROMs retain their original loader and SDK. The published AE app's separate startup failure and the owner's phone report still stand.
