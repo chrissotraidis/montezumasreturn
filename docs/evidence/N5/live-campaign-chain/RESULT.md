@@ -309,3 +309,9 @@ The parity checker reads the final perfect exit input and the standalone
 capture filename from the run so it can also check the updated slide route.
 It compares both cartridges' exit position and stage clock. The 84,012-input
 slide route has its own queued cartridge runs.
+
+### Perfect Temple through normal Lair into Dragonfly
+
+The 66,210-input Temple cartridge continued from New Game through Cat Caves and Lair without loading a Pak. The host comparison matched every scheduled state for Temple (266), Cat Caves (225 over 55,849 inputs) and Lair (197 over 48,960 inputs). Cat scored 68,400 with 74 treasures and three hats. Lair reached UNDONE with 21,700 points, 18 treasures, full health and three hats. The earned map opened Dragonfly in WENTER. By input 250 Max was in HICHAIR with four treasures.
+
+The 320 × 240 Cat results, Lair entrance and Dragonfly entrance matched their earlier assembled-cartridge captures pixel for pixel. The Lair results image differed from the earlier 49,262-input route. It matched every pixel of the independent 48,960-input Lair run that started from an earned Cat save. The audio counters advanced by 30,016,512 stereo frames between Cat’s entry and exit samples and 28,675,584 during Lair. Final campaign audio counters and ending playback are pending for this run.
