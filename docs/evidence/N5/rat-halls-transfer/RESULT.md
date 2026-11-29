@@ -19,3 +19,11 @@ Spikes reached T2DOWN with 16,500 points after 2,000 inputs from its earned note
 The assembled 8 MiB asset-test cartridge opened the nine default datasets and nine bonuses from its linked filesystem. Their manifests report 344 rooms, 731 textures, 90 music entries and 859 effect entries in total. All eighteen save fingerprints are distinct. The audit runs independently of the playable cartridge transitions.
 
 Raw logs, screenshots and disposable notes remain in the late-campaign-maps worktree at `build/n64/campaign/circus-spikes-01/run.7hzrtm` and the halls-campaign-entry worktree at `build/n64/campaign/spikes-rat-packed/run.RMuW1f`. The latter worktree also holds `build/n64/campaign-assets/nine-stage-packed-b/asset-audit`.
+
+### Cold campaign map progress
+
+An assembled save now carries the furthest unlocked map stage, the bonus-access bits and the map score when there is progress to record. The extension adds seven bytes and uses a snapshot feature bit. Earlier notes still load, and a standalone Temple save or an empty campaign map keeps its original layout. A malformed later-stage bonus mask is rejected before applying the snapshot. All 205 host tests passed.
+
+A two-process Gopher64 v1.2.2 test started with a disposable blank Pak. A synthetic 84/84 Temple result supplied initial eligibility. Ordinary results and map controls entered Cat Caves, and Pause saved the Cat note. The next process chose Cat from the ordinary title Load Game selector. It restored 0.112000 stage seconds, Cat unlocked, Temple bonus access and the exact 16,500-point map score. Both processes reported 13,007 bytes, generation 1 and CRC `d087381d`. The synthetic setup tests persistence independently of collecting all 84 treasures in live Temple.
+
+For the cartridge regression, build `n5_campaign_map_pak.z64` against assembled campaign staging and run it twice with a fresh shared Pak. The first run must report saving Cat with Temple progress, and the second must report cold restoration. Private Gopher64 logs are under `build/check/gopher` in the campaign-map-pak worktree.
