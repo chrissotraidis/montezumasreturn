@@ -110,9 +110,10 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     if (!data || !stream_cache(s,models,320*1024,true)) return false;
     const object_model_t *table=(const object_model_t *)(data+16);
     const object_node_t **nodes=calloc(models,sizeof *nodes);
+    o->resident_body_models=calloc(models,sizeof *o->resident_body_models);
     o->drawable_models=calloc(models,sizeof *o->drawable_models);
     uint8_t *masks=memalign(16,(8*instances+15)&~15);
-    if (!nodes || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    if (!nodes || !o->resident_body_models || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
     for (int m=0;m<models;++m) {
         const uint32_t start=table[m].nodes,end=m+1<models ? table[m+1].nodes : masks_offset;
         if (end<start || end>s->size) return false;
@@ -403,20 +404,9 @@ void objects_invalidate(objects_t *o) {
     }
     for (int m=0;m<o->bodies->model_count;++m) drop_geometry(o,m);
 }
-bool objects_resident(objects_t *o,uint64_t rooms) {
-    bool ownership_changed=false;
-    if (o->actors) for (int i=0;i<o->actors->count;++i) {
-        const int room=o->actors->list[i].room;
-        ownership_changed|=o->resident_actor_rooms[i]!=room;
-        o->resident_actor_rooms[i]=(int16_t)room;
-    }
-    const bool particles=o->particles && o->particles->active;
-    if (o->resident_ready && rooms==o->resident_rooms && !ownership_changed &&
-        !particles && !o->resident_particles) return false;
-    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
-    residency_cache_t *models=&o->model_stream.cache,*clips=&o->animation_stream.cache;
-    bool old[models->count];
-    for (int m=0;m<models->count;++m) { old[m]=models->entries[m].keep;models->entries[m].keep=false; }
+static void update_body_residency(objects_t *o,uint64_t rooms) {
+    residency_cache_t *clips=&o->animation_stream.cache;
+    memset(o->resident_body_models,0,o->model_stream.cache.count*sizeof *o->resident_body_models);
     for (int c=0;c<clips->count;++c) clips->entries[c].keep=false;
     for (int i=0;i<o->bodies->count;++i) {
         const body_t *b=&o->bodies->list[i];
@@ -424,7 +414,7 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
         if (o->actor_of && o->actor_of[i]>=0) room=o->actors->list[o->actor_of[i]].room;
         const uint64_t mask=b->also | (room>=0 && room<64 ? UINT64_C(1)<<room : 0);
         if (!(rooms&mask)) continue;
-        models->entries[b->inst->model].keep=true;
+        o->resident_body_models[b->inst->model]=true;
         const animations_t *a=&o->animations;
         if (!animations_bound(a,i)) continue;
         const uint8_t *binding=a->data+16+20*a->clip_count+16*a->binding_of[i];
@@ -443,15 +433,36 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
             }
         }
     }
+}
+
+bool objects_resident(objects_t *o,uint64_t rooms) {
+    bool ownership_changed=false;
+    if (o->actors) for (int i=0;i<o->actors->count;++i) {
+        const int room=o->actors->list[i].room;
+        ownership_changed|=o->resident_actor_rooms[i]!=room;
+        o->resident_actor_rooms[i]=(int16_t)room;
+    }
+    const bool particles=o->particles && o->particles->active;
+    const bool update_bodies=!o->resident_ready || rooms!=o->resident_rooms || ownership_changed;
+    if (!update_bodies && !particles && !o->resident_particles) return false;
+    if (update_bodies) update_body_residency(o,rooms);
+    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
+
+    residency_cache_t *models=&o->model_stream.cache;
+    bool wanted[models->count];
+    memcpy(wanted,o->resident_body_models,sizeof wanted);
     if (particles) for (int i=0;i<o->particles->extent;++i) {
         const particle_t *p=&o->particles->list[i];
-        if (p->remaining>0 && p->body.room>=0 && (rooms&(UINT64_C(1)<<p->body.room))) {
+        if (p->remaining>0 && p->body.room>=0 && p->body.room<64 && (rooms&(UINT64_C(1)<<p->body.room))) {
             const int proto=o->particles->defs[p->emitter].prototype;
-            models->entries[o->bodies->list[proto].inst->model].keep=true;
+            wanted[o->bodies->list[proto].inst->model]=true;
         }
     }
     bool changed=false;
-    for (int m=0;m<models->count;++m) changed|=old[m]!=models->entries[m].keep;
+    for (int m=0;m<models->count;++m) {
+        changed|=models->entries[m].keep!=wanted[m];
+        models->entries[m].keep=wanted[m];
+    }
     return changed;
 }
 void objects_mark_textures(objects_t *o,level_t *level) {

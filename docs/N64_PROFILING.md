@@ -254,3 +254,18 @@ Ares completed both cartridges with the same 26,526 player states and the same e
 | Presented intervals below 30 fps | 3 | 4 |
 
 The fourth interval crossed the threshold at inputs 15,001–16,000 (30.07 to 29.99 fps). Heading reuse reduced average player update time by about 22 microseconds on this pair. The measured boss-room rate was essentially unchanged. The separately queued collision lookup comparison uses the same route and presentation counters.
+
+### Model residency while particles are active
+
+The renderer now retains the set of models and animation clips needed by placed objects and actors until the visible room neighborhood or an actor's room changes. It still includes active particle models on each residency check, including after a particle moves, expires or changes prototype. The cache costs one byte per model and is released when the campaign leaves the stage.
+
+A host comparison ran the previous and revised selection functions on the same game state during all nine normal routes and all nine bonus routes. It compared every model and clip keep flag and the signal that tells the renderer to refresh textures. All comparisons passed. At the following checkpoints the functions had performed these numbers of full placed-object scans:
+
+| Route | Input | Previous | Revised | Objects per scan |
+| --- | ---: | ---: | ---: | ---: |
+| Perfect Temple | 66,000 | 204 | 61 | 320 |
+| Cat Caves | 55,000 | 32,671 | 45 | 334 |
+| Perfect Dragonfly | 60,000 | 9,981 | 62 | 413 |
+| Rat Race | 35,000 | 53 | 53 | 375 |
+
+The fresh interactive compatibility Temple build passed its 202-file cartridge audit. A separate instrumented cartridge uses the same Temple replay as the collision-lookup comparison for timing and framebuffer checks. Its measured frame rate is pending. The local differential simulator and route logs are in `build/landing/body-residency`.

@@ -30,6 +30,7 @@ typedef struct objects_s {
     stream_t animation_stream,model_stream;
     uint64_t resident_rooms;
     int16_t *resident_actor_rooms;
+    bool *resident_body_models; // placed and actor models before particle additions
     bool resident_ready,resident_particles;
     poses_t poses;
     particles_t *particles;
