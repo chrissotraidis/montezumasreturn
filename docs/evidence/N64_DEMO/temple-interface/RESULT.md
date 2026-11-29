@@ -979,3 +979,20 @@ stage time 15.199862. A fresh Android process loaded the same walk frame
 produced 857,973 stereo frames. The private transfer archive is
 `Montezuma-Diagonal-Playtest.zip`, SHA-256
 `b9c7debdbda9c0e6ceec68ef1660a166a48706e71890021ccd41ede3bd41ec2f`.
+
+## Resting foot after releasing a diagonal
+
+The native Mac stopped on different feet after the four diagonal inputs.
+At a 32 ms simulation step it selected right, right, left and right. At
+16 ms it selected left, right, left and right. The first walk ended at
+frame 29.808 at 32 ms and 31.853 at 16 ms. Comparing the input direction
+alone would miss this difference.
+
+The diagonal fixtures check the selected clip and frame on all 195
+post-release ticks across the two runs. The foot settled at 60 animation
+frames per second and held at frame 9.12, 9.6 or 9.999 depending on the
+transition. The private production exporter now packs both standing clips.
+The cartridge sampler reproduced all 1,755 original joint observations
+on the host, with a maximum component error below 0.000000269. These
+measurements cover pose data and establish the reference for the runtime
+transition. The current Android playtest still draws a fixed right stance.
