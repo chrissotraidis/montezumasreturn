@@ -111,7 +111,17 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
         if (i<p.seen_count && (p.seen[i]<0 || p.seen[i]>=state->world->room_count)) io->good=false;
     }
     p.health=real(io,p.health); p.surface_rate=real(io,p.surface_rate);
-    p.attack_phase=(uint8_t)number(io,p.attack_phase,1); p.attack_kind=(uint8_t)number(io,p.attack_kind,1);
+    p.attack_phase=(uint8_t)number(io,p.attack_phase,1);
+    // The legacy kind occupies the low two bits. A directional pose is
+    // present only for an active strike. Straight and idle notes retain
+    // their exact prior representation.
+    if ((io->mode==0 || io->mode==2) && (p.attack_kind>ATTACK_KICK || p.strike_pose>STRIKE_AIR_KICK))
+        io->good=false;
+    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2),1);
+    p.attack_kind=strike & 3;
+    p.strike_pose=strike >> 2;
+    if (p.strike_pose>STRIKE_AIR_KICK || (p.strike_pose && (!p.attack_phase || !p.attack_kind)) ||
+        (p.strike_pose==STRIKE_AIR_KICK && p.attack_kind!=ATTACK_KICK)) io->good=false;
     p.attack_spent=boolean(io,p.attack_spent); p.attack_timer=real(io,p.attack_timer);
     p.attack_serial=number(io,p.attack_serial,4); p.rope=(int16_t)number(io,(uint16_t)p.rope,2);
     p.rope_cooldown=real(io,p.rope_cooldown);

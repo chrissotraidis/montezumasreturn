@@ -428,3 +428,28 @@ full player clip bundle with the native joint cache passed all 32,352
 samples, with maximum component error 0.000001013. The current trial
 renders the straight punch and front kick; it still needs controller-driven
 selection for the hooks, roundhouse kicks and airborne side kick.
+
+### Directional strikes from ordinary controller input
+
+Two more runs of the native Mac game exercised held turns, released turns,
+reversals and airborne attacks. A left turn on the punch input selected the
+right hook even when Max was still rotating right. Releasing the stick before
+punching selected the straight punch even while he was still rotating. The
+same rule selected the opposite-leg roundhouse on a turning kick. With Max
+airborne, a held turn still selected the roundhouse. A kick with neither turn
+held selected the side kick.
+
+The opt-in Temple cartridge now chooses those clips on the attack input and
+keeps the selection through recovery. The controller probe covers ground and
+air attacks, both turn directions and releasing the turn during a strike.
+The compatibility Temple cartridge built with 212 verified files. An Android
+cartridge frame comparison is pending.
+
+Checking the nine clips actually shipped in this trial against the Mac
+joint cache matched all 26,961 comparable joint samples. The largest
+component error was 0.000001013. The reference also contained 5,391
+samples from clips outside the trial bundle.
+
+The assembled directional-strike candidate also built with normal starts,
+boss starts, bonuses and both ending streams. The cartridge audit verified
+all 2,735 staged files inside the 62,324,736-byte playable image.

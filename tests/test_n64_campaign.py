@@ -83,7 +83,7 @@ class N64CampaignTests(unittest.TestCase):
             sources = [root / "n64/host/campaign_probe.c"]
             sources += [root / "n64/engine" / name for name in
                         ("campaign.c", "player.c", "world.c", "bodies.c")]
-            subprocess.run(["clang", "-std=c2x", "-O2", "-ffp-contract=off", "-Wall", "-Werror",
+            subprocess.run(["clang", "-DMR64_PLAYER_OPENING", "-std=c2x", "-O2", "-ffp-contract=off", "-Wall", "-Werror",
                             "-I" + str(root / "n64/engine"), *map(str, sources), "-o", str(binary), "-lm"],
                            env=env, check=True, capture_output=True)
             result = subprocess.run([str(binary)], check=True, text=True, capture_output=True)

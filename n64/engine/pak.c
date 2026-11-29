@@ -81,7 +81,7 @@ static const char *note_path(int slot) {
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
-typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; } note_t;
+typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose; } note_t;
 
 static pak_result_t mount_pak(void) {
     if (!joypad_is_connected(JOYPAD_PORT_1) ||
@@ -113,6 +113,13 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
             fread(data+SNAPSHOT_HEADER,1,size-SNAPSHOT_HEADER,f)==size-SNAPSHOT_HEADER) {
             note.size=size;
             note.valid=snapshot_validate(state,data,size,&note.generation);
+            // Earlier cartridges stop reading at the length in the header.
+            // Bind the optional cosmetic footer to this exact snapshot so a
+            // stale footer in the final Pak page cannot select a different pose.
+            if (note.valid && size+8<=SNAPSHOT_MAX && fread(data+size,1,8,f)==8 &&
+                !memcmp(data+size,"MRP",3) && data[size+3]>=STRIKE_TURN_LEFT &&
+                data[size+3]<=STRIKE_AIR_KICK && be32(data+size+4)==snapshot_crc(data,size+4))
+                note.strike_pose=data[size+3];
         }
     }
     fclose(f);
@@ -146,14 +153,33 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     const int latest=newest(notes),target=latest==0 ? 1 : 0;
     if (notes[target].exists && !notes[target].owned) { result=PAK_BAD_SAVE; goto done; }
     const uint32_t next=latest<0 ? 1 : notes[latest].generation+1;
-    const size_t size=snapshot_write(state,next,data,SNAPSHOT_MAX);
+    size_t size;
+    const unsigned pose=state->player->strike_pose;
+    if (pose) {
+        if (pose>STRIKE_AIR_KICK || !state->player->attack_phase ||
+            !state->player->attack_kind || state->player->attack_kind>ATTACK_KICK ||
+            (pose==STRIKE_AIR_KICK && state->player->attack_kind!=ATTACK_KICK)) { result=PAK_BAD_SAVE; goto done; }
+        player_t legacy=*state->player;
+        snapshot_state_t compatible=*state;
+        compatible.player=&legacy;
+        legacy.strike_pose=STRIKE_STRAIGHT;
+        size=snapshot_write(&compatible,next,data,SNAPSHOT_MAX);
+    } else size=snapshot_write(state,next,data,SNAPSHOT_MAX);
     if (!size || size>PAK_SNAPSHOT_MAX) { result=PAK_TOO_LARGE; goto done; }
-    const size_t pages=(size+255)/256;
+    size_t stored=size;
+    if (pose) {
+        memcpy(data+size,"MRP",3);
+        data[size+3]=pose;
+        uint32_t crc=snapshot_crc(data,size+4);
+        for (int i=0;i<4;++i) data[size+4+i]=(uint8_t)(crc>>(24-i*8));
+        stored+=8;
+    }
+    const size_t pages=(stored+255)/256;
     result=check_space(&notes[target],pages);
     if (result!=PAK_OK) goto done;
     FILE *f=fopen(note_path(target),"wb");
     if (!f) { result=io_result(); goto done; }
-    bool written=fwrite(data,1,size,f)==size;
+    bool written=fwrite(data,1,stored,f)==stored;
     if (fflush(f)) written=false;
     if (fclose(f)) written=false;
     if (!written) { result=io_result(); goto done; }
@@ -162,7 +188,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     result=mount_pak();
     if (result!=PAK_OK) goto done;
     const note_t checked=read_note(state,target,verify);
-    if (!checked.valid || checked.size!=size || memcmp(data,verify,size)) { result=PAK_IO; goto done; }
+    if (!checked.valid || checked.size!=size || checked.strike_pose!=pose || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
     if (generation) *generation=next;
     debugf("MR64 pak saved slot=%c generation=%lu bytes=%lu pages=%lu crc=%08lx\n",
            'A'+target,(unsigned long)next,(unsigned long)size,(unsigned long)pages,
@@ -182,6 +208,9 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     if (latest<0) { result=notes[0].exists || notes[1].exists ? PAK_BAD_SAVE : PAK_EMPTY; goto done; }
     const note_t selected=read_note(state,latest,data);
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
+    if (selected.strike_pose && state->player->attack_phase && state->player->attack_kind &&
+        (selected.strike_pose!=STRIKE_AIR_KICK || state->player->attack_kind==ATTACK_KICK))
+        state->player->strike_pose=selected.strike_pose;
     debugf("MR64 pak loaded slot=%c generation=%lu bytes=%lu crc=%08lx\n",
            'A'+latest,(unsigned long)selected.generation,(unsigned long)selected.size,
            (unsigned long)snapshot_crc(data,selected.size));

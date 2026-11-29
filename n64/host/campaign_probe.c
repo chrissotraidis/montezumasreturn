@@ -29,6 +29,28 @@ int main(void) {
     const input_t input = {.dt=.016f};
     player_tick(&player, &world, &input);
     assert(fabsf(player.health - .996f) < .000002f);
+#ifdef MR64_PLAYER_OPENING
+    // Opposite angular momentum must not choose or replace a latched hook.
+    for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
+        for (int turn=-1;turn<=1;++turn) {
+            player_t striking=player;
+            striking.grounded=!air;
+            striking.yaw_rate=turn>0 ? -2 : 2;
+            input_t press={.dt=.016f,.turn=turn,.held=(kick ? ACT_KICK : ACT_PUNCH) |
+                (turn<0 ? ACT_LEFT : turn>0 ? ACT_RIGHT : 0)};
+            player_tick(&striking,&world,&press);
+            const unsigned pose=turn<0 ? STRIKE_TURN_LEFT : turn>0 ? STRIKE_TURN_RIGHT :
+                kick && air ? STRIKE_AIR_KICK : STRIKE_STRAIGHT;
+            assert(striking.attack_phase==1 && striking.strike_pose==pose);
+            press.held=turn>0 ? ACT_LEFT : ACT_RIGHT;
+            press.turn=-turn;
+            player_tick(&striking,&world,&press);
+            assert(striking.attack_phase==1 && striking.strike_pose==pose);
+            for (int i=0;i<30;++i) player_tick(&striking,&world,&input);
+            assert(!striking.attack_phase && striking.strike_pose==STRIKE_STRAIGHT);
+        }
+    }
+#endif
 
     // Duplicate floor triangles produce one impact. Signed safe surfaces
     // suppress the cue and landing damage and do not restore health.

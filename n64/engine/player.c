@@ -1075,6 +1075,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         if (pl->attack_timer <= 0) {
             pl->attack_phase = pl->attack_phase == 1 ? 2 : 0;
             pl->attack_timer = pl->attack_phase ? ATTACK_RECOVER : 0;
+            if (!pl->attack_phase) pl->strike_pose = STRIKE_STRAIGHT;
         }
     }
     if (!strike) pl->attack_spent = false;
@@ -1083,7 +1084,15 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         pl->attack_phase = 1;
         pl->attack_timer = ATTACK_ACTIVE;
         pl->attack_kind = (in->held & ACT_KICK) ? ATTACK_KICK : ATTACK_PUNCH;
+        pl->strike_pose = STRIKE_STRAIGHT;
         pl->attack_spent = true;
+#ifdef MR64_PLAYER_OPENING
+        // Retail samples turn input at press time, even during an airborne
+        // kick or while Max is still rotating from a previous input.
+        if (in->held & ACT_LEFT) pl->strike_pose = STRIKE_TURN_LEFT;
+        else if (in->held & ACT_RIGHT) pl->strike_pose = STRIKE_TURN_RIGHT;
+        else if (pl->attack_kind == ATTACK_KICK && !pl->grounded) pl->strike_pose = STRIKE_AIR_KICK;
+#endif
         ++pl->attack_serial;
     }
     // Everything Max can touch this tick: his radius (and jump reach), how far

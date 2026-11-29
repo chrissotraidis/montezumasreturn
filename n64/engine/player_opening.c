@@ -37,13 +37,16 @@ static void load_opening(void) {
     assertf(matrices, "player pose matrices");
 }
 
-static void draw_part(const player_t *player, int part, int role, float seconds, unsigned slot) {
+static void draw_part(const player_t *player, int part, int role, int variant, float seconds, unsigned slot) {
     body_t *body = &bodies.list[part];
     const float c = cosf(player->yaw), s = sinf(player->yaw);
     body->now = (xform_t){.r = {c, 0, -s, 0, 1, 0, s, 0, c}};
     memcpy(body->now.t, player->p, sizeof(body->now.t));
     animations_step(&animations, part, role, 0);
     animation_state_t *state = &animations.states[animations.binding_of[part]];
+    // The exporter orders each part's directional clips immediately after
+    // its straight strike, in strike_pose order.
+    state->clip += variant;
     state->seconds = seconds;
     state->previous_clip = UINT16_MAX; // PLAYER.OAT disables smoothing on both bodies.
     const poses_t pose = {.bodies = &bodies, .animations = &animations};
@@ -67,13 +70,13 @@ void player_opening_draw(const player_t *player, const char room[8], float secon
     if (!descending && !player->attack_phase) return;
     if (!geometry) load_opening();
     bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
-    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, seconds, slot);
+    if (descending && !kick) draw_part(player, 0, ANIM_IDLE, STRIKE_STRAIGHT, seconds, slot);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward
         // frame 24. The controller's strike/recovery timer survives Pak loads.
         float frame = player->attack_phase == 1
             ? fminf(4.9999f, (ATTACK_ACTIVE - player->attack_timer) * (kick ? 66.67f : 100.f))
             : fminf(24.f, 4.9999f + (ATTACK_RECOVER - player->attack_timer) * 73.64f);
-        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, frame / 30.f, slot);
+        draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot);
     }
 }

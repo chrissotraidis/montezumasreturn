@@ -500,3 +500,9 @@ carried all 2,725 staged files and the ending.
 Two cold boots entered Cat Caves through the ordinary title load using separate copies of the test Controller Pak. The newest valid note restored generation 6468. Invalidating that note in the test copy restored generation 6460 from the other note. For both restores, the first 20 displayed camera orientations matched the uninterrupted host trace within 0.0001 degrees, including the end of camera settling. The cartridge matched 193 and 201 subsequent inputs respectively through recovery and the first 16 ordinary inputs. Both Pak copies remained byte-identical to their respective inputs. Both audio runs had zero underruns and zero cached-sample mismatches.
 
 The initial cartridge diagnostic treated the eight-byte room identifier LOWCAVEZ as a terminated string and rejected a valid restore. The corrected diagnostic compares exactly the room identifier width.
+
+The standalone Temple regression on ares completed 66,210 controller inputs
+with the revised dizzy movement. All 133 sampled states agreed with the host.
+Max reached SEEYA with all 84 treasures, 61,450 base points and one hat.
+The results awarded 4,000 health points and Play Again restarted the level.
+Audio delivered 35,161,600 frames with zero underruns or clipped samples.

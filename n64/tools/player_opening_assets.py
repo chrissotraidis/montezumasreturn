@@ -33,9 +33,12 @@ def compile_opening(main, stage, level, dest, all_clips=False):
         instances.append((index, 0, (0, 0, 0), (0, 0, 0), (1, 1, 1), [], 0, 0, intrinsic_frame(props)))
         idle_clip = len(clips)
         bindings.append((index, (idle_clip, idle_clip, idle_clip, idle_clip + 1, idle_clip, NONE)))
-        selected = [opening, strike]
+        variants = ["MNTRKICK", "MNTLKICK", "MNTSKICK"] if not prefix else ["ARMSRHK", "ARMSLHK"]
+        if any(name not in authored for name in variants):
+            raise ValueError(f"missing directional strike for player {body}")
+        selected = [opening, strike, *variants]
         if all_clips:
-            selected.extend(n for n in authored if n not in (opening, strike))
+            selected += [n for n in authored if n not in selected]
         for name in selected:
             animation = parse_kip(main.read(name + ".KIP"))
             bound = bind_nodes(animation, model.nodes)

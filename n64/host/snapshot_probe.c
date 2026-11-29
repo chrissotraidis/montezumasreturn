@@ -52,6 +52,20 @@ int main(void) {
     uint32_t generation=0;
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
+    for (unsigned variant=STRIKE_TURN_LEFT;variant<=STRIKE_AIR_KICK;++variant) {
+        player.strike_pose=variant;
+        size_t n=snapshot_write(&state,19,again,sizeof again);
+        player.strike_pose=STRIKE_STRAIGHT;
+        failed+=check(n==length && snapshot_read(&state,again,n,NULL) &&
+                      player.strike_pose==variant && player.attack_kind==ATTACK_KICK,
+                      "directional pose survives cold restore");
+    }
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.strike_pose==STRIKE_STRAIGHT &&
+                  snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),
+                  "old straight strike restores and reserializes identically");
+    player.strike_pose=STRIKE_AIR_KICK;player.attack_kind=ATTACK_PUNCH;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject side kick on a punch");
+    player.strike_pose=STRIKE_STRAIGHT;player.attack_kind=ATTACK_KICK;
     campaign.map=(campaign_map_t){.unlocked=8,.bonus_access=0x181,.score=31500};
     const size_t map_size=snapshot_write(&state,19,again,sizeof again);
     failed+=check(map_size==length+7,"campaign map costs seven bytes");

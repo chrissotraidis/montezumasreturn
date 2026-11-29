@@ -500,3 +500,18 @@ Two separate desktop RetroArch runs each restored a 12,816-byte generation-one T
 The current portable simulator also reopened both of those earlier cartridge saves using the current Temple demo assets. Each restored Max in NGCAVE and accepted 520 neutral controller inputs at 16 ms. Across the two cold desktop cartridge runs, all four subsequent gameplay samples matched the simulator on the stage clock, three position coordinates and hats at the logged precision. The earliest sample was seven inputs after restoring the stock save and caught Max still falling. The latest was 425 inputs after restoring the indexed save. Changing the host position at the seventh input made the comparison fail.
 
 For this check, copy bytes 2,048 through 34,815 inclusive from the libretro save RAM file into a fresh private Pak file. Run the SDK's `cpaktool test` and `cpaktool extract` on the copy. Set `MR64_SNAPSHOT_IMPORT` to the extracted Temple note, `MR64_START_FIRST=1` and `MR64_SIM_LEVEL` to the matching converted Temple level. With a valid recording header in `MR64_SIM_RECORDING`, run `bash scripts/n64/sim.sh TRACE feedback` and supply one `0 0.016` line per neutral input, followed by `STOP`. Add `--neutral-host-trace TRACE` to the cold-save checker invocation above. It verifies the simulator's starting position directly against the serialized note and requires a later running cartridge sample. For a run using other controls, reproduce its input sequence before drawing a movement comparison.
+
+### Saving a directional first-person strike
+
+A save made during a hook, roundhouse or airborne kick stores its visual
+variant in an eight-byte trailer after the ordinary snapshot. Its checksum
+covers the snapshot and the variant. Earlier builds read the ordinary
+snapshot up to its declared length. A missing or damaged trailer restores
+the ordinary straight pose while preserving the saved position, score and
+attack recovery.
+
+A host round trip used independent readers and writers from the current
+tree and revision `10ba296` on a fresh test card. The older reader opened a
+generation-one directional kick at 111 points and 0.75 health, then saved
+generation two. The current reader reopened generation two. The Pak probe
+also checks the legacy bytes and the damaged-trailer recovery.

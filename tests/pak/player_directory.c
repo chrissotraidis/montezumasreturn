@@ -12,7 +12,33 @@ int cpakfs_get_stats(int port,cpakfs_stats_t *stats) {
 }
 static const char *stage="rom:/t1/";
 const char *stage_rom_root(void){return stage;}
+// This fixture has no moving bodies to refresh after a successful restore.
+void bodies_refresh(bodies_t *b){(void)b;}
+
+static void strike_note(void) {
+    bodies_t bodies={0};world_t world={.bodies=&bodies,.room_count=1};
+    events_t events={0};actors_t actors={0};animations_t animations={0};
+    campaign_t campaign={.lives=3};
+    player_t player={.health=1,.rope=-1,.attack_kind=ATTACK_KICK,.attack_phase=2,.attack_timer=.15f,
+                     .strike_pose=STRIKE_TURN_RIGHT};
+    snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&player,42};
+    uint32_t generation=0;
+    assert(pak_save(&state,&generation)==PAK_OK && generation==1);
+    uint8_t stored[SNAPSHOT_MAX],legacy[SNAPSHOT_MAX];
+    FILE *f=fopen(note_path(0),"rb");assert(f);
+    size_t bytes=fread(stored,1,sizeof stored,f);fclose(f);
+    player.strike_pose=STRIKE_STRAIGHT;
+    const size_t size=snapshot_write(&state,1,legacy,sizeof legacy);
+    assert(size && bytes==size+8 && !memcmp(legacy,stored,size));
+    assert(pak_load(&state,&generation)==PAK_OK && player.strike_pose==STRIKE_TURN_RIGHT);
+    f=fopen(note_path(0),"r+b");assert(f);fseek(f,-1,SEEK_END);fputc(stored[bytes-1]^1,f);fclose(f);
+    assert(pak_load(&state,&generation)==PAK_OK && player.strike_pose==STRIKE_STRAIGHT);
+    assert(pak_save(&state,&generation)==PAK_OK && generation==2);
+    f=fopen(note_path(1),"rb");assert(f);
+    assert(fread(stored,1,sizeof stored,f)==size);fclose(f);
+}
 int main(void) {
+    strike_note();
     player_names_t p={0};
     assert(pak_players_read(&p)==PAK_OK && !p.count && !p.selected);
     // Neither a full Pak nor a full note table may create an empty directory note.
