@@ -7,6 +7,7 @@ from fixtures.halls_north_return import HallsNorthReturn
 
 class HallsBossExit(HallsNorthReturn):
     def return_boss_key(self):
+        suffix = "X" if self.row["level"] == "woodx" else ""
         self.phase = "returning from the original Montezuma arena with its key"
         # The arena floor is lower than the corridor. Jump through the
         # portal lip while aligned with the original narrow doorway.
@@ -14,7 +15,7 @@ class HallsBossExit(HallsNorthReturn):
         yield from self.aim(-math.pi / 2)
         yield from self.steer((13.87, -175.47), .48, jump=True, maximum=4.3)
         yield from self.steer((13.87, -175.47), 1.12, maximum=4.3)
-        self.checkpoint("carried the original boss key out of the arena", ("TOBOSS",))
+        self.checkpoint("carried the original boss key out of the arena", ("TOBOSS" + suffix,))
         for x, z, seconds in ((10.56, -175.48, 1.43), (10.56, -184.99, 3.46),
                               (6.60, -184.99, 1.70)):
             yield from self.steer((x, z), seconds)
@@ -29,7 +30,7 @@ class HallsBossExit(HallsNorthReturn):
         yield from self.steer((-10.41, -184.83), 3.24)
         if not self.object_enabled("ENDGAME") or not self.object_enabled("MBKEYRING"):
             raise ValueError("the original boss key did not open the final west exit")
-        self.checkpoint("used the original boss key", ("WSTART",))
+        self.checkpoint("used the original boss key", ("WSTART" + suffix,))
 
     def finish_halls(self):
         self.phase = "approaching the original west finish trigger"
@@ -40,4 +41,5 @@ class HallsBossExit(HallsNorthReturn):
             raise ValueError("did not reach the original Halls finish trigger")
         # The original update takes Max over the finish line after the
         # controller releases the keys. Verify state and exit flag in CSV.
-        self.checkpoint("approached the original Halls finish trigger", ("WSTART",))
+        room = "WSTARTX" if self.row["level"] == "woodx" else "WSTART"
+        self.checkpoint("approached the original Halls finish trigger", (room,))
