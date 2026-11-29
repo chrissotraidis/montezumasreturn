@@ -53,6 +53,7 @@ typedef struct {
     };
 } event_force_t;
 typedef struct { uint16_t action,slot;float fraction,period; } event_light_message_t;
+typedef enum { EV_LINEAGE_RESERVE, EV_LINEAGE_BIRTH, EV_LINEAGE_RETIRE } event_lineage_step_t;
 typedef struct {
     uint16_t event, mode;
     float value, min[3], max[3], local[3][3], velocity[3];
@@ -84,7 +85,7 @@ typedef struct {
     event_light_message_t *light_messages;
     unsigned light_message_count;
     bool (*light_message)(void *ctx,unsigned event,float fraction,float period);
-    bool (*light_tree)(void *ctx,int root);
+    bool (*light_tree)(void *ctx,int root,event_lineage_step_t step);
     void *light_ctx;
     bool light_failed;           // sticky dispatch/configuration error until reset
     uint32_t fired;               // actions run (diagnostic)
