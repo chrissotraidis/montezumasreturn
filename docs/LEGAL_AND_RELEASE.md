@@ -166,3 +166,13 @@ The source review at `build/n64/review/source-28ae1e8/Source.zip` contains 1,288
 The private review ZIP at `build/n64/review/source-4a179e6/Source.zip` contains 1,292 source files, each verified against its Git blob. The reachable-history audit checked 975 commits and 4,820 path/blob entries against the 154-file retail manifest. The archive is 5,567,468 bytes, SHA-256 `a1639ebcd94967fd111c51e483057e188dc5ec6e9a31534ffa59358cb13f5751`.
 
 The extracted archive passed 217 core tests and 11 script tests. With the private retail data and local toolchain supplied separately, `bash scripts/n64/campaign_assets.sh source-enemy-counts boss-starts` regenerated all 2,725 staged files and reproduced both byte orders of the 62,242,816-byte campaign with enemy counters. The production cartridges, input data, screenshots and saves remain local. [Production checksums and cold loads](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load)
+
+At integrated revision `32f8213`, two fresh conversions and a third conversion from the extracted source ZIP produced identical 27-layout campaigns. All 2,725 staged files matched across the builds, including the regular, boss and bonus layouts and the ending. The extracted source passed 221 tests. Rebuilding requires supplying the private retail inputs and toolchain separately.
+
+| Private review output | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Source ZIP (1,320 Git-verified files) | 5,615,460 | `27f12fcf8b1858bf53675494911c9c62be0ecd0b4ea341747a03bd2812dc6c44` |
+| Production campaign, big-endian | 62,259,200 | `15bfc1ccd9f28275caa46a0da6b3334761c733b5e42939038266cef95db40282` |
+| Production campaign, little-endian | 62,259,200 | `b38503bd3a386b09c45a2667bfb49d04c6f0bf118a6b3db35544120de7e1eda4` |
+
+The archive audit covered 1,022 reachable commits, 4,996 path/blob entries and 154 retail-manifest files. Local receipts are under `build/n64/review/source-32f8213/`, including the extracted-suite log, staged comparison and production hashes.

@@ -1,5 +1,7 @@
 # Current status
 
+The integrated 27-layout campaign reproduced both 62,259,200-byte production ROMs across three builds, including a rebuild from the source review ZIP. All 2,725 staged files matched. [Source rebuild and checksums](LEGAL_AND_RELEASE.md#source-rebuild-of-the-27-layout-campaign)
+
 Temple now has a reproducible 84/84 ordinary-control host route and a fixed-clock 20/20 route through its earned bonus. The new cartridges have been built for independent comparison. The shorter 30/84 standalone finish has passed in both emulators. Ares has since verified the longer 52/84 route, including every pickup and Play Again. [Temple evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
