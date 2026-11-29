@@ -1,6 +1,6 @@
 # N64 continuation loop for Sol 6.1
 
-Run one Gopher64 instance at a time for this continuation. Close the owned process after its terminal receipt before starting the next cartridge. Host simulations, native comparisons and log checks can continue while it runs.
+Run one emulator at a time across Gopher64, ares and RetroArch. Use the shared cartridge queue and close the owned emulator after its terminal receipt before starting the next job. Host simulations, builds and log checks can continue while it runs.
 
 Ares completed the standalone 84/84 Temple route. Gopher64 earned and cleared BOUNCE in the assembled campaign and restored its perfect history from the Cat Caves note. [Normal Temple routes and results](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
