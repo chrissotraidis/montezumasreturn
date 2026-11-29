@@ -1,6 +1,6 @@
 # N64 resume plan
 
-An ordinary-control Temple route now collects 84/84 on the portable host. The standalone perfect-clear and assembled Temple-to-BOUNCE cartridge checks are pending. Ares and Gopher64 both verified the shorter 30/84 finish. [Perfect Temple route and current evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
+An ordinary-control Temple route now collects 84/84 on the portable host. The standalone perfect-clear and assembled Temple-to-BOUNCE cartridge checks are pending. Ares and Gopher64 both verified the shorter 30/84 finish. Ares has since verified the longer 52/84 route, including every pickup and Play Again. [Perfect Temple route and current evidence](evidence/N5/earned-bonus-map/RESULT.md#all-84-temple-treasures-from-new-game)
 
 The original Mac and Gopher64 each collected all 15 treasures beyond Gog and finished Temple with 22/84, 20,700 stage points and two hats. Gopher64 matched 56 host samples and restarted through Play Again. [Temple treasure chamber](evidence/N5/earned-bonus-map/RESULT.md#temple-treasure-chamber-after-gog)
 

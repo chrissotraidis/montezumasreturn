@@ -67,6 +67,8 @@ The original Mac game reached UPWEGO by ordinary play. Staying on the moving bar
 
 The portable host route combines those three gems with both Waterway pearls and the JAMES descent. It regenerated all 37,589 inputs exactly and finished at SEEYA with 52/84 treasures, 43,450 stage points, one hat and 0.7 health. To run the cartridge check, use `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL lift-gems`. It checks the input, room, score, treasure and movement mode at every change in the treasure counter, including two pickups obtained on the same input.
 
+The standalone cartridge completed the 52/84 route in ares. All 76 sampled states and all 51 pickup inputs matched the host over 37,589 inputs. One input collected two treasures. The results showed 43,450 stage points and 4,000 health points for 47,450 total, and Play Again restarted gameplay. The mixer submitted 19,872,256 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples. The private receipt is in the temple-lift-gems worktree under `build/lift/ares`.
+
 Ares independently completed the earlier 22/84 chamber route, matched all 56 host samples over 27,601 inputs, displayed the 28,200-point result and restarted. Its 320×240 results screen matched Gopher64 pixel for pixel. The mixer submitted 14,527,488 stereo frames with zero clipping, underruns or mismatches across 30,720 audited samples.
 
 ## All 84 Temple treasures from New Game
