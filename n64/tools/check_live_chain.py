@@ -17,12 +17,15 @@ def check(log, traces, circus_start=None, ending_start=None):
             stages = ("christ", "wood")
             completion = "Rat tail Halls ending"
             skip["christ"] = 24832
-        else:
+        elif ending_start == "monkey":
             stages = ("platter", "flingy", "t2", "christ", "wood")
             completion = "Monkey tail Circus Spikes Rat Halls ending"
             skip["platter"] = 43000
+        else:
+            stages = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood")
+            completion = "full campaign ending"
         # Halls is reopened after the movie to present the saved results.
-        entries = ("t1", *stages, "wood")
+        entries = (*stages, "wood") if ending_start == "new" else ("t1", *stages, "wood")
         if len(traces) != len(stages) or "MR64 campaign ending presented=1530" not in lines:
             raise ValueError("Missing normal campaign traces or complete ending")
     elif circus_start is None:
@@ -69,7 +72,7 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
     start = parser.add_mutually_exclusive_group()
-    start.add_argument("--ending-start", choices=("rat", "monkey"), help="saved stage preceding the full Halls ending")
+    start.add_argument("--ending-start", choices=("rat", "monkey", "new"), help="start from a saved stage or New Game and reach the ending")
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     args = parser.parse_args()
     print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start), indent=2))

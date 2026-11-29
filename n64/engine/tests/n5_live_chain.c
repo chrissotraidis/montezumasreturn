@@ -33,8 +33,10 @@ static unsigned entry_ticks;
 #define CHAIN_ENTRY_ROOM ""
 #ifdef MR64_CHAIN_MONKEY_TAIL
 #define CHAIN_COMPLETE "ok live Monkey tail Circus Spikes Rat Halls ending chain"
-#else
+#elif defined(MR64_CHAIN_RAT_TAIL)
 #define CHAIN_COMPLETE "ok live Rat tail Halls ending chain"
+#else
+#define CHAIN_COMPLETE "ok live full campaign ending chain"
 #endif
 #elif defined(MR64_CHAIN_CIRCUS_TAIL)
 #define CHAIN_DESTINATION STAGE_HALLS
