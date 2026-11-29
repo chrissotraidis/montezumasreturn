@@ -1303,3 +1303,29 @@ needs to reproduce the velocities and face choices from its own positions.
 
 Run `python3 n64/tools/check_slide_positions.py PATH16/steps.csv PATH32/steps.csv`
 on the two continuous ten-substep captures from the native vector observer.
+
+### Isolating the early second slide face
+
+At 32 ms the experimental host and Mac entered the first contact at the
+same position with the same requested velocity. Their surface normals
+already differed by 0.000066 on the vertical axis. To test whether that
+difference could explain the later contact timing, a private host replay
+used the recorded Mac normal only while it detected exactly one face during
+the first continuous contact interval. It still chose its own contacts,
+computed acceleration and velocity, and integrated its own position.
+The second face and all subsequent normals came from the host mesh.
+
+| Native tick | Positions compared from first contact through the following sweep | Exact starts with host normals | Exact starts with recorded first-face normals |
+| --- | ---: | ---: | ---: |
+| 16 ms | 88 | 3 | 88 |
+| 32 ms | 48 | 1 | 48 |
+
+At 32 ms the second face then appeared at sweep 85, matching the Mac.
+The requested velocity stayed within 0.000004 units/s per axis in both
+windows. Over the whole 528-tick opening the final position error fell
+from 0.882 to 0.278 world units. Two independent geometry trials, projecting
+the sphere center directly onto the interior plane or evaluating the final
+barycentric weights in double precision, still hit the second face early.
+The next physics comparison should measure how the original produces the
+contact point and normal in room coordinates. The recorded normals were
+used only to isolate the discrepancy and are absent from the cartridge.
