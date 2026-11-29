@@ -12,7 +12,7 @@ The converter reads the stage clock and two authored objective strings. All nine
 | 6 | 90 s | Native-timed neutral timeout | 3,750 |
 | 7, FLIPPER | 50 s | Neutral timeout | 3,127 |
 | 8, BA | 65 s | Neutral timeout | 4,064 |
-| 9, GEMBOX | 60 s | Neutral timeout with 0/30 and one hat | 3,752 |
+| 9, GEMBOX | 60 s | Neutral timeout, twelve-gem timeout and perfect 30/30 collection | 3,752 on timeout, 1,570 on perfect collection |
 
 The Mac retail engine also collected 20/20 in Bonus 1 with 20,000 points, and recorded state 6 at 56.486 seconds. The portable chase earned the same result at 26.047 seconds. These are independent controller runs. The Bonus 5 neutral native run reached one treasure and zero hats at 4.472 seconds. The native Bonus 6 timer expired at 90 seconds with one hat. All reported host/cartridge comparisons used the same inputs on each side and checked every state.
 
@@ -59,3 +59,9 @@ The five Bonus 9 guards each have a counter with six factory requests. The conve
 The portable fixed-clock route punched the lower guards, collected twelve of thirty gems for 12,000 points and kept its hat until timeout. Gopher64 v1.2.2 matched all 3,752 host states with zero position error. The cartridge submitted 2,281,472 stereo frames with zero clipping, underruns and audited cache mismatches. An independent headless native Mac run collected ten gems for 10,000 points at tick 1,090. It closed normally at that checkpoint with 29.85 seconds left. The upper guards and a full thirty-gem completion remain open.
 
 The private receipts are under `build/gembox/cart-production` and `build/native/gembox-ten-repeat` in the bonus-damage-actions worktree. Run `bash scripts/n64/bonus_clock.sh bonus9 build/gembox-check '' gems` for the corresponding ares check. The new Bonus 9 event bindings change that stage’s asset signature. This slice was tested on a separately built cartridge.
+
+### Perfect GEMBOX and the assembled campaign
+
+The fixed-clock controller cleared all five guards and collected all thirty gems in 1,569 inputs. It used the central launch pad to reach the upper three guards, then collected the remaining drops. The Gopher64 cartridge finished with 30,000 points, one hat, no deaths, 0.30 health and 34.898 seconds remaining. All 1,570 reported states matched the host with zero position error. The audio audit covered 1,029,120 stereo frames with zero clipping, underruns or cache mismatches. Reproduce the controller and corresponding ares test with `bash scripts/n64/bonus_clock.sh bonus9 build/perfect-gembox '' perfect`. The separate original-engine named-gem run collected 12/30 within its timer.
+
+The private production folder `build/n64/review/campaign-gembox-20261129` contains the improved nine-stage, nine-bonus campaign in both byte orders. Independent builds reproduced 53,526,528 bytes. SHA-256 is `dd46e345f83d7a41734b68c93aae57b93913512657e0a20e4f82e59e559cfa9d` for .n64 and `ff2f496366d2a7be4a7de0f9f2d3b09804a1e6879c1ad83e2f385ff930d3c9b2` for .z64. The exact cartridge saved through Pause and loaded from the title selector in a new Gopher64 process. Both reported 12,812 bytes, generation 1, CRC 9330c407 and Temple clock 1.728001. The GEMBOX parity run used the diagnostic cartridge. The unattended production save/restore used a fresh Pak.
