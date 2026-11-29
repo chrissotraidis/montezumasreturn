@@ -85,6 +85,7 @@ typedef struct {
     const level_rope_t *ropes;
     int rope_count;
     const uint8_t *rope_records; // optional AC06: local geometry and event binding
+    int rope_room_capacity;
     level_rope_t *owned_ropes;  // unpacked AC06 geometry; same lifetime as actors
     world_t *rope_world;
     events_t *events;

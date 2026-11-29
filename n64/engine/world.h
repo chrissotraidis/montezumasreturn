@@ -54,6 +54,7 @@ typedef struct {
 } level_rope_t;
 
 enum { ROPE_VERTICAL=1, ROPE_NO_GRAVITY=2 };
+enum { ROPE_CATCH_VERTICAL=1, ROPE_CATCH_HORIZONTAL=2 };
 typedef struct {
     level_rope_t line;
     float velocity[3];
@@ -90,6 +91,7 @@ typedef struct {
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
+    const uint8_t *rope_kinds; // Possible catches from each room, including its immediate links.
     void *rope_ctx;
     bool (*rope_sample)(void *ctx,int rope,float fraction,float dt,rope_sample_t *sample);
     void (*rope_transition)(void *ctx,int rope,bool attached);
