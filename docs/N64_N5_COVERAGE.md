@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
+
 Normal Dragonfly has a 36/60 cartridge collection from WENTER through WATEND. All eleven WRITE pearls and nine boss enemies were earned. The 54,301-state trace, mixer and captures pass. The instrumented Gopher64 run averaged 28.617 fps. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#eleven-pearls-in-the-write-pool).
 
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)

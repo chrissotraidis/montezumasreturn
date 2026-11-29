@@ -4,6 +4,7 @@ from fixtures.dragonfly_live_finish import DragonflyLiveFinish, ENTITY_NAMES
 
 class DragonflyWritePearls(DragonflyLiveFinish):
     swarm_gap = 1.04
+    lift_delay = 1.5
 
     def pearl(self, ident):
         return next((item for item in self.frame.entities.get("TREASURE", ())
@@ -64,8 +65,11 @@ class DragonflyWritePearls(DragonflyLiveFinish):
                 keys = [*keys, "ctrl"]
             yield keys
 
+    def wait_for_lift(self):
+        yield from self.hold(self.lift_delay)
+
     def ride_lifts(self):
-        yield from self.hold(1.5)
+        yield from self.wait_for_lift()
         yield from super().ride_lifts()
 
 

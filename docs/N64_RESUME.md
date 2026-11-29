@@ -1,5 +1,7 @@
 # N64 resume plan
 
+Gopher64 finished normal Dragonfly with 45/60 treasures and 44,000 points. All 54,682 states matched the host through WATEND. The original Mac engine independently collected all eight opening pearls. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#opening-arc-and-dome-shaft)
+
 The indexed Temple build for RetroArch/ParaLLEl-N64 averages 30.918 fps. Its slowest boss interval improved from 19.142 to 22.679 fps. The packaged launcher cold-restored a fresh Controller Pak note. [ParaLLEl review and measurements](evidence/N64_DEMO/cartridge/RESULT.md#indexed-temple-on-parallel-n64).
 
 Bonus 8 now reaches 33/48 and 19,000 points in Gopher64 by riding the far drum to collect five exterior gems. The original Mac engine earned all six exterior gems on the first drum. [Bonus 8 evidence](evidence/N5/bonus-stages/RESULT.md#exterior-gems-on-the-rotating-drums).

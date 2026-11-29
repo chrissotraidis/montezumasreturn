@@ -11,10 +11,14 @@ def verify(mode, trace, log):
         rows = list(csv.DictReader(stream))
     end = rows[-1]
     rooms = [room for room, _ in itertools.groupby(r["room"] for r in rows)]
-    if mode == "pearls":
+    collections = {"pearls": ("39000", "36"), "arc": ("40500", "40"), "dome": ("44000", "45")}
+    if mode in collections:
+        score, treasure = collections[mode]
+        if mode == "dome" and "collected all four DOME pearls" not in log.read_text():
+            raise ValueError("missing the four-pearl DOME checkpoint")
         endpoint = tuple(end[key] for key in ("room", "state", "score", "treasure", "lives", "deaths"))
-        if endpoint != ("WATEND", "4", "39000", "36", "1", "2") or rooms[0] != "WENTER":
-            raise ValueError("expected the 36-pearl route from WENTER to the normal Dragonfly exit")
+        if endpoint != ("WATEND", "4", score, treasure, "1", "2") or rooms[0] != "WENTER":
+            raise ValueError(f"expected the {treasure}-pearl route from WENTER to the normal Dragonfly exit")
         if "collected the WRITE pearl stack" not in log.read_text():
             raise ValueError("missing the eleven-pearl WRITE checkpoint")
         return dict(scope="host", inputs=len(rows)-1, endpoint=end["room"], treasure=int(end["treasure"]),
@@ -68,7 +72,7 @@ def verify(mode, trace, log):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("west", "arena", "finish", "swarm", "pearls"))
+    parser.add_argument("mode", choices=("west", "arena", "finish", "swarm", "pearls", "arc", "dome"))
     parser.add_argument("trace", type=Path)
     parser.add_argument("log", type=Path)
     print(json.dumps(verify(**vars(parser.parse_args())), indent=2))
