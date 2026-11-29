@@ -615,6 +615,13 @@ class Converter:
         for spec in self.factory_specs+self.particle_specs:
             if spec["reuse_key"] is None:
                 add_tree(spec["product"], spec["room"], spec["product_key"], -1)
+        data = self.pack_objects(model_data, instances)
+        report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
+                  "missing_models": skipped}
+        return data, report
+
+    @staticmethod
+    def pack_objects(model_data, instances):
         header = bytearray(b"MR64OB06" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 288 * len(instances)
@@ -653,10 +660,7 @@ class Converter:
         # Header word 12: offset of the per-instance active-room masks (64 bits).
         masks = b"".join(struct.pack(">Q", item[7]) for item in instances)
         struct.pack_into(">I", header, 12, len(header) + len(table) + len(inst) + len(body))
-        data = bytes(header + table + inst + body + masks)
-        report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
-                  "missing_models": skipped}
-        return data, report
+        return bytes(header + table + inst + body + masks)
 
     PATH_KINDS = {"rocking_rotation": 1, "uniform_rotation": 2, "linear_sin": 3, "bounce": 4,
                   "linear": 5, "offset": 6}

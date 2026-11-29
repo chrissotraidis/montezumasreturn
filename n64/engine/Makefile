@@ -22,6 +22,10 @@ ifeq ($(MR64_RDP_COMPAT),1)
 N64_CFLAGS += -DMR64_RDP_COMPAT
 ENGINE += $(BUILD_DIR)/render_queue.o
 endif
+ifeq ($(MR64_PLAYER_OPENING),1)
+N64_CFLAGS += -DMR64_PLAYER_OPENING
+ENGINE += $(BUILD_DIR)/player_opening.o
+endif
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
@@ -106,7 +110,7 @@ n0_triangle.z64: N64_ROM_TITLE = "MR64 N0 triangle"
 $(BUILD_DIR)/n0_triangle.elf: $(BUILD_DIR)/tests/n0_triangle.o $(BUILD_DIR)/harness.o
 
 $(BUILD_DIR)/t1.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/t1
-$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/music/*) $(wildcard $(FS_ROOT)/t1/effects/*)
+$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/player/*) $(wildcard $(FS_ROOT)/t1/music/*) $(wildcard $(FS_ROOT)/t1/effects/*)
 
 n1_room.z64: N64_ROM_TITLE = "MR64 N1 room"
 n1_room.z64: $(BUILD_DIR)/t1.dfs

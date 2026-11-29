@@ -346,3 +346,38 @@ with n64/engine/animation.c and floating-point contraction disabled. Then run
 python3 n64/tools/check_player_opening_pose.py local/retail-us/DATA/main.wpr \
   "$private_native_output" "$animation_probe"
 ```
+
+### Isolating the boots and trousers
+
+Three private native runs disabled the leg model, arm model or both on copies
+of the retail data. Max's position, camera and stage time matched the original
+through the neutral opening. On all 24 sampled gameplay pictures the legless
+and completely bodyless images were identical. Removing the legs changed
+2,729 to 2,949 pixels of the 320 × 200 frame. The visible trousers and boots
+in this fall therefore come from MLEGS. ARMS still has a live pose cache.
+
+The native body origins follow the player and heading. For the opening drop,
+the legs are 0.018 world units below Max's origin and the arms are 0.2 units
+above it. A neutral descent and a second descent with a held right turn gave
+684 body frames. The largest position error against the authored offsets
+was 0.0000061 world units, and the largest rotation component error was
+0.000000116. Enable MONTE_PLAYER_FRAME_TRACE with the path body-frames.csv
+beside the animation trace to repeat that check.
+
+A longer 541-tick native run reached the cave, moved forward and strafed in
+both directions. Eight selected clips accounted for all 17,312 observed
+joint transforms. The host build of the cartridge sampler matched them
+within 0.000000954 per component. This included all 162 side-kick joints
+using the retail track indices on the differently named kick skeleton.
+
+The experimental Temple build uses the same object batches, joint sampler,
+body offsets, world depth and textures as the stage renderer for the falling
+leg model. To build it from normal source, run
+
+```sh
+MR64_PLAYER_OPENING=1 bash scripts/n64/demo.sh temple-opening-review rdp-compat
+```
+
+The opt-in build adds ten player files. All 202 existing staged files,
+including the save identity, matched the private compatibility release.
+Only the opening descent in CANNY and FUNNEL currently draws the model.

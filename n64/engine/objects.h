@@ -60,6 +60,7 @@ void objects_end_frame(objects_t *objects);
 // Objects behind the camera or far away are skipped.
 void objects_set_view(objects_t *objects, const float eye[3], const float forward[3]);
 // Draws the instances placed in a room, using the level's textures.
+void objects_pose_to_fixed(T3DMat4FP *out, const xform_t *pose);
 void objects_draw_room(objects_t *objects, level_t *level, int room);
 
 bool objects_resident(objects_t *objects,uint64_t rooms);

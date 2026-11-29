@@ -30,6 +30,12 @@ static void pose_to_fixed(T3DMat4FP *out, const xform_t *pose) {
     t3d_mat4_to_fixed_3x4(out, &matrix);
 }
 
+#ifdef MR64_PLAYER_OPENING
+void objects_pose_to_fixed(T3DMat4FP *out, const xform_t *pose) {
+    pose_to_fixed(out, pose);
+}
+#endif
+
 static const object_model_t *model_of(const objects_t *o, int index) {
     return &o->bodies->models[o->bodies->list[index].inst->model];
 }

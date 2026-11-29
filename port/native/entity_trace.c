@@ -205,6 +205,24 @@ static void write_ai_state(uint32_t object, uint32_t getter) {
 
 // Optional local-pose observation, after the original update. These are the
 // original cached joint matrices, not reconstructed world/draw transforms.
+static void trace_player_frame(uint32_t tick, uint32_t body, const char *part) {
+    static int initialized;
+    static FILE *frames;
+    if (!initialized) {
+        initialized = 1;
+        const char *path = getenv("MONTE_PLAYER_FRAME_TRACE");
+        if (path && *path) {
+            frames = fopen(path, "w");
+            if (frames) fputs("tick,part,r00,r01,r02,r10,r11,r12,r20,r21,r22,x,y,z\n", frames);
+        }
+    }
+    if (!frames || !guest_span(body, 0x6cu)) return;
+    fprintf(frames, "%u,%s", tick, part);
+    for (unsigned i = 0; i < 12; ++i)
+        fprintf(frames, ",%.9g", read_float(body + 0x3cu + 4u * i));
+    fputc('\n', frames);
+}
+
 static void trace_animation(uint32_t tick,uint32_t object,uint32_t body,const char *id) {
     static int tried; static FILE *trace;
     if (!tried) {
@@ -284,6 +302,8 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         write_health(object, getter);
         // The player owns separate allocated bodies for the legs and arms.
         if (getter == 0x00454afcu && guest_span(object, 0x1293u)) {
+            trace_player_frame(tick, rd32(object + 0x128bu), "legs");
+            trace_player_frame(tick, rd32(object + 0x128fu), "arms");
             trace_animation(tick, object, rd32(object + 0x128bu), "PLAYER_LEGS");
             trace_animation(tick, object, rd32(object + 0x128fu), "PLAYER_ARMS");
         }

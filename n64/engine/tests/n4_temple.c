@@ -292,6 +292,10 @@ static void retain_menu_scene(void) {
 }
 #endif
 
+#ifdef MR64_PLAYER_OPENING
+#include "../player_opening.h"
+#endif
+
 static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport,
                      const events_t *events, const actors_t *actors, const campaign_t *campaign,
                      bool paused, bool live) {
@@ -392,6 +396,9 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
             level_draw_room(level,room);
         objects_draw_room(objects,level,room);
     }
+#ifdef MR64_PLAYER_OPENING
+    player_opening_draw(p, level->world.rooms[p->room].name, campaign->seconds, objects->frame);
+#endif
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();

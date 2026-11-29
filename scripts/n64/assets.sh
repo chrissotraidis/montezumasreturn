@@ -70,6 +70,12 @@ esac
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null
 done
+if [[ ${MR64_PLAYER_OPENING:-0} == 1 && "$level" == t1 ]]; then
+    python3 "$mr64_repo/n64/tools/player_opening_assets.py" "$mr64_repo/local/retail-us/DATA" "$conv/player"
+    mkdir -p "$fs/player"
+    cp "$conv"/player/*.bin "$fs/player/"
+    "$N64_INST/bin/mksprite" --format CI4 --output "$fs/player" "$conv"/player/tex/*.png >/dev/null
+fi
 frontend_default=0
 [[ "$level" != t1 ]] || frontend_default=1
 if [[ ${MR64_FRONTEND_ASSETS:-$frontend_default} == 1 ]]; then
