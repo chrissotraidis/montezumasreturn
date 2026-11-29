@@ -1347,3 +1347,23 @@ reported a point 0.4915233 units from the same sphere center. The largest
 position difference lay along world Z at about 0.0000645 units. This gives
 a direct point comparison for checking the native geometry transform before
 changing the slide response in the player.
+
+### Reconstructing slide contacts from the authored room plane
+
+The original represents a face in two dimensions on the room's authored
+partition plane. Reconstructing the plane origin and both axes from the
+retail plane record, projecting the starting sphere center into that frame
+and transforming back reproduced all 152 observed world-space points on the
+first slide face, bit for bit. This includes 100 points in the 16 ms capture
+and 52 in the 32 ms capture. The plane record and room translation supply
+the geometry. The trace identifies the face and supplies the player position
+and the expected result for comparison.
+
+Run `python3 n64/tools/check_slide_plane.py PATH/t1.wpr CAPTURE16 CAPTURE32`
+on the two private capture directories. A private free-running host trial
+using the authored planes and basis projection detected the second face on
+the original sweep 85 at 32 ms. The final position error fell from 0.882 to
+0.234 units. At 16 ms the trial lost health, ending at 0.8963 while the Mac
+finished at full health. The trial approximated the face boundary with a
+3D triangle test. Edge contacts and the subsequent landing need comparison
+before this change goes into a playable cartridge.
