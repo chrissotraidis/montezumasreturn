@@ -33,6 +33,7 @@ static int checks(void){
         }
     }
     float partial[5]={0,0,0,0,12345};
+    float prewarmed[5]={0,0,0,0,12345};
     unsigned old_count=0;
     for(unsigned tick=0;tick<2000;++tick){
         const unsigned count=(tick/19)%9,slot=tick%LIGHT_MAX_RENDER;
@@ -54,6 +55,8 @@ static int checks(void){
         CHECK(repeated==reference);
         CHECK(lights_shade_palette_batch_slots(&material,position,normal,&batch,(uint8_t)tick,partial,4,changed,&actual));
         CHECK(actual==reference && partial[4]==12345);
+        CHECK(lights_shade_prewarmed_vertex(&material,position,normal,&batch,(uint8_t)tick,prewarmed,4,changed,&actual));
+        CHECK(actual==reference && !memcmp(prewarmed,partial,sizeof partial));
         memcpy(previous,points,sizeof points);old_count=count;
     }
     light_batch_t batch={0};
