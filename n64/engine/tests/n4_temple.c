@@ -57,20 +57,30 @@ _Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must 
 static void restore_map_progress(const campaign_map_t *map) {
     if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
     frontend.bonus_access|=map->bonus_access;
+    frontend.perfect_bonuses|=map->perfect_bonuses;
+    for (unsigned i=0;i<STAGE_COUNT;++i)
+        if (map->best_bonus_percent[i]>frontend.best_bonus_percent[i])
+            frontend.best_bonus_percent[i]=map->best_bonus_percent[i];
     if ((map->boss_access&(1u<<STAGE_HALLS)) && !map->boss[STAGE_HALLS].treasure) frontend.halls_cleared=true;
     for (unsigned i=0;i<STAGE_COUNT;++i)
-        if ((map->boss_access&(1u<<i)) && map->boss[i].treasure>frontend.boss[i].treasure)
+        if ((map->boss_access&(1u<<i)) && (map->boss[i].treasure>frontend.boss[i].treasure ||
+            (map->boss[i].treasure==frontend.boss[i].treasure && map->boss[i].score==frontend.boss[i].score &&
+             map->boss[i].seconds==frontend.boss[i].seconds && map->boss[i].total==frontend.boss[i].total &&
+             !frontend.boss[i].enemies.known && map->boss[i].enemies.known)))
             frontend.boss[i]=map->boss[i];
     if (map->unlocked || map->bonus_access || map->score) frontend.map_score=map->score;
 }
 static void apply_boss_checkpoint(events_t *events,actors_t *actors,campaign_t *campaign) {
     const boss_checkpoint_t *saved=&frontend.boss[frontend.stage];
     events->points=saved->score;
+    actors->enemies=saved->enemies;
+    if (!saved->treasure) actors->enemies=(enemy_counts_t){.known=true};
     actors->treasure=saved->treasure;
     actors->treasure_total=saved->total;
     campaign->map.unlocked=frontend.unlocked;
     campaign->map.boss_access=1u<<frontend.stage;
     campaign->map.active_boss=frontend.stage+1;
+    campaign->map.enemy_stats=true;
     campaign->map.boss[frontend.stage]=*saved;
     campaign->seconds=(float)saved->seconds;
     campaign->lives=1;
@@ -453,6 +463,7 @@ static void finish_menu(const events_t *events, const campaign_t *campaign, cons
     frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
                     campaign->time_limit!=0,player->health,campaign->lives);
 #ifdef MR64_ASSEMBLED
+    if (frontend.in_bonus) frontend_bonus_result(&frontend,actors->treasure,actors->treasure_total);
     if (events->complete && !campaign->time_limit)
         frontend_earned_exit(&frontend,events->points,actors->treasure,actors->treasure_total);
 #endif
@@ -765,8 +776,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_ASSEMBLED
             if (saving) {
-                campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,.score=frontend.map_score,
-                                                .active_boss=frontend.in_boss ? frontend.stage+1 : 0};
+                campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,
+                                                .perfect_bonuses=frontend.perfect_bonuses,.score=frontend.map_score,
+                                                .enemy_stats=frontend.boss_layouts, .active_boss=frontend.in_boss ? frontend.stage+1 : 0};
+                memcpy(campaign->map.best_bonus_percent,frontend.best_bonus_percent,sizeof frontend.best_bonus_percent);
                 for (unsigned i=0;i<STAGE_COUNT;++i) if (frontend.boss[i].treasure ||
                         (frontend.in_boss && i==(unsigned)frontend.stage) ||
                         (i==STAGE_HALLS && frontend.boss_layouts && frontend.halls_cleared)) {
@@ -880,7 +893,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if (frontend.boss_layouts && !frontend.in_bonus && !frontend.in_boss &&
                 previous_boss_save!=events->boss_save_serial && actors->treasure>frontend.boss[frontend.stage].treasure) {
                 frontend.boss[frontend.stage]=(boss_checkpoint_t){events->points,(uint32_t)campaign->seconds,
-                                                                 actors->treasure,actors->treasure_total};
+                                                                 actors->treasure,actors->treasure_total,actors->enemies};
             }
 #endif
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
@@ -1020,8 +1033,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    events->points,campaign->lives,actors->treasure,campaign->seconds);
         if(frontend.screen==MENU_COMPLETE && !result_ticks){
             if(route_used!=route_count || !events->complete || !events->checkpoint ||
-               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
-               campaign->lives!=2 || actors->treasure!=8)
+               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=FINISH_POINTS ||
+               campaign->lives!=2 || actors->treasure!=FINISH_TREASURE)
                 harness_done("fail live Temple finish");
 #ifdef MR64_ASSEMBLED
             if (strcmp(frontend_item(&frontend,0),"Stage Map")) harness_done("fail first results action");
@@ -2379,9 +2392,13 @@ load_stage:
                  !particles.rejected ? "ok normal Rat Race boss and exit" : "fail normal Rat Race boss and exit");
 #elif defined(MR64_DRAGONFLY_FINISH)
     const char *exit_room=level.world.rooms[player.room].name;
+    debugf("MR64 Dragonfly enemies known=%u killed=%lu total=%lu\n",actors.enemies.known,
+           (unsigned long)actors.enemies.killed,(unsigned long)actors.enemies.total);
     debugf("MR64 Dragonfly defeated_mask=%03x room=%.8s score=%u lives=%d deaths=%u\n",
            water_defeats,exit_room,(unsigned)events.points,campaign.lives,(unsigned)campaign.deaths);
-    harness_done(replay.next==replay.ticks && events.complete && water_defeats==0x1ff &&
+    const bool count_ok=actors.enemies.known && (strncmp(exit_room,"WATENDX",8) ||
+                        (actors.enemies.killed==9 && actors.enemies.total==9));
+    harness_done(count_ok && replay.next==replay.ticks && events.complete && water_defeats==0x1ff &&
                  (!strncmp(exit_room,"WATEND",8) || !strncmp(exit_room,"WATENDX",8)) &&
                  campaign.lives>0 && !particles.rejected && !factories.rejected ?
                  "ok Dragonfly boss and exit" : "fail Dragonfly boss and exit");

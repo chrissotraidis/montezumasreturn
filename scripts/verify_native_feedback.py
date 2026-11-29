@@ -168,8 +168,8 @@ def control_game(listener, process, output, controller, deadline):
         objects.close()
 
 
-def authored_exit_frame(output, expected_level, *, perfect_bonus=False):
-    """Observe a direct-level exit after gameplay stops requesting key input."""
+def authored_exit_frame(output, expected_level, *, perfect_bonus=False, bonus_timeout=False, campaign_index=None):
+    """Observe an authored exit after gameplay stops requesting key input."""
     path = output / "campaign.csv"
     if not path.exists():
         return None
@@ -177,17 +177,26 @@ def authored_exit_frame(output, expected_level, *, perfect_bonus=False):
     with path.open(newline="") as stream:
         for last in csv.DictReader(stream):
             pass
+    bonus = perfect_bonus or bonus_timeout
     if not last or any(last.get(key) != value for key, value in
-                       (("level", expected_level.lower()), ("state", "6" if perfect_bonus else "4"),
-                        ("exit_flag", "0" if perfect_bonus else "1"),
-                        ("replay", "0"), ("campaign_enabled", "0"))):
+                       (("level", expected_level.lower()), ("state", "6" if bonus else "4"),
+                        ("exit_flag", "0" if bonus else "1"),
+                        ("replay", "0"), ("campaign_enabled", "0" if campaign_index is None else "1"))):
+        return None
+    if campaign_index is not None and (last.get("campaign_index") != str(campaign_index) or
+            last.get("level_mode") not in (("2",) if bonus else ("0", "1"))):
         return None
     try:
         tick, lives, health = int(last["tick"]), int(last["lives"]), float(last["health"])
-        if perfect_bonus:
+        if bonus:
             total = int(last["treasure_total"])
             timer = float(last["timer"])
-            if total <= 0 or int(last["treasure"]) != total or not math.isfinite(timer) or timer <= 0:
+            found = int(last["treasure"])
+            if total <= 0 or not 0 <= found <= total or not math.isfinite(timer):
+                return None
+            if perfect_bonus and (found != total or timer <= 0):
+                return None
+            if bonus_timeout and (found == total or timer != 0):
                 return None
     except (KeyError, TypeError, ValueError):
         return None
@@ -201,7 +210,7 @@ def authored_exit_frame(output, expected_level, *, perfect_bonus=False):
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
                  guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300,
-                 terminal_level=None, perfect_bonus=False):
+                 terminal_level=None, perfect_bonus=False, bonus_timeout=False, campaign_index=None):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1 or frame_every < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -265,12 +274,12 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
     if (process.returncode != 0 and not guest_close) or "undeliverable calls: none" not in log:
         raise ValueError(f"native host did not shut down cleanly; see {output / 'run.log'}")
     if terminal_level:
-        observed = authored_exit_frame(output, terminal_level, perfect_bonus=perfect_bonus)
+        observed = authored_exit_frame(output, terminal_level, perfect_bonus=perfect_bonus, bonus_timeout=bonus_timeout, campaign_index=campaign_index)
         if observed is None:
             raise ValueError(f"expected authored {terminal_level} exit was not observed; see {output}")
         (output / "terminal-exit.json").write_text(json.dumps(dict(
             method="authored exit observed after gameplay feedback", expected_level=terminal_level.lower(),
-            tick=observed.tick, perfect_bonus=perfect_bonus, controller_returned_stop=final is not None, clean_native_close=True), indent=2) + "\n")
+            tick=observed.tick, perfect_bonus=perfect_bonus, bonus_timeout=bonus_timeout, campaign_index=campaign_index, controller_returned_stop=final is not None, clean_native_close=True), indent=2) + "\n")
         final = observed
     if final is None:
         raise ValueError(f"controller did not finish before native close; see {output}")
@@ -344,11 +353,17 @@ def main():
                         help="require and report the authored direct-level exit after gameplay feedback ends")
     terminal.add_argument("--accept-perfect-bonus", choices=[f"bonus{i}" for i in range(1, 10)],
                           help="require a live direct bonus finish with all treasure and time remaining")
+    terminal.add_argument("--accept-bonus-timeout", choices=[f"bonus{i}" for i in range(1, 10)],
+                          help="require a timed-out round with treasure remaining")
+    parser.add_argument("--campaign-index", type=int, choices=range(9),
+                        help="verify the terminal exit in this campaign stage instead of a direct level")
     parser.add_argument("--fmv", action="store_true",
                         help="retain the retail configuration for movie playback")
     args = parser.parse_args()
     if not 0 <= args.clock_step <= 100:
         parser.error("--clock-step must be in 0..100 ms")
+    if args.campaign_index is not None and not (args.accept_level_exit or args.accept_perfect_bonus or args.accept_bonus_timeout):
+        parser.error("--campaign-index requires a terminal exit check")
     if args.resume_profile and not args.menu:
         parser.error("--resume-profile requires a --menu input script")
     try:
@@ -372,8 +387,8 @@ def main():
                              guest_args=args.guest_args,
                              resume_profile=args.resume_profile,
                              close_on_stop=args.close_on_stop,
-                             terminal_level=args.accept_level_exit or args.accept_perfect_bonus,
-                             perfect_bonus=bool(args.accept_perfect_bonus),
+                             terminal_level=args.accept_level_exit or args.accept_perfect_bonus or args.accept_bonus_timeout,
+                             perfect_bonus=bool(args.accept_perfect_bonus), bonus_timeout=bool(args.accept_bonus_timeout), campaign_index=args.campaign_index,
                              fmv=args.fmv, frame_every=args.frame_every,
                              menu=(args.menu.read_text() if args.menu else
                                    "" if args.guest_args is not None else TEMPLE_MENU))

@@ -59,6 +59,27 @@ static int checks(void){
         CHECK(actual==reference && !memcmp(prewarmed,partial,sizeof partial));
         memcpy(previous,points,sizeof points);old_count=count;
     }
+    // Split mesh vertices share a position, but have different surface
+    // normals, material responses, albedos and alpha values.
+    for (unsigned trial=0;trial<256;++trial) {
+        light_point_t source={.kind=LIGHT_DIRECTIONAL,.intensity=.1f*(1+trial%11),
+                              .position={1,2,3},.direction={0,0,trial%3==0 ? 0 : (trial%3==1 ? -1 : 1)}};
+        light_batch_t shared={0};
+        CHECK(lights_batch_prepare(&shared,&source,1));
+        double beam=0;
+        shared.beam=&beam;
+        for (unsigned face=0;face<9;++face) {
+            const float point[]={trial*.002f,.33f,.5f};
+            const float facing[]={0,0,face%3 ? 1 : -1};
+            light_material_t surface={.albedo={1,face%2 ? .7f : 1,1},.ambient=.4f,
+                                      .response=face%4 ? .05f : -.07f};
+            float slot=0;
+            uint32_t reference,actual;
+            CHECK(lights_shade_palette_rgba(&surface,point,facing,&source,1,face,&reference));
+            CHECK(lights_shade_prewarmed_vertex(&surface,point,facing,&shared,face,&slot,1,1,&actual));
+            CHECK(actual==reference);
+        }
+    }
     light_batch_t batch={0};
     CHECK(lights_batch_prepare(&batch,points,LIGHT_MAX_RENDER));
     const light_batch_t previous_batch=batch;

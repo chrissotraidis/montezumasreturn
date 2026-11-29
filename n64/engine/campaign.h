@@ -1,6 +1,7 @@
 // Temple life/hat loss and data-driven regeneration, shared by host and ROM.
 #pragma once
 #include "events.h"
+#include "enemy_counts.h"
 #include "player.h"
 
 enum { CAMPAIGN_MAP_STAGES = 9 };
@@ -8,13 +9,16 @@ typedef struct {
     int32_t score;
     uint32_t seconds;
     uint16_t treasure, total;
+    enemy_counts_t enemies;
 } boss_checkpoint_t;
 
 typedef struct {
     uint8_t unlocked;
-    uint16_t bonus_access;
+    uint16_t bonus_access, perfect_bonuses;
+    uint8_t best_bonus_percent[CAMPAIGN_MAP_STAGES];
     int32_t score;
     uint16_t boss_access;
+    bool enemy_stats; // Save live and checkpoint counters when alternate layouts are present.
     uint8_t active_boss;  // One-based stage when playing the alternate layout.
     boss_checkpoint_t boss[CAMPAIGN_MAP_STAGES];
 } campaign_map_t;

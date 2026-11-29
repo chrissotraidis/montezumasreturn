@@ -69,6 +69,7 @@ static bool boss_probe_check(const frontend_t *m,const char *room,const player_t
     (void)p;
 #ifdef MR64_COLD_BOSS_START
     if (entry_ticks==1) {
+        debugf("MR64 boss enemies known=%u killed=%lu total=%lu\n",a->enemies.known,(unsigned long)a->enemies.killed,(unsigned long)a->enemies.total);
         debugf("MR64 cold Boss Start room=%.8s score=%d treasure=%d/%d hats=%d stage=%.6f pos=%.6f,%.6f,%.6f\n",
                room,e->points,a->treasure,a->treasure_total,c->lives,c->seconds,p->p[0],p->p[1],p->p[2]);
         if (m->stage!=STAGE_TEMPLE || strncmp(room,"PLACEX",8) || e->points!=6700 || a->treasure!=7 ||
@@ -79,6 +80,7 @@ static bool boss_probe_check(const frontend_t *m,const char *room,const player_t
 #else
     if (entry_ticks==24) {
         const boss_checkpoint_t saved=m->boss[STAGE_TEMPLE];
+        debugf("MR64 boss enemies known=%u killed=%lu total=%lu\n",a->enemies.known,(unsigned long)a->enemies.killed,(unsigned long)a->enemies.total);
         debugf("MR64 earned Boss Start room=%.8s score=%d treasure=%d/%d hats=%d checkpoint=%lu stage=%.6f\n",
                room,e->points,a->treasure,a->treasure_total,c->lives,(unsigned long)saved.seconds,c->seconds);
         if (strcmp(stage_rom_root(),"rom:/t1x/") || strncmp(room,"PLACEX",8) || e->points!=6700 ||

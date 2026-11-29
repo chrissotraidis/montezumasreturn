@@ -9,7 +9,7 @@ typedef struct {
     bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies,campaign_map;
     int32_t scene_savings,particle_savings;
     size_t event_savings;
-    bool in_boss;
+    bool in_boss,enemy_stats;
     uint16_t boss_treasure_total;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
 } io_t;
@@ -120,6 +120,15 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
         io->good=false;
     if (io->mode==1) *state->player=p;
 }
+static void enemy_counts(io_t *io,enemy_counts_t *stats) {
+    stats->killed=number(io,stats->killed,4);
+    stats->total=number(io,stats->total,4);
+    stats->known=true;
+    if (stats->total>INT32_MAX || stats->killed>INT32_MAX) io->good=false;
+    // Boss Start may restore 0/0 before the placed boss is defeated, so a
+    // kill on that layout can legitimately exceed the inherited total.
+}
+
 static void campaign_fields(io_t *io,snapshot_state_t *state) {
     campaign_t c=*state->campaign;
     c.lives=(int32_t)number(io,(uint32_t)c.lives,4); c.deaths=(int32_t)number(io,(uint32_t)c.deaths,4);
@@ -130,15 +139,32 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
         if (c.remaining<0 || c.remaining>c.time_limit) io->good=false;
     }
     if (io->campaign_map) {
-        // Legacy maps use just the stage index. Bit 7 introduces sparse
-        // earned Boss Start records after the original seven map bytes.
-        const unsigned tag=number(io,c.map.unlocked|(c.map.boss_access ? 0x80u : 0),1);
-        c.map.unlocked=tag&0x7f;
+        // Older maps omit bonus records. Perfect results imply 100 percent.
+        unsigned extra_percent=0;
+        for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
+            if (c.map.best_bonus_percent[i] && !(c.map.perfect_bonuses&(1u<<i))) extra_percent|=1u<<i;
+        }
+        const unsigned tag=number(io,c.map.unlocked|(extra_percent ? 0x10u : 0)|(c.map.perfect_bonuses ? 0x20u : 0)|(c.map.enemy_stats ? 0x40u : 0)|(c.map.boss_access ? 0x80u : 0),1);
+        c.map.unlocked=tag&0xf;
+        io->enemy_stats=c.map.enemy_stats=(tag&0x40)!=0;
         c.map.bonus_access=number(io,c.map.bonus_access,2);
         c.map.score=(int32_t)number(io,(uint32_t)c.map.score,4);
         if (c.map.unlocked>=CAMPAIGN_MAP_STAGES || c.map.score<0 ||
             (c.map.bonus_access>>(c.map.unlocked+1)))
             io->good=false;
+        c.map.perfect_bonuses=tag&0x20 ? number(io,c.map.perfect_bonuses,2) : 0;
+        if ((tag&0x20) && (!c.map.perfect_bonuses || (c.map.perfect_bonuses&~c.map.bonus_access)))
+            io->good=false;
+        const unsigned percentages=tag&0x10 ? number(io,extra_percent,2) : 0;
+        if ((tag&0x10) && (!percentages || (percentages&~c.map.bonus_access) ||
+                (percentages&c.map.perfect_bonuses))) io->good=false;
+        for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
+            const unsigned bit=1u<<i;
+            c.map.best_bonus_percent[i]=percentages&bit ? number(io,c.map.best_bonus_percent[i],1) :
+                                         (c.map.perfect_bonuses&bit ? 100 : 0);
+            if ((percentages&bit) && (!c.map.best_bonus_percent[i] || c.map.best_bonus_percent[i]>100))
+                io->good=false;
+        }
         const unsigned bosses=tag&0x80 ? number(io,c.map.boss_access|(c.map.active_boss<<12),2) : 0;
         c.map.boss_access=bosses&0xfff;
         c.map.active_boss=bosses>>12;
@@ -149,6 +175,7 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
         for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i) {
             boss_checkpoint_t *boss=&c.map.boss[i];
             if (!(c.map.boss_access&(1u<<i))) { *boss=(boss_checkpoint_t){0}; continue; }
+            if (io->mode<0 || io->mode==1) boss->enemies=(enemy_counts_t){0};
             boss->score=(int32_t)number(io,(uint32_t)boss->score,4);
             boss->seconds=number(io,boss->seconds,4);
             boss->treasure=number(io,boss->treasure,2);
@@ -159,6 +186,20 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
                     (i>=c.map.unlocked && i!=CAMPAIGN_MAP_STAGES-1))) io->good=false;
             if (boss->score<0 || boss->treasure>boss->total || boss->seconds>INT32_MAX)
                 io->good=false;
+        }
+        if (c.map.enemy_stats) {
+            // Bits 0..8 identify checkpoints with known counters. Bit 9
+            // describes the current level. Old notes omit this whole block.
+            enemy_counts_t live=state->actors->enemies;
+            unsigned mask=live.known ? 1u<<9 : 0;
+            for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i)
+                if ((c.map.boss_access&(1u<<i)) && c.map.boss[i].enemies.known) mask|=1u<<i;
+            mask=number(io,mask,2);
+            if (mask&~(c.map.boss_access|(1u<<9))) io->good=false;
+            if (mask&(1u<<9)) enemy_counts(io,&live); else live=(enemy_counts_t){0};
+            if (io->mode==1) state->actors->enemies=live;
+            for (unsigned i=0;i<CAMPAIGN_MAP_STAGES;++i)
+                if (mask&(1u<<i)) enemy_counts(io,&c.map.boss[i].enemies);
         }
     } else c.map=(campaign_map_t){0};
     reals(io,c.spawn,3); c.yaw=real(io,c.yaw); c.pitch=real(io,c.pitch);
@@ -237,6 +278,9 @@ static void event_fields(io_t *io,snapshot_state_t *state) {
 }
 static void actor_fields(io_t *io,snapshot_state_t *state) {
     actors_t *actors=state->actors;
+    // For legacy regular notes, placed actors and never-reused factory slots
+    // retain their full birth/death evidence. Reused slots lost earlier lives.
+    enemy_counts_t legacy={.known=!io->in_boss};
     int treasure=(int)number(io,(uint32_t)actors->treasure,2);
     int capacity=io->in_boss ? io->boss_treasure_total : actors->treasure_total;
     if (io->mode==1 && io->in_boss) actors->treasure_total=io->boss_treasure_total;
@@ -284,8 +328,16 @@ static void actor_fields(io_t *io,snapshot_state_t *state) {
         a.death_remaining=real(io,a.death_remaining); a.death_elapsed=real(io,a.death_elapsed);
         if (a.death_remaining<0 || a.death_elapsed<0) io->good=false;
         if (a.room<0 || a.room>=state->world->room_count || a.bitten<0) io->good=false;
-        if (io->mode==1) actors->list[i]=a;
+        if (io->mode==1) {
+            actors->list[i]=a;
+            if (!io->enemy_stats && a.def && !(a.def->flags&ACTOR_NOT_ENEMY)) {
+                if (a.generation>1) legacy.known=false;
+                legacy.total+=a.generation;
+                if (a.generation && !a.alive && a.health<=0) ++legacy.killed;
+            }
+        }
     }
+    if (io->mode==1 && !io->enemy_stats) actors->enemies=legacy;
 }
 static void animation_fields(io_t *io,snapshot_state_t *state) {
     animations_t *a=state->animations;
@@ -576,7 +628,7 @@ static io_t write_io(const snapshot_state_t *s,void *data,size_t size,int mode){
         .particle_state=s->world->particles && s->world->particles->continuous,
         .particle_lights=s->world->particles && s->world->particles->lighting,
         .particle_order=s->world->particles && s->world->particles->light_order,
-        .campaign_map=s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score || s->campaign->map.boss_access,
+        .campaign_map=s->campaign->map.perfect_bonuses || s->campaign->map.enemy_stats || s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score || s->campaign->map.boss_access,
         .scene_lights=s->world->scene_lights!=NULL,.throw_queues=s->events->throw_controller_count!=0};
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {

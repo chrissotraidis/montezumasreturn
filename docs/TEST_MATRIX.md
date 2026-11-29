@@ -1,5 +1,17 @@
 # Verification matrix
 
+## Current N64 checks
+
+| Scope | Verified | Open |
+| --- | --- | --- |
+| Standalone Temple | Ordinary controls through Play Again, four gameplay captures and stereo windows, 49 menu images, fresh-process saves on Gopher64 and ares. Production Pak copies moved both ways between Gopher64 and RetroArch. [Temple review](evidence/N5/temple-palette-scale/RESULT.md#shared-directional-beams-on-temple) | Boss interval below 30 fps and physical controller, display, speaker and Pak checks |
+| Main campaign | New Game through all nine stages, normal-entry Lair and all 1,530 ending pictures on two emulators. [Campaign run](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares) | Full-route memory peaks, local timing and broader native fidelity |
+| Bonuses | Nine perfect clears from round entrances on both emulators. Gopher64 earned the Dragonfly bonus and its 107 treasures in the same New Game. [Earned bonus](evidence/N5/earned-bonus-map/RESULT.md#dragonfly-bonus-earned-from-new-game) | Eight further uninterrupted stage-to-bonus unlocks |
+| Alternate maps and saves | Nine direct alternate exits. Earned Temple and cleared Cat map entrances, original Temple counters, legacy and new cold saves. [Pak and map checks](evidence/N5/alternate-exits/RESULT.md#enemy-counters-at-an-earned-checkpoint-and-after-cold-load) | Remaining cartridge map entrances and physical media |
+| Release preparation | Audited source archive rebuilt both byte orders of the 27-layout campaign and passed 228 tests. [Source receipt](LEGAL_AND_RELEASE.md#source-rebuild-of-the-27-layout-campaign) | General release approval and remaining N5 acceptance checks |
+
+## Earlier verification runs
+
 Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)
 
 The full Halls ares replay passes all four AV windows against fresh original audio. DROPIN and the early WSTART fall are silent on both systems. The original landing and all three later cartridge windows are audible. [Halls audio](evidence/N5/halls-throw-timing/RESULT.md#original-halls-opening-audio)

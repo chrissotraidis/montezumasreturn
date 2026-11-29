@@ -25,7 +25,7 @@ unidentified bytes are opaque.
 | Stage `+0x30`, 4 bytes | Best score. |
 | Stage `+0x34`, 4 bytes | Best time as stored by the game. |
 | Stage `+0x48`, 1 byte | Bonus/access state. The map renders `4` as locked; the original completion path may change several entries to `0` at once. `1` denotes a bonus earned and `2` is set by a perfect bonus-round result. |
-| Stage `+0x4d`, 4 bytes | Best treasure percentage. |
+| Stage `+0x4d`, 4 bytes | Best bonus-round treasure percentage. TRAP stores 18 for 11/58 and 100 for 58/58. A later timeout preserves the higher result. |
 | `0x658`, `0x38` bytes | Settings copied from the live game on save. |
 | `0x78e`, 20 × `0x19` bytes | Boss Start checkpoints, in stage order. Each holds six 32-bit values: score, treasures found, total treasures, enemies killed, total enemies, and elapsed time. Bit 0 of the final byte enables Boss Start. |
 

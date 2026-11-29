@@ -8,6 +8,14 @@
 #include "../input_n64.h"
 #include "../stage_paths.h"
 
+#if defined(MR64_TEMPLE_ENTRANCE_TREASURE)
+enum { FINISH_POINTS=25700, FINISH_TREASURE=30 };
+#elif defined(MR64_TEMPLE_TREASURE_ROOM)
+enum { FINISH_POINTS=20700, FINISH_TREASURE=22 };
+#else
+enum { FINISH_POINTS=12700, FINISH_TREASURE=8 };
+#endif
+
 static FILE *route;
 static unsigned route_count, route_used, result_ticks;
 static bool restarting;

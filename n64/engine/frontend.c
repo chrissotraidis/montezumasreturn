@@ -34,10 +34,21 @@ const char *frontend_bonus_directory(menu_stage_t stage) {
 bool frontend_bonus_available(const frontend_t *m) {
     return m->screen==MENU_STAGE_MAP && (m->bonus_access & (1u<<m->selected));
 }
+void frontend_bonus_result(frontend_t *m,int treasure,int total) {
+    if (!m->in_bonus || !(m->bonus_access&(1u<<m->stage)) || total<=0 || treasure<0 || treasure>total) return;
+    const unsigned percent=(unsigned)((int64_t)treasure*100/total);
+    if (m->best_bonus_percent[m->stage]<percent) m->best_bonus_percent[m->stage]=(uint8_t)percent;
+    if (treasure==total) m->perfect_bonuses|=(uint16_t)(1u<<m->stage);
+}
 void frontend_earned_exit(frontend_t *m,int score,int treasure,int total) {
     if (m->stage==STAGE_HALLS) m->halls_cleared=true;
     m->perfect_stage=treasure==total && total>0;
-    if (m->perfect_stage) m->bonus_access|=(uint16_t)(1u<<m->stage);
+    if (m->perfect_stage) {
+        const uint16_t bit=(uint16_t)(1u<<m->stage);
+        m->bonus_access|=bit;
+        // Perfect regular-stage collection sets the retail access state to 1.
+        m->perfect_bonuses&=(uint16_t)~bit;
+    }
     m->map_score=score+m->health_points+m->hat_points;
     const menu_stage_t next=next_stage(m->stage);
     if (m->unlocked<next) m->unlocked=next;
