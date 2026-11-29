@@ -230,3 +230,9 @@ supplied separately, all 2,736 staged campaign files matched the checkout.
 Fresh standalone and assembled builds reproduced the complete Android transfer ZIP byte for byte, including the profiles,
 notices, guide and both little-endian cartridges. Its SHA-256 was
 `66b9aa2e6dea56eb20e7389e43b86983cb35b078db1e092db34a8bcc93c38988`.
+
+## Rebuilding the diagonal walking playtest
+
+The source ZIP for revision `9df34b8` matched 1,377 Git entries. The audit checked the 154-file retail manifest against 5,399 path/blob entries across 1,105 commits. Source ZIP SHA-256 was `b4523f97d5c64084297b273491b43c35698c4d04c35f6c7fc5493a888e631c14`. The extracted source passed all 225 core and 11 script tests on the development Mac.
+
+With private inputs supplied locally, all 2,736 staged campaign files matched the checkout. The independent builds reproduced both cartridges and the complete Android transfer ZIP byte for byte. Transfer ZIP SHA-256 was `b9c7debdbda9c0e6ceec68ef1660a166a48706e71890021ccd41ede3bd41ec2f`.

@@ -1,5 +1,7 @@
 # Current status
 
+The Android Temple cartridge now animates all four stick diagonals and cold-restores a moving diagonal save. The four sampled boot outlines overlapped the native Mac by 83.74–88.53%. Forward-right timing diverges at the cave slope. The uninterrupted ares campaign replay cleared Circus and entered Spikes. [Diagonal comparisons](evidence/N64_DEMO/temple-interface/RESULT.md#diagonal-walking-in-the-temple-cave) · [Circus results](evidence/N5/live-campaign-chain/RESULT.md#uninterrupted-hard-landing-route-through-circus)
+
 The private Android sidestep trial now restores moving C-button strafes from a cold Controller Pak load. A rebuild from the audited source archive reproduced the complete transfer ZIP on the development Mac. [Movement and save checks](evidence/N64_DEMO/temple-interface/RESULT.md#strafing-in-the-temple-opening) · [Rebuild evidence](LEGAL_AND_RELEASE.md#rebuilding-the-sidestep-trial-from-source)
 
 The experimental Android campaign walking trial measured 23.78 fps in the sampled downward cave view. The rebuilt cartridge cold-loaded the previous stride save at its exact stage time and leg frame. The source ZIP reproduced both cartridges and the Android package on the development Mac. [Render pacing](evidence/N64_DEMO/temple-interface/RESULT.md#temple-walking-and-stationary-render-pacing-on-android) · [Source rebuild](LEGAL_AND_RELEASE.md#reproducing-the-android-temple-and-campaign-render-trial)

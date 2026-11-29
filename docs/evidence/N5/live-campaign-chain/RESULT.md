@@ -243,3 +243,7 @@ Monkey results at frame 138,732 and Circus entry at 138,741.
 The checker compared the complete ordered sample sets in all five host
 traces again. All 1,117 states matched, with one New Game and no Pak
 restore before Circus.
+
+## Uninterrupted hard-landing route through Circus
+
+The same ares New Game run reached ENDIT after 42,568 Circus inputs and entered Spikes at INCOME. All 172 Circus samples matched the host, bringing the verified total across six completed stages to 1,289. Max finished Circus at 680.899841 stage seconds with 80% health, 22 treasures, 22,000 stage points and one hat. The mixer advanced by 22,554,624 stereo frames between input one and the exit. Ares captured Circus results at frame 160,025 and Spikes entry at frame 160,032.

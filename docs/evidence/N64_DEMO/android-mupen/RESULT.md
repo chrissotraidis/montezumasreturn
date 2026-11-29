@@ -156,3 +156,31 @@ This narrows the failure to completion of the first synchronization
 request. It has yet to establish why the notification was lost or how to
 make FZ present the title. No FZ-specific loader or queue changes are in
 the downloadable trial.
+
+### Separating the FZ signal-processor and display-processor failures
+
+A private Android arm64 test ran the earlier 32-bit cartridge-read campaign
+with the FZ cached interpreter, ParaLLEl RSP and the FZ project's Angrylion
+Plus rasterizer. A file output adapter captured software video frames
+without an Android window. With the original core, eight one-second
+observations still showed zero game frames. The first SDK synchronization
+request timed out with one submitted and zero completed.
+
+At the second RSP task return, the signal processor reported status
+`0x3200` and MI interrupts `0x21`. That includes both the SDK's syncpoint
+signal (bit 9) and the SP interrupt. The FZ core also uses bit 9 as
+its legacy task-done flag and clears it as the plugin returns. A private
+core variant preserved that signal and delivered the interrupt requested
+by the running task. The game passed the first synchronization wait, then
+reported an unexpected DP interrupt during graphics initialization. It did
+so with both dummy video and the software rasterizer.
+
+In a second private core change, CPU writes to the display-list end
+register raised an interrupt only if the graphics plugin had requested
+one. The same campaign now loaded CANNY, initialized music and effects,
+and incremented its game frame counter once. The software renderer then
+reported an invalid fill state. All five independently captured video
+images were black. A separately linked experimental Temple compatibility
+ROM also failed to reach a visible title in repeated trials. These are
+private diagnostic core and ROM builds. The installed FZ app and the
+downloadable ParaLLEl cartridges received no changes from this experiment.

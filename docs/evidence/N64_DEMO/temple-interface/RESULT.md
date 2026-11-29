@@ -936,3 +936,46 @@ and decode the paired short-row cartridge logs as for the walking check.
 Then run `python3 n64/tools/check_walk_outlines.py --strafe build/strafe-reference CARTRIDGE`.
 The original seven forward/backward comparisons still produced their
 previous measurements.
+
+## Diagonal walking in the Temple cave
+
+The Mac game uses MNTWALK when holding forward or backward together with
+a side button. The stride advances or reverses according to travel
+direction, scales with the total speed relative to the floor, and
+continues during the coast after release. The previous cartridge could
+drop the walking pose when lateral and forward speed were equal.
+
+The private 32 ms Mac input fixture checked 71 moving ticks across all
+four diagonals. All 639 leg-joint records matched the exported cartridge
+animation bank within 0.00000081 per matrix or position component.
+On Android, the normal and reference renderers matched all 931 gameplay
+frame hashes. In the 72 displayed diagonal frames, the hidden-body
+comparison changed every framebuffer while gameplay state matched.
+
+For backward-left, forward-left and backward-right, the phases of the
+18 successive Android frames in each interval stayed within 0.042
+animation frames of the 16 ms Mac run. Forward-right differed by up to
+2.259 frames as the original approached a slope. The two input fixtures
+start their diagonals in different positions in the opening cave.
+
+| Android frame | Original tick | Direction | Phase difference | Outline intersection / union |
+| ---: | ---: | --- | ---: | ---: |
+| 835 | 788 | Forward-right | 0.0105 | 2044 / 2404 (85.02%) |
+| 872 | 862 | Backward-left | 0.0105 | 2163 / 2583 (83.74%) |
+| 905 | 928 | Forward-left | 0.0141 | 2332 / 2634 (88.53%) |
+| 940 | 998 | Backward-right | 0.0245 | 2067 / 2439 (84.75%) |
+
+Repeat the native input checks with `temple_diagonal_view.py` at clock
+step 16 and `temple_diagonal_half_step.py` at clock step 8. Pass the
+latter's animation CSV to `check_player_view.py --diagonal-native` with
+the two Android view logs. The paired outline capture and checker both
+accept `--diagonal` with the same private directory layout as the sidestep
+comparison.
+
+The standalone little-endian ROM saved while moving backward-left at
+stage time 15.199862. A fresh Android process loaded the same walk frame
+1.457657337, resumed for 55,458 stereo frames and paused again at
+16.767887. The assembled little-endian ROM entered the Temple cave and
+produced 857,973 stereo frames. The private transfer archive is
+`Montezuma-Diagonal-Playtest.zip`, SHA-256
+`b9c7debdbda9c0e6ceec68ef1660a166a48706e71890021ccd41ede3bd41ec2f`.
