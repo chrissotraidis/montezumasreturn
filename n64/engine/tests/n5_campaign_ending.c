@@ -10,6 +10,37 @@ static uint64_t started;
 static bool source_format, audio_finished;
 static const int capture_frames[]={300,1450};
 static surface_t pictures[2];
+enum { MOVIE_FRAMES=1530, GRID_ROWS=6, GRID_COLUMNS=8 };
+static uint8_t samples[MOVIE_FRAMES][GRID_ROWS*GRID_COLUMNS*3];
+
+// Retain a moving grid from the rendered surface. Defer log I/O until
+// playback finishes so the debug transport cannot set the movie pace.
+static void sample_picture(int frame, const surface_t *screen) {
+    if (frame<0 || frame>=MOVIE_FRAMES || screen->width!=320 || screen->height!=192 ||
+        surface_get_format(screen)!=FMT_RGBA32) harness_done("fail ending sample surface");
+    uint8_t *out=samples[frame];
+    for (int y=(7*frame)%32;y<192;y+=32) {
+        const uint8_t *row=(const uint8_t *)screen->buffer+y*screen->stride;
+        for (int x=(11*frame)%40;x<320;x+=40) {
+            memcpy(out,row+x*4,3);
+            out+=3;
+        }
+    }
+}
+
+static void report_samples(void) {
+    static const char hex[]="0123456789abcdef";
+    char line[sizeof samples[0]*2+1];
+    for (unsigned frame=0;frame<MOVIE_FRAMES;++frame) {
+        for (unsigned i=0;i<sizeof samples[0];++i) {
+            const uint8_t value=samples[frame][i];
+            line[2*i]=hex[value>>4];
+            line[2*i+1]=hex[value&15];
+        }
+        line[sizeof line-1]=0;
+        debugf("MR64 ending pixels frame=%u rgb=%s\n",frame,line);
+    }
+}
 
 static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl) {
     (void)context;
@@ -33,11 +64,12 @@ static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl
     // Feed the mixer on the sound clock while waiting for this picture's time.
     if (!finale_sync_audio(ctrl,seconds,&audio_seconds)) harness_done("fail ending audio stalled");
     if (ctrl->audio && !mixer_ch_playing(0)) audio_finished=true;
+    const surface_t *screen=rdpq_get_attached();
+    rspq_wait();
+    sample_picture(frame,screen);
     for (unsigned i=0;i<sizeof capture_frames/sizeof capture_frames[0];++i) {
         if (frame!=capture_frames[i]) continue;
-        const surface_t *screen=rdpq_get_attached();
         pictures[i]=surface_alloc(surface_get_format(screen),screen->width,screen->height);
-        rspq_wait();
         memcpy(pictures[i].buffer,screen->buffer,screen->stride*screen->height);
     }
     if (frame%150==0)
@@ -53,6 +85,9 @@ int main(void) {
     mixer_init(8);
     video_register_codec(&h264_codec);
     fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=observe});
+    const int queued=audio_get_queued_buffers();
+    if (!finale_drain_audio()) harness_done("fail ending audio drain");
+    debugf("MR64 ending audio queue=%d remaining=%d\n",queued,audio_get_queued_buffers());
     const double elapsed=(get_ticks_us()-started)/1e6;
     debugf("MR64 ending presented=%u last=%d seconds=%.3f audio=%.3f ended=%d max_gap=%u elapsed=%.3f\n",
            shown,last_frame,last_time,audio_seconds,audio_finished,max_gap,elapsed);
@@ -61,6 +96,7 @@ int main(void) {
         harness_dump_saved(&pictures[i],capture_frames[i]);
         surface_free(&pictures[i]);
     }
+    report_samples();
     harness_done(source_format && shown==1530 && !max_gap && last_frame==1529 &&
                  last_time>101 && audio_finished && audio_seconds>101.8f && elapsed>101 && elapsed<103 ?
                  "ok finale played through last frame" : "fail incomplete finale");

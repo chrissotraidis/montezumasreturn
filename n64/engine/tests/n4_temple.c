@@ -1562,6 +1562,13 @@ load_stage:
 #if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
         if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
 #endif
+        const int queued=audio_get_queued_buffers();
+        const bool drained=finale_drain_audio();
+        debugf("MR64 campaign ending audio queue=%d remaining=%d drained=%d\n",
+               queued,audio_get_queued_buffers(),drained);
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
+        if (!drained) harness_done("fail campaign ending audio drain");
+#endif
         mixer_close();audio_close();
         display_init(RESOLUTION_320x240,DEPTH_16_BPP,3,GAMMA_NONE,FILTERS_RESAMPLE);
         debugf("MR64 campaign ending presented=%u\n",ending_frames);

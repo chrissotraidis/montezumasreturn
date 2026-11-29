@@ -21,3 +21,15 @@ static inline bool finale_sync_audio(fmv_control_t *ctrl,float seconds,float *po
     }
     return true;
 }
+
+// audio_close waits for the hardware DMA slots, but disables the interrupt
+// that feeds them from the remaining software buffers. Leave it enabled
+// until the tail has played. Bound the wait on a stalled audio device.
+static inline bool finale_drain_audio(void) {
+    const uint64_t deadline=get_ticks_us()+2000000;
+    while (audio_get_queued_buffers()>0) {
+        if (get_ticks_us()>deadline) return false;
+        wait_ticks(TICKS_FROM_US(500));
+    }
+    return true;
+}
