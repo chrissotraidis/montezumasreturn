@@ -1,0 +1,82 @@
+"""Compare seven directly captured N64 stride outlines with phase-matched Mac poses."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+from check_player_stance import BackgroundChanged, silhouette
+from check_player_view import read_probe
+
+
+def records(folder, name):
+    with (folder / name).open() as stream:
+        return list(csv.DictReader(stream))
+
+
+def check(native, cartridge):
+    visible, raised = native / "visible", native / "raised"
+    for name in ("campaign.csv", "entities.csv", "animation.csv"):
+        a, b = (records(folder, name) for folder in (visible, raised))
+        for row in a + b:
+            row.pop("elapsed_ms", None)
+        if not a or a != b:
+            raise ValueError(f"native visible and raised runs disagree in {name}")
+    with (visible / "present.csv").open() as stream:
+        presentations = {int(t): int(f) for t, f in csv.reader(stream)}
+    if (visible / "present.csv").read_bytes() != (raised / "present.csv").read_bytes():
+        raise ValueError("native captures do not have the same presentation schedule")
+
+    poses = {True: [], False: []}
+    for row in records(visible, "animation.csv"):
+        tick = int(row["tick"])
+        if (row["current"] != "MNTWALK" or row["id"] != "PLAYER_LEGS" or row["node"] != "0"
+                or not (782 <= tick <= 848 or 910 <= tick <= 976)):
+            continue
+        presentation = presentations[tick]
+        shot = f"frame_{presentation:04d}.ppm"
+        try:
+            mask = silhouette(visible / shot, raised / shot, True, walking=True)
+        except BackgroundChanged:
+            continue
+        poses[tick < 910].append((float(row["current_frame"]), tick, presentation, mask))
+
+    full = read_probe(cartridge / "view.log")
+    hidden = read_probe(cartridge / "view_hidden.log")
+    if len(full) != 601 or len(full) != len(hidden) or any(
+            a[:5]+a[6:] != b[:5]+b[6:] for a, b in zip(full, hidden)):
+        raise ValueError("cartridge poses or stage clocks disagree")
+    states = {int(row[0]): row for row in full}
+    report = []
+    for frame in (558, 562, 566, 570, 596, 600, 606):
+        state = states[frame]
+        if state[8] != "1":
+            raise ValueError(f"cartridge is not walking at frame {frame}")
+        phase = float(state[9])
+
+        def gap(candidate):
+            distance = abs(candidate[0] - phase)
+            return min(distance, 38.999 - distance)
+
+        matches = poses[frame < 590]
+        if not matches:
+            raise ValueError("no clean native reference for this direction")
+        best = min(matches, key=gap)
+        if gap(best) > .5:
+            raise ValueError(f"no native pose within half a stride frame of cartridge frame {frame}")
+        filename = f"frame-{frame}.png"
+        mask = silhouette(cartridge / "view-png" / filename, cartridge / "view_hidden-png" / filename,
+                          False, walking=True)
+        if not mask.any() or not best[3].any():
+            raise ValueError("empty walking outline")
+        overlap, union = int((mask & best[3]).sum()), int((mask | best[3]).sum())
+        report.append(dict(cartridge_frame=frame, native_tick=best[1], native_presentation=best[2],
+                           phase_error=gap(best), intersection=overlap, union=union, iou=overlap/union))
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("native", type=Path, help="output from capture_native_walk.py")
+    parser.add_argument("cartridge", type=Path, help="paired view logs and decoded view-png / view_hidden-png")
+    args = parser.parse_args()
+    print(json.dumps(check(args.native, args.cartridge), indent=2))

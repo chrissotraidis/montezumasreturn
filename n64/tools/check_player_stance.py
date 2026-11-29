@@ -7,6 +7,10 @@ import numpy as np
 from PIL import Image
 
 
+class BackgroundChanged(ValueError):
+    """The reference pair differs outside the player region."""
+
+
 def silhouette(visible, hidden, native, walking=False):
     images = []
     for path in (visible, hidden):
@@ -26,7 +30,7 @@ def silhouette(visible, hidden, native, walking=False):
     if walking:
         border_changed = mask[:20].any() or mask[:, :16].any() or mask[:, -16:].any()
     if border_changed:
-        raise ValueError("background or HUD changed in the paired captures")
+        raise BackgroundChanged("background or HUD changed in the paired captures")
     return mask
 
 

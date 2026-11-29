@@ -782,3 +782,45 @@ the flicker comparison and the saved flicker state reproduced its image.
 The command-block play cartridge also loaded a copy of the previous walking
 Pak on Android, at stage time 15.103863 and walking frame 16.942346573.
 It resumed for 55,458 stereo frames and paused again at 16.527876.
+
+## Phase-matched walking outlines in both directions
+
+A second paired Mac capture moved the primary player body above the camera
+in a private copy of the game. This kept its animation and lighting active.
+The visible and raised captures agreed across 1,061 game ticks, 33,952
+joint records and the presentation schedule. The checker discards pairs
+with changed background or HUD pixels and selects the closest animation
+phase in the same walking direction before comparing outlines.
+
+| Android frame | Direction | Mac tick | Phase difference (frames) | Outline intersection / union |
+| ---: | --- | ---: | ---: | ---: |
+| 558 | Forward | 794 | 0.010 | 2423 / 2766 |
+| 562 | Forward | 802 | 0.010 | 2294 / 2568 |
+| 566 | Forward | 810 | 0.010 | 2201 / 2423 |
+| 570 | Forward | 818 | 0.010 | 2331 / 2594 |
+| 596 | Backward | 966 | 0.002 | 2120 / 2452 |
+| 600 | Backward | 924 | 0.193 | 2410 / 2772 |
+| 606 | Backward | 936 | 0.306 | 2098 / 2420 |
+
+All seven overlap scores fall between 86.46% and 90.84%. These measurements
+cover the leg outlines in the opening cave. Lighting, textures and other
+rooms require separate comparisons.
+
+Run the following from the development worktree with the private Mac inputs
+installed. Supply the paired Android logs and decoded framebuffer directories
+described above as the second checker argument.
+
+```sh
+python3 scripts/capture_native_walk.py build/native-walk-reference
+python3 n64/tools/check_walk_outlines.py build/native-walk-reference "$ANDROID_WALK_CAPTURES"
+```
+
+The separate native input fixture `scripts/fixtures/temple_turn_view.py`
+records stationary turns. Left input selected MNTRSH and right input
+selected MNTLSH. Release restored the standing pose while yaw continued
+to coast. Reversing without release retained the initial shuffle. This
+records the Mac behavior for a future cartridge comparison.
+
+Run `python3 n64/tools/check_native_turn.py path/to/animation.csv` on the
+fixture's 32 ms trace to check every held tick, the loop wraps and releases.
+It matched 80 turning ticks, including the five immediately after reversal.
