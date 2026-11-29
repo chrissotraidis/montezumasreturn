@@ -17,7 +17,8 @@ def check(trace, log, art):
     ordered = ("campaign entered rom:/t1/", "title restored rom:/un/", "handoff image Lair-results",
                "handoff image Dragonfly-map", "earned Lair of the Lavalord map", "rom:/un/ retired",
                "campaign entered rom:/water/ room=WENTER", "handoff image Dragonfly-entry",
-               "handoff image Dragonfly-pause", "DONE ok earned Lair map to playable Dragonfly")
+               "handoff image Dragonfly-pause", "menu pak saving=1 result=0 generation=1",
+               "menu pak saving=0 result=0 generation=1", "DONE ok earned Lair map to playable Dragonfly")
     offset = 0
     for marker in ordered:
         at = data.find(marker, offset)

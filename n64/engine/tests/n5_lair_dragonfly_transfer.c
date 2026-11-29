@@ -17,6 +17,7 @@ static FILE *recording;
 static uint32_t remaining;
 static unsigned result_ticks,map_ticks;
 static bool cleared,entered_water;
+static float dragonfly_saved_at;
 
 static joypad_inputs_t transfer_pad(const frontend_t *menu,unsigned tick) {
     joypad_inputs_t pad={0};
@@ -27,7 +28,11 @@ static joypad_inputs_t transfer_pad(const frontend_t *menu,unsigned tick) {
         if (tick>45) harness_done("fail title Lair load");
     } else if (menu->stage==STAGE_DRAGONFLY) {
         pad.stick_x=tick>=8 && tick<20 ? 80 : 0;
-        pad.btn.start=tick==30 || tick==40;
+        pad.btn.start=tick==30 || tick==40 || tick==50;
+        pad.btn.l=tick==37;
+        pad.btn.r=tick==52;
+        pad.btn.d_down=tick==55;
+        pad.btn.a=tick==58;
     } else if (menu->screen==MENU_COMPLETE) {
         pad.btn.a=++result_ticks==6;
     } else if (menu->screen==MENU_STAGE_MAP) {
@@ -88,7 +93,13 @@ static bool transfer_check(const frontend_t *m,unsigned tick,const level_t *leve
             if (m->screen!=MENU_PAUSE) harness_done("fail Dragonfly pause");
             return transfer_image("Dragonfly-pause");
         }
-        if (tick==75) {
+        if (tick==37) {
+            if (!m->notice || strcmp(m->notice,"Saved to Controller Pak")) harness_done("fail Dragonfly Pak save");
+            dragonfly_saved_at=campaign->seconds;
+        }
+        if (tick==58 && (m->screen!=MENU_PLAY || campaign->seconds!=dragonfly_saved_at))
+            harness_done("fail Dragonfly Pak restore");
+        if (tick==95) {
             music_report();effects_report();
             harness_done(m->screen==MENU_PLAY && campaign->seconds>1 ?
                          "ok earned Lair map to playable Dragonfly" : "fail Dragonfly resume");

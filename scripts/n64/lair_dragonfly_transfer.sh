@@ -9,6 +9,30 @@ label="${3:?fresh run label}"
 cd "$mr64_repo"
 export PATH="$PWD/local/n64/venv/bin:$PATH"
 out="$PWD/build/n64/campaign/$label"
+run_transfer() {
+    local run
+    run="$(mktemp -d "$out/run.XXXXXX")"
+    echo "$run"
+    mkdir -p "$run/saves/Nintendo 64"
+    pak="$run/saves/Nintendo 64/n5_lair_dragonfly_transfer.pak"
+    cp "$out/seed.pak" "$pak"
+    python3 scripts/n64/run_ares.py "$out/n5_lair_dragonfly_transfer.z64" "$run/ares" --timeout 300 \
+        --save-memory --save-dir "$run/saves" --audio SDL > "$run/result.json"
+    mkdir "$run/extracted"
+    (cd "$run/extracted" && cpaktool extract "$pak")
+    cmp "$out/notes/MR64.HB-LAVALORD.A" "$run/extracted/MR64.HB-LAVALORD.A"
+    test -s "$run/extracted/MR64.HB-DRAGONFLY.A"
+    python3 n64/tools/check_lair_dragonfly_transfer.py "$out/host.csv" "$run/ares/log.txt" "$campaign" > "$run/transfer.json"
+    cat "$run/transfer.json"
+    python3 n64/tools/check_audio_counters.py "$run/ares/log.txt" > "$run/audio.json"
+}
+
+mode="${4:-all}"
+case "$mode" in
+    run) run_transfer; exit ;;
+    all|prepare) ;;
+    *) echo "Expected all, prepare or run" >&2; exit 2 ;;
+esac
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 mkdir "$out/notes"
@@ -34,11 +58,4 @@ make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$out/fs" -j8 n5_lair_dragonfly_transfer.z64 > "$out/build.log" 2>&1
 cpaktool format --size 32 "$out/seed.pak"
 cpaktool add "$out/seed.pak" "$out/notes/MR64.HB-LAVALORD.A"
-mkdir -p "$out/saves/Nintendo 64"
-pak="$out/saves/Nintendo 64/n5_lair_dragonfly_transfer.pak"
-cp "$out/seed.pak" "$pak"
-python3 scripts/n64/run_ares.py "$out/n5_lair_dragonfly_transfer.z64" "$out/ares" --timeout 300 \
-    --save-memory --save-dir "$out/saves" --audio SDL > "$out/result.json"
-cmp "$pak" "$out/seed.pak"
-python3 n64/tools/check_lair_dragonfly_transfer.py "$out/host.csv" "$out/ares/log.txt" "$campaign"
-python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" > "$out/audio.json"
+if [[ $mode == all ]]; then run_transfer; fi
