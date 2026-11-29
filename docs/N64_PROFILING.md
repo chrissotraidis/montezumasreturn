@@ -225,3 +225,11 @@ The before and after Temple HUD diagnostic ROMs contain identical DragonFS image
 The standalone Temple profiler now samples completed presentation callbacks and guest time together every 1,000 inputs. This permits the interval containing a slow frame to be identified even when a frame is still in flight at the boundary. The final report already waits for every submitted frame. Historical standalone logs retain their whole-stage rates and expose submitted-frame interval estimates under `frame_counter: frames`. The sustained 30 fps milestone requires `frame_counter: presented` for all intervals.
 
 The baseline and heading-reuse diagnostic cartridges were rebuilt with this counter and identical stage assets. The private comparison checks all 26,526 player rows (including the starting pose), the entity trace, room occupancy and every interval through the last 525 inputs. A rehearsal on two previous ares logs located the uninterrupted PLACE boss-room window at inputs 24,001–25,000. Their submitted-frame estimates were 25.44 and 25.66 fps. The new pair's presentation measurements are pending.
+
+### Collision lookup in the Temple boss room
+
+Max checks nearby room triangles and moving bodies several times per physics substep. Both lists of cached contacts now search only entries inserted during the current tick, newest first. Contact order inside an entry, the maximum number of entries, and the direct triangle query after four misses are unchanged.
+
+On the ordinary 84/84 Temple host replay, the search examined 5,789,230 cache entries, down from 8,424,756. In PLACE alone it examined 202,309 entries, down from 296,028. Both versions had the same cache hits for room triangles (291,972) and moving bodies (302,892) over the route. The ordered contact trace matched through all 2,356 consecutive boss-room samples (ticks 62,937–65,292), including contact normals, depths, surface velocities and grounded state. All nine normal routes and their 36 save/load checks reproduced the prior traces, and all 222 tests passed.
+
+These counts describe collision lookups. The before and after Temple HUD diagnostic cartridges are queued on the same emulator and route to measure player CPU time and presented frames during the boss fight.

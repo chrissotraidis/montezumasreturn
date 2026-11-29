@@ -208,7 +208,7 @@ typedef struct {
     bool valid,overflow;
 } tick_query_t;
 static tick_query_t tick_queries[TICK_QUERY_SLOTS];
-static unsigned tick_query_next,tick_query_misses;
+static unsigned tick_query_misses;
 // A body pose is fixed throughout one player_tick. Cache exact query inputs
 // only until the next gather_tick; every contact callback still runs in order.
 enum { TICK_BODY_QUERY_SLOTS=8 };
@@ -224,11 +224,8 @@ static unsigned tick_body_query_next;
 
 
 static void tick_query_clear(void) {
-    for (int i=0;i<TICK_QUERY_SLOTS;++i) tick_queries[i].valid=false;
-    tick_query_next=0;tick_query_misses=0;
-    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i)tick_body_queries[i].valid=false;
+    tick_query_misses=0;
     tick_body_query_next=0;
-
 }
 typedef struct { tick_query_t *query;touch_fn touch;void *ctx; } tick_record_t;
 static void tick_record_touch(void *ctx,const float normal[3],float distance) {
@@ -248,10 +245,10 @@ static __attribute__((noinline)) void tick_tri_query(const float point[3],float 
         world_tri_query(tick_tris,(uint32_t)tick_count,point,reach,touch,ctx);
         return;
     }
-    // Only immutable room triangles are reused, within this gather_tick.
-    // Every callback still runs in order; moving-body queries remain direct.
-    for (int i=0;i<TICK_QUERY_SLOTS;++i) {
-        const tick_query_t *q=&tick_queries[i];
+    // Only examine room queries recorded since gather_tick. Each hit
+    // replays the original triangle callbacks in their original order.
+    for (unsigned age=0;age<tick_query_misses;++age) {
+        const tick_query_t *q=&tick_queries[tick_query_misses-1-age];
         if (!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach)) continue;
         for (int h=0;h<q->count;++h) {
             const tick_contact_t *hit=&q->contacts[h];
@@ -261,8 +258,7 @@ static __attribute__((noinline)) void tick_tri_query(const float point[3],float 
         }
         return;
     }
-    ++tick_query_misses;
-    tick_query_t *q=&tick_queries[tick_query_next++%TICK_QUERY_SLOTS];
+    tick_query_t *q=&tick_queries[tick_query_misses++];
     q->valid=false;q->overflow=false;q->count=0;
     memcpy(q->point,point,sizeof q->point);q->reach=reach;
     tick_record_t record={q,touch,ctx};
@@ -283,8 +279,12 @@ static void tick_body_record_touch(void *ctx,const float normal[3],float distanc
     body_touch(&record->adapter,normal,distance,step);
 }
 static void tick_bodies_query(const world_t *level,const float point[3],float reach,touch_fn touch,void *ctx) {
-    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i){
-        const tick_body_query_t *q=&tick_body_queries[i];
+    // Only this tick's inserted queries can match. Recent substeps often
+    // repeat the last contact point before moving on to a new one.
+    const unsigned slots=tick_body_query_next<TICK_BODY_QUERY_SLOTS ? tick_body_query_next : TICK_BODY_QUERY_SLOTS;
+    for(unsigned age=0;age<slots;++age){
+        const unsigned slot=(tick_body_query_next-1-age)%TICK_BODY_QUERY_SLOTS;
+        const tick_body_query_t *q=&tick_body_queries[slot];
         if(!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach))continue;
         body_adapter_t adapter={touch,ctx};
         for(int h=0;h<q->count;++h){
