@@ -1,5 +1,6 @@
 """Compare complete rendered-frame fingerprints from the paired Temple view probes."""
 import argparse
+import csv
 from collections import Counter
 import json
 from pathlib import Path
@@ -23,12 +24,12 @@ def read_probe(path):
             done = re.search(r"MR64 DONE ok first-person view frames=(\d+)", line)
             if done:
                 end = int(done[1])
-    if end not in (532, 632, 722, 822) or [int(f[0]) for f in frames] != list(range(31, end)):
+    if end not in (532, 632, 722, 822, 962) or [int(f[0]) for f in frames] != list(range(31, end)):
         raise ValueError(f"incomplete Temple view run in {path}")
     return frames
 
 
-def compare(reference, candidate):
+def compare(reference, candidate, diagonal_native=None):
     expected = read_probe(reference)
     actual = read_probe(candidate)
     if len(expected) != len(actual):
@@ -67,19 +68,47 @@ def compare(reference, candidate):
         if any(r[8] != "0" for r in actual if 675 <= int(r[0]) <= 691 or 717 <= int(r[0]) <= 721):
             raise ValueError("shuffle continued after release")
         report["shuffle_frames"] = sum(r[10] in ("1", "2") for r in actual)
-    if len(actual) == 791:
+    if len(actual) >= 791:
         # Each interval includes the coast after release. The last left press
         # reverses a right slide and passes through rest before moving left.
         intervals = ((727, 745, "1"), (755, 771, "2"), (785, 791, "1"),
                      (792, 793, "2"), (795, 811, "2"))
         for row in actual:
             frame = int(row[0])
-            if frame < 722:
+            if not 722 <= frame <= 821:
                 continue
             variant = next((v for first, last, v in intervals if first <= frame <= last), "0")
             if row[10] != variant or (row[8] == "1") != (variant != "0"):
                 raise ValueError(f"incorrect strafe or release at frame {frame}")
         report["strafe_frames"] = sum(last-first+1 for first, last, _ in intervals)
+    if len(actual) == 931:
+        states = {int(row[0]): row for row in actual}
+        for start in (832, 864, 896, 928):
+            for frame in range(start, start+32):
+                row = states[frame]
+                if row[10] != "0" or row[8] != ("1" if frame < start+18 else "0"):
+                    raise ValueError(f"wrong diagonal gait at frame {frame}")
+        report["diagonal_frames"] = 72
+    if diagonal_native:
+        if len(actual) != 931:
+            raise ValueError("diagonal comparison requires the four-direction cartridge route")
+        with diagonal_native.open() as stream:
+            poses = {int(r["tick"]): r for r in csv.DictReader(stream)
+                     if r["id"] == "PLAYER_LEGS" and r["node"] == "0"}
+        gaps = []
+        for first, tick in ((832, 782), (864, 846), (896, 910), (928, 974)):
+            errors = []
+            for i in range(18):
+                pose = poses[tick+2*i]
+                if pose["current"] != "MNTWALK":
+                    raise ValueError(f"unexpected original pose at tick {tick+2*i}")
+                diff = abs(float(pose["current_frame"])-float(states[first+i][9]))
+                errors.append(min(diff, 38.999-diff))
+            gaps.append(max(errors))
+        # The native forward-right path reaches the cave slope first.
+        if gaps[0] > 2.3 or max(gaps[1:]) > .05:
+            raise ValueError(f"diagonal stride differs from the native reference: {gaps}")
+        report["diagonal_phase_errors"] = gaps
     return report
 
 
@@ -87,5 +116,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--diagonal-native", type=Path, help="16 ms diagonal animation CSV")
     args = parser.parse_args()
-    print(json.dumps(compare(args.reference, args.candidate), indent=2))
+    print(json.dumps(compare(args.reference, args.candidate, args.diagonal_native), indent=2))

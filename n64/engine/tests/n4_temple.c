@@ -454,7 +454,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     const unsigned frame=harness_frame_number();
     if (frame==558 || frame==562 || frame==566 || frame==570 ||
         frame==596 || frame==600 || frame==606 ||
-        frame==785 || frame==790 || frame==792 || frame==800) harness_dump_saved(fb,frame);
+        frame==785 || frame==790 || frame==792 || frame==800 ||
+        frame==835 || frame==872 || frame==905 || frame==940) harness_dump_saved(fb,frame);
 #endif
     harness_frame(NULL);
     display_show(fb);
@@ -758,7 +759,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (ticks >= 1506 && ticks < 1520) pad.btn.c_left = 1;
         if (ticks >= 1566 && ticks < 1580) pad.btn.c_right = 1;
         if (ticks >= 1580 && ticks < 1600) pad.btn.c_left = 1;
-        if (ticks == 1640) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
+        for (int d=0;d<4;++d) {
+            int start=1660+64*d;
+            if (ticks>=start && ticks<start+16) {
+                pad.stick_y=d%2 ? -80 : 80;
+                pad.btn.c_right=d==0 || d==3;
+                pad.btn.c_left=d==1 || d==2;
+            }
+        }
+        if (ticks == 1920) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
             !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
             "ok first-person view" : "fail first-person route");
 #endif

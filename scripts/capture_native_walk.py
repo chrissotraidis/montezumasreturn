@@ -13,6 +13,7 @@ from inventory_inputs import ROOT
 from verify_native_feedback import run_feedback
 
 sys.path.insert(0, str(ROOT))
+from scripts.fixtures.temple_diagonal_view import control as diagonal
 from scripts.fixtures.temple_walk_view import control as walk
 from scripts.fixtures.temple_strafe_view import control as strafe
 from src.formats.wpr import BIT_REVERSE, GZIP_HEADER, HEADER_SIZE, RECORD_SIZE, WprArchive
@@ -70,6 +71,9 @@ def capture(output, control=walk):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--strafe", action="store_true", help="capture the sidestep fixture")
+    route = parser.add_mutually_exclusive_group()
+    route.add_argument("--strafe", dest="control", action="store_const", const=strafe)
+    route.add_argument("--diagonal", dest="control", action="store_const", const=diagonal)
+    parser.set_defaults(control=walk)
     args = parser.parse_args()
-    capture(args.output, strafe if args.strafe else walk)
+    capture(args.output, args.control)

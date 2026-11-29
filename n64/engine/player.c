@@ -1089,7 +1089,8 @@ static void update_walk_pose(player_t *pl, const input_t *in) {
     float forward=s*vx-c*vz, sideways=c*vx+s*vz;
     // Gravity can set the body moving sideways again after it comes to rest
     // on a slope. With no side button, the motion selects the starting foot.
-    bool coasting=!in->turn && !in->move && speed>=.5f &&
+    bool continuing_walk=was_walking && previous==GAIT_WALK;
+    bool coasting=!continuing_walk && !in->turn && !in->move && speed>=.5f &&
                   (fabsf(sideways)>fabsf(forward) || (was_walking && previous!=GAIT_WALK));
     if (!in->move && (side || coasting || (in->turn && vx*vx+vz*vz<.25f))) {
         bool continuing=was_walking && previous!=GAIT_WALK;
@@ -1107,7 +1108,10 @@ static void update_walk_pose(player_t *pl, const input_t *in) {
         return;
     }
     if ((!was_walking || previous!=GAIT_WALK) && !in->move) return;
-    if (fabsf(forward)<.5f || fabsf(forward)<=fabsf(sideways)) return;
+    // A forward or backward diagonal uses the full ground speed for its
+    // stride. Keep that clip as the two velocity components decay together.
+    if (speed<.5f || forward==0) return;
+    if (!side && !continuing_walk && fabsf(forward)<fabsf(sideways)) return;
     float rate=copysignf(fminf(50.f,speed/.07f),forward);
     float frame=(was_walking && previous==GAIT_WALK ? pl->walk_frame : 10.f) + rate*dt;
     pl->walk_frame=fmodf(frame,WALK_FRAMES);

@@ -58,6 +58,19 @@ int main(void) {
             assert(fabsf(strafing.walk_frame-side_frames[i])<.03f);
         }
     }
+    for (int move=-1;move<=1;move+=2) for (int side=-1;side<=1;side+=2) {
+        player_t diagonal=player;
+        input_t controls={.dt=.032f,.move=move,.held=side<0 ? ACT_SLIDE_LEFT : ACT_SLIDE_RIGHT};
+        float expected=10.f;
+        for (int i=0;i<15;++i) {
+            if (i==8) { controls.move=0; controls.held=0; }
+            player_tick(&diagonal,&world,&controls);
+            float speed=sqrtf(diagonal.v[0]*diagonal.v[0]+diagonal.v[2]*diagonal.v[2]);
+            expected=fmodf(expected+move*fminf(50.f,speed/.07f)*controls.dt+WALK_FRAMES,WALK_FRAMES);
+            assert(diagonal.walking && diagonal.walk_variant==GAIT_WALK);
+            assert(fabsf(diagonal.walk_frame-expected)<.002f);
+        }
+    }
     player_t jumping=player;
     input_t jump_press={.dt=.016f,.held=ACT_JUMP};
     player_tick(&jumping,&world,&jump_press);

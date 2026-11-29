@@ -13,7 +13,7 @@ def records(folder, name):
         return list(csv.DictReader(stream))
 
 
-def check(native, cartridge, strafe=False):
+def check(native, cartridge, strafe=False, diagonal=False):
     visible, raised = native / "visible", native / "raised"
     for name in ("campaign.csv", "entities.csv", "animation.csv"):
         a, b = (records(folder, name) for folder in (visible, raised))
@@ -26,16 +26,23 @@ def check(native, cartridge, strafe=False):
     if (visible / "present.csv").read_bytes() != (raised / "present.csv").read_bytes():
         raise ValueError("native captures do not have the same presentation schedule")
 
-    # Sidestep comparisons use exact ticks aligned to the same control events.
-    strafe_ticks = {785: 898, 790: 908, 792: 912, 800: 928}
+    # Fixed comparisons use the same relative tick after each button press.
+    aligned = {}
+    if strafe:
+        aligned = {785: (898, "MNTRSH", "1"), 790: (908, "MNTRSH", "1"),
+                   792: (912, "MNTLSH", "2"), 800: (928, "MNTLSH", "2")}
+    elif diagonal:
+        aligned = {835: (788, "MNTWALK", "0"), 872: (862, "MNTWALK", "0"),
+                   905: (928, "MNTWALK", "0"), 940: (998, "MNTWALK", "0")}
+    clips = {tick: clip for tick, clip, _ in aligned.values()}
     poses = {True: [], False: []}
-    sidesteps = {}
+    fixed_poses = {}
     for row in records(visible, "animation.csv"):
         tick = int(row["tick"])
         if row["id"] != "PLAYER_LEGS" or row["node"] != "0":
             continue
-        if strafe:
-            if tick not in strafe_ticks.values() or row["current"] != ("MNTRSH" if tick < 912 else "MNTLSH"):
+        if aligned:
+            if row["current"] != clips.get(tick):
                 continue
         elif row["current"] != "MNTWALK" or not (782 <= tick <= 848 or 910 <= tick <= 976):
             continue
@@ -46,8 +53,8 @@ def check(native, cartridge, strafe=False):
         except BackgroundChanged:
             continue
         pose = (float(row["current_frame"]), tick, presentation, mask)
-        if strafe:
-            sidesteps[tick] = pose
+        if aligned:
+            fixed_poses[tick] = pose
         else:
             poses[tick < 910].append(pose)
 
@@ -58,7 +65,7 @@ def check(native, cartridge, strafe=False):
         raise ValueError("cartridge poses or stage clocks disagree")
     states = {int(row[0]): row for row in full}
     report = []
-    for frame in (strafe_ticks if strafe else (558, 562, 566, 570, 596, 600, 606)):
+    for frame in (aligned if aligned else (558, 562, 566, 570, 596, 600, 606)):
         state = states[frame]
         if state[8] != "1":
             raise ValueError(f"cartridge is not walking at frame {frame}")
@@ -68,10 +75,11 @@ def check(native, cartridge, strafe=False):
             distance = abs(candidate[0] - phase)
             return min(distance, (20.999 if strafe else 38.999) - distance)
 
-        if strafe:
-            if state[10] != ("1" if frame < 792 else "2") or strafe_ticks[frame] not in sidesteps:
-                raise ValueError(f"missing matching visible shuffle at frame {frame}")
-            best = sidesteps[strafe_ticks[frame]]
+        if aligned:
+            tick, _, variant = aligned[frame]
+            if state[10] != variant or tick not in fixed_poses:
+                raise ValueError(f"missing matching visible stride at frame {frame}")
+            best = fixed_poses[tick]
         else:
             matches = poses[frame < 590]
             if not matches:
@@ -94,6 +102,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("native", type=Path, help="output from capture_native_walk.py")
     parser.add_argument("cartridge", type=Path, help="paired view logs and decoded view-png / view_hidden-png")
-    parser.add_argument("--strafe", action="store_true", help="compare the four aligned sidestep samples")
+    route = parser.add_mutually_exclusive_group()
+    route.add_argument("--diagonal", action="store_true", help="compare the four diagonal poses")
+    route.add_argument("--strafe", action="store_true", help="compare the four aligned sidestep samples")
     args = parser.parse_args()
-    print(json.dumps(check(args.native, args.cartridge, args.strafe), indent=2))
+    print(json.dumps(check(args.native, args.cartridge, args.strafe, args.diagonal), indent=2))
