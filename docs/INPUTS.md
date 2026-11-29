@@ -46,6 +46,8 @@ The interactive ROM opens at its title screen. Start opens the menu; choose
 Start Temple, Load Game or Controls. Restart and return-to-title are selected
 from Pause, with safe confirmations that default to Go Back.
 
+In the assembled campaign, choose **Players** on the title menu to switch profiles. **Original saves** opens checkpoints from before named players. Choose **New player**, use the D-pad to highlight letters, press A to add a letter, L to erase the last letter and Start to save the name. B returns to the player list. The Pak retains the selected player across restarts.
+
 Pause freezes gameplay and the stage clock. Restart restores health, hats,
 score, treasure, enemies, triggers, moving-body clocks, animation clocks and
 the original spawn. Losing a hat uses regeneration instead and preserves
