@@ -118,6 +118,12 @@ int main(void){
     assert(!strcmp(frontend_stage_directory(m.selected),"water"));
     assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
     down(&m);assert(m.selected==STAGE_TEMPLE);
+    m.stage=STAGE_DRAGONFLY;m.screen=MENU_PLAY;
+    frontend_finish(&m,true,false,.6f,1);frontend_earned_exit(&m);key(&m,MENU_A);
+    assert(frontend_count(&m)==5 && m.selected==STAGE_MONKEY);
+    assert(!strcmp(frontend_stage_name(m.selected),"Monkey Madness"));
+    assert(!strcmp(frontend_stage_directory(m.selected),"platter"));
+    assert(key(&m,MENU_A)==MENU_ENTER_STAGE);
 #endif
     puts("ok frontend title, safe confirmations, controls, repeat and Pak results");
 }

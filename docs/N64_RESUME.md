@@ -1,5 +1,7 @@
 # N64 resume plan
 
+Dragonfly now opens the fifth stage from the earned map. The cartridge matched 3,729 ordinary inputs through WATEND, entered INAPE and retained separate Monkey and Dragonfly saves. The full four-cache-slot Dragonfly run also matched all 46,730 states and fit in 8 MiB with clean audio. It averaged 28.15 fps. [Fifth-stage evidence](evidence/N5/dragonfly-monkey-transfer/RESULT.md)
+
 One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)
 
 The assembled ROM also played the entire normal Lair from the earned Cat map. All 47,863 ordinary fixed-clock inputs matched the host through UNDONE, followed by the results, map and movement in WENTER. [Continuous Lair evidence](evidence/N5/live-lair/RESULT.md)
@@ -19,7 +21,7 @@ Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32
 **The first assembled campaign handoff passes in ares.** A full controller recording earned the Temple clear and selected Cat Caves from the map. The 8 MiB cartridge accepted normal Cat movement, pause and resume. The shared filesystem now contains eight default stages and nine bonuses across 300 rooms. Halls, later campaign transfers and the ending remain open. [Temple to Cat Caves](evidence/N5/temple-cat-transfer/RESULT.md) · [Cartridge contents](evidence/N5/campaign-assets/RESULT.md)
 
 
-**Bonus-stage cartridge checks.** All nine archives convert and reach a normal-start terminal outcome in ares. Bonuses 1 and 5 also earn perfect collection. The integrated Temple frontend retains all 42 reviewed frames and both Pak restores. [Detailed checks](evidence/N5/bonus-stages/RESULT.md)
+**Bonus-stage cartridge checks.** All nine archives convert and reach a normal-start terminal outcome in ares. Bonuses 1, 2 and 5 also earn perfect collection. The integrated Temple frontend retains all 42 reviewed frames and both Pak restores. [Detailed checks](evidence/N5/bonus-stages/RESULT.md)
 
 **Temple rapid-pickup candidate.** The private playable bundle is in `build/n64/review/temple-burst-20261128/`. The revised HUD shows the five-pickup run in DRUM, then restores the level total. The full Temple route passed at 30.56 fps. All 48 menu captures, the Pak save and both restores matched the stick-navigation build. [Cartridge evidence and hashes](evidence/N64_DEMO/temple-interface/RESULT.md)
 

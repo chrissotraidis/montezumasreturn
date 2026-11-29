@@ -3,11 +3,11 @@
 
 #ifdef MR64_ASSEMBLED
 const char *frontend_stage_directory(menu_stage_t stage) {
-    static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water"};
+    static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water","platter"};
     return dirs[stage];
 }
 const char *frontend_stage_name(menu_stage_t stage) {
-    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon"};
+    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon","Monkey Madness"};
     return names[stage];
 }
 static menu_stage_t next_stage(menu_stage_t stage) {
@@ -60,18 +60,14 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
-    if (m->stage==STAGE_DRAGONFLY) {
-        if (m->screen==MENU_TITLE && item==0) return "Start Dragonfly";
-        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Dragonfly";
-    }
-    if (m->stage==STAGE_LAIR) {
-        if (m->screen==MENU_TITLE && item==0) return "Start Lair";
-        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Lair";
-    }
-    if (m->stage==STAGE_CAT) {
-        if (m->screen==MENU_TITLE && item==0) return "Start Cat Caves";
-        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Cat Caves";
-    }
+    static const char *const start[STAGE_COUNT]={
+        "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness"
+    };
+    static const char *const again[STAGE_COUNT]={
+        "Restart Temple","Restart Cat Caves","Restart Lair","Restart Dragonfly","Restart Monkey Madness"
+    };
+    if (m->screen==MENU_TITLE && item==0) return start[m->stage];
+    if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return again[m->stage];
 #endif
     switch(m->screen){
         case MENU_TITLE:return title[item];case MENU_PAUSE:return pause[item];

@@ -32,6 +32,7 @@ static int checks(void){
             CHECK(actual==((white<<24)|(green<<16)|(white<<8)|row));
         }
     }
+    float partial[5]={0,0,0,0,12345};
     unsigned old_count=0;
     for(unsigned tick=0;tick<2000;++tick){
         const unsigned count=(tick/19)%9,slot=tick%LIGHT_MAX_RENDER;
@@ -51,6 +52,8 @@ static int checks(void){
         CHECK(actual==reference);
         CHECK(lights_shade_palette_batch_cached_rgba(&material,position,normal,&batch,(uint8_t)tick,cached,0,&repeated));
         CHECK(repeated==reference);
+        CHECK(lights_shade_palette_batch_slots(&material,position,normal,&batch,(uint8_t)tick,partial,4,changed,&actual));
+        CHECK(actual==reference && partial[4]==12345);
         memcpy(previous,points,sizeof points);old_count=count;
     }
     light_batch_t batch={0};
