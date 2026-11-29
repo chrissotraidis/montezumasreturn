@@ -9,3 +9,13 @@ A Rat guard turning out of view now updates its root orientation without advanci
 Two separate full conversions and links produced identical nine-stage production images in both byte orders. The big-endian playable SHA-256 is `f554aff958c42e669526ef279554ed9a379fcfff75fe3b005b62d5596be86961`. Both images contained the byte-identical ending video and audio. This transfer starts from earned Rat progress and ends at the Halls opening. The complete normal Halls exit, integrated finale and physical playtests have separate milestones.
 
 Private receipts and the four captured screens are under `build/n64/campaign/ninth-scoped-04/run.iUgfY5` in the halls-campaign-entry worktree. Reproduce by passing the assembled campaign directory, the ordinary Rat recording, a fresh label, `all` and `rat` to `scripts/n64/lair_dragonfly_transfer.sh`.
+
+## Late-stage entries and cartridge contents
+
+Circus reached ENDIT with 18,500 points after the cartridge replayed 3,548 ordinary inputs from the earned KGROOM save. Selecting Spikes on the map entered INCOME. The cartridge accepted movement, pause, save and restore. The Circus note contained 13,306 bytes (CRC `21a145a9`) and the new Spikes note contained 14,011 bytes (CRC `23aa5aa3`). The stereo audit counted 2,155,520 frames with zero underruns, clipped samples or cached-sample mismatches.
+
+Spikes reached T2DOWN with 16,500 points after 2,000 inputs from its earned note. The earlier cartridge could enter Rat Race but failed to save there. With packed body flags the same route reached WELCOME, saved and restored the 13,000-byte Rat note (CRC `92c44016`). The original 14,125-byte Spikes note remained intact (CRC `a8a933aa`). The stereo audit counted 1,556,992 frames with zero underruns, clipped samples or cached-sample mismatches. Each transfer captured the source results, next map selection, destination gameplay and Pause.
+
+The assembled 8 MiB asset-test cartridge opened the nine default datasets and nine bonuses from its linked filesystem. Their manifests report 344 rooms, 731 textures, 90 music entries and 859 effect entries in total. All eighteen save fingerprints are distinct. The audit runs independently of the playable cartridge transitions.
+
+Raw logs, screenshots and disposable notes remain in the late-campaign-maps worktree at `build/n64/campaign/circus-spikes-01/run.7hzrtm` and the halls-campaign-entry worktree at `build/n64/campaign/spikes-rat-packed/run.RMuW1f`. The latter worktree also holds `build/n64/campaign-assets/nine-stage-packed-b/asset-audit`.
