@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The assembled campaign with the indexed Temple renderer is in `build/n64/review/campaign-indexed-20261129/`. Two independent 53,542,912-byte production builds matched. Gopher64 verified all eighteen asset sets and cold-restored an ordinary Temple save. [Build and save evidence](evidence/N5/campaign-assets/RESULT.md#assembled-preview-with-the-indexed-temple-renderer).
+
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)
 
 The room-indexed Temple renderer reached 31.264 fps in Gopher64 and 26.111 fps during its slowest boss interval. All 26,526 states, four render windows, the ordinary exit and a production cold Pak restore passed. [Temple measurements](evidence/N5/temple-palette-scale/RESULT.md#drawing-objects-in-room-order)
