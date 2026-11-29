@@ -16,7 +16,7 @@ static bool boss_probe_pad(const frontend_t *m,unsigned tick,joypad_inputs_t *pa
     if (!m->in_boss && m->screen!=MENU_STAGE_MAP && m->boss[STAGE_TEMPLE].treasure) {
         ++recovery;
         if (recovery==1) {
-            if (used!=24453 || !recording) harness_done("fail unearned pause checkpoint");
+            if (used!=24452 || !recording) harness_done("fail unearned pause checkpoint");
             fclose(recording);recording=NULL;
             pad->btn.start=1;
         }

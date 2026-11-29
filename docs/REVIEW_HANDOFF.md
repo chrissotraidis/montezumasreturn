@@ -20,6 +20,8 @@ Gopher64 v1.2.2 and ares v148 each completed all nine default stages in one 8 Mi
 
 Open `build/n64/review/campaign-indexed-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The Halls exit plays the complete stereo ending and restores the results and map. The ares playback and earned-exit checks reported zero cache-coherence warnings. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Earned ending and production checks](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
+For the optional Boss Start build, open `build/n64/review/campaign-cleared-boss-20261129/Campaign-Entry.n64` with 8 MiB and a fresh port-one Controller Pak. Pause after Temple’s checkpoint and select Stage Map. Highlight Temple and press L to enter PLACEX. At the title, select Load Game and highlight Temple. A loads the regular note and L loads the boss note. Cleared stages also offer Boss Start with zero counters if their checkpoint is empty. [Cleared Cat map and cold save](evidence/N5/alternate-exits/RESULT.md#cleared-cat-caves-from-the-original-and-cartridge-maps) [Temple Boss Start and Pak checks](evidence/N5/alternate-exits/RESULT.md#earned-temple-boss-start-on-the-cartridge)
+
 ## Download the 24 November baseline
 
 Download the ZIP and checksum from the private

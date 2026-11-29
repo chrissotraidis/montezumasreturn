@@ -33,16 +33,22 @@ def verify(stage, profile, output, host):
     index, menu = next((i, m) for i, (s, m) in enumerate(STAGES) if s == stage)
     source = profile / PLAYER
     original = read_profile(source)
-    saved = inspect(original)["stages"][index]["boss_start"]
+    stage_record = inspect(original)["stages"][index]
+    saved = stage_record["boss_start"]
+    if not saved["available"] and stage_record["best_time_raw"] <= 0:
+        raise ValueError(f"the supplied profile has no clear or earned Boss Start for {stage}")
     if not saved["available"]:
-        raise ValueError(f"the supplied profile has no earned Boss Start for {stage}")
+        # Opening a cleared stage's submenu with no saved checkpoint initializes
+        # a new record with all six counters zero.
+        saved = dict.fromkeys(saved, 0)
     def opening(frame):
         return None if frame.campaign and frame.campaign["state"] == "3" and frame.tick > 12 else ()
     run_feedback(output, opening, host=host, seconds=45, menu=boss_menu(menu), entity_ids="PLAYER",
                  clock_step=5, resume_profile=profile, close_on_stop=True)
     with (output / "campaign.csv").open(newline="") as stream:
         first = next(csv.DictReader(stream))
-    fields = {"score": saved["score"], "treasure": saved["treasures_found"],
+    fields = {"enemies_killed": saved["enemies_killed"], "enemy_total": saved["enemy_total"],
+              "score": saved["score"], "treasure": saved["treasures_found"],
               "treasure_total": saved["treasure_total"], "campaign_index": index,
               "level_mode": 1, "campaign_enabled": 1, "replay": 0, "lives": 1, "state": 3}
     if (first["level"].lower() != stage + "x" or any(int(first[k]) != v for k, v in fields.items()) or
@@ -50,7 +56,8 @@ def verify(stage, profile, output, host):
         raise ValueError(f"Boss Start did not restore the expected {stage} checkpoint: {first}")
     if original != source.read_bytes() or original != (output / "before.plr").read_bytes():
         raise ValueError("original and copied entry profile differ")
-    receipt = dict(level=first["level"], room=first["room"], **fields, saved_seconds=saved["elapsed_time_raw"],
+    receipt = dict(entry="checkpoint" if saved["available"] else "stage clear",
+                   level=first["level"], room=first["room"], **fields, saved_seconds=saved["elapsed_time_raw"],
                    first_game_seconds=float(first["stage_seconds"]))
     (output / "boss-start.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
