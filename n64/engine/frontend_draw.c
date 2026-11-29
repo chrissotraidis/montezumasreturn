@@ -163,11 +163,16 @@ void frontend_close_map(void) {
     if (map) {rspq_wait();sprite_free(map);map=NULL;}
 }
 static void stage_map(const frontend_t *m,int score,int treasure,int total) {
-    if (!map) map=sprite_load(m->unlocked>=STAGE_LAIR ? MENU_ROM("campaign-map-lair.sprite") : MENU_ROM("campaign-map.sprite"));
+    static const char *const maps[STAGE_COUNT]={
+        MENU_ROM("campaign-map.sprite"), MENU_ROM("campaign-map.sprite"),
+        MENU_ROM("campaign-map-lair.sprite"), MENU_ROM("campaign-map-dragonfly.sprite")
+    };
+    if (!map) map=sprite_load(maps[m->unlocked]);
     assertf(map,"Missing campaign map");
     rdpq_set_mode_standard();
     rdpq_sprite_blit(map,0,0,NULL);
-    const int x=m->selected==STAGE_CAT ? 120 : 160, y=m->selected==STAGE_TEMPLE ? 68 : 114;
+    static const int emblem_x[STAGE_COUNT]={160,120,160,200};
+    const int x=emblem_x[m->selected], y=m->selected==STAGE_TEMPLE ? 68 : 114;
     const color_t gold=RGBA32(255,209,83,255);
     for (int side=-1;side<=1;side+=2) {
         int left=x+side*22;
@@ -196,11 +201,15 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
     }
     if (m->stage!=STAGE_TEMPLE) {
         if (!stage_portrait) {
-            stage_portrait=sprite_load(m->stage==STAGE_CAT ? MENU_ROM("cat.sprite") : MENU_ROM("lair.sprite"));
+            static const char *const portraits[STAGE_COUNT]={
+                NULL, MENU_ROM("cat.sprite"), MENU_ROM("lair.sprite"), MENU_ROM("dragonfly.sprite")
+            };
+            stage_portrait=sprite_load(portraits[m->stage]);
             assertf(stage_portrait,"Missing stage portrait");
             portrait_stage=m->stage;
         }
-        stage_name=m->stage==STAGE_CAT ? "CAT CAVES" : "LAVALORD";
+        static const char *const captions[STAGE_COUNT]={"TEMPLE","CAT CAVES","LAVALORD","DRAGONFLY"};
+        stage_name=captions[m->stage];
         portrait=stage_portrait;
     }
     if (m->screen==MENU_STAGE_MAP) { stage_map(m,score,treasure,total);rdpq_mode_pop();return; }
@@ -228,15 +237,15 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         button(165,216,'A',"Select");button(239,216,'B',"Back");
 #ifdef MR64_ASSEMBLED
     }else if(m->screen==MENU_STAGE_SAVES){
-        temple_tablet(41,45,238,150);
-        text(3,2,51,72,218,"Load Game");
-        box(52,78,268,139,ink);
-        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,94+20*i,260);
+        temple_tablet(41,35,238,174);
+        text(3,2,51,62,218,"Load Game");
+        box(52,66,268,149,ink);
+        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,84+20*i,260);
         if (m->notice) {
-            box(48,140,272,162,ink);
-            text(4,2,49,155,222,m->notice);
+            box(48,150,272,173,ink);
+            text(4,2,49,165,222,m->notice);
         }
-        button(89,181,'A',"Load");button(184,181,'B',"Back");
+        button(89,193,'A',"Load");button(184,193,'B',"Back");
 #endif
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
@@ -269,6 +278,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         int result_font=3;
         const char *complete="Temple Complete!";
 #ifdef MR64_ASSEMBLED
+        if (m->stage==STAGE_DRAGONFLY) { complete="Dragonfly Dungeon Complete!";result_font=2; }
         if (m->stage==STAGE_CAT) complete="Cat Caves Complete!";
         if (m->stage==STAGE_LAIR && m->screen==MENU_COMPLETE) {
             complete="Lair of the Lavalord Complete!";
@@ -306,6 +316,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             detail="Start at the Temple entrance.";
 #ifdef MR64_ASSEMBLED
             if (m->stage==STAGE_LAIR) {heading="Restart Lair?";detail="Start at the Lair entrance.";}
+            if (m->stage==STAGE_DRAGONFLY) {heading="Restart Dragonfly?";detail="Start at the dungeon entrance.";}
             if (m->stage==STAGE_CAT) {heading="Restart Cat Caves?";detail="Start at the cave entrance.";}
 #endif
         }else if(m->screen==MENU_LEAVE){
@@ -313,6 +324,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             detail="Leave this Temple run.";
 #ifdef MR64_ASSEMBLED
             if (m->stage==STAGE_LAIR) detail="Leave this Lair run.";
+            if (m->stage==STAGE_DRAGONFLY) detail="Leave this Dragonfly run.";
             if (m->stage==STAGE_CAT) detail="Leave this Cat Caves run.";
 #endif
         }

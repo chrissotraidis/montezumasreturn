@@ -14,6 +14,13 @@ ENTITY_NAMES = ("BASKBEAM", "BASKDOOR", "BASKPUSH", "BASKUPDO", "BASKZONE",
 
 
 class LairPortable(LairComplete):
+    def control(self, frame):
+        # The legacy portable telemetry uses mode 4 for both rope types. The
+        # native fixture distinguishes vertical (4) and horizontal (5) attachment.
+        if frame.campaign and frame.campaign["rope_horizontal"] == "1":
+            frame = replace(frame, campaign={**frame.campaign, "locomotion": "5"})
+        return super().control(frame)
+
     def fight_hot(self):
         start_score = self.f("score")
         returned = set()
@@ -106,8 +113,4 @@ route = LairPortable()
 
 
 def control(frame):
-    # The legacy portable telemetry uses mode 4 for both rope types. The
-    # native fixture distinguishes vertical (4) and horizontal (5) attachment.
-    if frame.campaign and frame.campaign["rope_horizontal"] == "1":
-        frame = replace(frame, campaign={**frame.campaign, "locomotion": "5"})
     return route.control(frame)

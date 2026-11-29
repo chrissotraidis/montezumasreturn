@@ -60,3 +60,17 @@ void input_from_joypad(input_t *out, const joypad_inputs_t *pad, float dt) {
     out->turn = turn;
     out->dt = dt;
 }
+
+joypad_inputs_t input_replay_pad(uint16_t actions) {
+    joypad_inputs_t pad={0};
+    pad.stick_x=80*((bool)(actions&ACT_RIGHT)-(bool)(actions&ACT_LEFT));
+    pad.stick_y=80*((bool)(actions&ACT_FORWARD)-(bool)(actions&ACT_BACK));
+    pad.btn.a=!!(actions&ACT_JUMP);
+    pad.btn.b=!!(actions&ACT_KICK);
+    pad.btn.z=!!(actions&ACT_PUNCH);
+    pad.btn.c_left=!!(actions&ACT_SLIDE_LEFT);
+    pad.btn.c_right=!!(actions&ACT_SLIDE_RIGHT);
+    pad.btn.c_up=!!(actions&ACT_GLANCE_UP);
+    pad.btn.c_down=!!(actions&ACT_GLANCE_DOWN);
+    return pad;
+}

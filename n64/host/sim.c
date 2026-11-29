@@ -559,6 +559,14 @@ int main(int argc, char **argv) {
             for (int checkpoint=0;checkpoint<checkpoint_count;++checkpoint) if (t==checkpoints[checkpoint]) {
                 uint8_t saved[SNAPSHOT_MAX],restored[SNAPSHOT_MAX];
                 snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
+                const char *export_note=getenv("MR64_SNAPSHOT_EXPORT");
+                if (export_note) {
+                    int bytes=0;
+                    uint8_t *id=read_optional_near(argv[1],"saveid.bin",&bytes);
+                    if (!id || bytes!=4 || checkpoint_count!=1) return 2;
+                    state.asset_id=(uint32_t)id[0]<<24|(uint32_t)id[1]<<16|(uint32_t)id[2]<<8|id[3];
+                    free(id);
+                }
                 const size_t length=snapshot_write(&state,t,saved,sizeof saved);
                 xform_t *saved_frames=malloc((size_t)bodies.count*sizeof(xform_t));
                 for (int i=0;i<bodies.count;++i) saved_frames[i]=bodies.list[i].now;
@@ -593,6 +601,13 @@ int main(int argc, char **argv) {
                         fprintf(stderr,"FAIL progress snapshot draw tick=%u actor=%d\n",t,i); return 2;
                     }
                     draw_offset+=count;
+                }
+                if (export_note) {
+                    if (!length || length>SNAPSHOT_DENSE_LIMIT) return 2;
+                    FILE *note=fopen(export_note,"wbx");
+                    if (!note) return 2;
+                    bool written=fwrite(saved,1,length,note)==length;
+                    if (fclose(note) || !written) { remove(export_note);return 2; }
                 }
                 free(saved_draw); free(saved_frames);
                 fprintf(stderr,"MR64 snapshot restored tick=%u bytes=%zu score=%d treasure=%d hats=%d\n",
