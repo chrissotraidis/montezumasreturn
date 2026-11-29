@@ -76,9 +76,10 @@ gravity factor. Per substep h:
    units/s², then a constant 2.75. Free fall therefore nets about
    7.25 units/s² once fast, matching the measured opening fall.
 5. Tentative velocity v' = v + F/m·h, clamped; tentative position p + v'·h.
-6. Collision sweep (`0x0044f3b4`) returns the reachable position and the
-   contacts (up to N planes, 0x58 bytes each). Velocity becomes
-   (reached − p)/h. If the move was blocked by more than 0.1 units, a
+6. The native contact routine (`0x0044f3b4`) accepts a target velocity and
+   returns a constrained velocity together with its contacts (0x58 bytes
+   each). The Temple slide trace places its first constraint at the
+   substep starting at Y = 40.645630. If the move was blocked by more than 0.1 units, a
    bounce impulse along the blocked direction (coefficient −bounce·m) is
    queued.
 7. Friction with the contact whose normal most opposes F: surface static
@@ -174,17 +175,12 @@ frames together. Save data and path arithmetic are unchanged.
   update resets it to 1 every substep (`0x00455c58` writes +0x315).
 - Max rests **0.0127** into a surface (reference floor heights); collisions
   clip velocity into a surface and only push out beyond that depth.
-- **FORCE.OAT zones**: `effect_type velocity` pushes with
-  drag × mass × (direction − velocity) (FUNNEL's slide: 10 × 100 ×
-  ((0, −1.5, −10) − v) balances drag, idle friction and slope at the
-  observed 8.97 units/s); `acceleration` pushes with mass × direction.
-  Boxes are object-local plus the room translation.
-  Velocity fields drive only the **component along their direction**
-  toward the direction's length (force drag × mass × (|d| − v·d̂) d̂); other
-  components stay free. On FUNNEL's 28° section the original slides at
-  (vy, vz) = (−5.05, −9.36) following the floor and keeps drifting sideways,
-  which a full (d − v) target would prevent; this model fits the slide and
-  the drift best.
+- **FORCE.OAT zones.** Directional acceleration applies mass times the authored
+  vector. Directional velocity fields drive velocity toward the authored target,
+  applying full drag to the component of the velocity error along the field axis
+  and one quarter drag to the perpendicular component. FUNNEL uses a target of
+  (0, −1.5, −10) and drag 10. The player and movable-body updates use the same
+  field calculation. [Native substep and Temple route measurements](evidence/N64_DEMO/temple-interface/RESULT.md#directional-field-on-the-temple-slide)
 - **Recording timing**: the key state recorded in frame k + 1 drives tick k
   (one frame of lead), and the native trace row k + 1 is the state after
   tick k. With both, straight walking, stopping and falling match the

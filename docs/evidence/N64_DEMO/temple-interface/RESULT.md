@@ -1144,3 +1144,42 @@ Its sharpest change in that interval came one tick later, from −18.37 to
 −8.91. Those are whole-tick velocities. The cartridge evaluates impact
 in substeps, so these rows identify the contact to inspect without
 establishing a different damage threshold.
+
+## Directional field on the Temple slide
+
+A fresh headless Mac reference captured 510 physics substeps through FUNNEL.
+The observer recorded the velocity before the sweep, the velocity requested
+by the forces, and the constrained result. All 1,057 campaign rows matched
+the earlier diagonal capture after excluding wall-clock logging.
+
+On entering the velocity field, Max was moving at about (−0.94, −23.03,
+−9.68) units/s. The original applied full drag along the field direction
+and one quarter drag across it. The corrected C calculation, including
+gravity and air resistance, reproduced every requested velocity component
+at the nine printed significant digits for 69 consecutive contact-free
+substeps. The previous implementation omitted the perpendicular component.
+
+Using production contact handling, the corrected portable host kept full
+health through all 1,056 opening inputs. The first-contact timing offset
+and the forward-right position difference remain. A separate trial that
+sampled contacts at the current position and used previous-contact
+friction reduced the tick-399 position error to 0.0009 world units.
+Later in the cave it still differed by 0.48 units. This contact trial
+was confined to private diagnostics.
+
+The complete fixed-step controller fixture collected all 84 Temple
+treasures in 84,012 inputs, reached SEEYA with one hat and 61,450 stage
+points, and triggered the completion state. The staircase approach now
+tracks progress along the long descent and still times out if it stalls.
+An independent normal Cat Caves run collected 74/88 and reached ENDIT in
+55,460 inputs with 68,400 points and three hats. Fixed input recordings
+for the remaining seven stages and all nine perfect bonuses reproduced
+every prior host row. The old Temple and Cat recordings diverged after
+the field change. The revised recordings are required for a new full
+cartridge route.
+
+Three previously earned Android notes restored on the new host. All
+353 continuation rows matched the earlier host, including two generations
+of Cat Caves and the Temple resting-foot note. The 226-test suite passed.
+Both interactive Temple ROM variants built and passed filesystem checks.
+Android and ares gameplay for these builds require separate cartridge runs.

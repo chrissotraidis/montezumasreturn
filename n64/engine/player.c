@@ -1,3 +1,4 @@
+#include "velocity_field.h"
 #include "player.h"
 #include "bodies.h"
 #include <math.h>
@@ -754,14 +755,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
             for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i] * weight;
             continue;
         }
-        // Velocity fields drive the speed along their direction toward the
-        // direction's length; other components stay free (gravity keeps Max
-        // on FUNNEL's floor and his sideways drift continues, as traced).
-        const float len = sqrtf(dot3(d, d));
-        if (len > 1e-6f) {
-            const float along = dot3(pl->v, d) / len;
-            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * PLAYER_MASS * (len - along) * d[i] / len * weight;
-        }
+        velocity_field_add(force, &zones[z], pl->v, PLAYER_MASS * weight);
     }
 
     if (level->zone_acceleration) {

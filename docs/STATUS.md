@@ -1,5 +1,7 @@
 # Current status
 
+The directional velocity field now preserves full health on the normal Temple opening in the portable host. All 69 sampled field responses matched the native Mac. The corrected host completed Temple with 84/84 treasures and Cat Caves with 74/88. Cartridge verification for this change is pending. [Temple slide and campaign checks](evidence/N64_DEMO/temple-interface/RESULT.md#directional-field-on-the-temple-slide)
+
 The ares hard-landing campaign replay cleared all nine regular stages from New Game, played the ending and returned to the ninth map slot. [Campaign results](evidence/N5/live-campaign-chain/RESULT.md#uninterrupted-hard-landing-route-through-the-ending)
 
 The Android Temple cartridge now animates the foot that settles after each diagonal and restores its exact frame on a cold Pak load. Four rendered resting-foot outlines overlapped the original by 80.69–93.22%. The assembled ROM entered the cave with stereo sound. [Resting foot pictures and save results](evidence/N64_DEMO/temple-interface/RESULT.md#resting-feet-in-the-android-cartridge)
