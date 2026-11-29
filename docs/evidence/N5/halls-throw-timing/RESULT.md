@@ -32,3 +32,33 @@ The two projectile factories can receive a light fade in the same event list tha
 The normal comparison spans 3,375 consecutive ticks around the boss fight. At tick 29,292 Max lost a hat. The native row reports the new life’s reset timestep after the light had already advanced with the previously scheduled 24 ms. The normal fixture uses the preceding campaign row's scheduled timestep throughout. The alternate comparison spans all 4,838 ticks. Both cartridges matched light activation, position, fade target and fading state for their recorded generations. The probes run without rendering. Ordinary boss behavior and the full playable Halls exit remain open.
 
 Use n64/tools/halls_light_fixture.py with --observed-fades and --layout WOOD or WOODX. Place its output in FS_ROOT/halls-light, build n5_halls_light.z64 and run the result under ares. The original runs need projectile positions, light world frames, light controller telemetry and consecutive campaign rows. Private evidence is under build/check in the halls-fade-timing worktree.
+
+## Selecting the throw
+
+An opt-in native trace reads the boss controller's queue cursors, pending
+commands, selected throw, action phase and timer. The queue has six circular
+slots and keeps one empty to distinguish full from empty. A throw remains at
+the front during its windup. Release mode 681 dispatches the selected action
+and consumes the front request. Mode 682 ends the animation sequence.
+
+In the normal WOOD fight, all 3,903 active boss states and seven releases
+matched the portable queue on both the host and an 8 MiB ares cartridge.
+WOODX matched across 4,717 states and nine releases. The alternate fight
+held throw 1 and throw 0 simultaneously. Frame 24 released throw 1 at
+tick 3,372, leaving throw 0 pending until tick 4,286. The checker compares
+the resulting DIZZY, EXPLODE or MGEORGE birth on the next update against
+the original entity trace. It also checks wrap, full-queue rejection and
+empty releases. The normal native run reached its WSTART exit at tick 32,331.
+
+The cartridge probe receives observed request arrivals and animation frame
+crossings. It verifies queue order, release selection and final queue contents.
+The Halls game still needs its own boss movement, throw timing, release actions
+and full-stage run before this counts as a campaign exit.
+
+Use the native controllers above with `MONTE_ENTITY_BOSS_QUEUE=1` and
+`MONTE_ENTITY_CLIP_IDS=MBOSS`. For the normal run, allow the original
+message loop to continue after the last controller packet and use
+`--accept-level-exit wood`. Build the two private fixtures with
+`n64/tools/halls_throw_queue_fixture.py DISC WOOD ENTITIES normal.bin`
+and the equivalent WOODX invocation for `alternate.bin`. Place both
+files in `FS_ROOT/halls-throws/` for `n5_halls_throws.z64`.

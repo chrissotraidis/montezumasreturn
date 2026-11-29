@@ -9,6 +9,7 @@ static const char *id_filter;
 static const char *anonymous_rooms;
 static int include_path_matrix;
 static int include_ai_state;
+static int include_boss_queue;
 static int include_object_audit;
 static uint32_t object_audit_from_tick;
 static int include_body_state;
@@ -72,6 +73,8 @@ int montezuma_entity_trace_enabled(void) {
         include_path_matrix = matrix && *matrix && strcmp(matrix, "0");
         const char *ai_state = getenv("MONTE_ENTITY_AI_STATE");
         include_ai_state = ai_state && *ai_state && strcmp(ai_state, "0");
+        const char *queue = getenv("MONTE_ENTITY_BOSS_QUEUE");
+        include_boss_queue = queue && *queue && strcmp(queue, "0");
         const char *audit = getenv("MONTE_ENTITY_OBJECT_AUDIT");
         include_object_audit = audit && *audit && strcmp(audit, "0");
         const char *audit_from=getenv("MONTE_ENTITY_AUDIT_FROM_TICK");
@@ -102,6 +105,8 @@ int montezuma_entity_trace_enabled(void) {
             fputs(",m00,m01,m02,m10,m11,m12,m20,m21,m22", output);
         if (include_ai_state)
             fputs(",ai_state,ai_action,ai_step,ai_yaw", output);
+        if (include_boss_queue)
+            fputs(",throw_read,throw_write,throw_selected,throw_phase,throw_timer,throw_pending", output);
         if (include_object_audit)
             fputs(",enabled,is_enemy,is_treasure,vtable", output);
         if (include_body_state)
@@ -153,6 +158,24 @@ static void write_health(uint32_t object, uint32_t getter) {
         }
     }
     fputs(",,,", output);
+}
+
+// The land boss has six circular slots. Read only the pending entries.
+static void write_boss_queue(uint32_t object, uint32_t getter, const char *id) {
+    if (!strcmp(id,"MBOSS") && getter==0x004465b4u && guest_span(object,0x25eu)) {
+        const uint32_t ai=rd32(object+0x25au);
+        if (guest_span(ai,0x43du) && rd32(ai)==0x0049b130u) {
+            const unsigned read=rd32(ai+0x3d1u), write=rd32(ai+0x3cdu);
+            if (read<6 && write<6) {
+                fprintf(output,",%u,%u,%d,%u,%.9g,",read,write,(int32_t)rd32(ai+0x3d5u),
+                        rd32(ai+0x2b1u),read_float(ai+0x3edu));
+                for (unsigned i=read;i!=write;i=(i+1)%6)
+                    fprintf(output,"%s%u",i==read ? "" : ":",rd32(ai+0x3b5u+4*i));
+                return;
+            }
+        }
+    }
+    fputs(",,,,,,",output);
 }
 
 static void write_ai_state(uint32_t object, uint32_t getter) {
@@ -309,6 +332,8 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
         }
         if (include_ai_state)
             write_ai_state(object, getter);
+        if (include_boss_queue)
+            write_boss_queue(object,getter,id);
         if (include_object_audit)
             fprintf(output, ",%u,%u,%u,%08x", rd32(object + 0x30u) != 0,
                     rd32(object + 0x28u) != 0, rd32(object + 0x2cu) != 0, vtable);
