@@ -9,11 +9,19 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def check(log, traces, circus_start=None, ending_start=None):
+def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
-    if ending_start:
+    if earned_bonus:
+        stages = ("t1", "rec", "un", "water", "bonus4")
+        entries = (*stages, "water")
+        if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
+            raise ValueError("Expected five earned stage traces from one New Game")
+        if any(line.startswith("MR64 pak loaded ") for line in lines):
+            raise ValueError("Earned bonus chain restored a Pak note")
+        completion_marker = "DONE ok earned Dragonfly bonus perfect and map"
+    elif ending_start:
         if ending_start == "rat":
             stages = ("christ", "wood")
             completion = "Rat tail Halls ending"
@@ -53,7 +61,9 @@ def check(log, traces, circus_start=None, ending_start=None):
         skip["flingy"] = circus_start
     if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
-    if not any(f"DONE ok live {completion} chain" in line for line in lines):
+    if not earned_bonus:
+        completion_marker = f"DONE ok live {completion} chain"
+    if not any(completion_marker in line for line in lines):
         raise ValueError("Missing final playable stage entry")
     report = {}
     for stage, trace in zip(stages, traces):
@@ -61,7 +71,7 @@ def check(log, traces, circus_start=None, ending_start=None):
             rows = list(csv.DictReader(file))
         rows = rows[skip.get(stage, 0):]
         count = len(rows) - 1
-        if rows[-1]["state"] != "4":
+        if rows[-1]["state"] != ("6" if stage == "bonus4" else "4"):
             raise ValueError(f"Incomplete {stage} oracle")
         prefix = f"MR64 chain {stage} "
         samples = [line[len(prefix):].split() for line in lines if line.startswith(prefix)]
@@ -99,5 +109,6 @@ if __name__ == "__main__":
     start = parser.add_mutually_exclusive_group()
     start.add_argument("--ending-start", choices=("rat", "monkey", "new"), help="start from a saved stage or New Game and reach the ending")
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
+    start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start), indent=2))
+    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus), indent=2))
