@@ -50,6 +50,8 @@ A second extraction of the same ZIP passed the README build on the development M
 
 The private build log, doctor output and smoke report are under `build/n64/review/source-b8c0921/` in the main checkout. The smoke report is `mac-build/build/fresh-level-check/report.json`. The generated translation, app, original input and frames stay in that ignored directory.
 
+The standalone Temple production build also completed from an unpacked source archive at `ec473c7` on this Mac. It used the rehearsal’s newly extracted retail data and existing pinned cross-toolchain, Tiny3D, fonts and Python environment. Its 202 staged asset hashes and both 5,292,032-byte ROMs matched the 29 November prewarmed Temple review. The archive had no Git metadata and was unpacked within another checkout. Its build identified the extracted sources by content and produced an empty source diff. The checkout build continues to record its own Git revision and changes.
+
 The ZIP contains 1,249 files. Every member matched its Git blob and the history audit compared 4,540 entries across 887 commits against the 154 retail files. The private archive is `build/n64/review/source-b8c0921/Source.zip`, 5,496,008 bytes, SHA-256 `1810f413d75f2fc917a25d20b6ea29017d0e399ec8ed3c5dfaa4110d2e8fdb90`. The verification receipt and both extracted-tree test logs sit beside the archive.
 
 The source bundle for the playable Temple–Cat–Lair handoff, finale playback
