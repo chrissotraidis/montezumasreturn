@@ -260,10 +260,14 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     if (latest<0) { result=notes[0].exists || notes[1].exists ? PAK_BAD_SAVE : PAK_EMPTY; goto done; }
     const note_t selected=read_note(state,latest,data);
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
-    state->player->jump_pose_seconds=selected.jump_seconds;
-    state->player->walk_variant=selected.walk_variant;
-    state->player->walking=selected.walking;
-    state->player->walk_frame=selected.walk_frame;
+    // A verified footer overrides the motion in the base snapshot. A note
+    // written directly by the portable codec already contains its full pose.
+    if (selected.jump_seconds>0 || selected.walking || selected.walk_variant>=GAIT_RIGHT_REST) {
+        state->player->jump_pose_seconds=selected.jump_seconds;
+        state->player->walk_variant=selected.walk_variant;
+        state->player->walking=selected.walking;
+        state->player->walk_frame=selected.walk_frame;
+    }
     if (selected.strike_pose && state->player->attack_phase && state->player->attack_kind &&
         (selected.strike_pose<STRIKE_AIR_KICK || state->player->attack_kind==ATTACK_KICK))
         state->player->strike_pose=selected.strike_pose;

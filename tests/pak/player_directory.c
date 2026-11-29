@@ -53,6 +53,20 @@ static void strike_note(void) {
     assert(snapshot_read(&state,legacy,size+4,NULL) && player.jump_pose_seconds==.656f);
     f=fopen(note_path(0),"r+b");assert(f);fseek(f,-1,SEEK_END);fputc(stored[bytes-1]^1,f);fclose(f);
     assert(pak_load(&state,&generation)==PAK_OK && !player.jump_pose_seconds && player.strike_pose==STRIKE_TURN_LEFT);
+    // The portable codec also writes motion directly into the protected record.
+    f=fopen(note_path(0),"wb");assert(f);
+    assert(fwrite(legacy,1,size+4,f)==size+4);fclose(f);
+    assert(pak_load(&state,&generation)==PAK_OK && player.jump_pose_seconds==.656f &&
+           player.strike_pose==STRIKE_TURN_LEFT);
+    player.jump_pose_seconds=0;
+    player.walking=true;
+    player.walk_frame=6.25f;
+    size_t gait_size=snapshot_write(&state,4,legacy,sizeof legacy);assert(gait_size);
+    f=fopen(note_path(0),"wb");assert(f);
+    assert(fwrite(legacy,1,gait_size,f)==gait_size);fclose(f);
+    player.walking=false;player.walk_frame=0;
+    assert(pak_load(&state,&generation)==PAK_OK && generation==4 &&
+           player.walking && player.walk_frame==6.25f);
 }
 int main(void) {
     strike_note();

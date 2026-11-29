@@ -596,3 +596,11 @@ release. Physical controller mapping still needs an on-device check.
 The 49,262-input Lair route entered normally at ASTARTT. A fresh host simulator exported the ordinary LAVALORD.A note at tick 39,000 in HBOSS with 16,700 points, 18 treasures, three hats and a stage clock of 623.827209 seconds. The 14,243-byte note had full CRC `285523b8`. The SDK accepted it on a new private Controller Pak. A separate host process restored it and matched all 10,264 reference rows from load through the UNDONE exit at 787.945007 seconds. The fresh run also matched all 39,001 rows checked around the save.
 
 This comparison uses the revised Lair recording. The older 48,960-input recording ends in TICTACT when played with the updated physics. It remains the reference for the earlier cartridge that recorded it. Verification of this new HBOSS note in the Android campaign is pending.
+
+### Circus jump and gait in a portable snapshot
+
+The Pak reader originally zeroed jump and gait values after loading a valid portable snapshot with no motion footer. It now keeps the decoded pose unless a valid motion footer overrides it. Ordinary cartridge saves still use their backward-compatible base record and optional footer. Regression checks load both inline jump and walking poses through the Pak reader and retain its damaged-footer test.
+
+The host build of the cartridge Pak reader and writer exercised the 42,568-input normal Circus route with first-person rendering state enabled. Two saves in BASHOOT2 captured tick 16,000 and the jump at tick 17,755. A fresh process loaded generation two at 284.093933 stage seconds and matched all 24,815 remaining state rows through ENDIT, including the loaded row. Damaging the newer base record on a separate copy selected generation one and matched all 26,570 rows through the same 22,000-point exit. Both reads preserved their input files.
+
+For the jump saved directly by the portable codec, the previous reader lost the pose on the load tick. The corrected reader matched every sampled jump, active gait and strike pose through the exit. The SDK accepted both 13,312-byte notes on a private 32 KiB Pak. The standalone Temple and assembled campaign passed their cartridge filesystem checks. Android playback of this Circus save remains pending.
