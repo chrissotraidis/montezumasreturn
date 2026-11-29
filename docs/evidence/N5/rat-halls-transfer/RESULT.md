@@ -31,3 +31,19 @@ For the cartridge regression, build `n5_campaign_map_pak.z64` against assembled 
 ### Map progress in the private campaign preview
 
 The private review at `build/n64/review/campaign-nine-stage-20261129` includes both production byte orders and a revised play guide. Two independent builds reproduced the 53,526,528-byte cartridges. SHA-256 is `b9ce5b5cd5e7e0152684e074e6ff075a25fcdbf88c9607de4bfa1332b67a16a0` for .n64 and `49252b08d13c04a3b173a3db7ab844d6302bc7b0a4c4fc29e4dce1a26aeb7396` for .z64. Gopher64 v1.2.2 cold-loaded the exact production cartridge's 12,812-byte Temple note, generation 1, CRC e0e0d562, in a separate process after the Pak had flushed to disk. The stage selector and ordinary Pause save supplied the note. The separate cold-map diagnostic verifies retained Cat access, the Temple bonus and a score of 16,500.
+
+### Historical saves on the current portable core
+
+The Circus opening note earned on the Monkey Madness map loaded in FIVEJUMP at 0.480000 seconds. Max had already turned while the cartridge was running. The fresh-start input sequence missed the north pads. The earned-opening fixture turns left for twelve inputs and lets Max settle before starting the retail pad sequence. It then plays the normal launcher gates, defeats King George and reaches ENDIT. The game clock runs throughout.
+
+From the 13,298-byte note (CRC `106ed962`), 43,050 ordinary inputs earned 21,500 points, 21 treasures and one hat with 80% health. All 43,051 states fit the Pak budget. The snapshot writer produced 13,298–13,394 bytes per state. A fresh process reopened the 13,308-byte launcher-room note in BASHOOT2 at 300.005188 seconds (CRC `f35aaa4d`) and reproduced all 30 recorded fields through the remaining 24,331 inputs. To repeat the run, use the extracted Circus opening note in `MR64_SNAPSHOT_IMPORT`, stage `flingy`, and the `fixtures.aztec_earned_opening` feedback fixture with a neutral recording, a 0.016-second step and `--max-ticks 85000 --require-clear ENDIT`.
+
+Three late-stage Controller Pak notes from the earlier cartridge transfers also reached their original exits on the current host simulator. Each unmodified recording matched all 28 historical fields on the initial row and every following row.
+
+| Stage | Generation | Note CRC | Remaining inputs | Exit | Score |
+| --- | ---: | --- | ---: | --- | ---: |
+| Aztec Circus | 36,671 | `21a145a9` | 3,548 | ENDIT | 18,500 |
+| Spikes ’n’ Skulls | 32,836 | `a8a933aa` | 2,000 | T2DOWN | 16,500 |
+| Rat Race | 24,833 | `375a0bc0` | 2,299 | RATEND | 16,800 |
+
+Run `n64/tools/check_legacy_campaign_tail.py` with the current host simulator, staged level directory, extracted note, complete original controller recording, historical host CSV, generation and expected exit room. It verifies the loaded note generation and size, compares every historical field and requires the final state to be a stage clear. The same check reproduced the Monkey boss finish and detected the known divergence in the earlier Dragonfly recording at tick 43,025. These are host results. The cartridge and capture results above describe the earlier builds.

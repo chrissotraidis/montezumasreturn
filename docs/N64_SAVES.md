@@ -6,6 +6,8 @@ Two historical Dragonfly saves also reached the exit on the current portable cor
 
 Both historical Monkey Madness notes also reached GONER. The late save reproduced every field recorded by the earlier build across the original 1,800 inputs. [Monkey save measurements](evidence/N5/monkey-circus-transfer/RESULT.md#historical-monkey-saves-on-the-current-portable-core)
 
+The Circus opening save cleared the normal stage after 43,050 inputs. Original late-stage recordings for Circus, Spikes and Rat Race also reproduced all 28 historical fields through their exits. [Circus and late-stage save checks](evidence/N5/rat-halls-transfer/RESULT.md#historical-saves-on-the-current-portable-core)
+
 **Temple lighting and compact scene saves pass scoped integration checks.**
 Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
 7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927
