@@ -14,11 +14,11 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-fenced-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `8555ccde38e9a421a8274537050b364d8207524c4683f8bd2963419d25eaa978`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-directional-20261129/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `eed072ccab84a3cb5f79f0defcd9a9909146bfe36fea6ebfe75b8a9b8312f1e9`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
 
-Open `build/n64/review/campaign-gembox-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The GEMBOX guards now drop all thirty gems through their damage actions. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+Open `build/n64/review/campaign-finale-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The Halls exit plays the complete stereo ending and restores the results and map. The ares playback and earned-exit checks reported zero cache-coherence warnings. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Earned ending and production checks](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 ## Download the 24 November baseline
 
