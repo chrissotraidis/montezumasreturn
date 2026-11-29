@@ -124,6 +124,12 @@ int main(void){
     assert(!strcmp(frontend_stage_name(m.selected),"Monkey Madness"));
     assert(!strcmp(frontend_stage_directory(m.selected),"platter"));
     assert(key(&m,MENU_A)==MENU_ENTER_STAGE);
+    m.stage=STAGE_MONKEY;m.screen=MENU_PLAY;
+    frontend_finish(&m,true,false,.4f,1);frontend_earned_exit(&m,18600,19,113);key(&m,MENU_A);
+    assert(frontend_count(&m)==6 && m.selected==STAGE_CIRCUS);
+    assert(!strcmp(frontend_stage_name(m.selected),"Aztec Circus"));
+    assert(!strcmp(frontend_stage_directory(m.selected),"flingy"));
+    assert(key(&m,MENU_START)==MENU_ENTER_STAGE);
     frontend_init(&m);m.stage=STAGE_TEMPLE;m.screen=MENU_PLAY;
     frontend_finish(&m,true,false,1,3);
     frontend_earned_exit(&m,1000,0,0);key(&m,MENU_A);

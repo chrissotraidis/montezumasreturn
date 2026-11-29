@@ -16,7 +16,10 @@ case "${5:-lair}" in
     dragonfly)
         source_dir=water; source_note=DRAGONFLY; target_note=MONKEY; tail=water-tail.bin
         target=n5_dragonfly_monkey_transfer; inputs=46729; skip=43000 ;;
-    *) echo "Expected lair or dragonfly"; exit 2 ;;
+    monkey)
+        source_dir=platter; source_note=MONKEY; target_note=CIRCUS; tail=platter-tail.bin
+        target=n5_monkey_circus_transfer; inputs=44800; skip=43000 ;;
+    *) echo "Expected lair, dragonfly or monkey"; exit 2 ;;
 esac
 run_transfer() {
     local run

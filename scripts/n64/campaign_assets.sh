@@ -21,7 +21,7 @@ for stage in t1 rec un water platter flingy t2 christ bonus{1..9}; do
     MR64_ASSET_OUT="$out/converted/$stage" bash scripts/n64/assets.sh "$stage" "$record.LEV" >"$out/$stage.log" 2>&1
 done
 python3 n64/tools/campaign_map.py local/retail-us/DATA/main.wpr "$out"
-"$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/campaign-map-lair.png" "$out/cat.png" "$out/lair.png" "$out/campaign-map-dragonfly.png" "$out/dragonfly.png" "$out/campaign-map-monkey.png" "$out/monkey.png" >/dev/null
+"$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/campaign-map-lair.png" "$out/cat.png" "$out/lair.png" "$out/campaign-map-dragonfly.png" "$out/dragonfly.png" "$out/campaign-map-monkey.png" "$out/monkey.png" "$out/campaign-map-circus.png" "$out/circus.png" >/dev/null
 bash scripts/n64/finale_assets.sh "$out/staged/ending" > "$out/finale.log" 2>&1
 # The SDK emits the ROM into make's working directory; keep concurrent builds independent.
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
