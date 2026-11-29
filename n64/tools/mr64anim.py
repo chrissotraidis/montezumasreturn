@@ -133,6 +133,13 @@ def compile_animations(conv):
             for i, tree in enumerate(script.objects(script.parse(conv.archive.read(name).decode("latin-1")), conv.library)):
                 visit(script.merge_tree(conv.library, tree), (room.name, i))
 
+    # A generated boss has its own pose clock. Its hit recovery can finish
+    # only when the instance's authored reaction animation advances.
+    if getattr(conv, "level_name", "") in ("WATER.LEV", "WATERB.LEV", "WATERX.LEV"):
+        for spec in conv.factory_specs:
+            if spec["reuse_key"] is None:
+                visit(spec["product"], spec["product_key"])
+
     conv.animation_clip_names = [row[0] for row in clips]
     out = bytearray(b"MR64AN01" + struct.pack(">HHI", len(clips), len(bindings), 0))
     out += bytes(20 * len(clips))

@@ -22,6 +22,7 @@ for stage in t1 rec un water platter flingy t2 christ bonus{1..9}; do
 done
 python3 n64/tools/campaign_map.py local/retail-us/DATA/main.wpr "$out"
 "$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/campaign-map-lair.png" "$out/cat.png" "$out/lair.png" "$out/campaign-map-dragonfly.png" "$out/dragonfly.png" >/dev/null
+bash scripts/n64/finale_assets.sh "$out/staged/ending" > "$out/finale.log" 2>&1
 # The SDK emits the ROM into make's working directory; keep concurrent builds independent.
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$out/staged" -j8 n5_campaign_assets.z64 n5_campaign_play.z64 >"$out/build.log" 2>&1
@@ -29,5 +30,9 @@ for image in "$out"/n5_campaign_{assets,play}.z64; do
     bytes=$(wc -c <"$image")
     (( bytes <= 64 * 1024 * 1024 )) || { echo "Cartridge exceeds 64 MiB: $image" >&2; exit 1; }
     shasum -a 256 "$image"
+done
+# Verify the finale is in the linked playable image as well as in staging.
+for stream in FINAL.h264 FINAL.wav64; do
+    dumpdfs -e "$out/n5_campaign_play.z64" "/ending/$stream" | cmp "$out/staged/ending/$stream" -
 done
 python3 scripts/n64/rom_order.py "$out/n5_campaign_play.z64" "$out/Campaign-Entry.n64"

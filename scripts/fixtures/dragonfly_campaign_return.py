@@ -29,8 +29,7 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
     def play(self):
         yield from super().play()
         yield from self.leave_nickpit()
-        for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-52.57, -81.72, 1.53)):
-            yield from self.steer((x, z), secs)
+        yield from self.return_west_key_corridor()
         # Turn while still behind the doorway, then stay clear of the guard.
         yield from self.aim(0)
         yield from self.steer((-54.12, -81.67), .84)
@@ -46,8 +45,9 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
             yield from self.steer_water(-58.06, -56.93, 1.10, True)
         self.checkpoint("returned from SHSWING to L", ("L", ))
         for x, z, secs in ((-57.35, -55.3, 1.05), (-55.95, -52.2, 1.4), (-56.16, -48.1, 1.5),
-                         (-53.8, -44.22, 1.6), (-51.2, -40.25, 1.65), (-46.9, -40.24, 1.55)):
+                         (-53.8, -44.22, 1.6)):
             yield from self.steer((x, z), secs, jump=True)
+        yield from self.leave_guard_hall()
         self.checkpoint("returned to STREAMER", ("STREAMER", ))
         yield from self.steer((-40, -36.05), 2.25)
         self.checkpoint("reached the downstream bank", ("STREAMER", ))
@@ -71,6 +71,14 @@ class DragonflyCampaignReturn(DragonflyCampaignWest):
         self.checkpoint("jumped onto the TSQUARE return shelf")
         yield from self.steer((-30.10, -7.79), 1.40)
         self.checkpoint("returned with the west key", ("TSQUARE", ))
+
+    def leave_guard_hall(self):
+        yield from self.steer((-51.2, -40.25), 1.65, jump=True)
+        yield from self.steer((-46.9, -40.24), 1.55, jump=True)
+
+    def return_west_key_corridor(self):
+        for x, z, secs in ((-45.23, -87.79, 2.15), (-48.62, -82.0, 2.18), (-52.57, -81.72, 1.53)):
+            yield from self.steer((x, z), secs)
 
 
 control = DragonflyCampaignReturn().control

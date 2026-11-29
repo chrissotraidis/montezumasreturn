@@ -1,10 +1,14 @@
 # Verification matrix
 
+The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the map and saves and restores playable WENTER. A flushed 32 KiB Controller Pak retained the original 14,243-byte Lair note alongside the new 13,608-byte Dragonfly note. [Lair-to-Dragonfly cartridge evidence](evidence/N5/lair-dragonfly-transfer/RESULT.md)
+
+The normal playable campaign cartridge now carries the full finale. A playback diagnostic using the identical DragonFS presented all 1,530 frames with synchronized stereo sound. The normal Halls exit remains open. [Finale cartridge evidence](evidence/N5/ending/RESULT.md#finale-in-the-normal-playable-cartridge)
+
 The Temple controller now accepts movement and a new attack while the menu button is still held. The cartridge regression reproduces the old input loss and covers the corrected return from Pause, one Pak save and two exact restores. The assembled Cat-to-Lair handoff retains its earned exit and matches the host through the first turn and pause. [Controller evidence](evidence/N64_DEMO/resume-controls/RESULT.md)
 
 **Current Temple cartridge.** The private bundle is in `build/n64/review/temple-in-game-20261128/`. During gameplay the HUD shows hats, health, score and treasure. A recent hit leaves a short trail on the meter, and pickup feedback keeps the new treasure total visible. The cartridge completed Temple at 30.39 fps. Four actual gameplay captures are beside the ZIP in `gameplay.png`. [In-game HUD evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-health-lives-and-collection)
 
-**Six of nine default exits now pass on N64.** Monkey Madness reaches GONER from its ordinary entrance after earning both teeth and defeating Taylor. All 44,801 host and cartridge states matched. The run averaged 31.26 fps with 7,251,968 bytes peak RAM. Dragonfly Dungeon, Aztec Circus and Halls of Montezuma still need their default exits. [Monkey Madness evidence](evidence/N5/monkey-madness/RESULT.md) · [17-stage asset ROM](evidence/N5/campaign-assets/RESULT.md)
+Normal Dragonfly now supplies the seventh verified default campaign exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. Aztec Circus and Halls of Montezuma remain open. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 
 **First assembled transfer.** The cartridge matched all 55 sampled Temple states from 27,246 ordinary controller inputs, opened the earned map, and accepted turning, walking, pause and resume in Cat Caves. The independent host matched four Cat control transitions and the final resumed state. Seventeen stage asset sets passed the MIPS filesystem check. Physical console testing remains pending. [Transfer evidence](evidence/N5/temple-cat-transfer/RESULT.md)
 

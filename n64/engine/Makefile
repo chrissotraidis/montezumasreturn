@@ -312,6 +312,11 @@ n5_level_prefix_av.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc
 n5_level_prefix_av.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_level_prefix_av.elf: $(BUILD_DIR)/tests/n5_level_prefix_av.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_dragonfly_finish.z64: N64_ROM_TITLE = "Dragonfly replay"
+n5_dragonfly_finish.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_dragonfly_finish.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_dragonfly_finish.elf: $(BUILD_DIR)/tests/n5_dragonfly_finish.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_dragonfly_water.z64: N64_ROM_TITLE = "MR64 Water route"
 n5_dragonfly_water.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_dragonfly_water.z64: $(BUILD_DIR)/t1.dfs
@@ -516,6 +521,10 @@ $(BUILD_DIR)/n5_lair_timeline.elf: $(BUILD_DIR)/tests/n5_lair_timeline.o $(BUILD
 n5_lair_mines.z64: N64_ROM_TITLE = "MR64 Lair mines"
 n5_lair_mines.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_lair_mines.elf: $(BUILD_DIR)/tests/n5_lair_mines.o $(ENGINE)
+
+n5_dragonfly_play.z64: N64_ROM_TITLE = "Dragonfly Dungeon"
+n5_dragonfly_play.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_dragonfly_play.elf: $(BUILD_DIR)/tests/n5_dragonfly_play.o $(ENGINE)
 
 n5_level_play.z64: N64_ROM_TITLE = "MR64 Campaign Level"
 n5_level_play.z64: $(BUILD_DIR)/t1.dfs
