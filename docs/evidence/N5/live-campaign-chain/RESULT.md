@@ -271,3 +271,21 @@ Ares captured Rat results at frame 201,533 and Halls entry at frame 201,542.
 All 143 Rat samples matched the independent host trace. Rechecking all
 eight completed stages matched 1,624 ordered samples, with one New Game
 and no intervening Pak load.
+
+## Uninterrupted hard-landing route through the ending
+
+The assembled hard-landing diagnostic cartridge finished all nine regular
+stages from one New Game in ares. Across 437,769 recorded controller
+inputs, all 1,765 sampled states matched the independent host traces.
+The run captured readable 320 × 240 framebuffers at all 18 stage entry
+and exit markers. Halls reached WSTART after 34,842 inputs with 90%
+health, 32,000 points, 18 treasures and one hat.
+
+The cartridge displayed all 1,530 ending pictures. At the final picture
+the video clock read 101.933 seconds and the audio clock read 102.002.
+The game restored the earned Halls results and selected the ninth map
+slot. The mixer advanced through all nine stages and reported
+242,760,704 stereo frames, zero clipped samples and zero underruns.
+All 329,728 audited samples matched. The route used the desktop ares
+diagnostic build. Android interactive cartridge checks are recorded
+[separately](../../N64_DEMO/android-mupen/RESULT.md).

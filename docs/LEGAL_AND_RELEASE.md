@@ -280,3 +280,24 @@ build. Both little-endian ROMs and the complete transfer ZIP matched byte
 for byte. The private package is `Montezuma-Cave-Pacing-Playtest.zip`
 with SHA-256
 `96cda9bae55ca2537caf91ab3e26a7b34ef35e72c989cc74fdab33ffb86040f7`.
+
+### Updating the Android guide and testing handoff integrity
+
+The guide now identifies the FZ startup failure and gives separate
+title-load instructions for standalone Temple and a selected campaign
+stage. The packager reads back each member and publishes the verified
+archive with exclusive creation. A regression test simulates failed
+readback, retries successfully and verifies that an existing handoff is
+preserved.
+
+The updated private package is `Montezuma-Cave-Pacing-Playtest-Guide-2.zip`,
+SHA-256 `ab0740fa0361ef213750b7d001a9e002429764c68f5e379c17825bee3ecd5066`.
+The guide and checksum list are the only changed members. Both cartridges
+and their profiles match the first cave pacing package.
+[Cross-version restore checks](evidence/N64_DEMO/android-mupen/RESULT.md#cold-upgrading-standalone-temple-and-campaign-stage-saves)
+
+The audited source archive at `ab4e90a` contained 1,378 files. The audit
+checked 1,114 commits and 5,442 history entries against the 154-file
+retail manifest. Running the packager from that extracted source with
+the same private inputs reproduced the guide update ZIP byte for byte.
+All 226 portable-core tests and 11 script tests passed.

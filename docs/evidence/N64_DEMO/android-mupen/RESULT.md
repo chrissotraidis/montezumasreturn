@@ -184,3 +184,45 @@ images were black. A separately linked experimental Temple compatibility
 ROM also failed to reach a visible title in repeated trials. These are
 private diagnostic core and ROM builds. The installed FZ app and the
 downloadable ParaLLEl cartridges received no changes from this experiment.
+
+### Cold upgrading standalone Temple and campaign stage saves
+
+The little-endian cave pacing playtest restored three earlier notes on
+virtual Android 15 with ParaLLEl-N64. Each launch opened a private copy
+through the title menu. The standalone demo loaded its note directly.
+The assembled ROM displayed the stage list before loading the selected
+stage.
+
+| Original note | Selected stage | Restored stage seconds | Next pause |
+| --- | --- | ---: | ---: |
+| Previous standalone turn-release build | Temple | 15.647856 | 17.263910 |
+| Earlier stock RetroArch touch campaign | Temple | 17.743933 | 19.296005 |
+| Earned Cat Caves note from ares | Cat Caves | 694.648071 | 696.455078 |
+
+The standalone restored right-foot frame 4.800000191 and the 12,816-byte
+note's CRC `b2829a13`. The stock frontend's 12,833-byte campaign note
+restored with CRC `1d6f1dfb`. Both runs resumed for 55,458 stereo frames.
+
+For Cat Caves, the original 32 KiB ares card was copied into the port-one
+region of a separate ParaLLEl SaveRAM container. Selecting Cat Caves loaded
+generation one from slot A in NEWJAG, with 13,000 bytes and CRC
+`ecae7dab`. After play resumed, Pause → Save Game wrote generation two
+in slot B at 696.455078 seconds with 13,017 bytes and CRC `c292a82e`.
+Both notes occupied 51 pages. The complete original slot A page chain and
+its contents matched byte for byte, as did all container bytes outside
+port one.
+
+A fresh process selected slot B and resumed with 55,398 stereo frames.
+Flipping a single payload bit in slot B of a **separate test copy** made
+the next launch fall back to the intact slot A. It restored 694.648071
+seconds and resumed with 55,458 stereo frames. These restore and fallback
+runs used the Android core harness. The earlier campaign Temple save was
+created through the stock RetroArch touch frontend.
+
+The stock RetroArch 1.22.2 frontend on the Android 15 arm64 virtual
+device independently opened the current full-campaign ROM with its
+per-game ParaLLEl profile. Touch Start, Load Game and the Temple slot
+restored the earlier touch save at 17.743933 seconds, with the same
+12,833 bytes and CRC `1d6f1dfb`. Dragging the virtual stick moved Max
+forward. Tapping A produced the jump input and JUMP2.WAV, and touch
+Start paused at 22.928175 seconds. The app used a private save copy.

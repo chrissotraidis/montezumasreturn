@@ -1,8 +1,10 @@
 # Current status
 
+The ares hard-landing campaign replay cleared all nine regular stages from New Game, played the ending and returned to the ninth map slot. [Campaign results](evidence/N5/live-campaign-chain/RESULT.md#uninterrupted-hard-landing-route-through-the-ending)
+
 The Android Temple cartridge now animates the foot that settles after each diagonal and restores its exact frame on a cold Pak load. Four rendered resting-foot outlines overlapped the original by 80.69–93.22%. The assembled ROM entered the cave with stereo sound. [Resting foot pictures and save results](evidence/N64_DEMO/temple-interface/RESULT.md#resting-feet-in-the-android-cartridge)
 
-The Android Temple cartridge now animates all four stick diagonals and cold-restores a moving diagonal save. The four sampled boot outlines overlapped the native Mac by 83.74–88.53%. Forward-right timing diverges at the cave slope. The uninterrupted ares campaign replay cleared Rat Race and entered Halls. All 1,624 checkpoints across eight stages matched the host. [Diagonal comparisons](evidence/N64_DEMO/temple-interface/RESULT.md#diagonal-walking-in-the-temple-cave) · [Rat Race results](evidence/N5/live-campaign-chain/RESULT.md#uninterrupted-hard-landing-route-through-rat-race)
+The Android Temple cartridge now animates all four stick diagonals and cold-restores a moving diagonal save. The four sampled boot outlines overlapped the native Mac by 83.74–88.53%. Forward-right timing diverges at the cave slope. [Diagonal comparisons](evidence/N64_DEMO/temple-interface/RESULT.md#diagonal-walking-in-the-temple-cave)
 
 The private Android sidestep trial now restores moving C-button strafes from a cold Controller Pak load. A rebuild from the audited source archive reproduced the complete transfer ZIP on the development Mac. [Movement and save checks](evidence/N64_DEMO/temple-interface/RESULT.md#strafing-in-the-temple-opening) · [Rebuild evidence](LEGAL_AND_RELEASE.md#rebuilding-the-sidestep-trial-from-source)
 
