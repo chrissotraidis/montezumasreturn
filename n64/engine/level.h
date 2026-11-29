@@ -55,7 +55,7 @@ struct level_s {
     room_light_cache_t *room_light_cache;
     uint32_t *room_light_colors;
     room_light_frame_t *room_light_frames;
-    float *room_light_contributions; // eight exact scalar source results per vertex
+    float *room_light_contributions; // leading exact source contributions per vertex
     unsigned room_light_allocated,room_light_hits,room_light_misses;
     rspq_block_t **blocks;   // one recorded draw list per room
 };

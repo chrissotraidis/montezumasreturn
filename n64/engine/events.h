@@ -93,6 +93,7 @@ typedef struct {
     int *water_objects, water_count;
     event_bumper_t *bumpers;
     int bumper_count;
+    void (*bumper_sound)(int bumper, uint32_t serial, const float position[3]);
     struct force_sphere_s *force_spheres;
     int force_sphere_count;
     event_force_t *forces;

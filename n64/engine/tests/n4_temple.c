@@ -441,8 +441,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #else
     frontend_init(&frontend);frontend_art_init();paused=true;
 #endif
-    bool entering_play=true;
-    uint16_t held_menu_actions=0;
+    // An assembled handoff already consumed the confirmation in the old stage.
+    // The next sample belongs to play, including movement and newly pressed attacks.
+    bool entering_play=paused;
+    uint16_t held_menu_actions=(last_buttons.a ? ACT_JUMP : 0)|(last_buttons.b ? ACT_KICK : 0);
 #ifdef MR64_LIVE_FINISH_PROBE
 #ifdef MR64_ASSEMBLED
     if (frontend.stage==STAGE_TEMPLE)
@@ -571,7 +573,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_COLD_PAK_PROBE
         pad=cold_pad();
 #endif
-#ifdef MR64_LAIR_DRAGONFLY_TRANSFER
+#ifdef MR64_EARNED_STAGE_TRANSFER
         pad=transfer_pad(&frontend,ticks);
 #endif
 #ifdef MR64_CHAIN_ROUTE
@@ -600,7 +602,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (action==MENU_LOAD_OTHER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
-            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly..."};
+            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness..."};
             frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
@@ -773,7 +775,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
         }
 #endif
-#ifdef MR64_LAIR_DRAGONFLY_TRANSFER
+#ifdef MR64_EARNED_STAGE_TRANSFER
         if (transfer_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_CHAIN_ROUTE

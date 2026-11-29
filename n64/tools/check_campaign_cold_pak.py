@@ -30,8 +30,8 @@ def check(phase, run):
         # The selector remains on Cat. Only the notice panel and its lettering
         # should change between these two captures.
         delta = ImageChops.difference(before, notice).getbbox()
-        assert delta and 48 <= delta[0] < delta[2] <= 273 and 140 <= delta[1] < delta[3] <= 163, delta
-        glyphs = notice.crop((49, 142, 271, 159)).getdata()
+        assert delta and 48 <= delta[0] < delta[2] <= 273 and 159 <= delta[1] < delta[3] <= 184, delta
+        glyphs = notice.crop((49, 160, 271, 181)).getdata()
         assert sum(r > 120 and g > 100 and r > b for r, g, b in glyphs) > 40
         assert ImageChops.difference(capture["selector"], capture["temple-select"]).getbbox()
     assert len({frame.tobytes() for frame in capture.values()}) >= 3
