@@ -151,9 +151,18 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     if (!geometry) load_opening();
     light_point_t selected[LIGHT_MAX_RENDER];
     unsigned count = 0;
-    const bool lit = level_select_lights(scene,player->room,selected,&count);
-    if (lit && count) level_lighting_begin(&materials);
-    const light_point_t *lights = lit && count ? selected : NULL;
+    const light_point_t *lights = NULL;
+    // Room geometry and Max render from the same simulation tick. Reuse the
+    // ordered light list only if this room submitted vertices this frame.
+    const room_light_cache_t *cache = scene->room_light_cache ? &scene->room_light_cache[player->room] : NULL;
+    if (cache && cache->valid && scene->light_started &&
+        cache->slot_frame[scene->light_slot] == scene->light_frame) {
+        count = cache->count;
+        if (count) lights = cache->lights;
+    } else if (level_select_lights(scene,player->room,selected,&count) && count) {
+        lights = selected;
+    }
+    if (lights) level_lighting_begin(&materials);
     bool kick = player->attack_kind == ATTACK_KICK && player->attack_phase;
     if (player->jump_pose_seconds > 0 && !kick) {
         // Hold the last authored pose if a long jump outlasts the clip.

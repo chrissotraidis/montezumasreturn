@@ -233,3 +233,11 @@ The paired diagnostic cartridges use the same playable renderer, the same 12,816
 Eight campaign timing windows spent entirely in PLACE had a median of 26.08 fps. To repeat a fixed section of that room with the playable renderer, append `android PLACE` to the preparation command above. AC remains the default. The cartridge checks that Max stays in one room on every draw. The verifier checks the reported room against the requested room and requires its lighting counters to account for every measured frame.
 
 The updated perfect route produced a 12,820-byte Temple note at tick 81,000, with 47,450 points, 69 treasures and two hats. Starting a fresh host process from the note reproduced every recorded state through the 128 warm-up and 1,024 measured inputs. The Android-renderer cartridge contained all 214 staged files, and the SDK found no issues in its private Controller Pak. The focused cartridge frame-rate result is pending.
+
+### First-person player lighting in the same room draw
+
+When Max's body is visible, the playable renderer now uses the ordered lights that shaded his room earlier in the same frame. The room cache must have a valid selection and a vertex submission for the current frame and buffer slot. Other draws select the lights directly. This avoids repeating scene and particle light selection for each visible pose.
+
+On the 84,012-input perfect Temple route, a host probe sampled every second tick using the renderer's pose visibility conditions. It found 1,238 eligible samples across 14 rooms with one to five selected lights. On every sample, selecting the lights again after querying the other visible rooms returned the same count and byte-identical ordered sources. All 84,013 host state rows matched the original trace. The measured portion of the PLACE fixture contained 165 eligible samples with two lights each.
+
+Both playable cartridges built and passed their embedded filesystem checks. The before and after PLACE fixtures contain identical controls, saved note, expected player states and DragonFS bytes. Cartridge timing and framebuffer comparison are pending.
