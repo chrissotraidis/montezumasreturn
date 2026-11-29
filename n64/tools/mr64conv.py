@@ -946,7 +946,8 @@ class Converter:
         from mr64gameplay import compile_gameplay, frictionless_surfaces
         gameplay, gameplay_report = compile_gameplay(self)
         # Friction supplements existing texture keys and has no saved indices.
-        friction = frictionless_surfaces(self, self.level_name, player_coefficients=self.player_surface_friction)
+        friction = frictionless_surfaces(self, self.level_name, player_coefficients=self.player_surface_friction,
+                                        player_ice=self.level_name == "WOOD.LEV")
         gameplay_report["bytes"] += len(friction)
         (dest / "gameplay.bin").write_bytes(gameplay + friction)
         from mr64music import compile_music

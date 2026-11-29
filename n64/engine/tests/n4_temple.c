@@ -1484,7 +1484,7 @@ load_stage:
 #endif
     while (replay_next(&replay, &in)) {
         const uint32_t t0 = (uint32_t)get_ticks_us();
-#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT) && !defined(MR64_CIRCUS_ALTERNATE)
+#if defined(MR64_PREFIX_PROBE) && defined(MR64_AV) && !defined(MR64_HUD_SWIM_ROUTE) && !defined(MR64_RAT_COMPLETION) && !defined(MR64_HALLS_COMPLETION) && !defined(MR64_MONKEY_SOCKET) && !defined(MR64_CIRCUS_SHAFT) && !defined(MR64_CIRCUS_ALTERNATE)
         // Retain a late view of the behavior the prefix actually tests. Leave
         // enough updates for the paired PCM window to finish before stopping.
         for(unsigned sample=1;sample<4;++sample)
@@ -1909,6 +1909,13 @@ load_stage:
 #endif
             }
         }
+#ifdef MR64_HALLS_COMPLETION
+        if (events.points>last_score) {
+            if (events.points==17500) av_request(1,replay.next+1,stage);
+            if (events.points==20500) av_request(2,replay.next+1,stage);
+            if (events.points==31500) av_request(3,replay.next+1,stage);
+        }
+#endif
 #ifdef MR64_RAT_COMPLETION
         if (!strncmp(level.world.rooms[player.room].name,"PURDIE",8) && events.points>last_score)
             av_request(1,replay.next+1,stage);
@@ -2173,6 +2180,8 @@ load_stage:
     av_dump((const char *[]){"opening","west_gong","elevator","thwack"});
 #elif defined(MR64_MONKEY_SOCKET)
     av_dump((const char *[]){"opening","far_shore","arrow","socket"});
+#elif defined(MR64_HALLS_COMPLETION)
+    av_dump((const char *[]){"opening","east_cube","north_cube","boss_key"});
 #elif defined(MR64_RAT_COMPLETION)
     av_dump((const char *[]){"opening","placement_key","boss_hit","award"});
 #elif defined(MR64_HUD_SWIM_ROUTE)
@@ -2237,6 +2246,14 @@ load_stage:
 #elif defined(MR64_MONKEY_SOCKET)
     harness_done(replay.next==replay.ticks && installed_arrow && !campaign.deaths && campaign.lives==3 &&
                  !particles.rejected && !factories.rejected ? "ok normal Monkey arrow socket" : "fail Monkey arrow socket");
+#elif defined(MR64_HALLS_COMPLETION)
+    bool defeated=false;
+    for (int i=0;i<actors.count;++i)
+        if (!strcmp(actors.list[i].def->name,"MBOSS"))
+            defeated=!actors.list[i].alive && actors.list[i].health<=0;
+    harness_done(replay.next==replay.ticks && events.complete && defeated && events.points==31500 &&
+                 actors.treasure==17 && campaign.lives==1 && !strncmp(level.world.rooms[player.room].name,"WSTART",8) &&
+                 !particles.rejected && !factories.rejected ? "ok normal Halls boss key and exit" : "fail normal Halls exit");
 #elif defined(MR64_RAT_COMPLETION)
     bool boss_dead=false;
     for (int i=0;i<actors.count;++i) if (!strcmp(actors.list[i].def->name,"BOSSRAT"))
