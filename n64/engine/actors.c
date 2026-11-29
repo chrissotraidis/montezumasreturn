@@ -128,6 +128,7 @@ bool actors_init(actors_t *a, const uint8_t *data, int size, const world_t *leve
 
 void actors_reset(actors_t *a, const world_t *level) {
     a->treasure = 0;
+    a->enemies=(enemy_counts_t){.known=true};
     memset(a->taken, 0, (size_t)a->pickup_count * sizeof(bool));
     for (int i = 0; i < a->count; ++i) {
         actor_t *x = &a->list[i];
@@ -149,6 +150,7 @@ void actors_reset(actors_t *a, const world_t *level) {
         x->room = def->room >= 0 ? def->room : world_locate(level, -1, x->p);
         x->alive = !(def->flags & ACTOR_TEMPLATE);
         x->generation = x->alive ? 1 : 0;
+        if (x->alive && !(def->flags&ACTOR_NOT_ENEMY)) ++a->enemies.total;
         if (x->alive && (def->flags & ACTOR_FINITE_LIFE)) x->death_remaining=def->death_lifetime;
     }
 }
@@ -157,6 +159,7 @@ void actors_spawn(actors_t *a,int slot,const world_t *world,const float p[3],con
     actor_t *x=&a->list[slot];
     const actor_def_t *def=x->def;
     const uint32_t generation=x->generation+1;
+    if (!(def->flags&ACTOR_NOT_ENEMY)) ++a->enemies.total;
     const walker_area_t *area=x->area;
     memset(x,0,sizeof *x);
     x->area=area;x->plan.random=1;
@@ -484,7 +487,8 @@ static float death_delay(const actor_def_t *def) {
     return def->death_lifetime;
 }
 
-static void begin_death(actor_t *x,events_t *events,float dt) {
+static void begin_death(actors_t *a,actor_t *x,events_t *events,float dt) {
+    if (!(x->def->flags&ACTOR_NOT_ENEMY)) ++a->enemies.killed;
     x->alive=false;x->hit_active=false;x->pending_damage=0;
     if (events) events_fire(events,x->def->event,EV_PREDEATH,false);
     x->death_elapsed=dt;
@@ -812,7 +816,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             const float amount=x->pending_damage;
             apply_hit_damage(x,events,amount);x->pending_damage=0;x->hit_active=false;
             if (a->audit_write) a->audit_write("MR64HD %lu %d %lu %.9g %.9g\n",(unsigned long)a->audit_tick,i,(unsigned long)x->hit_pulse,x->health,amount);
-            if (x->health<=0) { begin_death(x,events,dt);free_motion(x,level,events,dt);continue; }
+            if (x->health<=0) { begin_death(a,x,events,dt);free_motion(x,level,events,dt);continue; }
         }
         if (!x->alive) {
             free_motion(x,level,events,dt);
@@ -832,7 +836,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
             x->yaw=wrap(x->yaw+fmaxf(-turn,fminf(turn,wrap(target-x->yaw))));
             free_motion(x,level,events,dt);
             if (events) x->health-=events_actor_damage(events,x->def->event,x->p)*dt;
-            if (x->health<=0) begin_death(x,events,dt);
+            if (x->health<=0) begin_death(a,x,events,dt);
             continue;
         }
         if (x->def->kind==ACTOR_TIMED) continue;
@@ -887,7 +891,7 @@ void actors_tick(actors_t *a, const world_t *level, player_t *pl, events_t *even
         }
         // Check for death when a hit delivers health damage. Some authored
         // walkers start at zero and remain active until a hit or a script.
-        if ((received_damage || x->health<health_before) && x->health <= 0) begin_death(x,events,dt);
+        if ((received_damage || x->health<health_before) && x->health <= 0) begin_death(a,x,events,dt);
     }
 }
 

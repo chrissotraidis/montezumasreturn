@@ -40,7 +40,13 @@ def check(host, warm, cold, early=False):
             "DONE ok earned Temple map Boss Start and saved alternate" not in live or
             "DONE ok cold Temple Boss Start and ordinary controls" not in reboot):
         raise ValueError("missing warm save or playable cold restore")
-    return dict(inputs=last, matched_states=len(samples), room=earned[1], score=int(earned[2]),
+    counts = re.findall(r"^MR64 boss enemies known=(\d+) killed=(\d+) total=(\d+)$", live, re.MULTILINE)
+    restored_counts = re.findall(r"^MR64 boss enemies known=(\d+) killed=(\d+) total=(\d+)$", reboot, re.MULTILINE)
+    if counts != [("1", "3", "7")] or restored_counts != counts:
+        raise ValueError("warm and cold Temple enemy counters differ from the original 3/7")
+    if "enemy_total" in first and (first["enemies_killed"], first["enemy_total"]) != counts[0][1:]:
+        raise ValueError("portable host checkpoint enemy counts differ")
+    return dict(enemies_killed=int(counts[0][1]), enemy_total=int(counts[0][2]), inputs=last, matched_states=len(samples), room=earned[1], score=int(earned[2]),
                 treasure=int(earned[3]), total=int(earned[4]), hats=int(earned[5]),
                 checkpoint_seconds=int(earned[6]), restored_seconds=float(earned[7]),
                 note_bytes=int(saved[0]), crc=saved[1])

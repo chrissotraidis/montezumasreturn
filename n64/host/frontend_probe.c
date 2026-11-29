@@ -151,7 +151,7 @@ int main(void){
     assert(!strcmp(frontend_item(&m,0),"Bonus Round"));
     assert(key(&m,MENU_A)==MENU_ENTER_BONUS && m.selected==STAGE_CAT);
     frontend_init(&m);
-    m.screen=MENU_STAGE_MAP;m.boss[0]=(boss_checkpoint_t){6700,391,7,84};
+    m.screen=MENU_STAGE_MAP;m.boss[0]=(boss_checkpoint_t){6700,391,7,84,{0}};
     assert(key(&m,MENU_L)==MENU_NONE);
     m.boss_layouts=true;
     assert(key(&m,MENU_L)==MENU_ENTER_BOSS && !strcmp(frontend_boss_directory(m.stage),"t1x"));
