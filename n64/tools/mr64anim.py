@@ -141,6 +141,14 @@ def compile_animations(conv):
                 visit(spec["product"], spec["product_key"])
 
     conv.animation_clip_names = [row[0] for row in clips]
+    out = pack_animations(clips, bindings)
+    return out, dict(clips=len(clips), bindings=len(bindings), bytes=len(out),
+                           clip_models=clip_bodies,
+                           estimated_30fps=sorted(estimates), unmatched_tracks=unmatched,
+                           renamed_tracks=renamed)
+
+
+def pack_animations(clips, bindings):
     out = bytearray(b"MR64AN01" + struct.pack(">HHI", len(clips), len(bindings), 0))
     out += bytes(20 * len(clips))
     for instance, roles in bindings:
@@ -158,7 +166,4 @@ def compile_animations(conv):
                 out += struct.pack(">13f", float(k.frame), *k.q, *k.a, *k.b)
             struct.pack_into(">4H2I", out, offset + 16 * j, node, len(track.pos), len(track.rot), 0,
                              positions, rotations)
-    return bytes(out), dict(clips=len(clips), bindings=len(bindings), bytes=len(out),
-                           clip_models=clip_bodies,
-                           estimated_30fps=sorted(estimates), unmatched_tracks=unmatched,
-                           renamed_tracks=renamed)
+    return bytes(out)

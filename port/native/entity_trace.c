@@ -282,6 +282,11 @@ void montezuma_trace_entities(uint32_t tick, uint64_t elapsed_ms) {
             fputs(",,,", output);
         }
         write_health(object, getter);
+        // The player owns separate allocated bodies for the legs and arms.
+        if (getter == 0x00454afcu && guest_span(object, 0x1293u)) {
+            trace_animation(tick, object, rd32(object + 0x128bu), "PLAYER_LEGS");
+            trace_animation(tick, object, rd32(object + 0x128fu), "PLAYER_ARMS");
+        }
         if (animation_ids) {
             const uint32_t body = object + 0xecu;
             const int has_body = getter == 0x004465b4u || vtable == 0x004a78d0u;

@@ -316,3 +316,33 @@ Gopher64 v1.2.2 built from unmodified upstream source booted that little-endian 
 Both production builds emitted identical 5,292,032-byte cartridges in each byte order. The ordinary interactive run consumed 27,246 fixed-clock inputs. All 55 sampled states matched through SEEYA. Results showed eight treasures, two hats, 12,700 stage points and 20,200 total. Play Again restarted Temple. The mixer submitted 14,858,752 stereo frames with zero clipping, underruns and audited cache mismatches. The full reference replay averaged 30.70 fps. Its slowest thousand-input interval averaged 22.61 fps.
 
 The frontend cartridge saved once and restored twice. Its 49 captures matched the prior frontend pixel for pixel. The exact production cartridge presented its Expansion Pak notice at 4 MiB and cold-restored the same note across two Gopher64 launches. The private ZIP and extracted launcher are under `build/n64/review/temple-fenced-20261128/`. ZIP SHA-256 is `fd1c47ccab5603b1a68594f18f2396ca70500001490e9ead386e29fe68cc23db`. Each packaged member was verified. Console timing, analog output and physical Pak persistence still need hardware.
+
+## First-person limbs during the opening fall
+
+In the native Mac reference, Max's limbs enter the lower viewport during the
+initial downward-facing fall in CANNY. The ares cartridge opening and the
+Android ParaLLEl compatibility opening showed the scenery without Max. This
+is an open rendering defect in both review builds. The original models and
+all seven named textures used by the arms and legs are present across the
+retail main and Temple archives.
+
+The headless Mac reference exposed both player body caches on 76 consecutive
+ticks with neutral input. The nine leg joints played MNTFALL at 24 frames per
+second. The 23 arm joints had ARMSROPE selected at 30 frames per second.
+A clip being selected describes the cached pose. Visibility and the final
+camera-space placement still need their own checks.
+
+The cartridge animation sampler, compiled on the host, reproduced all 2,432
+local joint transforms. The largest component error was 0.000000762 against
+a tolerance of 0.00002. This covers the two opening poses. The relative body
+transforms, visibility and rasterized output are still outstanding.
+
+To repeat the numerical comparison, run the native feedback fixture with
+Temple direct entry, PLAYER selected and MONTE_ANIMATION_TRACE pointing to
+animation.csv in its private output directory. Compile n64/host/animation_probe.c
+with n64/engine/animation.c and floating-point contraction disabled. Then run
+
+```sh
+python3 n64/tools/check_player_opening_pose.py local/retail-us/DATA/main.wpr \
+  "$private_native_output" "$animation_probe"
+```
