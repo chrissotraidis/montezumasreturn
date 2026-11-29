@@ -12,9 +12,20 @@ typedef struct {
     light_color_program_t *program;
 } scene_light_def_t;
 typedef struct {
-    light_candidate_t candidate;
-    float color[3],fraction,target,rate;
+    float fraction,target,rate;
     bool fading;
+} scene_light_fade_t;
+typedef struct {
+    scene_light_fade_t fade;
+    bool reserved;
+} scene_light_birth_t;
+typedef struct {
+    light_candidate_t candidate;
+    float color[3];
+    union {
+        scene_light_fade_t fade;
+        struct { float fraction,target,rate; bool fading; };
+    };
     light_flicker_t flicker;
     light_color_state_t program;
 } scene_light_state_t;
@@ -26,6 +37,7 @@ typedef struct scene_lights_s {
     unsigned count,rooms,events;
     scene_light_def_t *defs;
     scene_light_state_t *states,*next;
+    scene_light_birth_t *births;  // allocated only for scenes with produced projectile lights
     light_candidate_t *candidates;
     light_order_t order;
     uint16_t *next_ids;
@@ -38,7 +50,9 @@ typedef struct scene_lights_s {
 bool scene_lights_init(scene_lights_t *scene,const uint8_t *data,unsigned size,unsigned pooled_slots,uint32_t seed);
 void scene_lights_free(scene_lights_t *scene);
 void scene_lights_reset(scene_lights_t *scene);
-bool scene_lights_reset_lineage(scene_lights_t *scene,int owner);
+bool scene_lights_reserve_lineage(scene_lights_t *scene,int owner);
+bool scene_lights_reset_lineage(scene_lights_t *scene,int owner,bool birth);
+bool scene_lights_message(scene_lights_t *scene,unsigned event,float target,float period,bool placed);
 void scene_lights_bind_frames(scene_lights_t *scene,scene_light_frame_t frame,void *ctx);
 // Whole-update transaction: invalid frames/controllers/order do not alter live
 // state, shared ordering or the random stream. Scratch is allocated at init.
