@@ -50,3 +50,13 @@ Reproduce the standalone run with `bash scripts/n64/temple_live_finish.sh DEMO_D
 
 
 The private review folder `build/n64/review/campaign-bonus-history-20261129/` contains the two reproducible bonus-history production images, notices, play guide and hashes. The same build also reopened copies of the earlier Temple saves from the ordinary stage and its Boss Start, accepted movement and paused after both cold loads. The regular note was 12,859 bytes (CRC `1d713705`), and the boss note was 2,925 bytes (CRC `6c434fed`).
+
+## Taking the moving handle through the JAMES pearls
+
+From the guard's secret chamber in Temple, take the east passage to the rising bar in UPWEGO. Ride it to the upper ledge and take the rail through AC. Step up at the far end into TOJAMES. From the end platform, run toward the gap and jump for the moving handle. Stay attached through the line of eleven pearls, then release at the bottom and return to SECROT.
+
+The original Mac game entered this jump with 6/84 and 7,700 points after following its recorded ordinary controls from the title. The first pearl registered at tick 18,908 and the eleventh at 19,325. Each increased the treasure count by one and the score by 750 while Max was attached in JAMES. He finished the descent with 17/84, 15,950 points and three hats. To repeat with the original executable, run `python3 scripts/verify_native_james_handle.py SIDE_LOOP_REFERENCE FRESH_OUTPUT --host NATIVE_HOST` using the private native side-loop recording that includes `keys.csv` and `menu.keys`.
+
+The portable controller route combines the eight opening treasures, the secret guard and moving handles, and the chamber beyond Gog. Its 37,800 recorded inputs reproduced byte for byte. The host simulation exited through SEEYA with 48/84, 39,950 stage points and one hat.
+
+The standalone cartridge then completed the same 37,800 inputs in Gopher64, matched all 76 sampled states and collected each of the eleven JAMES pearls while attached. The results screen showed 39,950 stage points and 4,000 health points for a total of 43,950. Play Again restarted Temple. The mixer submitted 19,883,008 stereo frames with zero clipping or underruns and zero mismatches across 30,720 audited samples. Repeat with `bash scripts/n64/temple_live_finish.sh DEMO_DIR FRESH_LABEL james-handle`.

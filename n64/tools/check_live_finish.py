@@ -13,8 +13,10 @@ def main():
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
     route = parser.add_mutually_exclusive_group()
-    route.add_argument("--entrance-treasure", action="store_true", help="require both entrance staircases and the post-Gog chamber")
-    route.add_argument("--treasure-room", action="store_true", help="require all fifteen post-Gog treasures")
+    route.add_argument("--james-handle", dest="route", action="store_const", const="handle",
+                       help="require the eleven JAMES pearls collected on the moving handle")
+    route.add_argument("--entrance-treasure", dest="route", action="store_const", const="entrance", help="require both entrance staircases and the post-Gog chamber")
+    route.add_argument("--treasure-room", dest="route", action="store_const", const="chamber", help="require all fifteen post-Gog treasures")
     args = parser.parse_args()
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
@@ -36,20 +38,27 @@ def main():
     if len(tally) != 1:
         raise SystemExit("Expected exactly one earned Temple results screen")
     base, health, health_points, hats, hat_points, total = tally[0]
-    expected_base = 25700 if args.entrance_treasure else 20700 if args.treasure_room else 12700
-    if args.entrance_treasure:
+    expected_base, finish_count, expected_hats, health_award = {
+        None: (12700, 8, 2, 2500), "chamber": (20700, 22, 2, 2500),
+        "entrance": (25700, 30, 2, 2500), "handle": (39950, 48, 1, 4000),
+    }[args.route]
+    if args.route in ("entrance", "handle"):
         expected_pickups = {"CANNY": 1, "NGCAVE": 1, "ENTER": 6, "TREASURE": 15}
+        if args.route == "handle":
+            expected_pickups.update(SECROT=2, AC=5, JAMES=11)
         for room, count in expected_pickups.items():
-            pickups = sum(int(after["treasure"]) - int(before["treasure"])
-                          for before, after in zip(rows, rows[1:]) if after["room"] == room)
-            if pickups != count:
-                raise SystemExit(f"Expected {count} pickups in {room}, observed {pickups}")
-    if args.treasure_room or args.entrance_treasure:
+            pickups = [after for before, after in zip(rows, rows[1:])
+                       if after["room"] == room and int(after["treasure"]) > int(before["treasure"])]
+            if len(pickups) != count or (room == "JAMES" and any(row["locomotion"] != "4" for row in pickups)):
+                raise SystemExit(f"Expected {count} pickups on the route through {room}")
+    if args.route:
         chamber = [row for row in rows if row["room"] == "TREASURE"]
-        expected_chamber = ("15", "30", "25700") if args.entrance_treasure else ("7", "22", "20700")
-        if not chamber or (chamber[0]["treasure"], chamber[-1]["treasure"], chamber[-1]["score"]) != expected_chamber:
+        if not chamber or tuple(map(int, (chamber[0]["treasure"], chamber[-1]["treasure"], chamber[-1]["score"]))) != (
+                finish_count - 15, finish_count, expected_base):
             raise SystemExit("Host did not collect all fifteen treasures beyond Gog")
-    if (int(base), int(hats), int(health_points), int(hat_points), int(total)) != (expected_base, 2, 2500, 5000, expected_base + 7500):
+    hat_award = (expected_hats - 1) * 5000
+    if tuple(map(int, (base, hats, health_points, hat_points, total))) != (
+            expected_base, expected_hats, health_award, hat_award, expected_base + health_award + hat_award):
         raise SystemExit(f"Unexpected Temple result breakdown {tally[0]}")
     if abs(float(health) - float(rows[-1]["health"])) > .0001:
         raise SystemExit("Displayed finish health differs from the host")
