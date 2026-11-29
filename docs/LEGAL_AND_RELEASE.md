@@ -320,3 +320,34 @@ byte. The ZIP SHA-256 is
 `c9f93f9c0441526fd3b885f84e337ecaea99086f4ffd522f5da6ecb425380e80`.
 
 The private transfer file is `Montezuma-Temple-Slide-Playtest.zip`. Its standalone and campaign cartridges passed the [Android opening and save checks](evidence/N64_DEMO/android-mupen/RESULT.md#playing-the-corrected-slide-and-restoring-the-previous-android-campaign).
+
+## Rebuilding the graphics-memory revision from GitHub
+
+A fresh clone of the published N64 branch supplied source commit `74fb985`.
+The private source ZIP matched all 1,379 tracked files. Its history audit
+covered 1,125 commits and 5,480 distinct entries against the 154-file retail
+manifest. The ZIP's SHA-256 was
+`38bfb9b6b60a4ed695dad47f18b2bb937e270120b85397d15554eedfb07b2685`.
+The extracted source passed 226 core tests and 11 script tests.
+
+The release history check now detects a shallow clone that ends at a commit
+whose parent is missing from the reported ancestry. Tree and index audits can
+still inspect the files available in that clone. The regression fixture
+removes a private file, clones just the clean tip, and verifies that fetching
+the ancestry exposes the private historical path before packaging.
+
+Temple asset conversion also accepts an external SDK selected by
+`N64_INST`. The music cache identifies the audio converter by its bytes.
+Moving an identical SDK reuses the cache and replacing the converter changes
+the cache key. All 213 Temple asset files matched in a conversion using the
+external SDK path.
+
+Starting with empty conversion caches, the extracted source rebuilt the
+standalone Temple and all 27 campaign layouts from the private retail inputs.
+This reused the installed toolchain, fonts and MIDI dependencies. Both new
+cartridges were byte-identical to the development checkout's builds. The
+campaign filesystem check verified 2,736 files, including both ending streams,
+in a 62,373,888-byte ROM. Packaging these new cartridges also reproduced the
+private ZIP built from the previously staged assets, SHA-256
+`c36b45559f47f0236c95c440cd4710ec6c96ae9075b0b059f5cb2d9e343c8bd3`.
+Android gameplay verification of this revision is queued separately.

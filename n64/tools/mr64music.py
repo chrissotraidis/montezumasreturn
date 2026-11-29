@@ -38,7 +38,9 @@ def music_tools():
     renderer = ROOT / "n64/tools/render_midi.c"
     audioconv = Path(os.environ.get("N64_INST", ROOT / "local/n64/sdk")) / "bin/audioconv64"
     dependencies = {str(p.relative_to(ROOT)): _sha(p.read_bytes())
-                    for p in (font, tsf, renderer, audioconv)}
+                    for p in (font, tsf, renderer)}
+    # Key the converter by its contents regardless of where the SDK is installed.
+    dependencies["local/n64/sdk/bin/audioconv64"] = _sha(audioconv.read_bytes())
     config = dict(codec=CODEC, rate=24000, channels=1, gain_db=GAIN_DB, renderer_flags=RENDER_FLAGS,
                   dependencies=dependencies)
     cache = ROOT / "build/n64/music-cache" / _sha(json.dumps(config, sort_keys=True).encode())[:16]

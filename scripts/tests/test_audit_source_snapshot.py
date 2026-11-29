@@ -83,6 +83,24 @@ class SourceSnapshotTest(unittest.TestCase):
             package(self.repo, "HEAD", None, second)
         self.assertFalse(second.exists())
 
+    def test_package_detects_history_cut_off_by_shallow_clone(self):
+        self.put("game.n64", b"synthetic cartridge")
+        self.git("add", "game.n64")
+        self.commit("add private file")
+        self.git("rm", "game.n64")
+        self.commit("remove private file")
+        clone = self.root / "shallow"
+        subprocess.run(["git", "clone", "--quiet", "--depth=1", self.repo.as_uri(), str(clone)],
+                       check=True)
+        self.assertEqual(audit(clone, "HEAD", None)["issues"], [])
+        output = self.root / "Source.zip"
+        with self.assertRaisesRegex(ValueError, "incomplete source history"):
+            package(clone, "HEAD", None, output)
+        subprocess.run(["git", "-C", str(clone), "fetch", "--unshallow", "--quiet"], check=True)
+        with self.assertRaisesRegex(ValueError, "game.n64"):
+            package(clone, "HEAD", None, output)
+        self.assertFalse(output.exists())
+
     def test_history_rejects_removed_artifacts(self):
         self.put("Example.app/Contents/Info.plist", b"private application bundle\n")
         self.git("add", "Example.app")
