@@ -36,6 +36,8 @@ int main(int argc,char **argv) {
     animations_t full,stream;
     if (!animations_init(&full,raw,(int)length,4096) ||
         !animations_init_stream(&stream,index,header,(int)length,4096,&cache,payload)) return 2;
+    // Keep the full-buffer oracle on the first-matching-track scan.
+    full.consecutive_tracks=false;
     if (!residency_trim(&cache)) return 2;
     unsigned samples=0,blends=0;
     for (int c=0;c<clips;++c) {

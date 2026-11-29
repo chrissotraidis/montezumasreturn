@@ -54,6 +54,7 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
     a->clip_count = u16(data + 8); a->binding_count = u16(data + 10); a->instance_count = instances;
     if (!span(header_size, 16, (uint32_t)a->clip_count, 20) ||
         !span(header_size, 16 + 20u * (uint32_t)a->clip_count, (uint32_t)a->binding_count, 16)) return false;
+    a->consecutive_tracks = true;
     for (int c = 0; c < a->clip_count; ++c) {
         const uint8_t *clip = clip_at(a, c);
         const uint32_t off = u32(clip + 16), tracks = u16(clip + 10);
@@ -64,6 +65,7 @@ bool animations_init_stream(animations_t *a,const uint8_t *data,int header_size,
         if (tracks && !chunk) return false;
         for (uint32_t t = 0; t < tracks; ++t) {
             const uint8_t *track = chunk + 16 * t;
+            if (u16(track) != t + 1) a->consecutive_tracks = false;
             if (!u16(track + 2) || !u16(track + 4) ||
                 !span((int)(end-off), u32(track + 8)-off, u16(track + 2), 52) ||
                 !span((int)(end-off), u32(track + 12)-off, u16(track + 4), 52)) return false;
@@ -322,12 +324,17 @@ MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int nod
     const uint32_t base=u32(c+16);
     const uint8_t *chunk=a->payload ? a->payload(a->payload_ctx,clip) : a->data+base;
     if (!chunk) return false;
-    const uint8_t *track=chunk;
-    int found = -1;
-    for (int i = 0; i < u16(c + 10); ++i)
-        if (u16(track + 16 * i) == node) { found = i; break; }
-    if (found < 0) return false;
-    track += 16 * found;
+    const int count = u16(c + 10);
+    const uint8_t *track;
+    if (a->consecutive_tracks) {
+        if (node < 1 || node > count) return false;
+        track = chunk + 16 * (node - 1);
+    } else {
+        int i = 0;
+        while (i < count && u16(chunk + 16 * i) != node) ++i;
+        if (i == count) return false;
+        track = chunk + 16 * i;
+    }
     float t;
     const uint8_t *next;
     const uint8_t *p = segment(chunk + (u32(track + 8)-base), u16(track + 2), frame, &t, &next);

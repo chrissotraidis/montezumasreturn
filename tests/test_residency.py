@@ -49,6 +49,14 @@ class ResidencyTests(unittest.TestCase):
             result=subprocess.run([str(probe),str(path)],text=True,capture_output=True,check=True)
             self.assertIn('clips=5 samples=12 blends=12',result.stdout)
             self.assertIn('exact pose cache samples=1440 repeated_hits=720',result.stdout)
+            # The same curves with consecutive node IDs use direct lookup in the streamed sampler.
+            dense=bytearray(raw)
+            for clip in (0,1,3,4):
+                offset=struct.unpack_from('>I',dense,16+20*clip+16)[0]
+                struct.pack_into('>H',dense,offset,1)
+            path.write_bytes(dense)
+            result=subprocess.run([str(probe),str(path)],text=True,capture_output=True,check=True)
+            self.assertIn('clips=5 samples=12 blends=12',result.stdout)
             # A key may not reach into the following clip's payload.
             struct.pack_into('>I',raw,116+8,struct.unpack_from('>I',raw,16+20+16)[0])
             path.write_bytes(raw)

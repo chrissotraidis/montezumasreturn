@@ -26,6 +26,7 @@ typedef struct {
 typedef struct {
     const uint8_t *data;
     int size, clip_count, binding_count, instance_count;
+    bool consecutive_tracks; // all clip tables use node IDs 1 through track count
     int16_t *binding_of;
     animation_state_t *states;
     const uint8_t *program;
