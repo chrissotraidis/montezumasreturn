@@ -137,6 +137,11 @@ def compile_events(conv, rooms, *, light_messages=False):
             kind=12
         elif key in getattr(conv,'static_force_zones',{}):
             kind=13
+        damaged = tree.find("damaged_actions")
+        if (damaged and damaged.children and kind_word == "intelligent_actor"
+                and getattr(conv, "level_name", None) == "BONUS9.LEV"):
+            # GEMBOX walkers dispatch their own counter on each damaging blow.
+            kind = 14
         ident = _value(tree, "id", "")
         enabled = _value(tree, "enabled", "true").lower() != "false"
         box = script.zone_box(tree.find("zone").args) if tree.find("zone") else None
@@ -162,6 +167,10 @@ def compile_events(conv, rooms, *, light_messages=False):
                     if block and block.children:
                         raise ValueError("pickup has both trigger_actions and pickup_actions")
                     block=pickup
+            if kind == 14 and name == "trigger_actions":
+                if block and block.children:
+                    raise ValueError("damageable actor also has trigger actions")
+                block = damaged
             first = len(actions)
             entries=list(block.children or []) if block else []
             if name=="predeath_actions":

@@ -51,3 +51,11 @@ MONTE_ENTITY_ANONYMOUS_ROOM=WHIRL MR64_WHIRL_HOST_ENTITIES="$PWD/build/whirl-clo
   --route scripts/fixtures/bonus2_native.py --guest-args='-wbonus2.wpr bonus2' \
   --entity-ids PLAYER --clock-step 8 --seconds 12 --accept-perfect-bonus bonus2 --close-on-stop
 ```
+
+### GEMBOX guard hits produce collectible gems
+
+The five Bonus 9 guards each have a counter with six factory requests. The converter now retains their authored damage actions. A damaging melee blow dispatches the owning guard’s action when its health changes, including after a deferred reaction. The existing counter and factory create the gem, which Max collects by contact. An unchanged neutral route still times out. The previous ordinary melee probe dealt damage without producing any gems.
+
+The portable fixed-clock route punched the lower guards, collected twelve of thirty gems for 12,000 points and kept its hat until timeout. Gopher64 v1.2.2 matched all 3,752 host states with zero position error. The cartridge submitted 2,281,472 stereo frames with zero clipping, underruns and audited cache mismatches. An independent headless native Mac run collected ten gems for 10,000 points at tick 1,090. It closed normally at that checkpoint with 29.85 seconds left. The upper guards and a full thirty-gem completion remain open.
+
+The private receipts are under `build/gembox/cart-production` and `build/native/gembox-ten-repeat` in the bonus-damage-actions worktree. Run `bash scripts/n64/bonus_clock.sh bonus9 build/gembox-check '' gems` for the corresponding ares check. The new Bonus 9 event bindings change that stage’s asset signature. This slice was tested on a separately built cartridge.

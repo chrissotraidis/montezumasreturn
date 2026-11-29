@@ -30,6 +30,7 @@ export MR64_START_FIRST=1 MR64_LEVEL_NAME="$level"
 entities=()
 fixture=fixtures.n64_bonus_timeout
 outcome=${4:-timeout}
+check_args=()
 if [[ $outcome == perfect && $level == bonus1 ]]; then
     fixture=fixtures.bonus_collect
     export MR64_TREASURE_ENTITIES=1
@@ -40,8 +41,13 @@ elif [[ $outcome == perfect && $level == bonus2 ]]; then
 elif [[ $outcome == perfect && $level == bonus5 ]]; then
     fixture=fixtures.bonus5_blocks
     export MR64_BONUS5_REFERENCE="${3:?supply the native bonus5 recording campaign.csv}"
+elif [[ $outcome == gems && $level == bonus9 ]]; then
+    fixture=fixtures.bonus9_gems
+    export MR64_TREASURE_ENTITIES=1
+    outcome=timeout
+    check_args=(--collection 12 30 12000)
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, and perfect for bonus1, bonus2 or bonus5" >&2
+    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2 or bonus5, and gems for bonus9" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
@@ -57,4 +63,4 @@ python3 scripts/n64/run_ares.py "$out/clock.z64" "$out/ares" --timeout 300 >"$ou
 python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-entities.csv"
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" >"$out/parity.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
-python3 n64/tools/check_bonus_result.py "$out/ares/log.txt" "$out/rom.csv" "$outcome" >"$out/outcome.json"
+python3 n64/tools/check_bonus_result.py "$out/ares/log.txt" "$out/rom.csv" "$outcome" ${check_args[@]+"${check_args[@]}"} >"$out/outcome.json"
