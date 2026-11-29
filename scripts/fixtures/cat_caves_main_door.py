@@ -84,8 +84,7 @@ class CatCavesMainDoor(CatCavesThirdKey):
         yield from self.point(98.55, 271.7)
         yield from self.point(99.1, 278.0)
         self.checkpoint("return to weapon hall", ("WTPNHALZ",))
-        yield from self.point(104.4, 278.0)
-        yield from self.point(107.5, 278.1)
+        yield from self.cross_weapon_hall()
         yield from self.point(107.45, 284.6)
         yield from self.point(107.6, 287.25)
         self.checkpoint("return to wind platforms", ("BLOWHALZ",))
@@ -127,6 +126,10 @@ class CatCavesMainDoor(CatCavesThirdKey):
         yield from self.point(146.05, 305.86, True)
         yield from self.point(149.3, 305.2)
         self.checkpoint("returned to DWAYZ with key", ("DWAYZ",))
+
+    def cross_weapon_hall(self):
+        yield from self.point(104.4, 278.0)
+        yield from self.point(107.5, 278.1)
 
     def install_keys(self):
         yield from self.point(153.32, 307.5)

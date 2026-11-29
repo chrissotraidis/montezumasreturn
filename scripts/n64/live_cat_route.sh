@@ -14,7 +14,8 @@ case "${4:-normal}" in
     turtle-recovery) fixture=fixtures.cat_caves_turtle_recovery; export MR64_TREASURE_ENTITIES=1 ;;
     cart-pearls) fixture=fixtures.cat_caves_cart_pearls; export MR64_TREASURE_ENTITIES=1 ;;
     wind-pearls) fixture=fixtures.cat_caves_wind_pearls; export MR64_TREASURE_ENTITIES=1 ;;
-    *) echo "expected normal, pipe-pearls, key-shelf, turtle-rings, turtle-recovery, cart-pearls or wind-pearls" >&2; exit 2 ;;
+    statue-room) fixture=fixtures.cat_caves_statue_room; export MR64_TREASURE_ENTITIES=1 ;;
+    *) echo "unknown Cat Caves route: $4" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$PWD/build/n64/campaign/$label"
@@ -26,6 +27,4 @@ if [[ -z ${SDKROOT:-} ]] && command -v xcrun >/dev/null; then export SDKROOT="$(
 bash scripts/n64/sim.sh "$out/sim.log" feedback </dev/null >"$out/sim-build.log"
 local/n64/venv/bin/python n64/tools/sim_feedback.py "$fixture" "$out/input.bin" \
     --assets "$assets" --recording "$recording" --trace "$out/host.csv" --dt .016 \
-    --max-ticks 85000 >"$out/host.log" 2>&1
-# The feedback runner also writes partial traces when a fixture stops early.
-grep -q '^fixture finished .*last room ENDIT ' "$out/host.log"
+    --max-ticks 85000 --require-clear ENDIT >"$out/host.log" 2>&1

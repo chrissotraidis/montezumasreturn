@@ -4,7 +4,7 @@ Ares completed the standalone Temple cartridge with 84/84 treasures. All 165 sam
 
 The latest completed standalone timing comparisons in ares measured 25.657 fps in the slowest Temple interval with combined portal clipping and rope detection, and 25.443 fps with the newer pose change. Both averaged above 31 fps and reproduced the reference states and images. [Cartridge timings](evidence/N5/temple-gog-matrices/RESULT.md)
 
-Normal Cat Caves has reached 68/88 with ordinary inputs on the portable host. Max collected all 24 turtle pearls, all nine flooded-pipe pearls and all eight wind-platform treasures, then cleared the three Jaguars and ENDIT. [Routes and counts](evidence/N5/live-campaign-chain/RESULT.md#the-24-turtle-pearls-from-normal-entry)
+Normal Cat Caves has reached 71/88 with ordinary inputs on the portable host. Max collected all 24 turtle pearls, all nine flooded-pipe pearls and all eight wind-platform treasures and three statue-room pedestal coins, then cleared the three Jaguars and ENDIT. [Routes and counts](evidence/N5/live-campaign-chain/RESULT.md#the-24-turtle-pearls-from-normal-entry)
 
 The integrated 27-layout campaign reproduced both 62,259,200-byte production ROMs across three builds, including a rebuild from the source review ZIP. All 2,725 staged files matched. [Source rebuild and checksums](LEGAL_AND_RELEASE.md#source-rebuild-of-the-27-layout-campaign)
 

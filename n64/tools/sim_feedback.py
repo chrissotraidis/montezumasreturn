@@ -40,6 +40,7 @@ def main() -> int:
                         help="native campaign.csv whose sim_dt column gives each tick's dt")
     parser.add_argument("--inputs-from",type=Path,help="replay a prior key/dt recording through the same physics path")
     parser.add_argument("--inputs-through",type=int,help="use a recorded opening through this many ticks, then continue the feedback fixture")
+    parser.add_argument("--require-clear", metavar="ROOM", help="require a finished fixture in this room with campaign state 4")
     args = parser.parse_args()
     module = importlib.import_module(args.fixture)
     recorded=[]
@@ -153,6 +154,9 @@ def main() -> int:
     print(f"{result} after {len(applied)} ticks; last room {row['room']} at "
           f"({float(row['player_x']):.2f}, {float(row['player_y']):.2f}, {float(row['player_z']):.2f}) "
           f"score {row['score']}")
+    if args.require_clear and (result != "fixture finished" or row["room"] != args.require_clear or row["state"] != "4"):
+        print(f"expected a completed stage in {args.require_clear}, saw {row['room']} state {row['state']}", file=sys.stderr)
+        return 1
     return 0 if sim.returncode==0 else 1
 
 
