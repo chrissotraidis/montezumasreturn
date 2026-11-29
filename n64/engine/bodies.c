@@ -402,7 +402,9 @@ void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uin
 
 typedef struct {
     const body_t *body;
-    xform_t now, before;
+    const float *model_point;
+    float step[3];
+    bool step_ready;
     float scale;
     const float *p;          // world position queried
     body_touch_fn touch;
@@ -411,25 +413,26 @@ typedef struct {
 
 // Converts a model-space contact to world space and reports it.
 static void local_touch(void *ctx, const float n[3], float distance) {
-    const local_query_t *q = ctx;
-    const xform_t *x = &q->now, *b = &q->before;
+    local_query_t *q = ctx;
+    const xform_t *x = &q->body->query_now;
     float wn[3];
     for (int i = 0; i < 3; ++i)
         wn[i] = (x->r[3 * i] * n[0] + x->r[3 * i + 1] * n[1] + x->r[3 * i + 2] * n[2]) / q->scale;
     const float len = sqrtf(wn[0] * wn[0] + wn[1] * wn[1] + wn[2] * wn[2]);
     for (int i = 0; i < 3; ++i) wn[i] /= len;
-    // Surface velocity at the contact: where the point under Max was a step ago.
-    float local[3], d[3];
-    for (int i = 0; i < 3; ++i) d[i] = q->p[i] - x->t[i];
-    for (int j = 0; j < 3; ++j)
-        local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / (q->scale * q->scale);
-    float velocity[3];
-    for (int i = 0; i < 3; ++i) {
-        const float was = b->r[3 * i] * local[0] + b->r[3 * i + 1] * local[1] + b->r[3 * i + 2] * local[2] + b->t[i];
-        velocity[i] = q->p[i] - was;   // displacement this step; the caller divides by dt
+    // Every triangle in this query uses the same point and pair of body poses.
+    if (!q->step_ready) {
+        const xform_t *before = &q->body->query_before;
+        const float *local = q->model_point;
+        for (int i = 0; i < 3; ++i) {
+            const float was = before->r[3*i] * local[0] + before->r[3*i+1] * local[1]
+                            + before->r[3*i+2] * local[2] + before->t[i];
+            q->step[i] = q->p[i] - was;
+        }
+        q->step_ready = true;
     }
     world_contact_damage = q->body->damage;
-    q->touch(q->ctx, wn, distance * q->scale, velocity);
+    q->touch(q->ctx, wn, distance * q->scale, q->step);
     world_contact_damage = 0;
 }
 
@@ -529,7 +532,7 @@ void bodies_query_excluding(const bodies_t *bs, const int *rooms, int room_count
         const float s2 = b->scale * b->scale;
         float local[3];
         for (int j = 0; j < 3; ++j) local[j] = (x->r[j] * d[0] + x->r[3 + j] * d[1] + x->r[6 + j] * d[2]) / s2;
-        local_query_t q = {.body=b,.now=b->query_now,.before=b->query_before,
+        local_query_t q = {.body=b,.model_point=local,
                            .scale=b->scale,.p=p,.touch=touch,.ctx=ctx};
         const level_tri_t *tris=bs->triangles ? bs->triangles(bs->payload_ctx,b->inst->model) : b->tris;
         const float *box=model_boxes(bs,b->inst->model,tris,b->tri_count);
