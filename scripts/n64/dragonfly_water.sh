@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
-mode=${1:?supply drain, normal, discs, bridge, boss, host-west or host-arena}
+mode=${1:?supply drain, normal, discs, bridge, boss, host-west, host-arena, host-finish or host-swarm}
 out=${2:?supply a fresh private build directory}
 reference=${3:?supply the matching private native campaign.csv}
 level=WATER
@@ -11,6 +11,15 @@ stage=water
 probe=n5_dragonfly_water
 export MR64_DRAGONFLY_DRAIN_PROBE=0
 case "$mode" in
+    host-swarm)
+        level=WATERX
+        stage=waterx
+        fixture=fixtures.dragonfly_n64_swarm
+        ;;
+    host-finish)
+        fixture=fixtures.dragonfly_n64_finish
+        export MR64_INVENTORY_TRACE=1
+        ;;
     host-west|host-arena)
         if [[ $mode == host-west ]]; then
             fixture=fixtures.dragonfly_n64_west_return
@@ -43,7 +52,7 @@ case "$mode" in
         export MR64_ENTITY_NAMES=BIGMIKE,MMIKE0,MMIKE1,BMLIGHT
         cartridge=Dragonfly-Dungeon-Boss
         ;;
-    *) echo "Choose drain, normal, discs, bridge, boss, host-west or host-arena" >&2; exit 2 ;;
+    *) echo "Choose drain, normal, discs, bridge, boss, host-west, host-arena, host-finish or host-swarm" >&2; exit 2 ;;
 esac
 [[ $out = /* ]] || out="$mr64_repo/$out"
 mkdir "$out"

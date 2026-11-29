@@ -27,6 +27,9 @@ class DragonflyEastRoute(DragonflyGunRoute):
         yield from self.steer((58.29, -73.03), .54)
         yield from self.steer((58.29, -74.05), 1.25, jump=True)
         self.checkpoint("reached original TOKEY1", ("TOKEY1",))
+        yield from self.follow_statues_corridor()
+
+    def follow_statues_corridor(self):
         # The corridor passes the original bananas before the key room.
         self.phase = "follow the original TOKEY1 corridor"
         for x, z, seconds in ((58.33, -77.73, 1.43), (59.68, -79.73, .93),

@@ -15,6 +15,9 @@ void frontend_art_init(void) {
     temple=sprite_load(MENU_ROM("temple.sprite"));
     hat=sprite_load(MENU_ROM("hat.sprite"));
     assertf(title_art && stone && temple && hat,"frontend: missing retail artwork");
+    frontend_hud_art_init();
+}
+void frontend_hud_art_init(void) {
     const char *paths[]={MENU_ROM("body.font64"),MENU_ROM("heading.font64"),MENU_ROM("small.font64")};
     for(int i=0;i<3;++i){
         rdpq_font_t *f=rdpq_font_load(paths[i]);assertf(f,"frontend: missing font");
