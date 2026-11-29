@@ -185,6 +185,21 @@ int main(void) {
                   actor.plan.valid && actor.plan.retreat && actor.plan.remaining==8 && actor.plan.last_range==3 &&
                   actor.plan.random==0xe1234567 && actor.plan.target_x==4 && actor.plan.target_z==-2,
                   "walker navigation target, timer and random state round trip");
+    event_throw_controller_t boss={.queue={.read=5,.write=1,.request={0,0,0,0,0,1}}};
+    events.throw_controllers=&boss;
+    events.throw_controller_count=1;
+    const size_t queued=snapshot_write(&state,26,again,sizeof again);
+    boss.queue=(throw_queue_t){0};
+    failed+=check(queued==navigation+10 && snapshot_read(&state,again,queued,NULL) &&
+                  throw_queue_release(&boss.queue)==1 && throw_queue_release(&boss.queue)==0 &&
+                  throw_queue_front(&boss.queue)==-1,"wrapped boss queue restores both throws in order");
+    if (queued) {
+        again[queued-1]=3;
+        memset(again+12,0,4);crc=snapshot_crc(again,queued);
+        for (int i=0;i<4;++i) again[12+i]=(uint8_t)(crc>>(24-8*i));
+        failed+=check(!snapshot_read(&state,again,queued,NULL) && throw_queue_front(&boss.queue)==-1,
+                      "invalid throw rejected before mutation");
+    }
     printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
     return failed ? 1 : 0;
 }
