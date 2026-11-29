@@ -6,7 +6,7 @@ The converter reads the stage clock and two authored objective strings. All nine
 | --- | ---: | --- | ---: |
 | 1, BOUNCE | 60 s | Neutral timeout and a separate chase collecting all 20 moving gems, 20,000 points | 1,085 on the perfect run |
 | 2, WHIRL | 50 s | Neutral timeout and a perfect 82-gem collection, 46,500 points | 3,127 on timeout, 2,145 on perfect collection |
-| 3, TRAP | 40 s | Neutral timeout | 2,501 |
+| 3, TRAP | 40 s | Neutral timeout and a 58/58 collection for 33,500 points | 2,501 on timeout, 2,475 on perfect collection |
 | 4, ANGLES | 65 s | Neutral timeout and perfect 107/107 collection, 60,000 points | 4,064 on timeout, 3,247 on perfect collection |
 | 5, TOP | 60 s | Neutral input stomps the first block, then loses the last hat with 55.534 seconds remaining. A second route stomps every block and earns 29,000 points | 185 on death, 2,090 on perfect collection |
 | 6 | 90 s | Native-timed neutral timeout and perfect 58/58 collection, 37,000 points | 3,750 on timeout, 5,279 on perfect collection |
@@ -93,3 +93,13 @@ In Bonus 4 the controller crossed the angled shelves and the narrow bridge, rode
 In Bonus 6 the controller crossed the upper lanes, steered through the chute and collected the five lower pearl groups in BONUS5. It collected 58/58 for 37,000 points with 5.555591 seconds left. The separate native Mac run entered BONUS5 and collected 39/58 for 24,500 points.
 
 Both perfect runs finished with one hat and zero deaths. In each emulator every recorded position matched the portable host exactly. The stereo counters recorded zero underruns and clipping. Reproduce each route using `bash scripts/n64/bonus_clock.sh bonus4 NEW_PRIVATE_DIRECTORY '' perfect` or substitute `bonus6` and a separate output directory.
+
+## Both trapezes and the TRAP finish
+
+The original Mac retail engine and Gopher64 v1.2.2 both collected all 58 treasures in Bonus 3 for 33,500 points, one hat and zero deaths. From the normal entrance the route collected the first vertical column, caught the eastbound trapeze, swept the lower platform and jumped onto the returning bar. Two successive bouncers reached the roof slope. The controller then crossed the upper bridge and rode the angled bouncer back to the last three gems. Both implementations ran the same feedback controller on their own clocks.
+
+Gopher64 matched every one of the portable host’s 2,475 states, finished at 39.584049 seconds and had 0.415982 seconds left. Its 1,273,856 stereo frames had zero clipping, underruns or audited cache mismatches. The original reached its perfect state at tick 2,576, with 1.032434 seconds left. A second native run reproduced the result using the checked-in adapter. Its initial pairing checks 58 distinct object identities before following the original live objects. WHIRL uses the same position matcher.
+
+Run `bash scripts/n64/bonus_clock.sh bonus3 NEW_PRIVATE_DIRECTORY '' perfect` for the cartridge and host. For the original direct entry, set `MR64_TRAP_HOST_ENTITIES` to that directory’s host-entities.csv, `MONTE_ENTITY_ANONYMOUS_ROOM=TRAP` and `MONTE_ENTITY_OBJECT_AUDIT=1`. Run `scripts/verify_native_feedback.py NEW_PRIVATE_NATIVE_DIRECTORY --route scripts/fixtures/bonus3_native.py --guest-args='-wbonus3.wpr bonus3' --entity-ids PLAYER --clock-step 5 --seconds 70 --accept-perfect-bonus bonus3 --close-on-stop`. The private Gopher64 receipts are in the bonus-damage-actions worktree at `build/trap-shared/cart/`.
+
+Gopher64 also replayed the earlier ares-perfect BOUNCE, WHIRL and TOP cartridges from ordinary entry. All 1,085, 2,145 and 2,090 positions matched their respective host traces. Each met its exact score, treasure count and stereo checks. Those receipts are under `build/trap-shared/other-emulator/`.
