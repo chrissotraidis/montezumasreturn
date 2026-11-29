@@ -13,7 +13,7 @@ import re
 import struct
 
 
-def cue_samples(assets, metadata):
+def cue_settings(assets, metadata):
     data = (assets / "effects.bin").read_bytes()
     if data[:8] != b"MR64FX02":
         raise ValueError("invalid effect descriptor header")
@@ -22,22 +22,29 @@ def cue_samples(assets, metadata):
         raise ValueError("effect metadata counts disagree")
     result = []
     for i in range(cues):
-        sample, _, _, pitch, *_ = struct.unpack_from(">2H6f", data, 24 + 16*samples + 28*i)
+        sample, flags, volume, pitch, *_ = struct.unpack_from(">2H6f", data, 24 + 16*samples + 28*i)
         if sample >= samples:
             raise ValueError("invalid effect sample index")
         start = 24 + 16*sample
         name = data[start:start+16].rstrip(b"\0").decode("ascii")
         if name != metadata["samples"][sample]["name"]:
             raise ValueError("effect sample name differs from the conversion record")
-        result.append((name, f"{pitch:.4f}"))
+        # Non-spatial voices have equal gains. XMI rendering already applies
+        # the platform headroom; WAV voices apply it at playback.
+        centered_gain = None
+        if flags & 1:
+            headroom = 1.0 if name.endswith(".XMI") else 0.125
+            centered_gain = f"{min(1.0, volume) * headroom:.5f}"
+        result.append((name, f"{pitch:.4f}", centered_gain))
     return result
 
 
 def check(assets, host_log, rom_log, campaign_stage=None, inputs=None):
     metadata=json.loads((assets / "effects.json").read_text())
-    samples = cue_samples(assets, metadata)
+    settings = cue_settings(assets, metadata)
     binding={event:cue for event,cue,kind,_ in metadata["object_bindings"] if kind==1}
     expected=[]; missing=[]
+    expected_gains = []
     for tick,event in re.findall(r"MR64 pickup tick=(\d+) event=(\d+)",host_log.read_text()):
         event=int(event)
         if event not in binding:
@@ -45,7 +52,10 @@ def check(assets, host_log, rom_log, campaign_stage=None, inputs=None):
         else:
             # Host logs the observed result on the next loop iteration;
             # the ROM emits the cue immediately after its producing tick.
-            expected.append((int(tick)-1,event,binding[event],*samples[binding[event]]))
+            cue = binding[event]
+            name, pitch, gain = settings[cue]
+            expected.append((int(tick)-1, event, cue, name, pitch))
+            expected_gains.append(gain)
     log = rom_log.read_text()
     if campaign_stage is not None:
         from check_music_order import stage_music_log
@@ -53,23 +63,29 @@ def check(assets, host_log, rom_log, campaign_stage=None, inputs=None):
     else:
         log = log.rsplit("MR64 effects reset", 1)[-1]
     actual = []
+    actual_gains = []
     for line in log.splitlines():
         if not line.startswith("MR64 sfx ") or " reason=pickup " not in line:
             continue
         match = re.fullmatch(r"MR64 sfx tick=(\d+) reason=pickup owner=(\d+) cue=(\d+) "
-                             r"sample=(\S+) gain=[^ ]+ pitch=([\d.]+)", line)
+                             r"sample=(\S+) gain=([\d.]+),([\d.]+) pitch=([\d.]+)", line)
         if not match:
             raise ValueError("malformed pickup sound record")
-        tick, event, cue, name, pitch = match.groups()
+        tick, event, cue, name, left, right, pitch = match.groups()
+        actual_gains.append((left, right))
         actual.append((int(tick), int(event), int(cue), name, pitch))
     reasons=Counter(re.findall(r"MR64 sfx tick=\d+ reason=(\w+)",log))
     required=("jump","land","strike","impact","hurt","step","rope","pickup",
               "animation","object","factory","regeneration")
     coverage=all(reasons[k]>0 for k in required)
-    pickups_match = bool(expected) and expected == actual and not missing
+    gain_errors = [dict(tick=event[0], expected=gain, actual=observed)
+                   for event, gain, observed in zip(expected, expected_gains, actual_gains)
+                   if gain is not None and observed != (gain, gain)]
+    pickups_match = bool(expected) and expected == actual and not missing and not gain_errors
     first_difference = next((dict(expected=e, actual=a) for e, a in zip_longest(expected, actual) if e != a), None)
     return dict(first_difference=first_difference, passed=pickups_match and (campaign_stage is not None or coverage),
-                pickup_bindings_passed=pickups_match,
+                pickup_bindings_passed=pickups_match, centered_gains=sum(g is not None for g in expected_gains),
+                first_gain_difference=next(iter(gain_errors), None),
                 portable_binding_check=True,native_audio_order_claimed=False,
                 expected_pickups=len(expected),actual_pickups=len(actual),
                 matching=expected==actual,missing_bindings=missing,reasons=dict(reasons),
