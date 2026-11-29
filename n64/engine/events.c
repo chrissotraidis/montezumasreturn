@@ -395,6 +395,7 @@ static bool force_enabled(void *ctx,int room,unsigned zone) {
 void events_bind_world(events_t *e,world_t *world) {
     world->zone_damage=events_damage_rate;
     world->zone_damage_ctx=e;
+    e->water_room=INT_MIN;
     if (e->water_count) { world->water_at=water_at;world->water_sample=water_sample;world->water_ctx=e; }
     world->movable_bumper_at=e->bumper_count ? bumper_contact : NULL;
     world->bumper_at=e->bumper_count ? bumper_at : NULL;world->bumper_ctx=e;
@@ -488,9 +489,19 @@ static bool water_at(void *ctx,const float p[3],float band,float *surface) {
 // Normal water has independent underwater, surface and restoring-force bands.
 // Accumulate forces so overlapping authored volumes retain their effects.
 static void water_sample(void *ctx,int room,const float p[3],const float params[SWIM_PARAMS],water_sample_t *sample) {
-    const events_t *e=ctx;
+    events_t *e=ctx;
     *sample=(water_sample_t){.gravity=1};
-    for (int n=0;n<e->water_count;++n) {
+    if (e->water_room!=room) {
+        e->water_room=room;
+        e->water_first=e->water_count;
+        e->water_end=0;
+        for (int n=0;n<e->water_count;++n) {
+            if (e->objects[e->water_objects[n]].room!=room) continue;
+            if (n<e->water_first) e->water_first=n;
+            e->water_end=n+1;
+        }
+    }
+    for (int n=e->water_first;n<e->water_end;++n) {
         const int index=e->water_objects[n];
         const event_object_t *o=&e->objects[index];
         if (o->room!=room || !(o->flags&EV_WATER_PLAYER)) continue;

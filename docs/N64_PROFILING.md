@@ -189,3 +189,23 @@ prior timing figures: `final-n4-av`, source `f93c081`, completes 13,218 frames
 at 30.2960 fps with a 5,650,432-byte recorder-inclusive footprint. Four real
 AI/PNG windows pass. Keep its 69.658-ms draw spike and 14.552059-second sampled
 deadline backlog explicit; a passing average does not remove local hitches.
+
+## Completed stages in the campaign pacing run
+
+The stock-clock 8 MiB Gopher64 run in the campaign-pacing worktree measured these first five complete stages. Its recording predates the signed-material route changes. Every required controller sample through these exits matched the corresponding host route, including position, health, score and hats. Rates use completed frames and guest elapsed time. Whole-stage rates start after the entrance capture. The interval counts exclude short first and last intervals.
+
+| Stage | Whole-stage fps | Full 1,000-input intervals below 30 | Lowest interval fps | Rooms during lowest interval |
+| --- | ---: | ---: | ---: | --- |
+| Temple | 30.51 | 5 / 26 | 26.39 | PLACE |
+| Cat Caves | 29.49 | 13 / 42 | 21.83 | STALFALZ, CCBHALLZ, BLOW2Z |
+| Lair | 27.39 | 28 / 46 | 21.91 | HBOSS |
+| Dragonfly | 29.18 | 18 / 47 | 17.37 | DOME, TOWRITE, WRITE |
+| Monkey Madness | 31.01 | 2 / 44 | 28.45 | PLATRO, HUBEAST |
+
+In Dragonfly, the slowest measured interval (inputs 5,001–6,000) spent 162 inputs in DOME, 241 in TOWRITE and 597 in WRITE. The room names describe where Max was. They do not identify which subsystem consumed the time. The campaign-pacing worktree holds the running log and the completed-stage comparison in `build/full/serial/`.
+
+### Room-local water lookup
+
+The player samples water repeatedly during a physics tick. The engine now records the first and last water entries belonging to the current room and refreshes that range on room changes. Entries inside the range retain their authored ordering. Every sample still checks the room, enabled ancestors, activator flags and moving-body geometry. A swimming probe covers nonadjacent volumes, leaving for a dry room and disabling a volume between samples.
+
+On the 60-treasure Dragonfly route, 608,466 water samples inspected 401,834 entries including range setup, down from 11,560,854. All nine complete signed-material host routes matched their original CSVs byte-for-byte with four save/load checks per stage. All 222 tests passed. The original and updated Dragonfly diagnostics use identical stage assets and inputs. Their completed-frame pacing comparison remains pending. This lookup was inactive during the Temple and Lair reference runs.
