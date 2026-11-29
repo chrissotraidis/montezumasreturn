@@ -4,10 +4,10 @@ import math
 from fixtures.bonus9_gems import ENTITY_NAMES, control as chase
 
 
-def steer(row, target_x, target_z):
+def steer(row, target_x, target_z, *, speed=3.9, gain=5):
     x, z, yaw, vx, vz = (float(row[key]) for key in ("player_x", "player_z", "yaw", "vx", "vz"))
-    dx = max(-3.9, min(3.9, 5 * (target_x - x))) - vx
-    dz = max(-3.9, min(3.9, 5 * (target_z - z))) - vz
+    dx = max(-speed, min(speed, gain * (target_x - x))) - vx
+    dz = max(-speed, min(speed, gain * (target_z - z))) - vz
     forward = dx * math.sin(yaw) - dz * math.cos(yaw)
     strafe = dx * math.cos(yaw) + dz * math.sin(yaw)
     keys = []

@@ -10,7 +10,7 @@ The converter reads the stage clock and two authored objective strings. All nine
 | 4, ANGLES | 65 s | Neutral timeout | 4,064 |
 | 5, TOP | 60 s | Neutral input stomps the first block, then loses the last hat with 55.534 seconds remaining. A second route stomps every block and earns 29,000 points | 185 on death, 2,090 on perfect collection |
 | 6 | 90 s | Native-timed neutral timeout | 3,750 |
-| 7, FLIPPER | 50 s | Neutral timeout | 3,127 |
+| 7, FLIPPER | 50 s | Neutral timeout and perfect 32/32 collection, 22,000 points | 3,127 on timeout, 2,852 on perfect collection |
 | 8, BA | 65 s | Native-clock neutral lava death and an eleven-pearl run | 238 on neutral death, 2,860 on collection |
 | 9, GEMBOX | 60 s | Neutral timeout, twelve-gem timeout and perfect 30/30 collection | 3,752 on timeout, 1,570 on perfect collection |
 
@@ -79,3 +79,9 @@ Reproduce the collection with `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVAT
 Two fresh complete campaign builds reproduced both byte orders. Across all 18 staged datasets only the Bonus 8 actors, objects, gameplay and save identifier changed. The previous review still opens old Bonus 8 notes. The new cartridge preserves all seventeen other stage identifiers. The cartridge audit opened all eighteen datasets and reached its successful guest completion marker.
 
 The private production review is in `build/n64/review/campaign-rollers-20261129/`. Its .n64 SHA-256 is `9a4caeb5031b766039bd4bd4cc564104d06ffa7c2a128ec03f6b8119b01d5560`. A second Gopher64 process restored the exact production cartridge’s new 12,812-byte Temple Pak note (CRC 2bd0cb82).
+
+### FLIPPER spiral and central shaft
+
+From the ordinary Bonus 7 entrance, the controller dropped through the central pearls, rode the twelve flippers to collect the outer gems, then used the final launch to return for the last pearl. Gopher64 and ares each finished with 32/32 treasures, 22,000 points, one hat, zero deaths and 4.384706 seconds remaining. Both matched every one of the host’s 2,852 reported positions exactly. The stereo audits covered 1,466,880 frames on Gopher64 and 1,467,392 on ares with zero clipping, underruns or cache mismatches.
+
+The separate native Mac reference collected five of the 32 treasures for 5,000 points. Its initial descent missed the central column. The perfect route is verified on the portable host and both emulators. Reproduce it with `bash scripts/n64/bonus_clock.sh bonus7 NEW_PRIVATE_DIRECTORY '' perfect`. The private emulator receipts are under `build/flipper/perfect-cart` in the bonus-damage-actions worktree.

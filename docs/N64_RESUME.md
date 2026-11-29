@@ -1,5 +1,7 @@
 # N64 resume plan
 
+Bonus 7 now clears all 32 treasures in ares and Gopher64 with ordinary controls. Five bonuses have verified perfect collections (1, 2, 5, 7 and 9). [FLIPPER evidence](evidence/N5/bonus-stages/RESULT.md#flipper-spiral-and-central-shaft)
+
 The standalone Temple review in `build/n64/review/temple-directional-20261129/` completes the full reference route at 30.95 fps in ares and 31.12 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-the-directional-light-distance)
 
 Bonus 8 now places all 48 collectibles on their moving drums and applies the authored ice and lethal lava. An ordinary cartridge route collected eleven pearls. The native reference and cartridge also both lost the initial hat after sliding into the lava. [Roller and lava evidence](evidence/N5/bonus-stages/RESULT.md#bonus-8-roller-contacts-and-lava)

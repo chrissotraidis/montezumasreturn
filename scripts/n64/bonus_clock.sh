@@ -41,6 +41,10 @@ elif [[ $outcome == perfect && $level == bonus2 ]]; then
 elif [[ $outcome == perfect && $level == bonus5 ]]; then
     fixture=fixtures.bonus5_blocks
     export MR64_BONUS5_REFERENCE="${3:?supply the native bonus5 recording campaign.csv}"
+elif [[ $outcome == perfect && $level == bonus7 ]]; then
+    fixture=fixtures.bonus7_flippers
+    export MR64_TREASURE_ENTITIES=1
+    check_args=(--collection 32 32 22000)
 elif [[ $outcome == perfect && $level == bonus9 ]]; then
     fixture=fixtures.bonus9_perfect
     export MR64_TREASURE_ENTITIES=1
@@ -56,7 +60,7 @@ elif [[ $outcome == gems && $level == bonus9 ]]; then
     outcome=timeout
     check_args=(--collection 12 30 12000)
 elif [[ $outcome != timeout && $outcome != death ]]; then
-    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus5 or bonus9, pearls for bonus8, and gems for bonus9" >&2
+    echo "Supported outcomes are timeout, death, perfect for bonus1, bonus2, bonus5, bonus7 or bonus9, pearls for bonus8, and gems for bonus9" >&2
     exit 2
 fi
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
