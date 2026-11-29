@@ -1,5 +1,7 @@
 # N64 resume plan
 
+The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests and the full uninterrupted campaign remain open. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+
 Dragonfly now opens the fifth stage from the earned map. The cartridge matched 3,729 ordinary inputs through WATEND, entered INAPE and retained separate Monkey and Dragonfly saves. The full four-cache-slot Dragonfly run also matched all 46,730 states and fit in 8 MiB with clean audio. It averaged 28.15 fps. [Fifth-stage evidence](evidence/N5/dragonfly-monkey-transfer/RESULT.md)
 
 One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)
