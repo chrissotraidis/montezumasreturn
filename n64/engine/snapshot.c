@@ -122,9 +122,10 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
     if (p.jump_pose_seconds<0 || p.jump_pose_seconds>JUMP_POSE_DURATION) io->good=false;
     p.walking=(strike & 64u)!=0;
     p.walk_variant=(strike & 32u) ? number(io,p.walk_variant,1) : GAIT_WALK;
-    if ((strike & 32u) && (!p.walking || !p.walk_variant || p.walk_variant>GAIT_LEFT_SHUFFLE)) io->good=false;
-    p.walk_frame=p.walking ? real(io,p.walk_frame) : 0;
-    if (p.walking && (p.jump_pose_seconds!=0 || p.walk_frame<0 || p.walk_frame>=(p.walk_variant ? SHUFFLE_FRAMES : WALK_FRAMES))) io->good=false;
+    if ((strike & 32u) && (!p.walk_variant || p.walk_variant>GAIT_LEFT_REST || p.walking!=(p.walk_variant<GAIT_RIGHT_REST))) io->good=false;
+    bool ground_pose=p.walking || p.walk_variant>=GAIT_RIGHT_REST;
+    p.walk_frame=ground_pose ? real(io,p.walk_frame) : 0;
+    if (ground_pose && (p.jump_pose_seconds!=0 || p.walk_frame<0 || p.walk_frame>=gait_frame_limit(p.walk_variant))) io->good=false;
     strike &= 31u;
     p.attack_kind=strike & 3;
     p.strike_pose=strike >> 2;

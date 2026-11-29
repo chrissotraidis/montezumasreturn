@@ -71,6 +71,18 @@ int main(void) {
             assert(fabsf(diagonal.walk_frame-expected)<.002f);
         }
     }
+    const float release_phases[]={3.149f,16.851f,29.808f,30.055f};
+    const uint8_t resting_feet[]={GAIT_LEFT_REST,GAIT_RIGHT_REST,GAIT_RIGHT_REST,GAIT_LEFT_REST};
+    for (int i=0;i<4;++i) {
+        player_t stopping=player;
+        stopping.walking=true;
+        stopping.walk_frame=release_phases[i];
+        for (int tick=0;tick<20;++tick) {
+            player_tick(&stopping,&world,&input);
+            assert(!stopping.walking && stopping.walk_variant==resting_feet[i]);
+            assert(fabsf(stopping.walk_frame-fminf(9.6f,tick*.96f))<.001f);
+        }
+    }
     player_t jumping=player;
     input_t jump_press={.dt=.016f,.held=ACT_JUMP};
     player_tick(&jumping,&world,&jump_press);

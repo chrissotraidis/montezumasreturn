@@ -9,7 +9,7 @@ import re
 
 FRAME = re.compile(
     r"MR64 player_view frame=(\d+) stage=([\d.]+) room=(\w+) "
-    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?(?: walking=([01]) stride=([\d.]+))?(?: shuffle=([012]))?"
+    r"attack=(\d+) pose=(\d+) hash=([0-9a-f]{8})(?: jump=([\d.]+) kind=(\d+))?(?: walking=([01]) stride=([\d.]+))?(?: shuffle=([0-4]))?"
 )
 
 
@@ -37,6 +37,7 @@ def compare(reference, candidate, diagonal_native=None):
     for baseline, tested in zip(expected, actual):
         if baseline != tested:
             raise ValueError(f"frame {baseline[0]} differs: {baseline[1:]} vs {tested[1:]}")
+    resting = any(f[10] in ("3", "4") for f in actual)
     rooms = Counter(f[2] for f in actual)
     poses = Counter(f[4] for f in actual if f[3] != "0")
     expected_poses = {"0", "1", "2", "3"}
@@ -78,16 +79,24 @@ def compare(reference, candidate, diagonal_native=None):
             if not 722 <= frame <= 821:
                 continue
             variant = next((v for first, last, v in intervals if first <= frame <= last), "0")
-            if row[10] != variant or (row[8] == "1") != (variant != "0"):
+            expected_variants = {variant} if variant != "0" or not resting else {"0", "4"}
+            if row[10] not in expected_variants or (row[8] == "1") != (variant != "0"):
                 raise ValueError(f"incorrect strafe or release at frame {frame}")
         report["strafe_frames"] = sum(last-first+1 for first, last, _ in intervals)
     if len(actual) == 931:
         states = {int(row[0]): row for row in actual}
-        for start in (832, 864, 896, 928):
+        for start, foot in ((832, "4"), (864, "3"), (896, "4"), (928, "3")):
             for frame in range(start, start+32):
                 row = states[frame]
-                if row[10] != "0" or row[8] != ("1" if frame < start+18 else "0"):
+                moving = frame < start+18
+                if row[10] != ("0" if moving or not resting else foot) or row[8] != ("1" if moving else "0"):
                     raise ValueError(f"wrong diagonal gait at frame {frame}")
+                if resting and not moving:
+                    target = min(.96 + (frame-start-18)*1.92, 9.6)
+                    if abs(float(row[9])-target) > .002:
+                        raise ValueError(f"wrong settling frame at {frame}")
+        if resting:
+            report["diagonal_rest_frames"] = 56
         report["diagonal_frames"] = 72
     if diagonal_native:
         if len(actual) != 931:

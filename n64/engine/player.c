@@ -1092,6 +1092,18 @@ static void update_walk_pose(player_t *pl, const input_t *in) {
     bool continuing_walk=was_walking && previous==GAIT_WALK;
     bool coasting=!continuing_walk && !in->turn && !in->move && speed>=.5f &&
                   (fabsf(sideways)>fabsf(forward) || (was_walking && previous!=GAIT_WALK));
+    if (speed<.5f && !in->turn && !in->move && !side) {
+        if (was_walking) {
+            // The walk changes its leading foot at frames ten and thirty.
+            bool left=previous!=GAIT_WALK || pl->walk_frame<10.f || pl->walk_frame>=30.f;
+            pl->walk_variant=left ? GAIT_LEFT_REST : GAIT_RIGHT_REST;
+            pl->walk_frame=previous==GAIT_WALK ? 0.f : 9.f;
+        } else if (previous>=GAIT_RIGHT_REST) {
+            pl->walk_variant=previous;
+            if (pl->walk_frame<9.f) pl->walk_frame=fminf(9.999f,pl->walk_frame+60.f*dt);
+        }
+        return;
+    }
     if (!in->move && (side || coasting || (in->turn && vx*vx+vz*vz<.25f))) {
         bool continuing=was_walking && previous!=GAIT_WALK;
         uint8_t variant=previous;

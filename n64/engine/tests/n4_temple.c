@@ -455,7 +455,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     if (frame==558 || frame==562 || frame==566 || frame==570 ||
         frame==596 || frame==600 || frame==606 ||
         frame==785 || frame==790 || frame==792 || frame==800 ||
-        frame==835 || frame==872 || frame==905 || frame==940) harness_dump_saved(fb,frame);
+        frame==835 || frame==872 || frame==905 || frame==940 ||
+        frame==851 || frame==883 || frame==915 || frame==949) harness_dump_saved(fb,frame);
 #endif
     harness_frame(NULL);
     display_show(fb);

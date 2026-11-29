@@ -131,7 +131,7 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
                     offset=8;
                 }
                 tail+=offset;
-                bool gait=extra>=offset+12 && !memcmp(tail,"MRW",3) && tail[3]<=GAIT_LEFT_SHUFFLE;
+                bool gait=extra>=offset+12 && !memcmp(tail,"MRW",3) && tail[3]<=GAIT_LEFT_REST;
                 if (extra>=offset+12 && (!memcmp(tail,"MRJ",4) || gait) &&
                     be32(tail+8)==snapshot_crc(data,size+offset+8)) {
                     uint32_t bits=be32(tail+4);
@@ -139,9 +139,9 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
                         float seconds;
                         memcpy(&seconds,&bits,4);
                         if (gait) {
-                            if (seconds>=0 && seconds<(tail[3] ? SHUFFLE_FRAMES : WALK_FRAMES)) {
+                            if (seconds>=0 && seconds<gait_frame_limit(tail[3])) {
                                 note.walk_variant=tail[3];
-                                note.walking=true;
+                                note.walking=tail[3]<GAIT_RIGHT_REST;
                                 note.walk_frame=seconds;
                             }
                         } else if (seconds>0 && seconds<=JUMP_POSE_DURATION) note.jump_seconds=seconds;
@@ -188,9 +188,10 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     bool walking=state->player->walking;
     float frame=state->player->walk_frame;
     unsigned variant=state->player->walk_variant;
-    if (variant && (!walking || variant>GAIT_LEFT_SHUFFLE)) { result=PAK_BAD_SAVE; goto done; }
-    if (walking && (jump || !isfinite(frame) || frame<0 || frame>=(variant ? SHUFFLE_FRAMES : WALK_FRAMES))) { result=PAK_BAD_SAVE; goto done; }
-    if (pose || jump || walking) {
+    bool ground_pose=walking || variant>=GAIT_RIGHT_REST;
+    if (variant && (variant>GAIT_LEFT_REST || walking!=(variant<GAIT_RIGHT_REST))) { result=PAK_BAD_SAVE; goto done; }
+    if (ground_pose && (jump || !isfinite(frame) || frame<0 || frame>=gait_frame_limit(variant))) { result=PAK_BAD_SAVE; goto done; }
+    if (pose || jump || ground_pose) {
         if (pose && (pose>STRIKE_STOMP || !state->player->attack_phase ||
             !state->player->attack_kind || state->player->attack_kind>ATTACK_KICK ||
             (pose>=STRIKE_AIR_KICK && state->player->attack_kind!=ATTACK_KICK))) { result=PAK_BAD_SAVE; goto done; }
@@ -211,11 +212,11 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
         store_be32(data+stored+4,snapshot_crc(data,stored+4));
         stored+=8;
     }
-    if (jump || walking) {
+    if (jump || ground_pose) {
         uint32_t bits;
-        memcpy(&bits,walking ? &frame : &jump,4);
-        memcpy(data+stored,walking ? "MRW" : "MRJ",4);
-        if (walking) data[stored+3]=variant;
+        memcpy(&bits,ground_pose ? &frame : &jump,4);
+        memcpy(data+stored,ground_pose ? "MRW" : "MRJ",4);
+        if (ground_pose) data[stored+3]=variant;
         store_be32(data+stored+4,bits);
         store_be32(data+stored+8,snapshot_crc(data,stored+8));
         stored+=12;
@@ -235,12 +236,13 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     if (result!=PAK_OK) goto done;
     const note_t checked=read_note(state,target,verify);
     if (!checked.valid || checked.size!=size || checked.strike_pose!=pose || checked.jump_seconds!=jump ||
-        checked.walking!=walking || checked.walk_variant!=variant || (walking && checked.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
+        checked.walking!=walking || checked.walk_variant!=variant || (ground_pose && checked.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
     if (generation) *generation=next;
     debugf("MR64 pak saved slot=%c generation=%lu bytes=%lu pages=%lu crc=%08lx\n",
            'A'+target,(unsigned long)next,(unsigned long)size,(unsigned long)pages,
            (unsigned long)snapshot_crc(data,size));
-    if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
+    if (state->player->walk_variant>=GAIT_RIGHT_REST) debugf("MR64 pak resting foot=%u frame=%.9f\n",state->player->walk_variant,state->player->walk_frame);
+    else if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
     if (state->player->walking) debugf("MR64 pak walk frame=%.9f\n",state->player->walk_frame);
     if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;
@@ -268,7 +270,8 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     debugf("MR64 pak loaded slot=%c generation=%lu bytes=%lu crc=%08lx\n",
            'A'+latest,(unsigned long)selected.generation,(unsigned long)selected.size,
            (unsigned long)snapshot_crc(data,selected.size));
-    if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
+    if (state->player->walk_variant>=GAIT_RIGHT_REST) debugf("MR64 pak resting foot=%u frame=%.9f\n",state->player->walk_variant,state->player->walk_frame);
+    else if (state->player->walk_variant) debugf("MR64 pak shuffle=%u\n",state->player->walk_variant);
     if (state->player->walking) debugf("MR64 pak walk frame=%.9f\n",state->player->walk_frame);
     if (state->player->jump_pose_seconds>0) debugf("MR64 pak jump seconds=%.9f\n",state->player->jump_pose_seconds);
     result=PAK_OK;

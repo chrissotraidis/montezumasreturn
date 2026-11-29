@@ -98,9 +98,16 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
         shuffle = int(once(pattern, first))
         if int(once(pattern, cold)) != shuffle:
             raise ValueError("shuffle direction differs after load")
+    rest = 0
+    if "MR64 pak resting foot=" in first or "MR64 pak resting foot=" in cold:
+        pattern = r"MR64 pak resting foot=([34]) frame="
+        rest = int(once(pattern, first))
+        if int(once(pattern, cold)) != rest:
+            raise ValueError("resting foot differs after load")
     for tag, key, magic, low, high in (
             ("jump seconds", "jump_pose_seconds", b"MRJ\0", 0, 1.25),
-            ("walk frame", "walk_frame", b"MRW" + bytes([shuffle]), 0, 20.999 if shuffle else 38.999)):
+            ("walk frame", "walk_frame", b"MRW" + bytes([shuffle]), 0, 20.999 if shuffle else 38.999),
+            (f"resting foot={rest} frame", "rest_frame", b"MRW" + bytes([rest]), 0, 10)):
         prefix = f"MR64 pak {tag}="
         if prefix not in first and prefix not in cold:
             continue
@@ -116,6 +123,8 @@ def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_
             raise ValueError(f"invalid {tag} in the Pak")
         motion[key] = value
         stored += 12
+    if rest:
+        motion["resting_foot"] = "left" if rest == 4 else "right"
     if shuffle:
         if "walk_frame" not in motion:
             raise ValueError("missing shuffle frame")

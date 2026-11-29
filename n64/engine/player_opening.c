@@ -143,7 +143,9 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
     } else if (walking && !kick) {
         draw_part(player, 0, ANIM_HIT, player->walk_variant, player->walk_frame / 30.f, slot, lights, count, viewport);
     } else if (standing && !kick) {
-        draw_part(player, 0, ANIM_IDLE, 0, 9.999f / 30.f, slot, lights, count, viewport);
+        bool settling = player->walk_variant >= GAIT_RIGHT_REST;
+        draw_part(player, 0, ANIM_IDLE, player->walk_variant == GAIT_LEFT_REST,
+                  (settling ? player->walk_frame : 9.999f) / 30.f, slot, lights, count, viewport);
     } else if (descending && !kick) draw_part(player, 0, ANIM_RUN, STRIKE_STRAIGHT, seconds, slot, lights, count, viewport);
     if (player->attack_phase) {
         // The original extends to frame five, holds, then retracts toward

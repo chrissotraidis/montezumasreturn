@@ -13,7 +13,7 @@ def records(folder, name):
         return list(csv.DictReader(stream))
 
 
-def check(native, cartridge, strafe=False, diagonal=False):
+def check(native, cartridge, strafe=False, diagonal=False, resting=False):
     visible, raised = native / "visible", native / "raised"
     for name in ("campaign.csv", "entities.csv", "animation.csv"):
         a, b = (records(folder, name) for folder in (visible, raised))
@@ -31,6 +31,9 @@ def check(native, cartridge, strafe=False, diagonal=False):
     if strafe:
         aligned = {785: (898, "MNTRSH", "1"), 790: (908, "MNTRSH", "1"),
                    792: (912, "MNTLSH", "2"), 800: (928, "MNTLSH", "2")}
+    elif resting:
+        aligned = {851: (828, "MNTLSTAN", "4"), 883: (884, "MNTRSTAN", "3"),
+                   915: (948, "MNTLSTAN", "4"), 949: (1016, "MNTRSTAN", "3")}
     elif diagonal:
         aligned = {835: (788, "MNTWALK", "0"), 872: (862, "MNTWALK", "0"),
                    905: (928, "MNTWALK", "0"), 940: (998, "MNTWALK", "0")}
@@ -67,12 +70,14 @@ def check(native, cartridge, strafe=False, diagonal=False):
     report = []
     for frame in (aligned if aligned else (558, 562, 566, 570, 596, 600, 606)):
         state = states[frame]
-        if state[8] != "1":
-            raise ValueError(f"cartridge is not walking at frame {frame}")
+        if state[8] != ("0" if resting else "1"):
+            raise ValueError(f"unexpected movement at frame {frame}")
         phase = float(state[9])
 
         def gap(candidate):
             distance = abs(candidate[0] - phase)
+            if resting:
+                return distance
             return min(distance, (20.999 if strafe else 38.999) - distance)
 
         if aligned:
@@ -104,6 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("cartridge", type=Path, help="paired view logs and decoded view-png / view_hidden-png")
     route = parser.add_mutually_exclusive_group()
     route.add_argument("--diagonal", action="store_true", help="compare the four diagonal poses")
+    route.add_argument("--resting", action="store_true", help="compare the resting foot after each diagonal")
     route.add_argument("--strafe", action="store_true", help="compare the four aligned sidestep samples")
     args = parser.parse_args()
-    print(json.dumps(check(args.native, args.cartridge, args.strafe, args.diagonal), indent=2))
+    print(json.dumps(check(args.native, args.cartridge, args.strafe, args.diagonal, args.resting), indent=2))
