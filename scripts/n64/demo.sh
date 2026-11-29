@@ -14,14 +14,17 @@ case "${2:-standard}" in
 esac
 out="$mr64_repo/build/n64/demo/$label"
 [[ ! -e "$out" ]] || { echo "Existing demo preserved; choose a fresh label: $out" >&2; exit 2; }
-mkdir -p "$out"
+mkdir -p "$(dirname "$out")"
+mkdir "$out"
 python3 scripts/n64/demo_provenance.py "$mr64_repo" "$out"
 bash scripts/n64/doctor.sh > "$out/doctor.log"
 MR64_ASSET_OUT="$out/assets" MR64_FS_ROOT="$out/fs" MR64_INCLUDE_TEST_RECORDINGS=0 MR64_FRONTEND_ASSETS=1 \
 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
     bash scripts/n64/assets.sh t1 T1.LEV > "$out/assets.log" 2>&1
-make -C n64/engine -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
-mv n64/engine/n4_play.z64 "$out/Temple-Demo.z64"
+# The SDK writes its final ROM into make's working directory.
+make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
+    -j8 BUILD_DIR="$out/obj" FS_ROOT="$out/fs" n4_play.z64 > "$out/build.log" 2>&1
+mv "$out/n4_play.z64" "$out/Temple-Demo.z64"
 python3 n64/tools/check_campaign_files.py "$out/fs/t1" "$out/obj/t1.dfs" "$out/Temple-Demo.z64" > "$out/cartridge-files.json"
 python3 scripts/n64/rom_order.py "$out/Temple-Demo.z64" "$out/Temple-Demo.n64"
 python3 n64/tools/playtest_profile.py "$out" > "$out/profile.log"

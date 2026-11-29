@@ -11,6 +11,12 @@ For a ready-to-play private review copy on another machine, use the
 [review handoff](REVIEW_HANDOFF.md). It includes a portable launcher that generates
 settings locally; the development build folder itself has machine-specific paths.
 
+### Building both Temple renderers
+
+Give each invocation of `scripts/n64/demo.sh` its own fresh label. The standard and RDP compatibility builds can run at the same time. Each invocation links, verifies and packages the cartridge inside its own output directory. Reusing an existing label stops before writing to that directory.
+
+A simultaneous pair reproduced both earlier cartridges byte for byte in both ROM byte orders. Each contained the same 202 verified Temple files (4,722,547 payload bytes). The standard little-endian image had SHA-256 `9e7e9f312acc05c0c43a68a24a9790d855e861ec58ad20fdfcd6f2c668412322`. The RDP compatibility image had SHA-256 `e735c96d021cd6b61340a39c8f9791463e3866e92faeea56f389f28220ff948f`. Both are 5,292,032 bytes.
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line

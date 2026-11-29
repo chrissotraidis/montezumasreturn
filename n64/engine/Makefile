@@ -86,6 +86,7 @@ n4_controls.z64: N64_ROM_TITLE = "MR64 N4 controls"
 n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
+n4_play.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
 # Keep full line and inline diagnostics in the production cartridge. The GNU
 # resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.
