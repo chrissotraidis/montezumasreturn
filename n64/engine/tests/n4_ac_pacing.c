@@ -1,4 +1,4 @@
-// Load the earned Temple AC note, then measure ordinary play through this room.
+// Load the earned Temple note, then measure ordinary play through this room.
 #include <libdragon.h>
 #include <stdio.h>
 #include <string.h>
@@ -58,7 +58,12 @@ static void ac_lighting(const level_t *level, bool warm) {
 
 static void ac_after_draw(const level_t *level, const player_t *player, float seconds, const surface_t *image) {
     if (!ac_used) return;
-    if (strncmp(level->world.rooms[player->room].name, "AC", 8)) harness_done("fail AC replay left room");
+    static int measured_room = -1;
+    if (measured_room < 0) {
+        measured_room = player->room;
+        debugf("MR64 pacing room=%.8s\n", level->world.rooms[measured_room].name);
+    }
+    if (player->room != measured_room) harness_done("fail pacing replay left room");
     if (ac_used != AC_WARM && ac_used != AC_WARM + AC_MEASURE) return;
     rspq_wait();
     const uint32_t now = (uint32_t)get_ticks_us();

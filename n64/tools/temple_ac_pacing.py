@@ -1,4 +1,4 @@
-"""Prepare a cold Temple AC pacing run, or check the completed cartridge sample."""
+"""Prepare a cold Temple room pacing run, or check the completed cartridge sample."""
 import argparse
 import csv
 import hashlib
@@ -22,16 +22,16 @@ COUNT = WARM + MEASURE
 POSE = ("player_x", "player_y", "player_z", "yaw", "stage_seconds")
 
 
-def prepare(out, sim, level, recording, trace, tick):
+def prepare(out, sim, level, recording, trace, tick, room="AC"):
     raw = recording.read_bytes()
     if (raw[:8] != b"MR64RP01" or len(raw) < 12 or
             len(raw) != 12 + 6 * struct.unpack_from(">I", raw, 8)[0]):
         raise ValueError("invalid controller recording")
     with trace.open(newline="") as stream:
         rows = list(itertools.islice(csv.DictReader(stream), tick - 1, tick + COUNT))
-    if (len(rows) != COUNT + 1 or any(int(r["tick"]) != tick + i or r["room"] != "AC"
+    if (len(rows) != COUNT + 1 or any(int(r["tick"]) != tick + i or r["room"] != room
                                      for i, r in enumerate(rows))):
-        raise ValueError("choose a complete AC interval in the fresh-start host route")
+        raise ValueError(f"choose a complete {room} interval in the fresh-start host route")
     note = out / "notes" / "MR64.HB-TEMPLE.A"
     note.parent.mkdir()
     env = dict(os.environ, MR64_START_FIRST="1", MR64_LEVEL_NAME="t1")
@@ -50,7 +50,7 @@ def prepare(out, sim, level, recording, trace, tick):
             if len(tail) == 2 * COUNT:
                 break
         if len(tail) != 2 * COUNT:
-            raise ValueError("AC interval extends beyond the recording")
+            raise ValueError("room interval extends beyond the recording")
         inputs.write("STOP\n")
         inputs.seek(0)
         args = [sim, level, recording, "feedback"]
@@ -65,6 +65,7 @@ def prepare(out, sim, level, recording, trace, tick):
                     raise ValueError(f"cold host differs at tick {original['tick']}")
             if proc.wait():
                 raise ValueError("cold host replay failed")
+    (out / "room.txt").write_text(room + "\n")
     (out / "fs/t1/ac-buttons.bin").write_bytes(tail)
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
 
@@ -74,7 +75,7 @@ def check(out, log):
     expected = json.loads((out / "expected.json").read_text())
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
     if [s[0] for s in samples] != [str(WARM), str(COUNT)] or any(list(s[1:]) != expected[s[0]] for s in samples):
-        raise ValueError("cartridge AC window differs from the cold host route")
+        raise ValueError("cartridge pacing window differs from the cold host route")
     match = re.search(r"^MR64 AC frames=(\d+) elapsed_us=(\d+) fps=([\d.]+)$", text, re.M)
     if not match or "MR64 DONE ok AC pacing sample " not in text:
         raise ValueError("missing completed AC pacing interval")
@@ -87,18 +88,23 @@ def check(out, log):
         if room in lighting:
             raise ValueError(f"repeated lighting counters for {room}")
         lighting[room] = dict(hits=int(hits), misses=int(misses), shade_us=int(shade), copy_us=int(copy))
-    ac = lighting.get("AC")
-    if ac is None or ac["hits"] + ac["misses"] != frames:
-        raise ValueError("missing AC room lighting draws")
+    room_file = out / "room.txt"
+    room = room_file.read_text().strip() if room_file.exists() else "AC"
+    reported_rooms = re.findall(r"^MR64 pacing room=(\S+)$", text, re.M)
+    if (room_file.exists() or reported_rooms) and reported_rooms != [room]:
+        raise ValueError("cartridge measured a different room")
+    measured = lighting.get(room)
+    if measured is None or measured["hits"] + measured["misses"] != frames:
+        raise ValueError(f"missing {room} lighting draws")
     capture = re.search(r"^MR64 AC final_frame=(\d+)$", text, re.M)
     if not capture:
         raise ValueError("missing final AC frame marker")
     with Image.open(log.parent / f"frame-{capture[1]}.png") as image:
         rgb = image.convert("RGB")
         if rgb.size != (320, 240) or rgb.getbbox() is None:
-            raise ValueError("expected a visible 320 by 240 AC frame")
+            raise ValueError("expected a visible 320 by 240 room frame")
         pixels = hashlib.sha256(rgb.tobytes()).hexdigest()
-    return dict(frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
+    return dict(room=room, frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
                 final_rgb_sha256=pixels,
                 meets_30_fps=frames*1000000 >= 30*elapsed)
 
@@ -110,6 +116,7 @@ if __name__ == "__main__":
     for name in ("out", "sim", "level", "recording", "trace"):
         build.add_argument(name, type=Path)
     build.add_argument("tick", type=int)
+    build.add_argument("--room", default="AC")
     audit = commands.add_parser("check")
     audit.add_argument("out", type=Path)
     audit.add_argument("log", type=Path)
