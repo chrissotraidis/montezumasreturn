@@ -181,3 +181,9 @@ PY
 ```
 
 Pass the native gameplay PPM after the emulator log as the sixth argument to `dragonfly_cartridge.sh verify`. The optional check writes `opening-view.json`. The checker rejected the blank boot image, a cartridge opening shifted down eight rows, and the boss capture.
+
+### Revised normal Dragonfly clear on ares
+
+From WENTER, the hard-landing route collected all 60 treasures, defeated all nine boss enemies and reached WATEND with 54,500 points, one hat and two deaths. All 60,935 host and cartridge states matched across 60,934 inputs, with zero position error. The revised opening also passed the Mac entrance-image comparison above. Four two-second stereo and framebuffer windows passed. The mixer produced 34,553,344 stereo frames with zero clipping or underruns, and all 30,720 audited samples matched.
+
+The run presented 30,481 frames at 28.24 fps overall, below the 30 fps target. The slowest complete thousand-input interval by submitted-frame count was 6,001–7,000 in WRITE at 17.96 fps. Peak memory footprint was 6,559,744 bytes. The replay and reports are private under `build/landing/dragon-cart/run.qBkosJ` and its parent. This cartridge predates the water lookup and model residency timing candidates.

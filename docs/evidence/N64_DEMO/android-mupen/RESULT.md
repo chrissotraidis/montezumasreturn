@@ -85,3 +85,15 @@ python3 n64/tools/check_campaign_opening_images.py \
 ### FZ graphics initialization
 
 The experimental 32-bit cartridge-read build on the FZ cached interpreter advanced as far as the playable campaign's main function. It reported 8 MiB and entered graphics initialization. With the CXD4 signal processor and dummy video, the first queue synchronization timed out after 200 ms inside `rdpq_init`. The ROM emitted a guest backtrace and presented zero frames across eight one-second observations. This narrows the remaining startup failure for that private build. The downloadable ROMs retain their original loader and SDK. The published AE app's separate startup failure and the owner's phone report still stand.
+
+### RetroArch app touch entry on Android 15
+
+On the arm64 virtual device, the unmodified RetroArch 1.22.2 Android frontend opened the production compatibility campaign with its game-specific options file and bundled N64 touch overlay. The first-launch screen had an Android fullscreen prompt above a RetroArch core prompt. After dismissing the Android prompt and selecting **Load Once** for the previously checked ParaLLEl core, RetroArch logged the matching `ParaLLEl N64/Full-Campaign.opt` and started the ROM. Ordinary Android touchscreen events on the overlay's Start button opened the game menu, selected New Game, paused in NGCAVE at 10.751919 stage seconds and resumed at the same clock. Screenshots and corresponding guest transitions are private under `build/landing/android/parallel/frontend-load-once`. The ROM and options matched the private Downloads copies by SHA-256. This confirms the app path and Start mapping on virtual Android. Physical phone, Kishi and a complete Android campaign run remain open.
+
+### Standalone Temple save and audio on Android
+
+The Android ParaLLEl core harness used the pause menu to save at 9.967929 stage seconds. A fresh process loaded the 12,816-byte note (51 pages, generation 1, CRC `87878e0e`) through the title. After analog input, a second Start press paused at 11.455910 seconds. The output between loading and pausing contained 55,458 stereo frames with nonzero energy in both channels and no clipped samples. The stored note passed the directory, allocation and CRC checks.
+
+Two more cold processes loaded copies of the earlier desktop note with CRC `f9780a98`. The handed-off compatibility demo and the new model residency build both restored 10.703919 seconds and paused again at 12.159901 seconds. Across the two builds, all nine captured images and the 55,458 stereo frames were byte-identical. Both input save files retained their original contents. Physical speaker output and a full demo playthrough on Android remain open.
+
+The FZ cached interpreter repeated the private graphics initialization probe with its own ParaLLEl RSP plugin. It reached the same queue timeout as CXD4 and produced zero game frames in the eight observations.
