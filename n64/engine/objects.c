@@ -143,16 +143,24 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
     o->blocks = calloc(count, sizeof(rspq_block_t *));
     o->geometry_blocks=calloc(models,sizeof *o->geometry_blocks);
-    if (!o->geometry_blocks) return false;
+    if (!o->matrices || !o->blocks || !o->geometry_blocks) return false;
+    unsigned empty=0;
+    size_t skipped_bytes=0;
     for (int i = 0; i < count; ++i) {
         const int nodes = model_of(o, i)->node_count;
-        o->matrices[i] = malloc_uncached(2 * nodes * sizeof(T3DMat4FP));
+        const size_t bytes = 2 * nodes * sizeof(T3DMat4FP);
+        if (!o->drawable_models[o->bodies->list[i].inst->model]) {
+            ++empty;
+            skipped_bytes+=bytes;
+            continue;
+        }
+        o->matrices[i] = malloc_uncached(bytes);
+        if (!o->matrices[i]) return false;
         pose_nodes(o, i, o->matrices[i]);
     }
     o->matrix_cache=calloc(count,sizeof(matrix_pose_t));
-    unsigned empty=0;
-    for(int i=0;i<count;++i)empty+=!o->drawable_models[o->bodies->list[i].inst->model];
-    debugf("MR64 objects empty_draw_instances=%u total=%d\n",empty,count);
+    debugf("MR64 objects empty_draw_instances=%u total=%d skipped_matrix_bytes=%lu\n",
+           empty,count,(unsigned long)skipped_bytes);
     return true;
 }
 

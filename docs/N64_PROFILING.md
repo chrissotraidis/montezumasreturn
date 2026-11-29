@@ -268,4 +268,30 @@ A host comparison ran the previous and revised selection functions on the same g
 | Perfect Dragonfly | 60,000 | 9,981 | 62 | 413 |
 | Rat Race | 35,000 | 53 | 53 | 375 |
 
-The fresh interactive compatibility Temple build passed its 202-file cartridge audit. A separate instrumented cartridge uses the same Temple replay as the collision-lookup comparison for timing and framebuffer checks. Its measured frame rate is pending. The local differential simulator and route logs are in `build/landing/body-residency`.
+The fresh interactive compatibility Temple build passed its 202-file cartridge audit. A separate instrumented cartridge uses the same Temple replay as the collision-lookup comparison for timing and framebuffer checks. Ares subsequently completed both cartridges. All 26,526 player rows, the entity trace and four captured framebuffers matched. The model selection change gave 31.126 fps overall versus 31.176 before. The uninterrupted PLACE boss window measured 25.084 versus 25.252 fps. Intervals below 30 fps rose from four to five. Both cartridges passed the audio and video checks. This pair demonstrated fewer scans without a measurable improvement in Temple pacing. The local differential simulator and route logs are in `build/landing/body-residency`.
+
+### Graphics matrix allocation for invisible objects
+
+Stage loading previously allocated two GPU matrix sets for every placed object,
+including collision and event objects whose model has zero draw batches.
+The renderer now allocates these sets only for objects with drawable geometry.
+Object state, attachments, collision, particle prototypes and animation data
+remain available. Campaign teardown releases the sets that were allocated.
+
+| Layout | Objects without draw batches | Matrix bytes before | Matrix bytes after |
+| --- | ---: | ---: | ---: |
+| Temple | 116 of 320 | 104,576 | 89,472 |
+| Normal Lair | 136 of 376 | 141,568 | 124,032 |
+| Dragonfly | 227 of 413 | 148,480 | 115,968 |
+| Halls | 107 of 355 | 112,896 | 99,072 |
+
+Counting the placed instances and model nodes in all 27 assembled layouts
+gives reductions ranging from 512 bytes in Bonus 8 to 32,512 bytes in
+Dragonfly. These are allocation requests for two 64-byte matrices per node.
+Allocator overhead and measured peak heap use are outside this count.
+
+The rebuilt interactive Temple and campaign cartridges passed their 213-file
+and 2,736-file checks, respectively. Each linked filesystem matched its prior
+release build byte for byte. The new guest startup log reports the skipped
+matrix bytes. The Android opening, cold save and campaign restore checks are
+queued. The downloadable Android playtest still uses the preceding build.
