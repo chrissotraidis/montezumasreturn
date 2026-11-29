@@ -16,7 +16,7 @@ typedef enum { MENU_NONE, MENU_NEW_GAME, MENU_SAVE_GAME, MENU_LOAD_GAME
 #endif
 } menu_action_t;
 #ifdef MR64_ASSEMBLED
-typedef enum { STAGE_TEMPLE, STAGE_CAT, STAGE_LAIR, STAGE_COUNT } menu_stage_t;
+typedef enum { STAGE_TEMPLE, STAGE_CAT, STAGE_LAIR, STAGE_DRAGONFLY, STAGE_COUNT } menu_stage_t;
 const char *frontend_stage_directory(menu_stage_t stage);
 const char *frontend_stage_name(menu_stage_t stage);
 #endif

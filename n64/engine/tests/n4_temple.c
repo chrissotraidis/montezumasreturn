@@ -566,6 +566,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_COLD_PAK_PROBE
         pad=cold_pad();
 #endif
+#ifdef MR64_LAIR_DRAGONFLY_TRANSFER
+        pad=transfer_pad(&frontend,ticks);
+#endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         pad=cat_lair_pad(&frontend,ticks);
 #endif
@@ -589,7 +592,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (action==MENU_LOAD_OTHER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
-            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair..."};
+            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly..."};
             frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
@@ -755,6 +758,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(events->complete || campaign_finished(campaign)){
             finish_menu(events,campaign,player);paused=frontend_blocked(&frontend);
         }
+#endif
+#ifdef MR64_LAIR_DRAGONFLY_TRANSFER
+        if (transfer_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         if (cat_lair_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
@@ -1168,7 +1174,8 @@ load_stage:
     campaign_stage_close(&level,&objects,&events,&actors,&factories,&particles,&scene_lights,&stage_assets);
     render_scene_lights=false;
     if (!strcmp(stage_rom_root(),"rom:/t1/")) debugf("MR64 Temple retired used=%u\n",(unsigned)mallinfo().uordblks);
-    else debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
+    else if (!strcmp(stage_rom_root(),"rom:/rec/")) debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
+    else debugf("MR64 %s retired used=%u\n",stage_rom_root(),(unsigned)mallinfo().uordblks);
     stage_directory(next_stage);
     goto load_stage;
 #endif

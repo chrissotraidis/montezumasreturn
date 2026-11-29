@@ -7,7 +7,7 @@
 #include "../campaign.h"
 #include "../frontend.h"
 #include "../harness.h"
-#include "../input.h"
+#include "../input_n64.h"
 #include "../level.h"
 #include "../music.h"
 #include "../effects.h"
@@ -47,11 +47,7 @@ static joypad_inputs_t cat_lair_pad(const frontend_t *m, unsigned tick) {
         if (used>=count || fread(&dt,4,1,tail)!=1 || dt!=.016f || fread(&keys,2,1,tail)!=1)
             harness_done("fail Cat did not exit on recorded inputs");
         ++used;
-        pad.stick_x=80*((bool)(keys&ACT_RIGHT)-(bool)(keys&ACT_LEFT));
-        pad.stick_y=80*((bool)(keys&ACT_FORWARD)-(bool)(keys&ACT_BACK));
-        pad.btn.a=!!(keys&ACT_JUMP);pad.btn.b=!!(keys&ACT_KICK);pad.btn.z=!!(keys&ACT_PUNCH);
-        pad.btn.c_left=!!(keys&ACT_SLIDE_LEFT);pad.btn.c_right=!!(keys&ACT_SLIDE_RIGHT);
-        pad.btn.c_up=!!(keys&ACT_GLANCE_UP);pad.btn.c_down=!!(keys&ACT_GLANCE_DOWN);
+        pad=input_replay_pad(keys);
     }
     return pad;
 }

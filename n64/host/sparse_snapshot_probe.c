@@ -93,6 +93,26 @@ int main(void) {
     expect(!snapshot_validate(&state,data,length,NULL),"invalid loaded path metadata rejected");
     instances[1].path_count=1;
     expect(snapshot_write(&state,7,again,sizeof again)==length && !memcmp(data,again,length),"metadata rejection did not apply state");
+    // Cross the Pak boundary by adding independent pickup flags, including
+    // a partially occupied final byte. A CRC-valid nonzero padding bit fails.
+    actors.pickup_count=(int)(SNAPSHOT_DENSE_LIMIT-length)+9;
+    actors.pickup_count|=1;
+    actors.taken=calloc(actors.pickup_count,sizeof *actors.taken);
+    if (!actors.taken) return 2;
+    for (int i=0;i<actors.pickup_count;++i) actors.taken[i]=i%3==1;
+    const size_t packed=snapshot_write(&state,9,other,SNAPSHOT_DENSE_LIMIT);
+    expect(packed==length+(actors.pickup_count+7u)/8 && (other[38]&8),"over-limit pickup flags pack");
+    memset(actors.taken,0,actors.pickup_count*sizeof *actors.taken);
+    expect(snapshot_read(&state,other,packed,NULL),"restore packed flags");
+    for (int i=0;i<actors.pickup_count;++i) expect(actors.taken[i]==(i%3==1),"pickup flag restored");
+    actors.taken[actors.pickup_count-1]=!actors.taken[actors.pickup_count-1];
+    expect(snapshot_write(&state,9,again,sizeof again)==packed,"repack changed final pickup");
+    const size_t last_bitmap=changed_float(again,other,packed);
+    if (last_bitmap>=packed) return 2;
+    other[last_bitmap]|=0x80;crc(other,packed);
+    expect(!snapshot_read(&state,other,packed,NULL),"reject set pickup padding");
+    expect(snapshot_write(&state,9,legacy,sizeof legacy)==packed && !memcmp(again,legacy,packed),"invalid pickup record preserves state");
+    free(actors.taken);actors.taken=NULL;actors.pickup_count=0;
     list[1].theta[0]=NAN;
     expect(!snapshot_write(&state,7,again,sizeof again),"authored nonfinite state rejected");
     list[1].theta[0]=.25f;list[0].linear[2]=NAN;
