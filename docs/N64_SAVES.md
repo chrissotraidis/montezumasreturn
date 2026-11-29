@@ -2,6 +2,8 @@
 
 The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the map and saves and restores playable WENTER. A flushed 32 KiB Controller Pak retained the original 14,243-byte Lair note alongside the new 13,608-byte Dragonfly note. [Lair-to-Dragonfly cartridge evidence](evidence/N5/lair-dragonfly-transfer/RESULT.md)
 
+Two historical Dragonfly saves also reached the exit on the current portable core. Fresh processes reproduced the rest of each route from a new underwater or mid-fight save. [Dragonfly save measurements](evidence/N5/dragonfly-monkey-transfer/RESULT.md#playing-both-historical-dragonfly-saves-on-the-current-core)
+
 **Temple lighting and compact scene saves pass scoped integration checks.**
 Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
 7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927

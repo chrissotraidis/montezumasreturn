@@ -3,7 +3,7 @@ from fixtures.dragonfly_perfect import DragonflyPerfect, ENTITY_NAMES
 from fixtures.temple_n64 import N64Temple
 
 
-class DragonflyPerfectLandings(DragonflyPerfect):
+class DragonflySafeLandings:
     def defeat_vent_guard(self):
         yield from N64Temple.fight_guard(self, "NICKEL", 40)
 
@@ -28,6 +28,10 @@ class DragonflyPerfectLandings(DragonflyPerfect):
         if self.f("health") != health or abs(self.f("player_y") - .49) > .1:
             raise ValueError("missed the safe landing beside the sockets")
         yield from super().descend_to_sockets()
+
+
+class DragonflyPerfectLandings(DragonflySafeLandings, DragonflyPerfect):
+    pass
 
 
 control = DragonflyPerfectLandings().control

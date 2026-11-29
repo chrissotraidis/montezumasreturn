@@ -55,6 +55,9 @@ class DragonflyN64Finish(SwarmEvidence, DragonflyN64BossEntry):
     def finish_dragonfly(self):
         yield from self.use_octopus_sockets()
         yield from self.take_updraft()
+        yield from self.clear_arena()
+
+    def clear_arena(self):
         yield from self.go(-21, -47.8, 4, .25)
         for name in FIGHT_ORDER:
             if name == "MMIKE1":
