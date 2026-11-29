@@ -10,6 +10,7 @@
 
 static unsigned round_number, result_ticks, used, count;
 static FILE *recording;
+static unsigned save_ticks;
 static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign_t *c,const actors_t *a) {
     joypad_inputs_t pad={0};
     if (m->screen==MENU_ATTRACT || m->screen==MENU_TITLE) {
@@ -21,6 +22,26 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
         m->screen=MENU_STAGE_MAP;
         debugf("MR64 synthetic Lair bonus eligibility\n");
         round_number=1;
+        return pad;
+    }
+    if (round_number==2 && !m->in_bonus) {
+        // After the first timeout, enter ordinary Lair and save its 18% bonus history.
+        switch (++save_ticks) {
+        case 4:case 20:case 28:pad.btn.a=1;break;
+        case 8:pad.btn.start=1;break;
+        case 12:pad.btn.l=1;break;
+        case 14:
+            if (m->screen!=MENU_PAUSE || !m->notice || strcmp(m->notice,"Saved to Controller Pak") ||
+                m->stage!=STAGE_LAIR || m->best_bonus_percent[STAGE_LAIR]!=18 || m->perfect_bonuses)
+                harness_done("fail Lair partial bonus save");
+            debugf("MR64 saved Lair bonus best=18 perfect=0\n");break;
+        case 16:pad.btn.d_up=1;break;
+        case 24:pad.btn.d_down=1;break;
+        case 32:
+            if (m->selected!=STAGE_LAIR || !frontend_bonus_available(m))
+                harness_done("fail saved Lair map replay");
+            pad.btn.r=1;break;
+        }
         return pad;
     }
     if (m->screen==MENU_STAGE_MAP) {pad.btn.r=1;return pad;}
@@ -38,7 +59,7 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
             if (round_number==3) harness_done("ok partial perfect and replayed TRAP history");
             fclose(recording);recording=NULL;
         }
-        pad.btn.d_down=result_ticks==3;
+        pad.btn.d_down=round_number==2 && result_ticks==3;
         if (result_ticks==6) {pad.btn.start=1;++round_number;result_ticks=0;}
         return pad;
     }

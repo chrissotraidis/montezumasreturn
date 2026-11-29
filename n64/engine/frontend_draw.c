@@ -2,6 +2,7 @@
 #include "frontend.h"
 #include "hud.h"
 #include <libdragon.h>
+#include <stdio.h>
 
 static sprite_t *title_art,*stone,*temple,*hat;
 static void box(int x,int y,int right,int bottom,color_t color) {
@@ -189,7 +190,13 @@ static void stage_map(const frontend_t *m) {
         box(192,43,306,61,RGBA32(38,24,14,255));
         button(199,57,'L',"Boss start");
     }
-    const char *bonus_caption=m->perfect_bonuses&(1u<<m->selected) ? "Bonus cleared" : "Bonus round";
+    char percent_label[16];
+    const char *bonus_caption="Bonus round";
+    if (m->perfect_bonuses&(1u<<m->selected)) bonus_caption="Bonus cleared";
+    else if (m->best_bonus_percent[m->selected]) {
+        snprintf(percent_label,sizeof percent_label,"Bonus %u%%",(unsigned)m->best_bonus_percent[m->selected]);
+        bonus_caption=percent_label;
+    }
     if (m->unlocked==STAGE_HALLS) {
         box(4,187,134,225,RGBA32(38,24,14,255));
         box(186,187,316,225,RGBA32(38,24,14,255));
