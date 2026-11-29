@@ -76,6 +76,17 @@ class ProfileGateTests(unittest.TestCase):
         self.assertFalse(inspect([records[0], *records])["valid"])
         self.assertFalse(inspect(records, dict(total, frames=12999))["valid"])
 
+    def test_final_progress_at_exact_multiple_includes_the_completion_fence(self):
+        lines = ("MR64 profile progress=1000 elapsed_us=16000000 frames=501 presented=500\n"
+                 "MR64 profile progress=2000 elapsed_us=32000000 frames=1001 presented=1000")
+        timing = dict(frames=1001, elapsed_us=33000000)
+        result = GATE.profile_intervals(lines, timing, 2000)
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["windows"][-1]["frames"], 501)
+        self.assertEqual(result["windows"][-1]["elapsed_us"], 17000000)
+        self.assertEqual(result["below_30"], 1)
+        self.assertFalse(GATE.profile_intervals(lines, dict(timing, frames=1000), 2000)["valid"])
+
     def test_legacy_profile_is_identified_separately(self):
         report=self.report(schema=None)
         self.assertTrue(report['passed'])

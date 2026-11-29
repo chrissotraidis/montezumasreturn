@@ -178,3 +178,11 @@ The retained direct-entry ares runs presented every submitted framebuffer. Six r
 The mixer submitted 14,533,632 stereo frames across the nine runs, with zero reported clips or underruns. The cached PCM matched the audio interface buffer in all 30,720 channel samples audited per run. Re-extracting the four capture windows per stage yielded 36 non-silent stereo excerpts of 64,000 frames each. Comparing the mixed gameplay openings to isolated music renders did not pass the project's music-only waveform gate. The captured audio establishes delivery and level, while musical fidelity during gameplay remains a separate listening and comparison task.
 
 For a current GEMBOX comparison, the rebuilt host replay matched all 1,570 reference states, including the 30/30 finish, with zero position error. Current cartridge timing still needs a fresh measurement.
+
+### Slow windows within the perfect routes
+
+The 1,000-input progress records expose a fourth stage with a local slowdown. TOP averaged 31.24 fps overall but submitted only 29.47 fps over the first 1,000 inputs. WHIRL fell below 30 in all three measured intervals (lowest 23.70 fps), ANGLES in all four (25.85), and GEMBOX in both (22.51). Every submitted frame finished by each route's final fence. These historical builds counted submissions at intermediate boundaries. Current perfect-route builds also record completed frames at those boundaries.
+
+In the historical GEMBOX profile, room lighting missed its cache on all 785 draws. Shading the 146 packed vertex pairs took 6.20 seconds of the 32.73-second run. The draw section peaked at 59.18 ms at input 392. The pipeline completion fence peaked at 24.53 ms at input 412. Section durations can overlap. WHIRL and ANGLES likewise recorded zero full room-light cache hits.
+
+A fresh perfect route from the bonus clock script writes its measurements to the private output directory as `pacing.json`. To require the 8 MiB peak-memory budget and at least 30 completed fps over the route and each measured interval, run `python3 n64/tools/bonus_route_pacing.py OUT/ares/log.txt OUT/rom.csv --require-budget`.

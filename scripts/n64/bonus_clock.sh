@@ -109,3 +109,6 @@ python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-e
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" >"$out/parity.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
 python3 n64/tools/check_bonus_result.py "$out/ares/log.txt" "$out/rom.csv" "$outcome" ${check_args[@]+"${check_args[@]}"} >"$out/outcome.json"
+if [[ $outcome == perfect ]]; then
+    python3 n64/tools/bonus_route_pacing.py "$out/ares/log.txt" "$out/rom.csv" >"$out/pacing.json"
+fi

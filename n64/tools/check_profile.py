@@ -16,19 +16,29 @@ def numbers(line):
 
 
 def temple_intervals(log, timing, ticks):
+    if ticks != 26525:
+        return {"valid": False, "reason": "incomplete standalone Temple trace"}
+    return profile_intervals(log, timing, ticks)
+
+
+def profile_intervals(log, timing, ticks):
     """Measure successive 1,000-input windows and the tail through the final fence."""
     records = [numbers(line) for line in log.splitlines() if line.startswith("MR64 profile progress=")]
     expected = list(range(1000, ticks + 1, 1000))
-    if ticks != 26525 or [r.get("progress") for r in records] != expected:
-        return {"valid": False, "reason": "incomplete standalone Temple trace"}
+    if ticks <= 0 or [r.get("progress") for r in records] != expected:
+        return {"valid": False, "reason": "missing progress records"}
     has_presented = ["presented" in row for row in records]
     if any(has_presented) and not all(has_presented):
         return {"valid": False, "reason": "missing presentation count"}
-    counter = "presented" if all(has_presented) else "frames"
+    counter = "presented" if records and all(has_presented) else "frames"
     if any(row.get(counter, 0) > row.get("frames", 0) for row in records):
         return {"valid": False, "reason": "presentation count exceeds submitted frames"}
     previous_tick = previous_frames = previous_us = 0
     windows = []
+    if records and records[-1]["progress"] == ticks:
+        last = records.pop()
+        if last["elapsed_us"] > timing["elapsed_us"] or last["frames"] != timing["frames"]:
+            return {"valid": False, "reason": "terminal progress differs from final fence"}
     for row in [*records, {"progress": ticks, counter: timing["frames"], "elapsed_us": timing["elapsed_us"]}]:
         frames = row.get(counter, 0) - previous_frames
         elapsed = row.get("elapsed_us", 0) - previous_us
