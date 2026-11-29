@@ -321,3 +321,9 @@ The 320 × 240 Cat results, Lair entrance and Dragonfly entrance matched their e
 The same fresh New Game completed Dragonfly at input 60,934 in WATEND with all 60 treasures, 54,500 points and one hat. Every one of the 245 scheduled states matched the independent host trace. The mixer advanced by 34,718,208 stereo frames between its Dragonfly boundary samples. The earned map opened Monkey in INAPE, and the first 500 inputs matched all three scheduled host samples through TOAPE. The 320 × 240 Dragonfly entrance, Dragonfly results and Monkey entrance matched the previous assembled-cartridge captures pixel for pixel.
 
 Dragonfly still misses the 30 fps target in sections. Matching the cartridge timing windows to host stage times and retaining only windows spent entirely in WRITE yielded 35 samples with a median of 21.15 fps. The previous full run had 37 such windows with a median of 19.94 fps. These measurements cover the fixed-input ares runs.
+
+### Monkey results and normal Circus entry after perfect Temple
+
+The same uninterrupted New Game completed Monkey Madness at input 45,117 in GONER with 18,600 points, 19 treasures and one hat. All 182 scheduled states matched the host. The mixer advanced by 23,268,864 stereo frames between the Monkey boundary samples. The map opened Circus in FIVEJUMP, where the first 250 inputs gave Max two treasures and 1,000 points. The Monkey entrance, Monkey results and Circus entrance all matched the previous assembled-cartridge captures pixel for pixel.
+
+Across 144 complete gameplay timing windows in Monkey, nine fell below 30 fps. The median was 31.155 fps. The slowest window measured 26.34 fps over inputs 8,418 through 8,681 in HUBEAST.
