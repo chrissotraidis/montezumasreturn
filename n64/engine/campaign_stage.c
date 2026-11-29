@@ -28,7 +28,7 @@ static void close_objects(objects_t *o) {
     residency_destroy(&o->animation_stream.cache);
     for (int i=0;i<b->count;++i) {
         free(b->list[i].query_indices);
-        free_uncached(o->matrices[i]);
+        if (o->matrices[i]) free_uncached(o->matrices[i]);
     }
     for (int m=0;m<b->model_count;++m) {
         free(b->model_boxes[m]);
