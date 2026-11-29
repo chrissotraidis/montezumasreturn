@@ -185,6 +185,10 @@ static void stage_map(const frontend_t *m) {
     }
     box(49,16,271,40,RGBA32(38,24,14,255));
     text(3,2,49,34,222,frontend_stage_name(m->selected));
+    if (frontend_boss_available(m)) {
+        box(192,43,306,61,RGBA32(38,24,14,255));
+        button(199,57,'L',"Boss start");
+    }
     if (m->unlocked==STAGE_HALLS) {
         box(4,187,134,225,RGBA32(38,24,14,255));
         box(186,187,316,225,RGBA32(38,24,14,255));
@@ -262,7 +266,9 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             box(48,159,272,183,ink);
             text(4,2,49,175,222,m->notice);
         }
-        button(89,201,'A',"Load");button(184,201,'B',"Back");
+        if (m->boss_layouts) {
+            button(53,201,'A',"Stage");button(122,201,'L',"Boss save");button(213,201,'B',"Back");
+        } else {button(89,201,'A',"Load");button(184,201,'B',"Back");}
 #endif
     }else if(m->screen==MENU_PAUSE){
         temple_tablet(18,18,284,204);
@@ -366,7 +372,11 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         }
 #ifdef MR64_ASSEMBLED
         if (m->in_bonus && m->screen==MENU_RESTART) {heading="Restart bonus round?";detail="Reset the bonus timer.";}
-        if (m->in_bonus && m->screen==MENU_LEAVE) {heading="Return to stage map?";detail="Leave this bonus round.";}
+        if (m->in_boss && m->screen==MENU_RESTART) {heading="Restart boss?";detail="Use your earned checkpoint.";}
+        if (frontend_leave_to_map(m) && m->screen==MENU_LEAVE) {
+            heading="Return to stage map?";
+            detail=m->in_bonus ? "Leave this bonus round." : "Leave this stage.";
+        }
 #endif
         temple_tablet(41,42,238,156);
         text(3,2,49,71,222,heading);
