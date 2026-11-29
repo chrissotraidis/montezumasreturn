@@ -69,6 +69,21 @@ class DemoPackageTests(unittest.TestCase):
                 self.assertIn(b"Temple-Demo.opt", packed.read(prefix + "README.txt"))
                 self.assertIn(b'parallel-n64-gfxplugin = "angrylion"', profile)
 
+            # Simulate interruption between publishing the checksum and the ZIP.
+            saved_zip = archive.read_bytes()
+            archive.unlink()
+            command = [sys.executable, ROOT / "scripts/n64/package_demo.py", root, archive]
+            subprocess.run(command, check=True, capture_output=True)
+            self.assertEqual(archive.read_bytes(), saved_zip)
+            archive.unlink()
+            sidecar = root / "review.zip.sha256"
+            sidecar.write_bytes(b"previous review checksum")
+            conflict = subprocess.run(command, capture_output=True, text=True)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("Existing checksum differs", conflict.stderr)
+            self.assertFalse(archive.exists())
+            self.assertEqual(sidecar.read_bytes(), b"previous review checksum")
+
     def test_android_transfer_is_published_only_after_readback(self):
         from unittest.mock import patch
         with patch.object(sys, "path", [str(ROOT / "scripts/n64"), *sys.path]):

@@ -351,3 +351,11 @@ in a 62,373,888-byte ROM. Packaging these new cartridges also reproduced the
 private ZIP built from the previously staged assets, SHA-256
 `c36b45559f47f0236c95c440cd4710ec6c96ae9075b0b059f5cb2d9e343c8bd3`.
 Android gameplay verification of this revision is queued separately.
+
+## Rebuilding the first-person lighting revision
+
+A fresh GitHub clone at `9a1b993` supplied the source for both Android cartridges. The source ZIP matched all 1,389 tracked files. Its reachable-history audit checked 1,140 commits and 5,533 distinct entries against the 154-file retail manifest. The extracted archive passed 228 core tests and 12 script tests.
+
+Using the installed SDK, fonts and MIDI tools, the extracted source converted the private retail data into a fresh build directory. The standalone Temple contained 213 verified files. The campaign contained 2,736 verified files across all nine normal levels, nine boss starts, nine bonuses and the ending. Both output ROMs matched the development builds in both byte orders. The complete Android ZIP matched byte for byte, with SHA-256 `9f6b397842145a1696d995936f2cf94893f0b5f59a1f933aecf6b2017a2375d9`. The earlier phone playtest download remains available while this revision awaits emulator playtesting. [Android rebuild commands](N64_DEMO.md#transferring-both-builds-to-android)
+
+The standalone desktop review packager also reads back every archive member before publishing its checksum and ZIP. With the above Temple build, an injected readback failure left both output paths unused. A subsequent package contained the verified cartridge and excluded user saves. A matching checksum left by an interruption allows a retry, and a conflicting existing checksum is preserved.

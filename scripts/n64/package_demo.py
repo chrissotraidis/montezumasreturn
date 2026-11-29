@@ -4,6 +4,8 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 import zipfile
 
 from demo_provenance import checkout_revision
@@ -78,12 +80,15 @@ def main():
     parser.add_argument('--screenshots',type=Path)
     args=parser.parse_args()
     if args.output.exists():raise SystemExit('Existing review archive preserved; use a fresh output path')
-    manifest=json.loads((args.demo/'manifest.json').read_text())
+    manifest_bytes = (args.demo/'manifest.json').read_bytes()
+    manifest = json.loads(manifest_bytes)
     rom=(args.demo/'Temple-Demo.z64').read_bytes()
     if len(rom)!=manifest['bytes'] or hashlib.sha256(rom).hexdigest()!=manifest['sha256']:
         raise SystemExit('ROM differs from its build manifest')
     entries={name:(args.demo/name).read_bytes() for name in (
-        'Temple-Demo.z64','Play Guide.txt','Verification.md','manifest.json','delivery.json')}
+        'Play Guide.txt','Verification.md','delivery.json')}
+    entries['Temple-Demo.z64'] = rom
+    entries['manifest.json'] = manifest_bytes
     entries['Temple-Demo.n64'] = little_endian_image(rom)
     if 'n64_sha256' in manifest:
         digest = hashlib.sha256(entries['Temple-Demo.n64']).hexdigest()
@@ -113,14 +118,28 @@ def main():
         'file_sha256':{n:hashlib.sha256(b).hexdigest() for n,b in sorted(entries.items())},
         'scope':'Private standalone Temple demo review'},indent=2)+'\n').encode()
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    with zipfile.ZipFile(args.output,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
-        for name,data in sorted(entries.items()):
-            info=zipfile.ZipInfo('Temple-N64-Review/'+name,date_time=(2026,11,24,0,0,0))
-            info.create_system=3;info.compress_type=zipfile.ZIP_DEFLATED
-            info.external_attr=((0o100755 if name.endswith('.command') else 0o100644)<<16)
-            archive.writestr(info,data)
-    digest=hashlib.sha256(args.output.read_bytes()).hexdigest()
-    args.output.with_suffix(args.output.suffix+'.sha256').write_text(digest+'  '+args.output.name+'\n')
+    with tempfile.TemporaryDirectory(dir=args.output.parent) as folder:
+        candidate = Path(folder) / 'review.zip'
+        with zipfile.ZipFile(candidate,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+            for name,data in sorted(entries.items()):
+                info=zipfile.ZipInfo('Temple-N64-Review/'+name,date_time=(2026,11,24,0,0,0))
+                info.create_system=3;info.compress_type=zipfile.ZIP_DEFLATED
+                info.external_attr=((0o100755 if name.endswith('.command') else 0o100644)<<16)
+                archive.writestr(info,data)
+        with zipfile.ZipFile(candidate) as archive:
+            if any(archive.read('Temple-N64-Review/' + name) != data for name, data in entries.items()):
+                raise ValueError('Review archive differs from its inputs')
+        digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        receipt = Path(folder) / 'checksum'
+        receipt.write_text(digest + '  ' + args.output.name + '\n')
+        sidecar = args.output.with_suffix(args.output.suffix + '.sha256')
+        # Publish the ZIP last. An interrupted attempt can reuse its matching receipt.
+        try:
+            os.link(receipt, sidecar)
+        except FileExistsError:
+            if sidecar.read_bytes() != receipt.read_bytes():
+                raise SystemExit('Existing checksum differs; use a fresh output path')
+        os.link(candidate, args.output)
     print(str(args.output));print('SHA-256: '+digest)
 
 if __name__=='__main__':main()

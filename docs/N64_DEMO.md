@@ -23,13 +23,15 @@ Compatibility builds include a RetroArch core options file beside the cartridge.
 
 ### Transferring both builds to Android
 
-After building both RDP compatibility cartridges, the following command packages the playable ROMs, matching per-game options, runtime notices and the [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt) into one private ZIP:
+From the repository root with the SDK and private retail inputs installed, these commands build the standalone Temple and the full campaign with the first-person player visible, then package both for RetroArch on Android. The campaign build includes the alternate boss starts, bonus stages and ending. Choose a fresh label and ZIP path for each build.
 
 ```sh
-python3 scripts/n64/package_android.py build/n64/demo/MY-TEMPLE build/n64/campaign-assets/MY-CAMPAIGN build/n64/Montezuma-Android.zip
+MR64_PLAYER_OPENING=1 bash scripts/n64/demo.sh android-playtest rdp-compat
+MR64_PLAYER_OPENING=1 bash scripts/n64/campaign_assets.sh android-playtest boss-starts rdp-compat
+python3 scripts/n64/package_android.py build/n64/demo/android-playtest build/n64/campaign-assets/android-playtest build/n64/Montezuma-Android.zip
 ```
 
-Use your two build directory names and a fresh output path. Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
+If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
 
 For the original Android Razer Kishi, the expected controls are A to jump, X to kick, L2 to punch and Function Right for Start. A virtual controller using the original USB identity exercised the stock Android profile. [Controller test and full mapping](evidence/N64_DEMO/android-mupen/RESULT.md#original-android-kishi-controller-profile)
 
