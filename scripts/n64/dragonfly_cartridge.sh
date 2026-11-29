@@ -37,11 +37,13 @@ case $action in
     verify)
         log="$out/ares/log.txt"
         python3 n64/tools/campaign_log.py "$log" "$out/rom.csv" "$out/rom-entities.csv"
-        python3 n64/tools/compare_replay.py "$host/host.csv" "$out/rom.csv" >"$out/parity.json"
-        python3 n64/tools/check_audio_counters.py "$log" >"$out/audio.json"
-        python3 n64/tools/check_residency.py "$host/assets" "$log" >"$out/residency.json"
-        python3 n64/tools/av_log.py "$log" "$out/captures" >"$out/av.json"
-        python3 n64/tools/check_profile.py "$log" ${profile[@]+"${profile[@]}"} --completion 'ok Dragonfly boss and exit' >"$out/profile.json"
+        status=0
+        python3 n64/tools/compare_replay.py "$host/host.csv" "$out/rom.csv" >"$out/parity.json" || status=1
+        python3 n64/tools/check_audio_counters.py "$log" >"$out/audio.json" || status=1
+        python3 n64/tools/check_residency.py "$host/assets" "$log" >"$out/residency.json" || status=1
+        python3 n64/tools/av_log.py "$log" "$out/captures" >"$out/av.json" || status=1
+        python3 n64/tools/check_profile.py "$log" ${profile[@]+"${profile[@]}"} --completion 'ok Dragonfly boss and exit' >"$out/profile.json" || status=1
+        exit "$status"
         ;;
     *) exit 2 ;;
 esac
