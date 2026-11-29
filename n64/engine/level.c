@@ -235,13 +235,32 @@ void level_lighting_begin(level_t *level) {
         rspq_syncpoint_wait(level->light_fence[level->light_slot]);level->light_pending[level->light_slot]=false;
     }
     level->light_started=true;level->light_used=0;
+    if (++level->light_frame==0 && level->room_light_cache) {
+        for (int i=0;i<level->world.room_count;++i)
+            memset(level->room_light_cache[i].slot_frame,0,sizeof level->room_light_cache[i].slot_frame);
+        level->light_frame=1;
+    }
 }
 static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count,uint32_t *colors,bool reuse,
                             T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames,
-                            float *contributions,unsigned changed) {
+                            float *contributions,unsigned changed,room_light_cache_t *room_cache) {
     if (!level->light_started || !world || count<0 || level->light_used>level->light_capacity ||
         light_count>LIGHT_MAX_RENDER || (light_count && !points) || (reuse_frames && !frames)) return false;
+    const unsigned slot=level->light_slot,offset=level->light_used;
+    const bool known_mesh=room_cache && room_cache->frames_ready;
+    // A slot belongs to this exact vertex sequence only if the preceding use
+    // of that fenced buffer placed the same immutable room at the same offset.
+    const bool retained=known_mesh && level->light_frame>2 &&
+        room_cache->slot_frame[slot]==level->light_frame-2 && room_cache->slot_offset[slot]==offset;
+    if (known_mesh && room_cache->pairs>level->light_capacity-offset) return false;
+    if (retained && reuse && (room_cache->current_colors&(1u<<slot))) {
+        *prepared=level->light_vertices+slot*level->light_capacity+offset;
+        level->light_used+=room_cache->pairs;
+        if (level->light_used>level->light_peak) level->light_peak=level->light_used;
+        room_cache->slot_frame[slot]=level->light_frame;
+        return true;
+    }
     // The local selected-source snapshot stays unchanged until this CPU draw
     // returns. Queued commands reference only the fenced output vertices.
     light_batch_t source_batch={0};
@@ -260,7 +279,8 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     const float determinant=r[0]*cofactor[0]+r[1]*cofactor[1]+r[2]*cofactor[2];
     if (!isfinite(determinant) || determinant==0) return false;
     unsigned needed=0;const uint8_t *chunk=p;
-    for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
+    if (known_mesh) needed=room_cache->pairs;
+    else for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
         const level_batch_t *batch=(const level_batch_t *)chunk;
         if (!batch->vertex_count || batch->vertex_count>70) return false;
         needed+=(batch->vertex_count+1)/2;
@@ -274,7 +294,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
         const level_batch_t *batch=(const level_batch_t *)chunk;
         const T3DVertPacked *source=(const T3DVertPacked *)(chunk+8);
-        memcpy(target,source,32*((batch->vertex_count+1)/2));
+        if (!retained) memcpy(target,source,32*((batch->vertex_count+1)/2));
         for (unsigned i=0;i<batch->vertex_count;++i) {
             uint32_t *rgba=i&1 ? &target[i/2].rgbaB : &target[i/2].rgbaA;
             if(reuse){*rgba=colors[i];continue;}
@@ -306,6 +326,12 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
         if(contributions)contributions+=2*((batch->vertex_count+1)/2)*LIGHT_MAX_RENDER;
         target+=(batch->vertex_count+1)/2;
     }
+    if (room_cache) {
+        if (!reuse) room_cache->current_colors=0;
+        room_cache->current_colors|=1u<<slot;
+        room_cache->slot_frame[slot]=level->light_frame;
+        room_cache->slot_offset[slot]=offset;
+    }
     // No command references the scratch vertices until the complete draw is valid.
     if(prepared)*prepared=start;else draw_batches(level,p,count,start);
     level->light_used+=needed;
@@ -314,7 +340,7 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
 }
 bool level_draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count) {
-    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0);
+    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0,NULL);
 }
 
 // Immutable room frames and no-light colors can be prepared before gameplay.
@@ -343,7 +369,7 @@ static void prepare_room_lighting(level_t *level) {
         T3DVertPacked *prepared=NULL;
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,NULL,0,
                      level->room_light_colors+2*cache->offset,false,&prepared,
-                     level->room_light_frames+2*cache->offset,false,NULL,0),
+                     level->room_light_frames+2*cache->offset,false,NULL,0,NULL),
                      "invalid room lighting prewarm");
         cache->valid=true;cache->count=0;cache->frames_ready=true;
     }
@@ -422,7 +448,7 @@ void level_draw_room(level_t *level, int room) {
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,lights,count,
                      level->room_light_colors+2*cache->offset,reuse,&vertices,
                      level->room_light_frames+2*cache->offset,cache->frames_ready,
-                     level->room_light_contributions+2*cache->offset*LIGHT_MAX_RENDER,changed),"invalid dynamic room draw");
+                     level->room_light_contributions+2*cache->offset*LIGHT_MAX_RENDER,changed,cache),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
         memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;

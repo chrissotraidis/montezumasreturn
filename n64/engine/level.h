@@ -19,6 +19,8 @@ typedef struct { float position[3],normal[3]; } room_light_frame_t;
 typedef struct {
     unsigned offset,pairs,count;
     bool valid,frames_ready;
+    uint8_t current_colors;
+    unsigned slot_frame[2],slot_offset[2];
     light_point_t lights[LIGHT_MAX_RENDER];
     unsigned hits,misses,source_changes[LIGHT_MAX_RENDER];
     uint64_t shade_us,copy_us;
@@ -48,6 +50,7 @@ struct level_s {
     T3DVertPacked *light_vertices;
     rspq_syncpoint_t light_fence[2];
     bool light_started,light_pending[2];
+    unsigned light_frame;
     // CPU colors only; streamed geometry and fenced GPU vertices stay separate.
     room_light_cache_t *room_light_cache;
     uint32_t *room_light_colors;
