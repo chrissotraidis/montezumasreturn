@@ -49,3 +49,27 @@ On ares the earlier standalone playback reported three dirty-cacheline reads and
 The earned diagnostic loaded a private copy of the Halls note, accepted all 50 ordinary inputs to WSTART, played the movie, restored 31,500 stage points, 17 treasures and one hat, and returned to the ninth map slot. Its results and map screenshots matched the prior captures byte for byte. Console playback still needs a physical test.
 
 Two fresh 53,526,528-byte production builds reproduced the SHA-256 hashes `448d77d18bf8108c645bac70fe3bb86801dda5bdb14ff4f070863d84ad1c1846` (.n64) and `b3e42449a49ebad2cdce4d1bff980bb0c93941d692ab94c4300ace5c4ee15014` (.z64). Gopher64 opened all eighteen stage datasets in the asset audit. The production ROM saved through Pause and loaded the same 12,812-byte note in a new process, CRC 87ccc8d9 at 1.728001 stage seconds. The private handoff is in `build/n64/review/campaign-finale-20261129`. Detailed receipts are under `build/final` in the finale-dma worktree.
+
+### Fidelity to the retail finale
+
+The 7409724 production campaign's linked movie and stereo audio were extracted
+with `dumpdfs -e` and compared with the original FINAL.SMK. All 1,530 pictures
+were compared in presentation order after resizing the retail 320×200 picture
+to the cartridge’s 320×192 output with bicubic sampling. Mean absolute RGB
+error was 4.59 levels out of 255 across the movie. Picture 1,372 had the
+largest per-picture mean error at 7.04 levels. The two captured ares
+framebuffers at pictures 300 and 1,450 differed from the resized retail images
+by 5.59 and 6.16 levels. The captured diagnostic used the exact same movie
+bytes as the production cartridge.
+
+The SDK reference decoder’s uncompressed audio came from an encode that
+reproduced the linked WAV64 byte for byte. Both the original and the decoded
+ending contained 2,248,858 stereo frames at 22,050 Hz. Compared at the same
+sample index, the signal-to-noise ratio was 27.41 dB on the left and 25.81 dB
+on the right. These figures measure source conversion. The campaign mixer and
+physical listening have separate checks.
+
+Run `python3 n64/tools/check_ending_source.py FINAL.SMK LINKED_ENDING_DIR ARES_CAPTURE_DIR --converter PATH_TO_AUDIOCONV64`
+with the project’s Python environment, FFmpeg and the pinned SDK. The existing
+`check_ending_frames.py --require-coherent` also checks the ares log and its
+rendered captures against a desktop decode of the encoded movie.
