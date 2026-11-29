@@ -67,6 +67,12 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     player_look(pl, level);
 }
 
+float player_view_roll(const player_t *pl) {
+    if (pl->dizzy_elapsed<=0) return 0;
+    const float phase=(float)M_PI*pl->dizzy_elapsed;
+    return ((float)M_PI/16)*sinf(phase/3)*sinf(phase);
+}
+
 void player_eye(const player_t *pl, float eye[3]) {
     const float arm = -0.15f * sinf(pl->pitch);   // forward when looking down
     eye[0] = pl->p[0] + sinf(pl->yaw) * arm;

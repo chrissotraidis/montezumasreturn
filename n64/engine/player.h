@@ -61,6 +61,7 @@ bool player_swim_config(world_t *world,const uint8_t *data,int size);
 void player_tick(player_t *player, const world_t *level, const input_t *in);
 // The camera: 0.1 above the sphere centre plus a 0.15 arm tilted with the
 // pitch (0.25 above when level), as traced.
+float player_view_roll(const player_t *player);
 void player_eye(const player_t *player, float eye[3]);
 // Recomputes seen[] from the eye (player_tick does this after moving).
 void player_look(player_t *player, const world_t *level);

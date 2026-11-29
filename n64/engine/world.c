@@ -1,6 +1,7 @@
 #include "world.h"
 #include <math.h>
 #include "math_compat.h"
+#include "view_axes.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -268,13 +269,14 @@ static void visit_room(vis_t *v, int room, float x0, float x1, float y0, float y
 }
 
 static int visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
-                         int *rooms,int max,int depth,float near) {
+                         int *rooms,int max,int depth,float near,float roll) {
     if (eye_room < 0 || eye_room >= w->room_count || max <= 0) return 0;
     vis_t v = {.w=w,.rooms=rooms,.max=max,.depth_limit=depth,.near=near};
     memcpy(v.eye, eye, sizeof v.eye);
     const float sy = sinf(yaw), cy = cosf(yaw), sp = sinf(pitch), cp = cosf(pitch);
-    const float f[3] = {sy * cp, sp, -cy * cp}, r[3] = {cy, 0, sy}, u[3] = {-sy * sp, cp, cy * sp};
-    memcpy(v.f, f, 12), memcpy(v.r, r, 12), memcpy(v.u, u, 12);
+    const float f[3] = {sy * cp, sp, -cy * cp};
+    memcpy(v.f,f,sizeof f);
+    view_screen_axes(sy,cy,sp,cp,roll,v.r,v.u);
     visit_room(&v, eye_room, -1, 1, -1, 1);
     return v.count;
 }
@@ -282,18 +284,18 @@ static int visible_rooms(const world_t *w,int eye_room,const float eye[3],float 
 int world_visible_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
                         int *rooms,int max) {
     const int depth=world_vis_depth<WORLD_MAX_RENDER_ROOMS ? world_vis_depth : WORLD_MAX_RENDER_ROOMS;
-    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,depth,world_vis_near);
+    return visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,depth,world_vis_near,0);
 }
-static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,
+static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,float roll,
                              int *rooms,int count,int max);
-int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,
+int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float yaw,float pitch,float roll,
                        int *rooms,int max) {
     if (w->room_count>WORLD_MAX_RENDER_ROOMS) return -1;
     // Portals are visibility windows, not geometry. Clipping them at the
     // geometry near plane removes an opening just before the eye crosses it.
     // Keep a positive divisor while projecting windows almost at the eye.
-    const int count=visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f);
-    return w->portals ? render_unwindowed(w,eye,yaw,pitch,rooms,count,max) : count;
+    const int count=visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f,roll);
+    return w->portals ? render_unwindowed(w,eye,yaw,pitch,roll,rooms,count,max) : count;
 }
 
 bool world_region_empty(world_t *w,int room,const float lo[3],const float hi[3],float reach) {
@@ -344,7 +346,7 @@ bool world_set_portals(world_t *w, const uint8_t *data, int size) {
 // Keep the render-only backdrop expansion out of the activation walker. A link
 // without a supplied POR quad or a shared boundary has no window to project.
 // Traverse it conservatively from the eye, following authored links only.
-__attribute__((noinline)) static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,
+__attribute__((noinline)) static int render_unwindowed(const world_t *w,const float eye[3],float yaw,float pitch,float roll,
                                                       int *rooms,int count,int max) {
     uint64_t traversed=0;
     for (int r=0;r<count;++r) {
@@ -357,7 +359,7 @@ __attribute__((noinline)) static int render_unwindowed(const world_t *w,const fl
             if (*(const uint32_t *)por || shared_face(&w->rooms[room],&w->rooms[next],corners)) continue;
             traversed|=UINT64_C(1)<<next;
             int linked[WORLD_MAX_RENDER_ROOMS];
-            const int n=visible_rooms(w,next,eye,yaw,pitch,linked,WORLD_MAX_RENDER_ROOMS,w->room_count,.00001f);
+            const int n=visible_rooms(w,next,eye,yaw,pitch,linked,WORLD_MAX_RENDER_ROOMS,w->room_count,.00001f,roll);
             for (int i=0;i<n;++i) {
                 bool found=false;
                 for (int j=0;j<count;++j) found|=rooms[j]==linked[i];

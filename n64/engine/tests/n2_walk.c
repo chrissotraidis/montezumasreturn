@@ -159,7 +159,7 @@ int main(void) {
         }
         float eye[3];
         player_eye(&pl, eye);
-        camera_t cam = {eye[0], eye[1], eye[2], pl.yaw, pl.pitch};
+        camera_t cam = {eye[0], eye[1], eye[2], pl.yaw, pl.pitch, player_view_roll(&pl)};
         float forward[3];camera_apply(&viewport,&cam,forward);
         if (have_objects) {
             objects_begin_frame(&objects);

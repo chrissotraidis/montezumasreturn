@@ -460,3 +460,18 @@ coasting camera leveled out. Held turning produced a separate banking effect.
 Run `python3 n64/tools/check_native_recovery_roll.py COAST/campaign.csv TURN/campaign.csv`
 on the two recordings. It checks continuous recovery, the measured curve,
 identical roll across the two routes and the independent change in heading.
+
+The N64 camera now rolls during this recovery. Its render portal windows use the
+same screen axes, including the roll sign. An edge-of-screen portal regression
+checks both signs and the ordinary simulation activation set. Save/load derives
+the angle from the saved recovery time.
+
+The optional native orientation trace also records the final view matrix. To
+compare its axes against the C implementation on macOS, compile
+`clang -std=c2x -O2 -ffp-contract=off -In64/engine -Wl,-dead_strip n64/host/recovery_axes_probe.c n64/engine/player.c -o /tmp/mr64-recovery-axes`
+and pass `--axes-probe /tmp/mr64-recovery-axes` to the checker above. In each
+187-tick capture the first 16 matrices still show the Mac camera easing out of
+the downward fall view. The N64 currently switches directly to the recovery
+orientation there (peak axis-component error 0.995). Across the remaining 171
+matrices per run the maximum component error was 0.00002647 while coasting and
+0.00002623 while turning. A cartridge comparison from cold saves is queued.

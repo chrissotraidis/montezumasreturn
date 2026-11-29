@@ -2,10 +2,11 @@
 import argparse
 import csv
 import math
+import subprocess
 from pathlib import Path
 
 
-def recovery(path):
+def recovery(path, axes_probe):
     with path.open() as source:
         rows = [row for row in csv.DictReader(source)
                 if row["room"] == "LOWCAVEZ" and row["locomotion"] == "6"]
@@ -22,6 +23,11 @@ def recovery(path):
     errors = [abs(actual - target) for actual, target in zip(roll, expected)]
     if any(not error < .00003 for error in errors):
         raise ValueError(f"{path} diverges from the native recovery curve")
+    if axes_probe:
+        fields = ["yaw", "pitch", "recovery_seconds"] + [
+            f"view{i}{j}" for i in range(3) for j in range(3)]
+        samples = "".join(" ".join(row[key] for key in fields) + "\n" for row in rows)
+        subprocess.run([axes_probe.resolve()], input=samples, text=True, check=True)
     return ticks, roll, [float(row["yaw"]) for row in rows], max(errors)
 
 
@@ -29,9 +35,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("coast", type=Path)
     parser.add_argument("turn", type=Path)
+    parser.add_argument("--axes-probe", type=Path)
     args = parser.parse_args()
-    ticks, roll, heading, coast_error = recovery(args.coast)
-    turn_ticks, turn_roll, turn_heading, turn_error = recovery(args.turn)
+    ticks, roll, heading, coast_error = recovery(args.coast, args.axes_probe)
+    turn_ticks, turn_roll, turn_heading, turn_error = recovery(args.turn, args.axes_probe)
     if ticks != turn_ticks or roll != turn_roll:
         parser.error("coasting and turning produced different recovery traces")
     if (len(set(heading)) != 1 or heading[0] != turn_heading[0]

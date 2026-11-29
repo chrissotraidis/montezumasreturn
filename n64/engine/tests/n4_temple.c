@@ -340,7 +340,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     level_resident(level,p->room);
     float eye[3];
     player_eye(p, eye);
-    camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
+    camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch, player_view_roll(p)};
 #ifdef MR64_CONTROL_PROBE
     if (!paused && (harness_frame_number()==251 || harness_frame_number()==252))
         harness_dump_at(harness_frame_number());
@@ -377,7 +377,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     int rooms[WORLD_MAX_RENDER_ROOMS];
     const int eye_room=world_locate(&level->world,p->room,eye);
     const float render_pitch=fmaxf(-1.5697f,fminf(1.5697f,p->pitch));
-    int room_count=world_render_rooms(&level->world,eye_room,eye,p->yaw,render_pitch,
+    int room_count=world_render_rooms(&level->world,eye_room,eye,p->yaw,render_pitch,cam.roll,
                                       rooms,WORLD_MAX_RENDER_ROOMS);
     if (room_count<0) harness_done("fail render room capacity");
     bool own=false;

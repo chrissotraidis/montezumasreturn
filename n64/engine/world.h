@@ -163,7 +163,7 @@ int world_visible_rooms(const world_t *world, int eye_room, const float eye[3], 
 // Render traversal is independent of logical activation. The engine's residency
 // mask supports at most 64 rooms; return -1 instead of silently dropping extras.
 #define WORLD_MAX_RENDER_ROOMS 64
-int world_render_rooms(const world_t *world,int eye_room,const float eye[3],float yaw,float pitch,
+int world_render_rooms(const world_t *world,int eye_room,const float eye[3],float yaw,float pitch,float roll,
                        int *rooms,int max);
 // Attaches a loaded portals.bin (MR64PO01, host byte order): per room and
 // link side, the POR quad the original looks through.
