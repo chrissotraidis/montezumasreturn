@@ -1236,3 +1236,27 @@ the next Mac position to within 0.0000082 world units per component.
 This isolates a timing discrepancy in static slide contact. The comparison
 starts each sample at the original Mac position. It does not establish
 free-running trajectory agreement or cover moving platforms and drum skins.
+
+### Continuous slide and upper cave contact trial
+
+A private host build sampled contacts at Max's current center, projected the
+requested velocity before advancing, and calculated friction from the previous
+substep's contact and velocity. The same original input and time steps drove
+production and trial from New Game. Both kept full health over all 1,056 short
+and 528 long ticks. At tick 399 of the short run, position error against the
+Mac fell from 0.30346 to 0.00093 world units. The first error above 0.01 moved
+from tick 373 to 435. The long run crossed 0.01 at tick 191 instead of 187,
+but finished 0.84953 units from the Mac compared with 0.32260 in production.
+Including the controller and directional field forces in the friction load
+increased position error at short tick 420 from 0.00552 to 0.08355.
+
+The ordinary perfect-Temple controller reached the rocking slab and the cave
+exit ledge in the trial. It then missed the upper cave gem and fell. The
+fixture stopped after 5,613 inputs in NGCAVE with 1,000 points. Production
+completed the same controller route with all 84 treasures. The trial remains
+private. A closer first impact alone did not preserve traversal.
+
+Across adjacent samples within a native tick, the next starting velocity
+agreed with the preceding constrained velocity within 0.000002 units/s in
+both captures. This bounds any velocity change between those two observation
+points on the opening slide.

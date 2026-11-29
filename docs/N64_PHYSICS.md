@@ -173,8 +173,13 @@ frames together. Save data and path arithmetic are unchanged.
   world is drawn unmirrored (native frames).
 - With no movement input the friction factor is 2 (`0x00457320`); Max's
   update resets it to 1 every substep (`0x00455c58` writes +0x315).
-- Max rests **0.0127** into a surface (reference floor heights); collisions
-  clip velocity into a surface and only push out beyond that depth.
+- Reference floor heights put Max about **0.0127** units into a resting
+  surface. The production port uses that depth for penetration correction
+  and velocity clipping. On the original Temple slide, native contacts also
+  constrain velocity at shallower depths. Across 790 original substeps the
+  converted mesh agreed on contact presence at Max's current center.
+  Changing the sampling position alone still leaves traversal differences.
+  [Static contact measurements and continuous cave trials](evidence/N64_DEMO/temple-interface/RESULT.md#contact-timing-at-the-original-player-position)
 - **FORCE.OAT zones.** Directional acceleration applies mass times the authored
   vector. Directional velocity fields drive velocity toward the authored target,
   applying full drag to the component of the velocity error along the field axis
