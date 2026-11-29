@@ -66,3 +66,13 @@ Private artifacts are under
 `build/n64/diagnostics/cat-lava-20261122-1/`, with `light-contributions-cat-prefix-*`
 and `light-contributions-cat-complete-*` reports. Actual measured timing includes
 completed submitted frames and recorder-inclusive memory; it is ares evidence.
+
+## Cat Caves audio before and after landing
+
+The original retail Mac run entered SEEYA and fell without controller input. The first run stopped at 2.137 stage seconds while still in SEEYA. All 269,731 stereo frames, including startup, were silent. A second run continued through the landing to 3.552 stage seconds in DWAYZ. Its 322,178 native frames included audible samples with peak 14,840. Both mixer captures were stereo 16-bit PCM at 48 kHz. The differing startup durations make the stage and final room the alignment markers.
+
+A fresh 8 MiB Gopher64 cartridge ran nine seconds of neutral input from the ordinary Cat entrance. All 564 states matched the portable host. Its opening two-second AI capture was silent. The next three windows started at 2.224, 4.480 and 6.736 stage seconds and had peaks of 17,154, 6,876 and 6,172. The game emitted its landing cue at logic tick 165. All four windows had 64,000 stereo frames and zero clipped samples.
+
+The normal Cat prefix and complete ares receipts also pass the retail-informed AV check. Each opening is silent from tick 1, frame 0, audio sample 0. Each following window has sound and its matching framebuffer. The check rejects noise at the opening and silence later. Other levels retain their original audible-opening requirement. Cat’s slow gameplay intervals and physical listening still need work.
+
+To reproduce the retail pair, run the original feedback driver twice with separate fresh directories under build/. Set `CAT_OPEN_SECONDS` to 2.1 and 3.5 in turn and `RECOMP_HOST_AUDIO_CAPTURE` to the absolute path of audio.wav inside that run directory. Use `--route scripts/fixtures/cat_opening_audio.py --guest-args='-wrec.wpr rec' --entity-ids PLAYER --seconds 30 --frame-every 600 --close-on-stop`. Pass the two directories to `n64/tools/av_log.py LOG OUTPUT --cat-opening-reference QUIET_RUN LANDED_RUN`. The cat-opening-audio worktree keeps the Gopher64 capture and both ares rechecks at `build/open/`.

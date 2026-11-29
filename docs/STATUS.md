@@ -2,9 +2,11 @@
 
 Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 
+The native Cat Caves entrance is silent for the first two seconds and audible after landing. The normal ares prefix, full ares route and a fresh Gopher64 fall pass that audio and framebuffer check. [Cat opening audio](evidence/N5/light-contributions/RESULT.md#cat-caves-audio-before-and-after-landing)
+
 The standalone Temple review in `build/n64/review/temple-prewarmed-20261129/` completes the full reference route at 31.03 fps in ares and 31.18 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
-Seven bonuses now have verified perfect collections in both ares and Gopher64 (1, 2, 4, 5, 6, 7 and 9). The two latest routes collected 107/107 in ANGLES and 58/58 in Bonus 6. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md#angled-shelves-and-lower-pearl-groups)
+Eight of the nine timed bonuses now have perfect Gopher64 collections. TRAP collected 58/58 for 33,500 points on Gopher64 and the native Mac reference using the same controller. Bonus 8 has an eleven-pearl cartridge route. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md#both-trapezes-and-the-trap-finish)
 
 The assembled ending now plays from earned Halls through results and the ninth map slot with zero ares cache-coherence warnings. Two production builds matched and the new cartridge passed a cold Pak restore. [Ending evidence](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit)
 
