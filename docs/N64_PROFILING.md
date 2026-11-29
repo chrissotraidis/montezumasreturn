@@ -241,3 +241,16 @@ Max checks nearby room triangles and moving bodies several times per physics sub
 On the ordinary 84/84 Temple host replay, the search examined 5,789,230 cache entries, down from 8,424,756. In PLACE alone it examined 202,309 entries, down from 296,028. Both versions had the same cache hits for room triangles (291,972) and moving bodies (302,892) over the route. The ordered contact trace matched through all 2,356 consecutive boss-room samples (ticks 62,937–65,292), including contact normals, depths, surface velocities and grounded state. All nine normal routes and their 36 save/load checks reproduced the prior traces, and all 222 tests passed.
 
 These counts describe collision lookups. The before and after Temple HUD diagnostic cartridges are queued on the same emulator and route to measure player CPU time and presented frames during the boss fight.
+
+### Presented-frame results for Temple heading reuse
+
+Ares completed both cartridges with the same 26,526 player states and the same entity trace. Opening, low health, first treasure and checkpoint had identical completed framebuffers. Both passed all four audiovisual windows, and each audio run had zero underruns, clips or cache mismatches.
+
+| Measured on the ordinary Temple route | Original | Reused heading |
+| --- | ---: | ---: |
+| Whole-stage presented fps | 31.199 | 31.201 |
+| Average player update, microseconds | 5,197 | 5,175 |
+| PLACE inputs 24,001–25,000, presented fps | 25.470 | 25.464 |
+| Presented intervals below 30 fps | 3 | 4 |
+
+The fourth interval crossed the threshold at inputs 15,001–16,000 (30.07 to 29.99 fps). Heading reuse reduced average player update time by about 22 microseconds on this pair. The measured boss-room rate was essentially unchanged. The separately queued collision lookup comparison uses the same route and presentation counters.

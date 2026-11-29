@@ -48,3 +48,15 @@ Build the control cartridge with `bash scripts/n64/boot_entry.sh`, optionally pa
 | Measured fallback | Cached interpreter | 8 MiB | Running |
 | Measured fallback | Cached interpreter | 4 MiB | Running |
 | Measured fallback | Dynamic recompiler | 8 MiB | Zero marker in all eight samples |
+
+### Launching the public AE frontend from its Android gallery
+
+The unmodified 3.0.246-beta app scanned the standard campaign from the Download/Montezuma folder through Android's folder picker. Selecting Full-Campaign and Start opened GameActivity, loaded the cartridge in 8 MiB with Glide64mk2 and started the dynamic recompiler. After about 2.3 seconds the core reported an attempt to compile at guest address 80800000. The game process aborted and Android returned to the gallery before the title appeared. This reproduces the reported symptom on the virtual device. The player's exact app and phone configuration remain unknown.
+
+In the separate FZ 3.0.335-beta cached-interpreter test, skipping the optional emulator-feature queries allowed the private experimental campaign to progress beyond SDK inspector initialization. The first saved guest exception was a TLB load at 8007DCC0 while reading the cartridge at PI address 10001000 through the SDK's extended uncached mapping. The SDK's exception reporter then stopped on an unsupported 64-bit BadVAddr read. The older experimental Temple cartridge encountered the same reporting issue after a TLB store in its PI write path. Removing profiler markers as well gave the same results. The saved exception frames distinguish the original fault from the later diagnostic failure.
+
+### Playable entry on the Android ParaLLEl-N64 core
+
+The production RDP compatibility campaign from 7409724 (62,259,200 bytes, little-endian SHA-256 `2e0f79aedf2fce85e83ae20cf7a5f4f0d3ec8177c9ffcd2d420a9cbe894d4c88`) reached the illustrated title and accepted Start and New Game on the Android 15 arm64 virtual device. It rendered the opening Temple room and HUD, responded to the emulated analog stick and continued gameplay for over 39 seconds of stage time. An ordinary Android libretro client captured the core framebuffers and counted 1,569,370 stereo sample frames with peak magnitude 18,848. The core received simulated controller input. The client's fixed forward input ended against a wall in the opening area.
+
+The [Android arm64 ParaLLEl-N64 core](https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/) had SHA-256 `1f103530dc35fb63586e3320afd932944acf7078aeb1d7f874fa869a5c79151f`. It used the cached interpreter, Angrylion software graphics with multithreading off, CXD4 RSP and 8 MiB. The first stock RetroArch app attempt completed asset extraction and displayed its own menu. A game launch and touch mapping in that frontend, physical Android gameplay, Kishi input and a full mobile playthrough remain open. [Core options](https://docs.libretro.com/library/parallel_n64/)
