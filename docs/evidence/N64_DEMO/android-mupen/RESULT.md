@@ -26,8 +26,15 @@ the phone's file picker, touch and Kishi mapping still require a gameplay test.
 The comparison used the author's fz-master revision f3c381b, the Android 34
 Java API, NDK 26.1.10909125 and the API 35 AOSP arm64 system image. The
 private captures and build live under `build/landing/android` in the
-native-landings worktree. The Android CPU startup probes and a separate
-Mupen64Plus-AE frontend run are scheduled behind the standalone Temple test.
+native-landings worktree. The separate AE frontend file-intent attempt returned to its gallery after a file-provider error.
 The AE frontend is version 3.0.246-beta and uses its own bundled core.
 [Published FZ source](https://github.com/fzurita/mupen64plus-ae/tree/f3c381bcc58e4adce897aba323193d3f407e30e3)
 · [AE Android package](https://f-droid.org/packages/org.mupen64plusae.v3.alpha/)
+
+### Cold startup on Android 15 arm64
+
+With the FZ native core, CXD4 RSP and 8 MiB, both the cached interpreter and dynamic recompiler opened the production campaign and Temple cartridges. Neither advanced the game frame counter during eight one-second observations. This CPU test used dummy video, audio and controller interfaces.
+
+A tiny control cartridge writes a marker and increments a counter immediately upon reaching its entry point. The same control code failed to reach entry with the stock loader. Giving the loader a fallback when cold memory detection returned zero let it reach entry. A second private loader measured the available memory on that path. The marker and increasing counter appeared with both CPU modes at 8 MiB and with the cached interpreter at 4 MiB.
+
+Relinking the production campaign with that second loader advanced the cached interpreter to libdragon's optional emulator-extension detection in `__inspector_init`. The core reported reserved opcode `42800060` at `8007C4E0` before the first game frame. The separate compatibility Temple build stopped at the same instruction at `80065940`. These experimental loaders have no physical-console acceptance. The downloadable ROMs retain the production loader. The player's phone, Android video output, touch input and Kishi input remain unverified.

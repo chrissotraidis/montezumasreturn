@@ -26,7 +26,7 @@ static bool cat_lair_check(const frontend_t *menu,unsigned tick,const level_t *l
     static unsigned recovered;
     if (menu->stage==STAGE_TEMPLE) return false;
     if (menu->stage!=STAGE_CAT || menu->screen!=MENU_PLAY ||
-        strcmp(level->world.rooms[p->room].name,"LOWCAVEZ") || (!tick && !p->dizzy_elapsed))
+        memcmp(level->world.rooms[p->room].name,"LOWCAVEZ",sizeof level->world.rooms[p->room].name) || (!tick && !p->dizzy_elapsed))
         harness_done("fail cold landing entry");
     debugf("MR64 recovery %u %d %.6f %.6f %.6f %.6f %.6f %.6f %.4f %d %d %d\n",
            tick,PLAYER_LOCOMOTION(p),p->p[0],p->p[1],p->p[2],p->yaw,p->pitch,

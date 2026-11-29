@@ -494,3 +494,9 @@ notes matched for 156 and 94 orientations. Four ordinary input cases passed
 traces across 36 further restores. The cartridge title-load check from each
 new note is queued. Both standard and alternate-renderer full campaign builds
 carried all 2,725 staged files and the ending.
+
+### Restoring the settling camera on ares
+
+Two cold boots entered Cat Caves through the ordinary title load using separate copies of the test Controller Pak. The newest valid note restored generation 6468. Invalidating that note in the test copy restored generation 6460 from the other note. For both restores, the first 20 displayed camera orientations matched the uninterrupted host trace within 0.0001 degrees, including the end of camera settling. The cartridge matched 193 and 201 subsequent inputs respectively through recovery and the first 16 ordinary inputs. Both Pak copies remained byte-identical to their respective inputs. Both audio runs had zero underruns and zero cached-sample mismatches.
+
+The initial cartridge diagnostic treated the eight-byte room identifier LOWCAVEZ as a terminated string and rejected a valid restore. The corrected diagnostic compares exactly the room identifier width.
