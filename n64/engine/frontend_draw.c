@@ -188,8 +188,9 @@ static void stage_map(const frontend_t *m) {
     if (m->unlocked==STAGE_HALLS) {
         box(4,187,134,225,RGBA32(38,24,14,255));
         box(186,187,316,225,RGBA32(38,24,14,255));
-        rdpq_text_printf(NULL,4,10,201,"Score  %d",score+m->health_points+m->hat_points);
-        if (treasure<total) left(4,1,191,201,"Bonus restricted");
+        rdpq_text_printf(NULL,4,10,201,"Score  %d",m->map_score);
+        if (frontend_bonus_available(m)) button(194,201,'R',"Bonus round");
+        else left(4,1,191,201,"Bonus restricted");
         left(4,0,10,219,"Up / Down   Choose");
         button(213,219,'A',"Enter");
         return;
