@@ -1,0 +1,23 @@
+// Feed AI on its own clock between the movie's 15 Hz picture presentations.
+#pragma once
+#include <libdragon.h>
+
+static inline bool finale_sync_audio(fmv_control_t *ctrl,float seconds,float *position) {
+    const uint64_t deadline=get_ticks_us()+2000000;
+    while (ctrl->audio && mixer_ch_playing(0)) {
+        *position=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
+        while (audio_can_write() && mixer_ch_playing(0)) {
+            int16_t *pcm=audio_write_begin();
+            *position=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
+            mixer_poll(pcm,audio_get_buffer_length());
+            audio_write_end();
+        }
+        if (!mixer_ch_playing(0)) break;
+        *position=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
+        const float queued=(float)(audio_get_queued_buffers()*audio_get_buffer_length())/audio_get_frequency();
+        if (*position-queued+.016f>=seconds) break;
+        if (get_ticks_us()>deadline) return false;
+        wait_ticks(TICKS_FROM_US(500));
+    }
+    return true;
+}

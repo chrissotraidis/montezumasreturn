@@ -166,14 +166,15 @@ static void stage_map(const frontend_t *m) {
     static const char *const maps[STAGE_COUNT]={
         MENU_ROM("campaign-map.sprite"), MENU_ROM("campaign-map.sprite"),
         MENU_ROM("campaign-map-lair.sprite"), MENU_ROM("campaign-map-dragonfly.sprite"),
-        MENU_ROM("campaign-map-monkey.sprite"), MENU_ROM("campaign-map-circus.sprite")
+        MENU_ROM("campaign-map-monkey.sprite"), MENU_ROM("campaign-map-circus.sprite"),
+        MENU_ROM("campaign-map-spikes.sprite"), MENU_ROM("campaign-map-rat.sprite"), MENU_ROM("campaign-map-halls.sprite")
     };
     if (!map) map=sprite_load(maps[m->unlocked]);
     assertf(map,"Missing campaign map");
     rdpq_set_mode_standard();
     rdpq_sprite_blit(map,0,0,NULL);
-    static const int emblem_x[STAGE_COUNT]={160,120,160,200,98,139};
-    static const int emblem_y[STAGE_COUNT]={68,114,114,114,162,162};
+    static const int emblem_x[STAGE_COUNT]={160,120,160,200,98,139,180,221,160};
+    static const int emblem_y[STAGE_COUNT]={68,114,114,114,162,162,162,162,207};
     const int x=emblem_x[m->selected], y=emblem_y[m->selected];
     const color_t gold=RGBA32(255,209,83,255);
     for (int side=-1;side<=1;side+=2) {
@@ -184,6 +185,16 @@ static void stage_map(const frontend_t *m) {
     }
     box(49,16,271,40,RGBA32(38,24,14,255));
     text(3,2,49,34,222,frontend_stage_name(m->selected));
+    if (m->unlocked==STAGE_HALLS) {
+        box(4,187,134,225,RGBA32(38,24,14,255));
+        box(186,187,316,225,RGBA32(38,24,14,255));
+        rdpq_text_printf(NULL,4,10,201,"Score  %d",m->map_score);
+        if (frontend_bonus_available(m)) button(194,201,'R',"Bonus round");
+        else left(4,1,191,201,"Bonus restricted");
+        left(4,0,10,219,"Up / Down   Choose");
+        button(213,219,'A',"Enter");
+        return;
+    }
     box(34,187,286,225,RGBA32(38,24,14,255));
     rdpq_text_printf(NULL,4,45,201,"Score  %d",m->map_score);
     if (frontend_bonus_available(m)) button(164,201,'R',"Bonus round");
@@ -205,13 +216,13 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
     if (m->stage!=STAGE_TEMPLE) {
         if (!stage_portrait) {
             static const char *const portraits[STAGE_COUNT]={
-                NULL, MENU_ROM("cat.sprite"), MENU_ROM("lair.sprite"), MENU_ROM("dragonfly.sprite"), MENU_ROM("monkey.sprite"), MENU_ROM("circus.sprite")
+                NULL, MENU_ROM("cat.sprite"), MENU_ROM("lair.sprite"), MENU_ROM("dragonfly.sprite"), MENU_ROM("monkey.sprite"), MENU_ROM("circus.sprite"), MENU_ROM("spikes.sprite"), MENU_ROM("rat.sprite"), MENU_ROM("halls.sprite")
             };
             stage_portrait=sprite_load(portraits[m->stage]);
             assertf(stage_portrait,"Missing stage portrait");
             portrait_stage=m->stage;
         }
-        static const char *const captions[STAGE_COUNT]={"TEMPLE","CAT CAVES","LAVALORD","DRAGONFLY","MONKEY","CIRCUS"};
+        static const char *const captions[STAGE_COUNT]={"TEMPLE","CAT CAVES","LAVALORD","DRAGONFLY","MONKEY","CIRCUS","SPIKES","RAT RACE","HALLS"};
         stage_name=captions[m->stage];
         portrait=stage_portrait;
     }
@@ -284,6 +295,9 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         int result_font=3;
         const char *complete="Temple Complete!";
 #ifdef MR64_ASSEMBLED
+        if (m->stage==STAGE_SPIKES) { complete="Spikes 'n' Skulls Complete!";result_font=2; }
+        if (m->stage==STAGE_HALLS) {complete="Halls of Montezuma Complete!"; result_font=2;}
+        if (m->stage==STAGE_RAT) complete="Rat Race Complete!";
         if (m->stage==STAGE_CIRCUS) { complete="Aztec Circus Complete!";result_font=2; }
         if (m->stage==STAGE_MONKEY) { complete="Monkey Madness Complete!";result_font=2; }
         if (m->stage==STAGE_DRAGONFLY) { complete="Dragonfly Dungeon Complete!";result_font=2; }
@@ -327,6 +341,9 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             heading="Restart Temple?";
             detail="Start at the Temple entrance.";
 #ifdef MR64_ASSEMBLED
+            if (m->stage==STAGE_SPIKES) {heading="Restart Spikes 'n' Skulls?";detail="Start at the stage entrance.";}
+            if (m->stage==STAGE_HALLS) {heading="Restart Halls?";detail="Start at the stage entrance.";}
+            if (m->stage==STAGE_RAT) {heading="Restart Rat Race?";detail="Start at the stage entrance.";}
             if (m->stage==STAGE_CIRCUS) {heading="Restart Aztec Circus?";detail="Start at the stage entrance.";}
             if (m->stage==STAGE_MONKEY) {heading="Restart Monkey Madness?";detail="Start at the stage entrance.";}
             if (m->stage==STAGE_LAIR) {heading="Restart Lair?";detail="Start at the Lair entrance.";}
@@ -337,6 +354,9 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             heading="Return to Title?";
             detail="Leave this Temple run.";
 #ifdef MR64_ASSEMBLED
+            if (m->stage==STAGE_SPIKES) detail="Leave this Spikes 'n' Skulls run.";
+            if (m->stage==STAGE_HALLS) detail="Leave this Halls run.";
+            if (m->stage==STAGE_RAT) detail="Leave this Rat Race run.";
             if (m->stage==STAGE_CIRCUS) detail="Leave this Aztec Circus run.";
             if (m->stage==STAGE_MONKEY) detail="Leave this Monkey Madness run.";
             if (m->stage==STAGE_LAIR) detail="Leave this Lair run.";

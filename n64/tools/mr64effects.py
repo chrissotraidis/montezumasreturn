@@ -19,7 +19,7 @@ import wave
 
 from src.formats import script
 from mr64animprog import value
-from mr64music import music_tools
+from mr64music import audio_cache_lock, music_tools
 from xmidi import parse
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,36 +54,43 @@ def convert_sample(source, name, looping, tools):
     cache.mkdir(parents=True, exist_ok=True)
     output = cache / "effect.wav64"
     stamp = cache / "complete.json"
-    if not output.exists() or not stamp.exists() or json.loads(stamp.read_text()).get("sha256") != sha(output.read_bytes()):
-        if midi:
-            sequence = parse(source)
-            (cache / "events.bin").write_bytes(sequence.binary())
-            with (cache / "render.log").open("w") as log:
-                subprocess.run([str(renderer), str(cache / "events.bin"), str(font),
-                                str(cache / "effect.wav"), str(int(looping)), "-18"], stdout=log, check=True)
-            if "clipped=0 " not in (cache / "render.log").read_text():
-                raise ValueError(f"effect MIDI render clips: {name}")
-        else:
-            # Validate the original container before feeding the external tool.
-            with wave.open(io.BytesIO(source)) as w:
-                if w.getnchannels() not in (1, 2) or w.getsampwidth() not in (1, 2) or w.getcomptype() != "NONE":
-                    raise ValueError(f"unsupported original effect WAV: {name}")
-                if not 4000 <= w.getframerate() <= 96000 or w.getnframes() > 96_000 * 120:
-                    raise ValueError(f"unbounded original effect WAV: {name}")
-                pcm = w.readframes(w.getnframes())
-                parameters = w.getparams()
-                if len(pcm) != w.getnframes() * w.getnchannels() * w.getsampwidth():
-                    raise ValueError(f"truncated original effect WAV: {name}")
-            # Some original RIFFs have editor skip/loop points beyond the
-            # converted sample end. Effects use explicit script loops and
-            # finite mixer-event restarts, so retain PCM and its format only.
-            with wave.open(str(cache / "effect.wav"), "wb") as w:
-                w.setparams(parameters); w.writeframes(pcm)
-        with (cache / "compress.log").open("w") as log:
-            subprocess.run([str(audioconv), "--wav-mono", "--wav-resample", str(settings["rate"]),
-                            "--wav-compress", "2" if midi else "vadpcm,huffman=false", "--wav-loop", "false",
-                            "-o", str(cache), str(cache / "effect.wav")], stdout=log, stderr=log, check=True)
-        stamp.write_text(json.dumps(dict(sha256=sha(output.read_bytes()))) + "\n")
+    with audio_cache_lock(cache):
+        valid = False
+        if output.exists() and stamp.exists():
+            try:
+                valid = json.loads(stamp.read_text()).get("sha256") == sha(output.read_bytes())
+            except ValueError:
+                pass
+        if not valid:
+            if midi:
+                sequence = parse(source)
+                (cache / "events.bin").write_bytes(sequence.binary())
+                with (cache / "render.log").open("w") as log:
+                    subprocess.run([str(renderer), str(cache / "events.bin"), str(font),
+                                    str(cache / "effect.wav"), str(int(looping)), "-18"], stdout=log, check=True)
+                if "clipped=0 " not in (cache / "render.log").read_text():
+                    raise ValueError(f"effect MIDI render clips: {name}")
+            else:
+                # Validate the original container before feeding the external tool.
+                with wave.open(io.BytesIO(source)) as w:
+                    if w.getnchannels() not in (1, 2) or w.getsampwidth() not in (1, 2) or w.getcomptype() != "NONE":
+                        raise ValueError(f"unsupported original effect WAV: {name}")
+                    if not 4000 <= w.getframerate() <= 96000 or w.getnframes() > 96_000 * 120:
+                        raise ValueError(f"unbounded original effect WAV: {name}")
+                    pcm = w.readframes(w.getnframes())
+                    parameters = w.getparams()
+                    if len(pcm) != w.getnframes() * w.getnchannels() * w.getsampwidth():
+                        raise ValueError(f"truncated original effect WAV: {name}")
+                # Some original RIFFs have editor skip/loop points beyond the
+                # converted sample end. Effects use explicit script loops and
+                # finite mixer-event restarts, so retain PCM and its format only.
+                with wave.open(str(cache / "effect.wav"), "wb") as w:
+                    w.setparams(parameters); w.writeframes(pcm)
+            with (cache / "compress.log").open("w") as log:
+                subprocess.run([str(audioconv), "--wav-mono", "--wav-resample", str(settings["rate"]),
+                                "--wav-compress", "2" if midi else "vadpcm,huffman=false", "--wav-loop", "false",
+                                "-o", str(cache), str(cache / "effect.wav")], stdout=log, stderr=log, check=True)
+            stamp.write_text(json.dumps(dict(sha256=sha(output.read_bytes()))) + "\n")
     return output, dict(name=name, input_sha256=sha(source), wav64_sha256=sha(output.read_bytes()),
                         wav64_bytes=output.stat().st_size, midi=midi, loop=looping, config=settings)
 
