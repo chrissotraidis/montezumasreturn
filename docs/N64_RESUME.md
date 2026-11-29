@@ -4,6 +4,8 @@ Gopher64 and ares have cleared all nine bonuses with perfect collections from th
 
 The current standalone Temple review is `build/n64/review/temple-indexed-20261129/Temple-N64-Review.zip`. Gopher64 and ares averaged 31.264 and 31.121 fps. The slow boss interval measured 26.111 and 24.783 fps. Both passed rendering, audio, navigation and the 4 MiB notice. Physical playtesting remains pending. [Temple review and measurements](evidence/N5/temple-palette-scale/RESULT.md#indexed-temple-review-on-two-stock-emulators)
 
+The original Mac game and assembled cartridge both opened the cleared Cat Caves boss room from the map with one hat and an empty checkpoint. Gopher64 restored the new boss note after a cold boot and retained the older Rat and Halls notes. [Cleared Cat map and cold save](evidence/N5/alternate-exits/RESULT.md#cleared-cat-caves-from-the-original-and-cartridge-maps)
+
 The optional 27-layout campaign now opens the earned Temple Boss Start from the map. Gopher64 and ares restored the PLACEX note after a cold boot. In the production ROM, separate notes recovered the regular checkpoint and boss entrance before the first stage clear. [Temple Boss Start and Pak checks](evidence/N5/alternate-exits/RESULT.md#earned-temple-boss-start-on-the-cartridge)
 
 Ares and Gopher64 both completed the nine default stages from one uninterrupted New Game. The 369,027 inputs matched the independent host at all 1,490 samples, and all 18 entry and exit framebuffers matched between emulators. Both played the full ending and returned to the ninth map slot. [Independent ares campaign](evidence/N5/live-campaign-chain/RESULT.md#independent-new-game-through-the-ending-in-ares)

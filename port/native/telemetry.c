@@ -120,6 +120,7 @@ static void write_campaign(FILE *out, uint32_t player) {
     write_scans(out, 3u);
     fputc(',', out);
     write_scans(out, 2u);
+    fprintf(out, ",%u,%u", rd32(0x00794ab8u), rd32(0x00794bacu));
 }
 
 // Pace and run the original state-3 update, then sample it if requested.
@@ -153,7 +154,7 @@ void montezuma_trace_gameplay_tick(X86 *c) {
             fprintf(campaign, "%s,level,room,campaign_index,campaign_enabled,level_mode,state,exit_flag,"
                     "replay,checkpoint,best_time_recorded,lives,score,treasure,treasure_total,health,air,"
                     "timer,stage_seconds,sim_dt,next_dt,locomotion,combat_phase,combat_type,active_scans,"
-                    "pressed_scans%s\n", columns, probe_columns);
+                    "pressed_scans,enemies_killed,enemy_total%s\n", columns, probe_columns);
         }
     }
     const int entities = montezuma_entity_trace_enabled();

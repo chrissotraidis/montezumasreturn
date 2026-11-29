@@ -30,7 +30,7 @@ typedef struct {
     const char *notice;
 #ifdef MR64_ASSEMBLED
     menu_stage_t stage, unlocked;
-    bool earned_map, in_bonus, in_boss, boss_layouts, perfect_stage;
+    bool earned_map, in_bonus, in_boss, boss_layouts, halls_cleared, perfect_stage;
     boss_checkpoint_t boss[STAGE_COUNT];
     uint16_t bonus_access;
     int map_score;
