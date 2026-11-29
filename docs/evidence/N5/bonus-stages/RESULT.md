@@ -119,3 +119,11 @@ Inside Bonus 8, the ordinary controls first intercept 28 pearls. Steering up the
 The original Mac engine independently demonstrated the outside ride on the first drum. After three interior pearls, ordinary controls carried Max to all six exterior gems. The original reported 9/48, 7,500 points and the starting hat at 25.780 seconds. The two drums rotate in opposite directions. Perfect Bonus 8 remains open.
 
 Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' rim` for the new cartridge route. For the Mac reference, use the environment and arguments from the two-drum section above with `--route scripts/fixtures/bonus8_native_outer.py`. The native reference and portable runs use separate writable directories.
+
+## All twelve Bonus 8 exterior gems
+
+Gopher64 earned nine interior pearls before climbing the near roller. It collected the six exterior gems there by 35.552 seconds, crossed to the other drum and collected its sixth exterior gem at 52.319 seconds. Max dropped back inside for six more pearls. At timeout he had 30/48 treasures, 21,000 points, one hat and zero deaths. The route earned 18 interior pearls at 500 points each and all twelve outside gems at 1,000 each. All 4,064 host and cartridge states matched with zero position error. The mixer delivered 2,087,424 stereo frames without clipping or underruns.
+
+The headless original Mac engine independently collected the same two rings, starting with three interior pearls and picking up two more in the crossing. It had all six near gems by 25.780 seconds and all six far gems by 41.974 seconds in BA. Its score was 14,500 for 17/48 with the original hat. This direct entry leaves the owner's Mac playtest deferred.
+
+Use `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' perimeter` for the cartridge route. Use the native setup above with `--route scripts/fixtures/bonus8_native_both_rims.py` and a fresh output directory for the original-engine comparison. The bonus-outer-gems worktree holds the private cartridge run under `build/inside/both-cart` and native run under `build/native/both-rims-confirm`. The separate 33/48 route still has the highest verified collection count. A perfect Bonus 8 run remains open.
