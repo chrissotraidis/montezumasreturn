@@ -38,7 +38,7 @@ int main(void) {
         player_spawn(&player, &world, (float[3]){0,.53f,0}, 0, 0);
         player.v[1] = -14;
         player_tick(&player, &world, &input);
-        if (safe) assert(player.landing_impact == 0 && player.health == 1);
+        if (safe) assert(player.landing_impact == 0 && player.health == 1 && !player.dizzy_elapsed);
         else {
             assert(player.landing_impact > 14 && player.landing_impact < 14.1f);
             assert(fabsf(player.health - (1 - player.landing_impact*.01f)) < 1e-6f);
@@ -46,6 +46,20 @@ int main(void) {
         const float health = player.health;
         player_tick(&player, &world, &input);
         assert(player.health == health && player.landing_impact < 3);
+        if (!safe) {
+            const input_t held={.dt=.016f,.turn=1,.held=ACT_JUMP|ACT_PUNCH|ACT_GLANCE_UP};
+            assert(PLAYER_LOCOMOTION(&player)==6);
+            for (int i=0;i<185;++i) {
+                player_tick(&player,&world,&held);
+                assert(fabsf(player.pitch)<.18f && player.p[1]<.51f && !player.attack_phase);
+            }
+            assert(player.yaw!=0 && player.dizzy_elapsed>2.9f);
+            for (int i=0;i<5;++i) player_tick(&player,&world,&held);
+            assert(PLAYER_LOCOMOTION(&player)==1 && player.pitch>0 && !player.attack_phase && player.p[1]<.51f);
+            player_tick(&player,&world,&input);
+            player_tick(&player,&world,&held);
+            assert(player.attack_phase==1 && player.v[1]>0);
+        }
     }
     rates[1] = .25f;
     player_spawn(&player, &world, (float[3]){0,.4873f,0}, 0, 0);

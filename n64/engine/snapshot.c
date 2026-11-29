@@ -545,12 +545,17 @@ static bool fields(io_t *io,snapshot_state_t *state) {
         memset(state->events->inventory_counts,0,(size_t)state->events->inventory_items*sizeof(uint32_t));
     }
     if (io->fall_view) {
-        const bool fall=boolean(io,state->player->fall_view);
-        if (io->mode==1) state->player->fall_view=fall;
+        player_t *p=state->player;
+        const unsigned view=number(io,(p->fall_view ? 1u : 0u) | (p->dizzy_elapsed > 0 ? 2u : 0u),1);
+        if (view>3 || ((view&2) && !state->world->landing_impacts)) return false;
+        const float elapsed=(view&2) ? real(io,p->dizzy_elapsed) : 0;
+        if ((view&2) && (elapsed<=0 || elapsed>=3)) return false;
+        if (io->mode==1) { p->fall_view=(view&1)!=0; p->dizzy_elapsed=elapsed; }
     } else if (io->mode==1) {
         // Older records did not store a separate automatic target. Resume
         // their former stateless rule rather than inherit the live player.
         player_t *p=state->player;
+        p->dizzy_elapsed=0;
         p->fall_view=!p->water_mode && p->rope<0 && !p->grounded && p->v[1]<-5;
     }
     scene_light_fields(io,state);

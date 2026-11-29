@@ -28,6 +28,7 @@ typedef struct {
     // updates their objects during the next tick (eye room first).
     int seen[WORLD_MAX_VISIBLE], seen_count;
     float health;                // 1 is full
+    float dizzy_elapsed;         // seconds since a hard landing, zero outside recovery
     float landing_impact;        // strongest ordinary landing this tick, for audio
     float surface_rate;          // largest SAT penalty touching Max this substep
     // Punch or kick: phase 1 strikes for ATTACK_ACTIVE seconds, phase 2
@@ -45,7 +46,7 @@ typedef struct {
 } player_t;
 
 // The original's locomotion modes (campaign trace): on foot or in the air, and on a rope.
-#define PLAYER_LOCOMOTION(pl) ((pl)->rope >= 0 ? 4 : (pl)->water_mode ? (pl)->water_mode : 1)
+#define PLAYER_LOCOMOTION(pl) ((pl)->rope >= 0 ? 4 : (pl)->water_mode ? (pl)->water_mode : (pl)->dizzy_elapsed > 0 ? 6 : 1)
 
 enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace

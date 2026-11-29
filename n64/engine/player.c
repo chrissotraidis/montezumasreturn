@@ -71,6 +71,8 @@ void player_eye(const player_t *pl, float eye[3]) {
     const float arm = -0.15f * sinf(pl->pitch);   // forward when looking down
     eye[0] = pl->p[0] + sinf(pl->yaw) * arm;
     eye[1] = pl->p[1] + 0.1f + 0.15f * cosf(pl->pitch);
+    if (pl->dizzy_elapsed > 0 && pl->dizzy_elapsed < 1)
+        eye[1] -= .5f * sinf(2 * (float)M_PI * pl->dizzy_elapsed);
     eye[2] = pl->p[2] - cosf(pl->yaw) * arm;
 }
 
@@ -524,13 +526,14 @@ typedef struct {
 } heading_t;
 
 static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading) {
+    const bool recovering = pl->dizzy_elapsed > 0;
     pl->surface_rate = 0;
     // Original command layout: turn and forward are digital +-1 from keys.
     const float turn = in->turn;
     float move = in->move, side = 0;
     if (in->held & ACT_SLIDE_RIGHT) side += 1;
     if (in->held & ACT_SLIDE_LEFT) side -= 1;
-    const bool jump = (in->held & ACT_JUMP) != 0;
+    const bool jump = (in->held & ACT_JUMP) != 0 && pl->dizzy_elapsed == 0;
     const bool stroke=(in->held&(ACT_JUMP|ACT_KICK))!=0;
     const float *swim=level->swim;
     const bool oriented=swim[SWIM_TURN_MAX]>0;
@@ -633,7 +636,8 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (pl->jump_timer >= 0) floating = jump && !wet;
     else pl->jump_timer = 0;
     if (wet) pl->swim_clock=pl->jump_timer;
-    if (wet ? !stroke : !jump) pl->jump_spent = false;
+    if (recovering && (in->held & ACT_JUMP)) pl->jump_spent = true;
+    else if (wet ? !stroke : !jump) pl->jump_spent = false;
     if (!wet && pl->jump_timer == 0 && jump && !pl->jump_spent) {
         launch_t launch = {0};
         const uint32_t tj = CLOCK();
@@ -750,6 +754,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (level->landing_impacts && !safe_landing && !wet) {
         const float impact = v[1] - approach_y;
         if (impact > pl->landing_impact) pl->landing_impact = impact;
+        if (impact > 13 && pl->dizzy_elapsed == 0) pl->dizzy_elapsed = h;
     }
     float push[3];
     for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
@@ -802,6 +807,11 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // The automatic target persists through slow falls and manual glances.
     // Contact, water or a jump clears it; a fast dry fall sets it. The opening
     // fall starts looking down, while an ordinary short jump stays level.
+    if (wet) pl->dizzy_elapsed = 0;
+    else if (recovering) {
+        pl->dizzy_elapsed += h;
+        if (pl->dizzy_elapsed >= 3) pl->dizzy_elapsed = 0;
+    }
     if (wet || pl->grounded) pl->fall_view=false;
     else if (pl->v[1] < -PITCH_FALL_SPEED) pl->fall_view=true;
     const float look = oriented && wet ? pl->swim_pitch : pl->fall_view ? -(float)M_PI / 2 : 0;
@@ -1013,7 +1023,8 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         }
     }
     if (!strike) pl->attack_spent = false;
-    if (strike && !pl->attack_spent && pl->attack_phase != 1) {
+    else if (pl->dizzy_elapsed > 0) pl->attack_spent = true;
+    if (strike && pl->dizzy_elapsed == 0 && !pl->attack_spent && pl->attack_phase != 1) {
         pl->attack_phase = 1;
         pl->attack_timer = ATTACK_ACTIVE;
         pl->attack_kind = (in->held & ACT_KICK) ? ATTACK_KICK : ATTACK_PUNCH;
@@ -1072,9 +1083,12 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // falling view. Native samples move the view once per tick at
     // pi radians/second, clamp at +/-pi/2 and prefer Up when both are held.
     // A rope has no free-motion substeps to recenter its released glance.
-    if (pl->rope>=0) pl->fall_view=false;
+    if (pl->rope>=0) { pl->fall_view=false; pl->dizzy_elapsed=0; }
     const uint16_t glance = in->held & (ACT_GLANCE_UP | ACT_GLANCE_DOWN);
-    if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
+    if (pl->dizzy_elapsed > 0) {
+        const float phase = (float)M_PI * pl->dizzy_elapsed;
+        pl->pitch = -((float)M_PI / 16) * sinf(phase / 3) * cosf(phase);
+    } else if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
         const float target = glance & ACT_GLANCE_UP ? (float)M_PI / 2 :
                              glance & ACT_GLANCE_DOWN ? -(float)M_PI / 2 : 0;
         const float step = PITCH_RATE * in->dt;
