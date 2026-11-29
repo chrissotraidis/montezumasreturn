@@ -34,7 +34,7 @@ typedef struct {
     float view_rotation[4];      // displayed orientation during recovery entry
     float landing_impact;        // strongest ordinary landing this tick, for audio
     float surface_rate;          // largest SAT penalty touching Max this substep
-    // Punch or kick: phase 1 strikes for ATTACK_ACTIVE seconds, phase 2
+    // Phase 1 extends the strike (an airborne stomp can be held), phase 2
     // recovers (combat_phase in the native trace). serial counts strikes.
     uint8_t attack_phase, attack_kind, strike_pose;
     bool attack_spent;
@@ -55,6 +55,8 @@ enum { ATTACK_PUNCH = 1, ATTACK_KICK = 2 };
 enum { STRIKE_STRAIGHT, STRIKE_TURN_LEFT, STRIKE_TURN_RIGHT, STRIKE_AIR_KICK, STRIKE_STOMP };
 #define JUMP_POSE_DURATION 1.25f  // 75 retail animation frames at 60 fps
 #define ATTACK_ACTIVE 0.112f     // 7 ticks of 16 ms in the native trace
+#define STOMP_EXTEND_SECONDS .075f  // first five kick frames at 66.67 fps
+#define STOMP_MAX_SECONDS .60f
 #define ATTACK_RECOVER 0.256f    // 16 ticks
 
 #define PLAYER_MASS 100.0f

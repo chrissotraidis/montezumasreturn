@@ -533,3 +533,15 @@ occupied 12,828 bytes on 51 pages. The resumed audio contained 55,458
 stereo frames. The preceding lighting cartridge loaded a separate copy of
 the new card at the same stage time and resumed with stereo audio.
 Changing a jump-time byte in a private copy failed the cold-save checker.
+
+### Cold-loading a held stomp
+
+The standalone Android cartridge saved while kick was still held in midair.
+A fresh core process loaded generation one at the saved stage time of
+15.423859 seconds and resumed play through 17.007898 seconds. The Controller
+Pak recorded pose 4 (stomp), a 12,816-byte snapshot with CRC `6e3aaceb`,
+and its eight-byte pose trailer in 51 pages. Resumed audio contained 55,460
+stereo frames. The host snapshot probe also restored the active stomp's
+elapsed time past the ordinary strike duration. To require the stomp trailer
+in a matching private save and cold-load run, pass `--expected-strike-pose 4`
+to `n64/tools/check_temple_cold_save.py`.

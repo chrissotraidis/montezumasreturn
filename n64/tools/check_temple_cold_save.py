@@ -39,7 +39,7 @@ def check_neutral_play(trace, saved_clock, saved_position, after_load):
     return len(matched)
 
 
-def check(first_log, cold_log, memory, neutral_host_trace=None):
+def check(first_log, cold_log, memory, neutral_host_trace=None, expected_strike_pose=None):
     first, cold = first_log.read_text(), cold_log.read_text()
     note = r"slot=([AB]) generation=(\d+) bytes=(\d+) "
     slot, generation, size, pages, crc = once("MR64 pak saved " + note + r"pages=(\d+) crc=([0-9a-f]{8})", first)
@@ -83,10 +83,14 @@ def check(first_log, cold_log, memory, neutral_host_trace=None):
         page = struct.unpack_from(">H", pak, 256 + page * 2)[0]
     length = int(size)
     stored = length
+    strike_pose = 0
     if (len(payload) >= stored + 8 and payload[stored:stored+3] == b"MRP"
             and 1 <= payload[stored+3] <= 4
             and struct.unpack_from(">I", payload, stored+4)[0] == zlib.crc32(payload[:stored+4])):
+        strike_pose = payload[stored+3]
         stored += 8
+    if expected_strike_pose is not None and strike_pose != expected_strike_pose:
+        raise ValueError(f"expected strike pose {expected_strike_pose}, found {strike_pose}")
     jump = None
     if "MR64 pak jump seconds=" in first or "MR64 pak jump seconds=" in cold:
         pattern = r"MR64 pak jump seconds=([0-9]+\.[0-9]+)"
@@ -107,8 +111,11 @@ def check(first_log, cold_log, memory, neutral_host_trace=None):
         raise ValueError("stored snapshot differs from the cartridge receipts")
     result = dict(slot=slot, generation=int(generation), bytes=length, pages=len(seen), crc=crc,
                   restored_stage_seconds=saved[1])
+    if strike_pose:
+        result["strike_pose"] = strike_pose
     if jump is not None:
         result["jump_pose_seconds"] = jump
+    if stored != length:
         result["stored_bytes"] = stored
     if neutral_host_trace:
         # In MR64SV05 the first field after the 40-byte header is the player position.
@@ -123,5 +130,8 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("--neutral-host-trace", type=Path,
                         help="compare subsequent running positions and hats with a neutral host replay of this note")
+    parser.add_argument("--expected-strike-pose", type=int, choices=range(5),
+                        help="require a particular stored strike pose (4 for a stomp)")
     args = parser.parse_args()
-    print(json.dumps(check(args.first_log, args.cold_log, args.memory, args.neutral_host_trace), indent=2))
+    print(json.dumps(check(args.first_log, args.cold_log, args.memory, args.neutral_host_trace,
+                           args.expected_strike_pose), indent=2))

@@ -1079,9 +1079,24 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
     if (pl->attack_phase) {
         pl->attack_timer -= in->dt;
-        if (pl->attack_timer <= 0) {
+        bool phase_done = pl->attack_timer <= 0;
+        float recovery = ATTACK_RECOVER;
+#ifdef MR64_PLAYER_OPENING
+        if (pl->attack_phase == 1 && pl->strike_pose == STRIKE_STOMP) {
+            float elapsed = ATTACK_ACTIVE - pl->attack_timer;
+            phase_done = elapsed >= STOMP_MAX_SECONDS ||
+                (elapsed >= STOMP_EXTEND_SECONDS && (!(in->held & ACT_KICK) || pl->grounded));
+            if (phase_done && h > 0) {
+                // The switch consumes one substep. The remaining full
+                // substeps advance the retraction in the same display tick.
+                float available = fminf(in->dt-h, elapsed-STOMP_EXTEND_SECONDS);
+                recovery -= floorf(available/h + .0001f)*h;
+            }
+        }
+#endif
+        if (phase_done) {
             pl->attack_phase = pl->attack_phase == 1 ? 2 : 0;
-            pl->attack_timer = pl->attack_phase ? ATTACK_RECOVER : 0;
+            pl->attack_timer = pl->attack_phase ? recovery : 0;
             if (!pl->attack_phase) pl->strike_pose = STRIKE_STRAIGHT;
         }
     }
@@ -1102,7 +1117,10 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
 #ifdef MR64_PLAYER_OPENING
         // Retail samples turn input at press time, even during an airborne
         // kick or while Max is still rotating from a previous input.
-        if (stomp) pl->strike_pose = STRIKE_STOMP;
+        if (stomp) {
+            pl->strike_pose = STRIKE_STOMP;
+            pl->attack_timer -= in->dt-h;
+        }
         else if (in->held & ACT_LEFT) pl->strike_pose = STRIKE_TURN_LEFT;
         else if (in->held & ACT_RIGHT) pl->strike_pose = STRIKE_TURN_RIGHT;
         else if (pl->attack_kind == ATTACK_KICK && !pl->grounded) pl->strike_pose = STRIKE_AIR_KICK;

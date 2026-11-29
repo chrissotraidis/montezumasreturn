@@ -621,3 +621,54 @@ The 501-frame reference-versus-culled rendering check matched in all three
 rooms, including 12 stomp frames. All 224 host tests passed. Of the 2,736
 staged campaign files, only the Temple player animation bundle changed from
 the preceding midair-save build.
+
+### Holding and releasing the airborne stomp
+
+The interactive Temple and campaign cartridges now track how long kick is held
+during a downward-looking airborne stomp. A tap gives Max time to extend his
+boots. A longer press holds frame five until release, contact with the floor,
+or the roughly 0.6-second limit. The first recovery frame also accounts for
+the fraction of the simulation tick left after extension.
+
+In a fresh, private Mac Temple game, the fixture jumped from the cave floor
+twelve times, first varying hold duration and then delaying the press into
+the descent. The table shows the active phase for a press eight updates after
+takeoff. Each row was followed by 0.256 seconds of recovery.
+
+| Button hold | Mac active updates at 32 ms | Mac active updates at 16 ms |
+| ---: | ---: | ---: |
+| 32 ms | 2 | 4 |
+| 64 ms | 2 | 4 |
+| 128 ms | 4 | 8 |
+| 384 ms | 12 | 24 |
+| 768 ms | 18 | 37 |
+| 1280 ms | 18 | 37 |
+
+The host player probe matched those six durations at both rates on a flat
+floor with an early jump press. It also checked the first extension and
+retraction animation frames. The Mac descent series illustrates an additional
+dependency on landing time: holding for 1280 ms starting 15, 20 and 25 updates
+after takeoff produced 16, 12 and 6 active updates in the combined 32 ms
+fixture. Exact landing-tick agreement on that cave route remains to be measured
+on the cartridge.
+
+To reproduce the native 32 ms trace, use the private host diagnostic with
+the following arguments. The 16 ms trace used an 8 ms pinned clock and
+doubled each input duration and offset in ticks.
+
+```sh
+out=build/landing/stomp-holds-native
+MONTE_ANIMATION_TRACE="$PWD/$out/animation.csv" python3 scripts/verify_native_feedback.py "$out" \
+  --route scripts/fixtures/temple_stomp_holds.py --guest-args='-wt1.wpr t1' \
+  --entity-ids PLAYER --clock-step 16 --close-on-stop --seconds 80
+```
+
+Both Android ParaLLEl trials took the ordinary New Game entrance, reached
+the cave, received three different kick holds and returned to Pause. The
+standalone core delivered 857,772 stereo frames and the assembled cartridge
+delivered 858,995. The 2,736 staged files matched the preceding stance
+campaign byte for byte. [Saving during a held stomp](../../../N64_SAVES.md#cold-loading-a-held-stomp)
+
+All 224 host tests passed. On Android the culled and unculled test renderers
+matched for all 501 frames in CANNY, FUNNEL and NGCAVE, including ten frames
+with the stomp selected.

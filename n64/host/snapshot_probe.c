@@ -60,6 +60,15 @@ int main(void) {
                       player.strike_pose==variant && player.attack_kind==ATTACK_KICK,
                       "directional pose survives cold restore");
     }
+    player.strike_pose=STRIKE_STOMP;
+    player.attack_phase=1;
+    player.attack_timer=-.24f;
+    size_t held_size=snapshot_write(&state,19,again,sizeof again);
+    player.attack_timer=0;
+    player.strike_pose=STRIKE_STRAIGHT;
+    failed+=check(held_size==length && snapshot_read(&state,again,held_size,NULL) &&
+                  player.strike_pose==STRIKE_STOMP && player.attack_phase==1 && player.attack_timer==-.24f,
+                  "held stomp restores its elapsed extension time");
     failed+=check(snapshot_read(&state,data,length,NULL) && player.strike_pose==STRIKE_STRAIGHT &&
                   snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),
                   "old straight strike restores and reserializes identically");

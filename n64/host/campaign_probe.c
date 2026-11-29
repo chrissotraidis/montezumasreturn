@@ -55,6 +55,39 @@ int main(void) {
         assert(angled.attack_phase==(air && kick));
         if (angled.attack_phase) assert(angled.strike_pose==STRIKE_STOMP);
     }
+    // Match the retail cave trace at both native simulation steps. Start
+    // each stomp just after takeoff, where the floor cannot shorten it.
+    for (int step=1;step<=2;++step) {
+        const float dt=.032f/step;
+        const int holds[]={1,2,4,12,24,40};
+        const int active[]={2*step,2*step,4*step,12*step,step==1 ? 18 : 37,step==1 ? 18 : 37};
+        for (int sample=0;sample<6;++sample) {
+            player_t stomping=player;
+            input_t buttons={.dt=dt,.held=ACT_JUMP};
+            player_tick(&stomping,&world,&buttons);
+            stomping.pitch=-1.5f;
+            int extending=0, recovering=0;
+            for (int i=0;i<55*step;++i) {
+                buttons.held=i<holds[sample]*step ? ACT_KICK : 0;
+                player_tick(&stomping,&world,&buttons);
+                if (i==0) {
+                    float frame=(ATTACK_ACTIVE-stomping.attack_timer)*66.67f;
+                    assert(fabsf(frame-1.92f/step)<.001f);
+                }
+                if (i==active[sample]) {
+                    float frame=4.9999f+(ATTACK_RECOVER-stomping.attack_timer)*73.64f;
+                    float released=step==1 ? 6.178f : 5.236f;
+                    float extended=step==1 ? 7.121f : 6.060f;
+                    assert(fabsf(frame-(sample<2 ? released : extended))<.001f);
+                }
+                extending+=stomping.attack_phase==1;
+                recovering+=stomping.attack_phase==2;
+            }
+            assert(extending==active[sample]);
+            assert(recovering==8*step);
+            assert(stomping.attack_serial==1);
+        }
+    }
     // Opposite angular momentum must not choose or replace a latched hook.
     for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
         for (int turn=-1;turn<=1;++turn) {
