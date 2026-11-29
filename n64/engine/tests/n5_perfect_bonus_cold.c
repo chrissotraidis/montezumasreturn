@@ -1,4 +1,4 @@
-// Boot from a copy of the Monkey Pak earned by n5_earned_dragonfly_bonus.
+// Boot from a copy of the next-stage Pak earned after a perfect Bonus Round.
 #include "../frontend.h"
 #include "../campaign.h"
 #include "../actors.h"
@@ -6,32 +6,51 @@
 #include "../harness.h"
 #include <string.h>
 
+#ifdef MR64_COLD_TEMPLE_BONUS
+#define SAVED_STAGE STAGE_CAT
+#define BONUS_OWNER STAGE_TEMPLE
+#define BONUS_ROOT "rom:/bonus1/"
+#define BONUS_ROOM "BOUNCE"
+#define BONUS_NAME "Temple"
+enum { BONUS_TREASURE=20 };
+#else
+#define SAVED_STAGE STAGE_MONKEY
+#define BONUS_OWNER STAGE_DRAGONFLY
+#define BONUS_ROOT "rom:/bonus4/"
+#define BONUS_ROOM "ANGLES"
+#define BONUS_NAME "Dragonfly"
+enum { BONUS_TREASURE=107 };
+#endif
+
 static unsigned step;
 static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign_t *c,const actors_t *a) {
     (void)ticks;
     joypad_inputs_t pad={0};
     switch (++step) {
     case 5: case 46: pad.btn.start=1;break;
-    case 10: case 20: case 24: case 28: case 32: case 59: pad.btn.d_down=1;break;
+    case 10: case 59: pad.btn.d_down=1;break;
+    case 20: case 24: case 28: case 32:
+        pad.btn.d_down=(step-20)/4<SAVED_STAGE;
+        break;
     case 15: case 36: case 55: case 63: pad.btn.a=1;break;
     case 42:
-        if (m->screen!=MENU_PLAY || m->stage!=STAGE_MONKEY || m->unlocked!=STAGE_MONKEY ||
-            m->bonus_access!=(1u<<STAGE_DRAGONFLY) || m->perfect_bonuses!=m->bonus_access || m->best_bonus_percent[STAGE_DRAGONFLY]!=100)
-            harness_done("fail cold perfect Dragonfly note");
+        if (m->screen!=MENU_PLAY || m->stage!=SAVED_STAGE || m->unlocked!=SAVED_STAGE ||
+            m->bonus_access!=(1u<<BONUS_OWNER) || m->perfect_bonuses!=m->bonus_access || m->best_bonus_percent[BONUS_OWNER]!=100)
+            harness_done("fail cold perfect " BONUS_NAME " note");
         break;
     case 50: case 68: pad.btn.d_up=1;break;
     case 72:
-        if (m->selected!=STAGE_DRAGONFLY || !frontend_bonus_available(m))
-            harness_done("fail cold Dragonfly map replay");
+        if (m->selected!=BONUS_OWNER || !frontend_bonus_available(m))
+            harness_done("fail cold " BONUS_NAME " map replay");
         pad.btn.r=1;break;
     case 75:
-        if (m->screen!=MENU_PLAY || !m->in_bonus || strcmp(stage_rom_root(),"rom:/bonus4/") ||
-            a->treasure || a->treasure_total!=107 || c->lives!=1 || c->seconds>=.1f ||
-            m->perfect_bonuses!=(1u<<STAGE_DRAGONFLY))
-            harness_done("fail cold ANGLES replay");
-        debugf("MR64 cold ANGLES replay treasure=%d/%d hats=%d bonus=%x perfect=%x\n",
+        if (m->screen!=MENU_PLAY || !m->in_bonus || strcmp(stage_rom_root(),BONUS_ROOT) ||
+            a->treasure || a->treasure_total!=BONUS_TREASURE || c->lives!=1 || c->seconds>=.1f ||
+            m->perfect_bonuses!=(1u<<BONUS_OWNER))
+            harness_done("fail cold " BONUS_ROOM " replay");
+        debugf("MR64 cold " BONUS_ROOM " replay treasure=%d/%d hats=%d bonus=%x perfect=%x\n",
                a->treasure,a->treasure_total,c->lives,m->bonus_access,m->perfect_bonuses);
-        harness_done("ok cold earned perfect Dragonfly bonus replay");
+        harness_done("ok cold earned perfect " BONUS_NAME " bonus replay");
         break;
     }
     return pad;
