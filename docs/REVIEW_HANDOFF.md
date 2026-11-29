@@ -1,6 +1,6 @@
 # Review on another machine
 
-**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-in-game-20261128/`. During gameplay the HUD shows hats, health, score and treasure. A recent hit leaves a short trail on the meter, and pickup feedback keeps the new treasure total visible. The cartridge completed Temple at 30.39 fps. Four actual gameplay captures are beside the ZIP in `gameplay.png`. [In-game HUD evidence](evidence/N64_DEMO/temple-interface/RESULT.md#in-game-health-lives-and-collection)
+**Current Temple cartridge.** The private bundle is in `build/n64/review/temple-resume-controls-20261128/`. It preserves held movement through menu transitions and waits for a fresh jump or kick press after a menu confirmation. The ordinary-control test reached SEEYA after 27,246 inputs, displayed the 20,200-point result and restarted through Play Again. Sustained 30 fps and physical-console play remain open. [Temple interface evidence](evidence/N64_DEMO/temple-interface/RESULT.md)
 
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
@@ -10,7 +10,7 @@ The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
 
-From the main checkout open `build/n64/review/temple-in-game-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `239d17ceddf610551c5877bcbd64d3e98a2cf7efcf46a2f5cb1c57e6810c0d64`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
+From the main checkout open `build/n64/review/temple-resume-controls-20261128/Temple-N64-Review/Temple-Demo.n64` in an 8 MiB N64 emulator. The adjacent ZIP packages that same cartridge, its big-endian counterpart and the launcher. The little-endian ROM SHA-256 is `05e0328b19a99bcdac330bec07bfcd4f9c1db16a5ac5f71e00982b152df42c21`. The extracted folder includes real cartridge previews, including `previews/controls.png`.
 
 ## Play the assembled campaign preview
 
