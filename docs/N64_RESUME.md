@@ -1,5 +1,7 @@
 # N64 resume plan
 
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
+
 The assembled ending now plays from earned Halls through results and the ninth map slot with zero ares cache-coherence warnings. Two production builds matched and the new cartridge passed a cold Pak restore. [Ending evidence](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit)
 
 Seven bonuses now have verified perfect collections in both ares and Gopher64 (1, 2, 4, 5, 6, 7 and 9). The two latest routes collected 107/107 in ANGLES and 58/58 in Bonus 6. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md#angled-shelves-and-lower-pearl-groups)
@@ -12,7 +14,7 @@ Ares and Gopher64 both completed four consecutive normal stages from New Game an
 
 Standalone Temple now has a separate ParaLLEl-N64 compatibility build. It completes the reference route at 30.45 fps overall, renders the cave with depth testing and cold-loads an earned save in the production cartridge. [Build and measurements](evidence/N64_DEMO/parallel-temple/RESULT.md)
 
-The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests and the full uninterrupted campaign remain open. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests remain pending. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 Normal Halls completed on the 8 MiB cartridge with 31,500 points. All 26,900 states matched the host through the boss, key and WSTART exit. All nine default stages now have individual cartridge exits. Halls averaged 31.23 fps. The opening descent was silent and the later gameplay clips were audible. [Halls cartridge evidence](evidence/N5/halls-throw-timing/RESULT.md#normal-halls-cartridge-exit)
 

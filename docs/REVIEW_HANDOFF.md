@@ -18,6 +18,8 @@ From the main checkout open `build/n64/review/temple-prewarmed-20261129/Temple-N
 
 ## Play the assembled campaign preview
 
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
+
 Open `build/n64/review/campaign-finale-20261129/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. The Halls exit plays the complete stereo ending and restores the results and map. The ares playback and earned-exit checks reported zero cache-coherence warnings. Two builds reproduced this nine-default, nine-bonus preview in both byte orders. Saving now retains map progress and earned bonus access. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Earned ending and production checks](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 ## Download the 24 November baseline

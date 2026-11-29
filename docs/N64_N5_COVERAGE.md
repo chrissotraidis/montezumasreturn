@@ -1,23 +1,17 @@
 # N5 coverage ledger
 
-One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
 
 The assembled ROM also played the entire normal Lair from the earned Cat map. All 47,863 ordinary fixed-clock inputs matched the host through UNDONE, followed by the results, map and movement in WENTER. [Continuous Lair evidence](evidence/N5/live-lair/RESULT.md)
 
 The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the map and saves and restores playable WENTER. A flushed 32 KiB Controller Pak retained the original 14,243-byte Lair note alongside the new 13,608-byte Dragonfly note. [Lair-to-Dragonfly cartridge evidence](evidence/N5/lair-dragonfly-transfer/RESULT.md)
 
-Updated 28 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
+Updated 29 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
 defines completion; this ledger keeps the initial `t2` work in full-game context.
 
-Normal-start default-level completion is verified for **8 of 9 campaign stages**:
-Temple, Cat Caves, Lair of the Lavalord, Dragonfly Dungeon, Monkey Madness, Aztec Circus, Spikes 'n' Skulls and Rat Race. Halls of Montezuma remains. [Dragonfly normal and alternate cartridge evidence](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes) Cat's full
-and prefix averages now pass 30 fps under the
-[lighting regression](evidence/N5/light-contributions/RESULT.md), while sustained
-slow sections, local hitches and its strict silent-opening AV check remain open.
-Normal alternate progression, WATERB and campaign entry into the bonus stages remain unverified; the T2X factory/exit
-component does not establish its ordinary campaign entry. These are coverage
-counts, not a percentage of engineering work completed. Assembled campaign
-progression, menus and ending also remain open.
+All nine default stages have reached their normal exits on cartridge, including Halls of Montezuma. The original native campaign also cleared all nine. Cat Caves passes 30 fps overall and on its opening route. Its sustained slow intervals, local hitches and strict silent-opening audio check remain open. [Cat timing](evidence/N5/light-contributions/RESULT.md) · [Earned Halls ending](evidence/N5/ending/RESULT.md)
+
+WATERX and FLINGYX have direct alternate cartridge exits, and T2X has a separate factory-and-exit route. On the original Mac reference the nine X records rendered from direct starts. WATERB is absent from the retail campaign list. Its index enables ENDSL, whose map and header are absent from the supplied disc. The original rejects that start. The N64 converter accepts WATERB and its ordinary campaign use remains unverified. [Native record inventory](evidence/M7/retail-level-smoke/RESULT.md) · [Water alternate](evidence/N5/dragonfly-water/RESULT.md) · [Circus alternate](evidence/N5/circus-finish/RESULT.md)
 
 Temple-first owner polish remains open. The latest private standalone cartridge and review bundle are listed in the [current handoff](REVIEW_HANDOFF.md). Candidate 23 remains available for historical comparisons.
 The known TREASURE edge retains the candidate-19 correction; physical controls,
@@ -50,8 +44,8 @@ is corroborated by each native trace's `level` column.
 | Aztec Circus | flingy: FLINGY, FLINGYX | Default FLINGY converts all 35 rooms and boots in Gopher64. The normal cartridge earns and spends the west key, solves the three-button block puzzle and rides the shaft into King George’s arena at full health. All 36,753 states match the host. The cartridge averaged 31.222 fps with a 24.37 fps launcher interval. The full normal and alternate cartridges subsequently reached ENDIT with all 39,639 and 3,457 states matching the host. [Complete Circus evidence](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs) [Arena entry](evidence/N5/circus-arena/RESULT.md) · [West key and return gate](evidence/N5/circus-west-key/RESULT.md) · [Elevator and shaft](evidence/N5/circus-shaft/RESULT.md) · [Ice-ramp comparison](evidence/N5/frictionless-surfaces/RESULT.md) · [Default cartridge](evidence/N5/aztec-circus/RESULT.md) · [FLINGYX alternate](evidence/N5/monkey-madness/RESULT.md) |
 | Spikes 'n' Skulls | t2: T2, T2X | Both gameplay conversions pass; [T2X factory/exit component passes in ares](evidence/N5/factory-pools/RESULT.md), native motion/score differences explicit; [normal-start WORKS swimming/buttons pass](evidence/N5/swimming/RESULT.md); [BENDER passage to BEACH passes](evidence/N5/submerged-passages/RESULT.md); [normal-water surface/dry BEACH/platform to BALL passes](evidence/N5/surface-buoyancy/RESULT.md); [BALL/BOPPER to LILINK passes](evidence/N5/bumpers/RESULT.md); [SKEY/return/MZENTER lock passes](evidence/N5/inventory/RESULT.md); [WELL hidden key/return passes](evidence/N5/well-passage/RESULT.md); [mixed-face rotating-pad contacts to HDKEE pass](evidence/N5/mixed-model-faces/RESULT.md); [guard defeat/second hidden key/bar return passes](evidence/N5/walker-support/RESULT.md); [wrapped FUNNEL bumpers/return to MCEAST passes](evidence/N5/wrapped-bumpers/RESULT.md); [timed maze/two hidden-key locks/brass ring pass](evidence/N5/maze-ring/RESULT.md); [SW03 steering/air, post-ring recovery, earned WATKEY/TANK wheel, two actual ROM restores and 91 captures pass](evidence/N5/swim-orientation/RESULT.md); [earned appearances/rope pass](evidence/N5/bull-rope/RESULT.md); [CONVOY boarding/ride/moving restore/SWITCHD pass](evidence/N5/conveyors/RESULT.md); [normal full T2/exit component passes](evidence/N5/t2-completion/RESULT.md), with native fidelity limits explicit; [earned compact T2 Pak/reboot/fallback passes](evidence/N5/sparse-pak/RESULT.md) |
 | Rat Race | christ: CHRIST, CHRISTX | Both records convert. Ares verifies normal entry, keys, boss award and exit in 26,833 states. Pacing and native boss movement remain open. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) |
-| Halls of Montezuma | wood: WOOD, WOODX | All three CONMAN conveyors now reproduce their native outbound transforms. WOOD conversion next stops at a produced DLIGHT child, or the boss’s throw-action factory producers in the baked-light path. [Native projectile lifetimes and cartridge check](evidence/N5/factory-pools/RESULT.md) [Halls conveyor comparison](evidence/N5/conveyors/RESULT.md) WOODX has six rooms and explicitly omits the ordinary post-movie. Conversion next stops at light-action target resolution. |
-| Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine convert and reach a timed-stage terminal result in ares. Bonuses 1, 2 and 5 also pass perfect collection. Campaign unlock and return remain open. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md) Source filename `Bonus5.wpr` has mixed case. |
+| Halls of Montezuma | wood: WOOD, WOODX | The normal campaign reaches the WSTART exit, plays the 1,530-picture ending with stereo audio, restores the earned results and returns to the ninth map slot. The boss throw cooldown and conveyor motion have separate native checks. Autonomous boss shots and the six-room WOODX route remain open. [Ending](evidence/N5/ending/RESULT.md) · [Boss timing](evidence/N5/halls-throw-timing/RESULT.md) |
+| Bonus 1–9 | bonus1–bonus9: BONUS1–BONUS9 | All nine have timed terminal results. Bonuses 1, 2, 4, 5, 6, 7 and 9 have perfect collections in both ares and Gopher64 where documented. The assembled frontend exercised bonus retry and map return from a synthetic perfect Temple result. A naturally earned map unlock remains open. [Bonus stages](evidence/N5/bonus-stages/RESULT.md) · [Map and retry](evidence/N5/earned-bonus-map/RESULT.md) |
 
 Record names above omit `.LEV`. Parser failures must be investigated against
 native behavior; do not drop records or relax validation to claim support.
@@ -61,16 +55,16 @@ Determine how alternates and WATERB participate in ordinary progression.
 
 | Requirement | Verdict and evidence still needed |
 | --- | --- |
-| Deterministic assembled cartridge, 64 MB cap | PARTIAL — [eight defaults and nine bonuses share a filesystem in a reproducible 41,517,056-byte playable cartridge](evidence/N5/campaign-assets/RESULT.md). Remaining stages, gameplay transitions, special MIDI effects/metadata and the ending remain open |
+| Deterministic assembled cartridge, 64 MB cap | Two builds reproduced both 53,526,528-byte orders with nine default stages, nine bonuses and the ending. The production ROM passed a fresh-process Pak restore. [Cartridge and checksums](evidence/N5/ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit) |
 | Campaign levels, alternate records, nine bonuses | OPEN — table above; prove normal entry/exit, pickups, puzzles, combat and checkpoints |
-| Campaign progression and ending | PARTIAL — the [earned Temple clear opens Cat Caves](evidence/N5/temple-cat-transfer/RESULT.md). The [complete disc finale plays at its original duration with stereo audio](evidence/N5/ending/RESULT.md) in a dedicated cartridge. Later transfers, earned Halls entry into the movie, and campaign return remain open |
+| Campaign progression and ending | Gopher64 completed all nine defaults, the ending, restored results and the ninth map in one New Game session. [Campaign receipt](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64) |
 | Menus, name entry, HUD, pause, restart and recovery | PARTIAL — N4 Temple controls only; full-game ordinary flows pending |
 | Controller Pak earned saves and failures | PARTIAL — current-code old Temple reader/media controls and earned two-generation T2 Pak/reboot/corrupt-newest fallback pass; assembled title loading restores Cat and recovers to Temple after a damaged Cat save. Physical Pak, live T2 menu-earned save and wider campaign/bonus continuation remain open |
 | Representative framebuffers and audio | PARTIAL — Temple/Spikes strict AV and Cat framebuffer/audio-counter regressions pass at their scoped routes; Cat strict silent-opening AV still fails. Remaining campaign/transitions are open. |
 | 8 MiB / 30 completed fps | PARTIAL — current lighting regressions pass whole-run averages: Temple 30.308880 fps / 7,493,632 bytes, full Cat 30.716262 / 7,546,880, Cat prefix 30.371881 / 7,141,376, Spikes 30.923829 / 6,408,192. Temple is slightly slower than its prior 30.565051-fps baseline. All sixteen inspected captures match their baselines. Sustained/local deadlines remain open, including Cat windows at 19.996842 / 21.742005 fps; full assembled campaign and hardware remain open. See [lighting evidence](evidence/N5/light-contributions/RESULT.md). |
-| Secondary emulators | N4 failures/unavailability recorded; full-game configurations pending; physical N64 remains NOT RUN |
+| Secondary emulators | Gopher64 v1.2.2 runs the assembled campaign. ParaLLEl-N64 has separate standalone Temple routing, timing and cold-Pak evidence. Physical console and Pak checks remain pending. [Temple compatibility](evidence/N64_DEMO/parallel-temple/RESULT.md) |
 | Regressions and reproducible handoff | OPEN — 177 host tests and current Cat/Temple/Spikes regressions pass; native Temple event order has a reproducible checker. Remaining full-game requirements still need evidence. |
-| Optional movies | Deferred — no movie payload allocated in the N5 cartridge yet; explicitly reassess at assembly |
+| Movies | The assembled cartridge includes the complete ending. Other original movie sequences remain outside this verified playback path. [Ending](evidence/N5/ending/RESULT.md) |
 
 ## T2 factory slice and immediate dependencies
 

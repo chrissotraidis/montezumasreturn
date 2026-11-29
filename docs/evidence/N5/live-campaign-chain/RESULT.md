@@ -49,3 +49,26 @@ Ares v148 independently completed the same four-stage New Game route with 166,64
 A separate Gopher64 session cold-loaded the earned Monkey Pak, finished the last 1,800 inputs at GONER, then completed four entire stages from their ordinary map entries. The route took 42,568 inputs through Circus, 47,570 through Spikes, 32,283 through Rat Race and 34,842 through Halls. All 645 sampled states across 159,063 inputs matched the independent host traces. Halls finished with 32,000 stage points, 18 treasures and one hat. The cartridge presented all 1,530 ending pictures, logged the last picture at 101.933 seconds and the audio at 102.002 seconds, restored those exact Halls results and opened the map with location nine selected. The guest completed at frame 79,600. The diagnostic and receipts are private under `build/fixed-late/second-half/`.
 
 Reproduce the second run with `scripts/n64/live_campaign_ending.sh monkey CAMPAIGN MONKEY_TRANSFER LABEL CIRCUS SPIKES RAT HALLS`. Use the earned Monkey note from the Circus transfer. The checker now verifies the logged movie frame and sound timing checkpoints as well as the restored results and final map.
+
+
+## New Game through the ending in Gopher64
+
+Gopher64 v1.2.2 ran the assembled controller diagnostic from the title in one process with 8 MiB and a fresh private Controller Pak. New Game started at zero. Each ordinary clear opened the map and selected the next authored stage. The log contains no Pak loads. In 369,027 inputs the nine routes matched all 1,490 required samples for room, position, yaw, stage time, health, score, hats and treasure. The checker requires every 250th input, the first input and the final input of each stage.
+
+| Stage | Inputs | Samples | Exit | Stage points | Hats |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Temple | 27,246 | 110 | SEEYA | 12,700 | 2 |
+| Cat Caves | 43,099 | 174 | ENDIT | 38,400 | 3 |
+| Lair of the Lavalord | 47,863 | 193 | UNDONE | 20,700 | 3 |
+| Dragonfly Dungeon | 48,439 | 195 | WATEND | 33,500 | 1 |
+| Monkey Madness | 45,117 | 182 | GONER | 18,600 | 1 |
+| Aztec Circus | 42,568 | 172 | ENDIT | 22,000 | 1 |
+| Spikes ’n’ Skulls | 47,570 | 192 | T2DOWN | 17,500 | 2 |
+| Rat Race | 32,283 | 131 | RATEND | 17,300 | 2 |
+| Halls of Montezuma | 34,842 | 141 | WSTART | 32,000 | 1 |
+
+The Halls exit played all 1,530 pictures and ended with the last frame at 101.933 seconds and the stopped stereo cursor at 102.002 seconds. The restored Halls results recorded 32,000 stage points, 18 treasures and one hat. The final 320×240 results capture matched the separate earned Monkey-to-ending run byte for byte. The next input opened the map at slot nine. The complete session presented 184,602 frames. The diagnostic records the ending audio cursor. Whole-route mixer counters are available separately for the four-stage runs.
+
+The 55,754,752-byte input-instrumented cartridge has SHA-256 `42a01ce3e272d38566bcf027197f686725580edf2c4e5e13e705c21fe1a7a58c`. It uses the persistent-map campaign staging, predating the production ending decoder padding. Both independently reproduced production ROMs and the later earned Halls ending check are described in [the production ending receipt](../ending/RESULT.md#coherent-ending-playback-from-the-earned-halls-exit).
+
+The four-stage-live worktree holds the emulator log, 18 captured frames and per-stage JSON in `build/fixed-late/full-new/gopher/`. Reproduce with `scripts/n64/live_campaign_ending.sh new` and the nine route directories described above. Run `n64/tools/check_live_chain.py --ending-start new` against the single emulator log and the nine independent host traces in map order.

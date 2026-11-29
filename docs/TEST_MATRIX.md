@@ -1,5 +1,7 @@
 # Verification matrix
 
+Gopher64 v1.2.2 completed all nine default stages in one 8 MiB New Game session. All 1,490 sampled states matched across 369,027 ordinary inputs. The cartridge played all 1,530 ending pictures, restored the earned Halls results and returned to the ninth map slot. [Uninterrupted campaign](evidence/N5/live-campaign-chain/RESULT.md#new-game-through-the-ending-in-gopher64)
+
 The standalone Temple review in `build/n64/review/temple-prewarmed-20261129/` completes the full reference route at 31.03 fps in ares and 31.18 fps in Gopher64. The boss-room low remains below 30. Its ordinary controller route, frontend captures, stereo checks and cold Pak restore passed. [Temple timing and review](evidence/N5/temple-palette-scale/RESULT.md#reusing-validated-room-vertices)
 
 Seven bonuses now have verified perfect collections in both ares and Gopher64 (1, 2, 4, 5, 6, 7 and 9). The two latest routes collected 107/107 in ANGLES and 58/58 in Bonus 6. [Bonus evidence](evidence/N5/bonus-stages/RESULT.md#angled-shelves-and-lower-pearl-groups)
