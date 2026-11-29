@@ -14,3 +14,4 @@ void profile_report(void);
 
 void profile_pipeline(void);
 void profile_present(surface_t *fb,bool wait);
+void profile_campaign_mark(unsigned stage,unsigned input);

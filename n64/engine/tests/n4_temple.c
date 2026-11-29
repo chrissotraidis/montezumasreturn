@@ -423,6 +423,13 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     return elapsed;
 #endif
 #else
+#ifdef MR64_CHAIN_PACING
+    const bool capture=harness_wants_dump();
+    level_end_frame(level);
+    profile_present(fb,capture);
+    const uint32_t elapsed=(uint32_t)get_ticks_us()-start;
+    harness_frame(capture ? fb : NULL);
+#else
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     level_end_frame(level);
@@ -435,6 +442,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
         harness_frame(NULL);
         rdpq_detach_show();
     }
+#endif
     return elapsed;
 #endif
 }

@@ -2,7 +2,7 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, bonus4, rat or monkey}"
+stage="${1:?new, pace, bonus4, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -14,11 +14,12 @@ label="${1:?fresh build label}"
 shift
 case "$stage" in
     bonus4) target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
-    new) target=n5_full_campaign_ending; levels=(t1 rec un water platter flingy t2 christ wood) ;;
+    new|pace) target=n5_full_campaign_ending; levels=(t1 rec un water platter flingy t2 christ wood) ;;
     rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
     monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
     *) exit 2 ;;
 esac
+if [[ $stage == pace ]]; then target=n5_campaign_pacing; fi
 [[ $# -eq ${#levels[@]} ]] || { echo "Supply one input.bin and host.csv directory for each complete stage: ${levels[*]}" >&2; exit 2; }
 routes=()
 for route in "$@"; do routes+=("$(cd "$route" && pwd -P)"); done
@@ -54,9 +55,13 @@ fi
 python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
     --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
 scope=(--ending-start "$stage")
+if [[ $stage == pace ]]; then scope=(--ending-start new); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
 python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
-if [[ $stage == new ]]; then
+if [[ $stage == new || $stage == pace ]]; then
     python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
+fi
+if [[ $stage == pace ]]; then
+    python3 n64/tools/check_campaign_pacing.py "$run/ares/log.txt" "$run/chain.json" >"$run/pacing.json"
 fi
 cat "$run/chain.json"

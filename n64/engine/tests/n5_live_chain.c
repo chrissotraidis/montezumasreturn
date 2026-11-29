@@ -146,6 +146,10 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
     }
     if (!sample_pending) return false;
     sample_pending=false;
+#ifdef MR64_CHAIN_PACING
+    if (used==1 || used==2 || used%1000==0 || used==count)
+        profile_campaign_mark(m->stage,used);
+#endif
     if (used==1 || used%250==0 || used==count)
         debugf("MR64 chain %s %u %.8s %.6f %.6f %.6f %.6f %.6f %.4f %d %d %d\n",
                m->in_bonus ? frontend_bonus_directory(m->stage) : frontend_stage_directory(m->stage),used,room,p->p[0],p->p[1],p->p[2],p->yaw,c->seconds,

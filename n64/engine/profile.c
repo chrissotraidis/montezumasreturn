@@ -19,6 +19,7 @@ static uint32_t current_tick;
 static double due_us;
 static bool pipelined;
 static volatile uint32_t completed,capture_waits;
+static uint32_t submitted;
 typedef struct { surface_t *fb;uint32_t start,tick;volatile bool used; } presentation_t;
 static presentation_t presentations[3];
 
@@ -114,10 +115,21 @@ void profile_present(surface_t *fb,bool wait) {
     presentation_t *p=NULL;
     for (int i=0;i<3;++i) if (!presentations[i].used) { p=&presentations[i];break; }
     assertf(p,"profile: presentation slots exhausted");
+    ++submitted;
     p->fb=fb;p->start=(uint32_t)get_ticks_us();p->tick=current_tick;p->used=true;
     if (wait) {
         ++capture_waits;rdpq_detach_wait();presented(p);
     } else rdpq_detach_cb(presented,p);
+}
+// Allocation wrappers observe transient peaks between controller samples,
+// including stage retirement and loading before the first input.
+void profile_campaign_mark(unsigned stage,unsigned input) {
+    memory_observe(false);
+    const uint32_t peak=footprint_peak;
+    footprint_peak=0;
+    debugf("MR64 pacing stage=%u input=%u us=%llu submitted=%lu completed=%lu footprint=%lu limit=%lu\n",
+           stage,input,(unsigned long long)get_ticks_us(),(unsigned long)submitted,
+           (unsigned long)completed,(unsigned long)peak,(unsigned long)get_memory_size());
 }
 void profile_frame(void) { ++frames; memory_observe(true); }
 void profile_pace(float dt,uint32_t tick) {
