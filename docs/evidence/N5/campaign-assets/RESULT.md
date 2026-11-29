@@ -63,3 +63,16 @@ The exact production little-endian ROM also opened in Gopher64 v1.2.2 built from
 ### Independent ares cold map check
 
 Two separate ares launches of the campaign map probe used a fresh private Controller Pak. The first completed the Temple map fixture and saved Cat. The second restored Cat through the title selector with stage index 1 unlocked, bonus mask 1 and map score 16,500, matching the Gopher64 check. This exercises the map fixture and cartridge save implementation. The production ROM cold-restore check is recorded separately above.
+
+## Assembled preview with the indexed Temple renderer
+
+Two clean runs of `bash scripts/n64/campaign_assets.sh` from source revision `86bc4b2` produced the same 53,542,912-byte interactive ROM in each byte order. Both builds staged 2,073 files totaling 52,735,162 bytes. Every staged file and the entire DragonFS image match the earlier padded-finale campaign. The build extracted both ending streams from the linked production ROM and compared them with staging.
+
+| Image | SHA-256 |
+| --- | --- |
+| Campaign-Entry.n64 | `616ca97c52192a69869dab626d8402bbd035965de3883dc171fe61d5358791a1` |
+| Production .z64 | `af5d917ebfda9ca8ab173d27e7200ff463796cd09bb28c48565330c21f93345e` |
+| Asset diagnostic .z64 | `a05473ccc99bf3d3b7c31f2fc484aca2a44dd28177f78a54529ed142c6d666e4` |
+| DragonFS | `d5e5cf43265ddf7547fb0d6bff220e3858b955c34e4365beb317faa8dc74a0a7` |
+
+Gopher64 v1.2.2 with 8 MiB read all nine default stages and nine bonuses from the diagnostic. All 344 rooms and eighteen save identities agreed with the padded-finale build. On the exact production .n64, ordinary keyboard controls started Temple, moved Max and saved from pause to a fresh port-one Controller Pak. A second process restored the same 12,812-byte generation-one note, CRC `d4736c9a`, through the title's stage selector and resumed gameplay. The private review folder contains both byte orders, notices, a play guide and checksums. Physical console and Pak verification remain pending.
