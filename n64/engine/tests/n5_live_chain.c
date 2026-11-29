@@ -52,6 +52,10 @@ static unsigned entry_ticks;
 #define CHAIN_COMPLETE "ok live Temple Cat Lair chain"
 #endif
 
+#ifdef MR64_CHAIN_BOSS_START
+#include "boss_start_probe.h"
+#endif
+
 static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     joypad_inputs_t pad={0};
 #ifdef CHAIN_START
@@ -63,6 +67,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
         if (tick>select_tick+5) harness_done("fail chain title load");
         return pad;
     }
+#endif
+#ifdef MR64_CHAIN_BOSS_START
+    if (boss_probe_pad(m,tick,&pad)) return pad;
 #endif
     if (m->screen==MENU_COMPLETE) {
         pad.btn.a=++results_ticks==6;
@@ -108,6 +115,9 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 static bool chain_check(const frontend_t *m,const level_t *level,const player_t *p,const events_t *e,
                         const actors_t *a,const campaign_t *c) {
     const char *room=level->world.rooms[p->room].name;
+#ifdef MR64_CHAIN_BOSS_START
+    if (m->in_boss) return boss_probe_check(m,room,p,e,a,c);
+#endif
     if (entry_ticks==24) {
         music_report();effects_report();
         harness_done(clears==CHAIN_DESTINATION && !strncmp(room,CHAIN_ENTRY_ROOM,8) && c->seconds>.35f ?

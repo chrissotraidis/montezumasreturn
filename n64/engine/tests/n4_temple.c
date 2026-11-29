@@ -57,7 +57,22 @@ _Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must 
 static void restore_map_progress(const campaign_map_t *map) {
     if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
     frontend.bonus_access|=map->bonus_access;
+    for (unsigned i=0;i<STAGE_COUNT;++i)
+        if ((map->boss_access&(1u<<i)) && map->boss[i].treasure>frontend.boss[i].treasure)
+            frontend.boss[i]=map->boss[i];
     if (map->unlocked || map->bonus_access || map->score) frontend.map_score=map->score;
+}
+static void apply_boss_checkpoint(events_t *events,actors_t *actors,campaign_t *campaign) {
+    const boss_checkpoint_t *saved=&frontend.boss[frontend.stage];
+    events->points=saved->score;
+    actors->treasure=saved->treasure;
+    actors->treasure_total=saved->total;
+    campaign->map.unlocked=frontend.unlocked;
+    campaign->map.boss_access=1u<<frontend.stage;
+    campaign->map.active_boss=frontend.stage+1;
+    campaign->map.boss[frontend.stage]=*saved;
+    campaign->seconds=(float)saved->seconds;
+    campaign->lives=1;
 }
 static menu_action_t stage_entry;
 #ifdef MR64_LIVE
@@ -468,6 +483,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_ASSEMBLED
     if (!stage_interface_ready) {
         frontend_init(&frontend);
+        const int boss_file=dfs_open("/t1x/saveid.bin");
+        frontend.boss_layouts=boss_file>=0;
+        if (boss_file>=0) dfs_close(boss_file);
         frontend_art_init();
         stage_interface_ready=true;
     } else if (ending_state) {
@@ -476,20 +494,22 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         hud_reset_feedback();effects_loaded(player,actors,campaign);
         debugf("MR64 campaign ending results score=%d treasure=%d hats=%d\n",events->points,actors->treasure,campaign->lives);
     } else if (stage_entry==MENU_RETURN_MAP) {
-        frontend.in_bonus=false;
+        frontend.in_bonus=false;frontend.in_boss=false;
         frontend.selected=frontend.stage;
         frontend.screen=MENU_STAGE_MAP;
         frontend.wait_neutral=true;
         frontend.notice=NULL;
         hud_reset_feedback();
-    } else if (stage_entry==MENU_ENTER_STAGE || stage_entry==MENU_ENTER_BONUS) {
+    } else if (stage_entry==MENU_ENTER_STAGE || stage_entry==MENU_ENTER_BONUS || stage_entry==MENU_ENTER_BOSS) {
         frontend.in_bonus=stage_entry==MENU_ENTER_BONUS;
         frontend.stage=(menu_stage_t)frontend.selected;
+        frontend.in_boss=stage_entry==MENU_ENTER_BOSS;
+        if (frontend.in_boss) apply_boss_checkpoint(events,actors,campaign);
         frontend.earned_map=frontend.in_bonus;
         frontend.notice=NULL;
         frontend.screen=MENU_PLAY;
         hud_reset_feedback();
-    } else if (stage_entry==MENU_LOAD_OTHER_STAGE) {
+    } else if (stage_entry==MENU_LOAD_OTHER_STAGE || stage_entry==MENU_LOAD_BOSS) {
         uint32_t generation=0;
         music_io_hold(true);
         const pak_result_t result=pak_load(save_state,&generation);
@@ -499,11 +519,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         music_io_hold(false);
         frontend_stage_load_result(&frontend,result==PAK_OK,pak_message(result,false));
-        if (result==PAK_OK) restore_map_progress(&campaign->map);
+        if (result==PAK_OK) {
+            frontend.in_boss=stage_entry==MENU_LOAD_BOSS;
+            frontend.in_bonus=false;
+            restore_map_progress(&campaign->map);
+        }
         if (result!=PAK_OK) {
             // The original title still owns the selector and its failure notice.
             // Rebuild that stage before accepting Back, retry or a new game.
-            next_stage=frontend_stage_directory(frontend.stage);
+            next_stage=frontend.in_boss ? frontend_boss_directory(frontend.stage) : frontend_stage_directory(frontend.stage);
             stage_entry=MENU_NONE;
             return;
         }
@@ -681,7 +705,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             ending_state=malloc(SNAPSHOT_MAX);
             if (!ending_state || !(ending_bytes=snapshot_write(save_state,0,ending_state,SNAPSHOT_MAX)))
                 harness_done("fail campaign ending state");
-            next_stage=frontend_stage_directory(STAGE_HALLS);
+            next_stage=frontend.in_boss ? frontend_boss_directory(STAGE_HALLS) : frontend_stage_directory(STAGE_HALLS);
             stage_last_buttons=last_buttons;
             return;
         }
@@ -692,21 +716,26 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const menu_action_t action=frontend_step(&frontend,buttons,vertical);
 #ifdef MR64_ASSEMBLED
         if (previous_menu==MENU_STAGE_MAP && action!=MENU_NONE) frontend_close_map();
+        if (action==MENU_ENTER_BOSS) {
+            next_stage=frontend_boss_directory(frontend.selected);
+            stage_entry=action;stage_last_buttons=last_buttons;
+            return;
+        }
         if (action==MENU_RETURN_MAP || action==MENU_ENTER_BONUS) {
             next_stage=action==MENU_RETURN_MAP ? frontend_stage_directory(frontend.stage) :
                                                  frontend_bonus_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
             return;
         }
-        if (action==MENU_LOAD_OTHER_STAGE) {
-            next_stage=frontend_stage_directory(frontend.selected);
+        if (action==MENU_LOAD_OTHER_STAGE || action==MENU_LOAD_BOSS) {
+            next_stage=action==MENU_LOAD_BOSS ? frontend_boss_directory(frontend.selected) : frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
             static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness...","Loading Aztec Circus...","Loading Spikes...","Loading Rat Race...","Loading Halls..."};
             frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
         }
-        if (action==MENU_ENTER_STAGE && frontend.earned_map) {
+        if (action==MENU_ENTER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);stage_entry=action;
             stage_last_buttons=last_buttons;
             debugf("MR64 earned %s map score=%d treasure=%d/%d hats=%d\n",frontend.stage==STAGE_TEMPLE ? "Temple" : frontend_stage_name(frontend.stage),events->points,actors->treasure,actors->treasure_total,campaign->lives);
@@ -717,6 +746,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             hud_reset_feedback();
             previous_frame=NULL; // A fresh session starts with fresh scene history.
             session_restart(&level->world,events,actors,&objects->animations,campaign,player);
+#ifdef MR64_ASSEMBLED
+            if (frontend.in_boss) apply_boss_checkpoint(events,actors,campaign);
+#endif
             prime_scene_lights(player);music_reset();effects_reset(player,actors);music_room(player->room);
             restarted_now=true;changed=true;
             debugf("MR64 menu new_game stage=%.6f score=%d\n",campaign->seconds,events->points);
@@ -728,7 +760,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if(saving){menu_saved_stage=campaign->seconds;memcpy(menu_saved_position,player->p,sizeof menu_saved_position);}
 #endif
 #ifdef MR64_ASSEMBLED
-            if (saving) campaign->map=(campaign_map_t){frontend.unlocked,frontend.bonus_access,frontend.map_score};
+            if (saving) {
+                campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,.score=frontend.map_score,
+                                                .active_boss=frontend.in_boss ? frontend.stage+1 : 0};
+                for (unsigned i=0;i<STAGE_COUNT;++i) if (frontend.boss[i].treasure) {
+                    campaign->map.boss_access|=1u<<i;
+                    campaign->map.boss[i]=frontend.boss[i];
+                }
+            }
 #endif
             const pak_result_t result=saving ? pak_save(save_state,&generation) : pak_load(save_state,&generation);
 #ifdef MR64_FRONTEND_PROBE
@@ -823,11 +862,21 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #endif
         if (!paused && !events->complete && !campaign_finished(campaign) && !restarted_now) {
+#ifdef MR64_ASSEMBLED
+            const uint32_t previous_boss_save=events->boss_save_serial;
+#endif
             if (!particles_tick(&particles,player,input.dt)) harness_done("fail particles");
             player_tick(player, &level->world, &input);
             events_tick(events, input.dt, player->p);
             actors_tick(actors, &level->world, player, events, input.dt);
             campaign_tick(campaign, player, &level->world, input.dt, actors->treasure, actors->treasure_total);
+#ifdef MR64_ASSEMBLED
+            if (frontend.boss_layouts && !frontend.in_bonus && !frontend.in_boss &&
+                previous_boss_save!=events->boss_save_serial && actors->treasure>frontend.boss[frontend.stage].treasure) {
+                frontend.boss[frontend.stage]=(boss_checkpoint_t){events->points,(uint32_t)campaign->seconds,
+                                                                 actors->treasure,actors->treasure_total};
+            }
+#endif
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
             step_scene_lights(player,events,input.dt);
             if (!factories_tick(&factories)) harness_done("fail factory occupied");

@@ -86,6 +86,7 @@ typedef struct {
     event_throw_controller_t *throw_controllers;
     unsigned throw_controller_count;
     int points;
+    uint32_t boss_save_serial;     // Changes only when the authored action fires.
     bool checkpoint;              // GAME BOSS_SAVE reached (the campaign boss checkpoint)
     bool complete;                // bare TYPE GAME action: level complete
     void (*wake)(void *ctx, int object);   // controller WAKE_UP messages, by event object

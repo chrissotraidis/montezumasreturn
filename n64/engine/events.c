@@ -354,7 +354,7 @@ void events_reset(events_t *e) {
     e->light_failed=false;
     e->bumper_query_valid=false;
     if (e->inventory_counts) memset(e->inventory_counts,0,(size_t)e->inventory_items*sizeof *e->inventory_counts);
-    e->points = 0; e->checkpoint = false; e->complete = false;
+    e->points = 0; e->checkpoint = false; e->boss_save_serial = 0; e->complete = false;
     e->pending_count = 0; e->fired = 0;
     e->damage_samples=0; e->damage_integral=0;
     for (int i = 0; i < e->object_count; ++i) {
@@ -570,7 +570,7 @@ static void run(events_t *e, const event_action_t *a) {
     ++e->fired;
     if (a->kind == ACT_COMPLETE) { e->complete = true; return; }
     if (a->kind == ACT_POINTS) { e->points += (int)a->value; return; }
-    if (a->kind == ACT_BOSS_SAVE) { e->checkpoint = true; return; }
+    if (a->kind == ACT_BOSS_SAVE) { e->checkpoint = true; ++e->boss_save_serial; return; }
     for (int t = 0; t < a->target_count; ++t) {
         const int target = e->targets[a->first_target + t];
         if (a->kind == ACT_ENABLE) { set_enabled(e, target, true); continue; }
