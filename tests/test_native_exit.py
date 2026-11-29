@@ -51,3 +51,23 @@ class NativeExitTests(unittest.TestCase):
                 self.write(directory, {**result, **changes})
                 frame = self.module().authored_exit_frame(Path(directory), 'bonus2', perfect_bonus=True)
                 self.assertEqual(frame is not None, not changes)
+
+    def test_campaign_bonus_checks_mode_and_stage(self):
+        result = dict(level='bonus3', state='6', exit_flag='0', treasure='58',
+                      treasure_total='58', timer='1.03', campaign_enabled='1',
+                      campaign_index='2', level_mode='2')
+        for changes in ({}, {'campaign_index':'3'}, {'level_mode':'0'}, {'campaign_enabled':'0'}):
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                self.write(directory, {**result, **changes})
+                frame = self.module().authored_exit_frame(Path(directory), 'bonus3',
+                                                          perfect_bonus=True, campaign_index=2)
+                self.assertEqual(frame is not None, not changes)
+
+    def test_timeout_requires_uncollected_treasure_and_zero_time(self):
+        row = dict(level='bonus3', state='6', exit_flag='0', treasure='11',
+                   treasure_total='58', timer='0', campaign_enabled='1', campaign_index='2', level_mode='2')
+        for changes in ({}, {'timer':'1'}, {'timer':'nan'}, {'treasure':'58'}, {'treasure':'-1'}):
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                self.write(directory, {**row, **changes})
+                frame = self.module().authored_exit_frame(Path(directory), 'bonus3', bonus_timeout=True, campaign_index=2)
+                self.assertEqual(frame is not None, not changes)

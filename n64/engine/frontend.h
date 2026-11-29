@@ -32,7 +32,8 @@ typedef struct {
     menu_stage_t stage, unlocked;
     bool earned_map, in_bonus, in_boss, boss_layouts, halls_cleared, perfect_stage;
     boss_checkpoint_t boss[STAGE_COUNT];
-    uint16_t bonus_access;
+    uint16_t bonus_access, perfect_bonuses;
+    uint8_t best_bonus_percent[STAGE_COUNT];
     int map_score;
 #endif
     bool stage_bonus;
@@ -50,6 +51,7 @@ void frontend_finish(frontend_t *menu, bool complete, bool timed, float health, 
 const char *frontend_item(const frontend_t *menu, unsigned item);
 
 #ifdef MR64_ASSEMBLED
+void frontend_bonus_result(frontend_t *menu,int treasure,int total);
 void frontend_earned_exit(frontend_t *menu,int score,int treasure,int total);
 const char *frontend_bonus_directory(menu_stage_t stage);
 bool frontend_leave_to_map(const frontend_t *menu);
