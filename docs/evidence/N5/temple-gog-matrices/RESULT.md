@@ -22,3 +22,9 @@ Both integrated cartridges presented 13,484 frames. Their respective peak RAM fo
 All 26,526 cartridge states matched the host route with zero position error. The four ordinary 320×240 captures matched pixel for pixel. Campaign order, regeneration, pickup effects, music order and room residency passed. The integrated candidate submitted 14,043,136 stereo frames with zero clipping, underruns or mismatches in 30,720 audited samples. All 48 frontend images matched the Pak feedback build. The frontend completed ten screens, a fresh Pak save and two exact restores. The production little-endian .n64 showed the Expansion Pak instructions when booted with 4 MiB. The 193 host tests and 10 script tests passed. Physical console pacing remains unmeasured.
 
 Private logs, test cartridges, input traces and captures are in the temple-gog worktree under `build/gog`. The production change contains no timing or comparison hooks.
+
+## Sharing the animation frame across a hierarchy
+
+The clip, frame and blend state stay fixed while drawing the nodes of one model. The pose evaluator now computes that key once for the hierarchy, including when resolving the ancestors of an attached object. The simulation also visits the existing parent-first moving-body list when advancing driven poses. Stationary actors, their descendants and offscreen turns retain the same eligibility rules.
+
+A before-and-after host comparison used the same Temple route and produced byte-identical gameplay, actor and body-transform output across all 26,526 states. A separate comparison wrote the unrounded rotation and translation of every model node in the stage for each of inputs 24,001–25,000. All 817,000 transforms matched across all 48 bytes each. The 220 host tests passed. These comparisons use the combined rope and portal build as their baseline. The cartridge timing comparison remains pending.
