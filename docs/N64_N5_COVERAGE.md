@@ -1,5 +1,7 @@
 # N5 coverage ledger
 
+Normal Dragonfly has a 36/60 cartridge collection from WENTER through WATEND. All eleven WRITE pearls and nine boss enemies were earned. The 54,301-state trace, mixer and captures pass. The instrumented Gopher64 run averaged 28.617 fps. [Dragonfly collection evidence](evidence/N5/dragonfly-water/RESULT.md#eleven-pearls-in-the-write-pool).
+
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)
 
 All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. Ordinary campaign selection of these layouts remains unverified. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)

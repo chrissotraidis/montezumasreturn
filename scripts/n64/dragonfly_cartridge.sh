@@ -4,13 +4,13 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 action=${1:?build or verify}
-layout=${2:?normal or alternate}
-host=${3:?host-finish or host-swarm output directory}
+layout=${2:?normal, pearls or alternate}
+host=${3:?host-finish, host-pearls or host-swarm output directory}
 out=${4:?private cartridge output directory}
 [[ $host = /* ]] || host="$mr64_repo/$host"
 [[ $out = /* ]] || out="$mr64_repo/$out"
 case $layout in
-    normal) stage=WATER; label=Dragonfly-Dungeon; profile=() ;;
+    pearls|normal) stage=WATER; label=Dragonfly-Dungeon; profile=() ;;
     alternate) stage=WATERX; label=Dragonfly-Dungeon-Boss; profile=(--dragonfly-drain-prefix) ;;
     *) exit 2 ;;
 esac
@@ -22,9 +22,11 @@ case $action in
         bash scripts/n64/assets.sh water "$stage.LEV" >"$out/assets.log"
         diff -qr "$host/fs/water" "$out/fs/water" -x menu
         mv "$out/fs/water" "$out/fs/t1"
-        for target in play finish; do
+        probe=finish
+        if [[ $layout == pearls ]]; then probe=collection; fi
+        for target in play "$probe"; do
             name="$label"
-            if [[ $target = finish ]]; then
+            if [[ $target = "$probe" ]]; then
                 cp "$host/input.bin" "$out/fs/t1/temple.bin"
                 name=route
             fi
@@ -35,9 +37,16 @@ case $action in
         (cd "$out" && shasum -a 256 ./*.n64 ./*.z64) >"$out/SHA256SUMS"
         ;;
     verify)
-        log="$out/ares/log.txt"
+        log="${5:-$out/ares/log.txt}"
         python3 n64/tools/campaign_log.py "$log" "$out/rom.csv" "$out/rom-entities.csv"
         status=0
+        if [[ $layout == pearls ]]; then
+            python3 n64/tools/check_dragonfly_inventory.py pearls "$host/host.csv" "$host/host.log" >"$out/collection.json"
+            if ! grep -Fxq 'MR64 Dragonfly defeated_mask=1ff room=WATEND score=39000 lives=1 deaths=2' "$log"; then
+                echo "Missing normal Dragonfly collection and boss exit" >&2
+                status=1
+            fi
+        fi
         python3 n64/tools/compare_replay.py "$host/host.csv" "$out/rom.csv" >"$out/parity.json" || status=1
         python3 n64/tools/check_audio_counters.py "$log" >"$out/audio.json" || status=1
         python3 n64/tools/check_residency.py "$host/assets" "$log" >"$out/residency.json" || status=1

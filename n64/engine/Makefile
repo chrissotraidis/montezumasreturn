@@ -341,6 +341,11 @@ n5_dragonfly_finish.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=mallo
 n5_dragonfly_finish.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_dragonfly_finish.elf: $(BUILD_DIR)/tests/n5_dragonfly_finish.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
+n5_dragonfly_collection.z64: N64_ROM_TITLE = "Dragonfly collection"
+n5_dragonfly_collection.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n5_dragonfly_collection.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_dragonfly_collection.elf: $(BUILD_DIR)/tests/n5_dragonfly_collection.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
+
 n5_dragonfly_water.z64: N64_ROM_TITLE = "MR64 Water route"
 n5_dragonfly_water.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
 n5_dragonfly_water.z64: $(BUILD_DIR)/t1.dfs

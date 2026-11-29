@@ -114,3 +114,22 @@ The 8 MiB ares runs used the SHA-verified route cartridges and independent host 
 Maximum position error was zero on both routes. Both passed residency checks. The mixer had zero underruns and zero mismatches in the audited audio samples. The normal run misses the 30 fps target and the zero-clipping requirement. Its peak includes the reserved stack and leaves 18,432 bytes below the Expansion Pak limit.
 
 Four completed framebuffers and four two-second stereo captures per layout passed the AV checker. The normal images show the WENTER opening, the 3/60 treasure HUD, the low-air warning and the 32,500-point exit. The alternate images show two views of the split enemies and the 2,500-point exit. All eight sampled audio windows were free of clipping. The private comparison image and full-run JSON receipts are in the dragonfly-cartridge-check worktree under `build/verify`. The verify command now writes all five independent reports even when an individual threshold fails. Physical-console play remains pending.
+
+## Eleven pearls in the WRITE pool
+
+From normal WENTER, ordinary controls cross the pool bridge, dive through all eleven WRITE pearls, resurface for air, retrieve and install both discs, and finish the east and west routes. The 16 ms host fixture earned 36/60 treasures, 39,000 points and one remaining hat at WATEND after two deaths. Its 54,300-input recording has SHA-256 `c4721c19be4e44004f9b4d974d889f34eebfcc0fb1297f5591dc3abe2d907361`. An independent run from freshly converted assets reproduced both the recording and the host trace byte for byte.
+
+Gopher64 v1.2.2 with 8 MiB matched all 54,301 host rows with zero position error. The cartridge required all nine defeat bits, the original exit and zero rejected factories or particles. Four completed framebuffers and four two-second stereo windows passed. The mixer produced 30,384,128 stereo frames with peak 13,095, zero clipped samples and zero underruns. All residency checks passed and the observed peak footprint was 6,490,112 bytes. The diagnostic streams the long trace during play so it can fit alongside the capture buffers. It presented 27,161 frames at 28.617 fps and missed the 30 fps profile gate. Physical pacing and the perfect-collection bonus unlock remain open.
+
+A second Gopher64 run used the exact `route.z64` built by the commands below (SHA-256 `61a972e375c0f4dfcb07d23cf3981d210b1b3f6399aa6fd4c9f827631074d699`). It independently matched all 54,301 states and passed the four capture windows, residency and mixer checks. It rendered 30,225,408 stereo frames and averaged 28.768 fps with a 6,486,016-byte peak footprint. The first diagnostic used the assembled campaign's menu directory. Both runs missed only the profile's frame-rate check.
+
+To reproduce from the audited extraction and pinned SDK, choose fresh paths under the ignored build directory.
+
+```sh
+bash scripts/n64/dragonfly_water.sh host-pearls build/dragonfly-pearls-host
+bash scripts/n64/dragonfly_cartridge.sh build pearls build/dragonfly-pearls-host build/dragonfly-pearls-cart
+local/n64/venv/bin/python scripts/n64/run_ares.py build/dragonfly-pearls-cart/route.z64 build/dragonfly-pearls-cart/ares --timeout 3600 --audio SDL
+bash scripts/n64/dragonfly_cartridge.sh verify pearls build/dragonfly-pearls-host build/dragonfly-pearls-cart
+```
+
+The verifier also accepts a decoded emulator log as its fifth argument. Its profile report keeps the 30 fps gate visible alongside the independent parity, audio, residency and capture reports.
