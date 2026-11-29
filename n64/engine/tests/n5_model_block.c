@@ -35,8 +35,33 @@ static void root_pose(body_t *body,int instance,int sample) {
     body->now.t[1]=instance ? .2f*sample : 0;
     body->now.t[2]=-12;
 }
+static void check_room_draw_order(void) {
+    object_instance_t instances[4]={{.room=0},{.room=1},{.room=0},{.room=0,.model=1}};
+    body_t list[4]={0};
+    for (int i=0;i<4;++i) list[i].inst=&instances[i];
+    bodies_t bodies={.count=4,.list=list};
+    actor_t actor={.room=0};
+    actors_t actors={.list=&actor,.count=1};
+    int next[4];
+    int16_t owners[]={-1,0,-1,-1},actor_rooms[]={-1};
+    bool drawable[]={true,false};
+    objects_t objects={.bodies=&bodies,.actors=&actors,.actor_of=owners,
+                       .draw_next=next,.draw_actor_rooms=actor_rooms,.drawable_models=drawable};
+    objects_begin_frame(&objects);
+    assertf(objects.draw_first[0]==0 && next[0]==1 && next[1]==2 && next[2]==-1 &&
+            objects.draw_first[1]==-1,"initial order with actor and empty model");
+    actor.room=1;
+    objects_begin_frame(&objects);
+    assertf(objects.draw_first[0]==0 && next[0]==2 && next[2]==-1 &&
+            objects.draw_first[1]==1 && next[1]==-1,"actor moved between rooms");
+    actor.room=-1;
+    objects_begin_frame(&objects);
+    assertf(objects.draw_first[1]==-1 && next[0]==2,"actor left both rooms");
+}
+
 int main(void) {
     harness_init("shared model node matrices");
+    check_room_draw_order();
     display_init(RESOLUTION_320x240,DEPTH_16_BPP,3,GAMMA_NONE,FILTERS_RESAMPLE);
     rdpq_init();t3d_init((T3DInitParams){});
     const uint32_t colors[NODES]={0xe05030ff,0x50d060ff,0x5080e0ff};

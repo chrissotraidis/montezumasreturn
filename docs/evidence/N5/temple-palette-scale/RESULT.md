@@ -66,3 +66,20 @@ Before play, the cartridge checks each room’s transformed vertex, surface norm
 Both emulators matched all 26,526 reference positions and all four prior framebuffers. Ares submitted 13,917,696 stereo frames with zero clipping, underruns or audited cache mismatches. The native campaign, regeneration, music, effect order and residency checks passed. The separate ordinary controller loop matched all 55 checkpoints, earned 20,200 points and restarted through Play Again. Its 14,432,768 stereo frames passed the same mixer checks. Ares matched all 49 prior menu captures, and the 4 MiB build reached the Expansion Pak notice. Gopher64 saved and cold-restored a 12,812-byte note in the production ROM, CRC 99578c61. Physical playtesting remains open.
 
 Two independent builds from `625d35e` reproduced both 5,292,032-byte cartridges. The .n64 SHA-256 is `22dfd4eab15e0441b402d93c5f9c4d29764c447851105773287c5ecb5eb25393`, and the .z64 SHA-256 is `ee1f8f128b7a2104f2dc4acc2aa43ab9dd03a90fe57dc49d1bf0c75f0c23537f`. The new standalone handoff is `build/n64/review/temple-prewarmed-20261129/Temple-N64-Review.zip`. The timing, framebuffer, controller and cold-Pak receipts are in the room-vertex-shading worktree under `build/cache/prepared` and `build/integrated`.
+
+## Drawing objects in room order
+
+The renderer indexes drawable instances by room and retains their original instance order. At the next frame it detects actors that moved into another room and rebuilds the lists before drawing. Each draw still checks the live enable flag and camera visibility. A synthetic cartridge moved an actor between rooms and out of range, checked ordered traversal, then passed all 18 model-matrix and framebuffer comparisons.
+
+| Gopher64 v1.2.2, same full Temple recording | Previous review | Room index |
+| --- | ---: | ---: |
+| Complete route | 31.185 fps | 31.264 fps |
+| Slowest 1,000 inputs in PLACE | 25.502 fps | 26.111 fps |
+| CPU time drawing the scene | 88.086 s | 76.498 s |
+| Observed peak footprint | 7,661,568 bytes | 7,653,376 bytes |
+
+All 26,526 states matched with zero position error. The opening, treasure, low-health and checkpoint frames matched the previous Gopher64 build pixel for pixel. The native campaign order, health regeneration, music and effects checks passed, along with room residency and the four stereo windows. The mixer submitted 13,810,688 stereo frames with zero clipping, underruns or audited cache mismatches.
+
+The separate ordinary-controller run completed 27,246 inputs and matched all 55 required samples. It reached SEEYA with eight treasures, two hats and 12,700 stage points, earned 20,200 total and restarted through Play Again. Its mixer submitted 14,374,400 clean stereo frames. A frontend run covered all ten screens, saved once and restored twice. All 49 captures matched the preceding ares review pixel for pixel.
+
+Two private production builds reproduced both byte orders at source commit `cadb631`. Gopher64 cold-loaded the earned 12,812-byte Pak note with the same CRC in a second process. Its 4 MiB configuration showed the Expansion Pak notice. The direct ares timing comparison and physical-console checks remain pending. Private evidence is under `build/cache/indexed`, `build/model` and `build/integrated` in the room-draw-order worktree. The existing prewarmed review remains available.

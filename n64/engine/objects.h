@@ -22,6 +22,10 @@ typedef struct objects_s {
     void *matrix_cache;     // exact pose inputs and readiness of each fenced matrix set
     const actors_t *actors;
     int16_t *actor_of;       // instance -> actor, -1 for ordinary bodies
+    int draw_first[64];
+    int *draw_next;          // drawable instances, in original order within each room
+    int16_t *draw_actor_rooms;
+    bool draw_rooms_ready;
     animations_t animations;
     stream_t animation_stream,model_stream;
     uint64_t resident_rooms;

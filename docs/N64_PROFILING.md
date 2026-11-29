@@ -1,5 +1,7 @@
 # N64 gameplay profiling and retained captures
 
+The room-indexed Temple renderer reached 31.264 fps in Gopher64 and 26.111 fps during its slowest boss interval. All 26,526 states, four render windows, the ordinary exit and a production cold Pak restore passed. [Temple measurements](evidence/N5/temple-palette-scale/RESULT.md#drawing-objects-in-room-order)
+
 The [collision-grid bounds slice](evidence/N5/collision-grid-bounds/RESULT.md)
 reduces Temple’s production input-1602 player hitch **33.480 → 27.463 ms**.
 The cold grid reuses existing AABBs rather than rescanning vertices. Full
