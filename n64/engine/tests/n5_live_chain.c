@@ -108,7 +108,11 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
 #ifdef MR64_CHAIN_ENDING
         if (clears==STAGE_COUNT) {
             if (m->selected!=STAGE_HALLS || m->unlocked!=STAGE_HALLS) harness_done("fail Halls final map");
-            if (++map_ticks==6) harness_done(CHAIN_COMPLETE);
+            if (++map_ticks==6) {
+                music_report();
+                effects_report();
+                harness_done(CHAIN_COMPLETE);
+            }
             return pad;
         }
 #endif
@@ -181,6 +185,10 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
         fclose(recording);recording=NULL;++clears;
     }
     if (used==1 || m->screen==MENU_COMPLETE) {
+#ifdef MR64_CHAIN_ENDING
+        debugf("MR64 chain audio stage=%u input=%u frames=%llu\n",m->stage,used,
+               (unsigned long long)music_frames());
+#endif
         debugf("MR64 chain image stage=%u input=%u frame=%u\n",m->stage,used,(unsigned)harness_frame_number());
         harness_dump_at(harness_frame_number());return true;
     }
