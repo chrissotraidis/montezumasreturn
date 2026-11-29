@@ -26,7 +26,7 @@ static joypad_inputs_t full_lair_pad(const frontend_t *m,unsigned tick) {
     return input_replay_pad(keys);
 }
 
-static bool full_lair_check(const frontend_t *m,unsigned tick,const char *room,const player_t *p,
+static bool full_lair_check(const frontend_t *m,unsigned tick,const level_t *level,const char *room,const player_t *p,
                             const events_t *e,const actors_t *a,const campaign_t *c) {
     if (m->stage==STAGE_DRAGONFLY) {
         if (!lair_cleared || !lair_map_ticks) harness_done("fail unearned Dragonfly");
@@ -51,8 +51,10 @@ static bool full_lair_check(const frontend_t *m,unsigned tick,const char *room,c
             return capture("Lair-entry");
         }
         if (m->screen==MENU_COMPLETE) {
-            if (lair_used!=lair_count || !e->complete || strcmp(room,"UNDONE") || e->points!=20700 ||
-                c->lives!=3 || a->treasure!=20) harness_done("fail full Lair outcome");
+            int expected_points=level->world.landing_impacts ? 21700 : 20700;
+            int expected_treasure=level->world.landing_impacts ? 18 : 20;
+            if (lair_used!=lair_count || !e->complete || strcmp(room,"UNDONE") || e->points!=expected_points ||
+                c->lives!=3 || a->treasure!=expected_treasure) harness_done("fail full Lair outcome");
             fclose(lair_recording);lair_cleared=true;
             return capture("Lair-results");
         }

@@ -23,11 +23,21 @@ class LairFrancis(LairCarrotPickup):
         # through its north opening to return to the walkway.
         yield from self.enter_spiral()
         yield from self.exact(-.55, 1.43, 1.8)
-        yield from self.exact(5.57, .719, 3.35)
-        yield from self.exact(5.57, -11.76, 3.95)
+        for z, seconds in ((.719, 3.35), (-11.76, 3.95)):
+            previous = self.f("health")
+            observed = False
+            for keys in self.exact(5.57, z, seconds):
+                yield keys
+                health = self.f("health")
+                if health > previous and abs(health - min(1, previous + .25)) < .001:
+                    observed = True
+                previous = health
+            if not observed and previous < .999:
+                raise ValueError("missed an east floor melon")
         self.checkpoint("collected the east floor melons", ("SPIRBRIT",))
-        if self.f("health") < .7:
-            raise ValueError("did not collect both original melons")
+        yield from self.return_to_spiral_lift()
+
+    def return_to_spiral_lift(self):
         yield from self.exact(2.2, -3.95, 3)
         yield from self.exact(-.585, -4.09, 1.25)
         yield from self.hold(.54, "z", "ctrl")

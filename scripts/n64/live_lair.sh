@@ -19,7 +19,11 @@ if [[ $mode == all || $mode == prepare ]]; then
     export MR64_START_FIRST=1 MR64_LEVEL_NAME=un MR64_SIM_BINARY="$out/sim"
     export MR64_SIM_LEVEL="$out/fs/un/level.bin" MR64_SIM_RECORDING="$out/fs/rec/cat-tail.bin"
     bash scripts/n64/sim.sh "$out/sim.log" feedback </dev/null > "$out/sim-build.log"
-    python3 n64/tools/sim_feedback.py fixtures.lair_n64_live "$out/fs/un/lair.bin" \
+    fixture=fixtures.lair_n64_live
+    if [[ $(head -c 8 "$out/fs/un/gameplay.bin") == MR64GP02 ]]; then
+        fixture=fixtures.lair_n64_landings
+    fi
+    python3 n64/tools/sim_feedback.py "$fixture" "$out/fs/un/lair.bin" \
         --assets "$out/fs/un" --recording "$MR64_SIM_RECORDING" --dt .016 --max-ticks 85000 \
         --trace "$out/host.csv" > "$out/host.log" 2>&1
     make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" FS_ROOT="$out/fs" \
