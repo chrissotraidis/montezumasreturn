@@ -895,6 +895,8 @@ class Converter:
         swimming, swimming_report=compile_swim(self)
         if swimming is not None:
             (dest / "swimming.bin").write_bytes(swimming)
+        from mr64navigation import navigation_assets
+        actors = navigation_assets(self, actors)
         (dest / "actors.bin").write_bytes(actors)
         (dest / "factories.bin").write_bytes(factories)
         (dest / "particles.bin").write_bytes(particles)

@@ -80,27 +80,28 @@ def compile_gameplay(conv):
                            damaging_bodies=sum(v > 0 for v in body_rates), bytes=len(out))
 
 
+def surface_rows(conv, level_name, extension):
+    for stem in (level_name.rsplit(".", 1)[0].upper(), "MONTE"):
+        name = stem + extension
+        for archive in conv.library.archives:
+            try:
+                lines = archive.read(name).decode("latin-1").splitlines()
+            except KeyError:
+                continue
+            return [fields for line in lines if (fields := line.partition("#")[0].upper().split())]
+    return []
+
+
 def frictionless_surfaces(conv, level_name):
     """Mark static room textures with authored zero kinetic friction."""
-    def rows(extension):
-        for stem in (level_name.rsplit(".", 1)[0].upper(), "MONTE"):
-            name = stem + extension
-            for archive in conv.library.archives:
-                try:
-                    lines = archive.read(name).decode("latin-1").splitlines()
-                except KeyError:
-                    continue
-                return [fields for line in lines if (fields := line.partition("#")[0].upper().split())]
-        return []
-
     coefficients = {}
-    for fields in rows(".SAT"):
+    for fields in surface_rows(conv, level_name, ".SAT"):
         if len(fields) >= 3:
             kinetic = float(fields[2])
             if not math.isfinite(kinetic) or kinetic < 0:
                 raise ValueError(f"invalid kinetic friction on {fields[0]}")
             coefficients[fields[0]] = kinetic
-    mapping = {fields[0]: fields[1] for fields in rows(".TSM") if len(fields) >= 2}
+    mapping = {fields[0]: fields[1] for fields in surface_rows(conv, level_name, ".TSM") if len(fields) >= 2}
     default = coefficients.get("DEFAULT", .5)
     mask = bytearray((len(conv.images) + 7) // 8)
     for index, (name, _) in enumerate(conv.images):
