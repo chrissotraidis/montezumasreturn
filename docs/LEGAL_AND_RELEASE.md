@@ -266,3 +266,17 @@ extracted source reused the preceding verified build's staged Temple and
 campaign assets. Both builds produced identical little-endian cartridges
 and complete Android transfer ZIPs. The transfer ZIP SHA-256 was
 `67819aae7517e68b5e24a782b61fd4cb55bf9b43e900787a210ecd1577595c68`.
+
+## Cave pacing playtest rebuild
+
+The source archive for `1441caa` matched all 1,377 Git entries. Its audit
+checked 5,431 history entries across 1,112 commits against the 154-file
+retail manifest. Source archive SHA-256 was
+`424ec91b70d46a0ab911c3f9fe3297e30180d608e75f4761460d97d68f83c720`.
+The checkout passed 225 core and 11 script tests and rebuilt both
+cartridges from the private retail inputs. A separate build from the
+extracted source reused the verified staged assets from the resting-foot
+build. Both little-endian ROMs and the complete transfer ZIP matched byte
+for byte. The private package is `Montezuma-Cave-Pacing-Playtest.zip`
+with SHA-256
+`96cda9bae55ca2537caf91ab3e26a7b34ef35e72c989cc74fdab33ffb86040f7`.

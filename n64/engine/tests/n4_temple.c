@@ -478,6 +478,15 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #endif
 }
 
+#ifdef MR64_IDLE_FEET_PROBE
+static void check_idle_feet(const player_t *player,uint32_t ticks) {
+    debugf("MR64 feet ticks=%lu pos=%.6f,%.6f,%.6f yaw=%.6f pitch=%.6f foot=%u frame=%.6f\n",
+           (unsigned long)ticks,player->p[0],player->p[1],player->p[2],player->yaw,player->pitch,
+           player->walk_variant,player->walk_frame);
+    if (player->pitch>=0 || player->walking || player->walk_variant<GAIT_RIGHT_REST)
+        harness_done("fail stationary foot pose");
+}
+#endif
 #ifdef MR64_LIVE_IDLE_PROBE
 #ifndef MR64_IDLE_WARM_TICKS
 #define MR64_IDLE_WARM_TICKS 1000u
@@ -658,6 +667,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_IDLE_PROBE
         if (pad.btn.raw || pad.stick_x || pad.stick_y)
             harness_done("fail idle probe received controller input");
+#ifdef MR64_IDLE_FEET_PROBE
+        if (ticks>=760) pad.btn.c_down=1;
+        if (ticks>=840 && ticks<865) pad.stick_y=80;
+        if (ticks>=920 && ticks<945) pad.stick_y=-80;
+#endif
 #endif
 #ifdef MR64_CONTROL_PROBE
         // Synthetic controller samples, not physical-controller evidence.
@@ -1207,6 +1221,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
 #ifdef MR64_LIVE_IDLE_PROBE
         if (ticks==MR64_IDLE_WARM_TICKS) {
+#ifdef MR64_IDLE_FEET_PROBE
+            check_idle_feet(player,ticks);
+#endif
             rspq_wait();
             idle_start=(uint32_t)get_ticks_us();
         }
@@ -1216,6 +1233,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             // is submitted afterwards and cannot inflate or stall this window.
             rspq_wait();
             const uint32_t elapsed=(uint32_t)get_ticks_us()-idle_start;
+#ifdef MR64_IDLE_FEET_PROBE
+            check_idle_feet(player,ticks);
+#endif
             const float fps=idle_frames*1000000.0f/elapsed;
             debugf("MR64 " MR64_IDLE_LABEL " warm_ticks=%u measured_ticks=%u frames=%lu elapsed_us=%lu fps=%.6f room=%s room_ok=%d drained=1\n",
                    MR64_IDLE_WARM_TICKS,MR64_IDLE_MEASURE_TICKS,

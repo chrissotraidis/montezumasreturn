@@ -543,6 +543,10 @@ n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"
 n4_idle.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_idle.elf: $(BUILD_DIR)/tests/n4_idle.o $(ENGINE)
 
+n4_idle_feet.z64: N64_ROM_TITLE = "MR64 Temple resting feet"
+n4_idle_feet.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_idle_feet.elf: $(BUILD_DIR)/tests/n4_idle_feet.o $(ENGINE)
+
 n4_early.z64: N64_ROM_TITLE = "MR64 Temple early live"
 n4_early.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_early.elf: $(BUILD_DIR)/tests/n4_early.o $(ENGINE)

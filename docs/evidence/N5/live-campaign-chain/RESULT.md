@@ -259,3 +259,15 @@ results at frame 183,817 and Rat Race entry at 183,824.
 All 192 ordered Spikes samples matched the host. Rechecking the traces
 from Temple onward matched all 1,481 samples across the seven completed
 stages, with one New Game and no intervening Pak load.
+
+## Uninterrupted hard-landing route through Rat Race
+
+The same ares New Game run cleared Rat Race through RATEND and entered
+Halls at DROPIN. It finished 35,417 Rat inputs at stage time 566.546692
+with 70% health, 17,300 stage points, 13 treasures and one hat. The
+mixer advanced by 22,031,872 stereo frames from Rat input one to the exit.
+Ares captured Rat results at frame 201,533 and Halls entry at frame 201,542.
+
+All 143 Rat samples matched the independent host trace. Rechecking all
+eight completed stages matched 1,624 ordered samples, with one New Game
+and no intervening Pak load.

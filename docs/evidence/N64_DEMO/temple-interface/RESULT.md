@@ -1060,3 +1060,58 @@ and stage time 15.647856 after a cold Pak load, then produced 55,458
 stereo frames. The assembled cartridge entered NGCAVE from New Game,
 paused at stage time 19.648022 and produced 858,507 stereo frames.
 The private transfer file is `Montezuma-Turn-Release-Playtest.zip`.
+
+### Temple cave pacing while looking at Max’s boots
+
+The first-person renderer now keeps the last 10 leg and 24 arm joint
+transforms. A change to the player position, yaw, clip or animation
+time recomputes that body's joints. Lighting, the camera frustum and
+the submitted draw commands still use the current frame. The cached
+transforms occupy 1,632 bytes. The new Android cartridge matched the
+preceding reference on every one of the 931 fixed-input framebuffers
+and completed the render check in 2,834 core callbacks, down from 2,837.
+
+On the interactive Android 15 arm64 ParaLLEl-N64 standalone cartridge,
+looking down and walking forward and back measured 23.75 fps in the
+five-second walking window, up from 23.52. With 1,900 core callbacks
+between the cave input marker and the pause press, the previous build
+reached stage time 36.144299 and the new build reached 38.656116. Their
+resting positions differed by 0.0635 world units after walking. A second
+comparison omitted translation input. The five consecutive cave windows
+then sampled the same player position throughout.
+
+| Stationary cave window | Previous fps | New fps |
+| ---: | ---: | ---: |
+| 1 | 26.51 | 26.89 |
+| 2 | 26.60 | 26.66 |
+| 3 | 26.98 | 27.36 |
+| 4 | 29.57 | 29.84 |
+| 5 | 29.00 | 29.34 |
+
+The new standalone ROM cold-loaded the right resting foot at frame
+4.800000191 and stage time 15.647856. Playback resumed for 55,458 stereo
+frames. The assembled little-endian ROM reached NGCAVE through New Game
+and paused at stage time 19.680023 with 857,973 stereo frames produced.
+The private transfer package and rebuild hashes are recorded in the
+[source audit](../../../LEGAL_AND_RELEASE.md#cave-pacing-playtest-rebuild).
+
+The fixed-tick timing cartridge isolates the cost at an identical pose.
+After the normal opening drop, it looks down, walks forward and back,
+and measures 500 rendered frames over 1,000 physics ticks. It waits for
+the graphics queue at both timing boundaries. Both builds started and
+ended the measurement in NGCAVE at position (-16.250589, 13.695014,
+177.052780), yaw zero, pitch -1.570796 and right-foot frame 9.6. The
+previous cartridge took 17.902891 seconds (27.928 fps), and the new one took
+17.718767 seconds (28.219 fps). Both runs missed the 30 fps gate.
+
+To build the timing cartridge, use the staged filesystem from an
+interactive Temple build with the first-person player enabled. Run in Bash
+from the repository root and replace MY-TEMPLE with that build label.
+
+```bash
+source scripts/n64/env.sh
+out="$mr64_repo/build/n64/demo/MY-TEMPLE"
+make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
+    BUILD_DIR="$out/obj-idle-feet" FS_ROOT="$out/fs" MR64_PLAYER_OPENING=1 \
+    MR64_RDP_COMPAT=1 -j8 n4_idle_feet.z64
+```
