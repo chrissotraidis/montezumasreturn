@@ -1260,3 +1260,30 @@ Across adjacent samples within a native tick, the next starting velocity
 agreed with the preceding constrained velocity within 0.000002 units/s in
 both captures. This bounds any velocity change between those two observation
 points on the opening slide.
+
+### Native contact normals and the second face of the slide
+
+Two fresh headless Mac runs recorded each returned contact normal alongside
+the bounded player sweep trace. Both ordinary input fixtures passed their
+animation checks and the 790 velocity records matched the earlier captures
+byte for byte. Enable `MONTE_PLAYER_CONTACT_PLANES` with the existing bounded
+vector observer to write one row per plane. The zero-based sweep index
+identifies the corresponding velocity row even when ten rows share one tick.
+
+The two windows contain 270 single-plane and ten two-plane contacts. For
+each, choosing the nearest admissible velocity from the requested velocity,
+its face and intersection projections, and zero reproduced the original
+result within 0.000001 units/s per component when using the original normals.
+The native feasibility test allows 0.001 units/s inward relative to a plane.
+On two 32 ms samples the original accepted inward components of 0.000198
+and 0.000382 units/s and returned the requested velocity unchanged.
+
+A free-running host trial exposed a different source of error at 32 ms.
+At sweep 84 it touched the next face at a depth of just 0.0000343 world units.
+The Mac added that face at sweep 85. By then the trial velocity was already
+0.6214 units/s away. In a separate trial, using the preceding substep's
+gravity and drag to compute friction reproduced the first post-impact
+acceleration on both captures to the displayed four decimals. Applying
+that load and the native velocity tolerance together still left position
+errors of 0.443 and 0.882 units at the end of the two openings. The published
+ROM retains its verified cave traversal.

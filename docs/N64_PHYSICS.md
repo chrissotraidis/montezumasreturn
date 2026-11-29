@@ -78,7 +78,10 @@ gravity factor. Per substep h:
 5. Tentative velocity v' = v + F/m·h, clamped; tentative position p + v'·h.
 6. The native contact routine (`0x0044f3b4`) accepts a target velocity and
    returns a constrained velocity together with its contacts (0x58 bytes
-   each). The Temple slide trace places its first constraint at the
+   each). The solver accepts a candidate up to 0.001 units/s inward relative
+   to the contact plane. The [native plane captures](evidence/N64_DEMO/temple-interface/RESULT.md#native-contact-normals-and-the-second-face-of-the-slide)
+   verify this tolerance and the returned velocity on the Temple slide.
+   The Temple slide trace places its first constraint at the
    substep starting at Y = 40.645630. If the move was blocked by more than 0.1 units, a
    bounce impulse along the blocked direction (coefficient −bounce·m) is
    queued.

@@ -449,7 +449,8 @@ void montezuma_observe_physics_sweep(X86 *c) {
     // Optional bounded vector observation of the existing sweep. Capture the
     // requested velocity before forwarding, since the guest may reuse buffers.
     static int vector_tried;
-    static FILE *vectors;
+    static FILE *vectors, *planes;
+    static unsigned sweep_index;
     static uint32_t first_tick,last_tick;
     if (!vector_tried) {
         vector_tried=1;
@@ -459,6 +460,9 @@ void montezuma_observe_physics_sweep(X86 *c) {
             first_tick=(uint32_t)strtoul(first,NULL,10);last_tick=(uint32_t)strtoul(last,NULL,10);
             if (first_tick<=last_tick) vectors=fopen(path,"w");
             if (vectors) {
+                const char *plane_path=getenv("MONTE_PLAYER_CONTACT_PLANES");
+                if (plane_path && *plane_path) planes=fopen(plane_path,"w");
+                if (planes) fputs("sweep,tick,physics,contact,nx,ny,nz\n",planes);
                 setvbuf(vectors,NULL,_IOLBF,0);
                 fputs("tick,physics,h,x,y,z,vx,vy,vz,target_vx,target_vy,target_vz,reached_vx,reached_vy,reached_vz,contacts\n",vectors);
             }
@@ -481,7 +485,18 @@ void montezuma_observe_physics_sweep(X86 *c) {
         fprintf(vectors,"%u,%08x,%.9g",vector_tick,physics,read_float(0x007152a0u));
         for (unsigned k=0;k<9;++k) fprintf(vectors,",%.9g",vector_before[k]);
         for (unsigned k=0;k<3;++k) fprintf(vectors,",%.9g",read_float(output_velocity+4u*k));
-        fprintf(vectors,",%u\n",rd32(physics+0x92u));
+        const uint32_t count=rd32(physics+0x92u);
+        fprintf(vectors,",%u\n",count);
+        // The 0x58-byte contacts end at the next guest buffer. Observe only
+        // validated records, after the original has finished selecting planes.
+        if (planes && count<=20 && guest_span(physics,0x96u+count*0x58u)) {
+            for (unsigned i=0;i<count;++i) {
+                const uint32_t normal=physics+0x96u+i*0x58u+12u;
+                fprintf(planes,"%u,%u,%08x,%u,%.9g,%.9g,%.9g\n",sweep_index,vector_tick,physics,i,
+                        read_float(normal),read_float(normal+4u),read_float(normal+8u));
+            }
+        }
+        ++sweep_index;
     }
     static int tried; static FILE *steps;
     if (!tried) {
