@@ -15,12 +15,18 @@ def check(trace, log, art, source="un"):
         short, title, target, directory = "Lair", "Lair of the Lavalord", "Dragonfly", "water"
         success = "ok earned Lair map to playable Dragonfly"
         emblem = (184, 98, 216, 130)
-    else:
+    elif source == "water":
         count, skip, score = 46729, 43000, 30000
         start, exit_room, entry = "WENTER", "WATEND", "INAPE"
         short, title, target, directory = "Dragonfly", "Dragonfly Dungeon", "Monkey", "platter"
         success = "ok earned Dragonfly map to playable Monkey"
         emblem = (82, 146, 114, 178)
+    else:
+        count, skip, score = 44800, 43000, 12600
+        start, exit_room, entry = "INAPE", "GONER", "FIVEJUMP"
+        short, title, target, directory = "Monkey", "Monkey Madness", "Circus", "flingy"
+        success = "ok earned Monkey map to playable Circus"
+        emblem = (123, 146, 155, 178)
     with trace.open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     if (len(rows) != count+1 or rows[0]["room"] != start or int(rows[skip]["score"]) != score
@@ -68,6 +74,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("trace", "log", "art"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--source", choices=("un","water"), default="un")
+    parser.add_argument("--source", choices=("un","water","platter"), default="un")
     args = parser.parse_args()
     print(json.dumps(check(args.trace, args.log, args.art, args.source), indent=2))

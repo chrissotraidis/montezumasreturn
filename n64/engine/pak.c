@@ -11,6 +11,8 @@
 static const char *paths[2]={"cpak1:/MR64.HB-TEMPLE.A","cpak1:/MR64.HB-TEMPLE.B"};
 static const char *note_path(int slot) {
 #ifdef MR64_ASSEMBLED
+    if (!strcmp(stage_rom_root(),"rom:/flingy/"))
+        return slot ? "cpak1:/MR64.HB-CIRCUS.B" : "cpak1:/MR64.HB-CIRCUS.A";
     if (!strcmp(stage_rom_root(),"rom:/platter/"))
         return slot ? "cpak1:/MR64.HB-MONKEY.B" : "cpak1:/MR64.HB-MONKEY.A";
     if (!strcmp(stage_rom_root(),"rom:/water/"))
@@ -137,6 +139,7 @@ const char *pak_message(pak_result_t result,bool saved) {
     case PAK_FULL:return "Controller Pak is full";
     case PAK_EMPTY:
 #ifdef MR64_ASSEMBLED
+        if (!strcmp(stage_rom_root(),"rom:/flingy/")) return "No Circus save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/platter/")) return "No Monkey save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/water/")) return "No Dragonfly save on this Pak";
         if (!strcmp(stage_rom_root(),"rom:/un/")) return "No Lair save on this Pak";

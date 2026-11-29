@@ -166,14 +166,14 @@ static void stage_map(const frontend_t *m,int score,int treasure,int total) {
     static const char *const maps[STAGE_COUNT]={
         MENU_ROM("campaign-map.sprite"), MENU_ROM("campaign-map.sprite"),
         MENU_ROM("campaign-map-lair.sprite"), MENU_ROM("campaign-map-dragonfly.sprite"),
-        MENU_ROM("campaign-map-monkey.sprite")
+        MENU_ROM("campaign-map-monkey.sprite"), MENU_ROM("campaign-map-circus.sprite")
     };
     if (!map) map=sprite_load(maps[m->unlocked]);
     assertf(map,"Missing campaign map");
     rdpq_set_mode_standard();
     rdpq_sprite_blit(map,0,0,NULL);
-    static const int emblem_x[STAGE_COUNT]={160,120,160,200,98};
-    static const int emblem_y[STAGE_COUNT]={68,114,114,114,162};
+    static const int emblem_x[STAGE_COUNT]={160,120,160,200,98,139};
+    static const int emblem_y[STAGE_COUNT]={68,114,114,114,162,162};
     const int x=emblem_x[m->selected], y=emblem_y[m->selected];
     const color_t gold=RGBA32(255,209,83,255);
     for (int side=-1;side<=1;side+=2) {
@@ -204,13 +204,13 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
     if (m->stage!=STAGE_TEMPLE) {
         if (!stage_portrait) {
             static const char *const portraits[STAGE_COUNT]={
-                NULL, MENU_ROM("cat.sprite"), MENU_ROM("lair.sprite"), MENU_ROM("dragonfly.sprite"), MENU_ROM("monkey.sprite")
+                NULL, MENU_ROM("cat.sprite"), MENU_ROM("lair.sprite"), MENU_ROM("dragonfly.sprite"), MENU_ROM("monkey.sprite"), MENU_ROM("circus.sprite")
             };
             stage_portrait=sprite_load(portraits[m->stage]);
             assertf(stage_portrait,"Missing stage portrait");
             portrait_stage=m->stage;
         }
-        static const char *const captions[STAGE_COUNT]={"TEMPLE","CAT CAVES","LAVALORD","DRAGONFLY","MONKEY"};
+        static const char *const captions[STAGE_COUNT]={"TEMPLE","CAT CAVES","LAVALORD","DRAGONFLY","MONKEY","CIRCUS"};
         stage_name=captions[m->stage];
         portrait=stage_portrait;
     }
@@ -242,7 +242,9 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         temple_tablet(41,23,238,195);
         text(3,2,51,48,218,"Load Game");
         box(52,52,268,156,ink);
-        for (unsigned i=0;i<frontend_count(m);++i) row(m,i,63,70+20*i,260);
+        const unsigned first=m->selected>4 ? m->selected-4 : 0;
+        for (unsigned i=first;i<frontend_count(m) && i<first+5;++i)
+            row(m,i,63,70+20*(i-first),260);
         if (m->notice) {
             box(48,159,272,183,ink);
             text(4,2,49,175,222,m->notice);
@@ -280,6 +282,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         int result_font=3;
         const char *complete="Temple Complete!";
 #ifdef MR64_ASSEMBLED
+        if (m->stage==STAGE_CIRCUS) { complete="Aztec Circus Complete!";result_font=2; }
         if (m->stage==STAGE_MONKEY) { complete="Monkey Madness Complete!";result_font=2; }
         if (m->stage==STAGE_DRAGONFLY) { complete="Dragonfly Dungeon Complete!";result_font=2; }
         if (m->stage==STAGE_CAT) complete="Cat Caves Complete!";
@@ -318,6 +321,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             heading="Restart Temple?";
             detail="Start at the Temple entrance.";
 #ifdef MR64_ASSEMBLED
+            if (m->stage==STAGE_CIRCUS) {heading="Restart Aztec Circus?";detail="Start at the stage entrance.";}
             if (m->stage==STAGE_MONKEY) {heading="Restart Monkey Madness?";detail="Start at the stage entrance.";}
             if (m->stage==STAGE_LAIR) {heading="Restart Lair?";detail="Start at the Lair entrance.";}
             if (m->stage==STAGE_DRAGONFLY) {heading="Restart Dragonfly?";detail="Start at the dungeon entrance.";}
@@ -327,6 +331,7 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
             heading="Return to Title?";
             detail="Leave this Temple run.";
 #ifdef MR64_ASSEMBLED
+            if (m->stage==STAGE_CIRCUS) detail="Leave this Aztec Circus run.";
             if (m->stage==STAGE_MONKEY) detail="Leave this Monkey Madness run.";
             if (m->stage==STAGE_LAIR) detail="Leave this Lair run.";
             if (m->stage==STAGE_DRAGONFLY) detail="Leave this Dragonfly run.";
