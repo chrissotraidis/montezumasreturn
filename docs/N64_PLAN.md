@@ -40,7 +40,8 @@ which needs low-level RSP emulation.
 |---|---|
 | ares | Primary target |
 | simple64 | Likely (ParaLLEl plugins) |
-| RetroArch: ParaLLEl-N64 or Mupen64Plus-Next | Works with an accurate RSP (`parallel` or `cxd4`) |
+| RetroArch with ParaLLEl-N64 | Verified standalone Temple compatibility build with Angrylion and CXD4 on Apple Silicon |
+| RetroArch with Mupen64Plus-Next | Apple Silicon test stops before the first frame. [Startup diagnostics](evidence/N64_DEMO/cartridge/RESULT.md#mupen64plus-next-startup-on-apple-silicon) |
 | Project64, Mupen64Plus with GLideN64 HLE | Unreliable without an accurate RSP plugin |
 | Delta, Provenance (iPhone and iPad) | Untested; check early |
 
