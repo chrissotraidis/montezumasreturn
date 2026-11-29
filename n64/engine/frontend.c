@@ -3,15 +3,18 @@
 
 #ifdef MR64_ASSEMBLED
 const char *frontend_stage_directory(menu_stage_t stage) {
-    static const char *const dirs[STAGE_COUNT]={"t1","rec","un"};
+    static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water"};
     return dirs[stage];
 }
 const char *frontend_stage_name(menu_stage_t stage) {
-    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord"};
+    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon"};
     return names[stage];
 }
+static menu_stage_t next_stage(menu_stage_t stage) {
+    return stage+1<STAGE_COUNT ? stage+1 : stage;
+}
 void frontend_earned_exit(frontend_t *m) {
-    const menu_stage_t next=m->stage==STAGE_TEMPLE ? STAGE_CAT : STAGE_LAIR;
+    const menu_stage_t next=next_stage(m->stage);
     if (m->unlocked<next) m->unlocked=next;
     m->earned_map=true;
 }
@@ -57,6 +60,10 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
 #ifdef MR64_ASSEMBLED
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
+    if (m->stage==STAGE_DRAGONFLY) {
+        if (m->screen==MENU_TITLE && item==0) return "Start Dragonfly";
+        if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Dragonfly";
+    }
     if (m->stage==STAGE_LAIR) {
         if (m->screen==MENU_TITLE && item==0) return "Start Lair";
         if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return "Restart Lair";
@@ -153,7 +160,7 @@ menu_action_t frontend_step(frontend_t *m,unsigned pressed,int vertical) {
         case MENU_COMPLETE:case MENU_GAME_OVER:
 #ifdef MR64_ASSEMBLED
             if (m->screen==MENU_COMPLETE && m->earned_map && !m->selected) {
-                enter(m,MENU_STAGE_MAP);m->selected=m->stage<STAGE_LAIR ? m->stage+1 : STAGE_LAIR;return MENU_NONE;
+                enter(m,MENU_STAGE_MAP);m->selected=next_stage(m->stage);return MENU_NONE;
             }
 #endif
             if(!m->selected){enter(m,MENU_PLAY);return MENU_NEW_GAME;}

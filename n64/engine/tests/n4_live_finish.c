@@ -5,7 +5,7 @@
 #include <string.h>
 #include "../frontend.h"
 #include "../harness.h"
-#include "../input.h"
+#include "../input_n64.h"
 #include "../stage_paths.h"
 
 static FILE *route;
@@ -51,11 +51,7 @@ static joypad_inputs_t live_finish_pad(menu_screen_t screen,unsigned tick) {
        fread(&keys,2,1,route)!=1 || (keys & ~0x7ffu))
         harness_done("fail live finish inputs");
     ++route_used;
-    pad.stick_x=80*((bool)(keys&ACT_RIGHT)-(bool)(keys&ACT_LEFT));
-    pad.stick_y=80*((bool)(keys&ACT_FORWARD)-(bool)(keys&ACT_BACK));
-    pad.btn.a=!!(keys&ACT_JUMP);pad.btn.b=!!(keys&ACT_KICK);pad.btn.z=!!(keys&ACT_PUNCH);
-    pad.btn.c_left=!!(keys&ACT_SLIDE_LEFT);pad.btn.c_right=!!(keys&ACT_SLIDE_RIGHT);
-    pad.btn.c_up=!!(keys&ACT_GLANCE_UP);pad.btn.c_down=!!(keys&ACT_GLANCE_DOWN);
+    pad=input_replay_pad(keys);
     return pad;
 }
 #define MR64_LIVE 1
