@@ -28,7 +28,7 @@ def main():
                  (196, 325), (278, 325), (360, 325), (442, 325), (320, 413)]
     background = image
     for count, filename in ((2, "campaign-map.png"), (3, "campaign-map-lair.png"), (4, "campaign-map-dragonfly.png"), (5, "campaign-map-monkey.png"), (6, "campaign-map-circus.png"),
-                            (7, "campaign-map-spikes.png"), (8, "campaign-map-rat.png")):
+                            (7, "campaign-map-spikes.png"), (8, "campaign-map-rat.png"), (9, "campaign-map-halls.png")):
         image = background.copy()
         for stage, (x, y) in enumerate(positions):
             name = f"LVICON{'' if stage < count else 'U'}{stage}.BMP"
@@ -36,7 +36,7 @@ def main():
             mask = icon.convert("L").point(lambda value: 255 if value else 0)
             image.paste(icon, (x - icon.width // 2, y - icon.height // 2), mask)
         image.resize((320, 240), Image.Resampling.LANCZOS).save(args.output / filename)
-    for index, name in ((1, "cat"), (2, "lair"), (3, "dragonfly"), (4, "monkey"), (5, "circus"), (6, "spikes"), (7, "rat")):
+    for index, name in ((1, "cat"), (2, "lair"), (3, "dragonfly"), (4, "monkey"), (5, "circus"), (6, "spikes"), (7, "rat"), (8, "halls")):
         portrait = bitmap("LEVFRAME.BMP")
         portrait.paste(bitmap(f"LVICON{index}.BMP"), (8, 8))
         portrait.save(args.output / f"{name}.png")

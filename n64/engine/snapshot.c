@@ -6,7 +6,7 @@
 
 typedef struct {
     uint8_t *data;size_t size,offset;int mode;
-    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues;
+    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies;
     int32_t scene_savings,particle_savings;
     size_t event_savings;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
@@ -135,11 +135,28 @@ static void body_fields(io_t *io,snapshot_state_t *state) {
     bodies_t *bodies=state->world->bodies;
     for (int i=0;i<bodies->count;++i) {
         body_t b=bodies->list[i];
-        b.awake=boolean(io,b.awake); b.enabled=boolean(io,b.enabled);
-        for (int k=0;k<3;++k) b.on[k]=boolean(io,b.on[k]);
-        for (int k=0;k<3;++k) {
-            b.dir[k]=(int8_t)number(io,(uint8_t)b.dir[k],1);
-            if (b.dir[k] < -1 || b.dir[k]>1) io->good=false;
+        if (io->packed_bodies) {
+            unsigned word=b.awake | (b.enabled<<1);
+            for (int k=0;k<3;++k) {
+                if ((io->mode==0 || io->mode==2) && (b.dir[k]<-1 || b.dir[k]>1)) { io->good=false; return; }
+                word|=((unsigned)(b.dir[k]+1)&3u)<<(5+2*k);
+                word|=(unsigned)b.on[k]<<(2+k);
+            }
+            word=number(io,word,2);
+            if (word>>11) io->good=false;
+            b.awake=(word&1)!=0; b.enabled=(word&2)!=0;
+            for (int k=0;k<3;++k) {
+                b.on[k]=(word>>(2+k))&1;
+                b.dir[k]=(int)((word>>(5+2*k))&3)-1;
+                if (b.dir[k]>1) io->good=false;
+            }
+        } else {
+            b.awake=boolean(io,b.awake); b.enabled=boolean(io,b.enabled);
+            for (int k=0;k<3;++k) b.on[k]=boolean(io,b.on[k]);
+            for (int k=0;k<3;++k) {
+                b.dir[k]=(int8_t)number(io,(uint8_t)b.dir[k],1);
+                if (b.dir[k] < -1 || b.dir[k]>1) io->good=false;
+            }
         }
         const int paths=io->compact_paths && b.inst ? (int)b.inst->path_count : 3;
         if (io->compact_paths && (!b.inst || paths<0 || paths>3)) { io->good=false; return; }
@@ -485,8 +502,8 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
     const uint32_t features=number(io,(io->swimming ? 1u : 0u)|(io->inventory ? 2u : 0u)|
                                    (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u)|
-                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u)|(io->compact_particles ? 1024u : 0u)|(io->packed_pickups ? 2048u : 0u)|(io->packed_events ? 4096u : 0u)|(io->throw_queues ? 8192u : 0u),2);
-    if ((features&~16383u) || (((features&8192)!=0)!=(s->events->throw_controller_count!=0)) || ((features&1024) && !(features&32)) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
+                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u)|(io->compact_particles ? 1024u : 0u)|(io->packed_pickups ? 2048u : 0u)|(io->packed_events ? 4096u : 0u)|(io->throw_queues ? 8192u : 0u)|(io->packed_bodies ? 16384u : 0u),2);
+    if ((features&~32767u) || (((features&8192)!=0)!=(s->events->throw_controller_count!=0)) || ((features&1024) && !(features&32)) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
         ((features&2) && !s->events->inventory_items) ||
         ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0)) ||
         (((features&32)!=0)!=(s->world->particles && s->world->particles->continuous)) ||
@@ -497,7 +514,7 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     io->swimming=(features&1)!=0;io->inventory=(features&2)!=0;io->swim_orientation=(features&4)!=0;
     io->compact_paths=(features&8)!=0;io->fall_view=(features&16)!=0;
     io->particle_state=(features&32)!=0;io->particle_lights=(features&64)!=0;io->particle_order=(features&128)!=0;
-    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;io->compact_particles=(features&1024)!=0;io->packed_pickups=(features&2048)!=0;io->packed_events=(features&4096)!=0;io->throw_queues=(features&8192)!=0;
+    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;io->compact_particles=(features&1024)!=0;io->packed_pickups=(features&2048)!=0;io->packed_events=(features&4096)!=0;io->throw_queues=(features&8192)!=0;io->packed_bodies=(features&16384)!=0;
     return io->good;
 }
 static size_t compact_path_savings(const bodies_t *bodies) {
@@ -559,6 +576,12 @@ size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,s
         io.packed_events=true;
         io.packed_pickups=pickups>1;
     }
+    const size_t with_events=packed_size-final_measure.event_savings;
+    if (compact && with_events>SNAPSHOT_DENSE_LIMIT && with_events-6u*s->world->bodies->count<=SNAPSHOT_DENSE_LIMIT) {
+        io.packed_bodies=true;
+        io.packed_events=final_measure.event_savings>0;
+        io.packed_pickups=pickups>1;
+    }
     if (!fields(&io,&copy)) return 0;
     uint32_t size=(uint32_t)io.offset,crc=0;
     io.offset=0;
@@ -582,7 +605,7 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
     io_t io={.data=(uint8_t *)data,.size=size,.offset=SNAPSHOT_HEADER,.mode=1,.good=true,
         .swimming=(flags&1)!=0,.inventory=(flags&2)!=0,.swim_orientation=(flags&4)!=0,
         .compact_paths=(flags&8)!=0,.fall_view=(flags&16)!=0,.particle_state=(flags&32)!=0,
-        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0,.compact_particles=(flags&1024)!=0,.packed_pickups=(flags&2048)!=0,.packed_events=(flags&4096)!=0,.throw_queues=(flags&8192)!=0};
+        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0,.compact_particles=(flags&1024)!=0,.packed_pickups=(flags&2048)!=0,.packed_events=(flags&4096)!=0,.throw_queues=(flags&8192)!=0,.packed_bodies=(flags&16384)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) {

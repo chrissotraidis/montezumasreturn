@@ -39,6 +39,12 @@ def check(trace, log, art, source="un"):
         short, title, target, directory = "Spikes", "Spikes 'n' Skulls", "Rat", "christ"
         success = "ok earned Spikes map to playable Rat"
         emblem = (205, 146, 237, 178)
+    elif source == "christ":
+        count, skip, score = 27131, 24832, 11800
+        start, exit_room, entry = "WELCOME", "RATEND", "DROPIN"
+        short, title, target, directory = "Rat", "Rat Race", "Halls", "wood"
+        success = "ok earned Rat map to playable Halls"
+        emblem = (144, 191, 176, 223)
     else:
         raise ValueError(f"Unknown stage {source}")
     with trace.open(newline="") as stream:
@@ -88,6 +94,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("trace", "log", "art"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--source", choices=("un","water","platter","flingy","t2"), default="un")
+    parser.add_argument("--source", choices=("un","water","platter","flingy","t2","christ"), default="un")
     args = parser.parse_args()
     print(json.dumps(check(args.trace, args.log, args.art, args.source), indent=2))

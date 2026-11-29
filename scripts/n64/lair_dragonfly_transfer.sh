@@ -25,7 +25,10 @@ case "${5:-lair}" in
     spikes)
         source_dir=t2; source_note=SPIKES; target_note="RAT RACE"; tail=t2-tail.bin
         target=n5_spikes_rat_transfer; inputs=34835; skip=32835 ;;
-    *) echo "Expected lair, dragonfly, monkey, circus or spikes"; exit 2 ;;
+    rat)
+        source_dir=christ; source_note="RAT RACE"; target_note=HALLS; tail=christ-tail.bin
+        target=n5_rat_halls_transfer; inputs=27131; skip=24832 ;;
+    *) echo "Expected lair, dragonfly, monkey, circus, spikes or rat"; exit 2 ;;
 esac
 run_transfer() {
     local run

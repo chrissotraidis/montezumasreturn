@@ -15,13 +15,13 @@ mkdir "$out"
 mkdir "$out/staged"
 export MR64_FS_ROOT="$out/staged" MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 export MR64_INCLUDE_TEST_RECORDINGS=0
-for stage in t1 rec un water platter flingy t2 christ bonus{1..9}; do
+for stage in t1 rec un water platter flingy t2 christ wood bonus{1..9}; do
     record=$(printf '%s' "$stage" | tr '[:lower:]' '[:upper:]')
     if [[ "$stage" == t1 ]]; then export MR64_FRONTEND_ASSETS=1; else export MR64_FRONTEND_ASSETS=0; fi
     MR64_ASSET_OUT="$out/converted/$stage" bash scripts/n64/assets.sh "$stage" "$record.LEV" >"$out/$stage.log" 2>&1
 done
 python3 n64/tools/campaign_map.py local/retail-us/DATA/main.wpr "$out"
-"$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/campaign-map-lair.png" "$out/cat.png" "$out/lair.png" "$out/campaign-map-dragonfly.png" "$out/dragonfly.png" "$out/campaign-map-monkey.png" "$out/monkey.png" "$out/campaign-map-circus.png" "$out/circus.png" "$out/campaign-map-spikes.png" "$out/spikes.png" "$out/campaign-map-rat.png" "$out/rat.png" >/dev/null
+"$N64_INST/bin/mksprite" --format RGBA16 --output "$out/staged/t1/menu" "$out/campaign-map.png" "$out/campaign-map-lair.png" "$out/cat.png" "$out/lair.png" "$out/campaign-map-dragonfly.png" "$out/dragonfly.png" "$out/campaign-map-monkey.png" "$out/monkey.png" "$out/campaign-map-circus.png" "$out/circus.png" "$out/campaign-map-spikes.png" "$out/spikes.png" "$out/campaign-map-rat.png" "$out/rat.png" "$out/campaign-map-halls.png" "$out/halls.png" >/dev/null
 bash scripts/n64/finale_assets.sh "$out/staged/ending" > "$out/finale.log" 2>&1
 # The SDK emits the ROM into make's working directory; keep concurrent builds independent.
 make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
