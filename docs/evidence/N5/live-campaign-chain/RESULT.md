@@ -119,3 +119,7 @@ The ordinary controller route now rides each of the three circling turtle shells
 | `turtle-recovery` | 49,447 | 53/88 | 54,900 | 2 | 1 |
 
 The first route steers slightly beyond each pipe pearl. The second takes a slower underwater approach, exhausts its air and regains control at the earned CPPUSHZ checkpoint. The nine pipe pickups stayed collected across the respawn. It also picked up a 1,000-point CPPUSHZ treasure. Both defeated all three Jaguars and cleared ENDIT. Two host runs of each route matched every controller input and every state row. The original 43,099-input route still reproduces byte for byte. These results use the portable host at 16 ms per input.
+
+### Taking both CHURLZ cart launches
+
+The `cart-pearls` route crosses the east rail, walks to the opposite launch and rides the west cart back. Two return trips collect 15 of the 18 CHURLZ treasures. The complete normal route took 49,832 inputs and cleared ENDIT with 60/88, 57,900 points, three hats, 0.80 health and zero deaths. Both host runs matched every input and state row (input SHA-256 `611fec41c72d178cffd351e3ea3a8ece0919661041dabecb226b0ee61696b7d1`). The integrated three-stage cartridge containing this route is built for comparison through the next ordinary Lair clear.
