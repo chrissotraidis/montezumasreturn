@@ -54,6 +54,20 @@ class ProfileGateTests(unittest.TestCase):
         self.assertFalse(check(("player count=3456", "player count=3455"))["checks"]["alternate_route"])
         self.assertFalse(check(presentation=None)["passed"])
 
+    def test_temple_pacing_requires_all_windows_including_the_tail(self):
+        records = [f"MR64 profile progress={n} stage=0 elapsed_us={n * 16000} frames={n // 2}"
+                   for n in range(1000, 26525, 1000)]
+        total = dict(frames=13263, elapsed_us=424400000)
+        def inspect(lines, totals=total):
+            return GATE.temple_intervals("\n".join(lines), totals, 26525)
+        self.assertEqual(inspect(records)["below_30"], 0)
+        slow = inspect(records, dict(total, elapsed_us=426000000))
+        self.assertEqual(slow["below_30"], 1)
+        self.assertEqual(slow["slowest"]["start_tick"], 26000)
+        self.assertFalse(inspect(records[1:])["valid"])
+        self.assertFalse(inspect([records[0], *records])["valid"])
+        self.assertFalse(inspect(records, dict(total, frames=12999))["valid"])
+
     def test_legacy_profile_is_identified_separately(self):
         report=self.report(schema=None)
         self.assertTrue(report['passed'])

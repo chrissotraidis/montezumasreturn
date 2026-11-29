@@ -57,6 +57,10 @@ _Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must 
 static void restore_map_progress(const campaign_map_t *map) {
     if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
     frontend.bonus_access|=map->bonus_access;
+    frontend.perfect_bonuses|=map->perfect_bonuses;
+    for (unsigned i=0;i<STAGE_COUNT;++i)
+        if (map->best_bonus_percent[i]>frontend.best_bonus_percent[i])
+            frontend.best_bonus_percent[i]=map->best_bonus_percent[i];
     if ((map->boss_access&(1u<<STAGE_HALLS)) && !map->boss[STAGE_HALLS].treasure) frontend.halls_cleared=true;
     for (unsigned i=0;i<STAGE_COUNT;++i)
         if ((map->boss_access&(1u<<i)) && (map->boss[i].treasure>frontend.boss[i].treasure ||
@@ -459,6 +463,7 @@ static void finish_menu(const events_t *events, const campaign_t *campaign, cons
     frontend_finish(&frontend,events->complete || campaign->bonus_perfect,
                     campaign->time_limit!=0,player->health,campaign->lives);
 #ifdef MR64_ASSEMBLED
+    if (frontend.in_bonus) frontend_bonus_result(&frontend,actors->treasure,actors->treasure_total);
     if (events->complete && !campaign->time_limit)
         frontend_earned_exit(&frontend,events->points,actors->treasure,actors->treasure_total);
 #endif
@@ -771,8 +776,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_ASSEMBLED
             if (saving) {
-                campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,.score=frontend.map_score,
+                campaign->map=(campaign_map_t){.unlocked=frontend.unlocked,.bonus_access=frontend.bonus_access,
+                                                .perfect_bonuses=frontend.perfect_bonuses,.score=frontend.map_score,
                                                 .enemy_stats=frontend.boss_layouts, .active_boss=frontend.in_boss ? frontend.stage+1 : 0};
+                memcpy(campaign->map.best_bonus_percent,frontend.best_bonus_percent,sizeof frontend.best_bonus_percent);
                 for (unsigned i=0;i<STAGE_COUNT;++i) if (frontend.boss[i].treasure ||
                         (frontend.in_boss && i==(unsigned)frontend.stage) ||
                         (i==STAGE_HALLS && frontend.boss_layouts && frontend.halls_cleared)) {
@@ -1026,8 +1033,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
                    events->points,campaign->lives,actors->treasure,campaign->seconds);
         if(frontend.screen==MENU_COMPLETE && !result_ticks){
             if(route_used!=route_count || !events->complete || !events->checkpoint ||
-               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=12700 ||
-               campaign->lives!=2 || actors->treasure!=8)
+               strcmp(level->world.rooms[player->room].name,"SEEYA") || events->points!=FINISH_POINTS ||
+               campaign->lives!=2 || actors->treasure!=FINISH_TREASURE)
                 harness_done("fail live Temple finish");
 #ifdef MR64_ASSEMBLED
             if (strcmp(frontend_item(&frontend,0),"Stage Map")) harness_done("fail first results action");

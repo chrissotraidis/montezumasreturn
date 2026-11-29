@@ -113,3 +113,9 @@ Each matched 26,526 host states and all four earlier framebuffers. The four actu
 Two independent private builds from 91105df reproduced both 5,292,032-byte ROMs. The archive at `build/n64/review/temple-beams-20261129/Temple-N64-Review.zip` has SHA-256 `219ff568a1d1a3424f21f395acbb5d7c8850de31d9f12df455fbd2d5f22ad172`. Archive integrity and packaged file hashes passed. Private traces are under the shared-room-beams worktree in `build/cache/integrated` and `build/integrated`. The boss interval remains below 30 fps. Physical controls, video, audio and power-cycle save recovery need hardware.
 
 The ParaLLEl-N64 compatibility build also completed the reference and ordinary routes. It matched all 26,526 states, four previous framebuffer captures and the native event order. Four retained stereo windows were recovered from guest memory and checked against the core’s serial prefixes. The full reference audio counted 13,450,240 stereo frames with zero underruns, clipping or audited mismatches. It averaged 30.912 fps and reached 22.627 fps in the boss interval, just below the prior 30.918 and 22.679 fps. The separate indexed RetroArch review remains the recommended build for that core.
+
+### Repeat the standalone pacing measurement
+
+Run `python3 n64/tools/check_profile.py --temple-pacing LOG` on the standalone Temple HUD recording. It reports all 26 consecutive 1,000-input intervals and the last 525 inputs through the final presentation fence. Each interval uses the cartridge's frame and elapsed-time counters. The command exits unsuccessfully when any interval falls below 30 fps, even if the whole route averages above target.
+
+The shared-beams Gopher64 log had three intervals below 30 fps and the ares log had five. In both, the slowest was inputs 24,000–25,000. Those 501 frames took 18,841,261 µs in Gopher64 (26.591 fps) and 19,770,703 µs in ares (25.341 fps).
