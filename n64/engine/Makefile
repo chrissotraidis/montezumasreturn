@@ -354,15 +354,24 @@ $(BUILD_DIR)/campaign.dfs: N64_MKDFS_ROOT = $(FS_ROOT)
 $(BUILD_DIR)/campaign.dfs: $(wildcard $(FS_ROOT)/*/* $(FS_ROOT)/*/*/*)
 $(BUILD_DIR)/n5_campaign_assets.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_assets.o $(BUILD_DIR)/assembled/stage_paths.o $(BUILD_DIR)/harness.o
 
-# Exercise the original ending independently of the pending Halls exit.
+# Redirect just the pinned decoder's uncached pixel allocation. Its ordinary
+# metadata allocations and all other SDK users keep their original allocator.
+FINALE_OBJECTS = $(BUILD_DIR)/finale_pixels.o $(BUILD_DIR)/finale_decoder.o
+$(BUILD_DIR)/finale_decoder.o: $(N64_LIBDIR)/libdragon.a
+	@mkdir -p $(dir $@)
+	$(N64_AR) p $< h264_decoder.o > $@.input
+	$(N64_OBJCOPY) --redefine-sym malloc_uncached=finale_alloc_pixels --redefine-sym free_uncached=finale_free_pixels $@.input $@
+	@rm $@.input
+
+# Exercise the original ending independently of the Halls exit.
 n5_campaign_ending.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=n64/engine/ -ffile-prefix-map=$(CURDIR)=.
 n5_campaign_ending.z64: N64_ROM_TITLE = "MR64 Finale"
 n5_campaign_ending.z64: $(BUILD_DIR)/campaign.dfs
-$(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(BUILD_DIR)/harness.o
+$(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(BUILD_DIR)/harness.o $(FINALE_OBJECTS)
 
 # Only stage-local file lookups need a different object in the campaign build.
 STAGED_NAMES = level objects effects music frontend frontend_draw hud pak
-STAGED_ENGINE = $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
+STAGED_ENGINE = $(FINALE_OBJECTS) $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
                 $(addprefix $(BUILD_DIR)/assembled/,$(addsuffix .o,$(STAGED_NAMES) stage_paths campaign_stage))
 $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
 	@mkdir -p $(dir $@)

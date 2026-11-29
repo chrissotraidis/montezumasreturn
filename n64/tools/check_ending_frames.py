@@ -11,7 +11,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("movie", type=Path)
     parser.add_argument("captures", type=Path)
+    parser.add_argument("--require-coherent", action="store_true",
+                        help="require the completed ares playback log with no cache-coherence reports")
     args = parser.parse_args()
+    if args.require_coherent:
+        log = (args.captures / "log.txt").read_text()
+        if "MR64 DONE ok finale played through last frame" not in log:
+            raise SystemExit("Incomplete ending playback")
+        if "not cache coherent" in log or "relative CPU cacheline was dirty" in log:
+            raise SystemExit("Cache-coherence report during ending playback")
     frames = (300, 1450)
     select = "+".join(f"eq(n,{frame})" for frame in frames)
     decoded = subprocess.check_output([
