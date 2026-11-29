@@ -15,8 +15,7 @@ esac
 out="$mr64_repo/build/n64/demo/$label"
 [[ ! -e "$out" ]] || { echo "Existing demo preserved; choose a fresh label: $out" >&2; exit 2; }
 mkdir -p "$out"
-git rev-parse HEAD > "$out/base-commit.txt"
-git diff > "$out/source.diff"
+python3 scripts/n64/demo_provenance.py "$mr64_repo" "$out"
 bash scripts/n64/doctor.sh > "$out/doctor.log"
 MR64_ASSET_OUT="$out/assets" MR64_FS_ROOT="$out/fs" MR64_INCLUDE_TEST_RECORDINGS=0 MR64_FRONTEND_ASSETS=1 \
 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
@@ -30,16 +29,15 @@ if [[ "$MR64_RDP_COMPAT" == 1 ]]; then
 fi
 python3 - "$out" <<'PYCODE'
 from pathlib import Path
-import hashlib,json,os,subprocess,sys
+import hashlib,json,os,sys
 out=Path(sys.argv[1])
 rom=out/'Temple-Demo.z64'
-paths=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z','n64','scripts','port'],text=True).split('\0')
 manifest=dict(scope='Interactive Temple N64 demo; visual QA status in Verification.md',
               render_mode='rdp-compat' if os.environ['MR64_RDP_COMPAT']=='1' else 'standard',
               rom=rom.name,bytes=rom.stat().st_size,sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),
               n64_sha256=hashlib.sha256((out/'Temple-Demo.n64').read_bytes()).hexdigest(),
               base_commit=(out/'base-commit.txt').read_text().strip(),
-              source_sha256={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in sorted(set(paths)) if p and Path(p).is_file()},
+              source_sha256=json.loads((out/'source-sha256.json').read_text()),
               asset_sha256={p.relative_to(out/'fs/t1').as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/'fs/t1').rglob('*')) if p.is_file()})
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 launcher='#!/bin/bash\nset -euo pipefail\ndemo_dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"\nares_bin="${MR64_ARES:-/Applications/ares.app/Contents/MacOS/ares}"\n[[ -x "$ares_bin" ]] || { echo "Set MR64_ARES to your ares executable, or open Temple-Demo.z64 in a compatible emulator."; exit 1; }\ncd "$demo_dir"\nexec /usr/bin/script -aq "$demo_dir/session.log" "$ares_bin" --system "Nintendo 64" --settings-file "$demo_dir/settings.bml" --no-file-prompt "$demo_dir/Temple-Demo.z64"\n'
