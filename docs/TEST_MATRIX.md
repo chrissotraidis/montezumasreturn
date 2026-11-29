@@ -1,5 +1,7 @@
 # Verification matrix
 
+The full Halls ares replay passes all four AV windows against fresh original audio. DROPIN and the early WSTART fall are silent on both systems. The original landing and all three later cartridge windows are audible. [Halls audio](evidence/N5/halls-throw-timing/RESULT.md#original-halls-opening-audio)
+
 Gopher64 collected 31/48 in Bonus 8 across both rotating drums. The clock expired with 15,500 points, one hat and zero deaths. The original Mac engine independently earned the first three pearls. [Roller crossing](evidence/N5/bonus-stages/RESULT.md#bonus-8-crossing-of-both-drums)
 
 All nine X layouts have direct cartridge exit evidence. Gopher64 completed the six Temple, Cat, Lair, Monkey, Rat and Halls alternates with exact host traces and 24 framebuffer and stereo windows. CHRISTX averaged 26.11 fps. Ordinary campaign selection of these layouts remains unverified. [Alternate exits](evidence/N5/alternate-exits/RESULT.md)
