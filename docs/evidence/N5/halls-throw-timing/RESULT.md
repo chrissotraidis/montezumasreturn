@@ -19,3 +19,16 @@ python3 n64/tools/check_halls_throw_frames.py local/retail-us/DATA WOODX path/to
 ```
 
 These runs provide native reference data for the N64 conversion. Physical playtests remain pending.
+
+## Projectile lights between the produce message and birth
+
+The two projectile factories can receive a light fade in the same event list that requests production. The factory now reserves the pending projectile's light state. Its fade becomes active when the actor is born. An unrelated dormant slot ignores the broadcast, and removing a projectile resets its light. The host and N64 component cartridges exercised the production event dispatch, factory drain and scene light controller with private native telemetry supplying the message tick and projectile position.
+
+| Native layout | DIZZY / EXPLODE births | Authored fade commands | Fraction and rate comparisons | Largest absolute error |
+| --- | --- | ---: | ---: | ---: |
+| WOOD | 3 / 3 | 22 | 2,384 | 0.000000477 |
+| WOODX | 4 / 4 | 31 | 4,271 | 0.000000477 |
+
+The normal comparison spans 3,375 consecutive ticks around the boss fight. At tick 29,292 Max lost a hat. The native row reports the new life’s reset timestep after the light had already advanced with the previously scheduled 24 ms. The normal fixture uses the preceding campaign row's scheduled timestep throughout. The alternate comparison spans all 4,838 ticks. Both cartridges matched light activation, position, fade target and fading state for their recorded generations. The probes run without rendering. Ordinary boss behavior and the full playable Halls exit remain open.
+
+Use n64/tools/halls_light_fixture.py with --observed-fades and --layout WOOD or WOODX. Place its output in FS_ROOT/halls-light, build n5_halls_light.z64 and run the result under ares. The original runs need projectile positions, light world frames, light controller telemetry and consecutive campaign rows. Private evidence is under build/check in the halls-fade-timing worktree.
