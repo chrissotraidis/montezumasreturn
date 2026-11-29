@@ -8,10 +8,24 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def check(log, traces, circus_start=None):
+def check(log, traces, circus_start=None, ending_start=None):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
-    if circus_start is None:
+    skip = {}
+    if ending_start:
+        if ending_start == "rat":
+            stages = ("christ", "wood")
+            completion = "Rat tail Halls ending"
+            skip["christ"] = 24832
+        else:
+            stages = ("platter", "flingy", "t2", "christ", "wood")
+            completion = "Monkey tail Circus Spikes Rat Halls ending"
+            skip["platter"] = 43000
+        # Halls is reopened after the movie to present the saved results.
+        entries = ("t1", *stages, "wood")
+        if len(traces) != len(stages) or "MR64 campaign ending presented=1530" not in lines:
+            raise ValueError("Missing normal campaign traces or complete ending")
+    elif circus_start is None:
         if len(traces) not in (3, 4):
             raise ValueError("Supply three or four completed stage traces")
         entries = ("t1", "rec", "un", "water", "platter")[:len(traces)+1]
@@ -23,6 +37,7 @@ def check(log, traces, circus_start=None):
         entries = ("t1", "flingy", "t2", "christ", "wood")
         stages = entries[1:-1]
         completion = "Circus tail Spikes Rat"
+        skip["flingy"] = circus_start
     if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
     if not any(f"DONE ok live {completion} chain" in line for line in lines):
@@ -31,8 +46,7 @@ def check(log, traces, circus_start=None):
     for stage, trace in zip(stages, traces):
         with trace.open(newline="") as file:
             rows = list(csv.DictReader(file))
-        if stage == "flingy":
-            rows = rows[circus_start:]
+        rows = rows[skip.get(stage, 0):]
         count = len(rows) - 1
         if rows[-1]["state"] != "4":
             raise ValueError(f"Incomplete {stage} oracle")
@@ -54,6 +68,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("traces", type=Path, nargs="+", metavar="HOST_CSV")
-    parser.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--ending-start", choices=("rat", "monkey"), help="saved stage preceding the full Halls ending")
+    start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, args.traces, args.circus_start), indent=2))
+    print(json.dumps(check(args.log, args.traces, args.circus_start, args.ending_start), indent=2))
