@@ -422,3 +422,5 @@ The updated normal Lair route completed ASTARTT through UNDONE with both shaft d
 The earlier 60-treasure Dragonfly recording still collected all 60 with signed materials, but the dry DIVE landing reduced health from 0.3229 to 0.0930 at input 53,481 and the run ended in CIRCA. Dragonfly and Rat still need updated ordinary routes.
 
 Dragonfly now clears with all 60 treasures on the landing candidate, bringing normal host route coverage to eight of the nine campaign stages. The remaining stage is Rat Race. [Dragonfly pool descent and exit](evidence/N5/dragonfly-water/RESULT.md#perfect-dragonfly-with-retail-hard-landings)
+
+The [Rat Race checkpoint return](evidence/N5/rat-race-lift/RESULT.md#normal-rat-race-with-retail-landing-damage) completes normal host coverage for all nine levels with signed landing materials. The newly assembled New Game diagnostic holds 437467 ordinary inputs across those routes, including 84/84 Temple, 74/88 Cat and 60/60 Dragonfly. End-to-end cartridge and ending parity for this revision are pending.

@@ -120,7 +120,11 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
         if (m->stage==BONUS_STAGE && !m->in_bonus) pad.btn.start=confirm;
         else
 #endif
-        pad.btn.a=confirm;
+        {
+            // A perfect normal exit offers Bonus Round first and Stage Map second.
+            if (!m->in_bonus && m->perfect_stage) pad.btn.d_down=results_ticks==3;
+            pad.btn.a=confirm;
+        }
     } else if (m->screen==MENU_STAGE_MAP) {
 #ifdef MR64_CHAIN_ENDING
         if (clears==STAGE_COUNT) {
@@ -209,7 +213,7 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
         } else
 #endif
         {
-            if (!e->complete || strcmp(frontend_item(m,0),"Stage Map")) harness_done("fail live campaign exit");
+            if (!e->complete || strcmp(frontend_item(m,m->perfect_stage ? 1 : 0),"Stage Map")) harness_done("fail live campaign exit");
             ++clears;
         }
         fclose(recording);recording=NULL;
