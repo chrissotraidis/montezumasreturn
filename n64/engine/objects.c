@@ -92,6 +92,20 @@ static void model_evicted(void *ctx,int model) {
     drop_geometry(o,model);
     bodies_drop_model_boxes(o->bodies,model);
 }
+// Rooms keep authored instance order. Actors may enter any room between
+// draws, so their shared candidate mask is filtered against the current pose.
+static void index_draw_candidates(objects_t *o) {
+    memset(o->draw_candidates,0,(o->draw_rooms+1)*o->draw_words*sizeof *o->draw_candidates);
+    for (int i=0;i<o->bodies->count;++i) {
+        const object_instance_t *inst=o->bodies->list[i].inst;
+        if (!o->drawable_models[inst->model]) continue;
+        int room=inst->room;
+        if (o->actor_of && o->actor_of[i]>=0) room=o->draw_rooms;
+        if (room>=0 && room<=o->draw_rooms)
+            o->draw_candidates[room*o->draw_words+i/32]|=UINT32_C(1)<<(i%32);
+    }
+}
+
 bool objects_load(objects_t *o, world_t *world, const char *path) {
     memset(o,0,sizeof *o);
     o->particles=NULL; o->particle_matrices=NULL; o->particle_nodes=0;
@@ -142,6 +156,11 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
         pose_nodes(o, i, o->matrices[i]);
     }
     o->matrix_cache=calloc(count,sizeof(matrix_pose_t));
+    o->draw_rooms=world->room_count;
+    o->draw_words=(count+31)/32;
+    o->draw_candidates=calloc((o->draw_rooms+1)*o->draw_words,sizeof *o->draw_candidates);
+    if (count && !o->draw_candidates) return false;
+    if (count) index_draw_candidates(o);
     unsigned empty=0;
     for(int i=0;i<count;++i)empty+=!o->drawable_models[o->bodies->list[i].inst->model];
     debugf("MR64 objects empty_draw_instances=%u total=%d\n",empty,count);
@@ -155,6 +174,7 @@ void objects_bind_actors(objects_t *o, actors_t *actors, const events_t *events)
     for (int i=0;i<actors->count;++i) o->resident_actor_rooms[i]=-1;
     poses_bind(&o->poses,o->bodies,actors,events,&o->animations);
     o->actor_of=o->poses.actor_of;
+    if (o->draw_candidates) index_draw_candidates(o);
 }
 
 static const uint8_t *animation_payload(void *ctx,int clip) { return stream_get(ctx,clip,false); }
@@ -330,42 +350,57 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         draw_nodes(o,level,index,set);
     }
 }
+static void draw_instance(objects_t *o,level_t *level,int room,int i) {
+    const body_t *b = &o->bodies->list[i];
+    const int actor = o->actor_of ? o->actor_of[i] : -1;
+    if (actor >= 0) {
+        const actor_t *a = &o->actors->list[actor];
+        if (!b->enabled || a->room != room) return;
+        if(o->drawable_models && !o->drawable_models[b->inst->model])return;
+        body_t posed = *b;
+        memcpy(posed.now.t, a->p, sizeof a->p);
+        if (!visible(o, &posed)) return;
+    } else if (b->inst->room != room || !b->enabled ||
+               (o->drawable_models && !o->drawable_models[b->inst->model]) || !visible(o, b)) return;
+    // Prepare shared nodes before opening any still-instance wrapper:
+    // recording may not nest, while running a recorded block may nest.
+    prepare_geometry(o,level,i);
+    if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
+        // Moving: pose into this frame's matrix set and draw directly.
+        T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
+        pose_nodes(o, i, set);
+        draw_nodes(o, level, i, set);
+        return;
+    }
+    const int model=b->inst->model;
+    if (!o->model_stream.cache.entries[model].keep) {
+        draw_nodes(o,level,i,o->matrices[i]);return;
+    }
+    if (!o->blocks[i]) {
+        prefetch_nodes(o,level,i);
+        rspq_block_begin();
+        draw_nodes(o, level, i, o->matrices[i]);
+        o->blocks[i] = rspq_block_end();
+    }
+    (void)stream_get(&o->model_stream,model,true);
+    rspq_block_run(o->blocks[i]);
+}
+
 void objects_draw_room(objects_t *o, level_t *level, int room) {
     draw_particles(o,level,room);
-    for (int i = 0; i < o->bodies->count; ++i) {
-        const body_t *b = &o->bodies->list[i];
-        const int actor = o->actor_of ? o->actor_of[i] : -1;
-        if (actor >= 0) {
-            const actor_t *a = &o->actors->list[actor];
-            if (!b->enabled || a->room != room) continue;
-            if(o->drawable_models && !o->drawable_models[b->inst->model])continue;
-            body_t posed = *b;
-            memcpy(posed.now.t, a->p, sizeof a->p);
-            if (!visible(o, &posed)) continue;
-        } else if (b->inst->room != room || !b->enabled ||
-                   (o->drawable_models && !o->drawable_models[b->inst->model]) || !visible(o, b)) continue;
-        // Prepare shared nodes before opening any still-instance wrapper:
-        // recording may not nest, while running a recorded block may nest.
-        prepare_geometry(o,level,i);
-        if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
-            // Moving: pose into this frame's matrix set and draw directly.
-            T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
-            pose_nodes(o, i, set);
-            draw_nodes(o, level, i, set);
-            continue;
+    if (!o->draw_candidates) {
+        for (int i=0;i<o->bodies->count;++i) draw_instance(o,level,room,i);
+        return;
+    }
+    if (room<0 || room>=o->draw_rooms) return;
+    const uint32_t *placed=o->draw_candidates+room*o->draw_words;
+    const uint32_t *actors=o->draw_candidates+o->draw_rooms*o->draw_words;
+    for (int w=0;w<o->draw_words;++w) {
+        uint32_t bits=placed[w]|actors[w];
+        while (bits) {
+            draw_instance(o,level,room,32*w+__builtin_ctz(bits));
+            bits&=bits-1;
         }
-        const int model=b->inst->model;
-        if (!o->model_stream.cache.entries[model].keep) {
-            draw_nodes(o,level,i,o->matrices[i]);continue;
-        }
-        if (!o->blocks[i]) {
-            prefetch_nodes(o,level,i);
-            rspq_block_begin();
-            draw_nodes(o, level, i, o->matrices[i]);
-            o->blocks[i] = rspq_block_end();
-        }
-        (void)stream_get(&o->model_stream,model,true);
-        rspq_block_run(o->blocks[i]);
     }
 }
 

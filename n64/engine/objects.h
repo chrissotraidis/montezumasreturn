@@ -18,6 +18,8 @@ typedef struct objects_s {
     T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
     rspq_block_t **blocks;   // per still instance draw list
     rspq_block_t **geometry_blocks; // resident model; segmented current node matrices
+    uint32_t *draw_candidates; // room masks followed by one mask for mobile actors
+    int draw_rooms,draw_words;
     bool *drawable_models; // immutable model metadata: at least one draw batch
     void *matrix_cache;     // exact pose inputs and readiness of each fenced matrix set
     const actors_t *actors;
