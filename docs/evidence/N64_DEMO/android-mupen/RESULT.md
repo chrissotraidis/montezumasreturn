@@ -35,6 +35,16 @@ The AE frontend is version 3.0.246-beta and uses its own bundled core.
 
 With the FZ native core, CXD4 RSP and 8 MiB, both the cached interpreter and dynamic recompiler opened the production campaign and Temple cartridges. Neither advanced the game frame counter during eight one-second observations. This CPU test used dummy video, audio and controller interfaces.
 
-A tiny control cartridge writes a marker and increments a counter immediately upon reaching its entry point. The same control code failed to reach entry with the stock loader. Giving the loader a fallback when cold memory detection returned zero let it reach entry. A second private loader measured the available memory on that path. The marker and increasing counter appeared with both CPU modes at 8 MiB and with the cached interpreter at 4 MiB.
+A tiny control cartridge writes a marker and increments a counter immediately upon reaching its entry point. The same control code failed to reach entry with the stock loader. Giving the loader a fallback when cold memory detection returned zero let it reach entry. A second private loader measured the available memory on that path. The cached interpreter produced the marker and an increasing counter at both 8 MiB and 4 MiB. The dynamic recompiler at 8 MiB returned from the harness successfully but recorded zero for every marker and counter sample. It still failed the entry check.
 
 Relinking the production campaign with that second loader advanced the cached interpreter to libdragon's optional emulator-extension detection in `__inspector_init`. The core reported reserved opcode `42800060` at `8007C4E0` before the first game frame. The separate compatibility Temple build stopped at the same instruction at `80065940`. These experimental loaders have no physical-console acceptance. The downloadable ROMs retain the production loader. The player's phone, Android video output, touch input and Kishi input remain unverified.
+
+Build the control cartridge with `bash scripts/n64/boot_entry.sh`, optionally passing a private IPL3 header. The generated 32-bit MIPS ELF is byte-identical to the one used in these comparisons (SHA-256 `39db034f420ed6d2c55aa5d9da5becf2453aa472cf4be39a8f641a3fdaa01064`). The control writes `4d523634` to RDRAM offset `200000` and increments the next word. Check the eight one-second memory observations with `python3 n64/tools/check_boot_entry.py LOG 8 cached running`; the checker also accepts 4 MiB, dynamic CPU and the expected no-entry result.
+
+| Loader | CPU | Memory | Control program |
+| --- | --- | ---: | --- |
+| Rebuilt stock | Cached interpreter | 8 MiB | Zero marker in all eight samples |
+| Fixed 8 MiB fallback | Cached interpreter | 8 MiB | Running |
+| Measured fallback | Cached interpreter | 8 MiB | Running |
+| Measured fallback | Cached interpreter | 4 MiB | Running |
+| Measured fallback | Dynamic recompiler | 8 MiB | Zero marker in all eight samples |
