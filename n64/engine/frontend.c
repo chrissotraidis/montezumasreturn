@@ -3,11 +3,11 @@
 
 #ifdef MR64_ASSEMBLED
 const char *frontend_stage_directory(menu_stage_t stage) {
-    static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water","platter","flingy"};
+    static const char *const dirs[STAGE_COUNT]={"t1","rec","un","water","platter","flingy","t2","christ"};
     return dirs[stage];
 }
 const char *frontend_stage_name(menu_stage_t stage) {
-    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon","Monkey Madness","Aztec Circus"};
+    static const char *const names[STAGE_COUNT]={"The Temple","Cat Caves","Lair of the Lavalord","Dragonfly Dungeon","Monkey Madness","Aztec Circus","Spikes 'n' Skulls","Rat Race"};
     return names[stage];
 }
 static menu_stage_t next_stage(menu_stage_t stage) {
@@ -61,10 +61,10 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
     if (m->screen==MENU_STAGE_SAVES) return frontend_stage_name(item);
     if (m->screen==MENU_COMPLETE && m->earned_map && item==0) return "Stage Map";
     static const char *const start[STAGE_COUNT]={
-        "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus"
+        "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus","Start Spikes","Start Rat Race"
     };
     static const char *const again[STAGE_COUNT]={
-        "Restart Temple","Restart Cat Caves","Restart Lair","Restart Dragonfly","Restart Monkey Madness","Restart Aztec Circus"
+        "Restart Temple","Restart Cat Caves","Restart Lair","Restart Dragonfly","Restart Monkey Madness","Restart Aztec Circus","Restart Spikes","Restart Rat Race"
     };
     if (m->screen==MENU_TITLE && item==0) return start[m->stage];
     if ((m->screen==MENU_PAUSE && item==4) || (m->screen==MENU_RESTART && item==1)) return again[m->stage];

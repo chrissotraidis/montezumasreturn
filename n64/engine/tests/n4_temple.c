@@ -602,7 +602,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if (action==MENU_LOAD_OTHER_STAGE) {
             next_stage=frontend_stage_directory(frontend.selected);
             stage_entry=action;stage_last_buttons=last_buttons;
-            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness...","Loading Aztec Circus..."};
+            static const char *const loading[STAGE_COUNT]={"Loading The Temple...","Loading Cat Caves...","Loading Lair...","Loading Dragonfly...","Loading Monkey Madness...","Loading Aztec Circus...","Loading Spikes...","Loading Rat Race..."};
             frontend.notice=loading[frontend.selected];
             draw(level,objects,player,viewport,events,actors,campaign,true,true);
             return;
