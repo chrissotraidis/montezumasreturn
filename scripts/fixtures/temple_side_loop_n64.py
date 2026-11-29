@@ -10,6 +10,9 @@ from fixtures.temple_secret_gem_n64 import N64SecretGem
 class TempleSideLoop(N64SecretGem):
     def play(self):
         yield from super().play()
+        yield from self.traverse_side_loop()
+
+    def traverse_side_loop(self):
         self.checkpoint('secret reward before east passage',('SECROT',))
         yield from self.steer((-16.8,-126.4),5)
         self.checkpoint('east passage approach',('SECROT',))
@@ -66,6 +69,13 @@ class TempleSideLoop(N64SecretGem):
         yield from self.steer((-22.1,-200.1),1.3,jump=True)
         yield from self.hold(.25)
         self.checkpoint('TOJAMES entrance step')
+        yield from self.descend_james()
+        yield from self.steer((-22.5,-136.3),6)
+        self.checkpoint('JAMES exit lip')
+        yield from self.steer((-22.5,-131.0),3,jump=True)
+        self.checkpoint('side loop return outcome',('SECROT',))
+
+    def descend_james(self):
         yield from self.steer((-22.5,-196.3),2.3,jump=True)
         self.checkpoint('TOJAMES raised passage')
         yield from self.hold(.2)
@@ -75,9 +85,5 @@ class TempleSideLoop(N64SecretGem):
         self.checkpoint('JAMES upper descent')
         yield from self.steer((-22.5,-150.0),7)
         self.checkpoint('JAMES lower descent')
-        yield from self.steer((-22.5,-136.3),6)
-        self.checkpoint('JAMES exit lip')
-        yield from self.steer((-22.5,-131.0),3,jump=True)
-        self.checkpoint('side loop return outcome',('SECROT',))
 
 control = TempleSideLoop().control

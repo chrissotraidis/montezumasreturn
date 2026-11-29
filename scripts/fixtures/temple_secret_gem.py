@@ -13,6 +13,9 @@ class SecretGem(TempleJeffer):
     def play(self):
         yield from TempleToRope.play(self)
         yield from self.enter_jeffer()
+        yield from self.collect_secret_gem()
+
+    def collect_secret_gem(self):
         yield from self.steer((-30.0,-126.6),4.5)
         yield from self.steer((-25.0,-126.6),3.0)
         self.checkpoint('secret door approach')

@@ -5,11 +5,13 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 demo="$(cd "${1:?supply the directory built by demo.sh}" && pwd -P)"
 label="${2:-live-finish-$(date -u +%Y%m%d-%H%M%S)}"
 [[ "$label" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Use a fresh build label" >&2; exit 2; }
+entities=SOUTHBRIDGE,NORTHBRIDGE
 case "${3:-ordinary}" in
     ordinary) fixture=fixtures.temple_live_finish; target=n4_live_finish; options=() ;;
     treasure-room) fixture=fixtures.temple_treasure_room; target=n4_treasure_finish; options=(--treasure-room) ;;
     entrance-treasure) fixture=fixtures.temple_entrance_treasure; target=n4_entrance_treasure_finish; options=(--entrance-treasure) ;;
-    *) echo "Choose ordinary, treasure-room or entrance-treasure" >&2; exit 2 ;;
+    james-handle) entities+=,SECGEO,GGEM; fixture=fixtures.temple_james_handle; target=n4_james_finish; options=(--james-handle) ;;
+    *) echo "Choose ordinary, treasure-room, entrance-treasure or james-handle" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
 out="$mr64_repo/build/n64/campaign/$label"
@@ -23,7 +25,7 @@ assets="$out/fs/t1"
 python3 n64/tools/mr64rec.py local/retail-us/DATA/t1.rec "$out/retail.bin" >"$out/recording.json"
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$assets/level.bin" MR64_SIM_RECORDING="$out/retail.bin"
 bash scripts/n64/sim.sh "$out/retail.log" >"$out/sim-build.log"
-MR64_ENTITY_NAMES=SOUTHBRIDGE,NORTHBRIDGE MR64_EVENT_TRACE=1 \
+MR64_ENTITY_NAMES="$entities" MR64_EVENT_TRACE=1 \
     python3 n64/tools/sim_feedback.py "$fixture" "$assets/temple.bin" \
     --assets "$assets" --recording "$out/retail.bin" --dt .016 --trace "$out/host.csv" \
     --entities "$out/entities.csv" >"$out/host.log" 2>&1
