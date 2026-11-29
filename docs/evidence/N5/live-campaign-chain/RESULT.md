@@ -1,0 +1,13 @@
+# Three consecutive earned stages on one cartridge boot
+
+An 8 MiB ares run opened the assembled title and started a new game. Ordinary Controller 1 inputs completed Temple, Cat Caves and Lair in sequence. Each results screen led through its earned map to the next entrance. The run continued in Dragonfly Dungeon's WENTER. All three recordings use the playable 16 ms controller clock. There were no intermediate saves, loads or diagnostic stage jumps.
+
+| Stage | Inputs | Compared states | Authored exit | Stage points | Results points | Treasure | Hats |
+| --- | ---: | ---: | --- | ---: | ---: | --- | ---: |
+| Temple | 27,246 | 110 | SEEYA | 12,700 | 20,200 | 8/84 | 2 |
+| Cat Caves | 43,099 | 174 | ENDIT | 38,400 | 53,400 | 22/88 | 3 |
+| Lair | 47,863 | 193 | UNDONE | 20,700 | 36,200 | 20/129 | 3 |
+
+The host comparison matched the first, last and every 250th input for each stage on room, position, yaw, stage clock, health, score, hats and treasure. Six completed framebuffer captures show each entrance and its results. The game presented 59,155 frames and submitted 69,881,856 stereo frames with zero clipping and underruns. The cache audit matched 122,880 samples. See the [full per-input Lair comparison](../live-lair/RESULT.md) for continuous state coverage within Lair. The run did not measure hardware pacing.
+
+Use the current assembled staging, the output from temple_live_finish.sh and the output from live_lair.sh. Generate the fixed-clock Cat recording with scripts/n64/live_cat_route.sh using the converted rec stage and its retail reference recording. Pass the assembled, Temple, Cat and Lair directories in that order to scripts/n64/live_campaign_chain.sh with a fresh label. Its prepare and run modes can be used separately. The evidence is under build/n64/campaign/chain-main/run.0TaeYu in the live-campaign-chain worktree. Recordings belong only in the diagnostic cartridge.

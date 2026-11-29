@@ -574,6 +574,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LAIR_DRAGONFLY_TRANSFER
         pad=transfer_pad(&frontend,ticks);
 #endif
+#ifdef MR64_CHAIN_ROUTE
+        pad=chain_pad(&frontend,ticks);
+#endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         pad=cat_lair_pad(&frontend,ticks);
 #endif
@@ -772,6 +775,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_LAIR_DRAGONFLY_TRANSFER
         if (transfer_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
+#endif
+#ifdef MR64_CHAIN_ROUTE
+        if (chain_check(&frontend,level,player,events,actors,campaign)) changed=true;
 #endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         if (cat_lair_check(&frontend,ticks,level,player,events,actors,campaign)) changed=true;
