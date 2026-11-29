@@ -9,3 +9,11 @@ A Rat guard turning out of view now updates its root orientation without advanci
 Two separate full conversions and links produced identical nine-stage production images in both byte orders. The big-endian playable SHA-256 is `f554aff958c42e669526ef279554ed9a379fcfff75fe3b005b62d5596be86961`. Both images contained the byte-identical ending video and audio. This transfer starts from earned Rat progress and ends at the Halls opening. The complete normal Halls exit, integrated finale and physical playtests have separate milestones.
 
 Private receipts and the four captured screens are under `build/n64/campaign/ninth-scoped-04/run.iUgfY5` in the halls-campaign-entry worktree. Reproduce by passing the assembled campaign directory, the ordinary Rat recording, a fresh label, `all` and `rat` to `scripts/n64/lair_dragonfly_transfer.sh`.
+
+### Cold campaign map progress
+
+An assembled save now carries the furthest unlocked map stage, the bonus-access bits and the map score when there is progress to record. The extension adds seven bytes and uses a snapshot feature bit. Earlier notes still load, and a standalone Temple save or an empty campaign map keeps its original layout. A malformed later-stage bonus mask is rejected before applying the snapshot. All 205 host tests passed.
+
+A two-process Gopher64 v1.2.2 test started with a disposable blank Pak. A synthetic 84/84 Temple result supplied initial eligibility. Ordinary results and map controls entered Cat Caves, and Pause saved the Cat note. The next process chose Cat from the ordinary title Load Game selector. It restored 0.112000 stage seconds, Cat unlocked, Temple bonus access and the exact 16,500-point map score. Both processes reported 13,007 bytes, generation 1 and CRC `d087381d`. The synthetic setup tests persistence independently of collecting all 84 treasures in live Temple.
+
+For the cartridge regression, build `n5_campaign_map_pak.z64` against assembled campaign staging and run it twice with a fresh shared Pak. The first run must report saving Cat with Temple progress, and the second must report cold restoration. Private Gopher64 logs are under `build/check/gopher` in the campaign-map-pak worktree.

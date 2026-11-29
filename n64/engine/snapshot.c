@@ -6,7 +6,7 @@
 
 typedef struct {
     uint8_t *data;size_t size,offset;int mode;
-    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies;
+    bool good,swimming,inventory,swim_orientation,compact_paths,fall_view,particle_state,particle_lights,particle_order,scene_lights,compact_scene,compact_particles,packed_pickups,packed_events,throw_queues,packed_bodies,campaign_map;
     int32_t scene_savings,particle_savings;
     size_t event_savings;
     uint32_t light_order_seen[LIGHT_MAX_ORDER/32];
@@ -127,6 +127,14 @@ static void campaign_fields(io_t *io,snapshot_state_t *state) {
         c.remaining=real(io,c.remaining);
         if (c.remaining<0 || c.remaining>c.time_limit) io->good=false;
     }
+    if (io->campaign_map) {
+        c.map.unlocked=number(io,c.map.unlocked,1);
+        c.map.bonus_access=number(io,c.map.bonus_access,2);
+        c.map.score=(int32_t)number(io,(uint32_t)c.map.score,4);
+        if (c.map.unlocked>=CAMPAIGN_MAP_STAGES || c.map.score<0 ||
+            (c.map.bonus_access>>(c.map.unlocked+1)))
+            io->good=false;
+    } else c.map=(campaign_map_t){0};
     reals(io,c.spawn,3); c.yaw=real(io,c.yaw); c.pitch=real(io,c.pitch);
     if (c.lives<0 || c.deaths<0 || c.seconds<0 || (c.game_over && c.lives!=0)) io->good=false;
     if (io->mode==1) *state->campaign=c;
@@ -502,8 +510,8 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     for (int i=0;i<7;++i) if (number(io,(uint32_t)counts[i],2)!=(uint32_t)counts[i]) io->good=false;
     const uint32_t features=number(io,(io->swimming ? 1u : 0u)|(io->inventory ? 2u : 0u)|
                                    (io->swim_orientation ? 4u : 0u)|(io->compact_paths ? 8u : 0u)|(io->fall_view ? 16u : 0u)|
-                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u)|(io->compact_particles ? 1024u : 0u)|(io->packed_pickups ? 2048u : 0u)|(io->packed_events ? 4096u : 0u)|(io->throw_queues ? 8192u : 0u)|(io->packed_bodies ? 16384u : 0u),2);
-    if ((features&~32767u) || (((features&8192)!=0)!=(s->events->throw_controller_count!=0)) || ((features&1024) && !(features&32)) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
+                                   (io->particle_state ? 32u : 0u)|(io->particle_lights ? 64u : 0u)|(io->particle_order ? 128u : 0u)|(io->scene_lights ? 256u : 0u)|(io->compact_scene ? 512u : 0u)|(io->compact_particles ? 1024u : 0u)|(io->packed_pickups ? 2048u : 0u)|(io->packed_events ? 4096u : 0u)|(io->throw_queues ? 8192u : 0u)|(io->packed_bodies ? 16384u : 0u)|(io->campaign_map ? 32768u : 0u),2);
+    if ((((features&8192)!=0)!=(s->events->throw_controller_count!=0)) || ((features&1024) && !(features&32)) || ((features&512) && !(features&256)) || (((features&256)!=0)!=(s->world->scene_lights!=NULL)) || ((features&1) && s->world->swim[SWIM_PERIOD]<=0) ||
         ((features&2) && !s->events->inventory_items) ||
         ((features&4) && (!(features&1) || s->world->swim[SWIM_TURN_MAX]<=0)) ||
         (((features&32)!=0)!=(s->world->particles && s->world->particles->continuous)) ||
@@ -514,7 +522,7 @@ static bool header(io_t *io,const snapshot_state_t *s,uint32_t *length,uint32_t 
     io->swimming=(features&1)!=0;io->inventory=(features&2)!=0;io->swim_orientation=(features&4)!=0;
     io->compact_paths=(features&8)!=0;io->fall_view=(features&16)!=0;
     io->particle_state=(features&32)!=0;io->particle_lights=(features&64)!=0;io->particle_order=(features&128)!=0;
-    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;io->compact_particles=(features&1024)!=0;io->packed_pickups=(features&2048)!=0;io->packed_events=(features&4096)!=0;io->throw_queues=(features&8192)!=0;io->packed_bodies=(features&16384)!=0;
+    io->scene_lights=(features&256)!=0;io->compact_scene=(features&512)!=0;io->compact_particles=(features&1024)!=0;io->packed_pickups=(features&2048)!=0;io->packed_events=(features&4096)!=0;io->throw_queues=(features&8192)!=0;io->packed_bodies=(features&16384)!=0;io->campaign_map=(features&32768)!=0;
     return io->good;
 }
 static size_t compact_path_savings(const bodies_t *bodies) {
@@ -540,6 +548,7 @@ static io_t write_io(const snapshot_state_t *s,void *data,size_t size,int mode){
         .particle_state=s->world->particles && s->world->particles->continuous,
         .particle_lights=s->world->particles && s->world->particles->lighting,
         .particle_order=s->world->particles && s->world->particles->light_order,
+        .campaign_map=s->campaign->map.unlocked || s->campaign->map.bonus_access || s->campaign->map.score,
         .scene_lights=s->world->scene_lights!=NULL,.throw_queues=s->events->throw_controller_count!=0};
 }
 size_t snapshot_write(const snapshot_state_t *s,uint32_t generation,void *data,size_t capacity) {
@@ -605,7 +614,7 @@ bool snapshot_read(snapshot_state_t *s,const void *data,size_t size,uint32_t *ge
     io_t io={.data=(uint8_t *)data,.size=size,.offset=SNAPSHOT_HEADER,.mode=1,.good=true,
         .swimming=(flags&1)!=0,.inventory=(flags&2)!=0,.swim_orientation=(flags&4)!=0,
         .compact_paths=(flags&8)!=0,.fall_view=(flags&16)!=0,.particle_state=(flags&32)!=0,
-        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0,.compact_particles=(flags&1024)!=0,.packed_pickups=(flags&2048)!=0,.packed_events=(flags&4096)!=0,.throw_queues=(flags&8192)!=0,.packed_bodies=(flags&16384)!=0};
+        .particle_lights=(flags&64)!=0,.particle_order=(flags&128)!=0,.scene_lights=(flags&256)!=0,.compact_scene=(flags&512)!=0,.compact_particles=(flags&1024)!=0,.packed_pickups=(flags&2048)!=0,.packed_events=(flags&4096)!=0,.throw_queues=(flags&8192)!=0,.packed_bodies=(flags&16384)!=0,.campaign_map=(flags&32768)!=0};
     if (!fields(&io,s)) return false;
     particles_t *p=s->world->particles;
     if (p) {

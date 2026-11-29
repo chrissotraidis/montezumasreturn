@@ -53,6 +53,12 @@ static frontend_t frontend;
 #ifdef MR64_ASSEMBLED
 static joypad_buttons_t stage_last_buttons;
 static bool stage_interface_ready;
+_Static_assert((int)STAGE_COUNT==CAMPAIGN_MAP_STAGES,"snapshot stage count must match the campaign map");
+static void restore_map_progress(const campaign_map_t *map) {
+    if (map->unlocked>frontend.unlocked) frontend.unlocked=(menu_stage_t)map->unlocked;
+    frontend.bonus_access|=map->bonus_access;
+    if (map->unlocked || map->bonus_access || map->score) frontend.map_score=map->score;
+}
 static menu_action_t stage_entry;
 #ifdef MR64_LIVE
 #include "../finale.h"
@@ -471,6 +477,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         music_io_hold(false);
         frontend_stage_load_result(&frontend,result==PAK_OK,pak_message(result,false));
+        if (result==PAK_OK) restore_map_progress(&campaign->map);
         if (result!=PAK_OK) {
             // The original title still owns the selector and its failure notice.
             // Rebuild that stage before accepting Back, retry or a new game.
@@ -614,6 +621,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
+#ifdef MR64_MAP_PAK_PROBE
+        pad=map_pak_pad(&frontend);
+#endif
 #ifdef MR64_BONUS_MAP_PROBE
         pad=bonus_map_pad(&frontend,ticks,campaign,actors);
 #endif
@@ -695,6 +705,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FRONTEND_PROBE
             if(saving){menu_saved_stage=campaign->seconds;memcpy(menu_saved_position,player->p,sizeof menu_saved_position);}
 #endif
+#ifdef MR64_ASSEMBLED
+            if (saving) campaign->map=(campaign_map_t){frontend.unlocked,frontend.bonus_access,frontend.map_score};
+#endif
             const pak_result_t result=saving ? pak_save(save_state,&generation) : pak_load(save_state,&generation);
 #ifdef MR64_FRONTEND_PROBE
             if(result!=PAK_OK)harness_done("fail frontend Pak operation");
@@ -709,6 +722,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if(result!=(saving ? PAK_OK : PAK_EMPTY))harness_done("fail unexpected Pak result");
 #endif
             if(!saving && result==PAK_OK){
+#ifdef MR64_ASSEMBLED
+                restore_map_progress(&campaign->map);
+#endif
                 hud_reset_feedback();
                 music_reset();effects_loaded(player,actors,campaign);music_room(player->room);restarted_now=true;
             }
