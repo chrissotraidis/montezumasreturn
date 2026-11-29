@@ -1,6 +1,7 @@
 // Level rendering on the N64: textures, room matrices and recorded draw lists
 // on top of the shared world data (world.h).
 #pragma once
+#include "render_queue.h"
 #include <libdragon.h>
 #include <t3d/t3d.h>
 #include "world.h"
@@ -43,12 +44,12 @@ struct level_s {
     bool *matrix_ready;
     unsigned matrix_slot;
     bool matrix_started,matrix_pending[2];
-    rspq_syncpoint_t matrix_fence[2];
+    render_fence_t matrix_fence[2];
     room_anchor_t anchor;
     light_material_t *light_materials;
     unsigned light_material_count,light_capacity,light_used,light_peak,light_slot;
     T3DVertPacked *light_vertices;
-    rspq_syncpoint_t light_fence[2];
+    render_fence_t light_fence[2];
     bool light_started,light_pending[2];
     unsigned light_frame;
     // CPU colors only; streamed geometry and fenced GPU vertices stay separate.

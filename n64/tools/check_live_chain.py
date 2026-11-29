@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 
@@ -64,6 +65,21 @@ def check(log, traces, circus_start=None, ending_start=None):
                 raise ValueError(f"{stage} input {index} differs: {sample[1:]} vs {oracle}")
         report[stage] = {"inputs": count, "sampled_states": len(expected), "exit": rows[-1]["room"],
                          "points": int(rows[-1]["score"]), "hats": int(rows[-1]["lives"])}
+    if ending_start:
+        # The regular Halls results must be restored *after* the movie, before the map.
+        finish = report["wood"]
+        movie = lines.index("MR64 campaign ending presented=1530")
+        timings = [re.fullmatch(r"MR64 campaign ending frame=(\d+) seconds=([\d.]+) audio=([\d.]+)", line)
+                   for line in lines[:movie] if line.startswith("MR64 campaign ending frame=")]
+        if any(match is None for match in timings) or [int(match[1]) for match in timings] != [*range(0, 1501, 150), 1529]:
+            raise ValueError("Missing ending playback checkpoints")
+        if any(abs(float(match[2]) - int(match[1]) / 15) > .001 or
+               abs(float(match[3]) - float(match[2])) > .25 for match in timings):
+            raise ValueError("Ending picture and audio timestamps diverged")
+        expected = f"MR64 campaign ending results score={finish['points']} treasure={rows[-1]['treasure']} hats={finish['hats']}"
+        results = lines.index(expected, movie + 1)
+        if not any(line.startswith("MR64 menu screen=10 selection=8 ") for line in lines[results + 1:]):
+            raise ValueError("Missing final Halls map following earned results")
     return report
 
 

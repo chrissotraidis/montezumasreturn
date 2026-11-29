@@ -41,3 +41,11 @@ Generate Monkey inputs with fixtures.monkey_live_finish and the same normal-entr
 ### New Game through four consecutive clears
 
 Gopher64 v1.2.2 started at the cover and completed Temple, Cat Caves, Lair of the Lavalord and Dragonfly Dungeon in one session. The four recordings supplied 166,647 ordinary fixed-clock inputs through the normal frontend. All 672 samples matched their host traces across every checked field. Scores at the exits were 12,700 at SEEYA, 38,400 at ENDIT, 20,700 at UNDONE and 33,500 at WATEND. The fourth map entered playable Monkey Madness at INAPE. The guest presented 83,384 pictures and mixed 95,562,240 stereo frames with zero clipping, underruns and audited mismatches. The complete guest log and comparison receipts are private under build/fixed-water/gopher in the four-stage-live worktree.
+
+### Independent four-stage run and earned Monkey-to-ending run
+
+Ares v148 independently completed the same four-stage New Game route with 166,647 inputs, matching all 672 samples and entering playable Monkey Madness. It also presented 83,384 pictures. The stereo mixer submitted 98,534,912 frames with zero underruns, clipping and cache mismatches. Receipts are in `build/n64/campaign/four-live/run.9YiN0v/` in the four-stage-live worktree.
+
+A separate Gopher64 session cold-loaded the earned Monkey Pak, finished the last 1,800 inputs at GONER, then completed four entire stages from their ordinary map entries. The route took 42,568 inputs through Circus, 47,570 through Spikes, 32,283 through Rat Race and 34,842 through Halls. All 645 sampled states across 159,063 inputs matched the independent host traces. Halls finished with 32,000 stage points, 18 treasures and one hat. The cartridge presented all 1,530 ending pictures, logged the last picture at 101.933 seconds and the audio at 102.002 seconds, restored those exact Halls results and opened the map with location nine selected. The guest completed at frame 79,600. The diagnostic and receipts are private under `build/fixed-late/second-half/`.
+
+Reproduce the second run with `scripts/n64/live_campaign_ending.sh monkey CAMPAIGN MONKEY_TRANSFER LABEL CIRCUS SPIKES RAT HALLS`. Use the earned Monkey note from the Circus transfer. The checker now verifies the logged movie frame and sound timing checkpoints as well as the restored results and final map.

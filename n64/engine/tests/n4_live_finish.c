@@ -11,6 +11,12 @@
 static FILE *route;
 static unsigned route_count, route_used, result_ticks;
 static bool restarting;
+#ifndef MR64_ASSEMBLED
+// Keep serial screenshot output outside the measured results-to-restart interval.
+static surface_t earned_results;
+static uint32_t earned_frame;
+static bool retain_results;
+#endif
 
 static void live_finish_open(void) {
     char magic[8];
