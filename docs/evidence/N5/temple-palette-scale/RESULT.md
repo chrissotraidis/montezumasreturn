@@ -119,3 +119,11 @@ The ParaLLEl-N64 compatibility build also completed the reference and ordinary r
 Run `python3 n64/tools/check_profile.py --temple-pacing LOG` on the standalone Temple HUD recording. It reports all 26 consecutive 1,000-input intervals and the last 525 inputs through the final presentation fence. Each interval uses the cartridge's frame and elapsed-time counters. The command exits unsuccessfully when any interval falls below 30 fps, even if the whole route averages above target.
 
 The shared-beams Gopher64 log had three intervals below 30 fps and the ares log had five. In both, the slowest was inputs 24,000–25,000. Those 501 frames took 18,841,261 µs in Gopher64 (26.591 fps) and 19,770,703 µs in ares (25.341 fps).
+
+### Clipping Temple room portals at the near plane
+
+Room visibility now projects the four corners of a portal directly when they are all in front of the near plane. Portals entirely behind the plane are discarded. Portals intersecting it retain the original edge clipping and interpolation.
+
+On identical Temple recordings, Gopher64's slow boss interval improved from 26.538 to 26.667 fps and ares improved from 25.230 to 25.341 fps. Full-route averages were 31.264 fps for both Gopher64 builds and 31.167 to 31.191 fps for ares. The number of intervals below 30 fps remained three and five respectively. Peak memory was 7,673,856 bytes for the candidate on both emulators. Its ares footprint increased by 12,288 bytes relative to this control.
+
+Each emulator matched all 26,526 host states exactly and reproduced the previous four retained images pixel for pixel. The four paired audio/video windows and whole-route mixer checks passed. The private matched builds and logs are in the review-matrix and portal-near-clip worktrees under `build/cache/stock-4a179e6` and `build/cache/clip-4a179e6`.
