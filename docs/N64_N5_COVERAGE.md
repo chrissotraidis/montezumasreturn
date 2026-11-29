@@ -3,8 +3,8 @@
 Updated 28 November 2026. N5 is **open**. The [continuation loop](N64_SOL61_LOOP.md)
 defines completion; this ledger keeps the initial `t2` work in full-game context.
 
-Normal-start default-level completion is verified for **6 of 9 campaign stages**:
-Temple, Cat Caves, Lair of the Lavalord, Monkey Madness, Spikes 'n' Skulls and Rat Race. Dragonfly Dungeon, Aztec Circus and Halls of Montezuma remain. Cat's full
+Normal-start default-level completion is verified for **7 of 9 campaign stages**:
+Temple, Cat Caves, Lair of the Lavalord, Dragonfly Dungeon, Monkey Madness, Spikes 'n' Skulls and Rat Race. Aztec Circus and Halls of Montezuma remain. [Dragonfly normal and alternate cartridge evidence](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes) Cat's full
 and prefix averages now pass 30 fps under the
 [lighting regression](evidence/N5/light-contributions/RESULT.md), while sustained
 slow sections, local hitches and its strict silent-opening AV check remain open.

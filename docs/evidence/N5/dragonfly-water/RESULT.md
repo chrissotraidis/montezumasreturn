@@ -101,3 +101,16 @@ bash scripts/n64/dragonfly_cartridge.sh verify alternate build/n64/dragonfly-alt
 ```
 
 The normal capture windows fall in WENTER, HICHAIR, PLUP and WATEND. The alternate samples DROPITX, two different points in the BMIKESX fight and WATENDX. The guest requires all nine defeat bits and the original finish event. The host comparisons require all 46,730 or 3,409 states, including the initial state. These builds still need their completed emulator checks and physical-console testing.
+
+## Completed cartridge routes
+
+The 8 MiB ares runs used the SHA-verified route cartridges and independent host traces above. Both reached the original exit with all nine enemy defeat bits set. Normal Dragonfly adds the seventh verified default campaign exit. The alternate run starts at DROPITX. Its earned campaign entry is still open.
+
+| Route | Matching host/cartridge states | Exit | Presented frames | Average fps | Peak footprint | Stereo frames | Clipped samples |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Normal | 46,730 | WATEND | 24,599 | 28.256 | 8,370,176 B | 27,871,744 | 2 |
+| Alternate | 3,409 | WATENDX | 1,925 | 31.278 | 3,864,576 B | 1,977,344 | 0 |
+
+Maximum position error was zero on both routes. Both passed residency checks. The mixer had zero underruns and zero mismatches in the audited audio samples. The normal run misses the 30 fps target and the zero-clipping requirement. Its peak includes the reserved stack and leaves 18,432 bytes below the Expansion Pak limit.
+
+Four completed framebuffers and four two-second stereo captures per layout passed the AV checker. The normal images show the WENTER opening, the 3/60 treasure HUD, the low-air warning and the 32,500-point exit. The alternate images show two views of the split enemies and the 2,500-point exit. All eight sampled audio windows were free of clipping. The private comparison image and full-run JSON receipts are in the dragonfly-cartridge-check worktree under `build/verify`. The verify command now writes all five independent reports even when an individual threshold fails. Physical-console play remains pending.
