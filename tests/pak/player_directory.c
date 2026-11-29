@@ -67,6 +67,25 @@ static void strike_note(void) {
     player.walking=false;player.walk_frame=0;
     assert(pak_load(&state,&generation)==PAK_OK && generation==4 &&
            player.walking && player.walk_frame==6.25f);
+    player.contact_count=1;
+    player.previous_load[1]=-981.25f;
+    assert(pak_save(&state,&generation)==PAK_OK && generation==5);
+    player.previous_load[1]=0; player.walk_frame=0;
+    assert(pak_load(&state,&generation)==PAK_OK && generation==5 &&
+           player.previous_load[1]==-981.25f && player.walk_frame==6.25f &&
+           player.strike_pose==STRIKE_TURN_LEFT);
+    f=fopen(note_path(1),"r+b");assert(f);
+    uint8_t stale[24];
+    assert(fseek(f,-(long)sizeof stale,SEEK_END)==0 &&
+           fread(stale,1,sizeof stale,f)==sizeof stale);
+    assert(fseek(f,-1,SEEK_END)==0);int last=fgetc(f);assert(last!=EOF);
+    assert(fseek(f,-1,SEEK_END)==0 && fputc(last^1,f)!=EOF);fclose(f);
+    // Simulate page padding left by an older, longer note.
+    f=fopen(note_path(0),"ab");assert(f);
+    assert(fwrite(stale,1,sizeof stale,f)==sizeof stale);fclose(f);
+    assert(pak_load(&state,&generation)==PAK_OK && generation==4 &&
+           !player.previous_load[1] && player.walk_frame==6.25f);
+
 }
 int main(void) {
     strike_note();

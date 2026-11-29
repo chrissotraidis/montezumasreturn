@@ -26,6 +26,7 @@ typedef struct {
     int room;
     bool grounded;               // touching anything in the last substep
     float ground_v[3];           // velocity of the surface Max pushes against
+    float previous_load[3];      // previous substep gravity and drag for slide friction
     int contact_count;
     contact_t contacts[PLAYER_MAX_CONTACTS];
     // Rooms seen from Max's eye at the end of the last tick: the original

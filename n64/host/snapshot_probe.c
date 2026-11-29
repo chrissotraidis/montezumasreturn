@@ -52,6 +52,16 @@ int main(void) {
     uint32_t generation=0;
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
+    const float slide_load[3] = {-4.25f, -978.5f, 1.5f};
+    memcpy(player.previous_load,slide_load,sizeof slide_load);
+    size_t sliding=snapshot_write(&state,19,again,sizeof again);
+    memset(player.previous_load,0,sizeof slide_load);
+    failed+=check(sliding==length+12 && snapshot_read(&state,again,sliding,NULL) &&
+                  !memcmp(player.previous_load,slide_load,sizeof slide_load),
+                  "cold restore resumes with the previous slide load");
+    failed+=check(snapshot_read(&state,data,length,NULL) &&
+                  !memcmp(player.previous_load,(float[3]){0},sizeof slide_load),
+                  "legacy note clears the previous slide load");
     for (unsigned variant=STRIKE_TURN_LEFT;variant<=STRIKE_AIR_KICK;++variant) {
         player.strike_pose=variant;
         size_t n=snapshot_write(&state,19,again,sizeof again);

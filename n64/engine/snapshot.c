@@ -97,8 +97,23 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
     p.jump_timer=real(io,p.jump_timer); p.jump_spent=boolean(io,p.jump_spent);
     p.room=(int16_t)number(io,(uint16_t)p.room,2); p.grounded=boolean(io,p.grounded);
     reals(io,p.ground_v,3);
-    p.contact_count=(int)number(io,(uint32_t)p.contact_count,1);
-    if (p.contact_count>PLAYER_MAX_CONTACTS) { io->good=false; return; }
+    // Older notes stored only the count. A slide in contact also needs
+    // the preceding load to reproduce friction on the first resumed substep.
+    unsigned contacts = (unsigned)p.contact_count;
+    if (io->mode == 0 || io->mode == 2) {
+        const float zero_load[3] = {0};
+        if (contacts > PLAYER_MAX_CONTACTS) { io->good = false; return; }
+        if (contacts && memcmp(p.previous_load, zero_load, sizeof zero_load))
+            contacts |= 0x80u;
+    }
+    contacts = number(io, contacts, 1);
+    p.contact_count = (int)(contacts & 0x7fu);
+    if (p.contact_count > PLAYER_MAX_CONTACTS || contacts == 0x80u) {
+        io->good = false;
+        return;
+    }
+    if (contacts & 0x80u) reals(io, p.previous_load, 3);
+    else memset(p.previous_load, 0, sizeof(p.previous_load));
     for (int i=0;i<PLAYER_MAX_CONTACTS;++i) {
         contact_t *c=&p.contacts[i];
         reals(io,c->n,3); c->depth=real(io,c->depth); reals(io,c->v,3);
