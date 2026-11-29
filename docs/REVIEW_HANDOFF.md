@@ -9,7 +9,7 @@
 The Temple demo frontend is delivered on `main` in [PR #106](https://github.com/chrissotraidis/montezumasreturn/pull/106).
 It includes the retail-art title, controller-driven menus, matching HUD,
 controls pages, safe confirmations, Pak feedback and retained scene history.
-This is the first-level N64 demo. The rest of the N64 campaign remains unfinished.
+This standalone cartridge contains Temple. The assembled campaign preview below includes all nine stages and nine bonuses.
 The original-engine macOS build path remains in the same repository.
 
 ## Play the current candidate
@@ -136,4 +136,4 @@ The portable packaging test covers archive/file hashes, executable launcher
 metadata, first-launch configuration, movement between folders with spaces and
 preservation of custom input settings. It does not certify a second physical
 machine. Remaining work includes native rendering differences, brief gameplay
-stalls, additional emulator/hardware checks and the remaining N64 campaign.
+stalls, additional emulator and hardware checks, Bonus 8 collection and earned campaign-map bonus access.

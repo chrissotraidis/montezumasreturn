@@ -53,7 +53,7 @@ The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
 safe confirmations and Controller Pak save/load.
 
-**Play the current Temple cartridge.** The November 28 build uses the retail carved health meter, Temple menus and revised controller navigation. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
+**Play the current Temple cartridge.** The November 29 review includes the retail carved health meter, Temple menus and verified controller navigation. The full Temple route averaged 31.03 fps in ares and 31.18 fps in Gopher64, with slower intervals in the boss room. Open the standalone `.n64` in an 8 MiB emulator or copy the private review ZIP to your test machine. The handoff gives the current build location, checksum and controls. [Current review handoff](docs/REVIEW_HANDOFF.md)
 
 The downloadable November 24 release contains the earlier interface. [Archived November 24 build](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
 
@@ -64,7 +64,7 @@ retail data, generated original translation and playable binaries stay out of Gi
 
 This is a first-level N64 demo, with rendering/performance limitations. The full
 native macOS campaign remains available through the build instructions below.
-The remaining N64 campaign is unfinished.
+The separate assembled N64 preview completed all nine default stages, the stereo ending and the return to the map in one uninterrupted Gopher64 run. Bonus 8 collection, sustained pacing and physical-console checks remain open.
 
 ## Highlights
 
@@ -94,7 +94,7 @@ The remaining N64 campaign is unfinished.
 
 | Target | Current status | Best path today |
 |---|---|---|
-| **N64 emulator** | **Temple verified in ares v148 and Gopher64 v1.2.2** | [Current cartridge and controls](docs/REVIEW_HANDOFF.md) or [build from your disc](docs/N64_DEMO.md). Full N64 campaign remains unfinished. |
+| **N64 emulator** | **Temple verified in ares v148 and Gopher64 v1.2.2** | [Current cartridge and controls](docs/REVIEW_HANDOFF.md) or [build from your disc](docs/N64_DEMO.md). The assembled nine-stage preview completed an uninterrupted Gopher64 run. |
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and played Temple at 800 × 600 with the original HUD panels, a Look stick that holds the view, and the original Pause menu by touch. iPhone hardware, a physical controller on iPad, and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
