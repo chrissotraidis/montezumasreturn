@@ -48,6 +48,14 @@ static uint8_t *read_optional_near(const char *level,const char *name,int *size)
     *size=0;FILE *f=fopen(path,"rb");if(!f)return NULL;fclose(f);return read_file(path,size);
 }
 
+static bool stage_save_id(const char *level,uint32_t *asset_id) {
+    int size;
+    uint8_t *id=read_optional_near(level,"saveid.bin",&size);
+    if (size==4) *asset_id=(uint32_t)id[0]<<24|(uint32_t)id[1]<<16|(uint32_t)id[2]<<8|id[3];
+    free(id);
+    return size==4;
+}
+
 static void swap2(void *p) { uint8_t *b = p, t = b[0]; b[0] = b[1]; b[1] = t; }
 static void swap4(void *p) {
     uint8_t *b = p, t = b[0]; b[0] = b[3]; b[3] = t; t = b[1]; b[1] = b[2]; b[2] = t;
@@ -517,11 +525,25 @@ int main(int argc, char **argv) {
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal,combat_phase,enemies_killed,enemy_total\n");
         float stage = 0;
+        uint32_t first_tick=1;
+        const char *import_note=getenv("MR64_SNAPSHOT_IMPORT");
+        if (import_note) {
+            // Host-exported notes use their original feedback tick as generation.
+            snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0};
+            int size;
+            uint8_t *note=read_file(import_note,&size);
+            const bool loaded=size>0 && size<=SNAPSHOT_DENSE_LIMIT && stage_save_id(argv[1],&state.asset_id) &&
+                snapshot_read(&state,note,(size_t)size,&first_tick);
+            free(note);
+            if (!loaded || !first_tick) { fprintf(stderr,"FAIL cold snapshot import\n"); return 2; }
+            stage=campaign.seconds;
+            fprintf(stderr,"MR64 cold snapshot tick=%u bytes=%d\n",first_tick,size);
+        }
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
-        for (uint32_t t = 1;; ++t) {
+        for (uint32_t t = first_tick;; ++t) {
             if (getenv("MR64_PARTICLE_TRACE")) particles_trace(&particles,t,diagnostic);
             if (getenv("MR64_FACTORY_FRAME_TRACE") && t==1)
                 for (int i=0;i<events.object_count;++i) if (events.objects[i].kind==8 && events.objects[i].instance>=0) {
@@ -564,11 +586,7 @@ int main(int argc, char **argv) {
                 snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
                 const char *export_note=getenv("MR64_SNAPSHOT_EXPORT");
                 if (export_note) {
-                    int bytes=0;
-                    uint8_t *id=read_optional_near(argv[1],"saveid.bin",&bytes);
-                    if (!id || bytes!=4 || checkpoint_count!=1) return 2;
-                    state.asset_id=(uint32_t)id[0]<<24|(uint32_t)id[1]<<16|(uint32_t)id[2]<<8|id[3];
-                    free(id);
+                    if (checkpoint_count!=1 || !stage_save_id(argv[1],&state.asset_id)) return 2;
                 }
                 const size_t length=snapshot_write(&state,t,saved,sizeof saved);
                 xform_t *saved_frames=malloc((size_t)bodies.count*sizeof(xform_t));
