@@ -266,6 +266,29 @@ static bool shade_rgb(const float albedo[3],float brightness,uint32_t *rgb) {
     *rgb=result;
     return true;
 }
+static inline bool palette_rgb(const light_material_t *material,float brightness,uint32_t *result) {
+    // The native light grid stores the rounded coordinate in a u16. Keep
+    // its wrap for signed authored responses before selecting a palette row.
+    double encoded=((double)brightness+material->ambient)*-65024.0+65280.0;
+    if(!isfinite(encoded))return false;
+    if(encoded<256)encoded=256;
+    if(encoded>(double)INT32_MAX+1)return false;
+    // Only the high byte is observed. Half-up and nearest-even can differ
+    // by one at a tie, but every high-byte boundary is an even integer.
+    const uint32_t rounded=(uint32_t)(encoded+.5);
+    if(rounded>INT32_MAX)return false;
+    const unsigned level=255-((rounded&65535u)>>8);
+    // Round 256 * (0.17 + 0.83 * level / 255) to the nearest integer.
+    // All 256 rows give the same scale as the original f32 darkest floor.
+    const unsigned scale=(17u*256*255 + 83u*256*level + 100u*255/2)/(100u*255);
+    if(material->albedo[0]==1 && material->albedo[1]==1 && material->albedo[2]==1){
+        // Nearest integer to scale * 255 / 256, with the half rounded up.
+        const unsigned channel=scale-(scale>128);
+        *result=channel*0x010101u;
+    }else if(!shade_rgb(material->albedo,(float)scale/256,result))return false;
+    return true;
+}
+
 static bool shade_rgba(const light_material_t *material,const float position[3],const float normal[3],
                        const light_point_t *points,unsigned count,uint8_t alpha,uint32_t *rgba,bool palette,
                        float *cached,unsigned cache_slots,unsigned changed,bool source_prepared,bool vertex_prepared) {
@@ -297,27 +320,9 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
         brightness+=contribution;
     }
     uint32_t result;
-    if(palette){
-        // The native light grid stores the rounded coordinate in a u16. Keep
-        // its wrap for signed authored responses before selecting a palette row.
-        double encoded=((double)brightness+material->ambient)*-65024.0+65280.0;
-        if(!isfinite(encoded))return false;
-        if(encoded<256)encoded=256;
-        if(encoded>(double)INT32_MAX+1)return false;
-        // Only the high byte is observed. Half-up and nearest-even can differ
-        // by one at a tie, but every high-byte boundary is an even integer.
-        const uint32_t rounded=(uint32_t)(encoded+.5);
-        if(rounded>INT32_MAX)return false;
-        const unsigned level=255-((rounded&65535u)>>8);
-        // Round 256 * (0.17 + 0.83 * level / 255) to the nearest integer.
-        // All 256 rows give the same scale as the original f32 darkest floor.
-        const unsigned scale=(17u*256*255 + 83u*256*level + 100u*255/2)/(100u*255);
-        if(material->albedo[0]==1 && material->albedo[1]==1 && material->albedo[2]==1){
-            // Nearest integer to scale * 255 / 256, with the half rounded up.
-            const unsigned channel=scale-(scale>128);
-            result=channel*0x010101u;
-        }else if(!shade_rgb(material->albedo,(float)scale/256,&result))return false;
-    }else if(!shade_rgb(material->albedo,brightness+material->ambient,&result))return false;
+    if (palette) {
+        if (!palette_rgb(material,brightness,&result)) return false;
+    } else if(!shade_rgb(material->albedo,brightness+material->ambient,&result))return false;
     if(cached && !vertex_prepared)memcpy(cached,prepared,(count<cache_slots ? count : cache_slots)*sizeof *cached);
     *rgba=result<<8|alpha;return true;
 }
@@ -355,6 +360,18 @@ bool lights_shade_palette_batch_slots(const light_material_t *material,const flo
 bool lights_shade_prewarmed_vertex(const light_material_t *material,const float position[3],const float normal[3],
                                    const light_batch_t *batch,uint8_t alpha,float *cached,unsigned slots,
                                    unsigned changed,uint32_t *rgba) {
+    if (slots>=2 && batch->count==2 && batch->points[0].kind==LIGHT_POINT &&
+        batch->points[1].kind==LIGHT_DIRECTIONAL) {
+        const light_point_t *point=batch->points;
+        if ((changed&1) && !point_strength_prepared(point->intensity,material->response,point->position,
+                                                    position,normal,&cached[0])) return false;
+        if ((changed&2) && !directional_strength_prepared(point+1,material->response,position,normal,&cached[1]))
+            return false;
+        uint32_t rgb;
+        if (!palette_rgb(material,cached[0]+cached[1],&rgb)) return false;
+        *rgba=rgb<<8|alpha;
+        return true;
+    }
     return shade_rgba(material,position,normal,batch->points,batch->count,alpha,rgba,true,cached,slots,changed,true,true);
 }
 
