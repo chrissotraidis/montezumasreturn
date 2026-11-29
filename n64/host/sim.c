@@ -539,11 +539,17 @@ int main(int argc, char **argv) {
             stage=campaign.seconds;
             fprintf(stderr,"MR64 cold snapshot tick=%u bytes=%d\n",first_tick,size);
         }
+        const bool trace_view=getenv("MR64_RECOVERY_VIEW_TRACE")!=NULL;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = first_tick;; ++t) {
+            if (trace_view && pl.dizzy_elapsed>0) {
+                float yaw,pitch,roll;
+                player_view_angles(&pl,&yaw,&pitch,&roll);
+                fprintf(stderr,"MR64 displayed recovery %u %d %.7f %.7f %.7f\n",t,pl.view_settling,yaw,pitch,roll);
+            }
             if (getenv("MR64_PARTICLE_TRACE")) particles_trace(&particles,t,diagnostic);
             if (getenv("MR64_FACTORY_FRAME_TRACE") && t==1)
                 for (int i=0;i<events.object_count;++i) if (events.objects[i].kind==8 && events.objects[i].instance>=0) {

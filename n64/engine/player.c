@@ -73,6 +73,55 @@ float player_view_roll(const player_t *pl) {
     return ((float)M_PI/16)*sinf(phase/3)*sinf(phase);
 }
 
+// Camera orientation is Y(-yaw), then X(pitch), then Z(roll).
+static void view_rotation(float yaw,float pitch,float roll,float q[4]) {
+    const float sy=sinf(-yaw*.5f),cy=cosf(-yaw*.5f);
+    const float sx=sinf(pitch*.5f),cx=cosf(pitch*.5f);
+    const float sz=sinf(roll*.5f),cz=cosf(roll*.5f);
+    q[0]=cy*sx*cz+sy*cx*sz;
+    q[1]=sy*cx*cz-cy*sx*sz;
+    q[2]=cy*cx*sz-sy*sx*cz;
+    q[3]=cy*cx*cz+sy*sx*sz;
+}
+
+void player_recovery_view_step(player_t *pl,float previous_elapsed,float previous_yaw,
+                               float previous_pitch,float dt) {
+    if (pl->dizzy_elapsed<=0) { pl->view_settling=false; return; }
+    float *q=pl->view_rotation;
+    if (previous_elapsed<=0) {
+        view_rotation(previous_yaw,previous_pitch,0,q);
+        pl->view_settling=true;
+        dt=fminf(dt,pl->dizzy_elapsed);
+    }
+    if (!pl->view_settling) return;
+    float target[4];
+    view_rotation(pl->yaw,pl->pitch,player_view_roll(pl),target);
+    float dot=0;
+    for (int k=0;k<4;++k) dot+=q[k]*target[k];
+    const float sign=dot<0 ? -1 : 1;
+    const float half_angle=acosf(fminf(1,fabsf(dot)));
+    const float step=(float)M_PI*dt;
+    if (half_angle<=step || half_angle<.00001f) { pl->view_settling=false; return; }
+    const float divisor=sinf(half_angle);
+    const float from=sinf(half_angle-step)/divisor, to=sign*sinf(step)/divisor;
+    float norm=0;
+    for (int k=0;k<4;++k) { q[k]=from*q[k]+to*target[k]; norm+=q[k]*q[k]; }
+    const float inv=1/sqrtf(norm);
+    for (int k=0;k<4;++k) q[k]*=inv;
+}
+
+void player_view_angles(const player_t *pl,float *yaw,float *pitch,float *roll) {
+    if (!pl->view_settling) {
+        *yaw=pl->yaw; *pitch=pl->pitch; *roll=player_view_roll(pl);
+        return;
+    }
+    const float *q=pl->view_rotation;
+    const float x=q[0],y=q[1],z=q[2],w=q[3];
+    *yaw=atan2f(-2*(x*z+w*y),1-2*(x*x+y*y));
+    *pitch=asinf(fmaxf(-1,fminf(1,2*(w*x-y*z))));
+    *roll=atan2f(2*(x*y+w*z),1-2*(x*x+z*z));
+}
+
 void player_eye(const player_t *pl, float eye[3]) {
     const float arm = -0.15f * sinf(pl->pitch);   // forward when looking down
     eye[0] = pl->p[0] + sinf(pl->yaw) * arm;
@@ -1017,7 +1066,7 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
 
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
-    const float previous_pitch = pl->pitch;
+    const float previous_pitch = pl->pitch, previous_yaw=pl->yaw, previous_elapsed=pl->dizzy_elapsed;
     pl->landing_impact = level->landing_impacts ? 0 : -1;
     // Strikes: a fresh press of punch or kick starts one unless one is active.
     const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
@@ -1101,5 +1150,6 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         pl->pitch = target < previous_pitch ? fmaxf(target, previous_pitch - step) :
                                              fminf(target, previous_pitch + step);
     }
+    player_recovery_view_step(pl,previous_elapsed,previous_yaw,previous_pitch,in->dt);
     player_look(pl, level);
 }

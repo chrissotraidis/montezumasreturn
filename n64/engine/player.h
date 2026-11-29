@@ -29,6 +29,8 @@ typedef struct {
     int seen[WORLD_MAX_VISIBLE], seen_count;
     float health;                // 1 is full
     float dizzy_elapsed;         // seconds since a hard landing, zero outside recovery
+    bool view_settling;
+    float view_rotation[4];      // displayed orientation during recovery entry
     float landing_impact;        // strongest ordinary landing this tick, for audio
     float surface_rate;          // largest SAT penalty touching Max this substep
     // Punch or kick: phase 1 strikes for ATTACK_ACTIVE seconds, phase 2
@@ -62,6 +64,9 @@ void player_tick(player_t *player, const world_t *level, const input_t *in);
 // The camera: 0.1 above the sphere centre plus a 0.15 arm tilted with the
 // pitch (0.25 above when level), as traced.
 float player_view_roll(const player_t *player);
+void player_recovery_view_step(player_t *player,float previous_elapsed,float previous_yaw,
+                               float previous_pitch,float dt);
+void player_view_angles(const player_t *player,float *yaw,float *pitch,float *roll);
 void player_eye(const player_t *player, float eye[3]);
 // Recomputes seen[] from the eye (player_tick does this after moving).
 void player_look(player_t *player, const world_t *level);

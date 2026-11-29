@@ -166,6 +166,19 @@ int main(void) {
     player.dizzy_elapsed=0;
     failed+=check(dizzy_length==length+4 && snapshot_read(&state,again,dizzy_length,NULL) &&
                   player.dizzy_elapsed==.625f,"restore exact recovery clock");
+    player.view_settling=true;
+    const float camera_rotation[4]={.5f,-.5f,-.5f,.5f};
+    memcpy(player.view_rotation,camera_rotation,sizeof camera_rotation);
+    const size_t transition_length=snapshot_write(&state,20,corrupt,sizeof corrupt);
+    player.view_settling=false;
+    memset(player.view_rotation,0,sizeof player.view_rotation);
+    failed+=check(transition_length==dizzy_length+16 && snapshot_read(&state,corrupt,transition_length,NULL)
+                  && player.view_settling && !memcmp(player.view_rotation,camera_rotation,sizeof camera_rotation),
+                  "restore the displayed camera rotation during the landing transition");
+    player.view_rotation[0]=NAN;
+    failed+=check(!snapshot_write(&state,20,corrupt,sizeof corrupt),"reject invalid camera rotation");
+    failed+=check(snapshot_read(&state,again,dizzy_length,NULL) && !player.view_settling,
+                  "older recovery note clears the camera transition");
     world.landing_impacts=false;
     failed+=check(!snapshot_read(&state,again,dizzy_length,NULL) && player.dizzy_elapsed==.625f,
                   "reject unsupported recovery before modifying player");

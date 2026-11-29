@@ -8,8 +8,8 @@ from pathlib import Path
 
 def recovery(path, axes_probe):
     with path.open() as source:
-        rows = [row for row in csv.DictReader(source)
-                if row["room"] == "LOWCAVEZ" and row["locomotion"] == "6"]
+        trace = list(csv.DictReader(source))
+    rows = [row for row in trace if row["room"] == "LOWCAVEZ" and row["locomotion"] == "6"]
     ticks = [int(row["tick"]) for row in rows]
     times = [float(row["recovery_seconds"]) for row in rows]
     if (not rows or ticks != list(range(ticks[0], ticks[-1] + 1))
@@ -24,9 +24,11 @@ def recovery(path, axes_probe):
     if any(not error < .00003 for error in errors):
         raise ValueError(f"{path} diverges from the native recovery curve")
     if axes_probe:
-        fields = ["yaw", "pitch", "recovery_seconds"] + [
+        fields = ["yaw", "pitch", "recovery_seconds", "sim_dt"] + [
             f"view{i}{j}" for i in range(3) for j in range(3)]
         samples = "".join(" ".join(row[key] for key in fields) + "\n" for row in rows)
+        before = next(row for row in trace if int(row["tick"]) == ticks[0] - 1)
+        samples = f"{before['yaw']} {before['pitch']}\n" + samples
         subprocess.run([axes_probe.resolve()], input=samples, text=True, check=True)
     return ticks, roll, [float(row["yaw"]) for row in rows], max(errors)
 

@@ -9,18 +9,26 @@ int main(void) {
     float yaw,pitch,native[9],peak=0;
     unsigned rows=0,transition_rows=0;
     float transition_peak=0;
-    while (scanf("%f %f %f",&yaw,&pitch,&player.dizzy_elapsed)==3) {
+    float dt,previous_yaw,previous_pitch,previous_elapsed=0;
+    if (scanf("%f %f",&previous_yaw,&previous_pitch)!=2) return 1;
+    while (scanf("%f %f %f %f",&player.yaw,&player.pitch,&player.dizzy_elapsed,&dt)==4) {
+        player_recovery_view_step(&player,previous_elapsed,previous_yaw,previous_pitch,dt);
+        previous_elapsed=player.dizzy_elapsed;
+        previous_yaw=player.yaw; previous_pitch=player.pitch;
+        float roll;
+        player_view_angles(&player,&yaw,&pitch,&roll);
         for (int i=0;i<9;i++)
             if (scanf("%f",&native[i])!=1) return 1;
         const float sy=sinf(yaw),cy=cosf(yaw),sp=sinf(pitch),cp=cosf(pitch);
         float r[3],u[3],f[3]={sy*cp,sp,-cy*cp};
-        view_screen_axes(sy,cy,sp,cp,player_view_roll(&player),r,u);
+        view_screen_axes(sy,cy,sp,cp,roll,r,u);
         for (int k=0;k<3;k++) {
             const float axis[3]={r[k],u[k],f[k]};
             for (int j=0;j<3;j++) {
                 const float error=fabsf(axis[j]-native[3*k+j]);
                 if (!isfinite(error)) return 1;
                 if (player.dizzy_elapsed<.27f) {
+                    if (error>=.011f) return 1;
                     transition_peak=fmaxf(transition_peak,error);
                 } else {
                     if (error>=.00004f) return 1;

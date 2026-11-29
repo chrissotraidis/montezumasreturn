@@ -471,7 +471,26 @@ compare its axes against the C implementation on macOS, compile
 `clang -std=c2x -O2 -ffp-contract=off -In64/engine -Wl,-dead_strip n64/host/recovery_axes_probe.c n64/engine/player.c -o /tmp/mr64-recovery-axes`
 and pass `--axes-probe /tmp/mr64-recovery-axes` to the checker above. In each
 187-tick capture the first 16 matrices still show the Mac camera easing out of
-the downward fall view. The N64 currently switches directly to the recovery
+the downward fall view. The initial roll build switched directly to the recovery
 orientation there (peak axis-component error 0.995). Across the remaining 171
 matrices per run the maximum component error was 0.00002647 while coasting and
 0.00002623 while turning. A cartridge comparison from cold saves is queued.
+
+### Easing into the hard-landing view
+
+The displayed Mac orientation advances by about 0.10053 radians per ordinary
+16 ms update as it turns up from the fall. The N64 now advances the displayed
+orientation toward the moving recovery target along the shortest rotation at
+2π radians per second. Both the scene and its portal projections follow that
+orientation. On the first 16 samples per run, peak axis-component error fell
+from 0.99486 to 0.00508 coasting and 0.01023 turning. The remaining 171 samples
+per run still matched within 0.000027.
+
+A save during the transition carries 16 additional bytes of orientation.
+Fresh host processes loaded two such Controller Pak notes and matched all 186
+and 178 remaining recovery orientations, respectively. Two previously created
+notes matched for 156 and 94 orientations. Four ordinary input cases passed
+28 targeted save/restores, and all nine normal routes matched their prior
+traces across 36 further restores. The cartridge title-load check from each
+new note is queued. Both standard and alternate-renderer full campaign builds
+carried all 2,725 staged files and the ending.

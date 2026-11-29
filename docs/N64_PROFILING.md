@@ -192,7 +192,7 @@ deadline backlog explicit; a passing average does not remove local hitches.
 
 ## Completed stages in the campaign pacing run
 
-The stock-clock 8 MiB Gopher64 run in the campaign-pacing worktree measured these first eight complete stages. Its recording predates the signed-material route changes. Every required controller sample through these exits matched the corresponding host route, including position, health, score and hats. Rates use completed frames and guest elapsed time. Whole-stage rates start after the entrance capture. The interval counts exclude short first and last intervals.
+The stock-clock 8 MiB Gopher64 run in the campaign-pacing worktree measured all nine complete stages. Its recording predates the signed-material route changes. Every required controller sample through these exits matched the corresponding host route, including position, health, score and hats. Rates use completed frames and guest elapsed time. Whole-stage rates start after the entrance capture. The interval counts exclude short first and last intervals.
 
 | Stage | Whole-stage fps | Full 1,000-input intervals below 30 | Lowest interval fps | Rooms during lowest interval |
 | --- | ---: | ---: | ---: | --- |
@@ -204,6 +204,13 @@ The stock-clock 8 MiB Gopher64 run in the campaign-pacing worktree measured thes
 | Circus | 30.59 | 8 / 41 | 26.67 | BASHOOT2 |
 | Spikes | 30.58 | 3 / 46 | 23.35 | SKBROOM |
 | Rat Race | 26.25 | 20 / 31 | 15.60 | RBOSS |
+| Halls | 30.86 | 6 / 33 | 28.50 | WSTART, TOBOSS, MROOM |
+
+Halls exited WSTART on input 34,842 with 32,000 points and one hat. All 141
+required Halls samples matched. The run presented all 1,530 ending pictures
+and returned to the map. Across the full campaign the mixer submitted
+200,694,784 frames with zero underruns or clipped samples. The cartridge
+reported 184,602 frames at completion.
 
 In Dragonfly, the slowest measured interval (inputs 5,001–6,000) spent 162 inputs in DOME, 241 in TOWRITE and 597 in WRITE. The room names describe where Max was. They do not identify which subsystem consumed the time. The campaign-pacing worktree holds the running log and the completed-stage comparison in `build/full/serial/`.
 

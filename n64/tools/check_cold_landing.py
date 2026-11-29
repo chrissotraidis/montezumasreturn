@@ -2,11 +2,12 @@
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 import re
 
 
-def check(trace, log, generation):
+def check(trace, log, generation, view_trace=None):
     with trace.open() as source:
         rows = {int(row["tick"]): row for row in csv.DictReader(source)}
     text = log.read_text()
@@ -30,6 +31,18 @@ def check(trace, log, generation):
         raise ValueError("missing recovery or ordinary-play capture")
     if "MR64 DONE ok cold landing recovery" not in text:
         raise ValueError("cartridge did not complete")
+    if view_trace:
+        pattern = r"^MR64 displayed recovery (\d+) (\d) (\S+) (\S+) (\S+)$"
+        host = {int(t): (active, angles) for t, active, *angles in
+                re.findall(pattern, view_trace.read_text(), re.M)}
+        cart = re.findall(pattern, text, re.M)
+        if [int(row[0]) for row in cart] != list(range(20)) or cart[0][1] != "1" or cart[-1][1] != "0":
+            raise ValueError("expected the restored camera to finish settling within 20 samples")
+        for tick, active, *angles in cart:
+            expected_active, expected = host[generation + int(tick) + 1]
+            if (active != expected_active or not all(math.isclose(float(x), float(y), abs_tol=.0001)
+                                                     for x, y in zip(angles, expected))):
+                raise ValueError(f"cold camera orientation differs at {tick}")
     return dict(generation=generation, inputs=len(modes), recovery_ticks=recovery_ticks,
                 frames=[int(frame) for _, frame in captures])
 
@@ -39,5 +52,6 @@ if __name__ == "__main__":
     parser.add_argument("trace", type=Path)
     parser.add_argument("log", type=Path)
     parser.add_argument("generation", type=int)
+    parser.add_argument("--view-trace", type=Path)
     args = parser.parse_args()
-    print(json.dumps(check(args.trace, args.log, args.generation), indent=2))
+    print(json.dumps(check(args.trace, args.log, args.generation, args.view_trace), indent=2))
