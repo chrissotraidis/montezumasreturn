@@ -441,7 +441,8 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #else
     frontend_init(&frontend);frontend_art_init();paused=true;
 #endif
-    bool suppress_gameplay=true;
+    bool entering_play=true;
+    uint16_t held_menu_actions=0;
 #ifdef MR64_LIVE_FINISH_PROBE
 #ifdef MR64_ASSEMBLED
     if (frontend.stage==STAGE_TEMPLE)
@@ -551,6 +552,10 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         if(ticks>=615 && ticks<=640)pad.stick_y=(ticks&1) ? -37 : -33;
         if(ticks==641)pad.stick_y=50;
         if(ticks==643){pad.stick_y=60;pad.btn.d_down=1;}
+        // Resume with B held, move and punch, then release and press B again.
+        if(ticks>=644 && ticks<=648)pad.btn.b=1;
+        if(ticks>=645 && ticks<=650){pad.stick_y=60;pad.btn.z=1;}
+        if(ticks==650)pad.btn.b=1;
         if(ticks==570 || ticks==590){
             // Explicit end-screen fixtures; these do not claim gameplay exits.
             frontend_finish(&frontend,ticks==570,false,player->health,campaign->lives);harness_dump_at(harness_frame_number());
@@ -642,15 +647,21 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         paused=frontend_blocked(&frontend);
         if(previous_menu!=frontend.screen || previous_selection!=frontend.selected || previous_page!=frontend.controls_page){
-            changed=true;suppress_gameplay=true;
+            changed=true;entering_play=frontend.screen==MENU_PLAY;
             debugf("MR64 menu screen=%d selection=%u stage=%.6f\n",frontend.screen,frontend.selected,campaign->seconds);
 #ifdef MR64_FRONTEND_PROBE
             harness_dump_at(harness_frame_number());
 #endif
         }
-        if(suppress_gameplay){
+        if(entering_play){
+            // A and B also jump and kick. Consume the menu sample, then
+            // suppress each shared button only until its own release.
+            held_menu_actions=input.held&(ACT_JUMP|ACT_KICK);
             input.held=0;input.move=0;input.turn=0;
-            if(!pad.btn.raw)suppress_gameplay=false;
+            entering_play=false;
+        } else {
+            held_menu_actions&=input.held;
+            input.held&=~held_menu_actions;
         }
 #else
         if (pressed.start && !events->complete && !campaign_finished(campaign)) {
@@ -786,7 +797,15 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         }
         if(ticks==470 && (frontend.screen!=MENU_PAUSE || frontend.selected!=3))
             harness_done("fail controls return selection");
-        if(ticks==644){
+        if(ticks>=645 && ticks<=650){
+            const unsigned expected=ACT_FORWARD|ACT_PUNCH|(ticks==650 ? ACT_KICK : 0);
+            if(frontend.screen!=MENU_PLAY || input.held!=expected || input.move!=.75f){
+                debugf("MR64 resume tick=%lu actions=%x expected=%x move=%f\n",
+                       (unsigned long)ticks,(unsigned)input.held,expected,input.move);
+                harness_done("fail overlapping resume controls");
+            }
+        }
+        if(ticks==651){
             music_report();effects_report();
             debugf("MR64 frontend screens=%u saves=%u loads=%u synthetic=1\n",menu_seen,menu_saves,menu_loads);
             unsigned expected_screens=(1u<<(MENU_GAME_OVER+1))-1;

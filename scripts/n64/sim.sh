@@ -6,6 +6,9 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 out="${1:-$mr64_repo/build/n64/sim.log}"
 binary="${MR64_SIM_BINARY:-$mr64_repo/build/n64/sim}"
 mkdir -p "$(dirname -- "$binary")"
+if [[ -z ${SDKROOT:-} ]] && command -v xcrun >/dev/null; then
+    export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+fi
 clang -std=c2x -O2 -Wall -Werror -ffp-contract=off -I"$mr64_repo/n64/engine" -o "$binary" \
     "$mr64_repo/n64/host/sim.c" "$mr64_repo/n64/engine/player.c" "$mr64_repo/n64/engine/world.c" \
     "$mr64_repo/n64/engine/autopilot.c" "$mr64_repo/n64/engine/bodies.c" "$mr64_repo/n64/engine/events.c" \

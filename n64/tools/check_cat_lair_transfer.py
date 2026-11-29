@@ -83,7 +83,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("cat_csv", "lair_csv", "cartridge_log", "temple_results_png", "campaign_art",
                 "reference_pause", "reference_hud"):
-        parser.add_argument(arg, type=Path)
+        parser.add_argument(arg, type=Path, nargs="?" if arg=="lair_csv" else None)
+    parser.add_argument("--refresh-lair-oracle", nargs=3, type=Path, metavar=("SIM", "LEVEL", "RECORDING"),
+                        help="Generate Lair input expectations with the current host simulator")
     args = parser.parse_args()
-    print(json.dumps(check(rows(args.cat_csv), rows(args.lair_csv), args.cartridge_log, args.temple_results_png,
+    if bool(args.refresh_lair_oracle)==bool(args.lair_csv):
+        parser.error("Supply either a recorded Lair CSV or --refresh-lair-oracle")
+    if args.refresh_lair_oracle:
+        from check_cat_entry import entry_rows
+        lair = entry_rows(*args.refresh_lair_oracle, "un")
+    else:
+        lair = rows(args.lair_csv)
+    print(json.dumps(check(rows(args.cat_csv), lair, args.cartridge_log, args.temple_results_png,
                            args.campaign_art, args.reference_pause, args.reference_hud), indent=2))
