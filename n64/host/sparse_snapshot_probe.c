@@ -113,6 +113,26 @@ int main(void) {
     expect(!snapshot_read(&state,other,packed,NULL),"reject set pickup padding");
     expect(snapshot_write(&state,9,legacy,sizeof legacy)==packed && !memcmp(again,legacy,packed),"invalid pickup record preserves state");
     free(actors.taken);actors.taken=NULL;actors.pickup_count=0;
+    enum { OBJECTS=720 };
+    bool enabled[OBJECTS]={0},inside[OBJECTS]={0};
+    int32_t counters[OBJECTS]={0};
+    events.object_count=OBJECTS;events.enabled=enabled;events.inside=inside;events.counter=counters;
+    for (int i=0;i<OBJECTS;++i) { enabled[i]=i%2;inside[i]=i%3==0; }
+    counters[3]=-17;counters[4]=INT32_MAX;
+    const size_t sparse=snapshot_write(&state,11,other,SNAPSHOT_DENSE_LIMIT);
+    expect(sparse && (other[38]&16),"over-limit events compact");
+    counters[3]=0;counters[4]=0;enabled[1]=false;inside[0]=false;
+    expect(snapshot_read(&state,other,sparse,NULL) && counters[3]==-17 && counters[4]==INT32_MAX &&
+           enabled[1] && inside[0],"signed counters and event flags restored");
+    enabled[1]=false;
+    expect(snapshot_write(&state,11,again,sizeof again)==sparse,"repack changed event");
+    const size_t event_flag=changed_float(again,other,sparse);
+    if (event_flag>=sparse) return 2;
+    other[event_flag]|=8;crc(other,sparse);
+    expect(!snapshot_read(&state,other,sparse,NULL),"unknown event flag rejected");
+    expect(snapshot_write(&state,11,legacy,sizeof legacy)==sparse && !memcmp(again,legacy,sparse),
+           "failed event validation preserves progress");
+    events.object_count=0;
     list[1].theta[0]=NAN;
     expect(!snapshot_write(&state,7,again,sizeof again),"authored nonfinite state rejected");
     list[1].theta[0]=.25f;list[0].linear[2]=NAN;
