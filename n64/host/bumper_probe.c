@@ -5,6 +5,16 @@
 #include <limits.h>
 #include <string.h>
 static int failures;
+static unsigned sounds;
+static int sound_bumper;
+static uint32_t sound_serial;
+static float sound_position[3];
+static void record_sound(int bumper,uint32_t serial,const float position[3]) {
+    ++sounds;
+    sound_bumper=bumper;
+    sound_serial=serial;
+    memcpy(sound_position,position,sizeof sound_position);
+}
 static void check(bool yes,const char *name) { if (!yes) { fprintf(stderr,"FAIL %s\n",name);++failures; } }
 static void put16(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8);p[1]=(uint8_t)v; }
 static void putf(uint8_t *p,float v) { uint32_t bits;memcpy(&bits,&v,4);for(int i=0;i<4;++i)p[i]=(uint8_t)(bits>>(24-8*i)); }
@@ -27,10 +37,12 @@ int main(void) {
     for (int i=0;i<9;++i) putf(config+24+4*i,vertices[i]);
     check(!events_bumpers(&e,NULL,0),"missing required geometry rejected");
     check(events_bumpers(&e,config,sizeof config),"big-endian bumper fixture");
+    e.bumper_sound=record_sound;
     world_t world={0};events_bind_world(&e,&world);
     const float point[3]={0,.49f,0};float v[3]={2,-3,4};
     world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
     check(v[0]==2 && v[1]==6 && v[2]==4 && e.counter[1]==1 && e.points==7,"target speed preserves tangent and fires enter actions");
+    check(sounds==1 && sound_bumper==0 && sound_serial==1 && !memcmp(sound_position,point,sizeof point),"first substep sound position");
     world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
     check(e.counter[1]==1 && e.points==7,"outgoing motion does not retrigger");
     v[1]=2;world.bumper_at(world.bumper_ctx,(float[]){0,-.1f,0},v,.5f,.1f);
@@ -39,6 +51,8 @@ int main(void) {
     check(v[1]==-3 && e.counter[1]==1,"triangle exterior excluded");
     v[0]=1;v[1]=-3;v[2]=2;world.bumper_at(world.bumper_ctx,(float[]){.4f,.2f,2},v,.5f,.1f);
     check(v[0]==1 && v[1]==6 && v[2]==2 && e.counter[1]==2,"edge uses face normal");
+    check(sounds==2 && sound_serial==2 && !memcmp(sound_position,(float[]){.4f,.2f,2},sizeof sound_position),
+          "rejected contacts are silent and second sound retains its distinct origin");
     e.enabled[0]=false;v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
     check(v[1]==-3 && e.counter[1]==2,"disabled ancestor excludes bumper");e.enabled[0]=true;
     body.moving=true;body.now.t[1]=1;++bodies.pose_epoch;v[1]=-3;
@@ -53,7 +67,7 @@ int main(void) {
     events_reset(&e);v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
     check(e.counter[1]==1 && e.points==7,"restart retains static definition");
     e.counter[1]=INT32_MAX;v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
-    check(e.counter[1]==INT32_MIN,"activation serial wraps without overflow");
+    check(e.counter[1]==INT32_MIN && sound_serial==(uint32_t)INT32_MIN,"activation serial wraps without overflow");
     // An empty nearby selection must not hide motion into a stationary query.
     events_reset(&e);body.moving=true;body.before=body.now;body.now.t[0]=10;++bodies.pose_epoch;
     v[1]=-3;world.bumper_at(world.bumper_ctx,point,v,.5f,.1f);
