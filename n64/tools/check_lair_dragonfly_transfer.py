@@ -21,12 +21,32 @@ def check(trace, log, art, source="un"):
         short, title, target, directory = "Dragonfly", "Dragonfly Dungeon", "Monkey", "platter"
         success = "ok earned Dragonfly map to playable Monkey"
         emblem = (82, 146, 114, 178)
-    else:
+    elif source == "platter":
         count, skip, score = 44800, 43000, 12600
         start, exit_room, entry = "INAPE", "GONER", "FIVEJUMP"
         short, title, target, directory = "Monkey", "Monkey Madness", "Circus", "flingy"
         success = "ok earned Monkey map to playable Circus"
         emblem = (123, 146, 155, 178)
+    elif source == "flingy":
+        count, skip, score = 40218, 36670, 13500
+        start, exit_room, entry = "FIVEJUMP", "ENDIT", "INCOME"
+        short, title, target, directory = "Circus", "Aztec Circus", "Spikes", "t2"
+        success = "ok earned Circus map to playable Spikes"
+        emblem = (164, 146, 196, 178)
+    elif source == "t2":
+        count, skip, score = 34835, 32835, 16500
+        start, exit_room, entry = "INCOME", "T2DOWN", "WELCOME"
+        short, title, target, directory = "Spikes", "Spikes 'n' Skulls", "Rat", "christ"
+        success = "ok earned Spikes map to playable Rat"
+        emblem = (205, 146, 237, 178)
+    elif source == "christ":
+        count, skip, score = 27131, 24832, 11800
+        start, exit_room, entry = "WELCOME", "RATEND", "DROPIN"
+        short, title, target, directory = "Rat", "Rat Race", "Halls", "wood"
+        success = "ok earned Rat map to playable Halls"
+        emblem = (144, 191, 176, 223)
+    else:
+        raise ValueError(f"Unknown stage {source}")
     with trace.open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     if (len(rows) != count+1 or rows[0]["room"] != start or int(rows[skip]["score"]) != score
@@ -74,6 +94,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("trace", "log", "art"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--source", choices=("un","water","platter"), default="un")
+    parser.add_argument("--source", choices=("un","water","platter","flingy","t2","christ"), default="un")
     args = parser.parse_args()
     print(json.dumps(check(args.trace, args.log, args.art, args.source), indent=2))

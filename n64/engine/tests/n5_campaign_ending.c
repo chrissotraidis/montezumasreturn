@@ -1,5 +1,6 @@
 // Play the disc finale from the assembled filesystem and observe the entire stream.
 #include "../harness.h"
+#include "../finale.h"
 #include <malloc.h>
 
 static unsigned shown, max_gap;
@@ -30,23 +31,7 @@ static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl
     last_time=seconds;
     // A 15 Hz picture leaves several AI buffers to fill between presentations.
     // Feed the mixer on the sound clock while waiting for this picture's time.
-    const uint64_t deadline=get_ticks_us()+2000000;
-    while (ctrl->audio && mixer_ch_playing(0)) {
-        // Once a one-shot channel stops libdragon resets its cursor to zero.
-        audio_seconds=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
-        while (audio_can_write() && mixer_ch_playing(0)) {
-            int16_t *pcm=audio_write_begin();
-            audio_seconds=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
-            mixer_poll(pcm,audio_get_buffer_length());
-            audio_write_end();
-        }
-        if (!mixer_ch_playing(0)) break;
-        audio_seconds=mixer_ch_get_pos(0)/ctrl->audio->wave.frequency;
-        const float queued=(float)(audio_get_queued_buffers()*audio_get_buffer_length())/audio_get_frequency();
-        if (audio_seconds-queued+.016f>=seconds) break;
-        if (get_ticks_us()>deadline) harness_done("fail ending audio stalled");
-        wait_ticks(TICKS_FROM_US(500));
-    }
+    if (!finale_sync_audio(ctrl,seconds,&audio_seconds)) harness_done("fail ending audio stalled");
     if (ctrl->audio && !mixer_ch_playing(0)) audio_finished=true;
     for (unsigned i=0;i<sizeof capture_frames/sizeof capture_frames[0];++i) {
         if (frame!=capture_frames[i]) continue;

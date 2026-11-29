@@ -1,5 +1,7 @@
 # Current status
 
+The earned normal Halls exit now plays the complete ending in the assembled 8 MiB emulator cartridge. Fifty ordinary inputs from the key-return save triggered all 1,530 pictures and the stereo finish, followed by the 36,500-point results and the ninth map location. All nine default stages and nine bonuses passed the linked asset audit. Physical playtests and the full uninterrupted campaign remain open. [Earned ending](evidence/N5/ending/RESULT.md#earned-wstart-exit-movie-and-return-to-the-campaign-map) · [Stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
+
 Normal Halls completed on the 8 MiB cartridge with 31,500 points. All 26,900 states matched the host through the boss, key and WSTART exit. All nine default stages now have individual cartridge exits. Halls averaged 31.23 fps. The opening descent was silent and the later gameplay clips were audible. [Halls cartridge evidence](evidence/N5/halls-throw-timing/RESULT.md#normal-halls-cartridge-exit)
 
 One new-game cartridge boot now completes Temple, Cat Caves and Lair through their ordinary results and maps, then reaches playable Dragonfly. It consumed 118,208 controller inputs and matched all 477 sampled host states. [Three-stage cartridge run](evidence/N5/live-campaign-chain/RESULT.md)

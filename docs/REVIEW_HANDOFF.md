@@ -14,7 +14,7 @@ From the main checkout open `build/n64/review/temple-light-cache-20261128/Temple
 
 ## Play the assembled campaign preview
 
-Open `build/n64/review/campaign-temple-cat-20261128/Campaign-Entry.n64` with 8 MiB. Complete Temple and choose Stage Map to enter Cat Caves. The title's Load Game option offers separate Temple and Cat slots. The folder includes the equivalent big-endian image, a play guide, notices and checksums. [Assembly and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Transition and save evidence](evidence/N5/temple-cat-transfer/RESULT.md)
+Open `build/n64/review/campaign-nine-stage-20261128/Campaign-Entry.n64` with 8 MiB and a fresh Controller Pak. The adjacent guide covers the earned map, stage saves and bonus entry. Two simultaneous conversions and a separate checkout reproduced this nine-default, nine-bonus ROM in both byte orders. The exact production image saved and cold-loaded through the assembled title selector in Gopher64. The earlier two-stage preview is still in `build/n64/review/campaign-temple-cat-20261128/`. [Production and compatibility evidence](evidence/N5/campaign-assets/RESULT.md) · [Late-stage transfers](evidence/N5/rat-halls-transfer/RESULT.md)
 
 ## Download the 24 November baseline
 
