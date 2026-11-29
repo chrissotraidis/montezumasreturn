@@ -250,4 +250,6 @@ On the Android 15 virtual device, a virtual USB input device named Razer Kishi r
 
 The reader also observed B and Y as RetroPad A and X, the right stick as right analog X and Y, and the hat as D-pad inputs. The face-button masks for A and X were 0x0001 and 0x0002. L2 produced 0x1000 and Function Right produced 0x0008. Earlier Android cartridge tests exercised the corresponding RetroPad gameplay inputs. This test covers Android device recognition and stock RetroArch input translation. Physical USB behavior, other Kishi versions, custom mappings and a physical-phone playthrough remain open.
 
+A second input-reader session exercised 21 individual inputs. Both directions on all four stick axes reached full scale on the intended axis, all four D-pad directions produced their individual bits, and all five reported fields returned to neutral after every release.
+
 The downloaded playtest ZIP reproduced byte for byte from the two builds used by the earlier Android compatibility test. The little-endian standalone ROM SHA-256 is `37ada7a4aeaa5c2f3e6288cc6b9fad3efe71852a1d174af4eb9773dc44275a4e`. The campaign ROM SHA-256 is `65378246aa360346479a3dcf44e217460793cb3906b15c2cfafc949faf840204`. The controller-guide revision uses the same two ROMs and per-game options.
