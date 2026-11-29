@@ -87,15 +87,19 @@ void player_look(player_t *pl, const world_t *level) {
 }
 
 // Closest point on a triangle (Ericson, Real-Time Collision Detection 5.1.5).
-void world_closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
-                           float out[3]) {
+static inline float edge_dot(const float edge[3], const float point[3], bool horizontal) {
+    return horizontal ? edge[0] * point[0] + edge[2] * point[2] : dot3(edge, point);
+}
+
+static inline __attribute__((always_inline)) void closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
+                           float out[3], bool horizontal) {
     const float ab[3]={b[0]-a[0],b[1]-a[1],b[2]-a[2]};
     const float ac[3]={c[0]-a[0],c[1]-a[1],c[2]-a[2]};
     const float ap[3]={p[0]-a[0],p[1]-a[1],p[2]-a[2]};
-    const float d1 = dot3(ab, ap), d2 = dot3(ac, ap);
+    const float d1 = edge_dot(ab, ap, horizontal), d2 = edge_dot(ac, ap, horizontal);
     if (d1 <= 0 && d2 <= 0) { memcpy(out, a, 12); return; }
     const float bp[3]={p[0]-b[0],p[1]-b[1],p[2]-b[2]};
-    const float d3 = dot3(ab, bp), d4 = dot3(ac, bp);
+    const float d3 = edge_dot(ab, bp, horizontal), d4 = edge_dot(ac, bp, horizontal);
     if (d3 >= 0 && d4 <= d3) { memcpy(out, b, 12); return; }
     const float vc = d1 * d4 - d3 * d2;
     if (vc <= 0 && d1 >= 0 && d3 <= 0) {
@@ -104,7 +108,7 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
         return;
     }
     const float cp[3]={p[0]-c[0],p[1]-c[1],p[2]-c[2]};
-    const float d5 = dot3(ab, cp), d6 = dot3(ac, cp);
+    const float d5 = edge_dot(ab, cp, horizontal), d6 = edge_dot(ac, cp, horizontal);
     if (d6 >= 0 && d5 <= d6) { memcpy(out, c, 12); return; }
     const float vb = d5 * d2 - d1 * d6;
     if (vb <= 0 && d2 >= 0 && d6 <= 0) {
@@ -120,6 +124,12 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
     }
     const float den = 1.0f / (va + vb + vc), v = vb * den, w = vc * den;
     for (int i = 0; i < 3; ++i) out[i] = a[i] + ab[i] * v + ac[i] * w;
+}
+
+void world_closest_on_tri(const float p[3], const float a[3], const float b[3], const float c[3],
+                          float out[3]) {
+    if (a[1] == b[1] && a[1] == c[1]) closest_on_tri(p, a, b, c, out, true);
+    else closest_on_tri(p, a, b, c, out, false);
 }
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
