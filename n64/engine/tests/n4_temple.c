@@ -60,17 +60,20 @@ static uint8_t *ending_state;
 static size_t ending_bytes;
 static bool ending_requested;
 static unsigned ending_frames;
+static float ending_audio_position;
 static void ending_picture(void *ctx,int frame,float seconds,fmv_control_t *control) {
     (void)ctx;
-    float position=0;
-    if (!finale_sync_audio(control,seconds,&position)) harness_done("fail campaign ending audio");
+    if (!finale_sync_audio(control,seconds,&ending_audio_position)) harness_done("fail campaign ending audio");
 #ifdef MR64_FINALE_RETURN_PROBE
     if (frame!=(int)ending_frames) harness_done("fail campaign ending frame order");
-    if (frame==1529 && (seconds<101.f || position<101.8f || mixer_ch_playing(0)))
-        harness_done("fail campaign ending final picture or audio");
+    if (frame==1529) {
+        debugf("MR64 campaign final audio position=%.3f playing=%d\n",ending_audio_position,mixer_ch_playing(0));
+        if (seconds<101.f || ending_audio_position<101.8f || mixer_ch_playing(0))
+            harness_done("fail campaign ending final picture or audio");
+    }
 #endif
     ++ending_frames;
-    if (!(frame%150) || frame==1529) debugf("MR64 campaign ending frame=%d seconds=%.3f audio=%.3f\n",frame,seconds,position);
+    if (!(frame%150) || frame==1529) debugf("MR64 campaign ending frame=%d seconds=%.3f audio=%.3f\n",frame,seconds,ending_audio_position);
 }
 #endif
 static const char *next_stage;
@@ -1261,7 +1264,7 @@ load_stage:
     else if (!strcmp(stage_rom_root(),"rom:/rec/")) debugf("MR64 Cat retired used=%u\n",(unsigned)mallinfo().uordblks);
     else debugf("MR64 %s retired used=%u\n",stage_rom_root(),(unsigned)mallinfo().uordblks);
     if (ending_requested) {
-        ending_requested=false;ending_frames=0;
+        ending_requested=false;ending_frames=0;ending_audio_position=0;
         display_close();
         audio_init(32000,4);mixer_init(8);
         video_register_codec(&h264_codec);
