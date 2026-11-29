@@ -1,5 +1,6 @@
 """Verify a new Temple save and a separate title load against ParaLLEl port one."""
 import argparse
+import csv
 import json
 from pathlib import Path
 import re
@@ -15,7 +16,30 @@ def once(pattern, log):
     return values.pop()
 
 
-def check(first_log, cold_log, memory):
+def check_neutral_play(trace, saved_clock, saved_position, after_load):
+    # The feedback simulator interleaves entity diagnostics with player rows.
+    with trace.open(newline="") as stream:
+        rows = csv.DictReader(line for line in stream if line.startswith("tick,") or line[:1].isdigit())
+        initial = next(rows, None)
+        axes = ("player_x", "player_y", "player_z")
+        if (not initial or initial["stage_seconds"] != saved_clock
+                or tuple(initial[k] for k in axes) != tuple(f"{v:.6f}" for v in saved_position)):
+            raise ValueError("host trace does not start at the saved position and clock")
+        samples = set(re.findall(r"MR64 live fps=[\d.]+ stage=([\d.]+) pos=([-\d.]+),([-\d.]+),([-\d.]+) paused=0 hats=(\d+)", after_load))
+        samples = {sample for sample in samples if float(sample[0]) > float(saved_clock)}
+        if not samples:
+            raise ValueError("missing running gameplay telemetry after cold load")
+        matched = set()
+        for row in rows:
+            sample = (row["stage_seconds"], *(row[k] for k in axes), row["lives"])
+            if sample in samples:
+                matched.add(sample)
+        if matched != samples:
+            raise ValueError("post-load cartridge telemetry differs from the host continuation")
+    return len(matched)
+
+
+def check(first_log, cold_log, memory, neutral_host_trace=None):
     first, cold = first_log.read_text(), cold_log.read_text()
     note = r"slot=([AB]) generation=(\d+) bytes=(\d+) "
     slot, generation, size, pages, crc = once("MR64 pak saved " + note + r"pages=(\d+) crc=([0-9a-f]{8})", first)
@@ -58,19 +82,26 @@ def check(first_log, cold_log, memory):
         payload.extend(pak[page * 256:(page + 1) * 256])
         page = struct.unpack_from(">H", pak, 256 + page * 2)[0]
     length = int(size)
-    if len(seen) != int(pages) or len(seen) != (length + 255) // 256 or length < 24:
+    if len(seen) != int(pages) or len(seen) != (length + 255) // 256 or length < 52:
         raise ValueError("note length differs from its allocation")
     if (payload[:8] != b"MR64SV05" or struct.unpack_from(">I", payload, 8)[0] != length
             or struct.unpack_from(">I", payload, 20)[0] != int(generation)
             or zlib.crc32(payload[:length]) != int(crc, 16)):
         raise ValueError("stored snapshot differs from the cartridge receipts")
-    return dict(slot=slot, generation=int(generation), bytes=length, pages=len(seen), crc=crc,
-                restored_stage_seconds=saved[1])
+    result = dict(slot=slot, generation=int(generation), bytes=length, pages=len(seen), crc=crc,
+                  restored_stage_seconds=saved[1])
+    if neutral_host_trace:
+        # In MR64SV05 the first field after the 40-byte header is the player position.
+        result["matched_running_samples"] = check_neutral_play(
+            neutral_host_trace, saved[1], struct.unpack_from(">3f", payload, 40), remaining)
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("first_log", "cold_log", "memory"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--neutral-host-trace", type=Path,
+                        help="compare subsequent running positions and hats with a neutral host replay of this note")
     args = parser.parse_args()
-    print(json.dumps(check(args.first_log, args.cold_log, args.memory), indent=2))
+    print(json.dumps(check(args.first_log, args.cold_log, args.memory, args.neutral_host_trace), indent=2))
