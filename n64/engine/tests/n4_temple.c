@@ -2215,7 +2215,9 @@ load_stage:
     trace_dump(&level.world);
 #endif
 #ifdef MR64_AV
-#if defined(MR64_CIRCUS_ALTERNATE)
+#if defined(MR64_ALTERNATE_EXIT)
+    av_dump((const char *[]){"opening","quarter","half","approach"});
+#elif defined(MR64_CIRCUS_ALTERNATE)
     av_dump((const char *[]){"opening","first_hammer","last_hammer","exit"});
 #elif defined(MR64_CIRCUS_FINISH)
     av_dump((const char *[]){"opening","west_key","hammer","exit"});
@@ -2322,6 +2324,9 @@ load_stage:
                  events.points==boss_entry_score+5000 && !strncmp(level.world.rooms[player.room].name,"UNDONE",8) &&
                  campaign.lives==3 && !campaign.deaths && factories.produced && !factories.rejected &&
                  !particles.rejected ? "ok normal Lair boss and exit" : "fail normal Lair boss and exit");
+#elif defined(MR64_ALTERNATE_EXIT)
+    harness_done(events.complete && replay.next==replay.ticks && campaign.lives>0 &&
+                 !particles.rejected && !factories.rejected ? "ok alternate level exit" : "fail alternate level exit");
 #elif defined(MR64_PREFIX_PROBE)
     harness_done(replay.next==replay.ticks && campaign.lives>0 && !particles.rejected && !factories.rejected ?
                  "ok direct level input prefix" : "fail direct level input prefix");
