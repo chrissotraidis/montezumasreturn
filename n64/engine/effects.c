@@ -1,3 +1,4 @@
+#include "bumper_audio.h"
 // Stream effects from original script descriptors. No game assets embedded.
 #include "stage_paths.h"
 #include "effects.h"
@@ -32,14 +33,9 @@ static float *actor_health;
 static uint32_t *actor_generation;
 static uint32_t *object_serial;
 static events_t *source_events;
-typedef struct { float position[3]; uint32_t serial; bool valid; } bumper_hit_t;
-static bumper_hit_t (*bumper_hits)[PLAYER_SUBSTEPS];
-
+static bumper_audio_t *bumper_hits;
 static void remember_bumper_hit(int bumper,uint32_t serial,const float position[3]) {
-    bumper_hit_t *hit=&bumper_hits[bumper][serial%PLAYER_SUBSTEPS];
-    memcpy(hit->position,position,sizeof hit->position);
-    hit->serial=serial;
-    hit->valid=true;
+    bumper_audio_hit(&bumper_hits[bumper],serial,position);
 }
 static factory_clock_t *factory_clocks;
 static bool *factory_active;
@@ -420,10 +416,9 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
                 while (index<e->bumper_count && e->bumpers[index].event!=event) ++index;
                 for (uint32_t offset=0;offset<count;++offset) {
                     const uint32_t sequence=serial-count+1+offset;
-                    const bumper_hit_t *hit=bumper_hits && index<e->bumper_count ?
-                        &bumper_hits[index][sequence%PLAYER_SUBSTEPS] : NULL;
-                    const float *origin=hit && hit->valid && hit->serial==sequence ? hit->position : p->p;
-                    play(cue,event,2,origin,p,"bumper");
+                    const float *origin=bumper_hits && index<e->bumper_count ?
+                        bumper_audio_origin(&bumper_hits[index],sequence) : NULL;
+                    play(cue,event,2,origin ? origin : p->p,p,"bumper");
                 }
             }
             object_serial[i]=serial;latched=false;

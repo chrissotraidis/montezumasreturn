@@ -1,5 +1,6 @@
 // Synthetic one-sided triangle responses, event actions and moving surfaces.
 #include "events.h"
+#include "bumper_audio.h"
 #include <stdio.h>
 #include <math.h>
 #include <limits.h>
@@ -19,6 +20,17 @@ static void check(bool yes,const char *name) { if (!yes) { fprintf(stderr,"FAIL 
 static void put16(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8);p[1]=(uint8_t)v; }
 static void putf(uint8_t *p,float v) { uint32_t bits;memcpy(&bits,&v,4);for(int i=0;i<4;++i)p[i]=(uint8_t)(bits>>(24-8*i)); }
 int main(void) {
+    bumper_audio_t history={0};
+    uint32_t serial=UINT32_MAX-5;
+    for (int i=0;i<PLAYER_SUBSTEPS+1;++i)
+        bumper_audio_hit(&history,serial+i,(float[]){i,1,2});
+    check(!bumper_audio_origin(&history,serial),"oldest audio contact expired");
+    for (int i=1;i<=PLAYER_SUBSTEPS;++i) {
+        const float *origin=bumper_audio_origin(&history,serial+i);
+        check(origin && origin[0]==i,"contact origins survive unsigned wrap");
+    }
+    bumper_audio_hit(&history,200,(float[]){3,2,1});
+    check(!bumper_audio_origin(&history,199),"discontinuous serial discards stale origins");
     _Alignas(8) uint8_t raw[16+2*sizeof(event_object_t)+sizeof(event_action_t)]={0};
     memcpy(raw,"MR64EV03",8);raw[9]=2;raw[11]=1;
     event_object_t *objects=(event_object_t *)(raw+16);
