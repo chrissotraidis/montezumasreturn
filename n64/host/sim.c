@@ -539,12 +539,23 @@ int main(int argc, char **argv) {
             stage=campaign.seconds;
             fprintf(stderr,"MR64 cold snapshot tick=%u bytes=%d\n",first_tick,size);
         }
+        const bool trace_player_pose=getenv("MR64_PLAYER_POSE_TRACE")!=NULL;
+#ifndef MR64_PLAYER_OPENING
+        if (trace_player_pose) {
+            fprintf(stderr,"Player pose tracing requires MR64_PLAYER_OPENING=1 when building the simulator\n");
+            return 2;
+        }
+#endif
         const bool trace_view=getenv("MR64_RECOVERY_VIEW_TRACE")!=NULL;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
         for (uint32_t t = first_tick;; ++t) {
+            if (trace_player_pose)
+                fprintf(stderr,"MR64 player pose tick=%u jump=%.9f walking=%u gait=%u frame=%.9f strike=%u\n",
+                        t,pl.jump_pose_seconds,pl.walking,pl.walk_variant,
+                        pl.walking || pl.walk_variant>=GAIT_RIGHT_REST ? pl.walk_frame : 0.0f,pl.strike_pose);
             if (trace_view && pl.dizzy_elapsed>0) {
                 float yaw,pitch,roll;
                 player_view_angles(&pl,&yaw,&pitch,&roll);

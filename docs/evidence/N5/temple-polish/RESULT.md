@@ -238,6 +238,20 @@ The updated perfect route produced a 12,820-byte Temple note at tick 81,000, wit
 
 When Max's body is visible, the playable renderer now uses the ordered lights that shaded his room earlier in the same frame. The room cache must have a valid selection and a vertex submission for the current frame and buffer slot. Other draws select the lights directly. This avoids repeating scene and particle light selection for each visible pose.
 
-On the 84,012-input perfect Temple route, a host probe sampled every second tick using the renderer's pose visibility conditions. It found 1,238 eligible samples across 14 rooms with one to five selected lights. On every sample, selecting the lights again after querying the other visible rooms returned the same count and byte-identical ordered sources. All 84,013 host state rows matched the original trace. The measured portion of the PLACE fixture contained 165 eligible samples with two lights each.
+On the 84,012-input perfect Temple route, a host probe sampled every second tick using the renderer's pose visibility conditions. The initial host build omitted first-person gait and jump advancement. It counted 1,238 eligible samples. Rebuilding with the playable configuration gave 3,608 eligible samples across 23 rooms with one to five selected lights. On every sample, selecting the lights again after querying the other visible rooms returned the same count and byte-identical ordered sources. All 84,013 host state rows matched the original trace. The measured portion of the PLACE fixture contained 193 eligible samples with two lights each.
 
 Both playable cartridges built and passed their embedded filesystem checks. The before and after PLACE fixtures contain identical controls, saved note, expected player states and DragonFS bytes. Cartridge timing and framebuffer comparison are pending.
+
+### Checking the player animation during room pacing
+
+Build the host simulator used for the Android-renderer pacing fixture with `MR64_PLAYER_OPENING=1` so it advances the same jumping and walking animations as the playable cartridge. The following example uses an already converted Temple filesystem and its matching controller recording. Use a private output directory.
+
+```sh
+MR64_START_FIRST=1 MR64_PLAYER_OPENING=1 MR64_SIM_BINARY="$PWD/build/n64/sim-player" \
+  MR64_SIM_LEVEL="$STANDALONE_FS/t1/level.bin" MR64_SIM_RECORDING="$RECORDING" \
+  bash scripts/n64/sim.sh build/n64/sim-player-start.csv feedback <<< STOP
+```
+
+The room preparation command accepts this binary as its host simulator. For the playable profile it records the cold host animation at the first input, after warm-up and at the final input. The cartridge reports the same three samples. The check compares jump time, walking flag, gait, active animation frame and strike pose alongside the existing position, stage clock, timer and image checks.
+
+The fresh 12,824-byte note from tick 81,000 retained the walk cycle. On the host, input one reached walking frame 28.997625351, input 128 reached left resting frame 9, and input 1,152 had no active gait. Each matched the full uninterrupted host route. The 214-file pacing cartridge and private Controller Pak passed their build checks. Its emulator timing and image result are pending.

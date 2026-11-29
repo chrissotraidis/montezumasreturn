@@ -35,7 +35,8 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
     note = out / "notes" / "MR64.HB-TEMPLE.A"
     note.parent.mkdir()
     env = dict(os.environ, MR64_START_FIRST="1", MR64_LEVEL_NAME="t1")
-    with tempfile.TemporaryFile(mode="w+") as inputs:
+    check_pose = env.get("MR64_PLAYER_OPENING") == "1"
+    with tempfile.TemporaryFile(mode="w+") as inputs, tempfile.TemporaryFile(mode="w+") as pose_log:
         tail = bytearray()
         start = None
         for i, (dt, held) in enumerate(struct.iter_unpack(">fH", raw[12:])):
@@ -57,14 +58,28 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
         subprocess.run(args, stdin=inputs, stdout=subprocess.DEVNULL, check=True,
                        env=dict(env, MR64_SNAPSHOT_EXPORT=str(note), MR64_SNAPSHOT_TICKS=str(tick)))
         inputs.seek(start)
+        if check_pose:
+            env["MR64_PLAYER_POSE_TRACE"] = "1"
         with subprocess.Popen(args, stdin=inputs, stdout=subprocess.PIPE, text=True,
+                              stderr=pose_log if check_pose else None,
                               env=dict(env, MR64_SNAPSHOT_IMPORT=str(note))) as proc:
             current = csv.DictReader(line for line in proc.stdout if line.startswith("tick,") or line[:1].isdigit())
             for original, restored in zip(rows, current, strict=True):
                 if restored != original:
                     raise ValueError(f"cold host differs at tick {original['tick']}")
             if proc.wait():
-                raise ValueError("cold host replay failed")
+                pose_log.seek(0)
+                raise ValueError("cold host replay failed: " + pose_log.read()[-500:])
+        if check_pose:
+            pose_log.seek(0)
+            samples = {}
+            for line in pose_log:
+                match = re.fullmatch(r"MR64 player pose tick=(\d+) (.+)\n", line)
+                if match and int(match[1]) - tick in (1, WARM, COUNT):
+                    samples[int(match[1]) - tick] = match[2]
+            if set(samples) != {1, WARM, COUNT}:
+                raise ValueError("rebuild the host simulator with MR64_PLAYER_OPENING=1 for the playable profile")
+            (out / "player-pose.json").write_text(json.dumps(samples))
     (out / "room.txt").write_text(room + "\n")
     (out / "fs/t1/ac-buttons.bin").write_bytes(tail)
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
@@ -76,6 +91,14 @@ def check(out, log):
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
     if [s[0] for s in samples] != [str(WARM), str(COUNT)] or any(list(s[1:]) != expected[s[0]] for s in samples):
         raise ValueError("cartridge pacing window differs from the cold host route")
+    pose_file = out / "player-pose.json"
+    poses = re.findall(r"^MR64 pacing pose input=(\d+) (.+)$", text, re.M)
+    if poses and not pose_file.exists():
+        raise ValueError("missing host player pose samples")
+    if pose_file.exists():
+        expected_poses = json.loads(pose_file.read_text())
+        if [i for i, pose in poses] != ["1", str(WARM), str(COUNT)] or dict(poses) != expected_poses:
+            raise ValueError("cartridge player pose differs from the cold host route")
     match = re.search(r"^MR64 AC frames=(\d+) elapsed_us=(\d+) fps=([\d.]+)$", text, re.M)
     if not match or "MR64 DONE ok AC pacing sample " not in text:
         raise ValueError("missing completed AC pacing interval")

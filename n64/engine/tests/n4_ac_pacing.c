@@ -64,9 +64,16 @@ static void ac_after_draw(const level_t *level, const player_t *player, float se
         debugf("MR64 pacing room=%.8s\n", level->world.rooms[measured_room].name);
     }
     if (player->room != measured_room) harness_done("fail pacing replay left room");
-    if (ac_used != AC_WARM && ac_used != AC_WARM + AC_MEASURE) return;
-    rspq_wait();
+    if (ac_used != 1 && ac_used != AC_WARM && ac_used != AC_WARM + AC_MEASURE) return;
+    if (ac_used != 1) rspq_wait();
     const uint32_t now = (uint32_t)get_ticks_us();
+#ifdef MR64_PLAYER_OPENING
+    debugf("MR64 pacing pose input=%u jump=%.9f walking=%u gait=%u frame=%.9f strike=%u\n",
+           ac_used, player->jump_pose_seconds, player->walking, player->walk_variant,
+           player->walking || player->walk_variant>=GAIT_RIGHT_REST ? player->walk_frame : 0.0f,
+           player->strike_pose);
+#endif
+    if (ac_used == 1) return;
     const uint32_t frame = harness_frame_number();
     debugf("MR64 AC input=%u pos=%.6f,%.6f,%.6f yaw=%.6f stage=%.6f\n",
            ac_used, player->p[0], player->p[1], player->p[2], player->yaw, seconds);
