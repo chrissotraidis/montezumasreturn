@@ -6,6 +6,7 @@ counters. A completion fence bounds the queued RSP/RDP pipeline latency.
 """
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 
@@ -14,7 +15,7 @@ def numbers(line):
     return {key: int(value) for key, value in re.findall(r"(\w+)=(\d+)", line)}
 
 
-def check(path, completion='ok Temple complete', *, drain_prefix=False):
+def check(path, completion='ok Temple complete', *, drain_prefix=False, circus_alternate=False):
     log=path.read_text()
     sections={}
     for name, fields in re.findall(r"MR64 profile section=(\w+) (.+)",log):
@@ -54,6 +55,22 @@ def check(path, completion='ok Temple complete', *, drain_prefix=False):
                 memory_observer_scope=observer['footprint']=='allocation' and
                     observer['used'] in ('frame','allocation_and_frame'),
                 cpu_sections=set(sections)==required and all(s["count"]>0 for s in sections.values()))
+    if circus_alternate:
+        # The complete FLINGYX oracle has 3,456 controller steps and
+        # 64.151634 stage seconds. Require at least 30 presented frames
+        # per stage second and a 1 kHz sample stream within clock tolerance.
+        stage_seconds = 64.151634
+        minimum_presented = math.ceil(30 * stage_seconds)
+        minimum_samples = math.ceil(990 * stage_seconds)
+        checks["alternate_route"] = (
+            completion == "ok alternate Circus exit" and
+            sections.get("player", {}).get("count") == 3456 and
+            "MR64 campaign ticks=3456 score=5000 complete=1 " in log)
+        checks["frames"] = presentation is not None and presentation["presented"] >= minimum_presented
+        sample_rate = timing["samples"] / seconds
+        timing["samples_per_second"] = sample_rate
+        checks["sampling"] = (timing["samples"] >= minimum_samples and 990 <= sample_rate <= 1010
+                              and timing["max_gap_us"] < 5000)
     if presentation:
         checks["completed_frames"]=(presentation["pipeline"]==1 and
             presentation["presented"]==presentation["submitted"]==timing["frames"] and
@@ -69,9 +86,13 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log",type=Path)
     parser.add_argument('--completion',default='ok Temple complete')
-    parser.add_argument("--dragonfly-drain-prefix", action="store_true",
+    short_route=parser.add_mutually_exclusive_group()
+    short_route.add_argument("--circus-alternate", action="store_true",
+                             help="check the complete 64.15-second alternate Circus recording")
+    short_route.add_argument("--dragonfly-drain-prefix", action="store_true",
                         help="require 1,200 frames and 40,000 samples for the 41-second swim")
     args=parser.parse_args()
-    result=check(args.log,args.completion,drain_prefix=args.dragonfly_drain_prefix)
+    result=check(args.log,args.completion,drain_prefix=args.dragonfly_drain_prefix,
+                 circus_alternate=args.circus_alternate)
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result["passed"] else 1)

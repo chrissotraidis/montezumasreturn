@@ -176,6 +176,15 @@ int main(void) {
     for (int i=0;i<4;++i) again[12+i]=(uint8_t)(crc>>(24-8*i));
     failed+=check(snapshot_read(&state,again,fast-1,NULL) && player.fall_view,
                   "old fast-fall save reconstructs downward target");
+    walker_area_t walker_area={0};
+    actor.area=&walker_area;
+    actor.plan=(walker_plan_t){.target_x=4,.target_z=-2,.remaining=8,.last_range=3,.random=0xe1234567,.valid=true,.retreat=true};
+    const size_t navigation=snapshot_write(&state,24,again,sizeof again);
+    memset(&actor.plan,0,sizeof actor.plan);
+    failed+=check(navigation && snapshot_read(&state,again,navigation,NULL) && actor.area==&walker_area &&
+                  actor.plan.valid && actor.plan.retreat && actor.plan.remaining==8 && actor.plan.last_range==3 &&
+                  actor.plan.random==0xe1234567 && actor.plan.target_x==4 && actor.plan.target_z==-2,
+                  "walker navigation target, timer and random state round trip");
     printf("{\"passed\":%s,\"synthetic\":true,\"bytes\":%zu,\"faults\":%zu}\n",failed ? "false" : "true",length,length);
     return failed ? 1 : 0;
 }

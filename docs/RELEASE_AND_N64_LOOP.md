@@ -1,6 +1,8 @@
 # Montezuma’s Return! release and N64 continuation loop
 
-Normal Dragonfly now supplies the seventh verified default campaign exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. Aztec Circus and Halls of Montezuma remain open. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
+Normal Aztec Circus supplies the eighth verified default campaign exit. It finished with 18,500 points and 39,639 matching host states at 31.10 fps overall. The alternate also cleared. Halls remains the last default exit to verify on cartridge. [Circus results](evidence/N5/circus-finish/RESULT.md#verified-full-cartridge-runs)
+
+Normal Dragonfly supplied the seventh exit. The cartridge reached WATEND with 32,500 points and matched 46,730 host states. Normal Dragonfly averaged 28.26 fps and clipped two samples. The alternate reached WATENDX at 31.28 fps with clean audio. [Dragonfly cartridge results](evidence/N5/dragonfly-water/RESULT.md#completed-cartridge-routes)
 
 **Earlier on 28 November.** Rat Race supplied the fifth verified normal exit. Rat Race reaches the boss, earns its 5,000-point award and exits through RATEND with 26,833 matching host/cartridge states. Its 29.79 fps average misses the 30 fps target. Lair previously reached its normal exit with 19,200 points at 28.96 fps. [Rat Race cartridge evidence](evidence/N5/rat-race-lift/RESULT.md) · [Lair evidence](evidence/N5/lair-mine-timing/RESULT.md) The three moving platforms in CONMAN now match 2,778 native transforms across their first activation and outbound passage. [Halls conveyor comparison](evidence/N5/conveyors/RESULT.md)
 

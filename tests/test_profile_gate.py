@@ -11,7 +11,8 @@ SPEC.loader.exec_module(GATE)
 
 
 class ProfileGateTests(unittest.TestCase):
-    def report(self,footprint=6000000,elapsed=420000000,presentation=None,observer=None,schema=2,missing=()):
+    def report(self,footprint=6000000,elapsed=420000000,presentation=None,observer=None,schema=2,missing=(),
+               replacements=(),options=None):
         names=("player","events","actors","campaign","animation","effects","music","draw",
                "display","scene","hud","draw_audio","completion_fence","idle_audio")
         if schema is not None:
@@ -30,8 +31,28 @@ class ProfileGateTests(unittest.TestCase):
         log+="\nMR64 DONE ok Temple complete frames=12901\n"
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/"synthetic.log"
+            for old,new in replacements:
+                log=log.replace(old,new)
             path.write_text(log)
-            return GATE.check(path)
+            return GATE.check(path,**(options or {}))
+
+    def test_alternate_circus_requires_full_route_and_sampling_density(self):
+        substitutions = [
+            ("12901", "2006"), ("samples=420000", "samples=64153"),
+            ("rsp_active=100000", "rsp_active=24115"), ("rdp_active=110000", "rdp_active=24139"),
+            ("section=player count=1 ", "section=player count=3456 "),
+            ("MR64 DONE ok Temple complete", "MR64 campaign ticks=3456 score=5000 complete=1 actors=4\nMR64 DONE ok alternate Circus exit"),
+        ]
+        def check(*changes, short=True, presentation=12901):
+            return self.report(elapsed=64153380, presentation=presentation,
+                               replacements=[*substitutions, *changes],
+                               options=dict(completion="ok alternate Circus exit", circus_alternate=short))
+        self.assertTrue(check()["passed"])
+        self.assertFalse(check(short=False)["passed"])
+        self.assertFalse(check(("samples=64153", "samples=60400"))["checks"]["sampling"])
+        self.assertFalse(check(("presented=2006", "presented=1800"))["checks"]["frames"])
+        self.assertFalse(check(("player count=3456", "player count=3455"))["checks"]["alternate_route"])
+        self.assertFalse(check(presentation=None)["passed"])
 
     def test_legacy_profile_is_identified_separately(self):
         report=self.report(schema=None)

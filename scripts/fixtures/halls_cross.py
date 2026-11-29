@@ -10,6 +10,7 @@ from fixtures.halls_fastlane import HallsFastlane
 
 class HallsCross(HallsFastlane):
     fight = CatCaves.fight
+    fight_limits = CatCaves.fight_limits
     enemy = CatCaves.enemy
 
     def cross_visible(self):
