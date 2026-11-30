@@ -682,12 +682,21 @@ static void turn_step(player_t *pl, float input, float h) {
 
 // SW03 separates the body's swimming direction from the eased camera view.
 static void swim_axis(float *angle,float *rate,float input,float h,float maximum,float acceleration) {
-    const float error=input*maximum-*rate;
-    const float force=fabsf(error)<.01f ? 0 : fabsf(input)<1e-4f ? (*rate>0 ? -acceleration : acceleration) :
-        fmaxf(-1,fminf(1,error/maximum))*acceleration;
-    float next=fmaxf(-maximum,fminf(maximum,*rate+force*h));
-    if ((next>0 && *rate<0) || (next<0 && *rate>0)) next=0;
-    *rate=next;*angle+=next*h;
+    const float error = input * maximum - *rate;
+    float force;
+    if (fabsf(input) < 1e-4f) {
+        force = *rate > 0 ? -acceleration : *rate < 0 ? acceleration : 0;
+    } else if (fabsf(error) < .01f) {
+        force = 1e-8f;
+    } else {
+        force = fmaxf(-1, fminf(1, error / maximum)) * acceleration;
+    }
+    float next = fmaxf(-maximum, fminf(maximum, *rate + force * h));
+    const bool crossed = (next > 0 && *rate < 0) || (next < 0 && *rate > 0);
+    // Small reversals survive one substep during the original underwater coast.
+    if (crossed && fabsf(next) >= h * 2.5132741232) next = 0;
+    *rate = next;
+    *angle += next * h;
 }
 
 // A tick has ten substeps. Reuse the movement basis while the yaw bits match,
