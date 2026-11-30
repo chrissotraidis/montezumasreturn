@@ -1525,3 +1525,20 @@ gave an intersection over union of 1.0. An all-hidden cartridge control gave
 zero detected pixels in all six. The Android measurement uses separate
 diagnostics with the production object renderer and the recorded native camera
 views. It measures the foreground pickups independently of movement parity.
+
+The comparison also reports overlap for each eight-connected native fragment.
+At presentation 6,768 the upper pearl contributed 106 pixels and the next
+pearl down contributed 107. At 6,792 the upper pearl contributed 128 pixels
+and five pixels of the next pearl touched the lower comparison boundary.
+Removing one fragment from a same-image control reported zero overlap for
+that fragment and retained every pixel of the other at both presentations.
+
+Projecting the converted upper pearl's world position from the six recorded
+camera poses gives a second check on placement. On the last five views, its
+predicted center and the native mask centroid differed by at most 0.92 pixels
+horizontally and 1.18 vertically. At the earliest view the differences were
+3.00 and 1.19 pixels. The next pearl down at presentation 6,768 was within
+0.56 horizontally and 1.37 vertically. The clipped five-pixel fragment at
+6,792 cannot establish the center of that pearl. These are projected object
+positions compared with native pixels. Rasterized cartridge coverage still
+requires the paired Android captures.
