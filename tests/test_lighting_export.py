@@ -9,7 +9,7 @@ import tempfile
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from n64.tools.mr64conv import Converter,pack_vertices,pack_prepared,pack_batches,NO_TEXTURE
+from n64.tools.mr64conv import Converter,pack_vertices,pack_prepared,pack_batches,NO_TEXTURE,sample_shaft_floor
 from n64.tools.mr64lighting import MaterialTable,compile_particle_light_keys,compile_intensity_flicker,compile_color_program
 from src.formats import script
 from n64.tools.mesh_topology import conform_triangles
@@ -63,8 +63,22 @@ class LightingExportTests(unittest.TestCase):
         self.assertTrue(any(abs(n[1]-math.sqrt(.5))<1e-6 and abs(n[2]-math.sqrt(.5))<1e-6 for n in normals))
         pack_batches(chunks) # paired/padded vertices remain serializable
 
+    def test_shaft_floor_preserves_subdivided_seam(self):
+        floor = ((0, 0, 0), (4, 0, 0), (0, 0, 4))
+        neighbor = ((4, 0, 0), (4, 0, 4), (0, 0, 4))
+        seam = (2, 0, 2)
+        attributes = [(0, 0, 0, 1, 0)] * 3
+        def triangle(points):
+            return points, attributes, (1, 0xffffffff)
+        source = [triangle(floor), triangle(neighbor)]
+        divided = [triangle((neighbor[0], neighbor[1], seam)), triangle((seam, neighbor[1], neighbor[2]))]
+        sampled = list(sample_shaft_floor([triangle(floor), *divided], source, 1, 1))
+        self.assertEqual(len(sampled), 6)
+        self.assertEqual(sampled[4:], divided)
+
     def test_zero_area_room_face_keeps_legacy_save_geometry(self):
         conv=Converter.__new__(Converter)
+        conv.level_name="TEST.LEV"
         conv.archive=Mock()
         conv.texture=lambda name:NO_TEXTURE
         conv._room_material_table=MaterialTable()

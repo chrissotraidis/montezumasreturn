@@ -91,3 +91,21 @@ In the Android New Game entrance picture, rays through 108 of the gold square's 
 The first neutral 16 ms host update selected one point light for DWAYZ. The floor has an upward normal and zero ambient. The current palette shader interpolated between triangle corners gave a mean illumination channel of 112.54/255 at the 108 ray hits. Evaluating the same light and material at each hit gave 185.40/255. Splitting the illuminated triangle at its edge midpoints and shading those vertices gave 184.88/255. These are host lighting calculations. The native game frame supplies the color reference.
 
 Two private ten-input cartridge diagnostics isolate that triangle. The trial adds three draw triangles, one packed vertex pair and 40 geometry bytes. All 29 rooms retained identical collision and zone data, the save identity matched, and the before and after host traces were byte-identical. Both 198-file cartridge filesystem audits passed. The Android framebuffer comparison is queued. For that comparison, `check_shaft_openings.py rec` reports the same native-defined interior pixels for both builds.
+
+### Cat Caves shaft lighting on the cartridge
+
+The paired virtual Android pictures differed at 45 pixels around the gold
+floor tile. Against the original Mac picture, mean absolute red, green and
+blue errors across the fixed 56-pixel interior fell from (47.14, 29.89, 9.57)
+to (38.00, 24.32, 9.11). The tile edges stayed within two pixels. The
+direct-entry test uses the same native crop and interior for both ROMs.
+
+The production converter now adds midpoint lighting samples to the original
+upward-facing sand triangle in DWAYZ. It retains the existing triangulation
+where another face already needed an edge split. The converted mesh matched
+the Android trial's ordered triangles, corner attributes and batch sizes in
+all 29 rooms. Collision, force zones and save identity were preserved.
+The four-room RECX alternate and the previously verified Monkey Madness
+conversion reproduced their earlier geometry. The host matched all 44,778
+states from normal Cat entry and all 22,390 states after reopening the
+earlier midpoint save. Both comparisons reproduced the complete exit save.

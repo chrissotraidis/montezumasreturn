@@ -187,14 +187,18 @@ def pack_prepared(triangles, scale, materials=None):
     return chunks
 
 
-def sample_shaft_floor(triangles, sand_texture, scale):
-    """Give point lights intermediate samples on the Monkey Madness shaft floor."""
+def sample_shaft_floor(triangles, source_triangles, sand_texture, scale):
+    """Give point lights intermediate samples on the authored sand shaft floors."""
     def with_midpoints(corners):
         return list(corners) + [tuple((a + b) / 2 for a, b in zip(corners[i], corners[(i + 1) % 3]))
                                 for i in range(3)]
 
+    # Preserve the edge subdivisions already inserted at room seams.
+    source_faces = {tuple(map(tuple, points)) for points, _, payload in source_triangles
+                    if payload[0] == sand_texture}
     for positions, attributes, payload in triangles:
-        if payload[0] != sand_texture or any(uv[3] < 0.99999 for uv in attributes):
+        if (payload[0] != sand_texture or tuple(positions) not in source_faces
+                or any(uv[3] < 0.99999 for uv in attributes)):
             yield positions, attributes, payload
             continue
         # Bisect the same endpoints the cartridge receives after quantization.
@@ -342,7 +346,7 @@ class Converter:
         if conform:
             geometry = conform_triangles(prepared,scale)
             if shaft_floor:
-                geometry = sample_shaft_floor(geometry, self.textures.get("SAND3"), scale)
+                geometry = sample_shaft_floor(geometry, prepared, self.textures.get("SAND3"), scale)
             chunks = pack_prepared(geometry,scale,material_table)
         return chunks, sum(len(tris) for _, _, tris in chunks)
 
@@ -388,7 +392,8 @@ class Converter:
                 return None
             chunks,triangles=self.batches(mesh.vertices,mesh.faces,scale,room.translation,conform=True,
                                           material_table=materials,normal_for_face=normal,
-                                          shaft_floor=room.name == "APE" and self.level_name == "PLATTER.LEV")
+                                          shaft_floor=(self.level_name, room.name) in
+                                          (("PLATTER.LEV", "APE"), ("REC.LEV", "DWAYZ")))
             if zero_area:
                 self.warnings.append(f"{room.name}: omitted {zero_area} zero-area lit draw faces")
             self._room_light_pairs+=sum((len(vertices)+1)//2 for _,vertices,_ in chunks)
