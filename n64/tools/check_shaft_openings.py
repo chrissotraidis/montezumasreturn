@@ -3,7 +3,7 @@ import argparse
 import json
 from statistics import mean
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 
 def cat_opening(image):
@@ -89,7 +89,23 @@ def lair_trouser_rows(image):
     return rows
 
 
-def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
+def cat_trouser_mask(image):
+    # The unlit shaft wall is gray. Exclude the gold floor tile from the
+    # foreground search, then reject isolated color dithering on the fabric.
+    mask = Image.new("L", image.size)
+    pixels = image.load()
+    selected = mask.load()
+    for y in range(100, image.height):
+        for x in range(70, 250):
+            if 105 <= y < 135 and 150 <= x < 174:
+                continue
+            red, green, blue = pixels[x, y]
+            if red - green >= 5 and red - blue >= 8:
+                selected[x, y] = 255
+    return mask.filter(ImageFilter.MedianFilter(5))
+
+
+def compare(stage, retail_path, cartridge_path, require_fall_pose=False, measure_cat_legs=False):
     measure = {"rec": cat_opening, "un": lair_opening, "platter": monkey_opening, "christ": rat_opening}[stage]
     with Image.open(retail_path) as native, Image.open(cartridge_path) as rom:
         if native.size != (320, 200) or rom.size != (320, 240):
@@ -107,6 +123,18 @@ def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
             rom_rows = lair_trouser_rows(rom_rgb)
             pose = dict(native_trouser_rows=native_rows, cartridge_trouser_rows=rom_rows,
                         trouser_offsets=[b-a for a, b in zip(native_rows, rom_rows)])
+        if measure_cat_legs:
+            if stage != "rec":
+                raise ValueError("the Cat Caves fabric mask requires the SEEYA entrance")
+            native_mask = cat_trouser_mask(native_rgb)
+            rom_mask = cat_trouser_mask(rom_rgb)
+            native_area = native_mask.histogram()[255]
+            if not native_area:
+                raise ValueError("missing native Cat Caves fabric")
+            intersection = ImageChops.darker(native_mask, rom_mask).histogram()[255]
+            union = ImageChops.lighter(native_mask, rom_mask).histogram()[255]
+            pose.update(native_fabric_pixels=native_area, cartridge_fabric_pixels=rom_mask.histogram()[255],
+                        fabric_intersection=intersection, fabric_union=union, fabric_overlap=intersection / union)
         color = {}
         if stage in ("rec", "platter"):
             # Use the same native-defined interior for every candidate. Its
@@ -133,7 +161,8 @@ if __name__ == "__main__":
     parser.add_argument("native")
     parser.add_argument("cartridge")
     parser.add_argument("--require-fall-pose", action="store_true", help="also compare both legs in Lair")
+    parser.add_argument("--measure-cat-legs", action="store_true", help="measure fabric overlap in Cat Caves")
     args = parser.parse_args()
-    result = compare(args.stage, args.native, args.cartridge, args.require_fall_pose)
+    result = compare(args.stage, args.native, args.cartridge, args.require_fall_pose, args.measure_cat_legs)
     print(json.dumps(result, indent=2))
     raise SystemExit(int(not result["within_two_pixels"]))

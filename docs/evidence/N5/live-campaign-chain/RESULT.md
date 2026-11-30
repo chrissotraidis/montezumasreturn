@@ -637,3 +637,23 @@ and −1 rows on virtual Android. The previous three-row discrepancy is within
 the two-row tolerance in this capture. In Monkey Madness the tile edges
 differed by 0, +1 and 0 pixels. Its interior still had mean absolute RGB
 errors of 86.98, 59.14 and 19.53 levels.
+
+### Revised full replay from New Game into Cat Caves
+
+Desktop ares cleared the 75,739-input Temple route and entered Cat Caves.
+All 304 scheduled Temple states, 31 music requests and 91 pickup sounds matched
+the reference. Temple's entry and exit pictures matched the earlier Android
+campaign pixel for pixel. The Cat Caves entrance differed at 7,547 of 76,800
+pixels. The earlier Android and desktop captures had the same empty foreground.
+The revised desktop capture shows Max's legs as he looks down the shaft.
+
+In the original Mac reference, presentations 44–48 were black and presentation
+49 showed the legs. Against that first visible view, the revised desktop ROM
+showed 7,078 colored fabric pixels and the native frame showed 7,007. Their
+intersection was 6,275 pixels and their union 7,810 (80.35% overlap). The same
+test detected zero foreground fabric pixels in the earlier Android picture.
+Pass `--measure-cat-legs` to the `rec` shaft checker for this measurement. It
+uses red excess over green and blue within the foreground, excludes the gold
+floor tile and applies a 5×5 median filter. The fabric measure excludes the
+dark boot. The tile's mean absolute RGB error remained 47.14, 29.89 and 9.57
+levels across its 56 interior pixels. Same-revision Android parity is pending.
