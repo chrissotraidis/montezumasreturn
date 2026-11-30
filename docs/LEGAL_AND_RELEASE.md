@@ -433,3 +433,18 @@ Android ZIP matched the private development builds byte for byte.
 | Temple-Demo.n64 | `05a500f35d56f76779074252cd4abaab1f08a12cb5ea42e211ec8fe2f41b368c` |
 | Campaign-Entry.n64 | `b7ca05b27a426d44a1dc37cc6f0480c25469def2aa70362220fc34f0bffb87bd` |
 | Android transfer ZIP | `26991e956b1ca368a5276b41b6d6506a65d17dda1e18cc740eabc9b44585af47` |
+
+On virtual Android 15 with ParaLLEl-N64 and CXD4, both production ROMs
+entered the Temple cave from New Game and wrote generation 1 to Controller
+Pak slot A. A fresh emulator process reopened each note and resumed stereo
+audio. The stage time, note size and CRC agreed between save and load.
+
+| Cartridge | Restored stage time | Note bytes | CRC | Resumed stereo frames |
+| --- | ---: | ---: | --- | ---: |
+| Standalone Temple | 15.199862 s | 12,816 | `5c090eab` | 55,458 |
+| Full campaign | 15.167862 s | 12,833 | `bc5fff79` | 55,390 |
+
+Both ROMs inside the private Android transfer ZIP matched the files used in
+these four runs by SHA-256. The ZIP passed its member CRC checks. The
+playtest copy is named `Montezuma N64 - Temple and Campaign aca8a62.zip`.
+Physical Android, physical Kishi and stock M64Plus FZ remain open.
