@@ -251,7 +251,7 @@ static void closest_on_authored_face(const level_tri_t *tri, const float point[3
     double center[2];
     authored_plane_coordinates(point, face->origin, face->u, face->v, center);
     bool positive = false, negative = false;
-    double nearest = INFINITY;
+    double nearest_squared = INFINITY;
     float closest_x = center[0], closest_y = center[1];
     for (int j = 0; j < 3; ++j) {
         const float *start = face->vertices[j], *end = face->vertices[(j + 1) % 3];
@@ -271,9 +271,10 @@ static void closest_on_authored_face(const level_tri_t *tri, const float point[3
             x += along * ux;
             y += along * uy;
         }
-        const double distance = hypot(x - center[0], y - center[1]);
-        if (distance < nearest) {
-            nearest = distance;
+        const double dx = x - center[0], dy = y - center[1];
+        const double distance_squared = dx * dx + dy * dy;
+        if (distance_squared < nearest_squared) {
+            nearest_squared = distance_squared;
             closest_x = x;
             closest_y = y;
         }
