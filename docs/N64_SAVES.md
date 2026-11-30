@@ -626,3 +626,44 @@ The rebuilt interactive ROM also booted in the ParaLLEl-N64 core on virtual Andr
 Two fresh Android 15 ParaLLEl-N64 processes loaded private 32 KiB Controller Paks from the interactive cartridge's menu. The first selected generation two (8.575947 stage seconds) on two surfaces in FUNNEL. On a separate Pak with a corrupted newer note, the cartridge selected generation one (8.447948 seconds) on a single surface. Both tests used the same notes verified by the host above.
 
 The test driver let Max slide, turned him in place and released the stick. At the onset and release of the turn, each cartridge position (all three coordinates) and stage time agreed to all six logged decimals with a fresh host simulation. The host used neutral movement to verify the slide trajectory. Yaw was excluded because the driver applied an analog turn. Each Android process delivered 55,458 resumed stereo frames before pausing. The earlier interactive ROM and the rebuilt ROM with the shared authored-plane query both passed. The latter has SHA-256 `92063339fe9539c54c1711f8fa1ca37571674eafcd4e9d38f642d5b510fe6426`.
+
+### Standalone Temple saves across the sprite update
+
+The portable host exported three notes from the previous standalone Temple
+assets on the ordinary 84-treasure route. Two fresh 32 KiB Controller Pak
+images each carried the FUNNEL note in slot A, a later note in slot B and
+a separate 1,024-byte control note. The SDK integrity check passed for both
+cards. Extraction returned every note byte for byte.
+
+| Point on the route | Tick | Payload bytes | Remaining inputs to clear |
+| --- | ---: | ---: | ---: |
+| Moving down the slide in FUNNEL | 640 | 12,812 | 75,100 |
+| TREASURE with 83 pickups, one input before the last pickup | 75,410 | 12,833 | 330 |
+| Falling into the SEEYA exit with 84 pickups | 75,725 | 12,808 | 15 |
+
+Separate processes loaded the three extracted payloads using the rebuilt
+standalone assets. All 30 recorded gameplay fields matched on the load frame
+and after every remaining input. Each reached SEEYA with 61,450 points and
+84/84 treasures. The last fifteen inputs from the SEEYA note were neutral.
+The Android title-menu load, results and Play Again check for that card is
+queued on the interactive standalone ROM.
+
+### Controller Pak read errors during save selection
+
+A failed header read could look like an empty note. A failed payload or
+footer read could also leave incomplete information for choosing the slot
+to replace. The standalone and assembled writers now stop with the existing
+Controller Pak I/O message when either slot cannot be read. The loader also
+checks for an I/O error when reopening the selected note. An intact read of
+a damaged checksum still allows recovery from the other valid generation.
+The campaign's player directory uses the same read-error handling.
+
+Host fault injection covered header, payload and footer reads, including
+the second read immediately before restore. Each failed save preserved the
+committed note byte for byte and left the other slot unused. Failed restores
+preserved the live player's health. Interrupting a player-directory read
+also preserved the selected name and directory generation. The preceding
+writer failed the header-error regression. The full suite passed 241 tests.
+The corrected standalone and campaign ROMs passed their 213-file and
+2,736-file filesystem checks. Emulator cold-load checks for these builds
+remain pending.

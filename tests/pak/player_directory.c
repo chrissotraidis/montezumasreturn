@@ -1,6 +1,17 @@
 // Exercise the real directory reader and writer with a temporary host filesystem.
 #include <assert.h>
+#include <stdio.h>
+
+// Inject a read error on the chosen stdio call without modifying the note on disk.
+static int reads_until_error;
+static size_t read_note_bytes(void *ptr,size_t size,size_t count,FILE *file) {
+    if (reads_until_error && --reads_until_error==0)
+        assert(freopen("/dev/null","w",file));
+    return fread(ptr,size,count,file);
+}
+#define fread read_note_bytes
 #include "pak.c"
+#undef fread
 bool joypad_is_connected(int port){return port==JOYPAD_PORT_1;}
 int joypad_get_accessory_type(int port){(void)port;return JOYPAD_ACCESSORY_TYPE_CONTROLLER_PAK;}
 int cpakfs_mount(int port,const char *dir){(void)port;(void)dir;return 0;}
@@ -27,6 +38,26 @@ static void strike_note(void) {
     uint8_t stored[SNAPSHOT_MAX],legacy[SNAPSHOT_MAX];
     FILE *f=fopen(note_path(0),"rb");assert(f);
     size_t bytes=fread(stored,1,sizeof stored,f);fclose(f);
+    for (int read=1;read<=3;++read) {
+        // The generation-one note has a header, payload and directional footer.
+        player.health=.25f;
+        reads_until_error=read;
+        assert(pak_save(&state,&generation)==PAK_IO && generation==1);
+        assert(!fopen(note_path(1),"rb"));
+        reads_until_error=read;
+        assert(pak_load(&state,&generation)==PAK_IO && player.health==.25f);
+        player.health=1;
+        f=fopen(note_path(0),"rb");assert(f);
+        assert(fread(legacy,1,sizeof legacy,f)==bytes && !memcmp(legacy,stored,bytes));
+        fclose(f);
+    }
+    // The second read fetches the selected note into the restore buffer.
+    for (int read=4;read<=6;++read) {
+        reads_until_error=read;
+        player.health=.25f;
+        assert(pak_load(&state,&generation)==PAK_IO && player.health==.25f);
+    }
+    player.health=1;
     player.strike_pose=STRIKE_STRAIGHT;
     const size_t size=snapshot_write(&state,1,legacy,sizeof legacy);
     assert(size && bytes==size+8 && !memcmp(legacy,stored,size));
@@ -102,6 +133,10 @@ int main(void) {
     FILE *empty=fopen(directory_paths[0],"wb");assert(empty);fclose(empty);
     assert(pak_players_read(&p)==PAK_OK && !p.count);
     assert(pak_player_select("MAX",&p)==PAK_OK && p.count==1 && p.selected==1);
+    reads_until_error=1;
+    assert(pak_player_select("B",&p)==PAK_IO && p.count==1 && p.selected==1);
+    assert(!fopen(directory_paths[1],"rb"));
+    assert(pak_players_read(&p)==PAK_OK && p.count==1 && p.selected==1);
     free_notes=15;
     pak_use_player(&p);
     assert(!strcmp(note_path(0),"cpak1:/MR64.HB-S1 MAX.A"));

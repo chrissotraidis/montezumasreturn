@@ -82,7 +82,7 @@ static const char *note_path(int slot) {
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
-typedef struct { bool exists, owned, valid; size_t size, allocation; uint32_t generation; uint8_t strike_pose, walk_variant; float jump_seconds, walk_frame; bool walking, has_load; float previous_load[3]; } note_t;
+typedef struct { bool exists, owned, valid, io_failed; size_t size, allocation; uint32_t generation; uint8_t strike_pose, walk_variant; float jump_seconds, walk_frame; bool walking, has_load; float previous_load[3]; } note_t;
 
 static pak_result_t mount_pak(void) {
     if (!joypad_is_connected(JOYPAD_PORT_1) ||
@@ -97,10 +97,16 @@ static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0]<<24 | (uint32_t)p
 static void store_be32(uint8_t p[4],uint32_t n) {
     p[0]=(uint8_t)(n>>24);p[1]=(uint8_t)(n>>16);p[2]=(uint8_t)(n>>8);p[3]=(uint8_t)n;
 }
+static note_t finish_note_read(FILE *file,note_t note) {
+    note.io_failed=ferror(file)!=0;
+    if (fclose(file)!=0) note.io_failed=true;
+    if (note.io_failed) note.valid=false;
+    return note;
+}
 static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     note_t note={0};
     FILE *f=fopen(note_path(index),"rb");
-    if (!f) { note.exists=errno!=ENOENT; return note; }
+    if (!f) { note.io_failed=errno!=ENOENT; return note; }
     note.exists=true;
     struct stat stat;
     if (fstat(fileno(f),&stat)==0 && stat.st_size>=0) note.allocation=(size_t)stat.st_size;
@@ -110,7 +116,7 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     note.owned=header>=20 && !memcmp(data,SNAPSHOT_MAGIC,8) && snapshot_accepts_asset(state->asset_id,be32(data+16));
     // A newly-created own note can be empty if the first data write failed.
     // It contains no older committed snapshot and can be retried safely.
-    if (!header) note.owned=true;
+    if (!header && feof(f) && !ferror(f)) note.owned=true;
     if (note.owned && header==SNAPSHOT_HEADER) {
         const uint32_t size=be32(data+8);
         if (size>=SNAPSHOT_HEADER && size<=SNAPSHOT_MAX &&
@@ -170,8 +176,7 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
             }
         }
     }
-    fclose(f);
-    return note;
+    return finish_note_read(f,note);
 }
 static int newest(const note_t notes[2]) {
     if (!notes[0].valid) return notes[1].valid ? 1 : -1;
@@ -198,6 +203,7 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     uint8_t *data=malloc(SNAPSHOT_MAX),*verify=malloc(SNAPSHOT_MAX);
     if (!data || !verify) { result=PAK_IO; goto done; }
     note_t notes[2]={read_note(state,0,verify),read_note(state,1,verify)};
+    if (notes[0].io_failed || notes[1].io_failed) { result=PAK_IO; goto done; }
     const int latest=newest(notes),target=latest==0 ? 1 : 0;
     if (notes[target].exists && !notes[target].owned) { result=PAK_BAD_SAVE; goto done; }
     const uint32_t next=latest<0 ? 1 : notes[latest].generation+1;
@@ -292,9 +298,11 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     uint8_t *data=malloc(SNAPSHOT_MAX);
     if (!data) { cpakfs_unmount(JOYPAD_PORT_1); return PAK_IO; }
     note_t notes[2]={read_note(state,0,data),read_note(state,1,data)};
+    if (notes[0].io_failed || notes[1].io_failed) { result=PAK_IO; goto done; }
     const int latest=newest(notes);
     if (latest<0) { result=notes[0].exists || notes[1].exists ? PAK_BAD_SAVE : PAK_EMPTY; goto done; }
     const note_t selected=read_note(state,latest,data);
+    if (selected.io_failed) { result=PAK_IO; goto done; }
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
     if (selected.has_load)
         memcpy(state->player->previous_load,selected.previous_load,sizeof selected.previous_load);
@@ -381,7 +389,7 @@ static bool valid_directory(const player_directory_t *dir) {
 static note_t read_directory(int slot,player_directory_t *dir) {
     note_t note={0};
     FILE *f=fopen(directory_paths[slot],"rb");
-    if (!f) {note.exists=errno!=ENOENT;return note;}
+    if (!f) {note.io_failed=errno!=ENOENT; return note;}
     note.exists=true;
     struct stat st;
     if (fstat(fileno(f),&st)==0 && st.st_size>=0) note.allocation=(size_t)st.st_size;
@@ -392,14 +400,14 @@ static note_t read_directory(int slot,player_directory_t *dir) {
     if (note.size==sizeof *dir && note.owned && valid_directory(dir)) {
         note.valid=true;note.generation=be32(dir->generation);
     }
-    fclose(f);
-    return note;
+    return finish_note_read(f,note);
 }
 static pak_result_t player_directory(const char *requested,player_names_t *players) {
     pak_result_t result=mount_pak();
     if (result!=PAK_OK) return result;
     player_directory_t dirs[2]={0},next={0};
     note_t notes[2]={read_directory(0,&dirs[0]),read_directory(1,&dirs[1])};
+    if (notes[0].io_failed || notes[1].io_failed) { result=PAK_IO; goto done; }
     int last=newest(notes);
     if (last>=0) next=dirs[last];
     else for (int i=0;i<2;++i) {
