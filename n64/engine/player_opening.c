@@ -130,13 +130,15 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
 
 void player_opening_draw(const player_t *player, level_t *scene, float seconds, unsigned slot, const T3DViewport *viewport) {
     const char *room = scene->world.rooms[player->room].name;
+    // A ceiling touch can set grounded while Max is still falling from spawn.
+    const bool entrance_fall = player->spawn_fall_view && player->v[1] < 0;
     const bool descending = player->v[1] < 0 &&
         (player->spawn_fall_view || !strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
     // The settled stance is visible on a downward glance. Measure motion
     // relative to the supporting surface so a stationary rider keeps it.
     // A released shuffle has already selected a resting foot while yaw coasts.
     const bool settling = player->walk_variant >= GAIT_RIGHT_REST;
-    bool standing = player->pitch < 0 && player->grounded && PLAYER_LOCOMOTION(player) == 1 &&
+    bool standing = !entrance_fall && player->pitch < 0 && player->grounded && PLAYER_LOCOMOTION(player) == 1 &&
                     (settling || fabsf(player->yaw_rate) < .01f);
     if (standing) {
         float speed_squared = 0;
@@ -146,7 +148,7 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         }
         standing = speed_squared < .25f;
     }
-    bool walking = player->walking && player->pitch < 0;
+    bool walking = !entrance_fall && player->walking && player->pitch < 0;
     if (!walking && !standing && !descending && !player->attack_phase && !player->jump_pose_seconds) return;
     if (!geometry) load_opening();
     light_point_t selected[LIGHT_MAX_RENDER];
