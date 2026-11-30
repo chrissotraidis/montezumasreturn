@@ -17,3 +17,19 @@ With neutral input, the original Mac game keeps Max looking straight down until 
 A host trial that waits for an upward-facing contact before leveling reproduced update 88 and reduced the mean absolute pitch error across the first 160 updates from 0.874 to 0.001 radians. The normal-entry Lair controller then stalled at the BEGIN2 guard. The trial remains experimental. The published cartridge still uses the previous camera behavior.
 
 The guard timeout was a navigation failure. Max backed off the west ledge to Y −6.03 while BEGIN2 stayed at Y 4.27. Their horizontal separation was only 1.52 units. The opening controller now faces the approaching guard from the shaft entrance, where it has room to back up. It cleared normal Lair on the published physics in 49,242 inputs with 22,700 points and full health. The upward-contact camera experiment also cleared Lair with this approach in 49,256 inputs with 21,700 points and full health. A second run of the experimental route reproduced every input and gameplay row.
+
+### Holding the authored entrance view until Max lands
+
+The engine now preserves the entrance's downward camera target while Max brushes a wall or ceiling. A contact with an upward component sufficient for jumping ends the entrance behavior. Jumping, entering water or catching a rope also ends it. Later falls continue to use the existing automatic camera.
+
+In private neutral Mac captures at a 16 ms gameplay step, Lair first raised the view on update 88. Cat Caves and Rat Race continued looking straight down through all 160 sampled updates. The portable engine matched all three timings. Maximum pitch error was 0.00503 radians in Lair and below 0.000001 in the other two stages. At a 32 ms step the Lair trial first raised the camera on update 45. Its mean error was 0.0123 radians and the maximum was 0.4323 during the subsequent bounce. The 16 ms comparison can be repeated with:
+
+```sh
+python3 n64/tools/check_spawn_camera.py SIM STAGE_ASSETS CONTROLLER_RECORDING NATIVE_CAMPAIGN_CSV
+```
+
+Use the first 160 neutral updates from the normal entrance with the native clock step set to 8 ms per presentation. The checker replays the individual simulation deltas, including startup. On the previous build it failed at the first Lair input.
+
+The updated host cleared Temple with 84/84, Cat Caves with 29/88, and Lair with 20/129 and full health. Cat Caves used the `shaft-camera` route in `scripts/n64/live_cat_route.sh`. Rat Race used the 35,417-input SPINDY recovery route with C-Up held on its first 32 updates. The other five regular stages reached their exits with their existing inputs. All nine bonus recordings retained their perfect collections. A fresh host process resumed each bonus from a saved midpoint, including four save positions for the ninth bonus.
+
+During the Lair entrance, a saved flag records whether Max is still waiting for his first support. The new reader loaded five previous-build notes and five current-build notes from updates 2, 40, 87, 100 and 150. For each load, the rest of the 180-update trace exactly matched its uninterrupted originating run. Earlier readers can reject a new note saved while the entrance flag is set.

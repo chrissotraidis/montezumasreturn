@@ -49,6 +49,7 @@ typedef struct {
     float air, swim_clock, pitch_rate;
     float swim_pitch;            // SW03 body orientation; pitch remains the camera angle
     uint8_t water_mode;          // 0 dry, 2 underwater, 3 surface
+    bool spawn_fall_view;        // authored downward entrance before the first supporting contact
     bool fall_view;              // persistent automatic downward camera target
 } player_t;
 

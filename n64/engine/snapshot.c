@@ -583,9 +583,9 @@ static bool fields(io_t *io,snapshot_state_t *state) {
         const bool writing=io->mode==0 || io->mode==2;
         if (writing && (!isfinite(p->dizzy_elapsed) || p->dizzy_elapsed<0)) return false;
         const unsigned flags=(p->fall_view ? 1u : 0u) | (writing && p->dizzy_elapsed>0 ? 2u : 0u)
-                             | (writing && p->view_settling ? 4u : 0u);
+                             | (writing && p->view_settling ? 4u : 0u) | (p->spawn_fall_view ? 8u : 0u);
         const unsigned view=number(io,flags,1);
-        if (view>7 || ((view&4) && !(view&2)) || ((view&2) && !state->world->landing_impacts)) return false;
+        if (view>15 || ((view&8) && !(view&1)) || ((view&4) && !(view&2)) || ((view&2) && !state->world->landing_impacts)) return false;
         const float elapsed=(view&2) ? real(io,p->dizzy_elapsed) : 0;
         if ((view&2) && (elapsed<=0 || elapsed>=3)) return false;
         if (view&4) {
@@ -598,12 +598,13 @@ static bool fields(io_t *io,snapshot_state_t *state) {
             if (io->mode==1) memcpy(p->view_rotation,rotation,sizeof rotation);
         }
         if (io->mode==1) p->view_settling=(view&4)!=0;
-        if (io->mode==1) { p->fall_view=(view&1)!=0; p->dizzy_elapsed=elapsed; }
+        if (io->mode==1) { p->spawn_fall_view=(view&8)!=0; p->fall_view=(view&1)!=0; p->dizzy_elapsed=elapsed; }
     } else if (io->mode==1) {
         // Older records did not store a separate automatic target. Resume
         // their former stateless rule rather than inherit the live player.
         player_t *p=state->player;
         p->dizzy_elapsed=0; p->view_settling=false;
+        p->spawn_fall_view=false;
         p->fall_view=!p->water_mode && p->rope<0 && !p->grounded && p->v[1]<-5;
     }
     scene_light_fields(io,state);

@@ -60,7 +60,7 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     memcpy(pl->p, p, sizeof pl->p);
     pl->yaw = yaw;
     pl->pitch = pitch;
-    pl->fall_view = pitch < 0;
+    pl->spawn_fall_view = pl->fall_view = pitch < 0;
     pl->health = 1;
     pl->air = 1;
     pl->rope = -1;
@@ -896,7 +896,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 #ifdef MR64_PLAYER_OPENING
             pl->jump_pose_seconds = h;
 #endif
-            pl->fall_view = false;
+            pl->spawn_fall_view = pl->fall_view = false;
             pl->jump_timer = JUMP_FLOAT_TIME;
             pl->jump_spent = true;
             floating = true;
@@ -1005,6 +1005,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         (pl->contacts[0].flags & pl->contacts[1].flags & TRI_AUTHORED_PLANE);
     if (corner) constrain_corner(pl->contacts, v);
     for (int c = 0; c < pl->contact_count; ++c) {
+        if (pl->contacts[c].n[1] > JUMP_MIN_UP) pl->spawn_fall_view = false;
         safe_landing |= (pl->contacts[c].flags & (CONTACT_SAFE_LANDING | TRI_DRUM)) != 0;
         if (corner || (!level->authored_contacts && pl->contacts[c].depth < REST_DEPTH)) continue;
         float rel[3];
@@ -1059,7 +1060,9 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         pl->dizzy_elapsed += h;
         if (pl->dizzy_elapsed >= 3) pl->dizzy_elapsed = 0;
     }
-    if (wet || pl->grounded) pl->fall_view=false;
+    // An entrance can start against a shaft wall or ceiling before Max lands.
+    if (wet) pl->spawn_fall_view = false;
+    if (wet || (pl->grounded && !pl->spawn_fall_view)) pl->fall_view=false;
     else if (pl->v[1] < -PITCH_FALL_SPEED) pl->fall_view=true;
     const float look = oriented && wet ? pl->swim_pitch : pl->fall_view ? -(float)M_PI / 2 : 0;
     const float step = PITCH_RATE * h;
@@ -1433,7 +1436,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // falling view. Native samples move the view once per tick at
     // pi radians/second, clamp at +/-pi/2 and prefer Up when both are held.
     // A rope has no free-motion substeps to recenter its released glance.
-    if (pl->rope>=0) { pl->fall_view=false; pl->dizzy_elapsed=0; }
+    if (pl->rope>=0) { pl->spawn_fall_view=pl->fall_view=false; pl->dizzy_elapsed=0; }
     const uint16_t glance = in->held & (ACT_GLANCE_UP | ACT_GLANCE_DOWN);
     if (pl->dizzy_elapsed > 0) {
         const float phase = (float)M_PI * pl->dizzy_elapsed;
