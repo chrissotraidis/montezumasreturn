@@ -54,6 +54,15 @@ static unsigned authored_plane_failures(void) {
         if (result.count!=1 || result.hits[0].distance!=distances[i] ||
             memcmp(result.hits[0].n,normals[i],sizeof normals[i])) ++failures;
     }
+    // The stage allocator can reuse the address with a different plane or face.
+    result_t shifted={0}, shrunk={0};
+    tri.d=.375f;
+    world_tri_query_indexed(&tri,NULL,1,centers[0],1,hit,&shifted);
+    if (shifted.count!=1 || shifted.hits[0].distance!=.375f) ++failures;
+    tri.v[1][0]=.25f;
+    tri.v[2][2]=.25f;
+    world_tri_query_indexed(&tri,NULL,1,centers[0],1,hit,&shrunk);
+    if (shrunk.count) ++failures;
     return failures;
 }
 static uint32_t random_state=0x64981375;

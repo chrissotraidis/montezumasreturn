@@ -193,13 +193,25 @@ static void authored_plane_coordinates(const float point[3], const float origin[
     }
 }
 
-static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
+typedef struct {
+    level_tri_t source;
+    float origin[3], u[3], v[3], vertices[3][2], directions[3][2];
+    double lengths[3];
+} authored_face_t;
+
+static const authored_face_t *prepare_authored_face(const level_tri_t *tri) {
+    // Room allocations can be reused after a stage change. Validate the
+    // geometry in the slot before reusing its projected face and edge axes.
+    static authored_face_t cache[32];
+    authored_face_t *face = &cache[((uintptr_t)tri >> 4) & 31];
+    if (memcmp(&face->source, tri, sizeof *tri) == 0) return face;
+    face->source = *tri;
     const float *normal = tri->n;
     int axis = 0;
     for (int k = 1; k < 3; ++k)
         if (fabsf(normal[k]) < fabsf(normal[axis])) axis = k;
 
-    float origin[3], u[3], v[3];
+    float *origin = face->origin, *u = face->u, *v = face->v;
     double squared_length = 0;
     for (int k = 0; k < 3; ++k) {
         origin[k] = normal[k] * tri->d;
@@ -213,24 +225,39 @@ static void closest_on_authored_face(const level_tri_t *tri, const float point[3
         v[k] = (double)normal[a] * u[b] - (double)normal[b] * u[a];
     }
 
-    double center[2], projected[2];
-    float vertices[3][2];
-    authored_plane_coordinates(point, origin, u, v, center);
+    double projected[2];
+    float (*vertices)[2] = face->vertices;
     for (int j = 0; j < 3; ++j) {
         authored_plane_coordinates(tri->v[j], origin, u, v, projected);
         vertices[j][0] = projected[0];
         vertices[j][1] = projected[1];
     }
 
+    for (int j = 0; j < 3; ++j) {
+        const float *start = vertices[j], *end = vertices[(j + 1) % 3];
+        const float dx = end[0] - start[0], dy = end[1] - start[1];
+        const double length = hypot(dx, dy);
+        face->lengths[j] = length;
+        if (length > 0) {
+            face->directions[j][0] = dx / length;
+            face->directions[j][1] = dy / length;
+        }
+    }
+    return face;
+}
+
+static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
+    const authored_face_t *face = prepare_authored_face(tri);
+    double center[2];
+    authored_plane_coordinates(point, face->origin, face->u, face->v, center);
     bool positive = false, negative = false;
     double nearest = INFINITY;
     float closest_x = center[0], closest_y = center[1];
     for (int j = 0; j < 3; ++j) {
-        const float *start = vertices[j], *end = vertices[(j + 1) % 3];
-        const float dx = end[0] - start[0], dy = end[1] - start[1];
-        const double edge_length = hypot(dx, dy);
+        const float *start = face->vertices[j], *end = face->vertices[(j + 1) % 3];
+        const double edge_length = face->lengths[j];
         if (edge_length == 0) continue;
-        const float ux = dx / edge_length, uy = dy / edge_length;
+        const float ux = face->directions[j][0], uy = face->directions[j][1];
         const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
         const double side = (double)rx * uy - (double)ry * ux;
         positive |= side > 0;
@@ -254,7 +281,7 @@ static void closest_on_authored_face(const level_tri_t *tri, const float point[3
     // Mixed edge signs place the projected center outside the face.
     const float x = positive && negative ? closest_x : (float)center[0];
     const float y = positive && negative ? closest_y : (float)center[1];
-    for (int k = 0; k < 3; ++k) out[k] = (origin[k] + x * u[k]) + y * v[k];
+    for (int k = 0; k < 3; ++k) out[k] = (face->origin[k] + x * face->u[k]) + y * face->v[k];
 }
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
