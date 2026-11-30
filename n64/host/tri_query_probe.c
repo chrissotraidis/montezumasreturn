@@ -39,6 +39,23 @@ static void reference(const level_tri_t *tris,const uint32_t *order,const float 
         world_contact_texture=LEVEL_NO_TEXTURE;
     }
 }
+// The authored plane sits above the plane through the rounded corners.
+// Check face, edge and vertex contacts from both sides of that plane.
+static unsigned authored_plane_failures(void) {
+    level_tri_t tri={.v={{0,0,0},{4,0,0},{0,0,4}},.n={0,1,0},.d=.25f,
+                     .flags=TRI_AUTHORED_PLANE};
+    const float centers[][3]={{1,.75f,1},{1,-.25f,1},{-.375f,.75f,1},{-.375f,.75f,0}};
+    const float distances[]={.5f,.5f,.625f,.625f};
+    const float normals[][3]={{0,1,0},{0,-1,0},{-.6f,.8f,0},{-.6f,.8f,0}};
+    unsigned failures=0;
+    for (unsigned i=0;i<4;++i) {
+        result_t result={0};
+        world_tri_query_indexed(&tri,NULL,1,centers[i],1,hit,&result);
+        if (result.count!=1 || result.hits[0].distance!=distances[i] ||
+            memcmp(result.hits[0].n,normals[i],sizeof normals[i])) ++failures;
+    }
+    return failures;
+}
 static uint32_t random_state=0x64981375;
 static float random_unit(void) {
     random_state=random_state*1664525u+1013904223u;
@@ -48,7 +65,7 @@ int main(void) {
 #ifdef MR64_TRI_QUERY_ROM
     harness_init("sphere query differential");
 #endif
-    unsigned failures=0,contacts=0;
+    unsigned failures=authored_plane_failures(),contacts=0;
     const unsigned cases=262144;
     for (unsigned i=0;i<cases;++i) {
         const unsigned axis=i%3,u=(axis+1)%3,v=(axis+2)%3;

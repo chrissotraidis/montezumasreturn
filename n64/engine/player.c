@@ -180,6 +180,83 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
     for (int i = 0; i < 3; ++i) out[i] = a[i] + ab[i] * v + ac[i] * w;
 }
 
+// The stored BSP plane can differ slightly from the plane through the three
+// rounded world vertices. Project the sphere and the face into its 2D frame.
+static void authored_plane_coordinates(const float point[3], const float origin[3],
+                                       const float u[3], const float v[3], double xy[2]) {
+    xy[0] = xy[1] = 0;
+    for (int k = 0; k < 3; ++k) {
+        const double offset = (double)point[k] - origin[k];
+        // Preserve the reference coordinate transform's float intermediates.
+        xy[0] += (k == 1 ? (float)offset : offset) * u[k];
+        xy[1] += (double)(float)offset * v[k];
+    }
+}
+
+static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
+    const float *normal = tri->n;
+    int axis = 0;
+    for (int k = 1; k < 3; ++k)
+        if (fabsf(normal[k]) < fabsf(normal[axis])) axis = k;
+
+    float origin[3], u[3], v[3];
+    double squared_length = 0;
+    for (int k = 0; k < 3; ++k) {
+        origin[k] = normal[k] * tri->d;
+        u[k] = (k == axis) - (double)normal[k] * normal[axis];
+        squared_length += (double)u[k] * u[k];
+    }
+    const double length = sqrt(squared_length);
+    for (int k = 0; k < 3; ++k) u[k] /= length;
+    for (int k = 0; k < 3; ++k) {
+        const int a = (k + 1) % 3, b = (k + 2) % 3;
+        v[k] = (double)normal[a] * u[b] - (double)normal[b] * u[a];
+    }
+
+    double center[2], projected[2];
+    float vertices[3][2];
+    authored_plane_coordinates(point, origin, u, v, center);
+    for (int j = 0; j < 3; ++j) {
+        authored_plane_coordinates(tri->v[j], origin, u, v, projected);
+        vertices[j][0] = projected[0];
+        vertices[j][1] = projected[1];
+    }
+
+    bool positive = false, negative = false;
+    double nearest = INFINITY;
+    float closest_x = center[0], closest_y = center[1];
+    for (int j = 0; j < 3; ++j) {
+        const float *start = vertices[j], *end = vertices[(j + 1) % 3];
+        const float dx = end[0] - start[0], dy = end[1] - start[1];
+        const double edge_length = hypot(dx, dy);
+        if (edge_length == 0) continue;
+        const float ux = dx / edge_length, uy = dy / edge_length;
+        const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
+        const double side = (double)rx * uy - (double)ry * ux;
+        positive |= side > 0;
+        negative |= side < 0;
+        const float along = (double)rx * ux + (double)ry * uy;
+        float x = start[0], y = start[1];
+        if (along >= edge_length) {
+            x = end[0];
+            y = end[1];
+        } else if (along > 0) {
+            x += along * ux;
+            y += along * uy;
+        }
+        const double distance = hypot(x - center[0], y - center[1]);
+        if (distance < nearest) {
+            nearest = distance;
+            closest_x = x;
+            closest_y = y;
+        }
+    }
+    // Mixed edge signs place the projected center outside the face.
+    const float x = positive && negative ? closest_x : (float)center[0];
+    const float y = positive && negative ? closest_y : (float)center[1];
+    for (int k = 0; k < 3; ++k) out[k] = (origin[k] + x * u[k]) + y * v[k];
+}
+
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
 // Flags of the room triangle being reported (TRI_DRUM), for resolve_touch.
 enum { CONTACT_SAFE_LANDING = 0x8000 };
@@ -198,7 +275,8 @@ void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uin
         const float plane = dot3(tri->n, p) - tri->d;
         if (plane > reach || plane < -reach) continue;
         float q[3], delta[3];
-        world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
+        if (tri->flags & TRI_AUTHORED_PLANE) closest_on_authored_face(tri, p, q);
+        else world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
         for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
         const float dist2=dot3(delta,delta);
         if (dist2>far2) continue;

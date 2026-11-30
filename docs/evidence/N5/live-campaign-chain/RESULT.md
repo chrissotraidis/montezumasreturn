@@ -365,3 +365,5 @@ full-campaign cartridge's Lair entrance. The first five scheduled Lair
 states through input 1,000 also matched. This check covers the lower-cave
 integration cartridge. The falling damage difference from the Mac on this
 route remains visible in the earlier lower-cave comparison.
+
+The same uninterrupted ares run subsequently finished Lair in UNDONE and entered Dragonfly in WENTER. All 193 scheduled Lair states matched the independent host trace across 47,863 inputs. Lair ended with 20/129 treasures, 20,700 points, full health and three hats. Across Temple, Cat and Lair the checker matched all 528 scheduled states. The mixer delivered 72,470,016 stereo frames with zero underruns or clipped samples. All 145,408 audited cached samples matched.

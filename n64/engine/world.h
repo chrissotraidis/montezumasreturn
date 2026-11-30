@@ -29,10 +29,10 @@ typedef struct {
 typedef struct {
     float v[3][3];           // world-space corners
     float n[3], d;           // plane: dot(n, p) = d
-    uint16_t texture, flags;   // flags: TRI_DRUM
+    uint16_t texture, flags;   // flags below
 } level_tri_t;
 
-enum { TRI_DRUM = 1 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
+enum { TRI_DRUM = 1, TRI_AUTHORED_PLANE = 0x4000 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
 
 // Directional FORCE.OAT zones act inside a world-space box. For velocity
 // fields, direction is the target velocity and drag is the response rate.
