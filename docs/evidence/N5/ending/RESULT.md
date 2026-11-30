@@ -207,3 +207,10 @@ A second control slowed the soundtrack by a factor of 22,050/21,225 and added
 the same silence. All twenty positions fell within 30 ms of the expected
 passage-center timing. An actual Android soundtrack capture is queued for the
 ROM that passed the ParaLLEl-RSP color check.
+
+The paired desktop ares replay of the revised ending cartridge completed
+the first seven stages from New Game and entered Rat Race. All 1,471
+scheduled checkpoints across 365,251 controller inputs matched the host,
+along with 142 room-music events and 320 pickup sounds. The fifteen complete
+entrance and exit pictures matched the virtual Android replay pixel for
+pixel. The ending drain on this desktop run remains pending.
