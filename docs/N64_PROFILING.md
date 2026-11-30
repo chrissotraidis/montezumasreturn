@@ -379,3 +379,35 @@ The old and new selectors returned identical ordered room lists for 435,519 camp
 Four alternating host timing samples replayed the 1,209 NGCAVE positions 500 times each. Median CPU time fell from 37.94 to 35.76 ms (5.7%) for the room selector. The MIPS compiler allocated the same 392-byte recursive stack frame in both versions. Both interactive cartridges built, and their filesystem checks covered 213 Temple files and 2,736 campaign files. Android frame-rate and Pak checks for this revision remain open.
 
 Longer native camera recordings subsequently supplied 34,771 Cat Caves samples and 4,245 Rat Race samples. The ordered room lists from the old and new N64 selectors matched at every one of those additional viewpoints, using the native camera positions, yaw and pitch with zero roll. [Entrance framebuffer comparisons](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-and-rat-race-entrance-landmarks-against-the-native-mac)
+
+### Measuring the slow FLEX fight on virtual Android
+
+On the campaign replay with diagnostic screenshots disabled, the slowest
+Temple window was wholly in FLEX, from inputs 7,127 through 7,255 at 12.93
+fps. Max turned and struck, his score went from 5,200 to 6,200, and health
+and treasure remained at 88% and eight. The same room contained the minimum
+on the screenshot-enabled run. Across all seven whole-room FLEX windows on
+the screenshot-free run, the median was 28.18 fps and four fell below 30.
+
+The standalone timing fixture starts from a private save at tick 6,850.
+After 128 warm-up inputs it measures the next 1,024 inputs, including the
+slow fight. The host restored all 1,153 states and checked Max's first-person
+pose at three boundaries. The ordinary build and a private trial omitting
+the per-input serial text use identical cartridge filesystems (214 files).
+Across the 1,024 measured inputs the assembled replay emitted 38 button-change
+messages. The paired cartridge measurement is pending.
+
+For Android logs, build the probe with short framebuffer rows, extract the
+picture using `scripts/n64/decode_core_frames.py LOG NEW_CAPTURE_DIR`, then
+run `n64/tools/temple_ac_pacing.py check FIXTURE LOG --captures NEW_CAPTURE_DIR`
+with the project Python. The same checks of gameplay state, pose, complete
+draw count, lighting counters and framebuffer apply to desktop and Android.
+
+Replaying the same saved interval on the host gave 512 scheduled draws.
+Portal traversal selected FLEX on every draw, CURVE on 445 and DROP on 37.
+Fifty-eight draws selected one room, 426 selected two and 28 selected three.
+There were five active lights at every draw. CURVE and DROP have no placed
+object instances. FLEX has two BALD models, two F2 models, one FLEXO3 and one
+ELITE, in addition to twelve invisible frame instances. These are counts from
+room selection and placement. They do not measure the cost of drawing each
+room or the number of triangles that reached the screen.

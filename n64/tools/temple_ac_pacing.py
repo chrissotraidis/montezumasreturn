@@ -85,8 +85,8 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
 
 
-def check(out, log):
-    text = log.read_text()
+def check(out, log, captures=None):
+    text = re.sub(r"^mupen64plus: IS64: ", "", log.read_text(), flags=re.M)
     expected = json.loads((out / "expected.json").read_text())
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
     if [s[0] for s in samples] != [str(WARM), str(COUNT)] or any(list(s[1:]) != expected[s[0]] for s in samples):
@@ -122,7 +122,7 @@ def check(out, log):
     capture = re.search(r"^MR64 AC final_frame=(\d+)$", text, re.M)
     if not capture:
         raise ValueError("missing final AC frame marker")
-    with Image.open(log.parent / f"frame-{capture[1]}.png") as image:
+    with Image.open((captures or log.parent) / f"frame-{capture[1]}.png") as image:
         rgb = image.convert("RGB")
         if rgb.size != (320, 240) or rgb.getbbox() is None:
             raise ValueError("expected a visible 320 by 240 room frame")
@@ -143,6 +143,7 @@ if __name__ == "__main__":
     audit = commands.add_parser("check")
     audit.add_argument("out", type=Path)
     audit.add_argument("log", type=Path)
+    audit.add_argument("--captures", type=Path, help="decoded framebuffer directory (defaults to the log directory)")
     args = vars(parser.parse_args())
     if args.pop("command") == "prepare":
         prepare(**args)
