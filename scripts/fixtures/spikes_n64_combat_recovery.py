@@ -8,6 +8,7 @@ from fixtures.spikes_n64_complete import SpikesN64Complete
 
 
 class SpikesN64CombatRecovery(SpikesN64Complete):
+    first_pad_threshold = .54
     skull_approach = 1.8
     skull_retreat = 1.5
     skull_strike = 2.1
@@ -25,7 +26,7 @@ class SpikesN64CombatRecovery(SpikesN64Complete):
         prior, end = self.first_pad_normal(), self.t + 14
         while self.t < end:
             now = self.first_pad_normal()
-            if now >= .54 and prior < .54:
+            if prior < self.first_pad_threshold <= now:
                 break
             prior = now
             yield ()
