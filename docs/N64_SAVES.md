@@ -687,3 +687,16 @@ Changing one pixel in either region or removing the card-retention receipt
 failed its corresponding check. The audio captured around this scorecard
 was silent. Resumed gameplay audio is checked separately in the ordinary
 mid-stage restore.
+
+### Campaign and bonus saves after the Lair collision change
+
+The portable simulator built from the clean `230a198` source archive
+restored an older midpoint save for each of the nine regular stages against
+the freshly converted campaign assets. All 217,771 restored and subsequent
+player rows matched the recorded regular-stage routes through their exits.
+
+Twelve earlier saves span all nine bonus stages, including four points in
+Bonus 9. Their 15,107 restored and subsequent rows matched fresh-start
+runs from the prior simulator. All 21 source notes retained their original
+bytes. These are fresh-process host checks. The interactive ROMs have
+separate Android Controller Pak tests.

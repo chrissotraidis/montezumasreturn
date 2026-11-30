@@ -1,18 +1,20 @@
 # N64 resume plan
 
-The latest independently rebuilt ROMs include the Controller Pak read-error fix from revision
-`fe81a67`. Both cartridge byte orders and the Android ZIP reproduced from the source archive.
-The standalone cold-load test uses an earned 84/84 note fifteen neutral inputs before the exit.
-[Save tests](N64_SAVES.md#standalone-temple-saves-across-the-sprite-update) · [Checksums](LEGAL_AND_RELEASE.md#rebuilding-the-controller-pak-read-error-fix)
+The latest independently rebuilt interactive ROMs are from `230a198`. The
+standalone Temple and assembled campaign cartridges in both byte orders, and
+the private Android ZIP, matched a fresh GitHub source archive build. A host
+built from that archive cold-loaded nine earlier regular-stage saves and twelve
+bonus saves. All 232,878 subsequent states matched through the exits.
+[Checksums](LEGAL_AND_RELEASE.md#rebuilding-the-lair-collision-change) ·
+[Save comparisons](N64_SAVES.md#campaign-and-bonus-saves-after-the-lair-collision-change)
 
-The preceding independently rebuilt sprite-renderer ROMs are from revision
-`0733482`. Fresh regular and bonus host routes passed, including twelve
-earlier bonus saves. The active Android checks cover the production Circus
-frame, standalone Temple staircase views and prior-save upgrades.
-The private `aca8a62` transfer ZIP remains the Android playtest build.
-[Rebuild and checksums](LEGAL_AND_RELEASE.md#rebuilding-the-placed-sprite-update)
-· [Route coverage](evidence/N5/aztec-circus/RESULT.md#authored-sprite-mode-in-the-standalone-and-campaign-builds)
-· [Android playtest results](LEGAL_AND_RELEASE.md#rebuilding-the-portal-depth-update)
+The preceding Controller Pak read-error build cold-loaded an earned standalone
+84/84 save on virtual Android, displayed the 65,450-point scorecard and restarted
+through Play Again. The current build’s fresh-process Android save checks and
+full standalone replay are queued. The private `aca8a62` transfer ZIP remains
+the tested Android playtest copy.
+[Scorecard and Pak evidence](N64_SAVES.md#cold-restore-through-the-standalone-temple-scorecard-on-android) ·
+[Android playtest results](LEGAL_AND_RELEASE.md#rebuilding-the-portal-depth-update)
 
 The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. The interactive and fixed-input trial cartridges are assembled. The interactive cartridge booted on virtual Android 15 and cold-loaded both a cave save and two mid-slide saves. Its slide positions matched the host after loading. Cartridge pacing and the new full-route replay remain open. [Android slide saves](N64_SAVES.md#android-cartridge-restores-on-the-temple-slide) [Cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#assembling-the-authored-plane-temple-cartridges) [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
 
