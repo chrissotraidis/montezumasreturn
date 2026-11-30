@@ -83,3 +83,11 @@ color-cache AV experiment failed at **22.772539 fps**; it predates both recorded
 room commands and this transfer and is retained as that variant's failure.
 There is no new AV timing, memory, earned-Pak, secondary-emulator or physical
 hardware pass for the corrected variant. Owner build and its saves are unchanged.
+
+## Cat Caves shaft floor under a point light
+
+In the Android New Game entrance picture, rays through 108 of the gold square's 110 pixels hit the SAND3 floor in DWAYZ. The nearest surface outside its left edge was the rock wall in SEEYA. The Cat Caves source texture had mean RGB (180.13, 124.18, 45.68). The resized PNG averaged (180.37, 124.40, 45.92), and the decoded CI4 cartridge sprite averaged (185.47, 127.76, 46.57). The texture conversion preserves the overall brightness. In the actual frame, mean absolute channel error against the original Mac was (47.14, 29.89, 9.57) over a fixed 56-pixel interior. [Landmark measurements](../live-campaign-chain/RESULT.md#cat-caves-and-rat-race-entrance-landmarks-against-the-native-mac)
+
+The first neutral 16 ms host update selected one point light for DWAYZ. The floor has an upward normal and zero ambient. The current palette shader interpolated between triangle corners gave a mean illumination channel of 112.54/255 at the 108 ray hits. Evaluating the same light and material at each hit gave 185.40/255. Splitting the illuminated triangle at its edge midpoints and shading those vertices gave 184.88/255. These are host lighting calculations. The native game frame supplies the color reference.
+
+Two private ten-input cartridge diagnostics isolate that triangle. The trial adds three draw triangles, one packed vertex pair and 40 geometry bytes. All 29 rooms retained identical collision and zone data, the save identity matched, and the before and after host traces were byte-identical. Both 198-file cartridge filesystem audits passed. The Android framebuffer comparison is queued. For that comparison, `check_shaft_openings.py rec` reports the same native-defined interior pixels for both builds.

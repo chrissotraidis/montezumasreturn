@@ -3,7 +3,7 @@ import argparse
 import json
 from statistics import mean
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 
 def cat_opening(image):
@@ -46,11 +46,24 @@ def compare(stage, retail_path, cartridge_path):
         if native.size != (320, 200) or rom.size != (320, 240):
             raise ValueError("expected 320x200 native and 320x240 cartridge captures")
         viewport = native.convert("RGB").crop((56, 36, 260, 164))
-        reference = measure(viewport.resize(rom.size, Image.Resampling.NEAREST))
-        candidate = measure(rom.convert("RGB"))
+        native_rgb = viewport.resize(rom.size, Image.Resampling.NEAREST)
+        rom_rgb = rom.convert("RGB")
+        reference = measure(native_rgb)
+        candidate = measure(rom_rgb)
+        color = {}
+        if stage == "rec":
+            # Use the same native-defined interior for every candidate. Its
+            # two-pixel inset leaves room for the geometry tolerance above.
+            left, top, right, bottom = reference["edges"]
+            interior = (left + 2, top + 2, right - 1, bottom - 1)
+            if interior[2] <= interior[0] or interior[3] <= interior[1]:
+                raise ValueError("native square is too small for the color comparison")
+            difference = ImageChops.difference(native_rgb.crop(interior), rom_rgb.crop(interior))
+            color = dict(interior_box=interior, interior_pixels=difference.width*difference.height,
+                         mean_absolute_rgb_error=ImageStat.Stat(difference).mean)
     errors = [b-a for a, b in zip(reference["edges"], candidate["edges"])]
     return dict(stage=stage, native=reference, cartridge=candidate, edge_offsets=errors,
-                within_two_pixels=max(map(abs, errors)) <= 2)
+                within_two_pixels=max(map(abs, errors)) <= 2, **color)
 
 
 if __name__ == "__main__":
