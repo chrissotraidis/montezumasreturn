@@ -223,3 +223,7 @@ python3 n64/tools/check_dragonfly_inventory.py perfect "$OUT/host.csv" "$OUT/hos
 ```
 
 All nine regular stages now have normal-entry clears on this host trial. Ten private Lair saves from the two previous camera revisions also reopened. From updates 2, 40, 87, 100 and 150 on each revision, every remaining state through update 181 matched its source run.
+
+The assembled swim-trial diagnostic cartridge contains the nine verified input recordings. A separate host run read them back from the assembled filesystem and reproduced all 436,508 inputs through the nine exits. The cartridge filesystem audit verified 2,745 entries against the linked image. The New Game through ending emulator check is queued behind the active Android campaign.
+
+The interactive standalone and full-campaign compatibility builds also passed their filesystem checks (213 and 2,736 entries). Packaging verified the two byte orders and the ParaLLEl options. The resulting private swim-trial ZIP has SHA-256 `99c4f565b2f9a9b13d5ddacb2f1d9706bf712b7595dc2900649f237a2565a9e8`. Android boot, play and cold-load checks for these two trial builds are pending.
