@@ -451,3 +451,12 @@ contacts reproduced the gameplay and entity trace through input 5,659 byte
 for byte. Its particle trace matched all 24,231 active-particle records in the
 prefix, as well as emitter clocks and population counts. The paired cartridge
 timing test is queued before changing the production physics path.
+
+The same private particle change also passed the complete standalone Temple
+route, all nine regular routes (435,510 inputs) and all nine bonuses (24,686
+inputs) with the rebuilt sprite assets. Each regular-stage gameplay trace
+matched the uninterrupted per-stage reference at every tick. The SHA-256 of
+each full bonus gameplay trace matched the baseline simulator, and twelve
+earlier bonus saves reproduced their reference tails. These are host gameplay
+checks. Particle-by-particle comparisons cover the Cat Caves prefix above.
+The emulator timing comparison remains pending.
