@@ -381,3 +381,9 @@ The uninterrupted Android New Game reached normal Rat Race entry after seven cle
 At the first input of each stage, the Android cartridge and the earlier desktop ares campaign capture differed at the following numbers of RGB pixels out of 76,800. Temple differed at 8,361, Cat Caves at 45,176, Lair at 52,780, Dragonfly at zero, Monkey at zero, Circus at zero, Spikes at 67,404 and Rat Race at 11,095. The Spikes captures show the same skull-lined passage and initial HUD values. Max’s legs appear in the Android foreground, and the ceiling-to-wall boundary sits higher in the picture. These figures compare different builds on different emulators. The same-ROM desktop comparison is pending.
 
 For Dragonfly, the independent native Mac entrance comparison located the ceiling edge within 0.125 cartridge rows, with a maximum difference of 2.14 levels in the sampled ceiling and wall RGB channel means.
+
+### Spikes entrance against the original Mac view
+
+An automated native run entered INCOME directly with neutral controls and captured every presentation through the first ten gameplay ticks. Frame 67 was the first gameplay picture. After cropping the native 204 × 128 gameplay viewport and scaling it to 320 × 240, the gold opening at the far end of the shaft started on row 101 in all 17 center columns. The corrected campaign's Android entrance matched row 101 in all 17. The earlier desktop campaign capture put the same edge on row 110. This measures one architectural feature. The native picture also shows an asymmetric leg pose, with one boot extended farther into view. Both Android boots appear at similar heights.
+
+Run `python3 n64/tools/check_spikes_opening_view.py NATIVE_FIRST_GAMEPLAY.ppm CARTRIDGE_ENTRANCE.png` on private captures. The measurement allows two cartridge rows, equivalent to about one native viewport row. The corrected Android capture passed and the earlier desktop capture failed by nine rows.
