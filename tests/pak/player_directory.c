@@ -1,6 +1,8 @@
 // Exercise the real directory reader and writer with a temporary host filesystem.
 #include <assert.h>
 #include <stdio.h>
+#include <errno.h>
+#include <string.h>
 
 // Inject a read error on the chosen stdio call without modifying the note on disk.
 static int reads_until_error;
@@ -9,9 +11,19 @@ static size_t read_note_bytes(void *ptr,size_t size,size_t count,FILE *file) {
         assert(freopen("/dev/null","w",file));
     return fread(ptr,size,count,file);
 }
+static const char *unreadable_path;
+static FILE *open_note_file(const char *path,const char *mode) {
+    if (unreadable_path && !strcmp(mode,"rb") && !strcmp(path,unreadable_path)) {
+        errno=EIO;
+        return NULL;
+    }
+    return fopen(path,mode);
+}
+#define fopen open_note_file
 #define fread read_note_bytes
 #include "pak.c"
 #undef fread
+#undef fopen
 bool joypad_is_connected(int port){return port==JOYPAD_PORT_1;}
 int joypad_get_accessory_type(int port){(void)port;return JOYPAD_ACCESSORY_TYPE_CONTROLLER_PAK;}
 int cpakfs_mount(int port,const char *dir){(void)port;(void)dir;return 0;}
@@ -67,6 +79,14 @@ static void strike_note(void) {
     assert(pak_save(&state,&generation)==PAK_OK && generation==2);
     f=fopen(note_path(1),"rb");assert(f);
     assert(fread(stored,1,sizeof stored,f)==size);fclose(f);
+    // The older slot is readable, but the latest committed slot cannot be opened.
+    unreadable_path=note_path(1);
+    player.health=.25f;
+    assert(pak_load(&state,&generation)==PAK_IO && generation==2 && player.health==.25f);
+    assert(pak_save(&state,&generation)==PAK_IO && generation==2);
+    unreadable_path=NULL;
+    assert(pak_load(&state,&generation)==PAK_OK && generation==2 && player.health==1);
+
     player.attack_kind=ATTACK_PUNCH;
     player.jump_pose_seconds=.656f;
     player.strike_pose=STRIKE_TURN_LEFT;

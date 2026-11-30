@@ -663,7 +663,7 @@ the second read immediately before restore. Each failed save preserved the
 committed note byte for byte and left the other slot unused. Failed restores
 preserved the live player's health. Interrupting a player-directory read
 also preserved the selected name and directory generation. The preceding
-writer failed the header-error regression. The full suite passed 241 tests.
+writer returned success after an injected header error and replaced the only committed 467-byte note with different contents under the same generation. The corrected build also reported I/O failure when opening the newest of two valid notes failed. Once access returned, the original newest generation loaded successfully. The full suite passed 241 tests.
 The corrected standalone and campaign ROMs passed their 213-file and
 2,736-file filesystem checks. Emulator cold-load checks for these builds
 remain pending.
