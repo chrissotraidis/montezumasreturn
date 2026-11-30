@@ -65,6 +65,7 @@ elif [[ $outcome == perfect && $level == bonus8 ]]; then
     check_args=(--collection 48 48 30000)
 elif [[ $outcome == perfect && $level == bonus9 ]]; then
     fixture=fixtures.bonus9_perfect
+    if [[ ${MR64_PLAYER_OPENING:-0} == 1 ]]; then fixture=fixtures.bonus9_opening_perfect; fi
     export MR64_TREASURE_ENTITIES=1
     check_args=(--collection 30 30 30000)
 elif [[ ( $outcome == drums || $outcome == rim || $outcome == perimeter ) && $level == bonus8 ]]; then

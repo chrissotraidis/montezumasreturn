@@ -186,3 +186,9 @@ The 1,000-input progress records expose a fourth stage with a local slowdown. TO
 In the historical GEMBOX profile, room lighting missed its cache on all 785 draws. Shading the 146 packed vertex pairs took 6.20 seconds of the 32.73-second run. The draw section peaked at 59.18 ms at input 392. The pipeline completion fence peaked at 24.53 ms at input 412. Section durations can overlap. WHIRL and ANGLES likewise recorded zero full room-light cache hits.
 
 A fresh perfect route from the bonus clock script writes its measurements to the private output directory as `pacing.json`. To require the 8 MiB peak-memory budget and at least 30 completed fps over the route and each measured interval, run `python3 n64/tools/bonus_route_pacing.py OUT/ares/log.txt OUT/rom.csv --require-budget`.
+
+### Bonus clears and cold loads with first-person controls
+
+The portable host replayed all nine bonus stages from the integrated campaign's staged level files with first-person controls enabled. Each reached the perfect-results screen with every treasure and at least one hat. A second host process restored a fresh save halfway through each of the first eight routes and reproduced every subsequent gameplay row through results.
+
+In GEMBOX the old control script tried to kick while looking down. It died with six gems. The revised script raises the view with the ordinary look-up control before resuming the kick. Two independently recorded clears produced identical controller recordings and gameplay traces. Each collected all 30 gems in 1,581 inputs (25.296 seconds of stage time), with 30,000 points, 0.30 health and one hat. Four separate cold loads reproduced the remaining trace exactly, including a save on either side of a three-gem pickup. These checks exercise the host simulation and portable save format. Cartridge timing and physical controls require their own runs.
