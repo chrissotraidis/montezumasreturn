@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from run_ares import decode
+from run_ares import append_fragment, decode
 
 
 def extract(log, output):
@@ -23,13 +23,7 @@ def extract(log, output):
                     raise ValueError("invalid frame header")
                 rows = {}
             elif fields[:1] == ["PART"] and len(fields) == 4 and header is not None:
-                y, offset = map(int, fields[1:3])
-                row = rows.get(y, "")
-                chunk = fields[3]
-                if (not 0 <= y < height or offset * 2 != len(row) or
-                        len(chunk) != min(192, (width * bpp - offset) * 2) or not chunk):
-                    raise ValueError("missing, truncated or out-of-order framebuffer fragment")
-                rows[y] = row + chunk
+                append_fragment(rows, width, height, bpp, fields[1:])
             elif fields[:1] == ["END"] and header is not None and fields[1:] == [header[0]]:
                 target = output / f"frame-{frame}.png"
                 if target.exists():
