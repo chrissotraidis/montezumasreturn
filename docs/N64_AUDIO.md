@@ -246,3 +246,5 @@ The music comparison checks each request in order, including track and volume. T
 A separate assembled ParaLLEl-N64 replay on virtual Android 15 earned the Temple scorecard with 84 treasures, 61,450 points and one hat after 65,336 controller inputs. It advanced through the earned map into Cat Caves. All 263 Temple gameplay checkpoints, 29 room music requests and 91 pickup sounds matched the host.
 
 The same virtual Android campaign subsequently completed Cat Caves with 74/88 treasures, 68,400 points, three hats and 36% health. All 223 scheduled samples through input 55,460 matched the host, as did all 20 room music requests and 82 pickup sounds. The earned map opened Lair at ASTARTT and accepted gameplay input.
+
+That Android New Game also cleared Lair in 49,220 inputs with 18/129 treasures, 21,700 points, three hats and full health. All 198 Lair checkpoints, 14 music requests and 30 pickup sounds matched the host. Dragonfly opened and reached HICHAIR and DRAIN under controller input. The first three completed Android stages account for 684 matched checkpoints, 63 room music requests and 203 pickup sounds.
