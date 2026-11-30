@@ -692,3 +692,25 @@ records four animation sounds on the preceding tick; it does not identify
 the cause of the additional start. The complete Lair median was 29.35 fps.
 The boss room had 41 consecutive windows below 30 fps, covering inputs
 38,543–48,597. Its median across 42 whole-room windows was 23.95 fps.
+
+### Dragonfly clear and the first Monkey Madness picture on the revised replay
+
+The continuous ares New Game reached WATEND after 60,238 Dragonfly inputs,
+with 60 treasures, 54,500 points and one hat. The map opened Monkey Madness
+in INAPE. Through four stages, 229,996 inputs produced 925 matching scheduled
+checkpoints and 61,198 matching controller changes. The music and pickup
+checks passed for all four stages. Within Dragonfly, all 2,918 sound requests
+matched the preceding desktop replay, including order, gain and pitch.
+
+The Dragonfly exit pictures matched at all 76,800 pixels. At the Monkey
+entrance, 7,878 pixels differed. The revised picture shows Max's extended
+boot and bent leg above the shaft, both visible in the native Mac reference.
+On those changed pixels, mean absolute red, green and blue differences from
+the Mac fell from 8.63, 9.31 and 8.77 to 6.13, 4.89 and 3.50. The far tile
+still has the earlier brightness discrepancy in this replay. All 160 packed
+Monkey stage files matched the preceding replay. The separate development
+mesh has a [focused comparison](../monkey-madness/RESULT.md#lighting-at-the-monkey-madness-entrance).
+
+Dragonfly's median was 30.15 fps across 214 complete timing windows. Of
+those, 105 fell below 30 fps. WRITE had a 20.51 fps median over 35
+single-room windows and a 14.58 fps minimum over inputs 5,961–6,106.

@@ -585,3 +585,9 @@ campaign save identifiers matched the `1a9335f` clean build.
 | Standalone Temple .n64 | `0732b8b535c1df62796033525a013b8c14dedcdcfe3ba466e47a9c002558332f` |
 | Full campaign .n64 | `59207aaf0e0a4db9b4906f4b7fffd851eb21d54c78c712012c06e6e3f779da93` |
 | Android transfer ZIP | `f6f075f942f5c5a81dc48ac9420ff09c1b55ed082e4c420a82277765c8d75cb6` |
+
+The subsequent complete-Pak-note revision `a25d2a3` also rebuilt from
+its freshly audited 1,427-file GitHub source archive. All 244 core and
+12 script tests passed in the extracted tree. The clean Android ZIP matched
+the independent two-ROM package byte for byte at SHA-256
+`2d23ffb72158312d0fe16a85d07f6a2583f27b49bcaf0bde0ac60fb0ee0bfe87`.
