@@ -324,3 +324,29 @@ map. The complete gameplay mixer passed with 235,041,792 stereo frames,
 zero underruns, zero clipped samples and zero mismatches in the cached PCM
 audit. All nine stages' 15,199 effect requests matched the earlier Android
 run. [Full campaign, ending and mixer results](evidence/N5/ending/RESULT.md#uninterrupted-android-campaign-audio-through-the-final-map)
+
+### Preserving diagnostic PCM through Android ISViewer
+
+The Lair boss pacing cartridge completed the route and its mixer reported
+zero underruns, but Android truncated the PCM dump. In the opening capture,
+all 500 DATA rows contained only 236 of the 1,024 expected hex digits.
+The waveform extractor rejected the capture. Those logs support the frame
+timings and mixer counters; their incomplete samples cannot reproduce the
+soundtrack.
+
+Building with `MR64_SHORT_FRAME_ROWS=1` now limits both framebuffer and PCM
+messages. The PCM writer sends 48 signed samples per row, with at most 205
+characters before the newline. A host control ran the actual writer with
+1,001 stereo frames, including a partial final row. After imposing the
+Android line limit, the short rows recovered every sample. The standard
+desktop rows recovered the same samples without the line limit and failed
+extraction with it. The revised private Lair cartridge passed the 184-file
+audit with identical DragonFS contents. Android recapture is queued.
+
+For contiguous or overlapping AV captures, `av_log.py LOG CAPTURES
+--join-audio OUTPUT.wav` reconstructs the stereo stream from the recorded
+AI frame offsets. Any gap, backward offset, format change or disagreement
+in the overlapping samples fails the join. On the archived Temple treasure
+capture, the second- and fifth-pickup windows agreed on all 34,304 overlapping
+stereo frames and yielded 93,696 consecutive frames at 31,995 Hz. Changing
+a sample offset by one frame failed a synthetic replay of the join.

@@ -4,8 +4,37 @@ import argparse
 import json
 from pathlib import Path
 import re
+import wave
 from audio_log import extract
 from cat_opening_reference import cat_opening_reference, halls_opening_reference
+
+
+def join_audio(windows, folder, destination):
+    """Reconstruct a continuous stereo capture using the mixer frame counters."""
+    samples = bytearray()
+    first = int(windows[0]["metadata"]["audio_start"])
+    previous = first
+    rate = windows[0]["audio"]["rate"]
+    overlap_frames = 0
+    for window in windows:
+        start = int(window["metadata"]["audio_start"])
+        with wave.open(str(folder / (window["name"] + ".wav")), "rb") as source:
+            if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (2, 2, rate):
+                raise ValueError("inconsistent stereo capture format")
+            pcm = source.readframes(source.getnframes())
+        offset = (start - first) * 4
+        if start < previous or offset > len(samples):
+            raise ValueError("gap or backwards timestamp between audio captures")
+        shared = min(len(samples) - offset, len(pcm))
+        if samples[offset:offset+shared] != pcm[:shared]:
+            raise ValueError("overlapping stereo samples differ")
+        samples.extend(pcm[shared:])
+        overlap_frames += shared // 4
+        previous = start
+    with wave.open(str(destination), "wb") as output:
+        output.setparams((2, 2, rate, 0, "NONE", "not compressed"))
+        output.writeframes(samples)
+    return dict(first_frame=first, frames=len(samples)//4, rate=rate, overlap_frames=overlap_frames)
 
 
 def captures(log,out,names=("opening","enemy","boss","exit"),cat_reference=None,halls_reference=None):
@@ -82,7 +111,11 @@ if __name__=="__main__":
                          help="require verified retail silence in the opening and audible later windows")
     windows.add_argument("--halls-opening-reference", type=Path, nargs=2, metavar=("QUIET_RUN", "LANDED_RUN"),
                          help="check the DROPIN fall against original Halls audio")
+    parser.add_argument("--join-audio", type=Path, metavar="OUTPUT.wav",
+                        help="require gapless PCM and reconstruct the stereo stream from the windows")
     parser.set_defaults(names=("opening","enemy","boss","exit"))
     args=parser.parse_args()
     result=captures(args.log,args.out,args.names,args.cat_opening_reference,args.halls_opening_reference)
+    if args.join_audio:
+        result["joined_audio"] = join_audio(result["windows"], args.out, args.join_audio)
     print(json.dumps(result,indent=2))

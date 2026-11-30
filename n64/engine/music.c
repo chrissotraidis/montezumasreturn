@@ -250,10 +250,16 @@ void music_dump_capture(void) {
 void music_dump_pcm(const int16_t *samples,uint32_t frames,int rate) {
     debugf("MR64PCM BEGIN %d 2 %lu\n", rate, (unsigned long)frames);
     static const char hex[] = "0123456789abcdef";
-    char line[1025];
-    for (uint32_t i = 0; i < frames * 2; i += 256) {
+#ifdef MR64_SHORT_FRAME_ROWS
+    // Leave room for the message prefix in Android's 250-byte ISViewer buffer.
+    enum { SAMPLES_PER_LINE = 48 };
+#else
+    enum { SAMPLES_PER_LINE = 256 };
+#endif
+    char line[4*SAMPLES_PER_LINE+1];
+    for (uint32_t i = 0; i < frames * 2; i += SAMPLES_PER_LINE) {
         uint32_t n = frames * 2 - i;
-        if (n > 256) n = 256;
+        if (n > SAMPLES_PER_LINE) n = SAMPLES_PER_LINE;
         for (uint32_t j = 0; j < n; ++j) {
             const uint16_t v = (uint16_t)samples[i+j];
             for (int k = 0; k < 4; ++k) line[4*j+k] = hex[v >> (12-4*k) & 15];

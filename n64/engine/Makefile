@@ -30,7 +30,7 @@ ifeq ($(MR64_CHAIN_AUDIO_ONLY),1)
 $(BUILD_DIR)/assembled/tests/n5_full_campaign_ending.o: N64_CFLAGS += -DMR64_CHAIN_AUDIO_ONLY
 endif
 ifeq ($(MR64_SHORT_FRAME_ROWS),1)
-$(BUILD_DIR)/harness.o $(BUILD_DIR)/tests/n4_player_view.o $(BUILD_DIR)/tests/n4_player_view_hidden.o: N64_CFLAGS += -DMR64_SHORT_FRAME_ROWS
+$(BUILD_DIR)/music.o $(BUILD_DIR)/assembled/music.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/tests/n4_player_view.o $(BUILD_DIR)/tests/n4_player_view_hidden.o: N64_CFLAGS += -DMR64_SHORT_FRAME_ROWS
 endif
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
