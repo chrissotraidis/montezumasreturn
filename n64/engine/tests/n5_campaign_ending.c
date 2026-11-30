@@ -38,7 +38,10 @@ static void report_samples(void) {
             line[2*i+1]=hex[value&15];
         }
         line[sizeof line-1]=0;
-        debugf("MR64 ending pixels frame=%u rgb=%s\n",frame,line);
+        // Each half fits in the Android core's ISViewer message buffer.
+        const unsigned half=sizeof samples[0];
+        debugf("MR64 ending pixels frame=%u half=0 rgb=%.*s\n",frame,(int)half,line);
+        debugf("MR64 ending pixels frame=%u half=1 rgb=%s\n",frame,line+half);
     }
 }
 
@@ -84,7 +87,7 @@ int main(void) {
     audio_init(32000,4);
     mixer_init(8);
     video_register_codec(&h264_codec);
-    fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=observe});
+    finale_play(observe);
     const int queued=audio_get_queued_buffers();
     if (!finale_drain_audio()) harness_done("fail ending audio drain");
     debugf("MR64 ending audio queue=%d remaining=%d\n",queued,audio_get_queued_buffers());

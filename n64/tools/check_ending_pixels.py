@@ -8,19 +8,43 @@ import subprocess
 import numpy as np
 
 
+def picture_samples(text):
+    pattern = re.compile(r"MR64 ending pixels frame=(\d+)(?: half=([01]))? rgb=([0-9a-f]+)")
+    records = []
+    first_half = ""
+    for line in text.splitlines():
+        line = line.removeprefix("mupen64plus: IS64: ")
+        if not line.startswith("MR64 ending pixels "):
+            continue
+        match = pattern.fullmatch(line)
+        if not match or int(match[1]) != len(records):
+            raise ValueError("missing or reordered ending picture samples")
+        half, rgb = match.group(2, 3)
+        if half is None and not first_half and len(rgb) == 288:
+            records.append(rgb)
+        elif half == "0" and not first_half and len(rgb) == 144:
+            first_half = rgb
+        elif half == "1" and first_half and len(rgb) == 144:
+            records.append(first_half + rgb)
+            first_half = ""
+        else:
+            raise ValueError("invalid ending picture sample length or order")
+    if len(records) != 1530 or first_half:
+        raise ValueError("incomplete ending picture samples")
+    return records
+
+
 def measure(movie, log):
     text = log.read_text()
     if "MR64 DONE ok finale played through last frame" not in text:
         raise ValueError("ending playback did not complete")
-    records = re.findall(r"^MR64 ending pixels frame=(\d+) rgb=([0-9a-f]+)$", text, re.M)
-    if [int(frame) for frame, _ in records] != list(range(1530)):
-        raise ValueError("missing or reordered ending picture samples")
+    records = picture_samples(text)
     errors = []
     command = ["ffmpeg", "-nostdin", "-v", "error", "-threads", "1", "-i", str(movie), "-an",
                "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
     with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
         try:
-            for frame, (_, encoded) in enumerate(records):
+            for frame, encoded in enumerate(records):
                 actual = np.frombuffer(bytes.fromhex(encoded), np.uint8).reshape(6, 8, 3)
                 picture = np.frombuffer(decoder.stdout.read(320*192*3), np.uint8).reshape(192, 320, 3)
                 grid = picture[(7*frame)%32::32, (11*frame)%40::40]

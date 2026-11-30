@@ -2,6 +2,15 @@
 #pragma once
 #include <libdragon.h>
 
+static inline void finale_play(void (*picture)(void *, int, float, fmv_control_t *)) {
+    // The picture callback already paces against audible samples. The SDK's
+    // skip controller uses the mixer cursor, which includes queued audio.
+    fmv_play("rom:/ending/FINAL.h264", &(fmv_parms_t){
+        .disable_frame_skipping = true,
+        .osd_callback = picture,
+    });
+}
+
 static inline bool finale_sync_audio(fmv_control_t *ctrl,float seconds,float *position) {
     const uint64_t deadline=get_ticks_us()+2000000;
     while (ctrl->audio && mixer_ch_playing(0)) {

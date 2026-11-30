@@ -1558,7 +1558,7 @@ load_stage:
         display_close();
         audio_init(32000,4);mixer_init(8);
         video_register_codec(&h264_codec);
-        fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=ending_picture});
+        finale_play(ending_picture);
 #if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
         if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
 #endif
