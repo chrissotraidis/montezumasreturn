@@ -20,7 +20,7 @@ def summarize(windows):
             "minimum_fps": lowest, "minimum_input_range": [start, end], "median_fps": round(median(values), 3)}
 
 
-def measure(log, trace, in_progress=False):
+def measure(log, trace, in_progress=False, standalone=False):
     with trace.open(newline="") as source:
         rows = list(csv.DictReader(source))
     if len(rows) < 2:
@@ -34,12 +34,19 @@ def measure(log, trace, in_progress=False):
         raise ValueError("host stage clocks must be unique")
     start = f"MR64 chain image stage={index} input=1 frame="
     stop = f"MR64 chain audio stage={index} input={len(rows)-1} frames="
+    if standalone:
+        if stage != "t1":
+            raise ValueError("standalone timing requires a Temple route")
+        start = "MR64 menu new_game stage=0.000000 score=0"
+        stop = f"MR64 live-route samples={len(rows)-1} room=SEEYA "
     active = complete = False
     previous = None
     all_windows = []
     rooms = defaultdict(list)
     with log.open() as stream:
         for line in stream:
+            if line.startswith("mupen64plus: IS64: "):
+                line = line[len("mupen64plus: IS64: "):]
             if line.startswith(start):
                 if active:
                     raise ValueError("stage restarted during capture")
@@ -89,5 +96,6 @@ if __name__ == "__main__":
     parser.add_argument("log", type=Path)
     parser.add_argument("trace", type=Path)
     parser.add_argument("--in-progress", action="store_true")
+    parser.add_argument("--standalone", action="store_true", help="read a standalone Temple New Game replay")
     args = parser.parse_args()
-    print(json.dumps(measure(args.log, args.trace, args.in_progress), indent=2))
+    print(json.dumps(measure(args.log, args.trace, args.in_progress, args.standalone), indent=2))

@@ -35,6 +35,12 @@ class CampaignRoomPacingTests(unittest.TestCase):
             lines.append("MR64 chain audio stage=0 input=6 frames=50")
             log.write_text("\n".join(lines) + "\n")
             self.assertTrue(measure(log, trace)["complete"])
+            standalone = [line.replace(lines[0], "MR64 menu new_game stage=0.000000 score=0")
+                          .replace(lines[-1], "MR64 live-route samples=6 room=SEEYA pos=0,0,0")
+                          for line in lines]
+            log.write_text("".join("mupen64plus: IS64: " + line + "\n" for line in standalone))
+            self.assertTrue(measure(log, trace, standalone=True)["complete"])
+            log.write_text("\n".join(lines) + "\n")
             log.write_text(log.read_text().replace("pos=5,0,0", "pos=6,0,0"))
             with self.assertRaisesRegex(ValueError, "position"):
                 measure(log, trace)

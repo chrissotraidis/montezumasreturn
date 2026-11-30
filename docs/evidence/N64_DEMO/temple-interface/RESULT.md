@@ -1440,3 +1440,9 @@ route. Its SHA-256 is
 `e4f9f861843ccf3c32a4b7a3e350670f0ac9549a30c54b6fffad739997d29fab`.
 Neither image has yet completed a cartridge boot test. The current
 owner playtest package is the earlier verified build.
+
+### Timing the authored-plane Temple replay on virtual Android
+
+On virtual Android 15 with ParaLLEl-N64, Angrylion and CXD4, the experimental cartridge reported five complete timing windows entirely within the opening NGCAVE visit. The median was 20.36 fps, and the slowest was 11.18 fps across inputs 836–948. All five windows fell below 30 fps. This measures the fixed-input replay and includes the cost of the full game. It does not isolate the collision routine.
+
+To attribute a timing window to a room, the checker looks up both endpoints in the host trace by stage clock, verifies position and hat count, and checks the room on every intervening input. Windows spanning multiple rooms contribute only to the overall count. Run `python3 n64/tools/campaign_room_pacing.py CARTRIDGE_LOG HOST_CSV --standalone` on a completed Temple route. Add `--in-progress` for an active capture.
