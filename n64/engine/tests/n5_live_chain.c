@@ -223,8 +223,12 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
         debugf("MR64 chain audio stage=%u input=%u frames=%llu\n",m->stage,used,
                (unsigned long long)music_frames());
 #endif
+        // Preserve the forced draw cadence when measuring audio without serial dumps.
+#ifndef MR64_CHAIN_AUDIO_ONLY
         debugf("MR64 chain image stage=%u input=%u frame=%u\n",m->stage,used,(unsigned)harness_frame_number());
-        harness_dump_at(harness_frame_number());return true;
+        harness_dump_at(harness_frame_number());
+#endif
+        return true;
     }
     return false;
 }

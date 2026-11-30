@@ -26,6 +26,9 @@ ifeq ($(MR64_PLAYER_OPENING),1)
 N64_CFLAGS += -DMR64_PLAYER_OPENING
 ENGINE += $(BUILD_DIR)/player_opening.o
 endif
+ifeq ($(MR64_CHAIN_AUDIO_ONLY),1)
+$(BUILD_DIR)/assembled/tests/n5_full_campaign_ending.o: N64_CFLAGS += -DMR64_CHAIN_AUDIO_ONLY
+endif
 ifeq ($(MR64_SHORT_FRAME_ROWS),1)
 $(BUILD_DIR)/harness.o $(BUILD_DIR)/tests/n4_player_view.o $(BUILD_DIR)/tests/n4_player_view_hidden.o: N64_CFLAGS += -DMR64_SHORT_FRAME_ROWS
 endif
