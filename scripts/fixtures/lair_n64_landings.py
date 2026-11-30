@@ -4,10 +4,13 @@ from fixtures.temple_n64 import N64Temple
 
 
 class LairLandings(LairLive):
+    def face_fuse_guard(self):
+        yield from self.go(-43.44, 39.7, 2, .22)
+
     def approach_fuse_room(self):
         yield from self.wait_for(lambda: self.f("locomotion") != 6, 3.2)
         # Draw the guard back to the shaft while Max still has health.
-        yield from self.go(-43.44, 39.7, 2, .22)
+        yield from self.face_fuse_guard()
         yield from N64Temple.fight_guard(self, "BEGIN2", 45)
         yield from self.aim(1.57)
         yield from self.exact(-43.45, 35.26, 2.5)

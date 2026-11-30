@@ -5,6 +5,12 @@ from fixtures.lair_n64_landings import ENTITY_FRAMES, ENTITY_NAMES, LairLandings
 class LairOpeningLandings(LairLandings):
     glance_until = 0
 
+    def face_fuse_guard(self):
+        # Face the approaching guard from the shaft entrance. Backing away
+        # from him beside the west ledge drops Max below striking height.
+        yield from self.go(-43.44, 35.8, 2, .22)
+        yield from self.aim(3.14)
+
     def north_transfer(self):
         # Release on the rising part of the swing while close to the next rope.
         return (151.73 < self.f("player_z") < 151.78 and 39.12 < self.f("player_y") < 39.20
