@@ -72,7 +72,13 @@ The assembled Android run measured a median of 29.33 fps in Temple, 31.14 in Cat
 
 An experimental swimming fix matched the original Mac’s underwater turning and braking on 299 updates across three clock settings. Cat Caves cleared with the change. Dragonfly and Spikes route checks are continuing. [Swim controls and native comparisons](https://github.com/chrissotraidis/montezumasreturn/blob/ef225f8/docs/evidence/N5/dragonfly-water/RESULT.md#comparing-underwater-turns-after-the-eight-pearl-dive)
 
-**Trying it on Android?** Stock M64Plus FZ fails at startup in testing. The tested Android route uses the compatibility ROM in RetroArch with ParaLLEl-N64, Angrylion graphics and CXD4 RSP. Touch movement, jump, pause and save/load work on a virtual Android 15 device. The physical Razer Kishi still needs a playtest. [Android installation and per-game settings](https://github.com/chrissotraidis/montezumasreturn/blob/05871a2/docs/N64_DEMO.md#loading-the-parallel-settings-for-one-game)
+**Trying the private campaign on Android?** Stock M64Plus FZ crashes at startup in testing. The tested setup uses RetroArch with the ParaLLEl-N64 core.
+
+1. Extract the private review ZIP. Copy `Full-Campaign-ParaLLEl.n64` to your phone.
+2. In RetroArch, look up **Settings → Directory → Config**. Copy `Full-Campaign-ParaLLEl.opt` into the `ParaLLEl N64` subdirectory there. Keep both filenames as supplied and enable automatic loading of game-specific core options.
+3. Load the campaign ROM with ParaLLEl-N64. The supplied options select Angrylion graphics, CXD4 RSP, expansion memory and a Controller Pak in port one. For the standalone demo, use the matching `Temple-Demo-ParaLLEl` pair.
+
+Touch movement, jump, pause and save/load worked on virtual Android 15. A physical Android campaign playthrough and Razer Kishi mapping still need verification. [Android installation and per-game settings](https://github.com/chrissotraidis/montezumasreturn/blob/05871a2/docs/N64_DEMO.md#loading-the-parallel-settings-for-one-game)
 
 **Temple opening visuals.** An experimental standalone cartridge now draws Max’s animated boots and trousers during the opening fall. Two Android ParaLLEl captures show different leg poses. The 541-tick Mac reference check covers 17,312 joint transforms through the descent, cave, side kick and strafing. The assembled opening-renderer build also displayed the standing punch and kick on virtual Android. [Assembled rendering check](https://github.com/chrissotraidis/montezumasreturn/blob/df974cb/docs/evidence/N64_DEMO/temple-interface/RESULT.md#first-person-visibility-and-temple-pacing) [Opening renderer and build command](https://github.com/chrissotraidis/montezumasreturn/blob/63b8c0e/docs/evidence/N64_DEMO/temple-interface/RESULT.md#isolating-the-boots-and-trousers)
 
