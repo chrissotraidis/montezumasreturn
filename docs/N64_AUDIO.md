@@ -262,3 +262,5 @@ Rat Race reached RATEND after 35,417 inputs with 13 treasures, 17,300 points, on
 Halls cleared WSTART in 34,842 inputs with 18 treasures, 32,000 points, one hat and 90% health. Its 141 scheduled samples, 15 music requests and 28 pickup sounds matched the host. Across all nine regular stages, a single virtual Android New Game completed 435,768 ordinary inputs, with all 1,756 scheduled states, 169 music requests and 416 pickup sounds matching.
 
 The movie started and logged frame zero with a mixer position of 0.192 seconds. The campaign diagnostic then reported `fail campaign ending frame order`. It stopped before final results or the return to the map. The final mixer audit depends on reaching that map and is still open on Android.
+
+On the corrected ending build, a separate uninterrupted virtual Android New Game cleared Temple, Cat Caves, Lair, Dragonfly and Monkey Madness before reaching Circus. Across the first 275,113 controller inputs, all 1,107 scheduled gameplay samples matched the host. The ordered music and pickup checks matched all 91 room music requests and 258 pickup sounds. These totals use the corrected build's route through Cat Caves and Lair.
