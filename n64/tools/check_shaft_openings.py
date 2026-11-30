@@ -1,4 +1,4 @@
-"""Measure the Cat Caves and Rat Race shaft landmarks in private entrance captures."""
+"""Measure the Cat Caves, Lair and Rat Race shaft landmarks in private entrance captures."""
 import argparse
 import json
 from statistics import mean
@@ -40,8 +40,40 @@ def rat_opening(image):
     return dict(edges=rows)
 
 
-def compare(stage, retail_path, cartridge_path):
-    measure = cat_opening if stage == "rec" else rat_opening
+def lair_opening(image):
+    # The lighter floor meets the dark walls on either side of Max's boots.
+    columns = [15, 31, 47, 63, 79, 95, 240, 256, 272, 288, 304]
+    edges = []
+    for x in columns:
+        red = [image.getpixel((x, y))[0] for y in range(132, 234)]
+        if max(red[:3]) > 65:
+            raise ValueError(f"Lair shaft wall missing above floor at column {x}")
+        edge = next((i for i in range(3, len(red) - 2) if min(red[i:i+3]) > 65), None)
+        if edge is None:
+            raise ValueError(f"Lair shaft floor missing at column {x}")
+        edges.append(132 + edge)
+    return dict(columns=columns, edges=edges)
+
+
+def lair_trouser_rows(image):
+    # First solid red fabric on each leg. A 3x3 patch excludes texture speckles.
+    def fabric(x, y):
+        red, green, blue = image.getpixel((x, y))
+        return red > 55 and red > 2 * green and red - blue > 28
+
+    rows = []
+    for columns in (range(105, 145), range(170, 208)):
+        for y in range(100, 216):
+            if any(all(fabric(x+dx, y+dy) for dy in range(3) for dx in range(3)) for x in columns):
+                rows.append(y)
+                break
+        else:
+            raise ValueError("missing trouser leg in Lair entrance")
+    return rows
+
+
+def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
+    measure = {"rec": cat_opening, "un": lair_opening, "christ": rat_opening}[stage]
     with Image.open(retail_path) as native, Image.open(cartridge_path) as rom:
         if native.size != (320, 200) or rom.size != (320, 240):
             raise ValueError("expected 320x200 native and 320x240 cartridge captures")
@@ -50,6 +82,14 @@ def compare(stage, retail_path, cartridge_path):
         rom_rgb = rom.convert("RGB")
         reference = measure(native_rgb)
         candidate = measure(rom_rgb)
+        pose = {}
+        if require_fall_pose:
+            if stage != "un":
+                raise ValueError("the trouser landmark requires the Lair entrance")
+            native_rows = lair_trouser_rows(native_rgb)
+            rom_rows = lair_trouser_rows(rom_rgb)
+            pose = dict(native_trouser_rows=native_rows, cartridge_trouser_rows=rom_rows,
+                        trouser_offsets=[b-a for a, b in zip(native_rows, rom_rows)])
         color = {}
         if stage == "rec":
             # Use the same native-defined interior for every candidate. Its
@@ -63,15 +103,16 @@ def compare(stage, retail_path, cartridge_path):
                          mean_absolute_rgb_error=ImageStat.Stat(difference).mean)
     errors = [b-a for a, b in zip(reference["edges"], candidate["edges"])]
     return dict(stage=stage, native=reference, cartridge=candidate, edge_offsets=errors,
-                within_two_pixels=max(map(abs, errors)) <= 2, **color)
+                within_two_pixels=max(map(abs, errors + pose.get("trouser_offsets", []))) <= 2, **color, **pose)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("rec", "christ"))
+    parser.add_argument("stage", choices=("rec", "un", "christ"))
     parser.add_argument("native")
     parser.add_argument("cartridge")
+    parser.add_argument("--require-fall-pose", action="store_true", help="also compare both legs in Lair")
     args = parser.parse_args()
-    result = compare(args.stage, args.native, args.cartridge)
+    result = compare(args.stage, args.native, args.cartridge, args.require_fall_pose)
     print(json.dumps(result, indent=2))
     raise SystemExit(int(not result["within_two_pixels"]))

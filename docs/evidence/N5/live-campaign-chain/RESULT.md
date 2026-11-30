@@ -460,3 +460,28 @@ each full bonus gameplay trace matched the baseline simulator, and twelve
 earlier bonus saves reproduced their reference tails. These are host gameplay
 checks. Particle-by-particle comparisons cover the Cat Caves prefix above.
 The emulator timing comparison remains pending.
+
+### Earned Lair entrance on desktop and Android
+
+The ares New Game replay reached ASTARTT through the normal Temple and Cat
+Caves exits. Temple cleared after 75,739 inputs with 84 treasures and 61,450
+points. Cat Caves cleared after 44,777 inputs with 29 treasures and 41,900
+points. All 485 scheduled states across those two stages, all 50 room music
+requests and 128 pickup sounds matched the host checks. Lair's first input
+matched its fresh-stage host state, with full health, three hats and zero
+stage score. The five 320×240 RGB images at the Temple entrance and exit,
+Cat Caves entrance and exit, and Lair entrance matched the earlier virtual
+Android campaign pixel for pixel. The two replay cartridges have different
+hashes and both predate the latest entrance-pose update.
+
+On the first native Lair gameplay picture (presentation 56), the two sloping
+wall-to-floor boundaries agreed with the cartridge within two rows in all
+eleven sampled columns outside Max's legs. A five-row shifted image failed
+in every column. The foreground pose differed on both emulators. The first
+solid red fabric on the left and right legs appeared at rows 191 and 122 on
+the Mac, versus 161 on both cartridge legs. Run
+`check_shaft_openings.py un NATIVE.ppm CARTRIDGE.png --require-fall-pose`
+to include these two landmarks. The native same-image control passed all
+thirteen measurements. A fresh ten-input Lair diagnostic using the current
+renderer and rebuilt assets passed its 183-file cartridge audit. Its Android
+image check is queued.
