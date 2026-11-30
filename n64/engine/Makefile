@@ -393,6 +393,9 @@ $(BUILD_DIR)/finale_decoder.o: $(N64_LIBDIR)/libdragon.a
 	$(N64_OBJCOPY) --redefine-sym malloc_uncached=finale_alloc_pixels --redefine-sym free_uncached=finale_free_pixels $@.input $@
 	@rm $@.input
 
+n5_audio_clock.z64: N64_ROM_TITLE = "MR64 AI clock"
+$(BUILD_DIR)/n5_audio_clock.elf: $(BUILD_DIR)/tests/n5_audio_clock.o $(BUILD_DIR)/harness.o
+
 # Exercise the original ending independently of the Halls exit.
 n5_campaign_ending.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=n64/engine/ -ffile-prefix-map=$(CURDIR)=.
 ifeq ($(MR64_ENDING_PLANE_TRACE),1)

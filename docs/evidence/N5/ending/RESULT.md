@@ -188,3 +188,22 @@ and queue depth. It counts callback arrivals with a still-playing channel and
 an empty queue. After the final picture it separately times the return from
 movie playback and the final audio drain. The same ordered-frame, soundtrack
 and 101–103 second playback checks still apply.
+
+Two independent controls can distinguish soundtrack drift from time spent
+decoding or draining the movie. Build the game-data-free audio clock cartridge
+with `bash scripts/n64/build.sh n5_audio_clock.z64`. It submits a known count
+of silent stereo samples at the ending's 32 kHz setting, waits for the last
+DMA buffer to drain and reports the guest microseconds, actual sample rate
+and observed empty queues. The expected duration in seconds is the reported
+sample count divided by the reported rate. Its Android run is queued.
+
+`n64/tools/measure_ending_soundtrack.py ORIGINAL_MOVIE CAPTURE.wav` searches
+for two-second passages from the original audio in the frontend's recorded
+stereo output. It reports a position and correlation for each passage at
+20 ms resolution. This comparison uses audio received by the frontend rather
+than game-reported mixer positions. In a control with 600 ms of added silence
+and half gain, all twenty passages matched the expected position exactly.
+A second control slowed the soundtrack by a factor of 22,050/21,225 and added
+the same silence. All twenty positions fell within 30 ms of the expected
+passage-center timing. An actual Android soundtrack capture is queued for the
+ROM that passed the ParaLLEl-RSP color check.
