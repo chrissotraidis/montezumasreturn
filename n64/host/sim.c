@@ -546,6 +546,9 @@ int main(int argc, char **argv) {
             return 2;
         }
 #endif
+        const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
+        const int path_room_index=path_room && strlen(path_room)<=sizeof world.rooms[0].name
+            ? world_find_room(&world,path_room) : -1;
         const bool trace_view=getenv("MR64_RECOVERY_VIEW_TRACE")!=NULL;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
@@ -570,7 +573,6 @@ int main(int argc, char **argv) {
                     for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->now.t[k]);
                     fputc('\n',stderr);
                 }
-            const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
             if (getenv("MR64_CONVEYOR_TRACE") && !strcmp(world.rooms[pl.room].name,"CONVOY"))
                 for (int i=0;i<bodies.count;++i) {
                     const body_t *b=&bodies.list[i];
@@ -581,9 +583,9 @@ int main(int argc, char **argv) {
                     for (int k=0;k<3;++k) fprintf(stderr," %.9g",frame.t[k]);
                     fputc('\n',stderr);
                 }
-            if (path_room) for (int i=0;i<bodies.count;++i) {
+            if (path_room_index>=0) for (int i=0;i<bodies.count;++i) {
                 const body_t *b=&bodies.list[i];
-                if (!b->path_moving || strcmp(path_room,world.rooms[b->inst->room].name)) continue;
+                if (!b->path_moving || b->inst->room!=path_room_index) continue;
                 fprintf(stderr,"MR64PATH %u %d %u %d",t,i,b->enabled,b->awake);
                 for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->theta[k]);
                 for (int k=0;k<9;++k) fprintf(stderr," %.9g",b->now.r[k]);

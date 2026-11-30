@@ -56,3 +56,20 @@ image. It does not establish the sprite orientation, material brightness or
 exact phase of the native ring. An unmodified direct-entry cartridge and a
 camera-facing pearl experiment were built against the same Circus assets for
 a paired framebuffer test.
+
+A read-only native census then tracked all sixteen active FIVEJUMP treasures
+for the first ten neutral updates. The first native step lasts 33.333 ms.
+Feeding the native step durations to the host and comparing each pickup after
+each update gives a maximum center-to-center error below 0.000009 world units
+over 160 comparisons. The moving ring's phase matters when assessing the image:
+running its first step at 16 ms puts the bright centers several pixels farther
+right. The host path observer now resolves the eight-byte FIVEJUMP room name
+once, so it can trace this room without reading into the adjacent packed field.
+
+The cartridge pearl also retains the cutout and bright center. Decoding the
+packaged 64 × 64 CI4 sprite and comparing it with the reduced retail texture
+gave the same opacity at every texel (1,786 opaque). The retail texture has
+873 opaque texels with every RGB channel at least 150, and the cartridge has
+881. The mean absolute opaque-channel errors on an 8-bit scale were 7.33 red,
+6.47 green and 8.04 blue. This comparison checks the texture supplied to the
+renderer. The framebuffer check remains necessary for orientation and shading.
