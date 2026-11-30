@@ -565,3 +565,20 @@ All 1,755 reference checkpoints across the 435,510 ordinary controller
 inputs passed, together with 170 music requests and 373 pickup sound
 events. The seventeen available pictures, from Temple entry through Halls
 entry, matched the virtual Android campaign pixel for pixel.
+
+### Matching the native falling animation clock at two entrances
+
+The first native Lair and Monkey Madness physics updates each lasted
+33.333 ms. Native joint telemetry placed the Lair leg animation MNTFALL
+at frame 0.80 of its 24 fps clip. The earlier cartridge pose diagnostic
+took a 16 ms opening step, equivalent to frame 0.384. Comparing these two
+pictures therefore includes a difference in the animation clock.
+
+Two additional diagnostics use the first ten measured native step durations
+and neutral controller input. In both stages the freshly built portable host
+matched the native room at every step; the maximum absolute difference in
+any reported position coordinate, yaw or pitch was 0.0000005. Both private
+ROMs include the playable renderer and passed their cartridge asset audits.
+These traces establish matching camera inputs for the pending Android image
+checks. The first Lair comparison's three-row right-leg discrepancy remains
+open until that image is measured.
