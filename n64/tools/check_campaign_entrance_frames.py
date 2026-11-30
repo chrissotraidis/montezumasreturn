@@ -1,4 +1,4 @@
-"""Compare the complete first gameplay framebuffer at each ordinary campaign entrance."""
+"""Compare complete gameplay framebuffers at ordinary campaign entrances and exits."""
 import argparse
 import json
 import re
@@ -26,9 +26,9 @@ def entrance_images(log, folder):
     return images
 
 
-def through_entrance(log, folder, last_stage):
-    """Read the ordered entrance/exit receipts through the requested entrance."""
-    expected = 2 * STAGES.index(last_stage) + 1
+def transition_images(log, folder, last_entrance=None):
+    """Read all transitions, or stop at the requested entrance of an ongoing run."""
+    expected = 2 * STAGES.index(last_entrance) + 1 if last_entrance else 2 * len(STAGES)
     images = {}
     marker = re.compile(r"MR64 chain image stage=(\d+) input=(\d+) frame=(\d+)")
     with log.open() as source:
@@ -41,13 +41,15 @@ def through_entrance(log, folder, last_stage):
                 raise ValueError(f"malformed campaign image receipt in {log}")
             stage, tick, frame = map(int, match.groups())
             entering = len(images) % 2 == 0
-            if stage != len(images) // 2 or tick < 1 or (tick == 1) != entering:
+            if stage >= len(STAGES) or stage != len(images) // 2 or tick < 1 or (tick == 1) != entering:
                 raise ValueError(f"unexpected image receipt at stage {stage}, input {tick}")
             edge = "entrance" if entering else "exit"
             images[f"{STAGES[stage]} {edge} input {tick}"] = folder / f"frame-{frame}.png"
-            if len(images) == expected:
+            if last_entrance and len(images) == expected:
                 return images
-    raise ValueError(f"missing image receipts through {last_stage} in {log}")
+    if len(images) != expected:
+        raise ValueError(f"expected {expected} ordered image receipts in {log}, found {len(images)}")
+    return images
 
 
 def compare(reference, candidate, labels=STAGES):
@@ -70,12 +72,14 @@ if __name__ == "__main__":
     for side in ("reference", "candidate"):
         parser.add_argument(side + "_log", type=Path)
         parser.add_argument(side + "_frames", type=Path)
-    parser.add_argument("--through-entrance", choices=STAGES,
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--all-transitions", action="store_true", help="require all nine entrances and exits")
+    scope.add_argument("--through-entrance", choices=STAGES,
                         help="compare every entrance and exit from New Game through this entrance")
     args = parser.parse_args()
-    if args.through_entrance:
-        first = through_entrance(args.reference_log, args.reference_frames, args.through_entrance)
-        second = through_entrance(args.candidate_log, args.candidate_frames, args.through_entrance)
+    if args.through_entrance or args.all_transitions:
+        first = transition_images(args.reference_log, args.reference_frames, args.through_entrance)
+        second = transition_images(args.candidate_log, args.candidate_frames, args.through_entrance)
         if first.keys() != second.keys():
             raise ValueError("campaign exits occurred at different inputs")
         results = compare(first.values(), second.values(), first.keys())

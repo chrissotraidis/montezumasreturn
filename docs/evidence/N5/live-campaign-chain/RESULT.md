@@ -528,3 +528,8 @@ REFERENCE_FRAMES CANDIDATE_LOG CANDIDATE_FRAMES --through-entrance platter`.
 The checker pairs the images by stage, entrance or exit, and input number.
 Each log supplies its own frame numbers. A control image with one altered
 pixel reported the exact pixel and bounds.
+
+For a completed run, use `--all-transitions` to include the last Halls exit
+picture. This mode requires all 18 ordered receipts and reads to the end of
+each log, rejecting a missing exit or a second run appended to the first.
+The normalized and raw virtual Android logs mapped to the same 18 captures.
