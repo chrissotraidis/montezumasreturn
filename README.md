@@ -49,7 +49,7 @@ code, saves, or app downloads. You build your own copy from your own disc.
 
 ## N64 Temple demo and campaign preview
 
-The latest standalone Temple and assembled campaign cartridges rebuild byte for byte from GitHub source and a private retail disc extraction. A room-visibility optimization preserved the order of rooms drawn at all 435,519 sampled campaign positions. Its effect on Android frame rate is still being measured. [Clean build results and checksums](https://github.com/chrissotraidis/montezumasreturn/blob/5b29aa1/docs/LEGAL_AND_RELEASE.md#rebuilding-the-temple-and-campaign-room-visibility-update)
+The standalone Temple and assembled campaign cartridges at `794bab7` rebuild byte for byte from GitHub source and a private retail disc extraction. A subsequent renderer change used 5.7% less host CPU time to select rooms in the opening cave. The selected rooms matched the previous renderer at all 435,519 sampled campaign positions and 4,881 camera samples from the native Mac reference. Android frame-rate verification for this build is pending. [Clean build results and checksums](https://github.com/chrissotraidis/montezumasreturn/blob/5b29aa1/docs/LEGAL_AND_RELEASE.md#rebuilding-the-temple-and-campaign-room-visibility-update) · [Renderer measurements](https://github.com/chrissotraidis/montezumasreturn/blob/9e9d956/docs/N64_PROFILING.md#temple-portal-depth-rejection)
 
 The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
