@@ -292,3 +292,12 @@ zero starvation events logged through entry into Spikes. Across 139 timing
 windows, the median was 31.15 fps, 36 windows fell below 30 fps and the
 minimum was 16.09 fps. The cumulative six-stage totals are 317,681 inputs,
 1,279 matched gameplay samples, 117 music requests and 284 pickup sounds.
+
+Spikes finished at T2DOWN in 47,570 inputs with 23 treasures, 19,500 points,
+two hats and 45.31% health. All 192 scheduled gameplay checkpoints, 25 music
+requests and 36 pickup sounds matched the host. All 998 sound-effect requests
+matched the previous cartridge run. The mixer advanced by 24,339,968 stereo
+frames during Spikes. At entry into Rat Race, the run had logged zero
+starvation events across 365,251 ordinary controller inputs. Spikes measured
+a median of 31.16 fps across 156 windows, with 29 below 30 fps and a minimum
+of 15.96 fps.

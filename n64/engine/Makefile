@@ -395,6 +395,9 @@ $(BUILD_DIR)/finale_decoder.o: $(N64_LIBDIR)/libdragon.a
 
 # Exercise the original ending independently of the Halls exit.
 n5_campaign_ending.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=n64/engine/ -ffile-prefix-map=$(CURDIR)=.
+ifeq ($(MR64_ENDING_PLANE_TRACE),1)
+$(BUILD_DIR)/tests/n5_campaign_ending.o: N64_CFLAGS += -DMR64_ENDING_PLANE_TRACE
+endif
 n5_campaign_ending.z64: N64_ROM_TITLE = "MR64 Finale"
 n5_campaign_ending.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(BUILD_DIR)/harness.o $(FINALE_OBJECTS)

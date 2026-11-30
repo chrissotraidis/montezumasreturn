@@ -72,6 +72,21 @@ static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl
     sample_picture(frame,screen);
     for (unsigned i=0;i<sizeof capture_frames/sizeof capture_frames[0];++i) {
         if (frame!=capture_frames[i]) continue;
+#ifdef MR64_ENDING_PLANE_TRACE
+        yuv_frame_t planes=video_get_frame(ctrl->video);
+        for (int y=8;y<192;y+=24) {
+            char grid[16*6+1];
+            for (int x=10;x<320;x+=20) {
+                const surface_t *ch[3]={&planes.y,&planes.u,&planes.v};
+                for (int c=0;c<3;++c) {
+                    const int scale=c?2:1;
+                    const uint8_t *row=(const uint8_t*)ch[c]->buffer+(y/scale)*ch[c]->stride;
+                    sprintf(grid+(x/20)*6+2*c,"%02x",row[x/scale]);
+                }
+            }
+            debugf("MR64 plane sample=%d y=%d yuv=%s\n",frame,y,grid);
+        }
+#endif
         pictures[i]=surface_alloc(surface_get_format(screen),screen->width,screen->height);
         memcpy(pictures[i].buffer,screen->buffer,screen->stride*screen->height);
     }

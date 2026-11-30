@@ -97,3 +97,27 @@ The assembled diagnostic on virtual Android 15 with ParaLLEl-N64 started at New 
 The gameplay mixer submitted 235,200,512 stereo frames with zero clipped samples and zero mismatches across 328,704 audited samples. The strict audio gate failed on 18 underruns. Each followed a diagnostic capture at a stage entrance or results screen. Measuring the same route without synchronous framebuffer dumps remains necessary to distinguish capture overhead from gameplay audio problems. Physical Android controls and physical N64 completion remain open.
 
 For an independent audio check, set `MR64_CHAIN_AUDIO_ONLY=1` when building the `n5_full_campaign_ending.z64` diagnostic in a fresh object directory. It still requests the same draws and reports the stage audio boundaries. It omits the eighteen serial framebuffer transfers. The default and audio-only variants of the authored-fall build contain byte-identical DragonFS data. Both retain the audio-boundary markers, and only the default executable contains the framebuffer marker. Run the ordinary ending-chain and chain-audio checkers against the completed log.
+
+### Android decoder color planes
+
+A ParaLLEl-N64/CXD4 diagnostic sampled the decoder's output buffers at
+128 positions on each of pictures 300 and 1,450. A desktop decode of the
+linked H.264 movie supplied the same Y, Cb and Cr coordinates. The average
+absolute errors in 8-bit levels were:
+
+| Picture | Y | Cb | Cr |
+| --- | ---: | ---: | ---: |
+| 300 | 1.52 | 0.00 | 19.33 |
+| 1,450 | 29.91 | 0.04 | 12.18 |
+
+The discrepancy is visible in the decoded samples as well as in the final
+RGB pictures. On picture 300 all 128 Cb samples matched exactly, while only
+two Cr samples matched. On picture 1,450, 125 Cb samples and two Cr samples
+matched. An all-intra encode also exceeded the two-level RGB target at both
+pictures when compared with its own desktop decode.
+
+Set `MR64_ENDING_PLANE_TRACE=1` when building `n5_campaign_ending.z64` in a
+fresh object directory. Run `python3 n64/tools/check_ending_planes.py MOVIE LOG`
+to measure the three planes. The checker rejects missing, duplicate and
+truncated rows. This diagnostic measures two pictures. The all-picture RGB,
+playback timing and earned-exit checks remain separate.

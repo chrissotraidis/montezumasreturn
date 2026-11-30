@@ -415,3 +415,21 @@ Starting from empty conversion caches, the standalone and campaign build scripts
 | Standalone Temple .n64 | `f2086541bbc32d995e2ad013d31c4257b8f73541d114ffece242fa98b582c0df` |
 | Full campaign .n64 | `00d4b3ba575b641b953557050135b26690b6613be2ce17843df8beac5f3321c8` |
 | Android transfer ZIP | `062f4f4cc66a77734ab8dd189eeacab9d89f2bb796a6a41aac1abb472c2098d8` |
+
+### Rebuilding the portal depth update
+
+A fresh GitHub clone at `aca8a62` supplied 1,415 source files. The private
+source snapshot audit checked 1,220 commits and 5,770 history entries against
+the 154-file retail manifest. The source ZIP SHA-256 was
+`c2f74b2efcfa20621f4a912827e6ce18379e580e82c4a51d0574f2d48364d4b1`.
+
+The extracted source and empty conversion caches rebuilt standalone Temple
+and the boss-start campaign with first-person controls, authored Temple
+contacts and the RDP compatibility renderer. Both ROMs and the complete
+Android ZIP matched the private development builds byte for byte.
+
+| Private output | SHA-256 |
+| --- | --- |
+| Temple-Demo.n64 | `05a500f35d56f76779074252cd4abaab1f08a12cb5ea42e211ec8fe2f41b368c` |
+| Campaign-Entry.n64 | `b7ca05b27a426d44a1dc37cc6f0480c25469def2aa70362220fc34f0bffb87bd` |
+| Android transfer ZIP | `26991e956b1ca368a5276b41b6d6506a65d17dda1e18cc740eabc9b44585af47` |
