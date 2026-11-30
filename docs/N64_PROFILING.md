@@ -341,3 +341,5 @@ Monkey Madness had a median of 31.15 fps over 147 Android windows. Thirty fell b
 Circus measured a median of 31.15 fps on virtual Android. Of 139 complete timing windows, 36 ran below 30 fps. The slowest window measured 15.59 fps across inputs 9,237–9,393. Among rooms with at least three full windows, BASHOOT2 had the lowest median at 27.39 fps across 15 windows.
 
 Spikes had a virtual Android median of 31.16 fps. Of 156 complete timing windows, 28 fell below 30 fps. The slowest measured 16.34 fps over inputs 45,880–46,043. The skull fight in SKBROOM had the lowest median among rooms with at least three full windows at 18.99 fps across seven windows.
+
+Rat Race had a median of 27.55 fps on virtual Android, with 97 of 137 complete windows below 30 fps. RBOSS had a median of 15.645 fps across 16 single-room windows. The slowest stage interval was 11.70 fps over inputs 35,150–35,266.
