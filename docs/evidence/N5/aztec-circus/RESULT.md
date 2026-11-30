@@ -30,3 +30,19 @@ The normal cartridge route reached DROPHALL with 7,500 points and 40% health. It
 On the normal cartridge route a short braking input allowed Max to board the third moving arm, cross the butterfly bridge and reach BASHOOT2 with 8,500 points at 222.43 s. All 13,899 MIPS states matched the host exactly. The 6,961 completed frames averaged 31.071 fps with 6,187,008 bytes peak RAM. Sixteen room residency masks, four paired AV windows and 7,177,728 stereo frames passed with zero clipping, underruns or audited mismatches. Only profile length fell short. Use `fixtures.aztec_n64_butterfly` and the private `butterfly` receipt. A further host experiment used the authored launcher to hit the west gong; the second shot and the campaign exit remain open.
 
 The west shot starts from the same basket position as the native run. Its return diverges on the ramp. In the native trace the ball rolls back to (37.57, −5.68, 109.41). On the portable host it settles near (32.59, −3.15, 127.20) and the ordinary second reload fails. Collision triangle 91 in BASHOOT2 uses FLOOR691. The default record maps that texture to FULLICE in FLINGY.TSM and defines static and kinetic friction of zero in FLINGY.SAT. The movable integrator currently uses a fixed kinetic coefficient of 0.5. Private evidence is in the host flight and return traces under `build/links/Aztec-Circus-Retail-Start` and the native normal-finish entities/campaign traces. The first-gong host result does not verify the second reload or stage completion.
+
+### Neutral entrance pearl visibility
+
+At the first neutral FIVEJUMP input, the native Mac viewport shows four bright
+pearls. The corresponding virtual Android ParaLLEl campaign picture shows no
+bright pearl centers. On a 320 × 240 grid, the native centers are (45, 84),
+(122, 90), (184, 92) and (251, 88). Run
+`python n64/tools/check_circus_pearls.py NATIVE.ppm CARTRIDGE.png` with the
+matched private captures. A native viewport compared with itself passes.
+The Android frame fails the count before the three-pixel position check.
+
+The room declares sixteen rotating pearl pickups. Their flat, two-triangle
+model has camera-facing sprite mode enabled in the original object script.
+The cartridge converter exports the model geometry and texture. The ordinary
+object draw path currently omits that sprite mode. A replay can collect items
+while their appearance is wrong. A corrected cartridge frame is still needed.
