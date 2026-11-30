@@ -73,3 +73,10 @@ gave the same opacity at every texel (1,786 opaque). The retail texture has
 881. The mean absolute opaque-channel errors on an 8-bit scale were 7.33 red,
 6.47 green and 8.04 blue. This comparison checks the texture supplied to the
 renderer. The framebuffer check remains necessary for orientation and shading.
+
+Using the first ten native step durations for both Android test cartridges
+isolated the sprite orientation. The ordinary renderer displayed zero of the
+four pearls. Orienting the pearl geometry toward the camera placed the four
+centers at (45, 83), (122, 90), (183, 91) and (251, 88), all within one pixel
+per axis of Mac presentation 55. This was a private model-specific diagnostic.
+The production renderer still needs the placed object's authored sprite mode.

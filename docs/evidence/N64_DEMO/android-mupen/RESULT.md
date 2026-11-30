@@ -278,3 +278,9 @@ one DP interrupt. Both Android files and both desktop files have identical
 SHA-256 `7c6413658625a5d69d56174f5b374ffa6593611dcc9efffb68a1a67f8004ef52`.
 This verifies the graphics library and capture adapter when supplied known
 video registers and pixel or draw data. Startup of the full app remains open.
+
+The private fallback loader reached the entry marker and advanced its counter
+on the FZ CPU color-bar cartridge. Five captured frames each contained the
+expected four colored bars. Together with the zero-frame stock loader, this
+isolates one startup difference in the minimal cartridge. The campaign also
+requires working RSP and RDP command delivery before it can display gameplay.

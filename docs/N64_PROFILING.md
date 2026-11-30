@@ -421,3 +421,18 @@ with the host route. With portal depth rejection, the final input arrived at
 video callback 3,581 instead of 3,604. In the four NGCAVE windows, median
 frame rate increased from 25.835 to 26.06 fps and minimum from 21.55 to
 21.97 fps. All four windows still fell below the 30 fps target.
+
+### Temple mixer sample scan on virtual Android
+
+The gameplay mixer now uses each squared PCM sample for both RMS accumulation
+and peak detection. Buffers whose peak reaches 32,767 get a second scan to
+count clipped samples and report their original frame and channel. AI still
+receives the original PCM buffer.
+
+A cartridge benchmark scanned 512 buffers of 1,024 signed samples per pass
+using four captured Temple buffers. Across three rotated trials the previous
+loop took 381,421 microseconds and the squared-peak loop took 225,445. On the
+512-draw FLEX replay the full frame rate rose from 24.32 to 24.44 fps.
+Disabling controller diagnostic prints in a separate run measured 24.31 fps.
+All three runs passed the saved input, lighting, pose and final framebuffer
+checks. The FLEX room remains below the 30 fps target.

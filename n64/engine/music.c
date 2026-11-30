@@ -181,22 +181,33 @@ void music_pump(void) {
         data_cache_hit_invalidate((void *)first,bytes);
         ++cached_buffers;
         uint64_t block_energy=0;
-        uint32_t block_peak=peak,block_clipped=0;
-        const uint32_t previous_clipped=clipped;
+        // Reuse each square for RMS and peak detection. Only buffers that
+        // reach the clipping threshold need a second pass for clip locations.
+        uint32_t largest_square=0;
+        int peak_value=0;
         for (int i=0;i<2*frames;++i) {
-            const int32_t value=samples[i];
-            const uint32_t magnitude=(uint32_t)abs(value);
-            if (magnitude>block_peak) block_peak=magnitude;
-            if (magnitude>=32767) {
-                if (previous_clipped+block_clipped<4)
+            const int value=samples[i];
+            const uint32_t square=(uint32_t)(value*value);
+            block_energy+=square;
+            if (square>largest_square) {
+                largest_square=square;
+                peak_value=value;
+            }
+        }
+        const uint32_t block_peak=(uint32_t)abs(peak_value);
+        if (block_peak>peak) peak=block_peak;
+        if (block_peak>=32767) {
+            for (int i=0;i<2*frames;++i) {
+                const int value=samples[i];
+                if (abs(value)<32767) continue;
+                if (clipped<4)
                     debugf("MR64 audio clip frame=%llu channel=%d value=%ld track=%d\n",
                            (unsigned long long)(rendered+i/2),i&1,(long)value,
                            current>=0 ? slots[current].track : -1);
-                ++block_clipped;
+                ++clipped;
             }
-            block_energy+=(uint64_t)(value*value);
         }
-        peak=block_peak;clipped+=block_clipped;energy+=block_energy;
+        energy+=block_energy;
         // Compare the bounded startup window, including AI-buffer reuse.
         if (cache_audit_left) {
             for (int i=0;i<2*frames;++i) cache_mismatches+=samples[i]!=pcm[i];

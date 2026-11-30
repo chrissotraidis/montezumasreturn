@@ -157,3 +157,19 @@ eight remaining audio buffers drained. Halls results reopened with 32,000
 points, 18 treasures and one hat, followed by the ninth map slot. This run
 establishes gameplay audio continuity for this virtual-device configuration.
 The separate ending color measurements and physical-device checks remain open.
+
+### Ending color with ParaLLEl-RSP on virtual Android
+
+Switching the RSP backend in the Android ParaLLEl-N64 core changed the result
+for the same diagnostic cartridge (SHA-256
+`ed22fa4037b73586b3af9caf2e24059f1d6b9579856df41f96cb5a2539e7520e`).
+ParaLLEl-RSP reproduced all 768 Y, Cb and Cr reference samples from pictures
+300 and 1,450 exactly. Across the 1,530 RGB grids its mean absolute error was
+0.66 levels, compared with 30.05 using CXD4. Its worst grid averaged 3.79
+levels on picture 429. This passes the movie color thresholds.
+
+Both backends presented the entire sequence in order, ended the soundtrack at
+102.002 seconds and drained all nine queued audio buffers. Both measured
+105.945 seconds elapsed, outside the 101–103 second playback gate. A separate
+CXD4 first-picture test serialized decoder macroblocks and reproduced the
+same incorrect grayscale ramp in the decoded luma and RGB samples.
