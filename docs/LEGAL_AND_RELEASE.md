@@ -381,3 +381,15 @@ The extracted archive started with empty asset and audio caches. The ordinary de
 | Full campaign | `12d05ea261bdc1ae8b348daaf45df29738ac0643e34f17d63da68b1611e3db64` | `c89ed30b0a233d0d9eac38cb2d51f9bc9ac4f334dc7ec66251d21b5cf4357a06` |
 
 The private Android package, including both profiles and play instructions, passed archive readback with SHA-256 `fb147a2255036f12fce5ca19e9ccb406fe839ef216130294cd75e4e519dfbfd1`. Android timing for this revision remains under test.
+
+### Shaft camera playtest package
+
+The standard authored-contact Temple and campaign builds from `ad94519` each reproduced a separate build made with the previously staged assets. The cartridge filesystem checks covered 213 standalone files and 2,736 assembled files. The Android packager checked both ROM byte orders and matched the per-game settings to the launcher. Reading the finished archive verified every member.
+
+| Private output | SHA-256 |
+| --- | --- |
+| Temple-Demo.n64 | `521bedbcf1835a0a929d300a62541aef30527c90f1b2d300419e6e4518451547` |
+| Campaign-Entry.n64 | `5fd89273204edfb232beb10ccfd3e24fae97bcbe942e5399bb8ad6fa0785abbf` |
+| Android transfer ZIP | `8ab9c920b7348d3639a43e3d471070737645b1ff2d8ba003c7d189538d8235b6` |
+
+The separate assembled diagnostic contained 2,745 files, including the nine controller recordings. Replaying the exact staged assets on the host reproduced every gameplay row across 435,510 inputs from the nine normal routes. Android and cartridge playback of this revised diagnostic remain pending.
