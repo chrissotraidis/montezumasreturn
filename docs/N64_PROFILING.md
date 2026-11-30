@@ -345,3 +345,7 @@ Spikes had a virtual Android median of 31.16 fps. Of 156 complete timing windows
 Rat Race had a median of 27.55 fps on virtual Android, with 97 of 137 complete windows below 30 fps. RBOSS had a median of 15.645 fps across 16 single-room windows. The slowest stage interval was 11.70 fps over inputs 35,150–35,266.
 
 Halls had a virtual Android median of 31.15 fps with 32 of 114 windows below 30 fps. GEER had a median of 26.155 fps over ten complete single-room windows. Across the nine regular stages, 624 of 1,517 timing windows (41.1%) fell below 30 fps.
+
+### Android cost of ranking the Temple collision edges
+
+Four virtual Android runs used the same first 3,500 Temple inputs, in baseline, squared-distance, squared-distance, baseline order. Each verified seven gameplay checkpoints and all five pickups. Both baseline runs reached input 3,500 at video callback 3,842. Both squared-distance runs reached it at callback 3,580 (6.8% fewer callbacks). The complete NGCAVE timing windows had a median of 22.10 fps in the baseline (five windows per run) and 26.00 fps with squared distances (four windows). ENTER measured 29.865 and 31.25 fps respectively across four windows per run. These cartridges isolate the squared-distance change in `6ed5933`. The later interior-face shortcut has a separate timing test.

@@ -1498,3 +1498,5 @@ The virtual Android campaign's ISViewer log clipped the full-width framebuffer r
 Replaying the previously captured Android Temple messages for frames 558 and 562 through the desktop capture reader reproduced both independently decoded 320×240 RGB images pixel for pixel. This checks the capture readers. Visual agreement with the Mac game requires matching gameplay frames and the scene-specific image checks.
 
 At input one of all nine stages, every row in the assembled Android log retained at least its first 59 complete pixels. The leftmost 59×240 RGB pixels matched the same region in the desktop ares campaign at every entrance (127,440 pixels in total). The full image is 320×240. The center and right side need a fresh short-row capture for an Android comparison.
+
+The authored Temple jump probes subsequently completed on virtual Android 15. From the ordinary entrance the cartridge matched the host combat phase on all 1,170 updates at 32 ms and all 2,340 updates at 16 ms. Both mixer checks passed, with 1,161,728 and 1,402,880 stereo frames respectively.
