@@ -310,10 +310,10 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if (world->rooms[x->room].zone_count) {
             const level_zone_t *zones=world_zones(world,x->room);
             for (unsigned z=0;z<world->rooms[x->room].zone_count;++z) {
-                if (world->zone_enabled && !world->zone_enabled(world->zone_enabled_ctx,x->room,z)) continue;
                 bool inside=true;
                 for (int k=0;k<3;++k) inside &= x->p[k]>=zones[z].min[k] && x->p[k]<=zones[z].max[k];
                 if (!inside) continue;
+                if (world->zone_enabled && !world->zone_enabled(world->zone_enabled_ctx,x->room,z)) continue;
                 const float *d=zones[z].direction;
                 const float weight=world->zone_weight ? world->zone_weight(world->zone_enabled_ctx,x->room,z,x->p) : 1;
                 if (zones[z].effect==ZONE_ACCELERATION) {
@@ -340,13 +340,14 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
         for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
     }
-    if (!reuse) {
+    const unsigned collision=x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE);
+    if (collision && !reuse) {
         *contacts=(passive_contacts_t){.radius=x->def->radius,.texture=LEVEL_NO_TEXTURE};
-        if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
-            scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
-                x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,contacts,cache,owner);
+        scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
+            collision&ACTOR_ENV_COLLIDE,collision&ACTOR_BODY_COLLIDE,passive_touch,contacts,cache,owner);
     }
-    const bool frictionless=x->def->kind==ACTOR_MOVABLE && world && world->frictionless &&
+    const bool touching=collision && contacts->count;
+    const bool frictionless=touching && x->def->kind==ACTOR_MOVABLE && world && world->frictionless &&
         contacts->texture<world->texture_count &&
         (world->frictionless[contacts->texture/8] & (1u << (contacts->texture%8)));
     const float kinetic=frictionless ? 0 : .5f;
@@ -359,18 +360,25 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if (impulse) wanted[k]+=impulse[k];
     }
     cap_velocity(wanted,cap);
-    float projected[3]; project_velocity(contacts,wanted,projected);
-    float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
-    const float amount=sqrtf(dot3(blocked,blocked));
-    if (amount>.1f && x->def->bounce>0) {
-        for (int k=0;k<3;++k) blocked[k]/=amount;
-        const float into=dot3(before,blocked);
-        if (into<0) for (int k=0;k<3;++k) x->bounce_impulse[k]=-into*x->def->bounce*blocked[k];
+    if (touching) {
+        float projected[3]; project_velocity(contacts,wanted,projected);
+        float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
+        const float amount=sqrtf(dot3(blocked,blocked));
+        if (amount>.1f && x->def->bounce>0) {
+            for (int k=0;k<3;++k) blocked[k]/=amount;
+            const float into=dot3(before,blocked);
+            if (into<0) for (int k=0;k<3;++k) x->bounce_impulse[k]=-into*x->def->bounce*blocked[k];
+        }
+        memcpy(wanted,projected,sizeof wanted);
+        memcpy(x->repulsion,contacts->repulsion,sizeof x->repulsion);
+        memcpy(x->friction_normal,contacts->friction_normal,sizeof x->friction_normal);
+        x->grounded=contacts->support>.5f;
+    } else {
+        memset(x->repulsion,0,sizeof x->repulsion);
+        memset(x->friction_normal,0,sizeof x->friction_normal);
+        x->grounded=false;
     }
-    for (int k=0;k<3;++k) { x->p[k]+=projected[k]*step; x->v[k]=projected[k]; }
-    memcpy(x->repulsion,contacts->repulsion,sizeof x->repulsion);
-    memcpy(x->friction_normal,contacts->friction_normal,sizeof x->friction_normal);
-    x->grounded=contacts->support>.5f;
+    for (int k=0;k<3;++k) { x->p[k]+=wanted[k]*step; x->v[k]=wanted[k]; }
     x->room=world_locate(world,x->room,x->p);
     x->pitch_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->pitch_rate));
     x->yaw_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->yaw_rate));

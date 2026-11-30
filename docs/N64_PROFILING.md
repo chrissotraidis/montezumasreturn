@@ -513,3 +513,33 @@ A focused standalone test reopens a private copy of the PLACE save at tick
 Two cartridge builds with identical filesystems test the cost of checking
 visibility for pickup sounds. Temple has 99 pickup bindings among 139 object
 sound bindings. The cartridge picture, sound and timing comparisons are queued.
+
+### Contact and force-zone checks during particle motion
+
+On virtual Android, two cartridge builds replayed the same 5,659 Cat Caves
+inputs and produced identical gameplay and entity records and all 190 sound
+requests. Skipping contact-plane setup when collision was disabled and
+skipping velocity projection without contacts reduced cumulative particle
+time from 5.230 to 5.155 seconds. Total cartridge time changed from 102.110
+to 102.027 seconds for 2,832 draws. Both runs reported zero audio underruns
+and clipping. This pair tested the earlier implementation of the contact
+change on the Cat prefix.
+
+The integrated solver retains the cached contacts used by stationary actors.
+It also checks the player's or actor's position against each force zone's
+bounds before looking up whether its event is enabled. Across Cat Caves
+inputs 5,366–5,659 this avoided all 96,420 actor and particle gate lookups.
+The host reproduced all 24,231 particle records, emitter clocks and the
+serialized state at the end of the prefix. In the full Temple host route,
+the player required 4,263 gate lookups out of the previous 125,903. The
+full Cat route required 87,818 of 502,274 actor lookups and 41,666 of
+247,162 player lookups.
+
+The integrated build matched all 177 consecutive Lair boss snapshots
+(2,518,960 bytes) after a cold restore. Nine earlier regular-stage saves
+and twelve bonus saves reproduced all 232,878 subsequent states. A separate
+Android timing pair for the force-zone change is queued with identical
+cartridge filesystems.
+Across all nine regular stages and nine bonuses, both host changes reproduced
+the 460,214 gameplay states as well as the pickup and sound event traces.
+The 244 core tests passed.
