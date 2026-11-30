@@ -179,7 +179,7 @@ void player_opening_draw(const player_t *player, level_t *scene, float seconds, 
         // frame 24. The controller's strike/recovery timer survives Pak loads.
         float frame = player->attack_phase == 1
             ? fminf(4.9999f, (ATTACK_ACTIVE - player->attack_timer) * (kick ? 66.67f : 100.f))
-            : fminf(24.f, 4.9999f + (ATTACK_RECOVER - player->attack_timer) * 73.64f);
+            : fminf(STRIKE_LAST_FRAME, strike_recovery_frame(player->attack_timer));
         draw_part(player, kick ? 0 : 1, ANIM_ATTACK, player->strike_pose, frame / 30.f, slot, lights, count, viewport);
     }
 }

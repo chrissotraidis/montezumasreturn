@@ -23,8 +23,19 @@ mkdir "$out"
 cp -R "$demo/fs" "$out/fs"
 export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
 assets="$out/fs/t1"
-if [[ $fixture == fixtures.temple_perfect && $(head -c 8 "$assets/gameplay.bin") == MR64GP02 ]]; then
-    fixture=fixtures.temple_perfect_landing
+if [[ -d "$assets/player" ]]; then export MR64_PLAYER_OPENING=1; fi
+if [[ -f "$demo/Temple-Demo.opt" ]]; then export MR64_RDP_COMPAT=1; fi
+if [[ $fixture == fixtures.temple_perfect ]]; then
+    planes=
+    if [[ -f "$demo/assets/manifest.json" ]]; then
+        planes=$(python3 -c 'import json, sys; print(json.load(sys.stdin).get("collision_planes", ""))' < "$demo/assets/manifest.json")
+    fi
+    if [[ $planes == authored ]]; then
+        fixture=fixtures.temple_perfect_slide
+        export MR64_TREASURE_ENTITIES=1
+    elif [[ $(head -c 8 "$assets/gameplay.bin") == MR64GP02 ]]; then
+        fixture=fixtures.temple_perfect_landing
+    fi
 fi
 # The simulator accepts a recording header at startup. All effective controls
 # and the 16 ms timestep come from the feedback route.

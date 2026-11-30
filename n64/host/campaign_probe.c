@@ -142,6 +142,15 @@ int main(void) {
             assert(stomping.attack_serial==1);
         }
     }
+    // Two supporting substeps during a 32 ms jump, as in the recorded cave takeoff.
+    world_t floor_world=world;
+    floor_world.authored_contacts=true;
+    player_t takeoff;
+    player_spawn(&takeoff,&floor_world,(float[3]){1,.485f,0},0,0);
+    player_tick(&takeoff,&floor_world,&input);
+    input_t launch={.dt=.032f,.held=ACT_JUMP};
+    player_tick(&takeoff,&floor_world,&launch);
+    assert(fabsf(takeoff.v[1]-2.817046f)<.00001f);
     // A late held stomp retracts during the update that first touches the floor.
     player_t descending=player;
     descending.p[1]=.56f;
@@ -157,6 +166,15 @@ int main(void) {
     player_tick(&descending,&world,&hold_stomp);
     assert(descending.grounded && descending.attack_phase==2);
     assert(descending.attack_timer<ATTACK_RECOVER && descending.attack_timer>ATTACK_RECOVER-hold_stomp.dt);
+    // A floor contact on the last substep starts recovery at frame five.
+    // Sixteen more 16 ms updates reach frame 23.85; the next finishes it.
+    player_t retracting=descending;
+    retracting.attack_timer=ATTACK_RECOVER;
+    for (int i=0;i<16;++i) player_tick(&retracting,&world,&input);
+    assert(retracting.attack_phase==2);
+    assert(fabsf(strike_recovery_frame(retracting.attack_timer)-23.852f)<.002f);
+    player_tick(&retracting,&world,&input);
+    assert(retracting.attack_phase==0);
     // Opposite angular momentum must not choose or replace a latched hook.
     for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
         for (int turn=-1;turn<=1;++turn) {

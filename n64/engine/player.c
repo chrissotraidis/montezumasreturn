@@ -750,7 +750,10 @@ static void contact_friction(player_t *pl, const world_t *level, float v[3],
         float tangent[3], change[3], rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = player_velocity[i] - sv[i];
         const float vn = dot3(rel, n);
-        for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
+        // During push-off the previous support still opposes the full
+        // separating velocity until the sphere clears its contact radius.
+        const bool lifting_off = level->authored_contacts && pl->jump_timer > 0 && vn > 0;
+        for (int i = 0; i < 3; ++i) tangent[i] = lifting_off ? rel[i] : rel[i] - vn * n[i];
         const float vt = sqrtf(dot3(tangent, tangent));
         // Static: nearly still, and the force needed to move is within reach.
         for (int i = 0; i < 3; ++i) change[i] = (v[i] - pl->v[i]) * PLAYER_MASS / h;
@@ -958,13 +961,17 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         for (int i=0;i<3;++i) force[i]+=PLAYER_MASS*acceleration[i];
     }
 
+    // The dry jump impulse is already part of the velocity sampled by
+    // air resistance on the native launch substep.
+    float air_v[3] = {pl->v[0], pl->v[1], pl->v[2]};
+    if (level->authored_contacts && !wet) air_v[1] += impulse_up / PLAYER_MASS;
     // Air drag: quadratic up to 6.25 units/s, constant above.
-    const float speed2 = dot3(pl->v, pl->v);
+    const float speed2 = dot3(air_v, air_v);
     if (speed2 > 0) {
         const float speed = sqrtf(speed2);
         const float s = speed < 6.25f ? speed2 : 39.0625f;
         const float drag = AIR_FRICTION * 1100.0f * s / 156.25f;
-        for (int i = 0; i < 3; ++i) force[i] -= pl->v[i] / speed * drag, passive[i] -= pl->v[i] / speed * drag;
+        for (int i = 0; i < 3; ++i) force[i] -= air_v[i] / speed * drag, passive[i] -= air_v[i] / speed * drag;
     }
 
     // Integrate, then let the world decide where Max can be.
@@ -1321,6 +1328,8 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         bool phase_done = pl->attack_timer <= 0;
         float recovery = ATTACK_RECOVER;
 #ifdef MR64_PLAYER_OPENING
+        if (pl->attack_phase == 2 && pl->strike_pose == STRIKE_STOMP)
+            phase_done = strike_recovery_frame(pl->attack_timer) >= STRIKE_LAST_FRAME;
         if (pl->attack_phase == 1 && pl->strike_pose == STRIKE_STOMP) {
             float elapsed = ATTACK_ACTIVE - pl->attack_timer;
             phase_done = elapsed >= STOMP_MAX_SECONDS ||

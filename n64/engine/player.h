@@ -70,6 +70,11 @@ static inline float gait_frame_limit(unsigned variant) {
 #define STOMP_MAX_SECONDS .60f
 #define ATTACK_RECOVER 0.256f    // 16 ticks
 
+#define STRIKE_LAST_FRAME 24.f
+static inline float strike_recovery_frame(float timer) {
+    return 4.9999f + (ATTACK_RECOVER - timer) * 73.64f;
+}
+
 #define PLAYER_MASS 100.0f
 #define PLAYER_RADIUS 0.5f      // PLAYER.OAT RADIUS
 #define PLAYER_SUBSTEPS 10

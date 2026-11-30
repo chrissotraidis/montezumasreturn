@@ -3,6 +3,9 @@
 from fixtures.temple_perfect_landing import LandingTemple
 
 
+ENTITY_NAMES = ("SOUTHBRIDGE", "NORTHBRIDGE", "SECGEO", "GGEM", "JEFFRAT")
+
+
 class SlideTemple(LandingTemple):
     def press_entrance_buttons(self):
         # Line up west of both plates, then cross each plate once going east.
