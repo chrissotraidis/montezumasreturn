@@ -193,3 +193,33 @@ The run presented 30,481 frames at 28.24 fps overall, below the 30 fps target. T
 The native fixture `scripts/fixtures/dragonfly_swim_turns.py` enters normal Dragonfly, collects the eight opening pearls, then steers in both directions and uses the ordinary and strong swim strokes in HICHAIR. Capture it with `MONTE_ENTITY_ORIENTATION=1`, the native feedback driver, `--entity-ids PLAYER --guest-args='-wwater.wpr water' --close-on-stop` and a fresh private output directory. Repeat with `--clock-step 8`, `12` and `16`.
 
 Run `python3 n64/tools/check_swim_turns.py NATIVE_DIR SIM STAGE_ASSETS CONTROLLER_RECORDING` for each capture. The checker replays the recorded keys and simulation steps from WENTER. During the underwater maneuver it compares both angular rates on every update. The three native captures retained all eight pearls, 4,000 points, full health and all three hats. On the published shaft-camera physics, a steering release can leave the player rotating at a different rate. Forward and reverse button checks alone had missed this difference.
+
+### Bubble physics in the slow WRITE interval
+
+The screenshot-free virtual Android campaign measured 13.17 fps over inputs
+5,953–6,085 in WRITE. In the host simulation those 133 inputs integrated
+22,260 bubble substeps. Every substep had a static collision query cache,
+and 6,650 also enabled collision with bodies. At inputs 14,700–14,832 in
+ARCH the host integrated zero particle substeps. In twelve runs from the
+ordinary entrance, the median particle-update time over each interval was
+1.881 ms in WRITE and 0.006 ms in ARCH. Total timed host simulation was
+2.993 ms and 0.831 ms respectively. Every player row matched the campaign
+reference through the end of the comparison.
+
+The passive collision solver has room for 24 contact normals. Its count
+starts at zero, and the callback writes each accepted normal before the
+solver reads it. The production MIPS object cleared the whole 328-byte
+structure each substep. Moving the normals to the end and initializing
+the prefix alone still produced a full 328-byte compiler pattern fill.
+The trial opts that local variable out of automatic pattern initialization
+on compilers supporting the attribute, and explicitly zeroes its scalar
+and vector accumulators. The resulting MIPS routine has no 328-byte fill.
+
+The standalone Temple replay, nine regular stages and nine bonuses matched
+the baseline player and entity output and end-of-route save bytes across
+535,935 host inputs. All 241 unit tests passed. In 32 alternating pairs
+the two host builds had essentially equal particle times, about 2.04 ms.
+The baseline and both trial diagnostic cartridges contain the same earned
+save, restore code and stage files, with
+161 files audited per cartridge. Runtime cartridge parity and frame-rate
+measurements are pending.

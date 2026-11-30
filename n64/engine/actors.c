@@ -3,6 +3,7 @@
 #include "bodies.h"
 #include <math.h>
 #include "math_compat.h"
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -236,11 +237,11 @@ static float wrap(float a);
 // Closest feasible velocity for the small convex set of contact planes.
 // Enumerating up to three active constraints avoids order-dependent corners.
 typedef struct {
-    float normal[PASSIVE_PLANES][3];
     int count;
     float repulsion[3], friction_normal[3];
     float radius, support;
     uint16_t texture;
+    float normal[PASSIVE_PLANES][3];
 } passive_contacts_t;
 static void passive_touch(void *ctx,const float n[3],float distance) {
     passive_contacts_t *c=ctx;
@@ -338,7 +339,16 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
         for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
     }
-    passive_contacts_t contacts={.radius=x->def->radius,.texture=LEVEL_NO_TEXTURE};
+    // The solver reads planes below count, all written by passive_touch.
+    // Avoid a compiler-inserted pattern fill of the unused plane slots.
+#if __has_attribute(uninitialized)
+    passive_contacts_t contacts __attribute__((uninitialized));
+#else
+    passive_contacts_t contacts;
+#endif
+    memset(&contacts,0,offsetof(passive_contacts_t,normal));
+    contacts.radius=x->def->radius;
+    contacts.texture=LEVEL_NO_TEXTURE;
     if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
         scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
                           x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache,owner);
