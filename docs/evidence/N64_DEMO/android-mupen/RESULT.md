@@ -253,3 +253,11 @@ The reader also observed B and Y as RetroPad A and X, the right stick as right a
 A second input-reader session exercised 21 individual inputs. Both directions on all four stick axes reached full scale on the intended axis, all four D-pad directions produced their individual bits, and all five reported fields returned to neutral after every release.
 
 The downloaded playtest ZIP reproduced byte for byte from the two builds used by the earlier Android compatibility test. The little-endian standalone ROM SHA-256 is `37ada7a4aeaa5c2f3e6288cc6b9fad3efe71852a1d174af4eb9773dc44275a4e`. The campaign ROM SHA-256 is `65378246aa360346479a3dcf44e217460793cb3906b15c2cfafc949faf840204`. The controller-guide revision uses the same two ROMs and per-game options.
+
+### Isolating framebuffer output from FZ cartridge startup
+
+The CPU control cartridge can now draw four solid vertical bars directly into a 320 × 240 RGBA32 framebuffer and enable NTSC video output. It then writes the existing entry marker and advances its counter. The cartridge uses neither RSP microcode nor RDP commands. Build it with `bash scripts/n64/boot_entry.sh --video [IPL3-header]`. The stock-loader and private fallback-loader builds each reproduced the corresponding queued ROM byte for byte. The ELF SHA-256 is `29efba0b3cd82a41178e33a9f480c61c539a21746fdceae0886a8f1f2776d7de`. The existing CPU-only control still builds its original ELF.
+
+A host component check exercised the FZ project's Angrylion Plus renderer with the same VI registers and file-output adapter. One input wrote the four colors directly into memory. The other submitted four RDP fill rectangles followed by a full sync. Both paths produced the same 76,800 source pixels and identical 640 × 240 output files. The RDP path delivered one DP interrupt. All 196 sampled output pixels had the exact expected colors. The capture checker passed both images and rejected all five retained black Android campaign images. Use `python3 n64/tools/check_vi_bars.py CAPTURE.ppm` to check the band centers.
+
+This isolates the host rasterizer and file adapter. A separate check against the exact Android graphics library and full startup tests of both control cartridges are queued on the single virtual device. FZ startup on the reported phone remains unresolved.
