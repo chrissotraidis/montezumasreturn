@@ -667,3 +667,23 @@ writer returned success after an injected header error and replaced the only com
 The corrected standalone and campaign ROMs passed their 213-file and
 2,736-file filesystem checks. Emulator cold-load checks for these builds
 remain pending.
+
+### Cold restore through the standalone Temple scorecard on Android
+
+The Controller Pak read-error revision reopened the earned SEEYA note from
+the title screen on virtual Android using ParaLLEl-N64 and CXD4. Slot B,
+generation 75,725, restored at 1,211.104492 seconds. Fifteen neutral inputs
+later the finished stage clock was 1,211.344360. The captured scorecard
+displayed all 84 treasures, 61,450 stage points, a 4,000 health bonus and
+65,450 total. Moving the selection to Play Again and confirming started
+Temple with three hats, zero points and 0/84 treasures. All 32,768 Controller
+Pak bytes were preserved. The original note stayed in private storage.
+
+Run `python3 n64/tools/check_android_perfect_restore.py ANDROID_LOG
+SCORECARD.ppm RESTART.ppm` on the exit-reader outputs. The checker verifies
+the ordered title/load/results/restart receipts, the complete score tablet
+and the restarted score and treasure HUD in the 640 × 240 frontend captures.
+Changing one pixel in either region or removing the card-retention receipt
+failed its corresponding check. The audio captured around this scorecard
+was silent. Resumed gameplay audio is checked separately in the ordinary
+mid-stage restore.

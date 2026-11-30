@@ -487,3 +487,19 @@ byte-identical to those in the preceding sprite-renderer builds.
 
 Android interactive checks on the corrected ROMs are pending. The private
 `aca8a62` package remains the tested Android transfer build.
+
+### Rebuilding the Lair collision change
+
+A source archive from a fresh GitHub clone at `230a198` built both interactive
+ROMs and the private Android ZIP from empty conversion caches. The audit
+checked 1,422 source files, 1,252 history commits and 5,857 history entries
+against the 154-file retail manifest. Both little-endian ROMs and the ZIP
+matched the development outputs byte for byte. The development ROMs passed
+their 213-file Temple and 2,736-file campaign DragonFS audits.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source ZIP | `6909eebc7559df4e2a4b8070871eb31f976f8adf3ff39c7bf1bfbd26f9f5c7b9` |
+| Standalone Temple .n64 | `e85f2472bdc4036eb48836a45c9f99834242bc80170c035c6cc23db252fa0046` |
+| Campaign .n64 | `c9d895fbe76a427badb2e3f44139d913b355d512277486390535e0fcd637ab1f` |
+| Private Android ZIP | `4dbbacff7a1b1b47d5c4267d57ae5f1a83c50a5aa4dc530f2b73aa40617480d5` |
