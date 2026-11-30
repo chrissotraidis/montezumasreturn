@@ -1502,3 +1502,26 @@ At input one of all nine stages, every row in the assembled Android log retained
 The authored Temple jump probes subsequently completed on virtual Android 15. From the ordinary entrance the cartridge matched the host combat phase on all 1,170 updates at 32 ms and all 2,340 updates at 16 ms. Both mixer checks passed, with 1,161,728 and 1,402,880 stereo frames respectively.
 
 The corrected Android campaign diagnostic produced complete 320×240 entrance pictures through Circus. Dragonfly, Monkey Madness and Circus matched their older desktop ares entrance pictures pixel for pixel. At the Dragonfly entrance, the ceiling edge differed from the native Mac reference by 0.125 scaled rows and the maximum mean color-channel difference across the ceiling and wall bands was 2.14 levels out of 255. The Temple, Cat Caves and Lair pictures differed from the older ares captures. Those stages need comparison against the same cartridge revision before attributing the differences to an emulator.
+
+### Native visibility of the Temple entrance staircase pearls
+
+A fresh headless native New Game collected the CANNY gem at tick 254 and
+the NGCAVE gem at 1,653. The six ENTER stair pearls registered at ticks
+3,142, 3,193, 3,236, 4,617, 4,658 and 4,687. Max reached FLEX with 8/84
+treasures and 5,200 points. A second run used a private data clone with only
+the six stair pearls hidden. Player room, camera, angles, score and treasure
+matched on the first 3,142 trace rows.
+
+Subtracting the hidden view from the original isolates the pixels contributed
+by the pearls. On the first staircase approach, the six sampled presentations
+(6,744, 6,768, 6,792, 6,840, 6,888 and 6,936) contained 60, 213, 133, 267,
+462 and 1,200 changed pixels respectively after scaling the gameplay viewport
+and excluding the N64 HUD margins. These counts include visible fragments of
+multiple pearls when they enter the frame. Both source captures remain private.
+
+Use `n64/tools/measure_temple_pearls.py NATIVE_VISIBLE NATIVE_HIDDEN CART_VISIBLE CART_HIDDEN`
+to measure the two masks and their overlap. All six same-image control pairs
+gave an intersection over union of 1.0. An all-hidden cartridge control gave
+zero detected pixels in all six. The Android measurement uses separate
+diagnostics with the production object renderer and the recorded native camera
+views. It measures the foreground pickups independently of movement parity.

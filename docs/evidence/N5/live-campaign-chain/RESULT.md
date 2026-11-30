@@ -433,3 +433,21 @@ The corrected-ending Android replay supplied the first gameplay pictures from SE
 The Cat Caves recording starts with neutral controls. Rat Race starts with look-up held (input mask 0x0080). Comparing Rat Race against the neutral native entrance initially placed the cartridge edge seven to ten rows too low. A separate original-game direct entry held Page Up for one 16 ms simulation update after two neutral startup updates. Native pitch reached −1.520531 radians, compared with −1.519735 on the cartridge's first input. The native pictures at presentations 57 and 58 both matched the cartridge edge within two rows at every sampled column. Releasing look-up returned the edge to its earlier position. The native and cartridge foreground legs still differ.
 
 Run `python3 n64/tools/check_shaft_openings.py STAGE NATIVE.ppm CARTRIDGE.png` with `rec` or `christ`. It reports the signed offsets in cartridge pixels; for Cat Caves it also reports the mean color. The two-pixel exit threshold applies to geometry. The images and original-derived measurements used as inputs stay in ignored build directories.
+
+### Cat Caves hallway particle timing
+
+Two Android Cat Caves input-prefix cartridges reproduced all 5,366 and 5,660
+respective host gameplay states with zero measured position error. Subtracting
+their cumulative section timers over inputs 5,366–5,659 gives 15.424 seconds
+of elapsed guest time for 294 inputs and 147 draws. Particle simulation
+accounted for 4.534 seconds. Scene drawing accounted for 6.045 seconds of the
+6.970 seconds spent inside the full draw routine. The graphics busy counter
+reported no valid readings.
+
+A separate host replay counted 48,210 passive particle substeps across that
+interval. None enabled environment or body collision. A private implementation
+that bypasses contact-plane storage and velocity projection when there are no
+contacts reproduced the gameplay and entity trace through input 5,659 byte
+for byte. Its particle trace matched all 24,231 active-particle records in the
+prefix, as well as emitter clocks and population counts. The paired cartridge
+timing test is queued before changing the production physics path.

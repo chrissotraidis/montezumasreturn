@@ -448,3 +448,21 @@ Both ROMs inside the private Android transfer ZIP matched the files used in
 these four runs by SHA-256. The ZIP passed its member CRC checks. The
 playtest copy is named `Montezuma N64 - Temple and Campaign aca8a62.zip`.
 Physical Android, physical Kishi and stock M64Plus FZ remain open.
+
+### Rebuilding the placed-sprite update
+
+A clean clone of GitHub revision `0733482` supplied 1,416 source files.
+The source snapshot audit checked 1,232 commits and 5,809 history entries
+against the 154-file retail manifest. The private retail extraction and pinned
+toolchain rebuilt Temple and the campaign from empty asset caches. Both ROMs
+and the transfer ZIP matched the development outputs byte for byte.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source ZIP | `736ebb029be7cd9a2bb8258cf5a3ad4f842cac0fe4fd635b2869f33eeca3464d` |
+| Standalone Temple .n64 | `7b152d049dae5a23059bb59ee43ede0e08f65816222d9f116fb2cb7b58afcc9e` |
+| Campaign .n64 | `4d2e8459ca0c90f23f85644803d08e31900e45674dd937663310b92d5d2fe3f7` |
+| Private Android ZIP | `29076cdf8484c4897b57edcdef3e2d13eb6341c72fcfb4bf37be18d51d4df4b2` |
+
+The clean cartridge audits covered 213 files in Temple and 2,736 in the
+campaign. Production Android framebuffer and prior-save upgrades are queued.
