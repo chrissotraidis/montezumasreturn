@@ -409,3 +409,17 @@ The renderer now suppresses standing and walking legs during the active downward
 On the screenshot-free campaign replay, three consecutive timing windows in CCBHALLZ measured 9.93, 9.88 and 9.30 fps (inputs 5,366–5,659). A host visibility probe replayed the recorded player positions, yaw and pitch with zero camera roll. On every input in those windows it selected CCBHALLZ, CURVCAVZ and BLOW2Z. The converted meshes contain 43, 50 and 260 draw triangles respectively. At inputs 5,932–6,244 in CURVCAVZ, the Android run measured 31.35 fps and the host probe selected an average of 55 room triangles per input. The visibility counts precede the cartridge's mesh bounds check and exclude actors and particles. [Earlier native fireball observations in this hallway](../continuous-particles/RESULT.md#stationary-native-holds-reproduce-growing-hidden-products)
 
 To distinguish room shading, simulation and graphics completion costs, two private profiling cartridges start Cat Caves with the same ordinary input recording as the campaign. Their recordings end at inputs 5,365 and 5,659. The filesystem checks verified all 197 files in each cartridge against staging, including the first-person player assets. Cartridge gameplay parity and section timings are pending.
+
+### Cat Caves and Rat Race entrance landmarks against the native Mac
+
+The corrected-ending Android replay supplied the first gameplay pictures from SEEYA and WELCOME (frames 37,889 and 182,693). The comparison crops the original Mac viewport to 204 × 128 and scales it to the cartridge's 320 × 240. The Android captures predate the first-person falling-leg fix.
+
+| Landmark | Native Mac | Virtual Android | Difference |
+| --- | --- | --- | --- |
+| Cat Caves gold square at the bottom of the shaft, inclusive bounds | (158, 114) to (168, 125) | (159, 115) to (168, 125) | At most one pixel on each edge |
+| Cat Caves gold square, mean RGB of detected pixels | (125.45, 84.41, 30.00) | (81.85, 55.64, 20.00) | The cartridge square is darker on all channels |
+| Rat Race lower edge of the lit end wall, nine center columns | Rows 138–142 with one 16 ms look-up input | Rows 138–140 | Zero to two rows per column |
+
+The Cat Caves recording starts with neutral controls. Rat Race starts with look-up held (input mask 0x0080). Comparing Rat Race against the neutral native entrance initially placed the cartridge edge seven to ten rows too low. A separate original-game direct entry held Page Up for one 16 ms simulation update after two neutral startup updates. Native pitch reached −1.520531 radians, compared with −1.519735 on the cartridge's first input. The native pictures at presentations 57 and 58 both matched the cartridge edge within two rows at every sampled column. Releasing look-up returned the edge to its earlier position. The native and cartridge foreground legs still differ.
+
+Run `python3 n64/tools/check_shaft_openings.py STAGE NATIVE.ppm CARTRIDGE.png` with `rec` or `christ`. It reports the signed offsets in cartridge pixels; for Cat Caves it also reports the mean color. The two-pixel exit threshold applies to geometry. The images and original-derived measurements used as inputs stay in ignored build directories.
