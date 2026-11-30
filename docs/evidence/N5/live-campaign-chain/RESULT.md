@@ -373,3 +373,11 @@ The same uninterrupted ares run subsequently finished Lair in UNDONE and entered
 The host built from the integrated cartridge source cleared both stages using ordinary controller input from their normal entrances. Lair reached UNDONE after 49,220 inputs with 21,700 points, 18 treasures, full health and three hats. Max raised his view before striking the fuse guard and released the first horizontal rope on its rising swing before catching the vertical rope. Dragonfly reached WATEND after 60,238 inputs with all 60 treasures, 54,500 points, 0.60 health and one hat. Max fought the GUN guard at a distance, waited for SPIKE5 to rise and centered himself on SPIKE4 before the exit jump.
 
 The published fixtures `fixtures.lair_opening_landings` and `fixtures.dragonfly_opening_perfect` each reproduced their complete input stream and gameplay CSV on a second host run. These routes are included in a separate assembled Android replay from New Game. The earlier nine-stage desktop replay remains the completed cartridge reference.
+
+### Android entrance pictures through Rat Race on the corrected ending build
+
+The uninterrupted Android New Game reached normal Rat Race entry after seven clears. Through Spikes, the cartridge matched all 1,471 scheduled host gameplay samples, 142 room music requests and 320 pickup sounds across 365,251 inputs.
+
+At the first input of each stage, the Android cartridge and the earlier desktop ares campaign capture differed at the following numbers of RGB pixels out of 76,800. Temple differed at 8,361, Cat Caves at 45,176, Lair at 52,780, Dragonfly at zero, Monkey at zero, Circus at zero, Spikes at 67,404 and Rat Race at 11,095. The Spikes captures show the same skull-lined passage and initial HUD values. Max’s legs appear in the Android foreground, and the ceiling-to-wall boundary sits higher in the picture. These figures compare different builds on different emulators. The same-ROM desktop comparison is pending.
+
+For Dragonfly, the independent native Mac entrance comparison located the ceiling edge within 0.125 cartridge rows, with a maximum difference of 2.14 levels in the sampled ceiling and wall RGB channel means.
