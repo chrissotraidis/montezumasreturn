@@ -337,3 +337,5 @@ A second comparison exercised 430,200 points at vertices, edge midpoints, adjace
 On the same Android New Game, Dragonfly had a stage median of 30.34 fps over 219 complete timing windows, with 105 below 30 fps. In WRITE, the median across 38 complete single-room windows was 18.73 fps. DOME measured 22.38 fps across five windows.
 
 Monkey Madness had a median of 31.15 fps over 147 Android windows. Thirty fell below 30 fps. HUBEAST was the slowest room with at least three complete windows, at a median of 22.31 fps across four.
+
+Circus measured a median of 31.15 fps on virtual Android. Of 139 complete timing windows, 36 ran below 30 fps. The slowest window measured 15.59 fps across inputs 9,237–9,393. Among rooms with at least three full windows, BASHOOT2 had the lowest median at 27.39 fps across 15 windows.
