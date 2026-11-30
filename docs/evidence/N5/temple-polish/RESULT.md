@@ -255,3 +255,19 @@ MR64_START_FIRST=1 MR64_PLAYER_OPENING=1 MR64_SIM_BINARY="$PWD/build/n64/sim-pla
 The room preparation command accepts this binary as its host simulator. For the playable profile it records the cold host animation at the first input, after warm-up and at the final input. The cartridge reports the same three samples. The check compares jump time, walking flag, gait, active animation frame and strike pose alongside the existing position, stage clock, timer and image checks.
 
 The fresh 12,824-byte note from tick 81,000 retained the walk cycle. On the host, input one reached walking frame 28.997625351, input 128 reached left resting frame 9, and input 1,152 had no active gait. Each matched the full uninterrupted host route. The 214-file pacing cartridge and private Controller Pak passed their build checks. Its emulator timing and image result are pending.
+
+### Player physics in the slow AC interval
+
+The screenshot-free virtual Android campaign recorded its lowest whole-room
+AC rate of 20.73 fps over inputs 25,321–25,528. A standalone Temple host
+replay reached that interval from the ordinary entrance and wrote a save.
+All 24 fresh-process restores matched the 209 reference player rows through
+the end of the interval. A separate counter recorded zero passive particle
+substeps, including bubbles, across those 208 inputs.
+
+With the optional player timers enabled, the median across the 24 restores
+was 2.568 ms for the timed host simulation sections and 1.988 ms inside
+the player update. The player timer attributed 0.552 ms to advancing bodies,
+0.212 ms to sweeps and zero to the jump query. These are CPU times for the
+whole interval on the host. Cartridge rendering, audio and display waits
+remain outside this measurement.
