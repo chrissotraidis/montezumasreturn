@@ -59,6 +59,8 @@ safe confirmations and Controller Pak save/load.
 | Virtual Android 15, ParaLLEl-N64 | Standalone Temple completed with 84/84 treasures. The assembled cartridge cleared all nine stages from New Game. A separate test of the ending fix loaded an earned Halls save, showed all 1,530 pictures and returned to the map. |
 | Physical Android and N64 | Physical campaign playthroughs and Razer Kishi mapping remain open. A tester reported an immediate startup crash in M64Plus FZ. |
 
+The standalone first-person bonus builder now includes Max’s model and textures. The previous GEMBOX test cartridge stopped on the first draw with a missing-model error. Both rebuilt ROMs passed the asset check, and the host collected all 30 gems. Cartridge gameplay verification of this fix is pending. [GEMBOX build and verification](https://github.com/chrissotraidis/montezumasreturn/blob/b9bbedb/docs/evidence/N5/bonus-stages/RESULT.md#first-person-player-assets-in-standalone-bonus-cartridges)
+
 **Trying the private campaign on Android?** Use the private `Montezuma N64 - Temple and Campaign 166dadf.zip` with RetroArch and the ParaLLEl-N64 core. A clean GitHub build reproduced this ZIP byte for byte. Both included ROMs booted and reopened their Controller Pak saves on virtual Android 15. Stock M64Plus FZ crashes at startup in testing. [Package checksums and Android cold-load results](https://github.com/chrissotraidis/montezumasreturn/blob/49dedd1/docs/LEGAL_AND_RELEASE.md#android-playtest-with-the-ordered-ending)
 
 1. Extract the private review ZIP. Copy `Full-Campaign-ParaLLEl.n64` to your phone.
