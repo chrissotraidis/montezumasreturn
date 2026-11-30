@@ -1542,3 +1542,18 @@ horizontally and 1.18 vertically. At the earliest view the differences were
 6,792 cannot establish the center of that pearl. These are projected object
 positions compared with native pixels. Rasterized cartridge coverage still
 requires the paired Android captures.
+
+The hidden-pearl native control also completed both flights of stairs and
+reached FLEX with 8/84 treasures. All 6,316 recorded states agreed with the
+unmodified run on room, player and camera positions, yaw, pitch, health,
+game state, score and treasure count. This extended comparison sampled
+285 presentations after tick 2,900. On the second flight the mask detected
+pearls in ten consecutive samples at ticks 4,460–4,568. Their visible area
+grew from 14 to 637 pixels before the nearest pearl crossed the lower
+viewport boundary. Across the 135 samples after the sixth stair pickup,
+the visible and hidden runs had identical gameplay-region pixels.
+
+Two additional diagnostic ROMs reproduce those ten second-flight cameras.
+Both disable the three first-flight bodies already collected on that route.
+The paired control hides the three remaining pearls as well. Android frame
+capture and comparison for these camera positions are pending.
