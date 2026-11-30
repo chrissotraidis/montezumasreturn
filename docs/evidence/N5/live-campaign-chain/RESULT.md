@@ -533,3 +533,19 @@ For a completed run, use `--all-transitions` to include the last Halls exit
 picture. This mode requires all 18 ordered receipts and reads to the end of
 each log, rejecting a missing exit or a second run appended to the first.
 The normalized and raw virtual Android logs mapped to the same 18 captures.
+
+### Normal Monkey exit and Circus entrance on the desktop replay
+
+Ares completed all 45,117 Monkey Madness inputs from the earned INAPE entry.
+All 182 checkpoints matched the host through GONER. Max had 18,600 points,
+19 treasures, one hat and 40% health at the exit. The 19 room-music events
+and 26 pickup-sound events matched the host reference. The mixer advanced
+23,546,368 stereo frames across the stage. Of 145 complete timing windows,
+25 fell below 30 fps. The slowest measured 23.11 fps at inputs 8,361–8,593
+in HUBEAST.
+
+The Monkey exit and normal Aztec Circus entrance brought the cross-emulator
+comparison to eleven complete pictures with zero changed pixels. The older
+assembled Circus picture also reproduced the missing bright pearls found on
+virtual Android. The camera-facing diagnostic improved those centers and
+their visible area. See the [Mac and Android pearl measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers).
