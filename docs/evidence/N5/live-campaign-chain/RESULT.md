@@ -389,3 +389,11 @@ An automated native run entered INCOME directly with neutral controls and captur
 Run `python3 n64/tools/check_spikes_opening_view.py NATIVE_FIRST_GAMEPLAY.ppm CARTRIDGE_ENTRANCE.png` on private captures. The measurement allows two cartridge rows, equivalent to about one native viewport row. The corrected Android capture passed and the earlier desktop capture failed by nine rows.
 
 A second native INCOME run recorded the cached player joints. Across eleven sampled states Max’s legs used MNTFALL at 24 animation frames per second. His arms used ARMSROPE. The portable sampler reproduced all 352 local joint samples, including 99 leg joints, with maximum component error 0.000000566. The first-person renderer now selects the falling leg animation during the authored downward Spikes entrance. Before and after diagnostic ROMs built with identical level data and controller inputs. The rendered pose comparison is pending.
+
+### Native leg poses at all eighteen ordinary and bonus entrances
+
+Headless Mac direct-entry runs captured the first eleven neutral gameplay states in all nine regular stages and all nine bonuses. The assembled ROM's player animation bundle reproduced all 6,336 sampled native joint transforms, including transition blends. The maximum component error was 0.000000626. For each private run, use `check_animation_reference.py NATIVE_CAPTURE STAGED_T1/player --probe ANIMATION_PROBE --stride 1 --blended` to compare the cached joints at their observed clip frames.
+
+All seven regular stages with a downward-facing entrance selected MNTFALL at 24 fps. The downward openings in bonus stages 5, 7 and 9 did too. In Halls the first native gameplay picture shows one boot extended over the shaft. The previous Android entrance shows the shaft without the legs. Across the three center samples at columns 156, 160 and 164, the bright square at the bottom occupied rows 113–130 in the scaled native viewport and 114–131 on Android.
+
+The renderer now selects the falling leg clip while Max descends during an authored downward entrance. The existing player state ends this behavior on support, a jump, swimming or a rope. The rebuilt assembled diagnostic passed the 2,745-file cartridge audit. Joint sampling verifies the animation data. A rendered comparison on the rebuilt cartridge is still needed to verify the visible pose.
