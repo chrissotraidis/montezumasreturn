@@ -26,9 +26,33 @@ def entrance_images(log, folder):
     return images
 
 
-def compare(reference, candidate):
+def through_entrance(log, folder, last_stage):
+    """Read the ordered entrance/exit receipts through the requested entrance."""
+    expected = 2 * STAGES.index(last_stage) + 1
+    images = {}
+    marker = re.compile(r"MR64 chain image stage=(\d+) input=(\d+) frame=(\d+)")
+    with log.open() as source:
+        for line in source:
+            line = line.removeprefix("mupen64plus: IS64: ").strip()
+            if not line.startswith("MR64 chain image "):
+                continue
+            match = marker.fullmatch(line)
+            if match is None:
+                raise ValueError(f"malformed campaign image receipt in {log}")
+            stage, tick, frame = map(int, match.groups())
+            entering = len(images) % 2 == 0
+            if stage != len(images) // 2 or tick < 1 or (tick == 1) != entering:
+                raise ValueError(f"unexpected image receipt at stage {stage}, input {tick}")
+            edge = "entrance" if entering else "exit"
+            images[f"{STAGES[stage]} {edge} input {tick}"] = folder / f"frame-{frame}.png"
+            if len(images) == expected:
+                return images
+    raise ValueError(f"missing image receipts through {last_stage} in {log}")
+
+
+def compare(reference, candidate, labels=STAGES):
     results = {}
-    for stage, first, second in zip(STAGES, reference, candidate, strict=True):
+    for stage, first, second in zip(labels, reference, candidate, strict=True):
         with Image.open(first) as a, Image.open(second) as b:
             if a.size != (320, 240) or b.size != a.size:
                 raise ValueError(f"{stage} requires two complete 320x240 frames")
@@ -46,8 +70,17 @@ if __name__ == "__main__":
     for side in ("reference", "candidate"):
         parser.add_argument(side + "_log", type=Path)
         parser.add_argument(side + "_frames", type=Path)
+    parser.add_argument("--through-entrance", choices=STAGES,
+                        help="compare every entrance and exit from New Game through this entrance")
     args = parser.parse_args()
-    results = compare(entrance_images(args.reference_log, args.reference_frames),
-                      entrance_images(args.candidate_log, args.candidate_frames))
+    if args.through_entrance:
+        first = through_entrance(args.reference_log, args.reference_frames, args.through_entrance)
+        second = through_entrance(args.candidate_log, args.candidate_frames, args.through_entrance)
+        if first.keys() != second.keys():
+            raise ValueError("campaign exits occurred at different inputs")
+        results = compare(first.values(), second.values(), first.keys())
+    else:
+        results = compare(entrance_images(args.reference_log, args.reference_frames),
+                          entrance_images(args.candidate_log, args.candidate_frames))
     print(json.dumps(results, indent=2))
     raise SystemExit(int(any(row["changed_pixels"] for row in results.values())))

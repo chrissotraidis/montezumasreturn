@@ -521,3 +521,10 @@ was 22.35. The minimum of 16.34 fps spanned inputs 5,897–6,060. On virtual
 Android with screenshots disabled, 36 of 38 WRITE intervals fell below
 30 fps. The median was 18.445 and the minimum was 13.17 over inputs
 5,953–6,085.
+
+To repeat all nine picture comparisons while the campaign is still running,
+use `python3 n64/tools/check_campaign_entrance_frames.py REFERENCE_LOG
+REFERENCE_FRAMES CANDIDATE_LOG CANDIDATE_FRAMES --through-entrance platter`.
+The checker pairs the images by stage, entrance or exit, and input number.
+Each log supplies its own frame numbers. A control image with one altered
+pixel reported the exact pixel and bounds.
