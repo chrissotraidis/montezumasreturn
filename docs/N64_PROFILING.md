@@ -411,3 +411,13 @@ object instances. FLEX has two BALD models, two F2 models, one FLEXO3 and one
 ELITE, in addition to twelve invisible frame instances. These are counts from
 room selection and placement. They do not measure the cost of drawing each
 room or the number of triangles that reached the screen.
+
+### Portal depth timing on virtual Android
+
+Four ParaLLEl-N64/CXD4 runs replayed the opening 3,500 Temple inputs in
+baseline, candidate, candidate, baseline order. Each variant reproduced its
+own timings. All seven sampled states per run and all five pickups agreed
+with the host route. With portal depth rejection, the final input arrived at
+video callback 3,581 instead of 3,604. In the four NGCAVE windows, median
+frame rate increased from 25.835 to 26.06 fps and minimum from 21.55 to
+21.97 fps. All four windows still fell below the 30 fps target.

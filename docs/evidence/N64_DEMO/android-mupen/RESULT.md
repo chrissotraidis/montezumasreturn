@@ -270,3 +270,11 @@ marker and counter. The first sample had EPC and bad virtual address
 startup failure with a 16 KiB cartridge independent of the campaign assets,
 audio engine and game renderer. The same symptom on a physical phone still
 requires a device log to identify its cause.
+
+The component check also passed on virtual Android with the FZ graphics
+library. Both the direct CPU framebuffer and the RDP fill rectangles produced
+a 640 × 240 image. All 196 band samples were exact and the RDP path raised
+one DP interrupt. Both Android files and both desktop files have identical
+SHA-256 `7c6413658625a5d69d56174f5b374ffa6593611dcc9efffb68a1a67f8004ef52`.
+This verifies the graphics library and capture adapter when supplied known
+video registers and pixel or draw data. Startup of the full app remains open.
