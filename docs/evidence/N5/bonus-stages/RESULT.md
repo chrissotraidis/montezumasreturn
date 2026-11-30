@@ -192,3 +192,11 @@ A fresh perfect route from the bonus clock script writes its measurements to the
 The portable host replayed all nine bonus stages from the integrated campaign's staged level files with first-person controls enabled. Each reached the perfect-results screen with every treasure and at least one hat. A second host process restored a fresh save halfway through each of the first eight routes and reproduced every subsequent gameplay row through results.
 
 In GEMBOX the old control script tried to kick while looking down. It died with six gems. The revised script raises the view with the ordinary look-up control before resuming the kick. Two independently recorded clears produced identical controller recordings and gameplay traces. Each collected all 30 gems in 1,581 inputs (25.296 seconds of stage time), with 30,000 points, 0.30 health and one hat. Four separate cold loads reproduced the remaining trace exactly, including a save on either side of a three-gem pickup. These checks exercise the host simulation and portable save format. Cartridge timing and physical controls require their own runs.
+
+### First-person player assets in standalone bonus cartridges
+
+On virtual Android the standalone GEMBOX diagnostic stopped on its first draw. The captured CPU assertion identified the missing file as `rom:/player/objects.bin`. The standalone bonus builder now stages the shared first-person model, clips, lighting, texture table and seven sprites when first-person controls are enabled. Both the interactive and replay ROMs built by the command below contained all eleven files at the paths used by the renderer. Each file extracted from each ROM matched the staged source byte for byte. The host collected 30/30 gems for 30,000 points in 1,581 inputs. A fresh cartridge gameplay check is pending.
+
+```sh
+MR64_PLAYER_OPENING=1 MR64_ROOM_LIGHTING=flat bash scripts/n64/bonus_clock.sh bonus9 build/first-person-bonus9 '' perfect
+```
