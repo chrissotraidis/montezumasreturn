@@ -361,3 +361,11 @@ The corrected ending build cleared Spikes on virtual Android in 47,570 inputs wi
 The same corrected Android New Game cleared Rat Race in 35,417 inputs and entered Halls. All 143 scheduled gameplay samples, 13 room music requests and 25 pickup sounds in Rat Race matched the host route. Across 137 timing windows the median was 27.57 fps, with 98 below 30. All 17 windows wholly within RBOSS fell below target, with a median of 15.59 fps. Its slowest window reached 11.72 fps over inputs 35,156–35,272.
 
 The room-pacing tool also accepts the first stage audio counter as an entrance marker, so the same host trace can measure a campaign built without serial framebuffer dumps. Its completed Halls report on the screenshot-enabled run remained byte-identical. In the screenshot-free follow-up, all four complete windows in Temple's first cave fell below 30 fps. Their median was 26.05 fps and the minimum was 21.73 fps over inputs 872–1,090.
+
+### Classifying room links before drawing Temple
+
+The renderer classifies links without a portal quad or shared face when the stage loads. Only rooms containing such a link require the extra traversal used to draw backdrops. Temple has one such link among 66. Circus has two among 66. The other seven regular stages and all nine bonus stages have none.
+
+A host comparison supplied the old and new visibility routines with the same route-derived viewpoints at every recorded state of the nine regular stages. All 435,519 ordered room lists matched exactly. Across four alternating measurements per version, 500 passes over the 1,209 NGCAVE viewpoints took a median of 41.01 ms before and 37.31 ms after. This is about 9% less host CPU time for room selection. The cartridge frame-rate effect remains unmeasured.
+
+The normal standalone Temple build passed its 213-file filesystem audit. The interactive campaign build using the same renderer passed its 2,736-file audit. Android launch, controls and cold save/load checks for these rebuilds are queued in the shared test slot.
