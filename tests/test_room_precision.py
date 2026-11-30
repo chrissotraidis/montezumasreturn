@@ -17,6 +17,7 @@ class RoomPrecisionTests(unittest.TestCase):
                      Vertex((.00075, 1., 0.), (0., 1.))),
                     (Face((0, 1, 2), -1, Surface(ambient=1, diffuse=0)),), (), None)
         converter = mr64conv.Converter.__new__(mr64conv.Converter)
+        converter.level_name = 'SYNTH.LEV'
         converter.archive = SimpleNamespace(read=lambda name: b'fixture')
         converter.level = Level((Room('SYNTH', (10., 20., 30.), (None,) * 6),), {})
         converter.images = []
