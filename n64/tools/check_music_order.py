@@ -15,6 +15,10 @@ def stage_music_log(text, stage, inputs):
     index = STAGES.index(stage)
     start = f"MR64 campaign entered rom:/{stage}/ "
     end = f"MR64 chain audio stage={index} input={inputs} frames="
+    if "MR64 chain audio stage=" not in text:
+        # Earlier assembled diagnostics captured the last input's framebuffer
+        # before the earned map transition, without per-stage mixer counters.
+        end = f"MR64 chain image stage={index} input={inputs} frame="
     _, entry, section = text.partition(start)
     section, exit_marker, _ = section.partition(end)
     if not entry or not exit_marker or "MR64 campaign entered " in section:

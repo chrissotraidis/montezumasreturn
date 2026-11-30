@@ -12,10 +12,12 @@ cd "$mr64_repo"
 export PATH="$PWD/local/n64/venv/bin:$PATH"
 out="$PWD/build/n64/campaign/$label"
 target=n5_live_chain.z64
+levels=(t1 rec un)
 traces=("$temple/host.csv" "$cat_route/host.csv" "$lair/host.csv")
 if [[ -n ${7:-} ]]; then
     water="$(cd "$7" && pwd -P)"
     target=n5_live_dragonfly_chain.z64
+    levels+=(water)
     traces+=("$water/host.csv")
 fi
 case "${6:-all}" in
@@ -38,4 +40,9 @@ echo "$run"
 python3 scripts/n64/run_ares.py "$out/$target" "$run/ares" --timeout 4200 --audio SDL > "$run/result.json"
 python3 n64/tools/check_live_chain.py "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
 python3 n64/tools/check_audio_counters.py "$run/ares/log.txt" >"$run/audio.json"
+for i in "${!levels[@]}"; do
+    level=${levels[$i]}
+    python3 n64/tools/check_music_order.py "$campaign/converted/$level" "${traces[$i]}" "$run/ares/log.txt" \
+        --campaign-stage "$level" >"$run/music-$level.json"
+done
 cat "$run/chain.json"

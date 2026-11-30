@@ -9,3 +9,9 @@ Nine completed framebuffer captures show the Cat results, the two map selections
 The native normal campaign also reaches UNDONE, with 21,200 stage points and three hats in the saved reference. The two routes use different controller inputs. [Native campaign chain](../../M7/campaign-chain/RESULT.md)
 
 Run `scripts/n64/live_lair.sh CAMPAIGN_DIRECTORY EARNED_CAT_FIXTURE LABEL` in a private checkout with the local SDK. The Cat fixture supplies `cat-earned.pak` and `cat-tail.bin`. Use optional `prepare` and `run` arguments to split host simulation and cartridge testing. The original evidence is in the continuous-lair worktree under `build/n64/campaign/contiguous-01/run.ZY8EHl`. Playback on a physical N64 remains pending.
+
+### Camera pitch in the entrance shaft
+
+With neutral input, the original Mac game keeps Max looking straight down until update 88 at a 16 ms step. The N64 simulation starts leveling the view on update one when Max brushes the wall and ceiling. In the first assembled ares image, eight horizontal samples across the left side placed the wall-to-floor boundary a median of 8.875 cartridge pixels away from the native reference after viewport scaling.
+
+A host trial that waits for an upward-facing contact before leveling reproduced update 88 and reduced the mean absolute pitch error across the first 160 updates from 0.874 to 0.001 radians. The normal-entry Lair controller then stalled at the BEGIN2 guard. The trial remains experimental. The published cartridge still uses the previous camera behavior.

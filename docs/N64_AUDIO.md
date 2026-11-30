@@ -230,3 +230,17 @@ The standalone Temple replay collects five pearls in quick succession. The secon
 Use `python3 n64/tools/check_temple_pickup_mix.py MAIN_WPR CONVERTED_TEMPLE AV_JSON CAPTURES` with NumPy installed. The check fits each channel separately. Halving the right channel on copies of both captures preserved their overlap and the five sound identities but failed the gain comparison.
 
 The complete assembled replay also requested the expected centered gain for every one of its 416 pickup cues, including all 91 in Temple. The five-pearls comparison above measures the resulting samples for a standalone gameplay sequence. Listening checks on physical hardware remain open.
+
+### Room music and pickups from New Game through Lair
+
+A fresh assembled ares replay entered Dragonfly after completing Temple, Cat Caves (including the nine flooded pipe pearls) and Lair. All 477 scheduled gameplay checkpoints matched the host replay. The cartridge produced 66,484,736 stereo frames with zero reported underruns. The 145,408 audited samples had zero mismatches and zero clipping.
+
+| Stage | Controller inputs | Room music requests, including stops | Pickup sounds |
+| --- | ---: | ---: | ---: |
+| Temple | 27,246 | 13 | 15 |
+| Cat Caves | 43,173 | 19 | 38 |
+| Lair | 47,863 | 14 | 30 |
+
+The music comparison checks each request in order, including track and volume. The pickup comparison checks timing, object, cue, sample, pitch and stereo gain. Both live campaign milestone scripts now check the room music against the corresponding host trace. For older cartridges whose logs predate per-stage audio summaries, the last stage image must identify the exact expected stage and input before the music checker accepts the stage as complete.
+
+A separate assembled ParaLLEl-N64 replay on virtual Android 15 earned the Temple scorecard with 84 treasures, 61,450 points and one hat after 65,336 controller inputs. It advanced through the earned map into Cat Caves. All 263 Temple gameplay checkpoints, 29 room music requests and 91 pickup sounds matched the host.

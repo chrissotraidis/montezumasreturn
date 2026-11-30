@@ -77,5 +77,10 @@ fi
 python3 n64/tools/check_live_chain.py "${scope[@]}" "$run/ares/log.txt" "${traces[@]}" >"$run/chain.json"
 if [[ $stage == new || $stage == boss-map ]]; then
     python3 n64/tools/check_chain_audio.py "$run/ares/log.txt" "$run/chain.json" >"$run/audio.json"
+    for i in "${!levels[@]}"; do
+        level=${levels[$i]}
+        python3 n64/tools/check_music_order.py "$campaign/converted/$level" "${traces[$i]}" "$run/ares/log.txt" \
+            --campaign-stage "$level" >"$run/music-$level.json"
+    done
 fi
 cat "$run/chain.json"
