@@ -297,7 +297,7 @@ int world_render_rooms(const world_t *w,int eye_room,const float eye[3],float ya
     // geometry near plane removes an opening just before the eye crosses it.
     // Keep a positive divisor while projecting windows almost at the eye.
     const int count=visible_rooms(w,eye_room,eye,yaw,pitch,rooms,max,w->room_count,.00001f,roll);
-    return w->portals ? render_unwindowed(w,eye,yaw,pitch,roll,rooms,count,max) : count;
+    return w->unwindowed_rooms ? render_unwindowed(w,eye,yaw,pitch,roll,rooms,count,max) : count;
 }
 
 bool world_region_empty(world_t *w,int room,const float lo[3],const float hi[3],float reach) {
@@ -341,6 +341,20 @@ bool world_set_portals(world_t *w, const uint8_t *data, int size) {
     if (!data || size < 12 || memcmp(data, "MR64PO01", 8) || (data[8] << 8 | data[9]) != w->room_count ||
         size < 12 + w->room_count * 6 * 52)
         return false;
+    // Room bounds and links are immutable for the lifetime of this portal set.
+    uint64_t unwindowed = 0;
+    for (int r = 0; r < w->room_count && w->room_count <= WORLD_MAX_RENDER_ROOMS; ++r) {
+        for (int side = 0; side < 6; ++side) {
+            const int next = w->rooms[r].links[side];
+            if (next < 0) continue;
+            if (next >= w->room_count) return false;
+            const uint8_t *portal = data + 12 + (r * 6 + side) * 52;
+            float corners[4][3];
+            if (!*(const uint32_t *)portal && !shared_face(&w->rooms[r], &w->rooms[next], corners))
+                unwindowed |= UINT64_C(1) << r;
+        }
+    }
+    w->unwindowed_rooms = unwindowed;
     w->portals = data;
     return true;
 }
@@ -353,6 +367,7 @@ __attribute__((noinline)) static int render_unwindowed(const world_t *w,const fl
     uint64_t traversed=0;
     for (int r=0;r<count;++r) {
         const int room=rooms[r];
+        if (!(w->unwindowed_rooms & (UINT64_C(1) << room))) continue;
         for (int l=0;l<6;++l) {
             const int next=w->rooms[room].links[l];
             if (next<0 || (traversed&(UINT64_C(1)<<next))) continue;

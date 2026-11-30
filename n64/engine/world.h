@@ -89,6 +89,7 @@ typedef struct {
     uint32_t stamp;
     uint64_t collision_epoch; // transient; changes when collision grids are replaced
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
+    uint64_t unwindowed_rooms; // rooms with a render link lacking both a portal and a shared face
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
     const uint8_t *rope_kinds; // Possible catches from each room, including its immediate links.
