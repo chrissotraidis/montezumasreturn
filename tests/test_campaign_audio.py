@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "n64/tools"))
-from check_chain_audio import STAGES, check
+from check_chain_audio import STAGES, check, ending_drain
 
 
 class CampaignAudioTests(unittest.TestCase):
@@ -41,3 +41,14 @@ class CampaignAudioTests(unittest.TestCase):
         del self.lines[-2]
         with self.assertRaises(ValueError):
             self.run_check()
+
+    def test_movie_queue_must_drain_after_last_picture(self):
+        last = "MR64 campaign ending frame=1529 seconds=101.933 audio=102.002"
+        queue = "MR64 campaign ending audio queue=8 remaining=0 drained=1"
+        done = "MR64 campaign ending presented=1530"
+        self.assertEqual(ending_drain("\n".join([last, queue, done]))["queued_before_wait"], 8)
+        for lines in ([last, done], [queue, last, done], [last, queue, queue, done],
+                      [last, queue.replace("remaining=0", "remaining=2"), done],
+                      [last, queue.replace("drained=1", "drained=0"), done]):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                ending_drain("\n".join(lines))

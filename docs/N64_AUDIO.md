@@ -310,3 +310,11 @@ frames within the stage. Normal entry into Halls brought the cumulative total
 to 400,668 inputs with zero logged starvation events. Rat Race measured a
 median of 27.18 fps across 137 windows. All 17 whole-room RBOSS windows were
 below 30 fps, with a median of 15.77 and a minimum of 11.52.
+
+For a New Game cartridge with the ending queue diagnostic, add
+`--require-ending-drain` to `n64/tools/check_chain_audio.py LOG CHAIN.json`.
+It checks the movie mixer separately from the stage mixer. The last movie
+picture must precede a single successful queue drain, with zero buffers
+remaining before movie completion. The screenshot-enabled Android log
+recorded eight queued buffers before the wait and zero afterward. Its
+separate gameplay audio counter still reported 18 underruns.

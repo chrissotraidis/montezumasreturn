@@ -10,9 +10,23 @@ from check_audio_counters import check as check_counters
 STAGES = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood")
 
 
-def check(log, chain):
+def ending_drain(text):
+    last = list(re.finditer(r"^MR64 campaign ending frame=1529 seconds=[\d.]+ audio=[\d.]+$", text, re.M))
+    drain = list(re.finditer(r"^MR64 campaign ending audio queue=(\d+) remaining=(\d+) drained=(\d+)$", text, re.M))
+    done = list(re.finditer(r"^MR64 campaign ending presented=1530$", text, re.M))
+    if not (len(last) == len(drain) == len(done) == 1
+            and last[0].end() < drain[0].start() < done[0].start()):
+        raise ValueError("expected one ending queue report between the last picture and movie completion")
+    queued, remaining, drained = map(int, drain[0].groups())
+    if remaining or drained != 1:
+        raise ValueError("ending audio did not drain before returning to Halls")
+    return {"queued_before_wait": queued, "remaining": remaining}
+
+
+def check(log, chain, require_ending_drain=False):
+    text = log.read_text()
     markers = re.findall(r"^MR64 chain audio stage=(\d+) input=(\d+) frames=(\d+)$",
-                         log.read_text(), re.MULTILINE)
+                         text, re.MULTILINE)
     expected = [(index, tick) for index, stage in enumerate(STAGES)
                 for tick in (1, chain[stage]["inputs"])]
     if [(int(stage), int(tick)) for stage, tick, _ in markers] != expected:
@@ -25,13 +39,18 @@ def check(log, chain):
     if (not totals["passed"] or totals["frames"] < frames[-1] or not cache or
             not 0 < cache["audited_samples"] <= 2 * totals["frames"]):
         raise ValueError("incomplete or unclean final stereo mixer audit")
-    return {"stages": {stage: frames[2*i+1] - frames[2*i] for i, stage in enumerate(STAGES)},
+    report = {"stages": {stage: frames[2*i+1] - frames[2*i] for i, stage in enumerate(STAGES)},
             "mixer": totals}
+    if require_ending_drain:
+        report["ending"] = ending_drain(text)
+    return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("chain", type=Path, help="verified New Game check_live_chain.py report")
+    parser.add_argument("--require-ending-drain", action="store_true",
+                        help="also verify the final movie buffer drain on instrumented cartridges")
     args = parser.parse_args()
-    print(json.dumps(check(args.log, json.loads(args.chain.read_text())), indent=2))
+    print(json.dumps(check(args.log, json.loads(args.chain.read_text()), args.require_ending_drain), indent=2))
