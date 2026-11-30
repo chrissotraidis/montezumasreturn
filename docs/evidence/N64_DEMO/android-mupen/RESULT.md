@@ -261,3 +261,12 @@ The CPU control cartridge can now draw four solid vertical bars directly into a 
 A host component check exercised the FZ project's Angrylion Plus renderer with the same VI registers and file-output adapter. One input wrote the four colors directly into memory. The other submitted four RDP fill rectangles followed by a full sync. Both paths produced the same 76,800 source pixels and identical 640 × 240 output files. The RDP path delivered one DP interrupt. All 196 sampled output pixels had the exact expected colors. The capture checker passed both images and rejected all five retained black Android campaign images. Use `python3 n64/tools/check_vi_bars.py CAPTURE.ppm` to check the band centers.
 
 This isolates the host rasterizer and file adapter. A separate check against the exact Android graphics library and full startup tests of both control cartridges are queued on the single virtual device. FZ startup on the reported phone remains unresolved.
+
+On virtual Android 15 the stock-loader color-bar cartridge failed before the
+CPU wrote its entry marker. The FZ cached interpreter initialized 8 MB, then
+reported that IPL3 had detected 64 MB. All eight samples had a zero entry
+marker and counter. The first sample had EPC and bad virtual address
+`7ffff810`. The video adapter captured zero frames. This reproduces a
+startup failure with a 16 KiB cartridge independent of the campaign assets,
+audio engine and game renderer. The same symptom on a physical phone still
+requires a device log to identify its cause.
