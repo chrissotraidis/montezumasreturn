@@ -1,4 +1,4 @@
-"""Measure the Cat Caves, Lair and Rat Race shaft landmarks in private entrance captures."""
+"""Measure campaign shaft landmarks in private entrance captures."""
 import argparse
 import json
 from statistics import mean
@@ -23,6 +23,23 @@ def cat_opening(image):
         raise ValueError("Cat Caves landmark touches search boundary")
     rgb = [round(mean(image.getpixel(p)[c] for p in pixels), 2) for c in range(3)]
     return dict(edges=box, mean_rgb=rgb, pixels=len(pixels))
+
+
+def monkey_opening(image):
+    # The right boot can occlude the right edge. Measure the left half of the tile.
+    pixels = []
+    for y in range(94, 151):
+        for x in range(135, 163):
+            red, green, blue = image.getpixel((x, y))
+            if red - blue > 40 and green - blue > 20:
+                pixels.append((x, y))
+    if not pixels:
+        raise ValueError("missing gold tile at the Monkey entrance")
+    xs, ys = zip(*pixels)
+    left, top, bottom = min(xs), min(ys), max(ys)
+    if left == 135 or top == 94 or bottom == 150 or max(xs) != 162:
+        raise ValueError("incomplete left half of the Monkey entrance tile")
+    return dict(edges=[left, top, bottom])
 
 
 def rat_opening(image):
@@ -73,7 +90,7 @@ def lair_trouser_rows(image):
 
 
 def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
-    measure = {"rec": cat_opening, "un": lair_opening, "christ": rat_opening}[stage]
+    measure = {"rec": cat_opening, "un": lair_opening, "platter": monkey_opening, "christ": rat_opening}[stage]
     with Image.open(retail_path) as native, Image.open(cartridge_path) as rom:
         if native.size != (320, 200) or rom.size != (320, 240):
             raise ValueError("expected 320x200 native and 320x240 cartridge captures")
@@ -91,10 +108,14 @@ def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
             pose = dict(native_trouser_rows=native_rows, cartridge_trouser_rows=rom_rows,
                         trouser_offsets=[b-a for a, b in zip(native_rows, rom_rows)])
         color = {}
-        if stage == "rec":
+        if stage in ("rec", "platter"):
             # Use the same native-defined interior for every candidate. Its
             # two-pixel inset leaves room for the geometry tolerance above.
-            left, top, right, bottom = reference["edges"]
+            if stage == "platter":
+                left, top, bottom = reference["edges"]
+                right = 162
+            else:
+                left, top, right, bottom = reference["edges"]
             interior = (left + 2, top + 2, right - 1, bottom - 1)
             if interior[2] <= interior[0] or interior[3] <= interior[1]:
                 raise ValueError("native square is too small for the color comparison")
@@ -108,7 +129,7 @@ def compare(stage, retail_path, cartridge_path, require_fall_pose=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("rec", "un", "christ"))
+    parser.add_argument("stage", choices=("rec", "un", "platter", "christ"))
     parser.add_argument("native")
     parser.add_argument("cartridge")
     parser.add_argument("--require-fall-pose", action="store_true", help="also compare both legs in Lair")
