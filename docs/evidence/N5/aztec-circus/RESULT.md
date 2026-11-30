@@ -112,3 +112,19 @@ All nine bonus routes finished with the expected score and every treasure in
 48 and 30. The host also loaded twelve private notes from the earlier builds,
 including four GEMBOX positions. Every state from each load to the bonus finish
 matched the corresponding fresh-start route.
+
+### Reopening regular-stage saves after the sprite update
+
+Each regular route exported a fresh midpoint note with the previous campaign assets. A new host process loaded that note with the rebuilt assets and replayed the remaining ordinary inputs through the stage exit. Every recorded gameplay field matched the uninterrupted reference at all 217,771 states, including the nine load frames. These checks exercise the portable save payload. Android Controller Pak upgrades are a separate cartridge check.
+
+| Stage asset | Saved room | Save tick | Payload bytes | Matching states through exit |
+| --- | --- | ---: | ---: | ---: |
+| t1 | TOJAMES | 37,870 | 12,828 | 37,871 |
+| rec | WTPNHALZ | 22,389 | 13,010 | 22,390 |
+| un | BASKTETT | 24,621 | 14,307 | 24,623 |
+| water | STREAMER | 30,119 | 13,692 | 30,121 |
+| platter | TOOTHBAR | 22,559 | 12,181 | 22,560 |
+| flingy | SQUIRTUP | 21,284 | 13,314 | 21,286 |
+| t2 | BOPPER | 23,785 | 14,103 | 23,787 |
+| christ | KEY1 | 17,709 | 13,228 | 17,710 |
+| wood | ROUND | 17,421 | 13,882 | 17,423 |
