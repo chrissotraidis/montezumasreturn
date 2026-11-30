@@ -674,3 +674,21 @@ Lair picture, all eleven shaft-floor landmarks were within two pixels of
 native presentation 56. The two trouser landmarks were two and three pixels
 lower. This ordinary campaign uses a 16 ms first input; the separate
 native-timed entrance test uses the original first update duration.
+
+### Revised New Game replay through Lair into Dragonfly
+
+Desktop ares completed normal Lair in 49,242 inputs with 22,700 points,
+20 treasures, three hats and full health at UNDONE. The earned map entered
+WENTER and accepted movement in Dragonfly. Across the first three stages,
+all 683 scheduled states, 41,394 interior controller changes, 64 music
+requests and 160 pickup sounds matched the host reference. The Lair exit
+and Dragonfly entrance images matched the preceding desktop campaign at
+all 76,800 pixels each.
+
+The revised Lair run logged 2,193 effect requests. The earlier run's 2,192
+requests all matched in order, including gains and pitch. At tick 6,114 the
+new run also started the looping LAVAPOOL sound for object 228. The log
+records four animation sounds on the preceding tick; it does not identify
+the cause of the additional start. The complete Lair median was 29.35 fps.
+The boss room had 41 consecutive windows below 30 fps, covering inputs
+38,543–48,597. Its median across 42 whole-room windows was 23.95 fps.
