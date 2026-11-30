@@ -369,3 +369,11 @@ The renderer classifies links without a portal quad or shared face when the stag
 A host comparison supplied the old and new visibility routines with the same route-derived viewpoints at every recorded state of the nine regular stages. All 435,519 ordered room lists matched exactly. Across four alternating measurements per version, 500 passes over the 1,209 NGCAVE viewpoints took a median of 41.01 ms before and 37.31 ms after. This is about 9% less host CPU time for room selection. The cartridge frame-rate effect remains unmeasured.
 
 The normal standalone Temple build passed its 213-file filesystem audit. The interactive campaign build using the same renderer passed its 2,736-file audit. Android launch, controls and cold save/load checks for these rebuilds are queued in the shared test slot.
+
+### Temple portal depth rejection
+
+The room selector now computes portal depth first. It skips horizontal and vertical camera transforms when all four corners lie behind the near plane. With the normal unlimited view distance, it also skips the per-polygon search for a nearest corner. A regression check exercises two finite view distances as well as the ordinary near-plane and rolled-camera cases.
+
+The old and new selectors returned identical ordered room lists for 435,519 campaign route positions. A second comparison used camera positions, yaw and pitch from 4,881 native Mac records covering ordinary and bonus entrances and three Temple recordings. Both selectors ran with zero roll in those comparisons. This checks that the change preserves the previous N64 room selection at those viewpoints.
+
+Four alternating host timing samples replayed the 1,209 NGCAVE positions 500 times each. Median CPU time fell from 37.94 to 35.76 ms (5.7%) for the room selector. The MIPS compiler allocated the same 392-byte recursive stack frame in both versions. Both interactive cartridges built, and their filesystem checks covered 213 Temple files and 2,736 campaign files. Android frame-rate and Pak checks for this revision remain open.

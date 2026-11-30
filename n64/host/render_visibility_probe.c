@@ -24,6 +24,12 @@ int main(void) {
     const float distant_eye[3]={0,0,1};
     assert(world_visible_rooms(&w,0,distant_eye,0,0,logical,3)==2);
     assert(world_render_rooms(&w,0,distant_eye,0,0,0,render,3)==3);
+    const float original_far = world_vis_far;
+    world_vis_far = 0.5f;
+    assert(world_render_rooms(&w,0,distant_eye,0,0,0,render,3)==1);
+    world_vis_far = 2;
+    assert(world_render_rooms(&w,0,distant_eye,0,0,0,render,3)==2);
+    world_vis_far = original_far;
     assert(world_render_rooms(&w,0,distant_eye,3.1415927f,0,0,render,3)==1);
     assert(world_render_rooms(&w,0,distant_eye,0,0,0,render,2)==2);
     assert(world_render_rooms(&w,-1,distant_eye,0,0,0,render,3)==0);
