@@ -36,8 +36,7 @@ def picture_samples(text):
 
 def measure(movie, log):
     text = log.read_text()
-    if "MR64 DONE ok finale played through last frame" not in text:
-        raise ValueError("ending playback did not complete")
+    playback_passed = "MR64 DONE ok finale played through last frame" in text
     records = picture_samples(text)
     errors = []
     command = ["ffmpeg", "-nostdin", "-v", "error", "-threads", "1", "-i", str(movie), "-an",
@@ -57,7 +56,10 @@ def measure(movie, log):
     # Keep the established two-level mean across the movie, and flag a
     # gross error in an individual sparse grid even during a long static shot.
     worst_error = max(errors)
-    return dict(passed=mean_error <= 2 and worst_error <= 16, frames=len(errors), pixels_per_frame=48, mean_rgb_error=mean_error,
+    pixels_passed = mean_error <= 2 and worst_error <= 16
+    return dict(passed=playback_passed and pixels_passed, playback_passed=playback_passed,
+                pixels_passed=pixels_passed, frames=len(errors), pixels_per_frame=48, mean_rgb_error=mean_error,
+                first_frame_above_two=next((i for i, error in enumerate(errors) if error > 2), None),
                 frames_above_two=sum(error > 2 for error in errors),
                 worst_frame=int(np.argmax(errors)), worst_frame_sample_error=worst_error)
 

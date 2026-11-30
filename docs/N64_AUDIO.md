@@ -318,3 +318,9 @@ picture must precede a single successful queue drain, with zero buffers
 remaining before movie completion. The screenshot-enabled Android log
 recorded eight queued buffers before the wait and zero afterward. Its
 separate gameplay audio counter still reported 18 underruns.
+
+The screenshot-free New Game then cleared Halls and returned to the final
+map. The complete gameplay mixer passed with 235,041,792 stereo frames,
+zero underruns, zero clipped samples and zero mismatches in the cached PCM
+audit. All nine stages' 15,199 effect requests matched the earlier Android
+run. [Full campaign, ending and mixer results](evidence/N5/ending/RESULT.md#uninterrupted-android-campaign-audio-through-the-final-map)

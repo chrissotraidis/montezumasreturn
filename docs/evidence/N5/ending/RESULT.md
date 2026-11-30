@@ -121,3 +121,39 @@ fresh object directory. Run `python3 n64/tools/check_ending_planes.py MOVIE LOG`
 to measure the three planes. The checker rejects missing, duplicate and
 truncated rows. This diagnostic measures two pictures. The all-picture RGB,
 playback timing and earned-exit checks remain separate.
+
+Across all 1,530 Android pictures, 1,528 sampled grids exceeded a mean error
+of two RGB levels. The mean was 30.05 and the worst grid was picture 32
+(155.33). The all-intra encode had a mean of 28.15 and every sampled picture
+exceeded two. Both tests already diverged on picture zero. That picture
+decodes on desktop to uniform Y=0, Cb=128, Cr=128 across the full image.
+Both Android captures produced the same grayscale ramp on all six sampled
+rows, with column values 0, 80, 110, 121, 127, 128, 128 and 128. This gives
+a first-picture test that can distinguish decoder changes without playing
+the whole movie.
+
+The grid checker reports color measurements whenever all 1,530 grids are
+complete. It still returns failure if either the playback check or color
+check fails. The standard New Game and Boss Start tour command also verifies
+that the ending soundtrack drains before Halls is restored.
+
+### Uninterrupted Android campaign audio through the final map
+
+The screenshot-free campaign diagnostic on virtual Android 15 with ParaLLEl-N64
+and CXD4 passed the complete New Game, gameplay mixer and ending-drain checks.
+All nine regular stages cleared on 435,510 controller inputs. All 1,755
+gameplay checkpoints, 170 room music requests and 373 pickup sounds matched
+the host. Across all nine stages, all 15,199 effect requests matched the
+earlier screenshot-enabled Android run, including their gains and pitch.
+
+The gameplay mixer submitted 235,041,792 stereo frames with zero clipped
+samples and zero underruns. All 319,488 samples audited against the AI buffer
+matched. Peak magnitude was 18,971 and RMS was 1,030.8493. Halls accounted
+for 17,827,840 stereo frames between its first and last inputs.
+
+The ending presented all 1,530 pictures in order. On its final picture, movie
+time was 101.933 seconds and the audio cursor was at 102.002 seconds. All
+eight remaining audio buffers drained. Halls results reopened with 32,000
+points, 18 treasures and one hat, followed by the ninth map slot. This run
+establishes gameplay audio continuity for this virtual-device configuration.
+The separate ending color measurements and physical-device checks remain open.
