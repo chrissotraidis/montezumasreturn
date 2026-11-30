@@ -34,7 +34,15 @@ class CampaignRoomPacingTests(unittest.TestCase):
             self.assertEqual(report["rooms"]["A"]["minimum_input_range"], [2, 2])
             lines.append("MR64 chain audio stage=0 input=6 frames=50")
             log.write_text("\n".join(lines) + "\n")
-            self.assertTrue(measure(log, trace)["complete"])
+            completed = measure(log, trace)
+            self.assertTrue(completed["complete"])
+            audio_start = "MR64 chain audio stage=0 input=1 frames=1"
+            for starts in ([audio_start], [audio_start, lines[0]]):
+                log.write_text("\n".join([*starts, *lines[1:]]))
+                self.assertEqual(measure(log, trace), completed)
+            log.write_text("\n".join([audio_start, audio_start, *lines[1:]]))
+            with self.assertRaisesRegex(ValueError, "restarted"):
+                measure(log, trace)
             standalone = [line.replace(lines[0], "MR64 menu new_game stage=0.000000 score=0")
                           .replace(lines[-1], "MR64 live-route samples=6 room=SEEYA pos=0,0,0")
                           for line in lines]

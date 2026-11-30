@@ -32,14 +32,16 @@ def measure(log, trace, in_progress=False, standalone=False):
     by_time = {r["stage_seconds"]: i for i, r in enumerate(rows)}
     if len(by_time) != len(rows):
         raise ValueError("host stage clocks must be unique")
-    start = f"MR64 chain image stage={index} input=1 frame="
+    starts = (f"MR64 chain audio stage={index} input=1 frames=",
+              f"MR64 chain image stage={index} input=1 frame=")
     stop = f"MR64 chain audio stage={index} input={len(rows)-1} frames="
     if standalone:
         if stage != "t1":
             raise ValueError("standalone timing requires a Temple route")
-        start = "MR64 menu new_game stage=0.000000 score=0"
+        starts = ("MR64 menu new_game stage=0.000000 score=0",)
         stop = f"MR64 live-route samples={len(rows)-1} room=SEEYA "
-    active = complete = False
+    seen_starts = set()
+    complete = False
     previous = None
     all_windows = []
     rooms = defaultdict(list)
@@ -47,17 +49,19 @@ def measure(log, trace, in_progress=False, standalone=False):
         for line in stream:
             if line.startswith("mupen64plus: IS64: "):
                 line = line[len("mupen64plus: IS64: "):]
-            if line.startswith(start):
-                if active:
+            if line.startswith(starts):
+                start = next(prefix for prefix in starts if line.startswith(prefix))
+                # A screenshot-enabled run emits both boundaries on the same input.
+                if start in seen_starts or previous is not None or all_windows:
                     raise ValueError("stage restarted during capture")
-                active = True
+                seen_starts.add(start)
                 continue
-            if not active:
+            if not seen_starts:
                 continue
             if line.startswith(stop):
                 complete = True
                 break
-            if line.startswith("MR64 chain image stage="):
+            if line.startswith(("MR64 chain image stage=", "MR64 chain audio stage=")):
                 raise ValueError("cartridge stage boundary differs from the host route")
             if line.startswith("MR64 menu screen="):
                 previous = None
