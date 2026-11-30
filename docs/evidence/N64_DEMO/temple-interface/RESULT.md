@@ -1633,3 +1633,12 @@ Median pacing was 31.13 fps. Of 257 measured gameplay windows, 93 fell below
 the slowest fight window in the assembled campaign. The AC room median was
 24.07 fps. The interactive download was tested separately for fresh-process
 save/load and restoration of an earned perfect exit.
+
+The native-timed CANNY cartridge rendered seven views during the eleven
+recorded physics updates. At every presented tick, room and position matched
+the Mac at the logged precision and heading and pitch differed by less than
+0.000001 radians. Pairing the eleven distinct original views (native frames
+54, 56, …, 74) in order with those eleven updates, the boot highlight
+centers at the seven rendered ticks differed by at most 0.29 horizontal
+pixels and 0.86 vertical pixels in 320 × 240 coordinates. This measures one
+identified moving landmark.

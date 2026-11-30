@@ -214,3 +214,30 @@ scheduled checkpoints across 365,251 controller inputs matched the host,
 along with 142 room-music events and 320 pickup sounds. The fifteen complete
 entrance and exit pictures matched the virtual Android replay pixel for
 pixel. The ending drain on this desktop run remains pending.
+
+### Retiring the last soundtrack buffer on desktop and virtual Android
+
+On the focused desktop ares movie test the soundtrack reached 102.002 s
+and the last frame was number 1,529. All 1,530 frames were presented in
+102.056 s. The software FIFO retained one submitted silent buffer, with all
+soundtrack data retired. The moving grid averaged 0.66 RGB levels of error
+against the encoded movie over 73,440 sampled pixels. Complete frames 300
+and 1,450 averaged 0.83 and 0.72 levels respectively.
+
+The focused Halls return cartridge cold-loaded the same earned note on ares
+and on virtual Android with CXD4. After 50 controller inputs both played the
+movie, drained eight queued buffers down to the single silent buffer, restored
+31,500 points, 17 treasures and one hat, then accepted the final map selection.
+The two complete 320 × 240 pictures of the results and map matched between
+emulators at every pixel. The revised full New Game replay is a separate test.
+
+Android's CXD4 movie-only run still missed the pace and color targets. It
+showed all 1,530 pictures in order but measured 105.960 s, with 30.01 levels
+of mean RGB error on the moving grid. In the earlier ParaLLEl-RSP frontend
+stereo capture, the initial sample-rate estimate changed to 32,006.451 Hz
+before the first sample. Decoding all 3,367,360 stereo frames at the rounded
+rate adds less than 1.5 ms of duration error. All twenty source passages
+matched within 40 ms of their original positions (lowest correlation 0.777).
+The separate AI-only control took 20.767 guest seconds for 640,000 samples
+at a reported 31,995 Hz, with zero observed queue gaps. The guest stopwatch
+and the frontend audio capture measure different clocks.

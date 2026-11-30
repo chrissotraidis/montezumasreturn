@@ -324,3 +324,11 @@ callbacks. A second pair is queued using the existing private SDK DMA object
 with the 32-bit uncached mapping for cartridge addresses. The link maps
 confirm both controls used that object. Their loader bytes from 0x40 through
 0xfff match the first pair. Stock FZ compatibility on the phone remains open.
+
+Using the mapped SDK DMA object, both callback controls advanced to the
+optional emulator feature query in the SDK inspector constructor. FZ stopped
+on the same reserved opcode in the integer and float ROMs. Disabling that
+optional feature query in the private inspector and debug objects exposed
+another unsupported instruction, this time in the SDK entropy initializer.
+Neither pair produced the callback report. The next pair uses the previously
+tested entropy object with the same private loader and DMA mapping.

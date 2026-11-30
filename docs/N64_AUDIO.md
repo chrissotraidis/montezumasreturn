@@ -350,3 +350,9 @@ in the overlapping samples fails the join. On the archived Temple treasure
 capture, the second- and fifth-pickup windows agreed on all 34,304 overlapping
 stereo frames and yielded 93,696 consecutive frames at 31,995 Hz. Changing
 a sample offset by one frame failed a synthetic replay of the join.
+
+The Android Lair boss replay with short diagnostic rows matched all 177 host
+states. Its four two-second stereo captures contained 180,736 distinct frames
+at 31,995 Hz. All 75,264 overlapping frames matched byte for byte, and the
+four windows had no clipped samples. The joined recording spans 5.65 seconds
+of cartridge output.

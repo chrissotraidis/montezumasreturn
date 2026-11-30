@@ -630,3 +630,10 @@ and plays the final 50 inputs before the movie. The latest build passed its
 run, `check_chain_audio.py --require-tail` verifies final FIFO occupancy,
 the silence submission and the soundtrack remainder. A retained soundtrack
 buffer, a missing observation or a duplicate observation fails the check.
+
+With the first native step duration, the Lair shaft floor stayed within two
+pixels on all eleven columns, and the two trouser boundaries differed by +2
+and −1 rows on virtual Android. The previous three-row discrepancy is within
+the two-row tolerance in this capture. In Monkey Madness the tile edges
+differed by 0, +1 and 0 pixels. Its interior still had mean absolute RGB
+errors of 86.98, 59.14 and 19.53 levels.

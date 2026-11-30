@@ -454,3 +454,12 @@ and mesh draws over the measured 512 draws. Pass `--require-submission` to
 the fixture checker to verify the counts against room lighting and the time
 against the elapsed interval. The first instrumented FLEX build contains the
 same 214 DragonFS files as the earlier timing probe. Its timing run is queued.
+
+The 512-draw FLEX cartridge replay reproduced its reviewed final picture and
+all room lighting counters. Room mesh and object submission together took
+9.54% of the 21.325 s interval. FLEX object calls took 0.981 s, FLEX mesh
+calls 0.587 s and CURVE mesh calls 0.444 s. These intervals include queue
+waits on the CPU. In a second run the overall draw calls took 4.843 s,
+player updates 2.911 s, animation updates 1.073 s, sound effects 1.062 s,
+and explicit pacing waits 4.076 s. The replay measured 24.01 fps. Room
+submission is included in overall draw time.

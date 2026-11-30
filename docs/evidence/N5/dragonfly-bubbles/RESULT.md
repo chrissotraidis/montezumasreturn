@@ -70,3 +70,9 @@ valid sprite skipped four trigonometric evaluations. The continuous-particle
 host test passed and the assembled campaign built. Two cartridge builds
 replay the same earned 133-input WRITE interval with identical 161-file
 filesystems. Android image and timing comparisons are pending.
+
+On virtual Android, both versions reproduced all 134 host states surrounding
+the 133 recorded inputs in WRITE. All four captured gameplay images matched
+each other pixel for pixel. Across the 67 draws, measured draw time fell from
+506,771 to 494,725 microseconds. Total elapsed time fell from 5.092 to
+5.080 seconds in this pair.
