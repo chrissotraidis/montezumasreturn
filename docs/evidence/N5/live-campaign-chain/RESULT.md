@@ -503,3 +503,21 @@ and a minimum of 19.57. The earlier Android replay with screenshot capture
 disabled measured 50 intervals, a median of 20.04 fps and a minimum of 17.55.
 The minimum Android interval covered inputs 39,141 to 39,316. These intervals
 have different endpoints on each emulator.
+
+### Dragonfly exit and Monkey Madness entrance across emulators
+
+After the normal Lair exit, ares played all 60,238 recorded Dragonfly inputs
+and entered Monkey Madness. All 242 scheduled checkpoints matched the host
+through WATEND. Max left with all 60 treasures, 54,500 points, one hat and
+60% health. Eight room-music events and 72 pickup-sound events matched the
+stage reference. The mixer advanced from 94,866,432 to 129,056,768 stereo
+frames. Both 320 × 240 pictures, at the Dragonfly exit and Monkey entrance,
+matched the earlier virtual Android campaign pixel for pixel. Nine entrance
+and exit pictures have now matched since New Game.
+
+Ares recorded 212 complete pacing intervals in Dragonfly, with 101 below
+30 fps. Within WRITE, 30 of 32 intervals fell below 30 fps and the median
+was 22.35. The minimum of 16.34 fps spanned inputs 5,897–6,060. On virtual
+Android with screenshots disabled, 36 of 38 WRITE intervals fell below
+30 fps. The median was 18.445 and the minimum was 13.17 over inputs
+5,953–6,085.
