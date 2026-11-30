@@ -623,3 +623,10 @@ whether silence was submitted and remaining soundtrack buffers separately.
 A host queue model covered an empty queue, ordinary completion, a retained
 final queue entry and two genuine stalls. The focused movie and full campaign
 cartridges built. Focused desktop and virtual Android playback are queued.
+
+The focused return test cold-loads a private copy of the earned Halls Pak
+and plays the final 50 inputs before the movie. The latest build passed its
+2,746-file asset audit and is queued on both emulators. For a full campaign
+run, `check_chain_audio.py --require-tail` verifies final FIFO occupancy,
+the silence submission and the soundtrack remainder. A retained soundtrack
+buffer, a missing observation or a duplicate observation fails the check.

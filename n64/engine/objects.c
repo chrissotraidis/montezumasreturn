@@ -387,11 +387,14 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         const body_t *b=&o->bodies->list[index];
         if (!visible(o,a->p,b->radius)) continue;
         prepare_geometry(o,level,index);
-        const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
-        xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
-        for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
-        if (p->defs[x->emitter].flags&PARTICLE_SPRITE)
-            assertf(particles_sprite_frame(x,o->forward,&frame),"invalid particle sprite frame");
+        xform_t frame;
+        const bool sprite=p->defs[x->emitter].flags&PARTICLE_SPRITE;
+        if (!sprite || !particles_sprite_frame(x,o->forward,&frame)) {
+            assertf(!sprite,"invalid particle sprite frame");
+            const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
+            frame=(xform_t){{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
+            for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
+        }
         const xform_t root=bodies_model_frame(b,&frame);
         T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
         static_draw_matrices(o,index,&root,set);
