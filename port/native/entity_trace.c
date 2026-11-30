@@ -374,8 +374,10 @@ void montezuma_observe_physics_sweep(X86 *c) {
     static int vector_tried;
     static FILE *vectors;
     static uint32_t first_tick,last_tick;
+    static int vector_input_force;
     if (!vector_tried) {
         vector_tried=1;
+        vector_input_force=getenv("MONTE_PLAYER_FORCE_INPUT_TRACE")!=NULL;
         const char *path=getenv("MONTE_PLAYER_PHYS_VECTOR_TRACE");
         const char *first=getenv("MONTE_PLAYER_PHYS_FIRST_TICK"),*last=getenv("MONTE_PLAYER_PHYS_LAST_TICK");
         if (path && *path && first && last) {
@@ -383,7 +385,9 @@ void montezuma_observe_physics_sweep(X86 *c) {
             if (first_tick<=last_tick) vectors=fopen(path,"w");
             if (vectors) {
                 setvbuf(vectors,NULL,_IOLBF,0);
-                fputs("tick,physics,h,x,y,z,vx,vy,vz,target_vx,target_vy,target_vz,reached_vx,reached_vy,reached_vz,contacts\n",vectors);
+                fputs("tick,physics,h,x,y,z,vx,vy,vz,target_vx,target_vy,target_vz,reached_vx,reached_vy,reached_vz,contacts",vectors);
+                if (vector_input_force) fputs(",input_fx,input_fy,input_fz",vectors);
+                fputc('\n',vectors);
             }
         }
     }
@@ -404,7 +408,16 @@ void montezuma_observe_physics_sweep(X86 *c) {
         fprintf(vectors,"%u,%08x,%.9g",vector_tick,physics,read_float(0x007152a0u));
         for (unsigned k=0;k<9;++k) fprintf(vectors,",%.9g",vector_before[k]);
         for (unsigned k=0;k<3;++k) fprintf(vectors,",%.9g",read_float(output_velocity+4u*k));
-        fprintf(vectors,",%u\n",rd32(physics+0x92u));
+        fprintf(vectors,",%u",rd32(physics+0x92u));
+        if (vector_input_force) {
+            // Read the retained integrator input-force vector at the existing sweep
+            // boundary. This is telemetry only; the original calculation and
+            // the arguments forwarded above remain unchanged.
+            if (guest_span(physics,0xef8u))
+                for (unsigned k=0;k<3;++k) fprintf(vectors,",%.9g",read_float(physics+0xeecu+4u*k));
+            else fputs(",,,",vectors);
+        }
+        fputc('\n',vectors);
     }
     static int tried; static FILE *steps;
     if (!tried) {
@@ -500,4 +513,83 @@ void montezuma_observe_object_message(X86 *c) {
         else fprintf(trace,",,,%u",rd32(ai+0x4a6u));
         fputc('\n',trace);
     }
+}
+
+// Optional bounded observation of the original axis-radial evaluator. The
+// private feedback relinker redirects only its dispatch entry; this function
+// forwards the original guest call and reads its arguments/result unchanged.
+void fn_00468d84(X86 *c);
+static void axis_scale_oracle(const X86 *original) {
+    static int done;
+    if (done) return;
+    done=1;
+    const char *path=getenv("MONTE_AXIS_SCALE_ORACLE");
+    if (!path || !*path || original->r[R_ESP]<8192u) return;
+    // Exercise the original scalar helper on a cloned CPU and backed-up guest
+    // stack scratch. No live field/body state is changed by these test calls.
+    const uint32_t base=original->r[R_ESP]-8192u;
+    if (!guest_span(base,4096u)) return;
+    FILE *out=fopen(path,"w");
+    if (!out) return;
+    uint8_t saved[4096];
+    for (unsigned k=0;k<sizeof saved;++k) saved[k]=rd8(base+k);
+    fputs("radius2,magnitude,falloff,accepted,scale\n",out);
+    float radii[]={0,.01f,.099f,.1f,.1001f,.25f,1,4,9};
+    uint32_t boundary;
+    memcpy(&boundary,&radii[3],4);
+    const uint32_t below=boundary-1,above=boundary+1;
+    memcpy(&radii[1],&below,4);memcpy(&radii[2],&above,4);
+    for (unsigned i=0;i<sizeof radii/sizeof radii[0];++i)
+        for (unsigned m=0;m<2;++m) for (unsigned falloff=0;falloff<2;++falloff) {
+            const float magnitude=m ? 2 : -10;
+            uint32_t radius_bits,magnitude_bits;
+            memcpy(&radius_bits,&radii[i],4);memcpy(&magnitude_bits,&magnitude,4);
+            X86 probe=*original;
+            probe.r[R_ESP]=base+3072u;
+            wr32(base+256u,0);
+            // Reuse the just-observed valid guest continuation so the runtime
+            // accepts RET; the cloned CPU returns here without resuming it.
+            wr32(probe.r[R_ESP],original->eip);wr32(probe.r[R_ESP]+4u,base+256u);
+            wr32(probe.r[R_ESP]+8u,radius_bits);wr32(probe.r[R_ESP]+12u,magnitude_bits);
+            wr32(probe.r[R_ESP]+16u,falloff);
+            fn_00468d84(&probe);
+            fprintf(out,"%.9g,%.9g,%u,%u,%.9g\n",radii[i],magnitude,falloff,
+                    probe.r[R_EAX],read_float(base+256u));
+        }
+    for (unsigned k=0;k<sizeof saved;++k) wr8(base+k,saved[k]);
+    fclose(out);
+}
+void fn_00468f54(X86 *c);
+void montezuma_observe_axis_radial(X86 *c) {
+    const uint32_t stack=c->r[R_ESP],field=rd32(stack+4u),result=rd32(stack+8u);
+    const uint32_t body=rd32(stack+12u),frame=rd32(stack+16u),tick=rd32(0x00714b58u);
+    fn_00468f54(c);
+    static int tried;
+    static FILE *trace;
+    static uint32_t first,last;
+    if (!tried) {
+        tried=1;
+        const char *path=getenv("MONTE_AXIS_RADIAL_TRACE");
+        const char *lo=getenv("MONTE_PLAYER_PHYS_FIRST_TICK"),*hi=getenv("MONTE_PLAYER_PHYS_LAST_TICK");
+        if (path && *path && lo && hi) {
+            first=(uint32_t)strtoul(lo,NULL,10);last=(uint32_t)strtoul(hi,NULL,10);
+            if (first<=last) trace=fopen(path,"w");
+            if (trace) {
+                setvbuf(trace,NULL,_IOLBF,0);
+                fputs("tick,field,body,effect,mass,x,y,z,vx,vy,vz,cx,cy,cz,ax,ay,az,magnitude,falloff,fx,fy,fz,ix,iy,iz",trace);
+                for (int k=0;k<12;++k) fprintf(trace,",frame%d",k);
+                fputc('\n',trace);
+            }
+        }
+    }
+    if (!trace || tick<first || tick>last || !guest_span(field,0x41u) ||
+        !guest_span(body,28u) || !guest_span(result,24u) || !guest_span(frame,48u)) return;
+    axis_scale_oracle(c);
+    fprintf(trace,"%u,%08x,%08x,%u,%.9g",tick,field,body,rd8(field+0x1cu),read_float(body+24u));
+    for (int k=0;k<6;++k) fprintf(trace,",%.9g",read_float(body+4u*(unsigned)k));
+    for (int k=0;k<6;++k) fprintf(trace,",%.9g",read_float(field+0x21u+4u*(unsigned)k));
+    fprintf(trace,",%.9g,%u",read_float(field+0x39u),rd32(field+0x3du));
+    for (int k=0;k<6;++k) fprintf(trace,",%.9g",read_float(result+4u*(unsigned)k));
+    for (int k=0;k<12;++k) fprintf(trace,",%.9g",read_float(frame+4u*(unsigned)k));
+    fputc('\n',trace);
 }

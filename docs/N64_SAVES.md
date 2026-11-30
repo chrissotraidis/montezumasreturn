@@ -268,3 +268,30 @@ Pak/reboot/corrupt-newest fallback and the old Temple reader pass; the full
 save-inclusive AV run completes 24,002 frames at 30.4281368 fps with a
 5,634,048-byte peak. The linked evidence records synchronous save pauses,
 local hitches, native/UI scope and remaining full-game requirements.
+
+
+## N5 radial-field bundle identity
+
+The [axis-radial slice](evidence/N5/axis-radial/RESULT.md) changes T2's static
+force metadata and therefore its asset ID to `d8edf224`. It does not change
+SV05 layout or capacity. Current 11,706-byte earned rope saves pass two actual
+generations/reset/load and both fresh-process continuations (7,450 exact
+states each), including corrupt-newest fallback and unrelated-note/Pak image
+preservation. Old `78d03c25` T2 records intentionally remain incompatible with
+changed static physics. Temple retains `ddb9f046`; T2X retains `6fd90909`.
+The Pak fixture derives current asset identity, record length, score and the
+thirtieth consecutive attached-rope state from the current component evidence.
+It preserves the older fixture's checkpoint when run against that older tape.
+
+
+## Current Temple playtest verification (20 November)
+
+`temple-polish-pak-20261120-1` passes the earned checkpoint round-trip and
+fresh-process continuation on the current gameplay/cache core: 13,852 bytes /
+55 pages, generation 1; 26,529 writer states and 2,529 reboot states match with
+zero position error and a preserved Pak image. The later draw-only pitch/
+frustum correction leaves save fields and asset IDs unchanged. Current
+`temple-visual-final-controls-20261120-1` also passes pause/save/load/restart,
+missing/full media, corrupt-generation fallback, incompatible assets and
+unrelated-note preservation. Owner physical input and free play are pending;
+see the [current candidate and acceptance ledger](N64_TEMPLE_PLAYTEST.md).

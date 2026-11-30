@@ -48,7 +48,8 @@ the run's inventory and enemies' damage. These are different operations.
 Controller port 1 must have a formatted Controller Pak. The ROM's advanced
 homebrew header requests one in ares. Saving uses two owned notes,
 `MR64.HB-TEMPLE.A` and `.B`, with checksums and an asset-set identifier.
-The boss-checkpoint snapshot uses 44 pages per note (88 for both generations).
+Each owned note is capped at 56 pages (112 for both generations); the current
+checkpoint size and fresh-process results are recorded in [SAVES](N64_SAVES.md).
 Other games' notes are preserved. A missing/full/invalid Pak is reported in
 the pause menu; the game does not format or repair it automatically.
 Gameplay stays paused and audio emits intentional silence during filesystem

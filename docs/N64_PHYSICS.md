@@ -358,6 +358,35 @@ and now completes 24,002 frames at 30.5443354 fps. Current Temple's 26,529 state
 rows/native event order also pass, with 13,483 completed frames at 30.5160289
 fps. Local hitches and whole-scene native fidelity remain separate limits.
 
+
+## N5 vertical axis-radial fields
+
+[Axis-radial evidence](evidence/N5/axis-radial/RESULT.md) adds the authored
+FUNNEL field to the normal T2 route. The admitted frame has unit scale,
+zero object rotation and vertical unit axis; unsupported frames, axes and
+radial velocity profiles fail explicitly in conversion. The 44-byte zone
+record retains directional tags 0/1; tags 2/3 store a world vertical-axis
+origin and authored magnitude for constant / inverse-radius acceleration.
+
+For horizontal radial offset r, squared radius below 0.1 contributes zero.
+Otherwise acceleration is magnitude × r / |r|, or magnitude × r / |r|² for
+falloff. There is no added axial force from the unused direction property.
+The 318 normal native evaluator observations include 100 zero and 218 active
+cases. Production C agrees within 0.000138 force units for Max's mass of 100;
+36 direct original scalar probes confirm the adjacent-float cutoff and both
+scale formulas. These are bounded force claims, separate from complete native
+trajectory/contact/AI parity. Nested/factory force zones and other body/field
+configurations require their own conversion/lifecycle and gameplay evidence.
+
+The current full T2 controller observes a support phase from the static
+BOOJUMP ledge and requires northward speed before the first-pad transfer.
+A position threshold alone could be crossed while the support carried Max
+south, leading to a second-pad bumper rebound. Both pads are required by the
+fixture; stronger landing-position checks retain failed attempts as failures.
+All 34,841 current normal T2 states match host/ROM, including rope, moving
+CONVOY and mixed-boss restores. Current Pak/AV scope is tracked in the linked
+evidence. Broader moving-bumper/native contact fidelity remains open.
+
 ## Exact per-tick Temple room contacts
 
 Within one gathered immutable-room query set, cache up to four exact point/radius

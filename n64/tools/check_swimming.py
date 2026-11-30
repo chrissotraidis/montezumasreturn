@@ -39,7 +39,7 @@ def vitals(path):
         rows[tick]=(float(air),float(health))
     return rows
 
-def check(host,rom,entities,destination='WORKS'):
+def check(host,rom,entities,destination='WORKS',expected_score=None):
     expected,actual=water(host),water(rom)
     host_vitals,rom_vitals=vitals(host),vitals(rom)
     vital_mismatches=[]
@@ -92,7 +92,9 @@ def check(host,rom,entities,destination='WORKS'):
     finished='fixture finished after ' in host.read_text() and any(
         f'MR64 DONE ok {kind} component ' in rom.read_text() for kind in ('swimming','bumper','inventory','well','model-face','guard','ring'))
     campaign=[l.split() for l in rom.read_text().splitlines() if l.startswith('MR64C ')]
-    ending=bool(campaign) and campaign[-1][7]==destination and int(campaign[-1][8])==(14500 if destination=='TANK' else 11000 if destination in ('MCEAST','MAZER') else 10500 if destination=='FUNNEL' else 8500 if destination=='HDKEE' else 5000 if destination=='DUH' else 4500 if destination=='WELL' else 2500 if destination=='MZENTER' else 1500) and int(campaign[-1][14])==(2 if destination=='TANK' else 3)
+    if expected_score is None:
+        expected_score=14500 if destination=='TANK' else 11000 if destination in ('MCEAST','MAZER') else 10500 if destination=='FUNNEL' else 8500 if destination=='HDKEE' else 5000 if destination=='DUH' else 4500 if destination=='WELL' else 2500 if destination=='MZENTER' else 1500
+    ending=bool(campaign) and campaign[-1][7]==destination and int(campaign[-1][8])==expected_score and int(campaign[-1][14])==(2 if destination=='TANK' else 3)
     passage=[int(r[1]) for r in campaign if r[7]=='BENDER']
     submerged=bool(passage) and all(actual[t][3]==2 for t in passage)
     if destination=='BEACH':
@@ -105,7 +107,7 @@ def check(host,rom,entities,destination='WORKS'):
     return dict(passed=passed,water_rows=len(actual),target_rows=len(rom_z),tolerance=2e-6,
                 target_position_tolerance=.000051,modes=modes,min_air=min_air,pool_rise=rise,final_puzzle=outcomes,
                 puzzle_transitions=transitions,host_restores=restored,destination=destination,
-                destination_reached=ending,submerged_passage_rows=len(passage),passage_fully_submerged=submerged,
+                destination_reached=ending,expected_score=expected_score,observed_score=int(campaign[-1][8]) if campaign else None,submerged_passage_rows=len(passage),passage_fully_submerged=submerged,
                 orientation_rows=len(rom_angles),first_orientation_mismatches=sorted(angle_mismatches)[:5],
                 vitals_rows=len(rom_vitals),first_vital_mismatches=sorted(vital_mismatches)[:5],
                 first_water_mismatches=sorted(mismatches)[:5],first_target_mismatches=sorted(z_mismatch)[:5])
@@ -113,5 +115,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('host','rom','entities'):p.add_argument(name,type=Path)
     p.add_argument('--destination',choices=('WORKS','BEACH','BALL','LILINK','MZENTER','WELL','DUH','HDKEE','FUNNEL','MCEAST','MAZER','TANK'),default='WORKS')
-    a=p.parse_args();report=check(a.host,a.rom,a.entities,a.destination)
+    p.add_argument('--expected-score',type=int)
+    a=p.parse_args();report=check(a.host,a.rom,a.entities,a.destination,a.expected_score)
     print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)

@@ -1,14 +1,60 @@
 # N64 resume plan
 
-**Temple source slice independently verified (20 November).** This branch
-isolates the renderer/cache fixes from later-level radial-force work on profiler
-commit `a2a7f53`. All 84 host tests, baseline/render/live/control gates and full
-Temple replay pass: 26,529 exact states, 31.258235 completed fps, 5,789,696-byte
-footprint. Early/steady windows pass at 31.217288 / 31.264653 fps. The 44.826-ms
-transition hitch, owner feedback, and full-game N5 remain open. Candidate 6 in
-the original integration workspace is preserved; it has its own binary/hash
-and measurements. See [source evidence](evidence/N5/temple-source/RESULT.md).
+**Temple candidate 9 is ready for owner playtesting.** Open
+`build/n64/playtests/temple-polish-20261120-9/Launch Temple.command`.
+[PR #65](https://github.com/chrissotraidis/montezumasreturn/pull/65) merges the
+particle-query optimization and capture-integrity fix. All 101 host tests,
+baseline/render/live/control/save checks and older earned-Pak continuation pass;
+26,529 exact states, 502 pixel-identical views, 30.639 completed fps / 5,941,248
+bytes. FLEX improves to 27.048 fps; a 61.375-ms draw hitch remains. Candidate 9
+renders FUNNEL/NGCAVE on first launch without reload and quits normally.
+Physical controls, listening and owner acceptance remain open. Candidates 8/7/6
+and their saves are preserved. Full N5 stays open; later-level expansion remains
+deferred. See [playtest](N64_TEMPLE_PLAYTEST.md) and
+[evidence](evidence/N5/empty-regions/RESULT.md).
 
+**Temple candidate 8 is ready for owner playtesting.** Source `b7c9f13` in
+[PR #64](https://github.com/chrissotraidis/montezumasreturn/pull/64) skips empty
+particle slots while preserving behavior. All 97 host tests, seven baseline
+ROMs, rendering/live/control/save gates and the older earned Pak continuation
+pass. The normal route has 26,529 identical states and 502 pixel-identical
+captures. Full AV: 30.661359 completed fps, 5,937,152 / 8,388,608 bytes, zero
+audio clips/underruns. The FLEX test window improves 21.56 to 24.50 fps; a
+61.213-ms draw hitch remains. Candidate 8 visibly renders NGCAVE after a GUI
+reload and exits normally; physical controls/listening remain unverified.
+Candidates 7/6 and saves are preserved. Owner acceptance and full N5 stay open.
+See [playtest](N64_TEMPLE_PLAYTEST.md) and [evidence](evidence/N5/particle-span/RESULT.md).
+
+The verified source and evidence are in `build/n64/worktrees/temple-seam-20261120-1/`;
+this original checkout preserves the separate uncommitted T2 work.
+
+**Verified source fixes are merged:** profiler [PR #60](https://github.com/chrissotraidis/montezumasreturn/pull/60)
+and Temple [PR #61](https://github.com/chrissotraidis/montezumasreturn/pull/61).
+`main` is `3bdf039`; source commit `f44aab8` independently passes 84 host tests,
+all baseline/render/live/control gates and 26,529 exact Temple states at
+31.258235 completed fps / 5,789,696 bytes. Source-branch early/steady checks
+are 31.217288 / 31.264653 fps; worst draw remains 44.826 ms. These are distinct
+from candidate 6's integration-build measurements below. All runs, including
+49700 and the N64 FPU differential, are terminal exit 0. The original working
+branch now uses the merged base while preserving its later-level changes,
+candidate 6 and all 572 package source hashes. See
+[source evidence](evidence/N5/temple-source/RESULT.md). Owner feedback and full
+N5 remain open; do not resume the terminated broad T2 queues.
+
+**Current owner priority (20 November): [polish and playtest Temple first](N64_TEMPLE_PLAYTEST.md).**
+Private **candidate 6 is ready**:
+`build/n64/playtests/temple-polish-20261120-6/Launch Temple.command`.
+Early animated NGCAVE now passes at **30.510595 completed fps**, warmed idle
+at 31.258661. Full AV preserves 26,529 exact states and four reference images,
+completes all 13,483 frames at 31.258231 fps and uses 5,789,696 / 8,388,608 bytes.
+The new HUD queue-drain regression is corrected; worst draw remains **44.130 ms**.
+The actual launcher renders FUNNEL/NGCAVE and quits normally, but its live
+windows include **29.92 fps**. Passing averages do not establish every-room
+smoothness. Physical controls, listening and owner completion remain pending.
+All validation/build/launcher sessions are terminal; no emulator remains active.
+Candidate 5 and its saves are preserved. Do not restart terminal sessions
+98073/95931 or the broad T2 queues. Keep first-level feedback ahead of campaign
+expansion. Full-game N5 remains open; verified source fixes are merged in PRs #60 and #61.
 
 For current N5 execution, follow [the Sol 6.1 continuation loop](N64_SOL61_LOOP.md).
 Chris has authorized N5. Historical N4 stop instructions below describe the
@@ -586,12 +632,59 @@ controller/media ROMs pass; all 23 Temple/UI images match inspected contents.
 This is earned production-Pak-API proof; live T2 menu-earned saving retains
 its separate pending status. Assets/IDs stay `78d03c25` / `ddb9f046` / `6fd90909`.
 
-Continue FUNNEL axis-radial force next. Private authored-force inventory is
-`build/n64/inventory/force-zones-campaign-20261119-1.json` (all RAT resources,
-not verified level participation): 58 objects; three axis-radial acceleration
-fields, two constant profiles and one falloff profile. The FUNNEL field is
-still explicitly unsupported. Preserve native motion/fidelity differences.
-Do not mutate an active run's source or staging.
+The [axis-radial slice](evidence/N5/axis-radial/RESULT.md) is in progress on
+`codex/n64-axis-radial`. Native 318-evaluation / 36-scalar-case observations
+verify the vertical-axis force and inner cutoff; production C maximum force
+error is 0.000138. `native_force.sh <fresh-native-label>` reproduces that
+bounded observation/comparison. Full current T2 `t2-axis-full-20261119-1`
+passes 34,841 exact states, fourteen products, attached rope / moving CONVOY /
+mixed-boss restores and 172 verified images. Current T2 ID is `d8edf224`;
+Temple/T2X retain `ddb9f046` / `6fd90909`. The controller now observes pad
+approach phase and requires northward run-up before transferring; failed
+position-only attempts remain retained. New snapshot defaults cover actual
+earned phases rather than the older timeline.
+
+Current `t2-axis-pak-20261119-1` passes both owned generations/reset/load and
+7,450 exact states in each fresh newest/fallback process, with an unrelated
+note and Pak images preserved. Current Temple `t1-axis-radial-av-20261119-1`
+passes all 26,529 exact states and 13,483 completed frames at 30.8120186 fps /
+5,666,816 bytes. The tape, host CSV and 105 staged files match the prior
+baseline. 84 tests pass. Current save-inclusive `t2-axis-pak-av-20261119-1`
+and final regressions are running; inspect actual results before acceptance.
+All run labels above are under their usual private level-runs/campaign roots.
+
+**Renderer correction under verification:** dense Temple captures reproduced
+large missing surfaces during CANNY descent. The [GPU precision correction](evidence/N5/render-precision/RESULT.md)
+restores the failing frame while preserving world projection distances.
+Actual synthetic RSP/RDP tests pass 8/8; the old units fail 4/8 and a changed
+near plane fails the new independent range checks. Current full gameplay,
+temporal rendering and performance verification remain open; hold the merge.
+The prior full-regression parent (PID 86405/session 63134) was intentionally
+terminated with observed exit 143 after its Temple child finished. Its queued
+T2 commands never ran. Do not resume it; use fresh labels with the new renderer.
+
+Before the renderer correction, the conservative triangle-query bound fixed
+an N2b regression (33.613 ms) and passed the unchanged seven-ROM baseline at
+33.376 ms (limit about 33.430 ms), with N3 5/5. The N64 differential query
+passes 262,144 cases / zero mismatches and 85 host tests pass. These timing
+numbers precede the GPU correction. The current renderer passes the normal
+3,000-input-tick Temple prefix with all 3,019 player/entity rows unchanged and
+122 personally inspected screenshots. Its new canonical baseline passes
+at `build/n64/runs/renderer-final-baseline-20261120-1` (observed exit 0): seven
+ROMs, N3 5/5, all three timed walks and the added synthetic rendering gate.
+N2b worst is 33.322 ms. Fresh full Temple/T2/Pak/AV checks are serialized by
+`build/n64/diagnostics/renderer-full-pipeline-20261120-1.sh`; inspect its live
+handle and terminal results before acceptance. Full-game N5 remains open.
+
+Next campaign dependency: Cat Caves initial conversion stops at unhandled
+finite factory products. Inventory `rec-deferred-products-20261119-1.json`
+and `rec-force-product-tree-20261119-1.json` identify three one-second dummy
+body products with point-radial force-zone children. A recursive force
+inventory (`force-zones-nested-campaign-20261119-1.json`) finds 68 fields,
+including ten point-radial fields / seven inside factory templates. The old
+58-field inventory covers top-level placements only. These source counts do
+not establish level participation or runtime support. Preserve native motion
+and fidelity differences. Do not mutate active run scripts/source/staging.
 Other authored requirements, all remaining campaign/alternate/bonus records,
 assembled cartridge/progression/ending, secondary emulator/hardware and the
 full N5 completion audit remain open.
