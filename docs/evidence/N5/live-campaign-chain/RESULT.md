@@ -404,6 +404,16 @@ The paired Spikes pictures exposed a pose-selection error. On input 1 the host m
 
 The renderer now suppresses standing and walking legs during the active downward entrance fall. Private host replays of ten neutral 16 ms inputs at all eighteen entrances found this state on all 100 updates across the ten downward-facing entrances. The original Mac used MNTFALL throughout the sampled openings in each case. Five stages had contact during the fall: Lair, Spikes, Rat Race and bonuses 5 and 9. The corrected Spikes diagnostic and its predecessor contain byte-identical game assets and input data. Rendered confirmation is pending.
 
+The virtual Android framebuffer confirms the change on the first Spikes draw.
+Both earlier diagnostics showed level boots. After correcting the ceiling
+contact case the right boot extends over the gold opening as it does in the
+native Mac picture. Its tip reaches row 101, compared with row 103 on Mac
+and row 124 in both earlier diagnostics. The gold lintel remains at row 101
+in all 17 checked columns. Of the 76,800 pixels, 7,123 changed from the
+previous Android diagnostic, all within columns 88–238 and rows 101–219.
+Run the same opening-view checker with `--require-fall-pose` to also check
+the boot within two rows. The earlier pictures fail this pose check.
+
 ### Cat Caves hallway frame rate on virtual Android
 
 On the screenshot-free campaign replay, three consecutive timing windows in CCBHALLZ measured 9.93, 9.88 and 9.30 fps (inputs 5,366–5,659). A host visibility probe replayed the recorded player positions, yaw and pitch with zero camera roll. On every input in those windows it selected CCBHALLZ, CURVCAVZ and BLOW2Z. The converted meshes contain 43, 50 and 260 draw triangles respectively. At inputs 5,932–6,244 in CURVCAVZ, the Android run measured 31.35 fps and the host probe selected an average of 55 room triangles per input. The visibility counts precede the cartridge's mesh bounds check and exclude actors and particles. [Earlier native fireball observations in this hallway](../continuous-particles/RESULT.md#stationary-native-holds-reproduce-growing-hidden-products)
