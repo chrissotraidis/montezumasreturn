@@ -227,3 +227,15 @@ All nine regular stages now have normal-entry clears on this host trial. Ten pri
 The assembled swim-trial diagnostic cartridge contains the nine verified input recordings. A separate host run read them back from the assembled filesystem and reproduced all 436,508 inputs through the nine exits. The cartridge filesystem audit verified 2,745 entries against the linked image. The New Game through ending emulator check is queued behind the active Android campaign.
 
 The interactive standalone and full-campaign compatibility builds also passed their filesystem checks (213 and 2,736 entries). Packaging verified the two byte orders and the ParaLLEl options. The resulting private swim-trial ZIP has SHA-256 `99c4f565b2f9a9b13d5ddacb2f1d9706bf712b7595dc2900649f237a2565a9e8`. Android boot, play and cold-load checks for these two trial builds are pending.
+
+A clean GitHub checkout of `5c28b34` produced an audited source ZIP with SHA-256 `14de721931cdd99b00d26e9e486863eed03db5ef4d5f4fdfe5a59a205595f811`. The audit matched all 1,410 source files and checked 1,188 commits and 5,698 history entries against the 154-file retail manifest. With empty conversion caches, the extracted source rebuilt both interactive ROMs through `demo.sh` and `campaign_assets.sh`. Its complete Android ZIP matched the locally staged build byte for byte.
+
+### Checking the nine stage entrance pictures
+
+Build the diagnostic with `MR64_SHORT_FRAME_ROWS=1` in a fresh object directory to capture full images on both ares and the Android core. Decode the Android log with `scripts/n64/decode_core_frames.py`, then run:
+
+```sh
+python3 n64/tools/check_campaign_entrance_frames.py ARES_LOG ARES_PNG_DIR ANDROID_LOG ANDROID_PNG_DIR
+```
+
+The checker pairs the first gameplay frame of each regular stage using the cartridge's stage and input markers. It checks all RGB pixels in the 320×240 images. The two prior full-campaign desktop runs in `build/landing/full-campaign` and `build/landing/dizzy/full-campaign` matched on all 691,200 entrance pixels. Substituting Dragonfly's picture for Temple's or supplying only the 59-column Android strip failed the check. A fresh short-row diagnostic has passed its 2,745-file cartridge audit. Comparing its Android entrance pictures still requires a run.
