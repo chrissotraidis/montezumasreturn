@@ -1642,3 +1642,12 @@ the Mac at the logged precision and heading and pitch differed by less than
 centers at the seven rendered ticks differed by at most 0.29 horizontal
 pixels and 0.86 vertical pixels in 320 × 240 coordinates. This measures one
 identified moving landmark.
+
+### Temple cave controls after the contact and force-zone update
+
+The host at `1a9335f` replayed the original Mac cave inputs at both update
+rates. It matched the native combat phase on 1,170/1,170 updates at 32 ms
+and 2,339/2,340 at 16 ms, preserving the earlier result on touchdown.
+The complete gameplay rows matched the preceding build at both rates.
+Twelve earlier saves around takeoff, touchdown and stomp retraction
+cold-loaded with the same remaining gameplay rows as the preceding build.

@@ -552,3 +552,23 @@ host simulator reopened nine regular-stage and twelve bonus saves. All
 232,878 remaining states matched through the exits or bonus results and the
 source save bytes were preserved. Android New Game and cold-load tests for
 these exact ROMs are queued.
+
+### Clean rebuild after the contact and force-zone update
+
+A fresh checkout of GitHub revision `1a9335f` produced a 1,426-file source
+archive. The audit checked 1,278 commits and 5,926 history entries against
+the 154-file retail manifest. All 244 core tests and 12 script tests passed
+in the extracted archive. Building both interactive ROMs and the Android
+package from it reproduced an independent local build byte for byte.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Standalone Temple .n64 | `8fb5bbd67094e708cdb9e18fe80877e460d1f2f48cf7cf3925c5b492261f13d6` |
+| Full campaign .n64 | `cd29690994e39555f08b76db730d353b430da645caadca395f5383e8782de7e1` |
+| Android transfer ZIP | `204ce933ef9ecbcc41b346d1036b376a9fde2b30d718e7ce5106f4f333e930fc` |
+
+All 213 standalone filesystem entries matched the e397509 rebuild. Among
+2,736 campaign entries, the Cat Caves room mesh and room-lighting allocation
+were the only changes. All 27 save IDs matched. Android startup and cold-load
+evidence for the published playtest handoff applies to the earlier 230a198
+package. [Android handoff](#android-playtest-package-from-230a198)
