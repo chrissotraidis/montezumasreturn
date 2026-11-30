@@ -766,7 +766,7 @@ static void contact_friction(player_t *pl, const world_t *level, float v[3],
     if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
 }
 
-static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading) {
+static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading, int substep_index) {
     const bool recovering = pl->dizzy_elapsed > 0;
     pl->surface_rate = 0;
     // Original command layout: turn and forward are digital +-1 from keys.
@@ -1018,6 +1018,18 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     float push[3] = {0};
     if (!level->authored_contacts) for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
     pl->grounded = pl->contact_count > 0;
+#ifdef MR64_PLAYER_OPENING
+    // A held stomp starts retracting on the contact substep.
+    if (pl->grounded && pl->attack_phase == 1 && pl->strike_pose == STRIKE_STOMP) {
+        float remaining = (PLAYER_SUBSTEPS - 1 - substep_index) * h;
+        if (ATTACK_ACTIVE - pl->attack_timer - remaining >= STOMP_EXTEND_SECONDS) {
+            pl->attack_phase = 2;
+            pl->attack_timer = ATTACK_RECOVER - remaining;
+        }
+    }
+#else
+    (void)substep_index;
+#endif
     for (int c = 0; c < pl->contact_count; ++c)
         for (int i = 0; i < 3; ++i) pl->contacts[c].v[i] /= tick_dt;
 
@@ -1379,7 +1391,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
                 if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
             }
             else {
-                substep(pl,level,in,h,&heading);
+                substep(pl,level,in,h,&heading,s);
                 horizontal_rope_catch(pl,level,fraction,in->dt);
             }
         }
@@ -1389,7 +1401,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,in->dt)*in->dt;
     } else {
         for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
-            substep(pl, level, in, h, &heading);
+            substep(pl, level, in, h, &heading, s);
         }
         if (level->rope_count) rope_catch(pl, level, in->dt);
     }

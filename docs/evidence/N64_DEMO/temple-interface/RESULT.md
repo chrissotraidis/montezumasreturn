@@ -1472,3 +1472,11 @@ The collision query ranks three candidate points to find the closest edge of an 
 A host capture retained the triangle, query center, cache slot and original result for all 77,674 face queries in those first 3,500 inputs. Replaying the capture produced bit-identical closest points. Across three alternating trials of 36 passes each, median CPU time for the captured queries fell from 0.11474 to 0.09281 seconds on the Mac. Android frame pacing requires a separate cartridge measurement.
 
 The integrated host reproduced every recorded gameplay row for all nine normal stages. Replaying the native Mac opening inputs at 16 ms and 32 ms preserved the previous host trace at every step and reached NGCAVE at full health in both cases. The nine perfect bonus routes and twelve fresh-process bonus restores also passed. The baseline and candidate diagnostic Temple cartridges contain byte-identical game filesystems.
+
+### Stomp recovery on the landing substep
+
+A private native Mac trace of the last 32 ms test jump showed the floor stopping Max on substep eight of ten. His boots had already advanced two substeps into retraction in that displayed frame (animation frame 5.471315). The N64 player now starts recovery in the substep where it detects contact after extension. The remaining substeps advance the recovery animation before the next draw.
+
+The portable host replayed the Mac controller sequence from the ordinary Temple entrance, including twelve cave jumps at each rate. At 32 ms, combat-phase disagreements fell from ten updates to four out of 1,170. At 16 ms they fell from eight to two out of 2,340. All six early hold durations still matched at both rates. A remaining source of error is takeoff velocity. On the last 32 ms jump the Mac finished the first update at 2.81705 vertical units/s and the host at 2.88642. The host reached the floor one update later. Cartridge comparisons at both rates are pending.
+
+Six cold restores immediately before, on and after late-stomp recovery reproduced every remaining host gameplay row. All nine campaign routes kept their previous movement, scores, collections and exits. Rat Race changed combat phase on two recorded updates. All nine perfect bonus routes also passed. The flat-floor regression test fails with the previous player and passes with the landing correction.

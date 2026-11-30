@@ -117,11 +117,12 @@ int main(void) {
         for (int sample=0;sample<6;++sample) {
             player_t stomping=player;
             input_t buttons={.dt=dt,.held=ACT_JUMP};
-            player_tick(&stomping,&world,&buttons);
+            for (int tick=0;tick<8*step;++tick) player_tick(&stomping,&world,&buttons);
             stomping.pitch=-1.5f;
             int extending=0, recovering=0;
             for (int i=0;i<55*step;++i) {
                 buttons.held=i<holds[sample]*step ? ACT_KICK : 0;
+                if (i<6*step) buttons.held |= ACT_JUMP;
                 player_tick(&stomping,&world,&buttons);
                 if (i==0) {
                     float frame=(ATTACK_ACTIVE-stomping.attack_timer)*66.67f;
@@ -141,6 +142,21 @@ int main(void) {
             assert(stomping.attack_serial==1);
         }
     }
+    // A late held stomp retracts during the update that first touches the floor.
+    player_t descending=player;
+    descending.p[1]=.56f;
+    descending.v[1]=-4.f;
+    descending.grounded=false;
+    descending.contact_count=0;
+    descending.attack_phase=1;
+    descending.attack_spent=true;
+    descending.attack_kind=ATTACK_KICK;
+    descending.strike_pose=STRIKE_STOMP;
+    descending.attack_timer=ATTACK_ACTIVE-.15f;
+    input_t hold_stomp={.dt=.032f,.held=ACT_KICK};
+    player_tick(&descending,&world,&hold_stomp);
+    assert(descending.grounded && descending.attack_phase==2);
+    assert(descending.attack_timer<ATTACK_RECOVER && descending.attack_timer>ATTACK_RECOVER-hold_stomp.dt);
     // Opposite angular momentum must not choose or replace a latched hook.
     for (int air=0;air<=1;++air) for (int kick=0;kick<=1;++kick) {
         for (int turn=-1;turn<=1;++turn) {
