@@ -307,3 +307,20 @@ after 120 interrupts. Build them using `bash scripts/n64/boot_entry.sh
 a private IPL3 header. The fallback-loader builds reproduced byte for byte,
 as did the preceding freestanding color-bar control. The callback results on
 the virtual device are pending.
+
+### Android results for the two vertical interrupt controls
+
+Both 128 KiB controls stopped before their first callback report or captured
+picture on the FZ cached interpreter. The saved exception cause was 0x08
+(TLB load) and BadVAddr was 0x10001000 in both runs. The saved PCs were
+0x80014ac0 for the integer control and 0x80014b40 for the float control.
+In each matching ELF, the PC resolves to the same load in
+`sys_vaddr_read32`, inlined into the SDK's `io_read`. This matches the
+earlier failure reading the cartridge table of contents. The subsequent
+unsupported instruction occurred inside exception reporting.
+
+These two runs ended too early to compare integer and floating-point
+callbacks. A second pair is queued using the existing private SDK DMA object
+with the 32-bit uncached mapping for cartridge addresses. The link maps
+confirm both controls used that object. Their loader bytes from 0x40 through
+0xfff match the first pair. Stock FZ compatibility on the phone remains open.
