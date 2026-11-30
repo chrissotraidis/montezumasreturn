@@ -543,3 +543,25 @@ cartridge filesystems.
 Across all nine regular stages and nine bonuses, both host changes reproduced
 the 460,214 gameplay states as well as the pickup and sound event traces.
 The 244 core tests passed.
+
+## Camera-facing sprites in Temple and the campaign
+
+Placed pearls and emitted sprites now share the camera's right, up and back
+vectors. The first sprite drawn after a change of direction computes those
+vectors. Each sprite still supplies its own center and scale.
+
+The host comparison replayed 435,519 camera samples from the nine regular
+routes and 39,016 from the native Mac Cat Caves and Rat recordings. Across
+474,535 samples the direction changed 58,337 times. At six scales per sample,
+all 2,847,210 complete floating-point transforms matched the previous renderer
+byte for byte. These samples test the transform at a supplied center. The
+separate Temple staircase picture comparison uses the placed pearl centers.
+
+In an isolated Apple Silicon timing check with six positive-scale sprites at
+each sampled view, the median CPU time over six alternating trials was 14.91 ms
+with the previous calculation and 9.07 ms with shared axes. Cartridge frame
+timing remains open. Both interactive ROMs rebuilt with their previous packed
+filesystems, including 213 files for Temple and 2,736 for the campaign. Both
+little-endian ROMs matched the canonical images after reversing each word.
+The 244 core tests and 12 script tests passed. The paired sixteen-view virtual
+Android picture check is queued behind the ongoing campaign replay.

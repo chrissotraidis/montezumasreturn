@@ -133,25 +133,46 @@ static bool produce(particles_t *p,int index) {
     ++e->produced; ++p->births; ++p->active; if (p->active>p->peak) p->peak=p->active;
     return true;
 }
-bool particles_sprite_frame(const particle_t *particle,const float forward[3],xform_t *frame) {
-    const float scale=particle->scale[0];
-    if (!isfinite(scale) || scale<=0 || particle->scale[1]!=scale || particle->scale[2]!=scale) return false;
-    return sprite_frame(particle->body.p,scale,forward,frame);
-}
-
-bool sprite_frame(const float position[3],float scale,const float forward[3],xform_t *frame) {
-    for (int k=0;k<3;++k) if (!isfinite(forward[k]) || !isfinite(position[k])) return false;
+void sprite_set_axes(sprite_axes_t *axes,const float forward[3]) {
+    axes->valid=false;
+    for (int k=0;k<3;++k) if (!isfinite(forward[k])) return;
     const float horizontal=sqrtf(forward[0]*forward[0]+forward[2]*forward[2]);
     const float length=sqrtf(horizontal*horizontal+forward[1]*forward[1]);
-    if (horizontal<=1e-6f || !isfinite(length)) return false;
+    if (horizontal<=1e-6f || !isfinite(length)) return;
     const float right[3]={-forward[2]/horizontal,0,forward[0]/horizontal};
     const float back[3]={-forward[0]/length,-forward[1]/length,-forward[2]/length};
     const float up[3]={back[1]*right[2],back[2]*right[0]-back[0]*right[2],-back[1]*right[0]};
     for (int k=0;k<3;++k) {
-        frame->r[3*k]=scale*right[k];frame->r[3*k+1]=scale*up[k];frame->r[3*k+2]=scale*back[k];
-        frame->t[k]=position[k];
+        axes->rotation[3*k]=right[k];
+        axes->rotation[3*k+1]=up[k];
+        axes->rotation[3*k+2]=back[k];
     }
+    axes->valid=true;
+}
+
+bool sprite_frame_with_axes(const float position[3],float scale,const sprite_axes_t *axes,xform_t *frame) {
+    if (!axes->valid) return false;
+    for (int k=0;k<3;++k) if (!isfinite(position[k])) return false;
+    for (int k=0;k<9;++k) frame->r[k]=scale*axes->rotation[k];
+    memcpy(frame->t,position,sizeof frame->t);
     return true;
+}
+
+bool particles_sprite_frame_with_axes(const particle_t *particle,const sprite_axes_t *axes,xform_t *frame) {
+    const float scale=particle->scale[0];
+    if (!isfinite(scale) || scale<=0 || particle->scale[1]!=scale || particle->scale[2]!=scale) return false;
+    return sprite_frame_with_axes(particle->body.p,scale,axes,frame);
+}
+bool sprite_frame(const float position[3],float scale,const float forward[3],xform_t *frame) {
+    sprite_axes_t axes;
+    sprite_set_axes(&axes,forward);
+    return sprite_frame_with_axes(position,scale,&axes,frame);
+}
+
+bool particles_sprite_frame(const particle_t *particle,const float forward[3],xform_t *frame) {
+    sprite_axes_t axes;
+    sprite_set_axes(&axes,forward);
+    return particles_sprite_frame_with_axes(particle,&axes,frame);
 }
 void particles_bind_sound(particles_t *p,particle_sound_hook_t hook,void *ctx) {
     p->sound_hook=hook;p->sound_ctx=ctx;

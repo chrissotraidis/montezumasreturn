@@ -23,7 +23,8 @@ int main(void) {
         camera.y=p.body.p[1]-10*sinf(camera.pitch);
         camera.z=p.body.p[2]+10*cosf(camera.yaw)*cosf(camera.pitch);
         float forward[3];camera_apply(&viewport,&camera,forward);xform_t frame;
-        if(!particles_sprite_frame(&p,forward,&frame))harness_done("fail sprite frame");
+        sprite_axes_t axes; sprite_set_axes(&axes,forward);
+        if(!particles_sprite_frame_with_axes(&p,&axes,&frame))harness_done("fail sprite frame");
         T3DMat4 matrix;
         for(int row=0;row<4;++row)for(int col=0;col<4;++col)
             matrix.m[col][row]=row==3 ? (col==3 ? 1 : 0) :

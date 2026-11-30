@@ -135,14 +135,19 @@ int main(void){
     // Sprite frames face the view instead of inheriting physical spin.
     const particle_t sprite={.body={.p={3,4,5},.yaw=2,.pitch=1},.scale={2,2,2}};
     xform_t frame;const float view[3]={0,0,-1};
-    CHECK(particles_sprite_frame(&sprite,view,&frame));
+    sprite_axes_t axes; sprite_set_axes(&axes,view);
+    CHECK(particles_sprite_frame_with_axes(&sprite,&axes,&frame));
     const float identity[9]={2,0,0,0,2,0,0,0,2};
     for(int k=0;k<9;++k)CHECK(fabsf(frame.r[k]-identity[k])<.000001f);
     CHECK(!memcmp(frame.t,sprite.body.p,sizeof frame.t));
     for(int yaw=0;yaw<32;++yaw) for(int pitch=-7;pitch<=7;++pitch) {
         const float y=yaw*.2f,p=pitch*.2f;
         const float direction[3]={sinf(y)*cosf(p),sinf(p),-cosf(y)*cosf(p)};
-        CHECK(particles_sprite_frame(&sprite,direction,&frame));
+        sprite_set_axes(&axes,direction);
+        CHECK(particles_sprite_frame_with_axes(&sprite,&axes,&frame));
+        xform_t direct;
+        CHECK(particles_sprite_frame(&sprite,direction,&direct));
+        CHECK(!memcmp(&direct,&frame,sizeof frame));
         for(int row=0;row<3;++row) for(int col=0;col<3;++col) {
             float dot=0;for(int k=0;k<3;++k)dot+=frame.r[3*k+row]*frame.r[3*k+col];
             CHECK(fabsf(dot-(row==col ? 4 : 0))<.00001f);
@@ -150,8 +155,9 @@ int main(void){
         for(int k=0;k<3;++k)CHECK(fabsf(frame.r[3*k+2]+2*direction[k])<.000001f);
     }
     particle_t invalid_sprite=sprite;invalid_sprite.scale[1]=1;
-    CHECK(!particles_sprite_frame(&invalid_sprite,view,&frame));
-    const float singular[3]={0,1,0};CHECK(!particles_sprite_frame(&sprite,singular,&frame));
+    CHECK(!particles_sprite_frame_with_axes(&invalid_sprite,&axes,&frame));
+    const float singular[3]={0,1,0};sprite_set_axes(&axes,singular);
+    CHECK(!particles_sprite_frame_with_axes(&sprite,&axes,&frame));
     integer(r+220,PARTICLE_CONTINUOUS|PARTICLE_SPRITE,4);
     particles_t sprite_pool;CHECK(particles_init(&sprite_pool,raw,sizeof raw,&world,&events));
     real(r+76,2);particles_t uneven;CHECK(!particles_init(&uneven,raw,sizeof raw,&world,&events));real(r+76,1);

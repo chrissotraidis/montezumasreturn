@@ -44,6 +44,11 @@ static bool placed_sprite(const objects_t *o,int index) {
     return o->sprite_instances && (o->sprite_instances[index/8] & (1u<<(index%8)));
 }
 
+static const sprite_axes_t *sprite_axes_for_view(objects_t *o) {
+    if (!o->sprite_axes.valid) sprite_set_axes(&o->sprite_axes,o->forward);
+    return &o->sprite_axes;
+}
+
 static void static_draw_matrices(objects_t *o,int index,const xform_t *root,T3DMat4FP *out) {
     const object_model_t *model=model_of(o,index);
     const object_node_t *nodes=bodies_nodes(o->bodies,o->bodies->list[index].inst->model);
@@ -62,7 +67,7 @@ static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
         // The physical path sets the center. Camera direction sets the visible axes.
         const body_t *b=&o->bodies->list[index];
         xform_t root;
-        if (sprite_frame(b->now.t,b->scale,o->forward,&root)) {
+        if (sprite_frame_with_axes(b->now.t,b->scale,sprite_axes_for_view(o),&root)) {
             static_draw_matrices(o,index,&root,out);
             return;
         }
@@ -284,7 +289,10 @@ void objects_end_frame(objects_t *o) {
 
 void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {
     memcpy(o->eye, eye, sizeof o->eye);
-    memcpy(o->forward, forward, sizeof o->forward);
+    if (memcmp(o->forward,forward,sizeof o->forward)) {
+        memcpy(o->forward,forward,sizeof o->forward);
+        o->sprite_axes.valid=false;
+    }
 }
 
 #define DRAW_DISTANCE 80.0f
@@ -389,7 +397,7 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         prepare_geometry(o,level,index);
         xform_t frame;
         const bool sprite=p->defs[x->emitter].flags&PARTICLE_SPRITE;
-        if (!sprite || !particles_sprite_frame(x,o->forward,&frame)) {
+        if (!sprite || !particles_sprite_frame_with_axes(x,sprite_axes_for_view(o),&frame)) {
             assertf(!sprite,"invalid particle sprite frame");
             const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
             frame=(xform_t){{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};

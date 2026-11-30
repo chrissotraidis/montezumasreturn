@@ -42,6 +42,7 @@ typedef struct objects_s {
     bool matrix_fence_valid[2],frame_open;
     int depth_actor;
     uint32_t depth_tick;
+    sprite_axes_t sprite_axes;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
 
