@@ -626,3 +626,9 @@ The rebuilt interactive ROM also booted in the ParaLLEl-N64 core on virtual Andr
 Two fresh Android 15 ParaLLEl-N64 processes loaded private 32 KiB Controller Paks from the interactive cartridge's menu. The first selected generation two (8.575947 stage seconds) on two surfaces in FUNNEL. On a separate Pak with a corrupted newer note, the cartridge selected generation one (8.447948 seconds) on a single surface. Both tests used the same notes verified by the host above.
 
 The test driver let Max slide, turned him in place and released the stick. At the onset and release of the turn, each cartridge position (all three coordinates) and stage time agreed to all six logged decimals with a fresh host simulation. The host used neutral movement to verify the slide trajectory. Yaw was excluded because the driver applied an analog turn. Each Android process delivered 55,458 resumed stereo frames before pausing. The earlier interactive ROM and the rebuilt ROM with the shared authored-plane query both passed. The latter has SHA-256 `92063339fe9539c54c1711f8fa1ca37571674eafcd4e9d38f642d5b510fe6426`.
+
+### Earlier desktop Temple saves on the swim trial
+
+The swim trial reopened the untouched 12,816-byte NGCAVE notes with CRCs `f9780a98` and `90c56e50` using the authored-contact Temple playtest assets. Both initial positions matched the earlier desktop evidence exactly. With the same assets and 520 neutral inputs, every gameplay row from each restore matched the shaft-camera host build, including the initial row (1,042 rows total).
+
+Against the older desktop reference movement, Max was about 0.01 world units away after seven inputs and 0.17 away after 425 inputs on both saves. The shaft-camera build reproduced that difference as well. Both runs stayed in NGCAVE with three hats. The four-sample comparison recorded earlier in this document used an earlier movement revision.
