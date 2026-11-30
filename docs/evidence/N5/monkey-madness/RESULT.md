@@ -71,3 +71,21 @@ ordinary entrance inputs, and 171 individually audited files apiece.
 The finer floor adds three packed vertex pairs and 112 bytes of mesh data.
 All 45,118 host states through GONER, entity output and the end-of-route
 save matched with both room meshes. The picture comparison is queued.
+
+### Lighting at the Monkey Madness entrance
+
+The first presented native fall frame is 57. On virtual Android the original
+and subdivided cartridge meshes placed the left, top and bottom edges of the
+shaft tile within 0, 1 and 0 pixels of that frame. Across the same 544 interior
+pixels, the mean absolute errors in red, green and blue fell from 86.97,
+59.13 and 19.59 levels to 20.11, 13.34 and 6.11. These measurements cover
+the first entrance view.
+
+The flat-lit production converter now bisects the two upward-facing sand
+triangles in this room. A decoded comparison of all 37 rooms reproduced every
+trial triangle in draw order, including position, texture coordinates, color
+and light material. Collision, force zones and the save identity matched the
+previous assets. The PLATTERX layout kept its previous mesh size and save
+identity. The converted regular route reproduced all 45,118 host gameplay
+states and the end save. A fresh capture from the production converter build
+is queued behind the full campaign replay.

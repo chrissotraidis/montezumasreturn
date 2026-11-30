@@ -187,6 +187,23 @@ def pack_prepared(triangles, scale, materials=None):
     return chunks
 
 
+def sample_shaft_floor(triangles, sand_texture, scale):
+    """Give point lights intermediate samples on the Monkey Madness shaft floor."""
+    def with_midpoints(corners):
+        return list(corners) + [tuple((a + b) / 2 for a, b in zip(corners[i], corners[(i + 1) % 3]))
+                                for i in range(3)]
+
+    for positions, attributes, payload in triangles:
+        if payload[0] != sand_texture or any(uv[3] < 0.99999 for uv in attributes):
+            yield positions, attributes, payload
+            continue
+        # Bisect the same endpoints the cartridge receives after quantization.
+        points = with_midpoints([tuple(round(c * scale) / scale for c in p) for p in positions])
+        values = with_midpoints([(round(u), round(v), *normal) for u, v, *normal in attributes])
+        for indices in ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5)):
+            yield [points[i] for i in indices], [values[i] for i in indices], payload
+
+
 def split_for_uv(tri, limit):
     """Split a (positions, uvs) triangle until its UV span fits the N64 range."""
     pos, uv = tri
@@ -282,7 +299,7 @@ class Converter:
         return self.textures[name]
 
     def batches(self, vertices, faces, scale, offset=(0., 0., 0.), *, conform=False, legacy_out=None,
-                material_table=None, normal_for_face=None):
+                material_table=None, normal_for_face=None, shaft_floor=False):
         """Pack bounded batches; room boundaries share existing edge vertices."""
         if material_table is not None and normal_for_face is None:
             raise ValueError("lit geometry requires explicit source normals")
@@ -321,7 +338,12 @@ class Converter:
         legacy = pack_prepared(prepared,scale,material_table)
         if legacy_out is not None:
             legacy_out.extend(legacy)
-        chunks = pack_prepared(conform_triangles(prepared,scale),scale,material_table) if conform else legacy
+        chunks = legacy
+        if conform:
+            geometry = conform_triangles(prepared,scale)
+            if shaft_floor:
+                geometry = sample_shaft_floor(geometry, self.textures.get("SAND3"), scale)
+            chunks = pack_prepared(geometry,scale,material_table)
         return chunks, sum(len(tris) for _, _, tris in chunks)
 
     def room(self, room):
@@ -365,7 +387,8 @@ class Converter:
                 zero_area+=1
                 return None
             chunks,triangles=self.batches(mesh.vertices,mesh.faces,scale,room.translation,conform=True,
-                                          material_table=materials,normal_for_face=normal)
+                                          material_table=materials,normal_for_face=normal,
+                                          shaft_floor=room.name == "APE" and self.level_name == "PLATTER.LEV")
             if zero_area:
                 self.warnings.append(f"{room.name}: omitted {zero_area} zero-area lit draw faces")
             self._room_light_pairs+=sum((len(vertices)+1)//2 for _,vertices,_ in chunks)
