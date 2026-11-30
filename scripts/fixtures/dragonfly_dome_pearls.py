@@ -4,12 +4,13 @@ from fixtures.dragonfly_opening_arc import DragonflyOpeningArc, ENTITY_NAMES
 
 class DragonflyDomePearls(DragonflyOpeningArc):
     swarm_gap = .58
+    dome_jump_window = (.42, .58)
 
     def cross_dome_bank(self):
         before = int(self.row["treasure"])
         start = self.t
         for keys in self.steer_water(-16.49, -6.63, 2.05):
-            if .42 <= self.t - start < .58:
+            if self.dome_jump_window[0] <= self.t - start < self.dome_jump_window[1]:
                 keys = [*keys, "ctrl"]
             yield keys
         if int(self.row["treasure"]) != before + 4:

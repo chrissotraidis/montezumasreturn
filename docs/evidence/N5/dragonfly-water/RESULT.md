@@ -207,3 +207,19 @@ On the host simulation, `fixtures.spikes_swim_turns` cleared Spikes from normal 
 All nine bonus recordings also reached their successful exits with every treasure (20, 82, 58, 107, 29, 58, 32, 48 and 30 respectively). The first eight reopened fresh private midpoint saves. The ninth reopened saves at inputs 259, 578, 579 and 1,379. Every subsequent host state matched the uninterrupted replay in all twelve restores. These checks used the revised swim physics on the host. Cartridge and physical-device results are tracked separately.
 
 Six regular stages reproduced their complete shaft-camera host traces with the revised swimming. Temple matched across 75,739 inputs, Lair across 49,242, Monkey Madness across 45,117, Circus across 42,568, Rat Race across 35,417 and Halls across 34,842. Each comparison included the initial state and every update through the normal exit. Together with the fresh Cat Caves and Spikes routes, eight regular stages have cleared in the host simulation on this trial.
+
+### Perfect normal Dragonfly clear with revised underwater turns
+
+The host controller fixture `fixtures.dragonfly_swim_clear` cleared WENTER through WATEND with all 60 treasures, 54,500 points, 80% health and one hat remaining. Max jumped 0.46 seconds into the DOME bank approach for the four pearls, picked up one TOKEY2 banana before fighting the two pit guards and took the remaining fruit on the return. He entered the last arena with two hats, defeated all nine enemies and went through the raised door. The inventory checker confirmed the normal entrance, WRITE and DOME collections, two deaths and the completed stage. A fresh run of the source fixture reproduced all 60,050 ordinary inputs and 60,051 gameplay rows byte for byte.
+
+To repeat on the assembled stage assets, set `MR64_SIM_BINARY` to the trial host simulator built with first-person opening enabled and `WATER` to the private assembled water stage directory. Use a fresh private output directory.
+
+```sh
+MR64_TREASURE_ENTITIES=1 MR64_START_FIRST=1 MR64_LEVEL_NAME=water \
+  python3 n64/tools/sim_feedback.py fixtures.dragonfly_swim_clear "$OUT/input.bin" \
+  --assets "$WATER" --recording "$WATER/live-route.bin" --dt .016 \
+  --max-ticks 85000 --require-clear WATEND --trace "$OUT/host.csv" >"$OUT/host.log"
+python3 n64/tools/check_dragonfly_inventory.py perfect "$OUT/host.csv" "$OUT/host.log"
+```
+
+All nine regular stages now have normal-entry clears on this host trial. Ten private Lair saves from the two previous camera revisions also reopened. From updates 2, 40, 87, 100 and 150 on each revision, every remaining state through update 181 matched its source run.

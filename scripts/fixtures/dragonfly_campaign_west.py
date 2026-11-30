@@ -30,12 +30,15 @@ class DragonflyCampaignWest(DragonflyCampaign, DragonflyWestKey):
         else:
             yield from super().stone_jump(x, z, duration)
 
+    def fight_pit_guard(self, name):
+        yield from punch_guard(self, name, 95, gap=1.13)
+
     def play(self):
         yield from super().play()
         self.can_respawn = True
         for name in ("NICKPIT1", "NICKPIT2"):
             self.phase = f"defeating {name}"
-            yield from punch_guard(self, name, 95, gap=1.13)
+            yield from self.fight_pit_guard(name)
             self.checkpoint(f"defeated {name}")
         yield from self.hold(3)
         self.checkpoint("finished the original NICKPIT battle")
