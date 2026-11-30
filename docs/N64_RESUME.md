@@ -1,6 +1,6 @@
 # N64 resume plan
 
-The latest independently rebuilt interactive ROMs are from `230a198`. The
+The current Android playtest download contains the interactive ROMs from `230a198`. Both passed fresh-process save/load on virtual Android. [Package and checks](LEGAL_AND_RELEASE.md#android-playtest-package-from-230a198) The
 standalone Temple and assembled campaign cartridges in both byte orders, and
 the private Android ZIP, matched a fresh GitHub source archive build. A host
 built from that archive cold-loaded nine earlier regular-stage saves and twelve

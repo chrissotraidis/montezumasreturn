@@ -603,3 +603,23 @@ including 21,200 in Temple. Desktop ares matched all 122,275 changes through
 Rat Race (`--through christ`). Altering a Temple button in a copy of the log
 failed at the first changed input. These replays exercise ordinary controller
 actions at a fixed simulation step. Physical input latency remains unmeasured.
+
+### Revised full replay through Halls and the last movie frame
+
+The paired desktop ares run cleared all nine stages from New Game. Across
+435,510 inputs, all 1,755 checkpoints, 137,416 interior controller changes,
+170 music requests and 373 pickup sounds matched the reference. It presented
+the last movie picture (frame 1,529) and reached soundtrack position 102.002 s.
+The software audio queue fell from eight buffers to one and stayed there
+through the deadline. The diagnostic stopped before restoring the results.
+The eighteenth transition picture is captured after that restore. The first
+seventeen matched virtual Android. Virtual Android independently drained the
+same cartridge to zero and returned to the map.
+
+The next candidate submits one silent buffer behind the last soundtrack
+buffer. FIFO order makes retirement of the soundtrack observable even when
+the SDK still counts the last buffer. The diagnostic reports total buffers,
+whether silence was submitted and remaining soundtrack buffers separately.
+A host queue model covered an empty queue, ordinary completion, a retained
+final queue entry and two genuine stalls. The focused movie and full campaign
+cartridges built. Focused desktop and virtual Android playback are queued.

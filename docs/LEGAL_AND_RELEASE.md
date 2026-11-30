@@ -510,3 +510,24 @@ name. For both production inputs, a forced 4 KiB write limit failed without
 leaving an output ROM. Two concurrent retries then produced one complete
 output and one existing-file error. Both outputs matched the previously
 verified conversions byte for byte (5,423,104 and 62,390,272 bytes).
+
+### Android playtest package from 230a198
+
+The private download is `Montezuma N64 - Temple and Campaign 230a198.zip`,
+SHA-256 `4dbbacff7a1b1b47d5c4267d57ae5f1a83c50a5aa4dc530f2b73aa40617480d5`.
+Both archived ROMs matched the copies played on virtual Android 15 with
+ParaLLEl-N64/CXD4. Both saved in Temple, cold-loaded the same slot, generation,
+CRC and stage clock in a fresh process, and resumed with 55,460 stereo frames.
+The standalone build also reopened an earlier earned 84/84 save, reproduced
+the 65,450-point scorecard, and restarted at 0/84 through Play Again. All
+32,768 loaded Pak bytes were preserved. Stock M64Plus FZ and physical
+controller compatibility are still open.
+
+A separate clean GitHub checkout at `cb73316` produced a source archive of
+1,426 files. The audit covered 1,262 commits, 5,883 entries and all 154 retail
+manifest files. The extracted source passed 241 core tests and 12 script tests
+with the installed Mac SDK. Its two ROMs matched independent builds at the
+same revision. Compared with the 230a198 download, the only changed cartridge
+table member in each ROM was the debug symbol file. Both stripped executables
+and both DragonFS images matched. The separately rebuilt ZIP SHA-256 was
+`e36b707b1bf7e914888d48d53869eca1a662580e32065e4828bc7c4096940240`.

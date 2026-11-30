@@ -1578,9 +1578,10 @@ load_stage:
         if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
 #endif
         const int queued=audio_get_queued_buffers();
-        const bool drained=finale_drain_audio();
+        int remaining;
+        const bool drained=finale_drain_audio(&remaining);
         debugf("MR64 campaign ending audio queue=%d remaining=%d drained=%d\n",
-               queued,audio_get_queued_buffers(),drained);
+               queued,remaining,drained);
 #if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
         if (!drained) harness_done("fail campaign ending audio drain");
 #endif

@@ -117,13 +117,14 @@ int main(void) {
     finale_play(observe);
     const uint64_t movie_returned=get_ticks_us();
     const int queued=audio_get_queued_buffers();
-    if (!finale_drain_audio()) harness_done("fail ending audio drain");
+    int remaining;
+    if (!finale_drain_audio(&remaining)) harness_done("fail ending audio drain");
     const uint64_t drained=get_ticks_us();
     debugf("MR64 movie tail last_us=%llu return_us=%llu drain_us=%llu gap_us=%llu empty=%u\n",
            (unsigned long long)(previous_return-started),
            (unsigned long long)(movie_returned-previous_return),
            (unsigned long long)(drained-movie_returned),(unsigned long long)longest_gap,empty_queue_pictures);
-    debugf("MR64 ending audio queue=%d remaining=%d\n",queued,audio_get_queued_buffers());
+    debugf("MR64 ending audio queue=%d remaining=%d\n",queued,remaining);
     const double elapsed=(drained-started)/1e6;
     debugf("MR64 ending presented=%u last=%d seconds=%.3f audio=%.3f ended=%d max_gap=%u elapsed=%.3f\n",
            shown,last_frame,last_time,audio_seconds,audio_finished,max_gap,elapsed);

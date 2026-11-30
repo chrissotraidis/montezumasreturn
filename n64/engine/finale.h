@@ -31,14 +31,24 @@ static inline bool finale_sync_audio(fmv_control_t *ctrl,float seconds,float *po
     return true;
 }
 
-// audio_close waits for the hardware DMA slots, but disables the interrupt
-// that feeds them from the remaining software buffers. Leave it enabled
-// until the tail has played. Bound the wait on a stalled audio device.
-static inline bool finale_drain_audio(void) {
+// Let AI consume every soundtrack buffer before closing its clock. Some AI
+// implementations retain the final software queue bit until a subsequent
+// submission. Append silence behind the last soundtrack buffer so FIFO order
+// identifies its retirement even when that final bit stays set.
+static inline bool finale_drain_audio(int *remaining) {
     const uint64_t deadline=get_ticks_us()+2000000;
-    while (audio_get_queued_buffers()>0) {
-        if (get_ticks_us()>deadline) return false;
-        wait_ticks(TICKS_FROM_US(500));
+    bool silence=false;
+    for (;;) {
+        const int queued=audio_get_queued_buffers();
+        *remaining=queued-(silence && queued>0 ? 1 : 0);
+        if (!*remaining || get_ticks_us()>deadline) {
+            debugf("MR64 ending tail queued=%d silence_submitted=%d soundtrack_remaining=%d\n",
+                   queued,silence,*remaining);
+            return !*remaining;
+        }
+        if (!silence && queued==1 && audio_can_write()) {
+            audio_write_silence();
+            silence=true;
+        } else wait_ticks(TICKS_FROM_US(500));
     }
-    return true;
 }
