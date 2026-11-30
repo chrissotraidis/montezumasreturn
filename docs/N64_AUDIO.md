@@ -258,3 +258,7 @@ Circus finished at ENDIT in the same virtual Android New Game. It took 42,568 in
 Spikes cleared T2DOWN in 47,570 inputs with 23 treasures, 19,500 points, two hats and 45.31% health. All 192 sampled gameplay states, 25 music requests and 36 pickup sounds matched. The earned map opened Rat Race and accepted input in WELCOME. The seven completed stages total 1,472 gameplay samples, 141 music requests and 363 pickup sounds.
 
 Rat Race reached RATEND after 35,417 inputs with 13 treasures, 17,300 points, one hat and 70% health. All 143 scheduled gameplay samples, 13 music requests and 25 pickup sounds matched. The same New Game opened Halls and reached TTOO. Across the first eight stages the host and virtual Android replay matched on 1,615 gameplay samples, 154 music requests and 388 pickup sounds.
+
+Halls cleared WSTART in 34,842 inputs with 18 treasures, 32,000 points, one hat and 90% health. Its 141 scheduled samples, 15 music requests and 28 pickup sounds matched the host. Across all nine regular stages, a single virtual Android New Game completed 435,768 ordinary inputs, with all 1,756 scheduled states, 169 music requests and 416 pickup sounds matching.
+
+The movie started and logged frame zero with a mixer position of 0.192 seconds. The campaign diagnostic then reported `fail campaign ending frame order`. It stopped before final results or the return to the map. The final mixer audit depends on reaching that map and is still open on Android.

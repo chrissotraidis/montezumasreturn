@@ -343,3 +343,5 @@ Circus measured a median of 31.15 fps on virtual Android. Of 139 complete timing
 Spikes had a virtual Android median of 31.16 fps. Of 156 complete timing windows, 28 fell below 30 fps. The slowest measured 16.34 fps over inputs 45,880–46,043. The skull fight in SKBROOM had the lowest median among rooms with at least three full windows at 18.99 fps across seven windows.
 
 Rat Race had a median of 27.55 fps on virtual Android, with 97 of 137 complete windows below 30 fps. RBOSS had a median of 15.645 fps across 16 single-room windows. The slowest stage interval was 11.70 fps over inputs 35,150–35,266.
+
+Halls had a virtual Android median of 31.15 fps with 32 of 114 windows below 30 fps. GEER had a median of 26.155 fps over ten complete single-room windows. Across the nine regular stages, 624 of 1,517 timing windows (41.1%) fell below 30 fps.
