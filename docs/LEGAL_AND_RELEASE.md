@@ -466,3 +466,24 @@ and the transfer ZIP matched the development outputs byte for byte.
 
 The clean cartridge audits covered 213 files in Temple and 2,736 in the
 campaign. Production Android framebuffer and prior-save upgrades are queued.
+
+### Rebuilding the Controller Pak read-error fix
+
+A fresh GitHub clone at `fe81a67` supplied the source archive. Its audit
+checked 1,422 files, 1,241 history commits and 5,835 history entries against
+the 154-file retail manifest. Starting from empty conversion caches, the
+archive built the standalone Temple and the 27-layout campaign with the
+authored contacts, first-person player and RDP compatibility settings.
+Both ROMs in both byte orders and the Android transfer ZIP matched the
+development outputs byte for byte. The two DragonFS images were also
+byte-identical to those in the preceding sprite-renderer builds.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source ZIP | `27fa27a7f7cee428769abf9a0e87ae06d628bf5cc3e8a3da678e80b209737cec` |
+| Standalone Temple .n64 | `ec83e77b4c3d32418d498503651e1963227e67752f880fed3f023bbd9da9071b` |
+| Campaign .n64 | `f53ac6de5461424abb80c6e63df15d6839688daab033cce8f9fff6d7c0c2b803` |
+| Private Android ZIP | `529ab253d2d7bc79f392a48b9c25e8831247646973ef0d156da915c4d21a9197` |
+
+Android interactive checks on the corrected ROMs are pending. The private
+`aca8a62` package remains the tested Android transfer build.

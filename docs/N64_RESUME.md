@@ -1,6 +1,11 @@
 # N64 resume plan
 
-The latest independently rebuilt sprite-renderer ROMs are from revision
+The latest independently rebuilt ROMs include the Controller Pak read-error fix from revision
+`fe81a67`. Both cartridge byte orders and the Android ZIP reproduced from the source archive.
+The standalone cold-load test uses an earned 84/84 note fifteen neutral inputs before the exit.
+[Save tests](N64_SAVES.md#standalone-temple-saves-across-the-sprite-update) · [Checksums](LEGAL_AND_RELEASE.md#rebuilding-the-controller-pak-read-error-fix)
+
+The preceding independently rebuilt sprite-renderer ROMs are from revision
 `0733482`. Fresh regular and bonus host routes passed, including twelve
 earlier bonus saves. The active Android checks cover the production Circus
 frame, standalone Temple staircase views and prior-save upgrades.
