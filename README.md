@@ -65,6 +65,8 @@ The Android campaign replay can reach the ending, but some scenes still differ v
 
 The standalone first-person bonus builder now includes Max’s model and textures. The previous GEMBOX test cartridge stopped on the first draw with a missing-model error. Both rebuilt ROMs passed the asset check, and the host collected all 30 gems. Cartridge gameplay verification of this fix is pending. [GEMBOX build and verification](https://github.com/chrissotraidis/montezumasreturn/blob/b9bbedb/docs/evidence/N5/bonus-stages/RESULT.md#first-person-player-assets-in-standalone-bonus-cartridges)
 
+The ending color test now passes on virtual Android with ParaLLEl-RSP. Across all 1,530 movie pictures the sampled RGB error averaged 0.66 levels. Playback still took 105.945 seconds against a 101–103 second target. Both production ROMs also booted and reopened their saves with ParaLLEl-RSP. The uninterrupted nine-stage run used CXD4. [Android ending and save measurements](https://github.com/chrissotraidis/montezumasreturn/blob/fef9f19/docs/evidence/N5/ending/RESULT.md#ending-color-with-parallel-rsp-on-virtual-android)
+
 **Trying the private campaign on Android?** Use the private `Montezuma N64 - Temple and Campaign aca8a62.zip` with RetroArch and the ParaLLEl-N64 core. Both ROMs entered Temple from New Game, saved, and resumed stereo audio after a fresh process reopened the Controller Pak on virtual Android 15. The ROMs in the ZIP matched the two tested files byte for byte. Stock M64Plus FZ still fails at startup. [Package checksums and Android cold-load results](https://github.com/chrissotraidis/montezumasreturn/blob/b1d4ae9/docs/LEGAL_AND_RELEASE.md#rebuilding-the-portal-depth-update)
 
 1. Extract the private review ZIP. Copy `Full-Campaign-ParaLLEl.n64` to your phone.
