@@ -758,7 +758,7 @@ static void contact_friction(player_t *pl, const world_t *level, float v[3],
             ? level->surface_friction + 2 * texture : NULL;
         const float static_friction = surface ? surface[0] : STATIC_FRICTION;
         const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
-        float tangent[3], change[3], rel[3];
+        float tangent[3], rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = player_velocity[i] - sv[i];
         const float vn = dot3(rel, n);
         // During push-off the previous support still opposes the full
@@ -767,9 +767,14 @@ static void contact_friction(player_t *pl, const world_t *level, float v[3],
         for (int i = 0; i < 3; ++i) tangent[i] = lifting_off ? rel[i] : rel[i] - vn * n[i];
         const float vt = sqrtf(dot3(tangent, tangent));
         // Static: nearly still, and the force needed to move is within reach.
-        for (int i = 0; i < 3; ++i) change[i] = (v[i] - pl->v[i]) * PLAYER_MASS / h;
-        const float needed = sqrtf(dot3(change, change));
-        if (vt < 0.05f && needed <= static_friction * friction_factor * normal_force) {
+        bool static_contact = false;
+        if (vt < 0.05f) {
+            float change[3];
+            for (int i = 0; i < 3; ++i) change[i] = (v[i] - pl->v[i]) * PLAYER_MASS / h;
+            const float needed = sqrtf(dot3(change, change));
+            static_contact = needed <= static_friction * friction_factor * normal_force;
+        }
+        if (static_contact) {
             for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
         } else if (vt > 0) {
             const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);

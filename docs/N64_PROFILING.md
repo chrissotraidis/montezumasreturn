@@ -474,3 +474,19 @@ All logged gameplay states and pickup/sound events matched between builds
 through the nine regular stages and all nine bonus routes. The regular-stage
 states also matched the recorded campaign reference. Cartridge frame-rate
 measurements for this change are pending.
+
+### Static friction work during Temple movement
+
+The contact solver now evaluates the force required for static friction only
+when the tangential speed falls below its existing threshold. The kinetic
+friction calculation uses the same tangential velocity and force as before.
+Over the standalone Temple route after 128 warm-up inputs, the host recorded
+526,749 supported contacts. Only 207,171 required the change-in-force vector
+and its square root. In 1,024 steps of the FLEX fight, 9,707 of 10,240
+contacts required that calculation.
+
+The host reproduced all logged states and pickup/sound events through the
+nine regular and nine bonus routes. The FLEX replay produced byte-identical
+snapshots at ticks 6,978, 7,194, 7,259 and 8,002. The cartridge timing run
+uses the same DragonFS as the animation comparison. Frame-rate results are
+pending.
