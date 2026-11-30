@@ -368,3 +368,16 @@ The audited source ZIP for revision `b080c6f` contained 1,401 files. Its SHA-256
 | --- | --- | --- |
 | Standalone Temple | `881dc1f7eda63a83ae7b5564791402a2dbf306feff42e83893ff5221baceff86` | `396175adf772e5c19967b7080493062129b9bd90a592e097ef3599ea1ed2b73b` |
 | Assembled campaign | `ababbc9617ad25d517e06cce836b2d4925aa547ddf7cf51d0105ebf75df1f570` | `2982aa6c745e9191b7ae37e91d7509656632b7f905c0fecdbefe29c364aad77f` |
+
+### Rebuilding the squared-distance revision from GitHub
+
+A fresh clone supplied revision `6ed5933`. The source ZIP matched all 1,404 tracked files. The audit checked 1,172 reachable commits and 5,647 distinct entries against the 154-file retail manifest. The private source ZIP's SHA-256 was `e2f8045c2771f1faa5616ef6eb566401bfcbe357005888ae40fe75053b242eb0`.
+
+The extracted archive started with empty asset and audio caches. The ordinary demo and boss-start campaign build scripts reconverted the private retail inputs using the installed SDK, fonts and MIDI tools, with first-person controls, authored Temple contacts and the RDP compatibility renderer enabled. The linked ROMs matched independent development builds using the previously staged assets. The cartridge checks verified 213 files in Temple and 2,736 files in the campaign, including both ending streams. The campaign room-music check covered all 27 layouts.
+
+| Interactive cartridge | Canonical .z64 SHA-256 | Android .n64 SHA-256 |
+| --- | --- | --- |
+| Temple | `952156839995fa0b923e0cc5103220da2378902de866f816541d5a2c6336a999` | `efcf3a910e3983a3ea23d5b04c9ac0d847910423d91a7d92f21f02affaf5dc55` |
+| Full campaign | `12d05ea261bdc1ae8b348daaf45df29738ac0643e34f17d63da68b1611e3db64` | `c89ed30b0a233d0d9eac38cb2d51f9bc9ac4f334dc7ec66251d21b5cf4357a06` |
+
+The private Android package, including both profiles and play instructions, passed archive readback with SHA-256 `fb147a2255036f12fce5ca19e9ccb406fe839ef216130294cd75e4e519dfbfd1`. Android timing for this revision remains under test.
