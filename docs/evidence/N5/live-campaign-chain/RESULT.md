@@ -714,3 +714,22 @@ mesh has a [focused comparison](../monkey-madness/RESULT.md#lighting-at-the-monk
 Dragonfly's median was 30.15 fps across 214 complete timing windows. Of
 those, 105 fell below 30 fps. WRITE had a 20.51 fps median over 35
 single-room windows and a 14.58 fps minimum over inputs 5,961–6,106.
+
+### Normal Circus entry on the revised ending-audio replay
+
+Desktop ares cleared Monkey Madness in 45,117 inputs with 19 treasures,
+18,600 points and one hat. The map opened Circus in FIVEJUMP. Through five
+stages, all 1,107 scheduled checkpoints and 72,454 logged controller changes
+matched across 275,113 inputs. All 1,254 Monkey sound requests matched the
+preceding desktop run. The Monkey exit and Circus entry pictures were
+pixel-identical to that run. Monkey's median was 31.16 fps across 144
+timing windows, with 12 below 30 fps.
+
+At the earned entrance the older replay cartridge still showed zero of the
+four bright pearl centers visible on the Mac. Reading the packed files from
+the private Android download at `230a198` showed that all 192 Circus stage
+files matched the focused production cartridge that drew all four within one
+pixel per axis of the Mac. The same 192 files matched the clean `a25d2a3`
+campaign. The ending-audio replay used an earlier objects.bin and a separate
+controller recording. A direct screenshot of the download at this earned
+entrance remains open. [Circus image measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers)
