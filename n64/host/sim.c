@@ -12,7 +12,7 @@
 #include "actors.h"
 #include "poses.h"
 #include "campaign.h"
-#include "snapshot.h"
+#include "pak_motion.h"
 #include "factories.h"
 #include "particles.h"
 #include "scene_light_frames.h"
@@ -526,14 +526,20 @@ int main(int argc, char **argv) {
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal,combat_phase,enemies_killed,enemy_total\n");
         float stage = 0;
         uint32_t first_tick=1;
-        const char *import_note=getenv("MR64_SNAPSHOT_IMPORT");
+        const char *pak_note=getenv("MR64_PAK_NOTE_IMPORT");
+        const char *import_note=pak_note ? pak_note : getenv("MR64_SNAPSHOT_IMPORT");
         if (import_note) {
             // Host-exported notes use their original feedback tick as generation.
             snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0};
             int size;
             uint8_t *note=read_file(import_note,&size);
-            const bool loaded=size>0 && size<=SNAPSHOT_DENSE_LIMIT && stage_save_id(argv[1],&state.asset_id) &&
-                snapshot_read(&state,note,(size_t)size,&first_tick);
+            const size_t base=size>=SNAPSHOT_HEADER ? pak_note_be32(note+8) : 0;
+            pak_motion_t motion;
+            const bool loaded=base>=SNAPSHOT_HEADER && base<=SNAPSHOT_DENSE_LIMIT &&
+                size<=SNAPSHOT_MAX && base<=(size_t)size && (pak_note || base==(size_t)size) &&
+                stage_save_id(argv[1],&state.asset_id) &&
+                pak_read_motion(note,base,(size_t)size-base,&motion) && snapshot_read(&state,note,base,&first_tick);
+            if (loaded) pak_apply_motion(&pl,&motion);
             free(note);
             if (!loaded || !first_tick) { fprintf(stderr,"FAIL cold snapshot import\n"); return 2; }
             stage=campaign.seconds;

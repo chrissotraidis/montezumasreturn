@@ -572,3 +572,16 @@ All 213 standalone filesystem entries matched the e397509 rebuild. Among
 were the only changes. All 27 save IDs matched. Android startup and cold-load
 evidence for the published playtest handoff applies to the earlier 230a198
 package. [Android handoff](#android-playtest-package-from-230a198)
+
+### Rebuilding the camera-facing sprite update
+
+A fresh checkout from GitHub at `a25b472` produced a 1,426-file audited
+source ZIP. The extracted source rebuilt both private cartridges and the
+Android ZIP byte for byte against an independent local build. All 27
+campaign save identifiers matched the `1a9335f` clean build.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Standalone Temple .n64 | `0732b8b535c1df62796033525a013b8c14dedcdcfe3ba466e47a9c002558332f` |
+| Full campaign .n64 | `59207aaf0e0a4db9b4906f4b7fffd851eb21d54c78c712012c06e6e3f779da93` |
+| Android transfer ZIP | `f6f075f942f5c5a81dc48ac9420ff09c1b55ed082e4c420a82277765c8d75cb6` |

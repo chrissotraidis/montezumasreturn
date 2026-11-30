@@ -700,3 +700,30 @@ Bonus 9. Their 15,107 restored and subsequent rows matched fresh-start
 runs from the prior simulator. All 21 source notes retained their original
 bytes. These are fresh-process host checks. The interactive ROMs have
 separate Android Controller Pak tests.
+
+### Replaying an Android Pak save with its slide friction
+
+The host feedback simulator accepts a complete SDK-extracted Pak note via
+`MR64_PAK_NOTE_IMPORT`. Feed it the stage's converted level and a valid input
+recording as for `MR64_SNAPSHOT_IMPORT`. Use the latter for a raw portable
+snapshot. The complete-note path shares the cartridge's motion-footer reader,
+including the checksum and the previous substep's load used by slide friction.
+
+The standalone and campaign Android playtest ROMs at `230a198` each saved
+during the Temple slide. The SDK checked copies of both 32 KiB cards and
+extracted notes of 12,852 and 12,869 bytes. Each includes a 36-byte gait and
+friction footer. In a host replay using only the standalone base record,
+Max's X position differed from the Android turn-onset sample by 0.005697.
+With the complete notes, X, Y, Z, heading and stage clock matched the Android
+log to all six printed decimals at engagement and release in both games.
+The host used the previously measured horizontal stick value of 56.
+
+| Android save | Saved stage seconds | Turn starts | Stick released | Release heading |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone Temple | 15.279860 | 15.919852 | 16.463873 | 0.959553 |
+| Campaign Temple | 15.295860 | 15.967852 | 16.511875 | 0.959553 |
+
+Flipping one checksum-covered friction byte in each scratch copy caused the
+host to reject both notes. Both original test cards remained byte-identical.
+The standalone and campaign cartridge builds passed their packed-file checks.
+The same host binary also restored nine regular-stage snapshots and twelve bonus snapshots and reproduced all 232,878 subsequent reference states.

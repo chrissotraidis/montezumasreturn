@@ -1,5 +1,6 @@
 // Two owned Controller Pak notes. A write never opens the newest valid note.
 #include "pak.h"
+#include "pak_motion.h"
 #include "stage_paths.h"
 #include <libdragon.h>
 #include <errno.h>
@@ -82,7 +83,7 @@ static const char *note_path(int slot) {
 // Preserve enough space for two owned generations on a blank 32 KiB Pak.
 #define PAK_SNAPSHOT_MAX 14336
 _Static_assert(PAK_SNAPSHOT_MAX==SNAPSHOT_DENSE_LIMIT,"dense threshold matches the two-copy Pak cap");
-typedef struct { bool exists, owned, valid, io_failed; size_t size, allocation; uint32_t generation; uint8_t strike_pose, walk_variant; float jump_seconds, walk_frame; bool walking, has_load; float previous_load[3]; } note_t;
+typedef struct { bool exists, owned, valid, io_failed; size_t size, allocation; uint32_t generation; pak_motion_t motion; } note_t;
 
 static pak_result_t mount_pak(void) {
     if (!joypad_is_connected(JOYPAD_PORT_1) ||
@@ -93,7 +94,6 @@ static pak_result_t mount_pak(void) {
     if (cpakfs_mount(JOYPAD_PORT_1,"cpak1:/")<0) return PAK_INVALID;
     return PAK_OK;
 }
-static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
 static void store_be32(uint8_t p[4],uint32_t n) {
     p[0]=(uint8_t)(n>>24);p[1]=(uint8_t)(n>>16);p[2]=(uint8_t)(n>>8);p[3]=(uint8_t)n;
 }
@@ -113,12 +113,12 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
     const size_t header=fread(data,1,SNAPSHOT_HEADER,f);
     // Name/game/publisher identify our namespace. Never replace an existing
     // note with an unrecognized payload, even if its filename collides.
-    note.owned=header>=20 && !memcmp(data,SNAPSHOT_MAGIC,8) && snapshot_accepts_asset(state->asset_id,be32(data+16));
+    note.owned=header>=20 && !memcmp(data,SNAPSHOT_MAGIC,8) && snapshot_accepts_asset(state->asset_id,pak_note_be32(data+16));
     // A newly-created own note can be empty if the first data write failed.
     // It contains no older committed snapshot and can be retried safely.
     if (!header && feof(f) && !ferror(f)) note.owned=true;
     if (note.owned && header==SNAPSHOT_HEADER) {
-        const uint32_t size=be32(data+8);
+        const uint32_t size=pak_note_be32(data+8);
         if (size>=SNAPSHOT_HEADER && size<=SNAPSHOT_MAX &&
             fread(data+SNAPSHOT_HEADER,1,size-SNAPSHOT_HEADER,f)==size-SNAPSHOT_HEADER) {
             note.size=size;
@@ -130,49 +130,7 @@ static note_t read_note(snapshot_state_t *state,int index,uint8_t *data) {
                 uint8_t *tail=data+size;
                 size_t available=SNAPSHOT_MAX-size;
                 size_t extra=fread(tail,1,available<44 ? available : 44,f);
-                size_t offset=0;
-                if (extra>=8 && !memcmp(tail,"MRP",3) && tail[3]>=STRIKE_TURN_LEFT &&
-                    tail[3]<=STRIKE_STOMP && be32(tail+4)==snapshot_crc(data,size+4)) {
-                    note.strike_pose=tail[3];
-                    offset=8;
-                }
-                tail+=offset;
-                bool gait=extra>=offset+12 && !memcmp(tail,"MRW",3) && tail[3]<=GAIT_LEFT_REST;
-                if (extra>=offset+12 && (!memcmp(tail,"MRJ",4) || gait) &&
-                    be32(tail+8)==snapshot_crc(data,size+offset+8)) {
-                    uint32_t bits=be32(tail+4);
-                    if ((bits&0x7f800000u)!=0x7f800000u) {
-                        float seconds;
-                        memcpy(&seconds,&bits,4);
-                        if (gait) {
-                            if (seconds>=0 && seconds<gait_frame_limit(tail[3])) {
-                                note.walk_variant=tail[3];
-                                note.walking=tail[3]<GAIT_RIGHT_REST;
-                                note.walk_frame=seconds;
-                            }
-                        } else if (seconds>0 && seconds<=JUMP_POSE_DURATION) note.jump_seconds=seconds;
-                    }
-                }
-                // Pak files end on page boundaries. Only trust a load footer
-                // bound to this generation's base CRC, even after a shorter write.
-                const size_t load_offsets[]={0,8,12,20};
-                for (size_t i=0;i<4;++i) {
-                    offset=load_offsets[i];
-                    if (extra<offset+8) continue;
-                    tail=data+size+offset;
-                    if (memcmp(tail,"MRF1",4) || memcmp(tail+4,data+12,4)) continue;
-                    if (extra<offset+24 || be32(tail+20)!=snapshot_crc(data,size+offset+20)) {
-                        note.valid=false;
-                        break;
-                    }
-                    note.has_load=true;
-                    for (int k=0;k<3;++k) {
-                        uint32_t bits=be32(tail+8+4*k);
-                        if ((bits&0x7f800000u)==0x7f800000u) note.valid=false;
-                        memcpy(note.previous_load+k,&bits,4);
-                    }
-                    break;
-                }
+                note.valid=pak_read_motion(data,size,extra,&note.motion);
             }
         }
     }
@@ -277,8 +235,8 @@ pak_result_t pak_save(snapshot_state_t *state,uint32_t *generation) {
     result=mount_pak();
     if (result!=PAK_OK) goto done;
     const note_t checked=read_note(state,target,verify);
-    if (!checked.valid || checked.has_load!=save_load || checked.size!=size || checked.strike_pose!=pose || checked.jump_seconds!=jump ||
-        checked.walking!=walking || checked.walk_variant!=variant || (ground_pose && checked.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
+    if (!checked.valid || checked.motion.has_load!=save_load || checked.size!=size || checked.motion.strike_pose!=pose || checked.motion.jump_seconds!=jump ||
+        checked.motion.walking!=walking || checked.motion.walk_variant!=variant || (ground_pose && checked.motion.walk_frame!=frame) || memcmp(data,verify,stored)) { result=PAK_IO; goto done; }
     if (generation) *generation=next;
     debugf("MR64 pak saved slot=%c generation=%lu bytes=%lu pages=%lu crc=%08lx\n",
            'A'+target,(unsigned long)next,(unsigned long)size,(unsigned long)pages,
@@ -304,19 +262,7 @@ pak_result_t pak_load(snapshot_state_t *state,uint32_t *generation) {
     const note_t selected=read_note(state,latest,data);
     if (selected.io_failed) { result=PAK_IO; goto done; }
     if (!selected.valid || !snapshot_read(state,data,selected.size,generation)) { result=PAK_BAD_SAVE; goto done; }
-    if (selected.has_load)
-        memcpy(state->player->previous_load,selected.previous_load,sizeof selected.previous_load);
-    // A verified footer overrides the motion in the base snapshot. A note
-    // written directly by the portable codec already contains its full pose.
-    if (selected.jump_seconds>0 || selected.walking || selected.walk_variant>=GAIT_RIGHT_REST) {
-        state->player->jump_pose_seconds=selected.jump_seconds;
-        state->player->walk_variant=selected.walk_variant;
-        state->player->walking=selected.walking;
-        state->player->walk_frame=selected.walk_frame;
-    }
-    if (selected.strike_pose && state->player->attack_phase && state->player->attack_kind &&
-        (selected.strike_pose<STRIKE_AIR_KICK || state->player->attack_kind==ATTACK_KICK))
-        state->player->strike_pose=selected.strike_pose;
+    pak_apply_motion(state->player,&selected.motion);
     debugf("MR64 pak loaded slot=%c generation=%lu bytes=%lu crc=%08lx\n",
            'A'+latest,(unsigned long)selected.generation,(unsigned long)selected.size,
            (unsigned long)snapshot_crc(data,selected.size));
@@ -378,7 +324,7 @@ static bool valid_name(const char *name) {
 }
 static bool valid_directory(const player_directory_t *dir) {
     const player_names_t *p=&dir->players;
-    if (be32(dir->crc)!=snapshot_crc(dir,sizeof *dir-sizeof dir->crc) || p->count>PLAYER_NAME_COUNT ||
+    if (pak_note_be32(dir->crc)!=snapshot_crc(dir,sizeof *dir-sizeof dir->crc) || p->count>PLAYER_NAME_COUNT ||
         p->selected>p->count) return false;
     for (unsigned i=0;i<p->count;++i) {
         if (!valid_name(p->names[i])) return false;
@@ -398,7 +344,7 @@ static note_t read_directory(int slot,player_directory_t *dir) {
     note.owned=(!note.size && feof(f) && !ferror(f)) ||
                (note.size>=sizeof directory_magic && !memcmp(dir->magic,directory_magic,sizeof directory_magic));
     if (note.size==sizeof *dir && note.owned && valid_directory(dir)) {
-        note.valid=true;note.generation=be32(dir->generation);
+        note.valid=true;note.generation=pak_note_be32(dir->generation);
     }
     return finish_note_read(f,note);
 }
