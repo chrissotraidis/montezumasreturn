@@ -131,7 +131,8 @@ static void draw_part(const player_t *player, int part, int role, int variant, f
 void player_opening_draw(const player_t *player, level_t *scene, float seconds, unsigned slot, const T3DViewport *viewport) {
     const char *room = scene->world.rooms[player->room].name;
     const bool descending = player->v[1] < 0 &&
-        (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8));
+        (!strncmp(room, "CANNY", 8) || !strncmp(room, "FUNNEL", 8) ||
+         (player->spawn_fall_view && !strncmp(room, "INCOME", 8)));
     // The settled stance is visible on a downward glance. Measure motion
     // relative to the supporting surface so a stationary rider keeps it.
     // A released shuffle has already selected a resting foot while yaw coasts.
