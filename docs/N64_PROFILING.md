@@ -490,3 +490,26 @@ nine regular and nine bonus routes. The FLEX replay produced byte-identical
 snapshots at ticks 6,978, 7,194, 7,259 and 8,002. The cartridge timing run
 uses the same DragonFS as the animation comparison. Frame-rate results are
 pending.
+
+### Consecutive slow windows through the Temple boss
+
+The campaign room report now identifies the longest uninterrupted sequence
+of timing windows below 30 fps and its ordinary input range. A menu, a gap
+between room visits or a window at 30 fps or higher breaks the sequence. Each
+window spans at least five seconds of cartridge time.
+
+The revised ending campaign on desktop ares finished Temple with a median of
+31.15 fps, with 73 of 252 windows below 30. The lowest was 22.35 fps in AC.
+PLACE had the longest uninterrupted room slowdown, five windows over inputs
+72,831–74,132. On the standalone virtual Android run, PLACE had seven
+consecutive slow windows over inputs 72,726–74,388, with a 23.64 fps median
+across its eight whole-room windows. ENTERT had eight consecutive slow
+windows on Android and a 29.55 fps whole-room median. These are different
+cartridge runs and renderer profiles.
+
+A focused standalone test reopens a private copy of the PLACE save at tick
+72,900 with 47,450 points, 69 treasures and two hats. The host matched all
+1,153 states through tick 74,052, including the ordinary fight controls.
+Two cartridge builds with identical filesystems test the cost of checking
+visibility for pickup sounds. Temple has 99 pickup bindings among 139 object
+sound bindings. The cartridge picture, sound and timing comparisons are queued.

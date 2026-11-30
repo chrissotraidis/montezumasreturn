@@ -5,10 +5,17 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "n64/tools"))
-from campaign_room_pacing import measure
+from campaign_room_pacing import measure, summarize
 
 
 class CampaignRoomPacingTests(unittest.TestCase):
+    def test_slow_streak_stops_at_a_gap_or_target_frame_rate(self):
+        windows = [(28, 1, 2), (27, 5, 6), (29, 7, 9), (30, 10, 11), (22, 12, 15)]
+        report = summarize(windows)
+        self.assertEqual(report["longest_below_30_windows"], 2)
+        self.assertEqual(report["longest_below_30_input_range"], [5, 9])
+        self.assertIsNone(summarize([(30, 1, 3)])["longest_below_30_input_range"])
+
     def test_pause_room_change_and_incomplete_capture(self):
         with TemporaryDirectory() as directory:
             trace = Path(directory) / "host.csv"

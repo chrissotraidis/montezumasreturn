@@ -16,7 +16,22 @@ POSE = ("player_x", "player_y", "player_z", "lives")
 def summarize(windows):
     values = [fps for fps, start, end in windows]
     lowest, start, end = min(windows)
-    return {"windows": len(values), "below_30": sum(fps < 30 for fps in values),
+    longest = current = 0
+    longest_range = None
+    previous_end = None
+    for fps, first, last in windows:
+        if fps < 30:
+            if current == 0 or first != previous_end + 1:
+                current = 0
+                run_start = first
+            current += 1
+            if current > longest:
+                longest, longest_range = current, [run_start, last]
+        else:
+            current = 0
+        previous_end = last
+    return {"longest_below_30_windows": longest, "longest_below_30_input_range": longest_range,
+            "windows": len(values), "below_30": sum(fps < 30 for fps in values),
             "minimum_fps": lowest, "minimum_input_range": [start, end], "median_fps": round(median(values), 3)}
 
 
