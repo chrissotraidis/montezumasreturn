@@ -1,6 +1,8 @@
 """Encode the canonical libdragon cartridge image in little-endian word order."""
 import argparse
+import os
 from pathlib import Path
+import tempfile
 
 
 def little_endian_image(rom: bytes) -> bytes:
@@ -20,5 +22,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     encoded = little_endian_image(args.source.read_bytes())
-    with args.output.open("xb") as stream:
-        stream.write(encoded)
+    # A short write or failed close must leave the requested name free for a retry.
+    with tempfile.TemporaryDirectory(dir=args.output.parent) as scratch:
+        candidate = Path(scratch) / "cartridge.n64"
+        candidate.write_bytes(encoded)
+        os.link(candidate, args.output)

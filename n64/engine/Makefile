@@ -161,6 +161,10 @@ n4_factory.z64: N64_ROM_TITLE = "MR64 Factory lifecycle"
 n4_factory.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_factory.elf: $(BUILD_DIR)/tests/n4_factory.o $(ENGINE)
 
+n5_entrance_frames.z64: N64_ROM_TITLE = "MR64 Entrance frames"
+n5_entrance_frames.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_entrance_frames.elf: $(BUILD_DIR)/tests/n5_entrance_frames.o $(ENGINE)
+
 n5_level.z64: N64_ROM_TITLE = "MR64 Level probe"
 n5_level.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_level.elf: $(BUILD_DIR)/tests/n5_level.o $(ENGINE)

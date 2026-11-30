@@ -1577,3 +1577,17 @@ second-flight views, 1,861 of 2,402 overlapped (77.5%). The most distant
 first-flight view reached only 47% overlap, and the clipped last second-flight
 view reached 51%. Both flights reproduce the pickups; their outlines differ
 most at small visible sizes and at the comparison boundary.
+
+### Native timing for the first Temple fall
+
+The portable host replayed all 11 physics updates in the available neutral
+Mac CANNY opening trace with their original durations, starting at
+33.333 ms. Max's three position coordinates agreed at the printed precision
+on every update. The maximum pitch difference was 0.00000037 radians.
+Room, locomotion mode, health, lives, treasure and score agreed throughout.
+
+The `n5_entrance_frames` cartridge records each presented opening frame
+with its replay tick, room, position, yaw and pitch. It uses the ordinary
+draw cadence and the level prefix completion check. The Temple fixture
+contains the 11 native input durations and passed its 214-file cartridge
+audit. The virtual Android frame comparison is pending.

@@ -503,3 +503,10 @@ their 213-file Temple and 2,736-file campaign DragonFS audits.
 | Standalone Temple .n64 | `e85f2472bdc4036eb48836a45c9f99834242bc80170c035c6cc23db252fa0046` |
 | Campaign .n64 | `c9d895fbe76a427badb2e3f44139d913b355d512277486390535e0fcd637ab1f` |
 | Private Android ZIP | `4dbbacff7a1b1b47d5c4267d57ae5f1a83c50a5aa4dc530f2b73aa40617480d5` |
+
+The standalone and campaign build scripts now finish writing the converted
+little-endian cartridge in a temporary directory before publishing its final
+name. For both production inputs, a forced 4 KiB write limit failed without
+leaving an output ROM. Two concurrent retries then produced one complete
+output and one existing-file error. Both outputs matched the previously
+verified conversions byte for byte (5,423,104 and 62,390,272 bytes).

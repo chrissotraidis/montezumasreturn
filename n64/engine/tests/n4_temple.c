@@ -2414,6 +2414,14 @@ load_stage:
 #endif
         // Keep draw cadence when recorded logic dt is 24/32 ms as well as 16.
         const bool draw_due=render_clock_step(&draw_clock,in.dt);
+#ifdef MR64_ENTRANCE_FRAMES
+        if (draw_due || capture) {
+            debugf("MR64 entrance tick=%lu frame=%lu room=%.8s pos=%.6f,%.6f,%.6f yaw=%.6f pitch=%.6f\n",
+                   (unsigned long)replay.next, (unsigned long)harness_frame_number(),
+                   level.world.rooms[player.room].name, player.p[0], player.p[1], player.p[2], player.yaw, player.pitch);
+            capture=true;
+        }
+#endif
         if (draw_due || capture) {
 #ifndef MR64_PROFILE
             if (capture) harness_dump_at(harness_frame_number());
