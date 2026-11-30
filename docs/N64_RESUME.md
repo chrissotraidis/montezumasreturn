@@ -1,5 +1,14 @@
 # N64 resume plan
 
+The latest independently rebuilt sprite-renderer ROMs are from revision
+`0733482`. Fresh regular and bonus host routes passed, including twelve
+earlier bonus saves. The active Android checks cover the production Circus
+frame, standalone Temple staircase views and prior-save upgrades.
+The private `aca8a62` transfer ZIP remains the Android playtest build.
+[Rebuild and checksums](LEGAL_AND_RELEASE.md#rebuilding-the-placed-sprite-update)
+· [Route coverage](evidence/N5/aztec-circus/RESULT.md#authored-sprite-mode-in-the-standalone-and-campaign-builds)
+· [Android playtest results](LEGAL_AND_RELEASE.md#rebuilding-the-portal-depth-update)
+
 The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. The interactive and fixed-input trial cartridges are assembled. The interactive cartridge booted on virtual Android 15 and cold-loaded both a cave save and two mid-slide saves. Its slide positions matched the host after loading. Cartridge pacing and the new full-route replay remain open. [Android slide saves](N64_SAVES.md#android-cartridge-restores-on-the-temple-slide) [Cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#assembling-the-authored-plane-temple-cartridges) [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
 
 The uninterrupted perfect-Temple replay in ares cleared all nine stages, played all 1,530 ending pictures and returned to the final map. All 1,763 scheduled checkpoints matched across 437,467 controller inputs. The corrected ending subsequently drained its audio queue in a continuous virtual Android run. [Android ending and audio results](evidence/N5/ending/RESULT.md#uninterrupted-virtual-android-new-game-through-the-ordered-ending) [Complete replay](evidence/N5/live-campaign-chain/RESULT.md#perfect-temple-through-the-ending-and-final-map)

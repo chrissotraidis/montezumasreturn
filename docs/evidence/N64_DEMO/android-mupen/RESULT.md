@@ -284,3 +284,26 @@ on the FZ CPU color-bar cartridge. Five captured frames each contained the
 expected four colored bars. Together with the zero-frame stock loader, this
 isolates one startup difference in the minimal cartridge. The campaign also
 requires working RSP and RDP command delivery before it can display gameplay.
+
+### Locating the display interrupt failure in a private FZ run
+
+The private campaign image with MD5 `6b2a1ff47d1bddb1aab35e9db3d3c5dc`
+stopped during a command-history run with the FZ cached interpreter.
+The saved exception cause was `1000002c` (coprocessor 1 unusable) and the
+saved PC was `80078020`. The matching ELF places that instruction at the
+first floating-point load in the SDK's video interrupt callback,
+`__display_callback`. The later unimplemented instruction at `8007e39c`
+is a read of BadVAddr inside `__get_exception_name`, while reporting the
+original exception. The SDK normally enables the floating-point unit on
+demand during interrupts. This run does not establish why recovery failed.
+The stock-loader startup failure occurs earlier.
+
+Two game-data-free SDK control ROMs use the same CPU-drawn color bars and
+vertical interrupt. One increments an integer in the callback and the other
+increments a volatile float. Their compiled callbacks start with `lw` and
+`lwc1` respectively. Each tests the sum against the observed callback count
+after 120 interrupts. Build them using `bash scripts/n64/boot_entry.sh
+--vi-callback integer` or `--vi-callback float`, optionally followed by
+a private IPL3 header. The fallback-loader builds reproduced byte for byte,
+as did the preceding freestanding color-bar control. The callback results on
+the virtual device are pending.

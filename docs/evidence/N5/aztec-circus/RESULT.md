@@ -99,3 +99,16 @@ The standalone Temple cartridge passed its 213-file audit and the assembled
 campaign passed its 2,736-file audit. The host suite passed 241 tests, including
 a shared-mesh test with one sprite and two ordinary instances. Android image
 and cold-upgrade checks on the production implementation are pending.
+
+The shared portable core replayed the production sprite-build data from a fresh
+start in every regular and bonus stage. The standalone Temple trace matched all
+75,740 previous states from the spawn to SEEYA, ending with 84/84 treasures and
+61,450 stage points. The assembled assets matched the previous state at every
+input across the nine regular routes (435,510 inputs). This was a per-stage host
+test. The earlier uninterrupted map and ending run used an emulator.
+
+All nine bonus routes finished with the expected score and every treasure in
+24,686 inputs. In stage order their counts were 20, 82, 58, 107, 29, 58, 32,
+48 and 30. The host also loaded twelve private notes from the earlier builds,
+including four GEMBOX positions. Every state from each load to the bonus finish
+matched the corresponding fresh-start route.
