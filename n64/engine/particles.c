@@ -136,7 +136,11 @@ static bool produce(particles_t *p,int index) {
 bool particles_sprite_frame(const particle_t *particle,const float forward[3],xform_t *frame) {
     const float scale=particle->scale[0];
     if (!isfinite(scale) || scale<=0 || particle->scale[1]!=scale || particle->scale[2]!=scale) return false;
-    for (int k=0;k<3;++k) if (!isfinite(forward[k]) || !isfinite(particle->body.p[k])) return false;
+    return sprite_frame(particle->body.p,scale,forward,frame);
+}
+
+bool sprite_frame(const float position[3],float scale,const float forward[3],xform_t *frame) {
+    for (int k=0;k<3;++k) if (!isfinite(forward[k]) || !isfinite(position[k])) return false;
     const float horizontal=sqrtf(forward[0]*forward[0]+forward[2]*forward[2]);
     const float length=sqrtf(horizontal*horizontal+forward[1]*forward[1]);
     if (horizontal<=1e-6f || !isfinite(length)) return false;
@@ -145,7 +149,7 @@ bool particles_sprite_frame(const particle_t *particle,const float forward[3],xf
     const float up[3]={back[1]*right[2],back[2]*right[0]-back[0]*right[2],-back[1]*right[0]};
     for (int k=0;k<3;++k) {
         frame->r[3*k]=scale*right[k];frame->r[3*k+1]=scale*up[k];frame->r[3*k+2]=scale*back[k];
-        frame->t[k]=particle->body.p[k];
+        frame->t[k]=position[k];
     }
     return true;
 }

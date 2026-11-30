@@ -80,6 +80,7 @@ void particles_clear(particles_t *p);
 bool particles_tick(particles_t *p,const player_t *player,float dt);
 // Camera-facing sprite mode: uniform scale, no physical Euler spin. The
 // forward vector is the same pitch-clamped world direction used by the view.
+bool sprite_frame(const float position[3],float scale,const float forward[3],xform_t *frame);
 bool particles_sprite_frame(const particle_t *particle,const float forward[3],xform_t *frame);
 // Optional deterministic diagnostics; the callback writes a formatted line.
 void particles_trace(const particles_t *p,uint32_t tick,void (*write)(const char *,...));

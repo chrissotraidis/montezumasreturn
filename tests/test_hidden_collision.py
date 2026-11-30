@@ -66,6 +66,17 @@ class HiddenCollisionTests(unittest.TestCase):
         self.assertEqual(data[triangles:triangles+36], struct.pack('>9f', 0,0,0, 0,0,1, 1,0,0))
         self.assertTrue(all(struct.unpack_from('>H', data, node_offset + 64*i + 2)[0] == 0 for i in range(nodes)))
 
+    def test_sprite_mode_belongs_to_each_placed_body_and_preserves_save_identity(self):
+        objects = "OBJECTS {\n" + "\n".join(
+            "? {\n BODY SHELL\n OBJECT_TYPE body_object\n BODY_SPRITE_MODE " + mode + "\n}"
+            for mode in ("off", "on", "off")) + "\n}"
+        converter, data, report = self.convert(objects)
+        _, original, _ = self.convert(objects.replace("MODE on", "MODE off"))
+        self.assertEqual(report["models"], 1)
+        self.assertEqual(report["sprite_instances"], 1)
+        self.assertEqual(converter._identity_objects, original)
+        self.assertEqual(data, original + bytes([2]) + bytes(7))
+
     def test_visible_and_hidden_uses_do_not_share_draw_batches(self):
         for hidden_first in (False, True):
             uses = ['BODY_VISIBLE true', 'BODY_VISIBLE false']

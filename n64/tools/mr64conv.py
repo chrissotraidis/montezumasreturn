@@ -41,7 +41,7 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
-def save_asset_signature(dest, *, canonical_level=None, canonical_gameplay=None, swimming=None, inventory=None, bumpers=None, forces=None,
+def save_asset_signature(dest, *, canonical_level=None, canonical_objects=None, canonical_gameplay=None, swimming=None, inventory=None, bumpers=None, forces=None,
                          scene_lights=None, light_messages=None, particle_lights=None, clip_actions=None, throw_actions=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
@@ -49,7 +49,7 @@ def save_asset_signature(dest, *, canonical_level=None, canonical_gameplay=None,
     links and transforms. Logical asset changes therefore continue to change ID.
     """
     signature = 0
-    canonical = {"level": canonical_level, "gameplay": canonical_gameplay}
+    canonical = {"level": canonical_level, "objects": canonical_objects, "gameplay": canonical_gameplay}
     for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay",
                    "portals", "factories", "particles", "combat"):
         data = canonical.get(bundle)
@@ -511,6 +511,7 @@ class Converter:
         self.object_skeletons = {}
         instances = []
         skipped = {}
+        sprite_instances = []
         def add(props, obj, room, parent, keep_frame=False, attachment=-1):
             """Appends a body instance; parent -1 for room objects, -2 when the
             parent has no body (the sub-object is skipped)."""
@@ -583,6 +584,9 @@ class Converter:
                 path = [(8, *record[1:3], 0., *record[4:]) if
                         not isinstance(record, bytes) and record[0] == 6 and record[4] else record
                         for record in path]
+            if (not hidden and (props.get("object_type") or [""])[0].lower() == "body_object"
+                    and (props.get("body_sprite_mode") or ["off"])[0].lower() == "on"):
+                sprite_instances.append(len(instances))
             instances.append((cache[body], names[room.name], where, rot, scale,
                               path, flags, extra, frame))
             return len(instances) - 1
@@ -639,7 +643,14 @@ class Converter:
             if spec["reuse_key"] is None:
                 add_tree(spec["product"], spec["room"], spec["product_key"], -1)
         data = self.pack_objects(model_data, instances)
-        report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
+        self._identity_objects = data if sprite_instances else None
+        if sprite_instances:
+            # Optional render-only bits after the per-instance active-room masks.
+            bits = bytearray(8 * ((len(instances) + 63) // 64))
+            for index in sprite_instances:
+                bits[index // 8] |= 1 << (index % 8)
+            data += bits
+        report = {"sprite_instances": len(sprite_instances), "models": len(model_data), "instances": len(instances), "bytes": len(data),
                   "missing_models": skipped}
         return data, report
 
@@ -1003,7 +1014,7 @@ class Converter:
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
-        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_gameplay=(gameplay + friction if self.player_surface_friction else gameplay),
+        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_objects=self._identity_objects, canonical_gameplay=(gameplay + friction if self.player_surface_friction else gameplay),
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
                                          scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions,throw_actions=self.throw_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))

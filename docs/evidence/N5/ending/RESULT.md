@@ -181,3 +181,10 @@ stereo frames after loading. The campaign restored 15.167862 seconds and
 delivered 55,390. The notes had the same sizes and CRCs as the corresponding
 CXD4 runs. These tests cover normal entry and save/load with ParaLLEl-RSP.
 The uninterrupted nine-stage Android campaign replay used CXD4.
+
+The ending diagnostic now records guest elapsed time every 150 pictures,
+the longest interval spent outside the picture callback, the AI output rate
+and queue depth. It counts callback arrivals with a still-playing channel and
+an empty queue. After the final picture it separately times the return from
+movie playback and the final audio drain. The same ordered-frame, soundtrack
+and 101–103 second playback checks still apply.

@@ -6,7 +6,8 @@
 static unsigned shown, max_gap;
 static int last_frame=-1;
 static float last_time, audio_seconds;
-static uint64_t started;
+static uint64_t started, previous_return, longest_gap;
+static unsigned empty_queue_pictures;
 static bool source_format, audio_finished;
 static const int capture_frames[]={300,1450};
 static surface_t pictures[2];
@@ -47,8 +48,14 @@ static void report_samples(void) {
 
 static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl) {
     (void)context;
+    const uint64_t arrived=get_ticks_us();
+    if (shown) {
+        const uint64_t gap=arrived-previous_return;
+        if (gap>longest_gap) longest_gap=gap;
+        if (audio_get_queued_buffers()==0 && mixer_ch_playing(0)) ++empty_queue_pictures;
+    }
     if (!shown) {
-        started=get_ticks_us();
+        started=arrived;
         const video_info_t video=video_get_info(ctrl->video);
         source_format=video.width==320 && video.height==192 &&
                       video.framerate==15 && ctrl->audio &&
@@ -90,9 +97,14 @@ static void observe(void *context, int frame, float seconds, fmv_control_t *ctrl
         pictures[i]=surface_alloc(surface_get_format(screen),screen->width,screen->height);
         memcpy(pictures[i].buffer,screen->buffer,screen->stride*screen->height);
     }
-    if (frame%150==0)
+    if (frame%150==0) {
         debugf("MR64 ending frame=%d time=%.3f audio=%.3f used=%d\n",
                frame,seconds,audio_seconds,mallinfo().uordblks);
+        debugf("MR64 movie clock frame=%d elapsed_us=%llu gap_us=%llu empty=%u rate=%d queued=%d\n",
+               frame,(unsigned long long)(arrived-started),(unsigned long long)longest_gap,
+               empty_queue_pictures,audio_get_frequency(),audio_get_queued_buffers());
+    }
+    previous_return=get_ticks_us();
 }
 
 int main(void) {
@@ -103,10 +115,16 @@ int main(void) {
     mixer_init(8);
     video_register_codec(&h264_codec);
     finale_play(observe);
+    const uint64_t movie_returned=get_ticks_us();
     const int queued=audio_get_queued_buffers();
     if (!finale_drain_audio()) harness_done("fail ending audio drain");
+    const uint64_t drained=get_ticks_us();
+    debugf("MR64 movie tail last_us=%llu return_us=%llu drain_us=%llu gap_us=%llu empty=%u\n",
+           (unsigned long long)(previous_return-started),
+           (unsigned long long)(movie_returned-previous_return),
+           (unsigned long long)(drained-movie_returned),(unsigned long long)longest_gap,empty_queue_pictures);
     debugf("MR64 ending audio queue=%d remaining=%d\n",queued,audio_get_queued_buffers());
-    const double elapsed=(get_ticks_us()-started)/1e6;
+    const double elapsed=(drained-started)/1e6;
     debugf("MR64 ending presented=%u last=%d seconds=%.3f audio=%.3f ended=%d max_gap=%u elapsed=%.3f\n",
            shown,last_frame,last_time,audio_seconds,audio_finished,max_gap,elapsed);
     for (unsigned i=0;i<sizeof pictures/sizeof pictures[0];++i) {

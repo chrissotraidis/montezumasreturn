@@ -80,3 +80,22 @@ four pearls. Orienting the pearl geometry toward the camera placed the four
 centers at (45, 83), (122, 90), (183, 91) and (251, 88), all within one pixel
 per axis of Mac presentation 55. This was a private model-specific diagnostic.
 The production renderer still needs the placed object's authored sprite mode.
+
+### Authored sprite mode in the standalone and campaign builds
+
+The production converter now stores the authored camera-facing setting for
+each visible placed body object. Instances that share a mesh can use different
+settings. The renderer uses the simulated body center and the current view
+direction to pose these sprites on each draw, including stationary pickups.
+The bit table follows the existing active-room masks in objects.bin, and older
+object files continue to use the existing draw path.
+
+Across 27 campaign, bonus and alternate stage conversions, the new objects.bin
+files retain the complete previous file as a byte-identical prefix. A total of
+1,011 instances have the new bit, including 78 in the normal Circus stage.
+All flagged instances and their ancestors have positive uniform scale in these
+assets. All 27 saveid.bin files matched the previous production build exactly.
+The standalone Temple cartridge passed its 213-file audit and the assembled
+campaign passed its 2,736-file audit. The host suite passed 241 tests, including
+a shared-mesh test with one sprite and two ordinary instances. Android image
+and cold-upgrade checks on the production implementation are pending.

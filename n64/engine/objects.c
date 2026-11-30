@@ -40,9 +40,33 @@ static const object_model_t *model_of(const objects_t *o, int index) {
     return &o->bodies->models[o->bodies->list[index].inst->model];
 }
 
+static bool placed_sprite(const objects_t *o,int index) {
+    return o->sprite_instances && (o->sprite_instances[index/8] & (1u<<(index%8)));
+}
+
+static void static_draw_matrices(objects_t *o,int index,const xform_t *root,T3DMat4FP *out) {
+    const object_model_t *model=model_of(o,index);
+    const object_node_t *nodes=bodies_nodes(o->bodies,o->bodies->list[index].inst->model);
+    xform_t world[model->node_count];
+    poses_static_nodes(o->bodies,index,root,world);
+    for (int n=0;n<model->node_count;++n) {
+        for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
+        pose_to_fixed(&out[n],&world[n]);
+    }
+}
+
 // Node matrices for an instance at its body's current pose.
 static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     const object_model_t *model = model_of(o, index);
+    if (placed_sprite(o,index)) {
+        // The physical path sets the center. Camera direction sets the visible axes.
+        const body_t *b=&o->bodies->list[index];
+        xform_t root;
+        if (sprite_frame(b->now.t,b->scale,o->forward,&root)) {
+            static_draw_matrices(o,index,&root,out);
+            return;
+        }
+    }
     matrix_pose_t *cached=o->matrix_cache ? &((matrix_pose_t *)o->matrix_cache)[index] : NULL;
     matrix_pose_t current={0};
     uint8_t slot=0;
@@ -120,6 +144,13 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     o->drawable_models=calloc(models,sizeof *o->drawable_models);
     uint8_t *masks=memalign(16,(8*instances+15)&~15);
     if (!nodes || !o->resident_body_models || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    const uint32_t sprite_offset=masks_offset+8u*instances;
+    if (sprite_offset<s->size) {
+        const uint32_t bytes=8u*((instances+63)/64);
+        if (s->size-sprite_offset!=bytes) return false;
+        o->sprite_instances=memalign(16,(bytes+15)&~15u);
+        if (!o->sprite_instances || !stream_read(s,sprite_offset,o->sprite_instances,bytes)) return false;
+    }
     for (int m=0;m<models;++m) {
         const uint32_t start=table[m].nodes,end=m+1<models ? table[m+1].nodes : masks_offset;
         if (end<start || end>s->size) return false;
@@ -362,14 +393,8 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         if (p->defs[x->emitter].flags&PARTICLE_SPRITE)
             assertf(particles_sprite_frame(x,o->forward,&frame),"invalid particle sprite frame");
         const xform_t root=bodies_model_frame(b,&frame);
-        const object_model_t *model=model_of(o,index);
-        const object_node_t *nodes=bodies_nodes(o->bodies,b->inst->model);
-        xform_t world[model->node_count]; poses_static_nodes(o->bodies,index,&root,world);
         T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
-        for (int n=0;n<model->node_count;++n) {
-            for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
-            pose_to_fixed(&set[n], &world[n]);
-        }
+        static_draw_matrices(o,index,&root,set);
         draw_nodes(o,level,index,set);
     }
 }
@@ -390,7 +415,7 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
         // Prepare shared nodes before opening any still-instance wrapper:
         // recording may not nest, while running a recorded block may nest.
         prepare_geometry(o,level,i);
-        if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
+        if (b->moving || actor >= 0 || placed_sprite(o,i) || animations_bound(&o->animations, i)) {
             // Moving: pose into this frame's matrix set and draw directly.
             T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
             pose_nodes(o, i, set);

@@ -38,7 +38,7 @@ static void close_objects(objects_t *o) {
     free(b->nodes); free(b->model_boxes); free(b->list); free(b->moving);
     free(b->room_first); free(b->by_room); free(b);
     free(o->draw_next); free(o->draw_actor_rooms);
-    free(o->data); free(o->drawable_models); free(o->matrices); free(o->blocks);
+    free(o->data); free(o->sprite_instances); free(o->drawable_models); free(o->matrices); free(o->blocks);
     free(o->geometry_blocks); free(o->matrix_cache); free(o->resident_actor_rooms); free(o->resident_body_models);
     free(o->poses.actor_angles); free(o->poses.actor_of); free_uncached(o->particle_matrices);
     animations_t *a=&o->animations;
