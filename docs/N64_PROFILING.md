@@ -463,3 +463,14 @@ waits on the CPU. In a second run the overall draw calls took 4.843 s,
 player updates 2.911 s, animation updates 1.073 s, sound effects 1.062 s,
 and explicit pacing waits 4.076 s. The replay measured 24.01 fps. Room
 submission is included in overall draw time.
+
+### Animation work in the Temple FLEX fight
+
+The engine now calculates an actor's horizontal speed and animation role only
+when its animation controller will use them. Across 1,024 FLEX steps, the
+number of evaluations dropped from 10,240 to 2,048. Old and new host builds
+produced identical save snapshots at ticks 6,978, 7,194, 7,259 and 8,002.
+All logged gameplay states and pickup/sound events matched between builds
+through the nine regular stages and all nine bonus routes. The regular-stage
+states also matched the recorded campaign reference. Cartridge frame-rate
+measurements for this change are pending.
