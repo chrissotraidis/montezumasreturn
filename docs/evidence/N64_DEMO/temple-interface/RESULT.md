@@ -1557,3 +1557,14 @@ Two additional diagnostic ROMs reproduce those ten second-flight cameras.
 Both disable the three first-flight bodies already collected on that route.
 The paired control hides the three remaining pearls as well. Android frame
 capture and comparison for these camera positions are pending.
+
+On the second stair flight, the converted upper pearl (instance 18) came
+within 1.12 horizontal and 1.95 vertical pixels of its visible native
+fragment centroid on seven successive views, presentations 9,648–9,792.
+Its native area grew from 80 to 637 pixels. The other pearl visible at
+9,672 (instance 16) contributed 100 pixels and was within 0.08 horizontal
+and 1.58 vertical pixels. At 9,816 the upper pearl's projected center was
+at row 236. Only 126 pixels above the HUD mask remained, so that fragment's
+centroid cannot locate the center. These comparisons use the recorded Mac
+camera, the standalone cartridge's converted centers, and native
+visible-minus-hidden images.

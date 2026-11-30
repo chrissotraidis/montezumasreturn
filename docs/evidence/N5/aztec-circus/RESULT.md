@@ -128,3 +128,21 @@ Each regular route exported a fresh midpoint note with the previous campaign ass
 | t2 | BOPPER | 23,785 | 14,103 | 23,787 |
 | christ | KEY1 | 17,709 | 13,228 | 17,710 |
 | wood | ROUND | 17,421 | 13,882 | 17,423 |
+
+### Area and color of the four bright pearl centers
+
+At Mac presentation 55 and the phase-matched camera-facing Android test
+frame, 542 of the 665 pixels bright in either picture were bright in both
+(81.5%). From left to right the intersections/unions were 183/215,
+118/143, 100/137 and 141/170. In those overlapping pixels the mean absolute
+red, green and blue errors were 11.46, 11.64 and 12.29 on an 8-bit scale.
+This measures the bright cores only. The four centers still passed the
+three-pixel position check. The Android frame came from the model-specific
+diagnostic; the production renderer's new capture remains pending.
+
+Run the existing `check_circus_pearls.py` command on the pair to obtain both
+sets of measurements. The scaled native image compared against itself gave
+four exact area matches and zero color error. Changing each channel of
+one pearl by one level preserved all four positions and registered a
+one-level error only on that pearl. The earlier Android frame without
+camera-facing pearls still failed the position check.
