@@ -46,3 +46,13 @@ model has camera-facing sprite mode enabled in the original object script.
 The cartridge converter exports the model geometry and texture. The ordinary
 object draw path currently omits that sprite mode. A replay can collect items
 while their appearance is wrong. A corrected cartridge frame is still needed.
+
+All sixteen FIVEJUMP pearl instances are present and enabled in the cartridge's
+converted object table and host simulation. After one neutral 16 ms step, four
+body origins project inside the screen. Using the gameplay camera, their
+rounded centers from left to right are (51, 82), (127, 89), (188, 90) and
+(256, 87). This establishes that the pickups occupy the missing part of the
+image. It does not establish the sprite orientation, material brightness or
+exact phase of the native ring. An unmodified direct-entry cartridge and a
+camera-facing pearl experiment were built against the same Circus assets for
+a paired framebuffer test.

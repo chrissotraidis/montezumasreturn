@@ -282,3 +282,13 @@ The screenshot-free replay then finished normal-entry Lair in 49,242 inputs. Max
 Dragonfly Dungeon finished at WATEND after 60,238 inputs with 54,500 points, 60 treasures, one hat and 60% health. All 242 scheduled states, eight music requests and 72 pickup sounds matched the host. All 2,918 effect requests matched the earlier cartridge run. The mixer advanced by 34,044,416 stereo frames between Dragonfly's first and last inputs. The replay entered Monkey Madness with zero starvation events across the first four stages. Dragonfly's 219 timing windows had a median of 30.16 fps and 109 fell below 30 fps. The slowest measured 13.17 fps.
 
 Monkey Madness reached GONER after 45,117 inputs with 18,600 points, 19 treasures, one hat and 40% health. All 182 scheduled states, 19 music requests and 26 pickup sounds matched the host. All 1,254 effect requests matched the screenshot-enabled cartridge run. The mixer advanced by 22,910,976 stereo frames within the stage. At normal entry into Circus, the run had logged zero starvation events across 275,113 inputs. Monkey Madness measured a median of 31.15 fps across 147 windows, with 29 below 30 fps and a minimum of 17.71 fps.
+
+The screenshot-free run cleared Circus at ENDIT and entered Spikes. Circus
+took 42,568 inputs, finishing with 22 treasures, 22,000 points, one hat and
+80% health. All 172 checkpoints, 26 room music requests and 26 pickup sounds
+matched the host. All 1,297 effect requests matched the earlier Android
+cartridge log. The mixer advanced by 21,676,544 stereo frames in Circus, with
+zero starvation events logged through entry into Spikes. Across 139 timing
+windows, the median was 31.15 fps, 36 windows fell below 30 fps and the
+minimum was 16.09 fps. The cumulative six-stage totals are 317,681 inputs,
+1,279 matched gameplay samples, 117 music requests and 284 pickup sounds.
