@@ -270,3 +270,9 @@ On the corrected ending build, a separate uninterrupted virtual Android New Game
 The screenshot-free virtual Android New Game completed Temple in 75,739 controller inputs with all 84 treasures. All 304 gameplay checkpoints, 31 room music requests and 91 pickup sounds matched the host. The mixer advanced by 40,194,560 stereo frames between the first and last Temple input boundaries. Through entry into Cat Caves it reported zero starvation events. The previous screenshot-enabled run reported starvation following both Temple captures.
 
 All 2,097 logged Temple effect requests matched the earlier Android run in order, tick, reason, owner, cue, sample, stereo gains and pitch. These include 874 footsteps, 426 rope cues and 254 animation sounds. To repeat the comparison, add `--reference-rom-log EARLIER_ASSEMBLED_LOG` to the campaign-stage effect checker and use the same controller route in both runs. This measures requests to the mixer. The full-route mixer counters and physical listening check have separate gates.
+
+### Cat Caves sound and pacing through normal entry into Lair
+
+The same screenshot-free Android New Game finished Cat Caves in 44,777 inputs with 41,900 points, three hats and 70% health, then entered Lair. All 181 scheduled gameplay states, 19 room music requests and 37 pickup sounds matched the host. All 1,957 effect requests matched the screenshot-enabled cartridge log, including the stereo gains and pitch. The mixer advanced by 23,845,888 stereo frames between the Cat Caves boundaries. Through the first Lair input, the screenshot-free run logged zero starvation events.
+
+Across 153 timing windows in Cat Caves, the median was 31.11 fps and 49 windows fell below 30 fps. Both runs had their slowest window in CCBHALLZ, at 9.30 fps without screenshots (inputs 5,566–5,659) and 9.38 fps with screenshots (inputs 5,551–5,645). Stage-entrance captures alone do not explain this hallway slowdown.
