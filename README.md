@@ -49,6 +49,8 @@ code, saves, or app downloads. You build your own copy from your own disc.
 
 ## N64 Temple demo and campaign preview
 
+The latest standalone Temple and assembled campaign cartridges rebuild byte for byte from GitHub source and a private retail disc extraction. A room-visibility optimization preserved the order of rooms drawn at all 435,519 sampled campaign positions. Its effect on Android frame rate is still being measured. [Clean build results and checksums](https://github.com/chrissotraidis/montezumasreturn/blob/5b29aa1/docs/LEGAL_AND_RELEASE.md#rebuilding-the-temple-and-campaign-room-visibility-update)
+
 The repository also contains a portable N64 implementation. The Temple demo has
 retail title artwork, controller-driven menus, a matching HUD, controls pages,
 safe confirmations and Controller Pak save/load.
