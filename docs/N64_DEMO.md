@@ -33,6 +33,15 @@ python3 scripts/n64/package_android.py build/n64/demo/android-playtest build/n64
 
 If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
 
+With USB debugging enabled and Android platform-tools installed, you can transfer the private ZIP from your computer in one command. Use the serial printed by `adb devices` and the Config path shown in RetroArch under **Settings → Directory**. The path below is an example on shared storage.
+
+```sh
+python3 scripts/n64/install_android.py "Montezuma N64 - Temple and Campaign 230a198.zip" \
+  --serial DEVICE_SERIAL --config-dir /sdcard/RetroArch/config
+```
+
+The helper verifies the ROMs under `Download/Montezuma` and the profiles under `ParaLLEl N64` inside that Config directory. Repeating the command rechecks existing files. A conflicting profile or ROM stops the transfer and identifies its path. In RetroArch select **Load Content**, open either ROM with **ParaLLEl N64**, and press Start at the title. On the Android 15 virtual device, the transfer and repeat check passed for the private playtest ZIP. A separate conflicting-profile trial preserved both the profile and a test save.
+
 For the original Android Razer Kishi, the expected controls are A to jump, X to kick, L2 to punch and Function Right for Start. A virtual controller using the original USB identity exercised the stock Android profile. [Controller test and full mapping](evidence/N64_DEMO/android-mupen/RESULT.md#original-android-kishi-controller-profile)
 
 ## Build on macOS

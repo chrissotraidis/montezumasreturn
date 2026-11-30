@@ -727,3 +727,11 @@ Flipping one checksum-covered friction byte in each scratch copy caused the
 host to reject both notes. Both original test cards remained byte-identical.
 The standalone and campaign cartridge builds passed their packed-file checks.
 The same host binary also restored nine regular-stage snapshots and twelve bonus snapshots and reproduced all 232,878 subsequent reference states.
+
+The same check also covered two earlier Cat Caves saves from Android. The
+newest intact slot B restored NEWJAG at 40,900 points. On a separate card
+with that slot damaged, Android had loaded slot A. The current host accepted
+both extracted good notes, rejected the damaged B, and matched all 121
+and 122 rows of the two older analog replays. At stick engagement and
+release, the two positions, headings and clocks in each replay matched the
+Android log to six decimal places.
