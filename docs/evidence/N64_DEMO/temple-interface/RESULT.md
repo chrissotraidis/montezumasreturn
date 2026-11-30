@@ -1608,3 +1608,28 @@ Android image down five rows moved the measured center exactly five rows,
 and a blank image failed detection. This establishes a measurable trajectory
 for the queued native-timed capture. It does not establish exact pose timing
 or a full-frame match.
+
+### Perfect standalone Temple on virtual Android with the Lair collision build
+
+The standalone replay cartridge built with the 230a198 gameplay code ran
+from New Game to SEEYA on virtual Android 15 with ParaLLEl-N64, Angrylion
+and CXD4. The ordinary controller loop consumed 75,739 recorded inputs.
+All 152 checkpoints and the complete pickup sequence matched the host.
+Max earned 84/84 treasures, 61,450 base points and 4,000 health points.
+The results tablet matched the reviewed pixels with the variable time field
+masked, and Play Again started a new game. A one-pixel change inside the
+tablet failed the comparison. After decoding the Android log, run
+`n64/tools/check_live_finish.py HOST_CSV ANDROID_LOG --perfect-temple
+--decoded-perfect-frame DECODED_DIRECTORY` to repeat the scorecard check.
+
+All 31 music requests and 91 pickup sounds matched the converted descriptors
+and host route. All 2,097 logged sound requests, including movement, combat
+and environmental sounds, matched the assembled Android replay in order.
+The mixer submitted 39,892,992 stereo frames with zero clipped samples or
+underruns. These counters measure delivery to the emulated audio interface.
+
+Median pacing was 31.13 fps. Of 257 measured gameplay windows, 93 fell below
+30 fps. The minimum was 11.56 fps in FLEX (inputs 7,144–7,259), overlapping
+the slowest fight window in the assembled campaign. The AC room median was
+24.07 fps. The interactive download was tested separately for fresh-process
+save/load and restoration of an earned perfect exit.

@@ -14,10 +14,10 @@ def perfect_frame_path(run_directory):
     return run_directory / frames[0]
 
 
-def check_perfect_frame(run_directory):
+def check_perfect_frame(path):
     from PIL import Image
 
-    with Image.open(perfect_frame_path(run_directory)) as source:
+    with Image.open(path) as source:
         if source.size != (320, 240):
             raise ValueError("unexpected framebuffer dimensions")
         image = source.convert("RGB")
@@ -36,8 +36,11 @@ def main():
     parser.add_argument("cartridge_log", type=Path)
     parser.add_argument("--campaign-transition", action="store_true",
                         help="verify the assembled map transfer and Cat Caves controls")
-    parser.add_argument("--check-perfect-frame", action="store_true",
+    frame_check = parser.add_mutually_exclusive_group()
+    frame_check.add_argument("--check-perfect-frame", action="store_true",
                         help="verify the earned scorecard in the ares capture beside the cartridge log")
+    frame_check.add_argument("--decoded-perfect-frame", type=Path, metavar="DIRECTORY",
+                             help="check the scorecard decoded from the Android log by decode_core_frames.py")
     route = parser.add_mutually_exclusive_group()
     route.add_argument("--perfect-temple", dest="route", action="store_const", const="perfect",
                        help="verify all 84 pickups, the earned results and restart")
@@ -52,8 +55,8 @@ def main():
     args = parser.parse_args()
     if args.authored_slide and args.route != "perfect":
         parser.error("--authored-slide requires --perfect-temple")
-    if args.check_perfect_frame and args.route != "perfect":
-        parser.error("--check-perfect-frame requires --perfect-temple")
+    if (args.check_perfect_frame or args.decoded_perfect_frame) and args.route != "perfect":
+        parser.error("checking the scorecard requires --perfect-temple")
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
     if not rows or rows[-1]["state"] != "4" or rows[-1]["room"] != "SEEYA":
@@ -154,7 +157,13 @@ def main():
     elif "MR64 DONE ok earned Temple results and Play Again" not in log:
         raise SystemExit("Cartridge did not earn results and restart")
     if args.check_perfect_frame:
-        transition["scorecard_rgb_sha256"] = check_perfect_frame(args.cartridge_log.parent)
+        transition["scorecard_rgb_sha256"] = check_perfect_frame(perfect_frame_path(args.cartridge_log.parent))
+    if args.decoded_perfect_frame:
+        starts = re.findall(r"^MR64FB BEGIN (\d+) 320 240 2$", log, re.M)
+        ends = re.findall(r"^MR64FB END (\d+)$", log, re.M)
+        if len(starts) != 1 or ends != starts:
+            raise SystemExit("Expected one complete Android scorecard capture")
+        transition["scorecard_rgb_sha256"] = check_perfect_frame(args.decoded_perfect_frame / f"frame-{starts[0]}.png")
     print(json.dumps(dict(inputs=len(rows)-1, matched_samples=len(samples), finish=rows[-1]["room"],
                           score=int(rows[-1]["score"]), treasure=int(rows[-1]["treasure"]),
                           hats=int(hats), health_points=int(health_points), hat_points=int(hat_points),
