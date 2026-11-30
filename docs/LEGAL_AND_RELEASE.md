@@ -400,6 +400,18 @@ A fresh GitHub clone of `ad94519` reproduced the distributed shaft-camera Androi
 
 The private `Montezuma N64 - Temple and Campaign 166dadf.zip` contains the production standalone and full-campaign ROMs from the normal authored-contact compatibility build commands. The package SHA-256 is `83e4a5c23d03a3218d9b19fac11cf574472288b2e5a27feec437f7abf9992164`. The Temple ROM SHA-256 is `91a85c62b1f3a42a82049e3ef6cf272d3c97e4f394e954f6e961356a82cf59c2`. The campaign ROM SHA-256 is `c9353d9b6f733e2470702fdb40123e5dfbe99d771ced3881bba6bf65bbc0e30c`. The filesystem audits covered 213 and 2,736 entries. The ZIP also includes the matching per-game ParaLLEl options and Android guide.
 
-Both exact little-endian ROMs booted from the title, accepted controller inputs and saved to fresh Controller Paks on virtual Android 15. Fresh core processes loaded Temple at 15.167862 seconds (CRC `66484c86`) and the campaign at 15.087863 seconds (CRC `c344159e`). Independent checks read both Pak directories and verified their saved bytes against the cartridge receipts. After the loads, Temple emitted 55,458 stereo frames and the campaign emitted 55,396. The corrected ending passed the separate earned Halls save and map test. Movie color and elapsed timing on Android, a continuous corrected New Game run, physical Android/Kishi and physical N64 remain open.
+Both exact little-endian ROMs booted from the title, accepted controller inputs and saved to fresh Controller Paks on virtual Android 15. Fresh core processes loaded Temple at 15.167862 seconds (CRC `66484c86`) and the campaign at 15.087863 seconds (CRC `c344159e`). Independent checks read both Pak directories and verified their saved bytes against the cartridge receipts. After the loads, Temple emitted 55,458 stereo frames and the campaign emitted 55,396. The corrected ending passed the separate earned Halls save and map test. A subsequent virtual Android New Game replay reached the final map. Movie color and elapsed timing, uninterrupted gameplay audio, physical Android/Kishi and physical N64 remain open. [Android ending and audio results](evidence/N5/ending/RESULT.md#uninterrupted-virtual-android-new-game-through-the-ordered-ending)
 
 A clean GitHub checkout of `166dadf` reproduced the private Downloads ZIP byte for byte. The source audit checked 1,409 files, 1,189 commits and 5,706 history entries against the 154-file retail manifest. Its source ZIP had SHA-256 `59da8f2b12df1196a6e1746c7d6f8caab91ab1af7524f67ddf417ba605b0a737`. The extracted archive rebuilt both ROMs with fresh conversion caches.
+
+### Rebuilding the Temple and campaign room-visibility update
+
+A fresh GitHub clone at `794bab7` supplied 1,411 tracked files. The source snapshot audit checked 1,205 reachable commits and 5,740 entries against the 154-file private retail manifest. The extracted archive passed 238 core tests and 12 script tests.
+
+Starting from empty conversion caches, the standalone and campaign build scripts regenerated the cartridges using the private retail input and installed toolchain. The filesystem checks verified 213 files in Temple and 2,736 in the campaign. Both Android ROMs and the complete transfer ZIP matched a separate development build byte for byte. The host renderer selected identical ordered room lists at all 435,519 sampled campaign positions before and after moving static link classification to stage load. Android pacing and save/load checks for this build are pending.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Standalone Temple .n64 | `f2086541bbc32d995e2ad013d31c4257b8f73541d114ffece242fa98b582c0df` |
+| Full campaign .n64 | `00d4b3ba575b641b953557050135b26690b6613be2ce17843df8beac5f3321c8` |
+| Android transfer ZIP | `062f4f4cc66a77734ab8dd189eeacab9d89f2bb796a6a41aac1abb472c2098d8` |
