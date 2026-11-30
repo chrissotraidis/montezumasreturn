@@ -335,3 +335,5 @@ When the projection of a query point lies inside a triangle, its projection onto
 A second comparison exercised 430,200 points at vertices, edge midpoints, adjacent floating-point coordinates and offsets along the normal, including triangles with coincident vertices. The two implementations returned identical bytes for every point. Across all 435,510 ordinary controller inputs in the assembled shaft-camera routes, every host gameplay row and event log matched. The baseline and revised NGCAVE cartridges also used identical cold notes, controller inputs, expected positions and sampled player poses.
 
 On the same Android New Game, Dragonfly had a stage median of 30.34 fps over 219 complete timing windows, with 105 below 30 fps. In WRITE, the median across 38 complete single-room windows was 18.73 fps. DOME measured 22.38 fps across five windows.
+
+Monkey Madness had a median of 31.15 fps over 147 Android windows. Thirty fell below 30 fps. HUBEAST was the slowest room with at least three complete windows, at a median of 22.31 fps across four.
