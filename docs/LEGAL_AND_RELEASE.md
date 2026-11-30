@@ -531,3 +531,24 @@ same revision. Compared with the 230a198 download, the only changed cartridge
 table member in each ROM was the debug symbol file. Both stripped executables
 and both DragonFS images matched. The separately rebuilt ZIP SHA-256 was
 `e36b707b1bf7e914888d48d53869eca1a662580e32065e4828bc7c4096940240`.
+
+### Clean rebuild after the Monkey Madness lighting update
+
+A fresh GitHub checkout at `e397509` supplied the 1,426-file source archive.
+The audit covered 1,268 commits and 5,907 distinct history entries against
+the 154-file private retail manifest. The extracted source passed 242 core
+tests and 12 script tests. The scratch build converted all 27 campaign layouts
+and reproduced the independently assembled playable ROMs and Android ZIP
+byte for byte.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Standalone Temple .n64 | `cf1e9389a92aabcf87b445700d0c8a190762875d51bb619f69095b759ef27279` |
+| Full campaign .n64 | `f7787e7f5af806f4b3535ac2f20a968d6e629a030fb1af6118334b0394ec7a0f` |
+| Android transfer ZIP | `59babd29fd43ebda4f68ff14aad933e4a44b6fa6913925fb5152f9acdb0403d2` |
+
+Every layout kept its save identity from the 230a198 Android package. The
+host simulator reopened nine regular-stage and twelve bonus saves. All
+232,878 remaining states matched through the exits or bonus results and the
+source save bytes were preserved. Android New Game and cold-load tests for
+these exact ROMs are queued.
