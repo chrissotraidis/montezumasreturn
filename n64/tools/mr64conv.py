@@ -835,7 +835,7 @@ class Converter:
                           bool(part and part.collide), depth, chunks))
         return nodes
 
-    def _pack_level(self, rooms, payloads):
+    def _pack_level(self, rooms, payloads, *, authored_contacts=False):
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         header = bytearray(MAGIC + struct.pack(">HH", len(rooms), len(self.images)))
         for name, image in self.images:
@@ -859,7 +859,7 @@ class Converter:
             body += bytes(-len(body) % 8)   # the next room's vertices need 8-byte alignment
             links = [names[n] if n else -1 for n in room.neighbors]
             table += struct.pack(">8s3f6h3f3f6ffHHIIIII", room.name.encode(), *room.translation,
-                                 *links, *lo, *hi, *camera, float(scale), len(chunks), 0, offset,
+                                 *links, *lo, *hi, *camera, float(scale), len(chunks), int(authored_contacts), offset,
                                  coll_offset, len(coll) // 56, zones_offset, len(zones) // 44)
             stats.append({"room": room.name, "triangles": faces, "drawn": drawn,
                           "batches": len(chunks), "vertices": sum(len(v) for _, v, _ in chunks)})
@@ -899,7 +899,7 @@ class Converter:
         if self.authored_planes:
             output_payloads = [(self.collision(room, authored=True), zones)
                                for room, (_, zones) in zip(self.level.rooms, payloads)]
-        data, stats = self._pack_level(rooms, output_payloads)
+        data, stats = self._pack_level(rooms, output_payloads, authored_contacts=self.authored_planes)
         if room_lighting:
             if not 1<=self._room_light_pairs<=8192:raise ValueError('room light scratch exceeds packed-pair budget')
             data=b'MR64LV05'+data[8:]

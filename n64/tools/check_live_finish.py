@@ -47,14 +47,18 @@ def main():
                        help="require the eleven JAMES pearls collected on the moving handle")
     route.add_argument("--entrance-treasure", dest="route", action="store_const", const="entrance", help="require both entrance staircases and the post-Gog chamber")
     route.add_argument("--treasure-room", dest="route", action="store_const", const="chamber", help="require all fifteen post-Gog treasures")
+    parser.add_argument("--authored-slide", action="store_true",
+                        help="use the perfect route that collects its second shared-room treasure in JEFFER")
     args = parser.parse_args()
+    if args.authored_slide and args.route != "perfect":
+        parser.error("--authored-slide requires --perfect-temple")
     if args.check_perfect_frame and args.route != "perfect":
         parser.error("--check-perfect-frame requires --perfect-temple")
     with args.host.open(newline="") as source:
         rows = list(csv.DictReader(source))
     if not rows or rows[-1]["state"] != "4" or rows[-1]["room"] != "SEEYA":
         raise SystemExit("Host did not reach the Temple exit")
-    log = args.cartridge_log.read_text()
+    log = re.sub(r"^mupen64plus: IS64: ", "", args.cartridge_log.read_text(), flags=re.MULTILINE)
     pattern = (r"MR64 live-route samples=(\d+) room=(\w+) pos=([-\d.]+),([-\d.]+),([-\d.]+) "
                r"score=(\d+) hats=(\d+) treasure=(\d+) stage=([\d.]+)")
     fields = ("room", "player_x", "player_y", "player_z", "score", "lives", "treasure", "stage_seconds")
@@ -81,6 +85,8 @@ def main():
             expected_pickups.update(SECROT=2, AC=5, JAMES=11)
         if args.route == "perfect":
             expected_pickups.update(AC=15, DRUM=13, ENTERT=8, BRIDGE=4, SECTOUP=1, JEFFER=1, EXIT=1)
+        if args.authored_slide:
+            expected_pickups.update(SECROT=1, JEFFER=2)
         if args.route in ("lift", "perfect"):
             expected_pickups.update(UPWEGO=3, WATERWAY=2)
             expected_events = [(str(i), row["room"], row["treasure"], row["score"], row["locomotion"])

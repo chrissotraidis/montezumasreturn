@@ -128,7 +128,9 @@ bool world_init(world_t *w, uint8_t *data, int size) {
     w->room_count = data[8] << 8 | data[9];
     w->texture_count = data[10] << 8 | data[11];
     w->textures = (const level_texture_t *)(data + 12);
+    if ((size_t)size < 12u + 12u * w->texture_count + sizeof(level_room_t) * w->room_count) return false;
     w->rooms = (const level_room_t *)(data + 12 + 12 * w->texture_count);
+    w->authored_contacts = w->room_count && w->rooms[0].authored_contacts == 1;
     return true;
 }
 

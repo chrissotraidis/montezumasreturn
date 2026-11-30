@@ -150,3 +150,16 @@ It scales the illustration for the 320x240 screen and derives the darker stone
 skin locally. No retail artwork is committed. Menu typography uses Lato
 (Łukasz Dziedzic, SIL OFL 1.1) and Abaddon (Nathan Scott, CC0), from the pinned
 libdragon font gallery. Font metadata is in the dependency lock file.
+
+### Building the experimental Temple slide through the normal entry points
+
+From a configured private checkout, use a fresh label for each build.
+
+```sh
+MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/demo.sh authored-temple rdp-compat
+MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/campaign_assets.sh authored-campaign boss-starts rdp-compat
+```
+
+The converter marks normal T1 with its authored collision model. The player reads that choice when loading the stage, including on a campaign transition. The other stages, bonuses and alternate entrances use their existing movement model. The standalone output is `build/n64/demo/authored-temple/Temple-Demo.n64`. The campaign output is `build/n64/campaign-assets/authored-campaign/Campaign-Entry.n64`.
+
+The host reproduced every recorded state of the 65,336-input Temple route, including 84 treasures and the 61,450-point exit. It also cold-loaded the two opening slide saves through the production Pak reader. The assembled filesystem check covered 2,736 files. Against the prior assembled release, only `t1/level.bin` changed among those files. Normal Temple retained its existing save identity. The compiled game code changed in both ROMs.

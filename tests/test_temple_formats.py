@@ -52,6 +52,22 @@ class TempleFormatTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from(">4fHH", authored, start+36),
                              (0, direction, 0, 2 * direction, 65535, 0x4000))
 
+    def test_authored_contact_mode_is_optional_in_the_room_header(self):
+        from types import SimpleNamespace
+        from n64.tools.mr64conv import Converter
+
+        conv = Converter.__new__(Converter)
+        room = SimpleNamespace(name="ROOM", translation=(0, 0, 0), neighbors=[None] * 6)
+        conv.level = SimpleNamespace(rooms=[room])
+        conv.images = []
+        mesh = [((0, 0, 0), (1, 1, 1), (0,) * 6, 1, [], 0, 0)]
+        payload = [(b"", b"")]
+        old, _ = conv._pack_level(mesh, payload)
+        authored, _ = conv._pack_level(mesh, payload, authored_contacts=True)
+        self.assertEqual(old[12 + 87], 0)
+        self.assertEqual(authored[12 + 87], 1)
+        self.assertEqual(authored[:99] + authored[100:], old[:99] + old[100:])
+
     def test_model_collision_directives_can_change_within_one_part(self):
         from types import SimpleNamespace
         from src.formats.model import parse_model

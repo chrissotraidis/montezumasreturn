@@ -686,6 +686,85 @@ typedef struct {
     bool valid;
 } heading_t;
 
+// A corner can constrain the next velocity to either face, their shared
+// edge, or a stop. Choose the closest velocity that leaves both faces.
+static void constrain_corner(const contact_t contacts[2], float velocity[3]) {
+    double candidates[5][3] = {{0}};
+    double normals[2][3];
+    for (int k = 0; k < 3; ++k) {
+        candidates[0][k] = velocity[k];
+        for (int j = 0; j < 2; ++j) normals[j][k] = contacts[j].n[k];
+    }
+    for (int j = 0; j < 2; ++j) {
+        double along = 0;
+        for (int k = 0; k < 3; ++k) along += velocity[k] * normals[j][k];
+        for (int k = 0; k < 3; ++k) candidates[j + 1][k] = velocity[k] - along * normals[j][k];
+    }
+    double edge[3], length_squared = 0, along = 0;
+    for (int k = 0; k < 3; ++k) {
+        const int a = (k + 1) % 3, b = (k + 2) % 3;
+        edge[k] = normals[0][a] * normals[1][b] - normals[0][b] * normals[1][a];
+        length_squared += edge[k] * edge[k];
+        along += edge[k] * velocity[k];
+    }
+    if (length_squared > 1e-12)
+        for (int k = 0; k < 3; ++k) candidates[3][k] = edge[k] * along / length_squared;
+
+    int best = 4;
+    double nearest = INFINITY;
+    for (int i = 0; i < 5; ++i) {
+        double distance = 0, side[2] = {0};
+        for (int k = 0; k < 3; ++k) {
+            const double delta = candidates[i][k] - velocity[k];
+            distance += delta * delta;
+            for (int j = 0; j < 2; ++j) side[j] += candidates[i][k] * normals[j][k];
+        }
+        if (side[0] >= -.001 && side[1] >= -.001 && distance < nearest) {
+            nearest = distance;
+            best = i;
+        }
+    }
+    for (int k = 0; k < 3; ++k) velocity[k] = candidates[best][k];
+}
+
+static void contact_friction(player_t *pl, const world_t *level, float v[3],
+                             const float player_velocity[3], const float passive[3],
+                             float friction_factor, float h) {
+    // Friction from the contact that pushes back hardest against gravity and drag.
+    int best = -1;
+    float best_dot = 0;
+    for (int c = 0; c < pl->contact_count; ++c) {
+        const float d = dot3(pl->contacts[c].n, passive);
+        if (d < best_dot) best_dot = d, best = c;
+    }
+    if (best >= 0) {
+        const float *n = pl->contacts[best].n;
+        const float *sv = pl->contacts[best].v;
+        const float normal_force = -best_dot;
+        const unsigned texture = pl->contacts[best].texture;
+        const float *surface = level->surface_friction && texture < (unsigned)level->texture_count
+            ? level->surface_friction + 2 * texture : NULL;
+        const float static_friction = surface ? surface[0] : STATIC_FRICTION;
+        const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
+        float tangent[3], change[3], rel[3];
+        for (int i = 0; i < 3; ++i) rel[i] = player_velocity[i] - sv[i];
+        const float vn = dot3(rel, n);
+        for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
+        const float vt = sqrtf(dot3(tangent, tangent));
+        // Static: nearly still, and the force needed to move is within reach.
+        for (int i = 0; i < 3; ++i) change[i] = (v[i] - pl->v[i]) * PLAYER_MASS / h;
+        const float needed = sqrtf(dot3(change, change));
+        if (vt < 0.05f && needed <= static_friction * friction_factor * normal_force) {
+            for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
+        } else if (vt > 0) {
+            const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);
+            for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
+        }
+    }
+    memset(pl->ground_v, 0, sizeof pl->ground_v);
+    if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
+}
+
 static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading) {
     const bool recovering = pl->dizzy_elapsed > 0;
     pl->surface_rate = 0;
@@ -860,7 +939,16 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
             for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i] * weight;
             continue;
         }
-        velocity_field_add(force, &zones[z], pl->v, PLAYER_MASS * weight);
+        if (level->authored_contacts) {
+            // Preserve the operation order of the verified slide integration.
+            const float length = sqrtf(dot3(d, d));
+            if (length > 1e-6f) {
+                const float along = dot3(pl->v, d) / length;
+                for (int i = 0; i < 3; ++i)
+                    force[i] += zones[z].drag * PLAYER_MASS *
+                        (.75f * (length - along) * d[i] / length + .25f * (d[i] - pl->v[i])) * weight;
+            }
+        } else velocity_field_add(force, &zones[z], pl->v, PLAYER_MASS * weight);
     }
 
     if (level->zone_acceleration) {
@@ -880,32 +968,41 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
 
     // Integrate, then let the world decide where Max can be.
     float v[3], next[3];
-    float v_before[3];
-    memcpy(v_before, pl->v, sizeof v_before);
     for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / PLAYER_MASS * h + swim_impulse[i]/PLAYER_MASS;
     v[1] += impulse_up / PLAYER_MASS;
     if (impulse_up > 0 && !wet)
         // Jumping off a moving body keeps its motion (NGCAVE's rocking slab).
         for (int i = 0; i < 3; ++i) v[i] += fmaxf(0.0f, pl->ground_v[i] - pl->v[i]) * (i == 1);
+    if (level->authored_contacts) {
+        contact_friction(pl, level, v, pl->v, pl->previous_load, friction_factor, h);
+        memcpy(pl->previous_load, passive, sizeof pl->previous_load);
+    }
     const float vv = dot3(v, v);
     if (vv > SPEED_CAP * SPEED_CAP)
         for (int i = 0; i < 3; ++i) v[i] *= SPEED_CAP / sqrtf(vv);
     for (int i = 0; i < 3; ++i) next[i] = pl->p[i] + v[i] * h;
     const uint32_t ts = CLOCK();
-    sweep(pl, level, next);
+    if (level->authored_contacts) {
+        pl->contact_count = 0;
+        resolve_t result = {.pl=pl, .world=level};
+        query(level, pl->room, pl->p, PLAYER_RADIUS, resolve_touch, &result);
+    } else sweep(pl, level, next);
     player_time_sweep += CLOCK() - ts;
     // Surfaces Max has sunk into past his resting depth stop motion into
     // them, relative to their own motion: a rising body carries Max with it
     // (FALL's skulls launch him at their speed). Lighter touches do not.
     const float approach_y = v[1];
     bool safe_landing = false;
+    const bool corner = level->authored_contacts && pl->contact_count == 2 &&
+        (pl->contacts[0].flags & pl->contacts[1].flags & TRI_AUTHORED_PLANE);
+    if (corner) constrain_corner(pl->contacts, v);
     for (int c = 0; c < pl->contact_count; ++c) {
         safe_landing |= (pl->contacts[c].flags & (CONTACT_SAFE_LANDING | TRI_DRUM)) != 0;
-        if (pl->contacts[c].depth < REST_DEPTH) continue;
+        if (corner || (!level->authored_contacts && pl->contacts[c].depth < REST_DEPTH)) continue;
         float rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = v[i] - pl->contacts[c].v[i] / tick_dt;
         const float into = dot3(rel, pl->contacts[c].n);
-        if (into < 0) {
+        if (into < (level->authored_contacts ? -.001f : 0)) {
             for (int i = 0; i < 3; ++i) v[i] -= into * pl->contacts[c].n[i];
             // Drum skins throw Max back up at DRUM_BOUNCE whatever his landing speed.
             if ((pl->contacts[c].flags & TRI_DRUM) && pl->contacts[c].n[1] > 0.7f && into < -1.0f)
@@ -917,45 +1014,14 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         if (impact > pl->landing_impact) pl->landing_impact = impact;
         if (impact > 13 && pl->dizzy_elapsed == 0) pl->dizzy_elapsed = h;
     }
-    float push[3];
-    for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
+    float push[3] = {0};
+    if (!level->authored_contacts) for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
     pl->grounded = pl->contact_count > 0;
     for (int c = 0; c < pl->contact_count; ++c)
         for (int i = 0; i < 3; ++i) pl->contacts[c].v[i] /= tick_dt;
 
-    // Friction from the contact that pushes back hardest against gravity and drag.
-    int best = -1;
-    float best_dot = 0;
-    for (int c = 0; c < pl->contact_count; ++c) {
-        const float d = dot3(pl->contacts[c].n, passive);
-        if (d < best_dot) best_dot = d, best = c;
-    }
-    if (best >= 0) {
-        const float *n = pl->contacts[best].n;
-        const float *sv = pl->contacts[best].v;
-        const float normal_force = -best_dot;
-        const unsigned texture = pl->contacts[best].texture;
-        const float *surface = level->surface_friction && texture < (unsigned)level->texture_count
-            ? level->surface_friction + 2 * texture : NULL;
-        const float static_friction = surface ? surface[0] : STATIC_FRICTION;
-        const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
-        float tangent[3], change[3], rel[3];
-        for (int i = 0; i < 3; ++i) rel[i] = v[i] - sv[i];
-        const float vn = dot3(rel, n);
-        for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
-        const float vt = sqrtf(dot3(tangent, tangent));
-        // Static: nearly still, and the force needed to move is within reach.
-        for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * PLAYER_MASS / h;
-        const float needed = sqrtf(dot3(change, change));
-        if (vt < 0.05f && needed <= static_friction * friction_factor * normal_force) {
-            for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
-        } else if (vt > 0) {
-            const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);
-            for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
-        }
-    }
-    memset(pl->ground_v, 0, sizeof pl->ground_v);
-    if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
+    if (!level->authored_contacts)
+        contact_friction(pl, level, v, v, passive, friction_factor, h);
     for (int i = 0; i < 3; ++i) {
         const float out = push[i];
         pl->p[i] += v[i] * h + out;

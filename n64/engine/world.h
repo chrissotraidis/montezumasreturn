@@ -18,7 +18,8 @@ typedef struct {
     float min[3], max[3];    // world bounds
     float camera[6];         // editor camera x y z yaw pitch, valid flag
     float scale;             // vertex units per room-local unit
-    uint16_t batch_count, pad;
+    uint16_t batch_count;
+    uint8_t reserved, authored_contacts;
     uint32_t offset;         // first draw batch, from the start of the file
     uint32_t collision;      // first level_tri_t, from the start of the file
     uint32_t collision_count;
@@ -113,6 +114,7 @@ typedef struct {
     float (*zone_weight)(void *ctx,int room,unsigned zone,const float position[3]);
     float swim[SWIM_PARAMS];
     struct scene_lights_s *scene_lights; // optional authored lights; included in progress snapshots
+    bool authored_contacts;    // use prior contacts when integrating this stage
     bool room_lighting;        // LV05 vertex material IDs; renderer must bind a dictionary
 } world_t;
 
