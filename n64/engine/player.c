@@ -246,43 +246,54 @@ static const authored_face_t *prepare_authored_face(const level_tri_t *tri) {
     return face;
 }
 
-static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
-    const authored_face_t *face = prepare_authored_face(tri);
-    double center[2];
-    authored_plane_coordinates(point, face->origin, face->u, face->v, center);
+static bool outside_authored_face(const authored_face_t *face, const double center[2]) {
     bool positive = false, negative = false;
-    double nearest_squared = INFINITY;
-    float closest_x = center[0], closest_y = center[1];
     for (int j = 0; j < 3; ++j) {
-        const float *start = face->vertices[j], *end = face->vertices[(j + 1) % 3];
-        const double edge_length = face->lengths[j];
-        if (edge_length == 0) continue;
+        const float *start = face->vertices[j];
+        if (face->lengths[j] == 0) continue;
         const float ux = face->directions[j][0], uy = face->directions[j][1];
         const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
         const double side = (double)rx * uy - (double)ry * ux;
         positive |= side > 0;
         negative |= side < 0;
-        const float along = (double)rx * ux + (double)ry * uy;
-        float x = start[0], y = start[1];
-        if (along >= edge_length) {
-            x = end[0];
-            y = end[1];
-        } else if (along > 0) {
-            x += along * ux;
-            y += along * uy;
-        }
-        const double dx = x - center[0], dy = y - center[1];
-        const double distance_squared = dx * dx + dy * dy;
-        if (distance_squared < nearest_squared) {
-            nearest_squared = distance_squared;
-            closest_x = x;
-            closest_y = y;
+        if (positive && negative) return true;
+    }
+    return false;
+}
+
+static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
+    const authored_face_t *face = prepare_authored_face(tri);
+    double center[2];
+    authored_plane_coordinates(point, face->origin, face->u, face->v, center);
+    float closest_x = center[0], closest_y = center[1];
+    double nearest_squared = INFINITY;
+    if (outside_authored_face(face, center)) {
+        for (int j = 0; j < 3; ++j) {
+            const double edge_length = face->lengths[j];
+            if (edge_length == 0) continue;
+            const float *start = face->vertices[j], *end = face->vertices[(j + 1) % 3];
+            const float ux = face->directions[j][0], uy = face->directions[j][1];
+            const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
+            const float along = (double)rx * ux + (double)ry * uy;
+            float x = start[0], y = start[1];
+            if (along >= edge_length) {
+                x = end[0];
+                y = end[1];
+            } else if (along > 0) {
+                x += along * ux;
+                y += along * uy;
+            }
+            const double dx = x - center[0], dy = y - center[1];
+            const double distance_squared = dx * dx + dy * dy;
+            if (distance_squared < nearest_squared) {
+                nearest_squared = distance_squared;
+                closest_x = x;
+                closest_y = y;
+            }
         }
     }
-    // Mixed edge signs place the projected center outside the face.
-    const float x = positive && negative ? closest_x : (float)center[0];
-    const float y = positive && negative ? closest_y : (float)center[1];
-    for (int k = 0; k < 3; ++k) out[k] = (face->origin[k] + x * face->u[k]) + y * face->v[k];
+    for (int k = 0; k < 3; ++k)
+        out[k] = (face->origin[k] + closest_x * face->u[k]) + closest_y * face->v[k];
 }
 
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);

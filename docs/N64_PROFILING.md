@@ -315,3 +315,21 @@ The earlier assembled run through the ending yielded the following results. The 
 | Halls | 24 / 112 | MROOM | 4 | 25.33 |
 
 The independent replay that started with perfect Temple again found all 46 measured HBOSS windows below target, with a 21.79 fps median. In Monkey, HUBEAST had three full windows below target with a 28.46 fps median. These are rates measured by the cartridge running in ares. Physical-console pacing remains open.
+
+## Timing in the assembled Android Temple, Cat Caves and Lair
+
+On virtual Android 15 with ParaLLEl-N64, a single New Game yielded the following complete five-second timing windows. The campaign used the cached Temple collision geometry and earned the routes through the map. Each timing sample matched the host's position, lives and stage clock. The room column shows the lowest median among rooms with at least three complete single-room windows.
+
+| Stage | Below 30 fps / windows | Stage median fps | Room | Room windows | Room median fps |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Temple | 135 / 234 | 29.325 | NGCAVE | 5 | 21.73 |
+| Cat Caves | 48 / 187 | 31.14 | CCBHALLZ | 6 | 10.775 |
+| Lair | 113 / 184 | 27.775 | HBOSS | 50 | 20.345 |
+
+All five NGCAVE windows fell below 30 fps. The slowest, covering inputs 833–988, measured 15.59 fps. For the shaft-camera revision, the normal perfect-Temple route stays in NGCAVE from ticks 771 through 1,979. The pacing fixture cold-loads tick 800, allows 128 updates to warm up, then measures 1,024 updates in that room. The host replay restored the 12,816-byte note and matched the uninterrupted gameplay trace and sampled first-person poses.
+
+### Avoiding edge-distance calculations inside a Temple collision face
+
+When the projection of a query point lies inside a triangle, its projection onto the plane already gives the closest point. The collision routine now checks the signs at the three edges first. Opposing signs trigger the existing nearest-edge calculation in its original order. Of 77,674 captured opening queries, 20,345 projected inside a face or onto its boundary. Every resulting closest point matched byte for byte. In 16 alternating host benchmark pairs of 36 passes each, median CPU time fell from 70.855 to 63.590 ms (10.3%). Cartridge timing is pending.
+
+A second comparison exercised 430,200 points at vertices, edge midpoints, adjacent floating-point coordinates and offsets along the normal, including triangles with coincident vertices. The two implementations returned identical bytes for every point. Across all 435,510 ordinary controller inputs in the assembled shaft-camera routes, every host gameplay row and event log matched. The baseline and revised NGCAVE cartridges also used identical cold notes, controller inputs, expected positions and sampled player poses.

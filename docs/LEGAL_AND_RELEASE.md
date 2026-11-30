@@ -393,3 +393,5 @@ The standard authored-contact Temple and campaign builds from `ad94519` each rep
 | Android transfer ZIP | `8ab9c920b7348d3639a43e3d471070737645b1ff2d8ba003c7d189538d8235b6` |
 
 The separate assembled diagnostic contained 2,745 files, including the nine controller recordings. Replaying the exact staged assets on the host reproduced every gameplay row across 435,510 inputs from the nine normal routes. Android and cartridge playback of this revised diagnostic remain pending.
+
+A fresh GitHub clone of `ad94519` reproduced the distributed shaft-camera Android ZIP byte for byte. The source archive audit matched 1,406 files to Git and checked 1,178 commits and 5,675 distinct entries against the 154-file retail manifest. The audited source ZIP had SHA-256 `59e7467d379fbb5784cf1dc69e1d3e817a8d94c6a847510eae1334d80299edf8`. Starting with empty conversion caches, the extracted archive rebuilt both cartridges from private retail data using the normal demo and campaign commands. The resulting Android package had the same SHA-256 as the private playtest download above.
