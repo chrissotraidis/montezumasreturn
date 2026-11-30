@@ -39,7 +39,7 @@ def cue_settings(assets, metadata):
     return result
 
 
-def check(assets, host_log, rom_log, campaign_stage=None, inputs=None):
+def check(assets, host_log, rom_log, campaign_stage=None, inputs=None, reference_rom_log=None):
     metadata=json.loads((assets / "effects.json").read_text())
     settings = cue_settings(assets, metadata)
     binding={event:cue for event,cue,kind,_ in metadata["object_bindings"] if kind==1}
@@ -83,13 +83,27 @@ def check(assets, host_log, rom_log, campaign_stage=None, inputs=None):
                    if gain is not None and observed != (gain, gain)]
     pickups_match = bool(expected) and expected == actual and not missing and not gain_errors
     first_difference = next((dict(expected=e, actual=a) for e, a in zip_longest(expected, actual) if e != a), None)
-    return dict(first_difference=first_difference, passed=pickups_match and (campaign_stage is not None or coverage),
+    report = dict(first_difference=first_difference, passed=pickups_match and (campaign_stage is not None or coverage),
                 pickup_bindings_passed=pickups_match, centered_gains=sum(g is not None for g in expected_gains),
                 first_gain_difference=next(iter(gain_errors), None),
                 portable_binding_check=True,native_audio_order_claimed=False,
                 expected_pickups=len(expected),actual_pickups=len(actual),
                 matching=expected==actual,missing_bindings=missing,reasons=dict(reasons),
                 coverage=coverage)
+
+    if reference_rom_log is not None:
+        if campaign_stage is None:
+            raise ValueError("a reference cartridge comparison requires a campaign stage")
+        reference = stage_music_log(reference_rom_log.read_text(), campaign_stage, inputs)
+        prefix = "MR64 sfx tick="
+        prior = [line for line in reference.splitlines() if line.startswith(prefix)]
+        current = [line for line in log.splitlines() if line.startswith(prefix)]
+        mismatch = next((dict(request=i, reference=a, candidate=b)
+                         for i, (a, b) in enumerate(zip_longest(prior, current), 1) if a != b), None)
+        report["cartridge_requests"] = dict(reference=len(prior), candidate=len(current),
+                                            first_difference=mismatch)
+        report["passed"] = report["passed"] and bool(prior) and mismatch is None
+    return report
 
 
 def main():
@@ -99,10 +113,13 @@ def main():
     parser.add_argument("rom_log",type=Path)
     parser.add_argument("--campaign-stage", choices=STAGES, help="select one normal stage from an assembled campaign log")
     parser.add_argument("--inputs", type=int, help="final input number of the selected route")
+    parser.add_argument("--reference-rom-log", type=Path, help="compare every logged effect request with the same route on another cartridge run")
     args=parser.parse_args()
     if (args.campaign_stage is None) != (args.inputs is None):
         parser.error("supply --campaign-stage and --inputs together")
-    report=check(args.assets,args.host_log,args.rom_log,args.campaign_stage,args.inputs)
+    if args.reference_rom_log and args.campaign_stage is None:
+        parser.error("--reference-rom-log requires --campaign-stage and --inputs")
+    report=check(args.assets,args.host_log,args.rom_log,args.campaign_stage,args.inputs,args.reference_rom_log)
     print(json.dumps(report,indent=2))
     return 0 if report["passed"] else 1
 

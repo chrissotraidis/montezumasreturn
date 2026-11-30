@@ -264,3 +264,9 @@ Halls cleared WSTART in 34,842 inputs with 18 treasures, 32,000 points, one hat 
 The movie started and logged frame zero with a mixer position of 0.192 seconds. The campaign diagnostic then reported `fail campaign ending frame order`. It stopped before final results or the return to the map. The final mixer audit depends on reaching that map and is still open on Android.
 
 On the corrected ending build, a separate uninterrupted virtual Android New Game cleared Temple, Cat Caves, Lair, Dragonfly and Monkey Madness before reaching Circus. Across the first 275,113 controller inputs, all 1,107 scheduled gameplay samples matched the host. The ordered music and pickup checks matched all 91 room music requests and 258 pickup sounds. These totals use the corrected build's route through Cat Caves and Lair.
+
+### Temple sound effects with diagnostic screenshots disabled
+
+The screenshot-free virtual Android New Game completed Temple in 75,739 controller inputs with all 84 treasures. All 304 gameplay checkpoints, 31 room music requests and 91 pickup sounds matched the host. The mixer advanced by 40,194,560 stereo frames between the first and last Temple input boundaries. Through entry into Cat Caves it reported zero starvation events. The previous screenshot-enabled run reported starvation following both Temple captures.
+
+All 2,097 logged Temple effect requests matched the earlier Android run in order, tick, reason, owner, cue, sample, stereo gains and pitch. These include 874 footsteps, 426 rope cues and 254 animation sounds. To repeat the comparison, add `--reference-rom-log EARLIER_ASSEMBLED_LOG` to the campaign-stage effect checker and use the same controller route in both runs. This measures requests to the mixer. The full-route mixer counters and physical listening check have separate gates.

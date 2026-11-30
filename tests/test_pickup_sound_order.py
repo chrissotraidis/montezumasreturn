@@ -29,3 +29,17 @@ class PickupSoundOrderTests(unittest.TestCase):
                     log.write_text(record + "MR64 campaign entered rom:/t2/ fixture\n" + record.replace(old, new)
                                    + "MR64 chain audio stage=6 input=25 frames=512\n" + record)
                     self.assertEqual(check(out, host, log, "t2", 25)["passed"], old == new)
+
+            reference = out / "reference.log"
+            step = record.replace("reason=pickup", "reason=step")
+            start = "MR64 campaign entered rom:/t2/ fixture\n"
+            end = "MR64 chain audio stage=6 input=25 frames=512\n"
+            reference.write_text(start + step + record + end)
+            for requests, differing_request in ((step + record, None), (record + step, 1),
+                                                 (step + record + step, 3), (record, 1)):
+                log.write_text(start + requests + end)
+                result = check(out, host, log, "t2", 25, reference)
+                self.assertTrue(result["pickup_bindings_passed"])
+                self.assertEqual(result["passed"], differing_request is None)
+                difference = result["cartridge_requests"]["first_difference"]
+                self.assertEqual(difference and difference["request"], differing_request)
