@@ -20,6 +20,13 @@ phone uses FZ, use RetroArch for this playtest.
 4. Tap Start on the title art, then Start on Start Temple. Max drops into the
    first cave. Start opens Pause and resumes play.
 
+If RetroArch cannot see the ROM in Downloads
+In Android Files, select the extracted .n64 files. Open More options > Copy
+to… and look in the destination sidebar for RetroArch (AArch64). Open files,
+create a Montezuma folder there and tap Copy. In RetroArch, browse to that
+folder under Load Content. Keep the .opt profiles in the Config directory's
+ParaLLEl N64 subfolder as described above.
+
 Playing with touch
 The game reads the N64 analog stick for walking and turning. If the overlay
 shows four directional arrows, tap its small stick icon to switch to the

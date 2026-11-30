@@ -33,6 +33,16 @@ python3 scripts/n64/package_android.py build/n64/demo/android-playtest build/n64
 
 If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
 
+#### Copying on the phone with Android Files
+
+If RetroArch cannot browse the ROMs in Downloads, extract the private ZIP in the system **Files** app. Select the two `.n64` files, open **More options → Copy to…**, and open the destination sidebar. Where **RetroArch (AArch64)** is listed, choose it, open **files**, create **Montezuma**, and tap **Copy**. The ROMs are then in RetroArch’s own storage. In RetroArch, open **Load Content**, browse to that `files/Montezuma` folder and choose the game.
+
+Copy the two `.opt` files to the **ParaLLEl N64** subfolder of the Config directory shown by RetroArch under **Settings → Directory**. Keep the ROM and profile basenames as supplied. If the file manager does not list a RetroArch destination, use the shared-storage or USB instructions for your device.
+
+On virtual Android 15, the stock Files app copied both ROMs and both profiles into the installed RetroArch document provider. The provider returned all four files with the playtest ZIP’s original SHA-256 values. For this isolated check, RetroArch’s test Config directory was `files/Montezuma` and its profiles went in `files/Montezuma/ParaLLEl N64`. The separate touch-launch check of these copies is pending.
+
+#### Copying over USB
+
 With USB debugging enabled and Android platform-tools installed, you can transfer the private ZIP from your computer in one command. Use the serial printed by `adb devices` and the Config path shown in RetroArch under **Settings → Directory**. The path below is an example on shared storage.
 
 ```sh
