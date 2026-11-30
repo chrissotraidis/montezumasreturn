@@ -95,6 +95,18 @@ os.write(1,b'f801\\nMR64FB 1 f801f801\\nMR64FB END\\nMR64 DONE ok frames=1\\n')
                 self.assertEqual(image.tobytes(), bytes((255, 0, 0)) * 4)
             self.assertIn("synthetic host diagnostic", (out / "stderr.log").read_text())
 
+    def test_short_android_rows_decode_in_the_ares_runner(self):
+        messages = ["MR64 BEGIN synthetic", "MR64FB BEGIN 7 50 1 2",
+                    "MR64FB PART 0 0 " + "f801" * 48, "MR64FB PART 0 96 07c107c1",
+                    "MR64FB END 7", "MR64 DONE ok frames=1"]
+        stream = ("\n".join(messages) + "\n").encode()
+        program = f"os.write(1, {stream!r})"
+        with tempfile.TemporaryDirectory() as directory:
+            out, result = self.fake_run(Path(directory), program, "short-rows")
+            self.assertEqual(result["done"], messages[-1])
+            with Image.open(out / "frame-7.png") as image:
+                self.assertEqual(image.tobytes(), bytes((255, 0, 0)) * 48 + bytes((0, 255, 0)) * 2)
+
     def test_invalid_frame_leaves_a_failure_artifact(self):
         programs = [
             "os.write(1,b'MR64 BEGIN synthetic\\nMR64FB BEGIN 0 2 2 2\\nMR64FB 0 f801f801\\nMR64FB END\\nMR64 DONE ok frames=1\\n')\n",
