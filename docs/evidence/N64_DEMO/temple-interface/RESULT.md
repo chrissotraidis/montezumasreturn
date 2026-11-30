@@ -1591,3 +1591,20 @@ with its replay tick, room, position, yaw and pitch. It uses the ordinary
 draw cadence and the level prefix completion check. The Temple fixture
 contains the 11 native input durations and passed its 214-file cartridge
 audit. The virtual Android frame comparison is pending.
+
+The extended boot gives a visible landmark during the fall. After cropping
+the measured 205 × 128 Mac viewport and scaling it to 320 × 240, the center
+of the bright toe moved from (188.56, 109.41) in native frame 54 to
+(181.24, 133.18) in frame 74. The ten repeated presentations between
+distinct views gave identical coordinates. In the ordinary Android campaign
+entry frame the same highlight was centered at (189.15, 107.28). That
+campaign recording used a different first simulation step.
+
+Use `n64/tools/temple_boot_highlight.py --native PPM...` for the original
+capture or pass the cartridge PNGs without the flag. The measurement uses
+the largest connected patch of near-neutral bright pixels within the toe
+region, after visual identification in both views. Moving the complete
+Android image down five rows moved the measured center exactly five rows,
+and a blank image failed detection. This establishes a measurable trajectory
+for the queued native-timed capture. It does not establish exact pose timing
+or a full-frame match.
