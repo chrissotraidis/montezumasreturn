@@ -657,3 +657,20 @@ uses red excess over green and blue within the foreground, excludes the gold
 floor tile and applies a 5×5 median filter. The fabric measure excludes the
 dark boot. The tile's mean absolute RGB error remained 47.14, 29.89 and 9.57
 levels across its 56 interior pixels. Same-revision Android parity is pending.
+
+### Revised New Game replay through Cat Caves into Lair
+
+The same desktop replay finished Cat Caves at ENDIT after 44,777 inputs
+with 41,900 points, 29 treasures, three hats and 70% health. It entered
+playable Lair at ASTARTT through the map. Across Temple and Cat, all 485
+scheduled states, 26,896 interior controller changes, 50 music requests
+and 128 pickup sounds matched the host reference. All 1,957 Cat sound
+requests matched the previous desktop campaign, including gain and pitch.
+The Cat result screen also matched the previous desktop image pixel for pixel.
+
+Cat's median was 31.12 fps and 36 of its 148 timing windows fell below 30.
+The slowest was 13.96 fps in CCBHALLZ at inputs 5,553–5,693. In the first
+Lair picture, all eleven shaft-floor landmarks were within two pixels of
+native presentation 56. The two trouser landmarks were two and three pixels
+lower. This ordinary campaign uses a 16 ms first input; the separate
+native-timed entrance test uses the original first update duration.
