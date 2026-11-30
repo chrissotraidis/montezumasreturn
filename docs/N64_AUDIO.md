@@ -301,3 +301,12 @@ frames during Spikes. At entry into Rat Race, the run had logged zero
 starvation events across 365,251 ordinary controller inputs. Spikes measured
 a median of 31.16 fps across 156 windows, with 29 below 30 fps and a minimum
 of 15.96 fps.
+
+Rat Race finished at RATEND in 35,417 inputs with 17,300 points, 13 treasures,
+one hat and 70% health. All 143 gameplay checkpoints, 13 room music requests
+and 25 pickup sounds matched the host. All 1,519 effect requests matched the
+screenshot-enabled cartridge log. The mixer advanced by 21,412,864 stereo
+frames within the stage. Normal entry into Halls brought the cumulative total
+to 400,668 inputs with zero logged starvation events. Rat Race measured a
+median of 27.18 fps across 137 windows. All 17 whole-room RBOSS windows were
+below 30 fps, with a median of 15.77 and a minimum of 11.52.
