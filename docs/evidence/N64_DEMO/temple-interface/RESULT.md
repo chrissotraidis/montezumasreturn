@@ -1568,3 +1568,12 @@ at row 236. Only 126 pixels above the HUD mask remained, so that fragment's
 centroid cannot locate the center. These comparisons use the recorded Mac
 camera, the standalone cartridge's converted centers, and native
 visible-minus-hidden images.
+
+The production-renderer staircase diagnostics now have paired virtual
+Android captures for all sixteen native camera poses. The visible-minus-hidden
+masks contained pearls in every view. Across the first six views, 2,237
+of the 2,643 pixels in either mask overlapped (84.6%). Across the ten
+second-flight views, 1,861 of 2,402 overlapped (77.5%). The most distant
+first-flight view reached only 47% overlap, and the clipped last second-flight
+view reached 51%. Both flights reproduce the pickups; their outlines differ
+most at small visible sizes and at the comparison boundary.

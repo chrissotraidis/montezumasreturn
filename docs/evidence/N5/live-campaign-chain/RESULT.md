@@ -549,3 +549,19 @@ comparison to eleven complete pictures with zero changed pixels. The older
 assembled Circus picture also reproduced the missing bright pearls found on
 virtual Android. The camera-facing diagnostic improved those centers and
 their visible area. See the [Mac and Android pearl measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers).
+
+The current Lair entrance diagnostic on virtual Android placed the left
+and right trouser landmarks at rows 193 and 125, versus 191 and 122 on Mac.
+The previous cartridge had both at 161. The three-row right-leg offset
+still exceeds the two-row comparison tolerance.
+
+The desktop replay subsequently cleared Halls at input 34,842. It reached
+ending frame 1,529 and soundtrack position 102.002 s, then failed the
+audio-drain check with one buffer remaining. Its log recorded the final
+Halls picture number but did not produce that PNG. This older revision
+therefore cannot confirm all eighteen pictures or the return to the map.
+
+All 1,755 reference checkpoints across the 435,510 ordinary controller
+inputs passed, together with 170 music requests and 373 pickup sound
+events. The seventeen available pictures, from Temple entry through Halls
+entry, matched the virtual Android campaign pixel for pixel.

@@ -146,3 +146,9 @@ four exact area matches and zero color error. Changing each channel of
 one pearl by one level preserved all four positions and registered a
 one-level error only on that pearl. The earlier Android frame without
 camera-facing pearls still failed the position check.
+
+The current production object renderer subsequently passed the same
+phase-matched virtual Android picture check. All four centers matched the
+camera-facing diagnostic, with the same 542/665 bright-core overlap and
+channel errors. The older assembled replay on ares and virtual Android
+showed none of the four bright cores at the normal Circus entrance.
