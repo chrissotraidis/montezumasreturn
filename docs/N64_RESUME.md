@@ -1,20 +1,10 @@
 # N64 resume plan
 
-The current Android playtest download contains the interactive ROMs from `230a198`. Both passed fresh-process save/load on virtual Android. [Package and checks](LEGAL_AND_RELEASE.md#android-playtest-package-from-230a198) The
-standalone Temple and assembled campaign cartridges in both byte orders, and
-the private Android ZIP, matched a fresh GitHub source archive build. A host
-built from that archive cold-loaded nine earlier regular-stage saves and twelve
-bonus saves. All 232,878 subsequent states matched through the exits.
-[Checksums](LEGAL_AND_RELEASE.md#rebuilding-the-lair-collision-change) ·
-[Save comparisons](N64_SAVES.md#campaign-and-bonus-saves-after-the-lair-collision-change)
+Use the private `230a198` download for the Android playtest. Both interactive ROMs entered New Game and cold-loaded their saves on virtual Android with RetroArch ParaLLEl-N64. The standalone replay cleared Temple with 84/84 treasures. Stock M64Plus FZ still stops during startup. Physical Android, Kishi and N64 checks are pending. [Package and checks](LEGAL_AND_RELEASE.md#android-playtest-package-from-230a198) · [FZ startup investigation](evidence/N64_DEMO/android-mupen/RESULT.md#android-results-for-the-two-vertical-interrupt-controls)
 
-The preceding Controller Pak read-error build cold-loaded an earned standalone
-84/84 save on virtual Android, displayed the 65,450-point scorecard and restarted
-through Play Again. The current build’s fresh-process Android save checks and
-full standalone replay are queued. The private `aca8a62` transfer ZIP remains
-the tested Android playtest copy.
-[Scorecard and Pak evidence](N64_SAVES.md#cold-restore-through-the-standalone-temple-scorecard-on-android) ·
-[Android playtest results](LEGAL_AND_RELEASE.md#rebuilding-the-portal-depth-update)
+The clean rebuild at `e397509` reproduced both ROMs and the private Android ZIP. All 27 save identities and 232,878 states following 21 earlier saves matched. Its Android cold-load checks are queued. Later source changes address static friction work in Temple and point lighting at the Cat entrance. [Clean build hashes](LEGAL_AND_RELEASE.md#clean-rebuild-after-the-monkey-madness-lighting-update) · [Temple pacing](N64_PROFILING.md#consecutive-slow-windows-through-the-temple-boss) · [Cat Caves lighting](evidence/N5/room-palette-transfer/RESULT.md#cat-caves-shaft-lighting-on-the-cartridge)
+
+For the ending audio change, a focused Halls replay played all 1,530 pictures and restored the earned results and map on both ares and virtual Android. The revised full New Game ares replay has passed Temple and entered Cat. Use the existing emulator queue to finish the full campaign and compare the Android run. [Revised campaign replay](evidence/N5/live-campaign-chain/RESULT.md#revised-full-replay-from-new-game-into-cat-caves) · [Ending checks](evidence/N5/ending/RESULT.md#retiring-the-last-soundtrack-buffer-on-desktop-and-virtual-android)
 
 The authored-plane host trial finished Temple twice with 84/84 treasures in 65,336 ordinary inputs. The native Mac independently verified the revised entrance button approach. The interactive and fixed-input trial cartridges are assembled. The interactive cartridge booted on virtual Android 15 and cold-loaded both a cave save and two mid-slide saves. Its slide positions matched the host after loading. Cartridge pacing and the new full-route replay remain open. [Android slide saves](N64_SAVES.md#android-cartridge-restores-on-the-temple-slide) [Cartridge checks](evidence/N64_DEMO/temple-interface/RESULT.md#assembling-the-authored-plane-temple-cartridges) [Route and results](evidence/N64_DEMO/temple-interface/RESULT.md#perfect-temple-with-the-authored-plane-host-trial)
 
