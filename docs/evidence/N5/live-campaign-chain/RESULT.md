@@ -485,3 +485,21 @@ to include these two landmarks. The native same-image control passed all
 thirteen measurements. A fresh ten-input Lair diagnostic using the current
 renderer and rebuilt assets passed its 183-file cartridge audit. Its Android
 image check is queued.
+
+### Lair exit and Dragonfly entrance across emulators
+
+The assembled ares replay from New Game continued through all 49,242 Lair
+inputs. All 198 scheduled Lair checkpoints matched the host. The boss exit
+awarded 22,700 points with 20 treasures, three hats and full health. Both the
+exit picture and the first Dragonfly WENTER picture matched the earlier
+virtual Android campaign pixel for pixel. These bring the cross-emulator
+entrance and exit comparison to seven pictures. The mixer advanced
+29,142,016 stereo frames across Lair, with 14 room-music events and 32 pickup
+events matching the reference.
+
+Lavalord's room missed the 30 completed-fps target in every interval that
+began and ended inside HBOSS. The 45 ares intervals had a median of 22.13 fps
+and a minimum of 19.57. The earlier Android replay with screenshot capture
+disabled measured 50 intervals, a median of 20.04 fps and a minimum of 17.55.
+The minimum Android interval covered inputs 39,141 to 39,316. These intervals
+have different endpoints on each emulator.
