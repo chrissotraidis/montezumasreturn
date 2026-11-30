@@ -392,9 +392,24 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     for (int i=0;i<room_count;++i) {
         const int room=rooms[i];
         // Mesh bounds do not include actors, attached parts or particles.
-        if (room==p->room || level_room_in_view(level,room,viewport))
-            level_draw_room(level,room);
+        bool draw_mesh=room==p->room || level_room_in_view(level,room,viewport);
+#ifdef MR64_AC_PACING
+        if (room<0 || room>=WORLD_MAX_RENDER_ROOMS) harness_done("fail pacing room index");
+        const uint32_t submit_start=(uint32_t)get_ticks_us();
+#endif
+        if (draw_mesh) level_draw_room(level,room);
+#ifdef MR64_AC_PACING
+        const uint32_t objects_start=(uint32_t)get_ticks_us();
+#endif
         objects_draw_room(objects,level,room);
+#ifdef MR64_AC_PACING
+        if (ac_used>AC_WARM) {
+            ac_room_cost[room].objects_us+=(uint32_t)get_ticks_us()-objects_start;
+            ac_room_cost[room].mesh_us+=objects_start-submit_start;
+            ac_room_cost[room].visits++;
+            ac_room_cost[room].meshes+=draw_mesh;
+        }
+#endif
     }
 #if defined(MR64_PLAYER_OPENING) && !defined(MR64_PLAYER_VIEW_HIDDEN)
 #ifdef MR64_PLAYER_VIEW_REFERENCE

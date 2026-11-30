@@ -436,3 +436,21 @@ loop took 381,421 microseconds and the squared-peak loop took 225,445. On the
 Disabling controller diagnostic prints in a separate run measured 24.31 fps.
 All three runs passed the saved input, lighting, pose and final framebuffer
 checks. The FLEX room remains below the 30 fps target.
+
+### Temple pacing across desktop and virtual Android
+
+The revised ending campaign's desktop ares replay recorded 256 timing windows
+in Temple. The median was 31.07 fps, with 88 windows below 30. Its slowest
+window was 15.77 fps at inputs 7,194–7,352 in FLEX. The virtual Android
+audio-only replay recorded 259 windows with a 30.84 fps median and 98 below
+30. Its 12.93 fps minimum at inputs 7,127–7,255 overlapped the same fight.
+AC showed more sustained slowdown. Whole-room windows there had medians of
+24.44 fps on ares (36 windows) and 22.93 fps on virtual Android (39 windows).
+These rates describe emulated cartridge time.
+
+The standalone room pacing probe also times CPU submission of room meshes
+and objects, including waits for the render queue. It reports per-room visits
+and mesh draws over the measured 512 draws. Pass `--require-submission` to
+the fixture checker to verify the counts against room lighting and the time
+against the elapsed interval. The first instrumented FLEX build contains the
+same 214 DragonFS files as the earlier timing probe. Its timing run is queued.

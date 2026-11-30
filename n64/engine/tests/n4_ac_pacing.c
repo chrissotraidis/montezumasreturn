@@ -37,6 +37,12 @@ typedef struct {
     uint64_t shade_us, copy_us;
 } ac_lighting_t;
 
+// CPU submission intervals include any time waiting for the render queue.
+static struct {
+    unsigned visits, meshes;
+    uint64_t mesh_us, objects_us;
+} ac_room_cost[WORLD_MAX_RENDER_ROOMS];
+
 static ac_lighting_t ac_warm_lighting[WORLD_MAX_RENDER_ROOMS];
 
 static void ac_lighting(const level_t *level, bool warm) {
@@ -45,6 +51,12 @@ static void ac_lighting(const level_t *level, bool warm) {
     for (int i = 0; i < level->world.room_count; ++i) {
         const room_light_cache_t *cache = &level->room_light_cache[i];
         ac_lighting_t *base = &ac_warm_lighting[i];
+        if (!warm && ac_room_cost[i].visits) {
+            debugf("MR64 AC submit room=%.8s visits=%u meshes=%u mesh_us=%llu objects_us=%llu\n",
+                   level->world.rooms[i].name, ac_room_cost[i].visits, ac_room_cost[i].meshes,
+                   (unsigned long long)ac_room_cost[i].mesh_us,
+                   (unsigned long long)ac_room_cost[i].objects_us);
+        }
         if (warm) {
             *base = (ac_lighting_t){cache->hits, cache->misses, cache->shade_us, cache->copy_us};
         } else if (cache->hits != base->hits || cache->misses != base->misses) {

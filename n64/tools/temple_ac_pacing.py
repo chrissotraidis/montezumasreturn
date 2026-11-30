@@ -85,7 +85,7 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
 
 
-def check(out, log, captures=None):
+def check(out, log, captures=None, require_submission=False):
     text = re.sub(r"^mupen64plus: IS64: ", "", log.read_text(), flags=re.M)
     expected = json.loads((out / "expected.json").read_text())
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
@@ -119,6 +119,21 @@ def check(out, log, captures=None):
     measured = lighting.get(room)
     if measured is None or measured["hits"] + measured["misses"] != frames:
         raise ValueError(f"missing {room} lighting draws")
+    submission = {}
+    for name, visits, meshes, mesh_us, objects_us in re.findall(
+            r"^MR64 AC submit room=(\S+) visits=(\d+) meshes=(\d+) mesh_us=(\d+) objects_us=(\d+)$", text, re.M):
+        visits, meshes = int(visits), int(meshes)
+        if name in submission or not (0 <= meshes <= visits <= frames) or visits == 0:
+            raise ValueError(f"invalid room submission counts for {name}")
+        submission[name] = dict(visits=visits, meshes=meshes, mesh_us=int(mesh_us), objects_us=int(objects_us))
+    if submission or require_submission:
+        if submission.get(room, {}).get("meshes") != frames:
+            raise ValueError(f"missing {room} mesh submissions")
+        for name, counters in lighting.items():
+            if submission.get(name, {}).get("meshes") != counters["hits"] + counters["misses"]:
+                raise ValueError(f"mesh submissions differ from lighting draws for {name}")
+        if sum(row["mesh_us"] + row["objects_us"] for row in submission.values()) > elapsed:
+            raise ValueError("room submission time exceeds measured interval")
     capture = re.search(r"^MR64 AC final_frame=(\d+)$", text, re.M)
     if not capture:
         raise ValueError("missing final AC frame marker")
@@ -128,7 +143,7 @@ def check(out, log, captures=None):
             raise ValueError("expected a visible 320 by 240 room frame")
         pixels = hashlib.sha256(rgb.tobytes()).hexdigest()
     return dict(room=room, frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
-                final_rgb_sha256=pixels,
+                **({"submission": submission} if submission else {}), final_rgb_sha256=pixels,
                 meets_30_fps=frames*1000000 >= 30*elapsed)
 
 
@@ -144,6 +159,7 @@ if __name__ == "__main__":
     audit.add_argument("out", type=Path)
     audit.add_argument("log", type=Path)
     audit.add_argument("--captures", type=Path, help="decoded framebuffer directory (defaults to the log directory)")
+    audit.add_argument("--require-submission", action="store_true", help="require per-room CPU submission counters")
     args = vars(parser.parse_args())
     if args.pop("command") == "prepare":
         prepare(**args)
