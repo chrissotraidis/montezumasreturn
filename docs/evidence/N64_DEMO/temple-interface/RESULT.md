@@ -1458,3 +1458,9 @@ The fixed-input standalone cartridge ran from New Game through SEEYA and Play Ag
 Across the complete route, 176 of 249 gameplay timing windows were below 30 fps. The median was 26.78 fps. The slowest full window measured 6.30 fps in FLEX across inputs 6,945–7,007. NGCAVE's five full windows had a median of 20.36 fps, and PLACE's ten had a median of 20.79 fps. The game mixer submitted 38,631,424 stereo frames with zero underruns or clipped samples. All 30,720 audited cache samples matched. These measurements precede the projected-face cache change.
 
 Run `python3 n64/tools/check_live_finish.py --perfect-temple --authored-slide HOST_CSV ANDROID_LOG` to check the inputs, pickup locations, final score and restart. Use `campaign_room_pacing.py --standalone` and `check_audio_counters.py` on the same log for pacing and sound.
+
+### Android opening with cached collision geometry
+
+Four fresh virtual Android processes played the same 3,500 inputs in baseline, cached, cached, baseline order. Both baseline runs reached input 3,500 at video callback 4,244. Both cached runs reached it at callback 3,861 (9.0% fewer). The seven sampled gameplay states and all pickup events matched the host on every run. The five complete NGCAVE windows improved from a median of 20.36 to 21.78 fps and from a minimum of 11.18 to 16.40 fps. Window boundaries vary with speed. All five stayed below 30 fps on both builds.
+
+The interactive ROMs from the normal standalone and campaign build scripts also reached the cave through New Game on virtual Android. Each saved to a private test Pak and restored that save through its ordinary menu in a new process. Temple restored generation one at 14.655869 seconds with CRC `c52efc99`. The assembled campaign restored generation one at 14.671868 seconds with CRC `a7e237c0`. Controls resumed in both. The standalone delivered 55,458 stereo frames after loading, and the campaign delivered 55,394.

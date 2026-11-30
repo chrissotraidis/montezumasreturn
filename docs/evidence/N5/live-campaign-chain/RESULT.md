@@ -367,3 +367,9 @@ integration cartridge. The falling damage difference from the Mac on this
 route remains visible in the earlier lower-cave comparison.
 
 The same uninterrupted ares run subsequently finished Lair in UNDONE and entered Dragonfly in WENTER. All 193 scheduled Lair states matched the independent host trace across 47,863 inputs. Lair ended with 20/129 treasures, 20,700 points, full health and three hats. Across Temple, Cat and Lair the checker matched all 528 scheduled states. The mixer delivered 72,470,016 stereo frames with zero underruns or clipped samples. All 145,408 audited cached samples matched.
+
+### Normal Lair and Dragonfly with first-person strikes enabled
+
+The host built from the integrated cartridge source cleared both stages using ordinary controller input from their normal entrances. Lair reached UNDONE after 49,220 inputs with 21,700 points, 18 treasures, full health and three hats. Max raised his view before striking the fuse guard and released the first horizontal rope on its rising swing before catching the vertical rope. Dragonfly reached WATEND after 60,238 inputs with all 60 treasures, 54,500 points, 0.60 health and one hat. Max fought the GUN guard at a distance, waited for SPIKE5 to rise and centered himself on SPIKE4 before the exit jump.
+
+The published fixtures `fixtures.lair_opening_landings` and `fixtures.dragonfly_opening_perfect` each reproduced their complete input stream and gameplay CSV on a second host run. These routes are included in a separate assembled Android replay from New Game. The earlier nine-stage desktop replay remains the completed cartridge reference.
