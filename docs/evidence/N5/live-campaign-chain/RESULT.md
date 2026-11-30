@@ -582,3 +582,24 @@ ROMs include the playable renderer and passed their cartridge asset audits.
 These traces establish matching camera inputs for the pending Android image
 checks. The first Lair comparison's three-row right-leg discrepancy remains
 open until that image is measured.
+
+### Controller changes between campaign checkpoints
+
+The revised desktop ares cartridge cleared Rat Race and entered Halls from
+New Game. Across the first eight stages, all 1,614 scheduled checkpoints,
+155 music requests and 345 pickup sounds matched over 400,668 inputs.
+All 17 transition pictures through Halls entry matched the same cartridge
+on virtual Android at every pixel.
+
+Between those checkpoints, the engine logs each change to the held buttons
+with Max's position, heading and stage clock. Run
+`python3 n64/tools/check_chain_input_changes.py TRACE_FOLDER LOG` to compare
+those lines, in order, against the staged controller recording and host
+simulation. The check uses interior inputs. The stage checkpoints cover the
+entrance and exit, where the menu can change the last held buttons.
+
+Virtual Android matched all 137,416 interior changes across the nine stages,
+including 21,200 in Temple. Desktop ares matched all 122,275 changes through
+Rat Race (`--through christ`). Altering a Temple button in a copy of the log
+failed at the first changed input. These replays exercise ordinary controller
+actions at a fixed simulation step. Physical input latency remains unmeasured.
