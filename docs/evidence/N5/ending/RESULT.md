@@ -173,3 +173,11 @@ Both backends presented the entire sequence in order, ended the soundtrack at
 105.945 seconds elapsed, outside the 101–103 second playback gate. A separate
 CXD4 first-picture test serialized decoder macroblocks and reproduced the
 same incorrect grayscale ramp in the decoded luma and RGB samples.
+
+The two interactive production ROMs in the aca8a62 ZIP also booted, entered
+the Temple cave and reopened their own Controller Pak notes in fresh Android
+ParaLLEl-RSP processes. Temple restored 15.199862 seconds and delivered 55,458
+stereo frames after loading. The campaign restored 15.167862 seconds and
+delivered 55,390. The notes had the same sizes and CRCs as the corresponding
+CXD4 runs. These tests cover normal entry and save/load with ParaLLEl-RSP.
+The uninterrupted nine-stage Android campaign replay used CXD4.
