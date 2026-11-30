@@ -79,6 +79,12 @@ def main():
         None: (12700, 8, 2, 2500), "chamber": (20700, 22, 2, 2500),
         "entrance": (25700, 30, 2, 2500), "handle": (39950, 48, 1, 4000), "lift": (43450, 52, 1, 4000),
     }[args.route]
+    if args.authored_slide:
+        # This route reaches SEEYA with 0.80 health. Counting down the
+        # original 16 ms health tally crosses nine 500-point steps.
+        if abs(float(rows[-1]["health"]) - .8) > .0001:
+            raise SystemExit("Expected the authored slide route to finish at 0.80 health")
+        health_award = 4500
     if args.route in ("entrance", "handle", "lift", "perfect"):
         expected_pickups = {"CANNY": 1, "NGCAVE": 1, "ENTER": 6, "TREASURE": 15}
         if args.route in ("handle", "lift", "perfect"):

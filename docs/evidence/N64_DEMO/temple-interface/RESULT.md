@@ -1450,3 +1450,11 @@ To attribute a timing window to a room, the checker looks up both endpoints in t
 The collision query now retains the most recent projected face geometry in 32 slots. Each hit compares the source triangle, including its corners and plane, before reusing edge directions and lengths. This matters when the room streamer reuses an address. The regression probe changes the plane and then the vertices at one address and verifies both new contact results.
 
 In two host runs per version, the original query took 17.58 and 17.38 seconds for the full route. The cached query took 16.85 and 14.62 seconds. All four runs reproduced all 65,337 gameplay rows including the 84/84 exit. A fresh Pak load on the two-surface slide also matched through input 1,700. Both cartridge filesystems passed verification. Android timing for this revision is being measured separately.
+
+### Full authored-plane Temple replay on virtual Android
+
+The fixed-input standalone cartridge ran from New Game through SEEYA and Play Again in the ParaLLEl-N64 core on virtual Android 15 with Angrylion graphics and CXD4 RSP. All 131 scheduled gameplay checkpoints and all 84 treasure pickup events matched the independent host route across 65,336 controller inputs. Max finished with one hat, 0.80 health and 61,450 stage points. The results screen added nine 500-point health steps for a total of 65,950. The driver reported 30,301 changed sampled images. This was a diagnostic controller replay on the virtual device.
+
+Across the complete route, 176 of 249 gameplay timing windows were below 30 fps. The median was 26.78 fps. The slowest full window measured 6.30 fps in FLEX across inputs 6,945–7,007. NGCAVE's five full windows had a median of 20.36 fps, and PLACE's ten had a median of 20.79 fps. The game mixer submitted 38,631,424 stereo frames with zero underruns or clipped samples. All 30,720 audited cache samples matched. These measurements precede the projected-face cache change.
+
+Run `python3 n64/tools/check_live_finish.py --perfect-temple --authored-slide HOST_CSV ANDROID_LOG` to check the inputs, pickup locations, final score and restart. Use `campaign_room_pacing.py --standalone` and `check_audio_counters.py` on the same log for pacing and sound.

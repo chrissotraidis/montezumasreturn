@@ -359,3 +359,12 @@ A fresh GitHub clone at `9a1b993` supplied the source for both Android cartridge
 Using the installed SDK, fonts and MIDI tools, the extracted source converted the private retail data into a fresh build directory. The standalone Temple contained 213 verified files. The campaign contained 2,736 verified files across all nine normal levels, nine boss starts, nine bonuses and the ending. Both output ROMs matched the development builds in both byte orders. The complete Android ZIP matched byte for byte, with SHA-256 `9f6b397842145a1696d995936f2cf94893f0b5f59a1f933aecf6b2017a2375d9`. The earlier phone playtest download remains available while this revision awaits emulator playtesting. [Android rebuild commands](N64_DEMO.md#transferring-both-builds-to-android)
 
 The standalone desktop review packager also reads back every archive member before publishing its checksum and ZIP. With the above Temple build, an injected readback failure left both output paths unused. A subsequent package contained the verified cartridge and excluded user saves. A matching checksum left by an interruption allows a retry, and a conflicting existing checksum is preserved.
+
+### Rebuilding the integrated authored-contact cartridges
+
+The audited source ZIP for revision `b080c6f` contained 1,401 files. Its SHA-256 was `28b4220c9add29c3e1cb5a8f5d9bb442b08be9205a0c3a166fd8fe1f3bc29eeb`. From the extracted source and the private staged assets, the SDK linked byte-identical standalone Temple and campaign cartridges. The archived Temple converter also regenerated all 196 of its output files byte for byte using the private disc and the configured audio tools.
+
+| Private RDP compatibility build | Canonical .z64 SHA-256 | Little-endian .n64 SHA-256 |
+| --- | --- | --- |
+| Standalone Temple | `881dc1f7eda63a83ae7b5564791402a2dbf306feff42e83893ff5221baceff86` | `396175adf772e5c19967b7080493062129b9bd90a592e097ef3599ea1ed2b73b` |
+| Assembled campaign | `ababbc9617ad25d517e06cce836b2d4925aa547ddf7cf51d0105ebf75df1f570` | `2982aa6c745e9191b7ae37e91d7509656632b7f905c0fecdbefe29c364aad77f` |
