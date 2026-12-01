@@ -56,7 +56,16 @@ The right stick acts as four digital C-buttons. To turn Max around, use the left
 
 ### Builds and playtest results
 
-Build Temple from your own disc with `bash scripts/n64/demo.sh <fresh-label>` after setting up the pinned SDK. Desktop reviewers can use ares or Gopher64 with 8 MiB. The November 24 downloadable demo has an earlier interface. [Build guide](docs/N64_DEMO.md) · [Review handoff](docs/REVIEW_HANDOFF.md) · [Archived demo](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
+To build the same version as the Android playtest, start in a fresh clone of this repository on an Apple Silicon Mac. Run `git switch --detach 230a198`, then follow the [one-time SDK and retail disc setup](https://github.com/chrissotraidis/montezumasreturn/blob/230a198/docs/N64_DEMO.md#build-on-macos). From that checkout, run the commands below. Use a fresh label and ZIP filename for each build.
+
+```sh
+export MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1
+bash scripts/n64/demo.sh my-playtest rdp-compat
+bash scripts/n64/campaign_assets.sh my-playtest boss-starts rdp-compat
+python3 scripts/n64/package_android.py build/n64/demo/my-playtest build/n64/campaign-assets/my-playtest build/n64/my-playtest-android.zip
+```
+
+For **Temple only**, stop after the demo command. On desktop, open `build/n64/demo/my-playtest/Temple-Demo.z64` or `build/n64/campaign-assets/my-playtest/n5_campaign_play.z64` in ares with 8 MiB of memory. On Android, extract `build/n64/my-playtest-android.zip` and follow [Play on Android](#play-on-android). To build newer changes, use the [N64 development branch](https://github.com/chrissotraidis/montezumasreturn/tree/codex/n64-temple-slide). [Review handoff](docs/REVIEW_HANDOFF.md) · [Archived November 24 demo](https://github.com/chrissotraidis/montezumasreturn/releases/tag/n64-temple-demo-20261124)
 
 The full campaign replay reached the ending on ares and virtual Android. All 18 stage-transition images matched across the two emulators. With serial picture capture disabled, Android completed the route with zero mixer underruns. Temple’s boss room still falls below the 30 fps target. [Campaign and audio results](https://github.com/chrissotraidis/montezumasreturn/blob/e02248a/docs/evidence/N5/live-campaign-chain/RESULT.md) · [Temple frame timing](https://github.com/chrissotraidis/montezumasreturn/blob/e02248a/docs/N64_PROFILING.md) · [Detailed development notes](https://github.com/chrissotraidis/montezumasreturn/blob/0d3758e/README.md#n64-temple-demo-and-campaign-preview)
 
@@ -92,7 +101,7 @@ The full campaign replay reached the ending on ares and virtual Android. All 18 
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). The full campaign finished natively from a fresh profile. |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and played Temple at 800 × 600 with the original HUD panels, a Look stick that holds the view, and the original Pause menu by touch. iPhone hardware, a physical controller on iPad, and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
-| **PadMint** | **Recipe ready, not listed yet** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. [Publishing steps](docs/PADMINT.md) cover joining the [PadMint](https://github.com/chrissotraidis/padmint) catalog. |
+| **PadMint** | **Apple recipe tested locally; catalog listing pending** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. N64 builds use the scripts above. [Publishing steps](docs/PADMINT.md) cover joining the [PadMint](https://github.com/chrissotraidis/padmint) catalog. |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
 
 ## Get Montezuma's Return!
