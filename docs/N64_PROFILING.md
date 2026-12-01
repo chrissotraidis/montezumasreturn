@@ -512,7 +512,15 @@ A focused standalone test reopens a private copy of the PLACE save at tick
 1,153 states through tick 74,052, including the ordinary fight controls.
 Two cartridge builds with identical filesystems test the cost of checking
 visibility for pickup sounds. Temple has 99 pickup bindings among 139 object
-sound bindings. The cartridge picture, sound and timing comparisons are queued.
+sound bindings. Both virtual Android cartridges matched the restored host poses at inputs
+128 and 1,152, the previous run’s 101 sound events and every pixel of
+the final 320 × 240 picture. Over the same 512 measured draws, the original
+took 22.555 seconds (22.70 fps) and the revised code took 22.413 seconds
+(22.84 fps). Neither run met 30 fps. The room's dynamic lighting took
+6.046 seconds in both runs across 458 cache misses. The production sound
+loop now performs the pickup visibility check only when a rearmed binding
+needs its visibility diagnostic. A full 84-treasure Temple cartridge run is
+queued to check collection sounds outside this boss interval.
 
 ### Contact and force-zone checks during particle motion
 
@@ -537,9 +545,12 @@ full Cat route required 87,818 of 502,274 actor lookups and 41,666 of
 
 The integrated build matched all 177 consecutive Lair boss snapshots
 (2,518,960 bytes) after a cold restore. Nine earlier regular-stage saves
-and twelve bonus saves reproduced all 232,878 subsequent states. A separate
-Android timing pair for the force-zone change is queued with identical
-cartridge filesystems.
+and twelve bonus saves reproduced all 232,878 subsequent states. On the virtual Android force-zone comparison, both 5,659-input Cat
+runs used identical cartridge filesystems and produced identical gameplay
+and entity CSVs, all 190 sound events and four complete pictures.
+Cumulative particle time fell from 5.182 to 4.597 seconds. Across
+2,832 draws, measured throughput rose from 27.79 to 27.97 fps. Both
+runs reported zero clipped samples and zero audio underruns.
 Across all nine regular stages and nine bonuses, both host changes reproduced
 the 460,214 gameplay states as well as the pickup and sound event traces.
 The 244 core tests passed.
@@ -564,7 +575,7 @@ timing remains open. Both interactive ROMs rebuilt with their previous packed
 filesystems, including 213 files for Temple and 2,736 for the campaign. Both
 little-endian ROMs matched the canonical images after reversing each word.
 The 244 core tests and 12 script tests passed. The paired sixteen-view virtual
-Android picture check is queued behind the ongoing campaign replay.
+Android picture results follow.
 
 Both Temple staircase test cartridges finished the sixteen matched views on
 virtual Android. All sixteen 320 × 240 RGB pictures matched pixel for pixel.
