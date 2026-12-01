@@ -55,6 +55,9 @@ patches+=("$root"/port/overlays/apple-menu-detail.patch "$root"/port/overlays/co
           "$root"/port/overlays/sharp-pixels.patch)
 if [[ -n "$mobile_prepare" ]]; then
     patches+=("$root"/port/overlays/mobile-polish.patch "$root"/port/overlays/harkinian-pad.patch)
+else
+    # The iOS campaign test keeps its own pinned audio clock (port/ios/campaign-test.patch).
+    patches+=("$root"/port/overlays/headless-pinned-audio.patch)
 fi
 "$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 
