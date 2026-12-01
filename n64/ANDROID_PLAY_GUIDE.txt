@@ -12,8 +12,13 @@ phone uses FZ, use RetroArch for this playtest.
    find the Config directory. Copy both .opt files into its ParaLLEl N64
    subdirectory. Keep the ROM and profile filenames as supplied.
 2. Enable automatic loading of content-specific core options. In Settings >
-   On-Screen Display > On-Screen Overlay, enable the overlay and select
-   gamepads/n64/n64.cfg from the installed overlays.
+   On-Screen Display > On-Screen Overlay, enable the overlay. For Overlay
+   Preset, open the extracted Touch Overlay folder and choose
+   montezuma-harkinian-n64.cfg. Keep its harkinian folder beside it. Set
+   Overlay Opacity to 1.00 (the buttons are already see-through) and turn
+   on Auto-Rotate Overlay. If RetroArch cannot see the folder, copy the
+   whole Touch Overlay folder into RetroArch the same way as the ROMs (see
+   below). RetroArch's own gamepads/n64/n64.cfg also works.
 3. Load the .n64 file with the ParaLLEl N64 core. The profiles select
    Angrylion graphics, CXD4 RSP, the cached interpreter, expansion memory and
    a Controller Pak on port one.
@@ -28,11 +33,15 @@ folder under Load Content. Keep the .opt profiles in the Config directory's
 ParaLLEl N64 subfolder as described above.
 
 Playing with touch
-The game reads the N64 analog stick for walking and turning. If the overlay
-shows four directional arrows, tap its small stick icon to switch to the
-analog layout. In portrait the switch is just left of Start. Push the stick
-up or down to walk and sideways to turn. A jumps, B kicks and Z punches.
-C-left and C-right strafe. C-up and C-down look up and down.
+The Touch Overlay follows Harkinian Pad's N64 layout: the stick and D-pad on
+the left with Z, A, B and the yellow C buttons on the right, and L, Start
+(the red arrow) and R along the top. It switches between portrait and
+landscape with the phone. Push the stick up or down to walk and sideways to
+turn. A jumps, B kicks and Z punches. C-left and C-right strafe. C-up and
+C-down look up and down. In Pause, L saves and R opens Load Game.
+
+With RetroArch's own N64 overlay, tap its small stick icon if it shows
+four directional arrows. In portrait the switch is just left of Start.
 
 Using a controller
 Assign the controller to port one in RetroArch. For the original Razer

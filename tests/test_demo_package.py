@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -106,6 +107,20 @@ class DemoPackageTests(unittest.TestCase):
             self.assertFalse(output.exists())
             package(root, root, output)
             previous = output.read_bytes()
+            with zipfile.ZipFile(output) as archive:
+                names = set(archive.namelist())
+                config = archive.read("Touch Overlay/montezuma-harkinian-n64.cfg").decode()
+            # Every image the overlay names ships beside it, and each layout's
+            # descriptor count matches its entries.
+            images = re.findall(r'_overlay = "([^"]+)"', config)
+            self.assertTrue(images)
+            for image in images:
+                self.assertIn("Touch Overlay/" + image, names)
+            for index, count in re.findall(r"^overlay(\d+)_descs = (\d+)$", config, re.M):
+                found = re.findall(rf"^overlay{index}_desc\d+ = ", config, re.M)
+                self.assertEqual(len(found), int(count))
+            self.assertIn('overlay0_name = "landscape"', config)
+            self.assertIn('overlay1_name = "portrait"', config)
             with self.assertRaises(FileExistsError):
                 package(root, root, output)
             self.assertEqual(output.read_bytes(), previous)

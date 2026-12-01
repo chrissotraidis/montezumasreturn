@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -11,6 +12,19 @@ from rom_order import little_endian_image
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/n64/overlay"))
+import harkinian_overlay  # noqa: E402
+
+OVERLAY_FOLDER = "Touch Overlay"
+
+
+def overlay_files():
+    """The Harkinian Pad style touch overlay, generated from source."""
+    with tempfile.TemporaryDirectory() as scratch:
+        base = Path(scratch)
+        harkinian_overlay.write(base)
+        return {f"{OVERLAY_FOLDER}/{path.relative_to(base).as_posix()}": path.read_bytes()
+                for path in sorted(base.rglob("*")) if path.is_file()}
 
 
 def package(temple, campaign, output):
@@ -30,6 +44,7 @@ def package(temple, campaign, output):
         files[name + ".opt"] = profile
     files["Android Play Guide.txt"] = (ROOT / "n64/ANDROID_PLAY_GUIDE.txt").read_bytes()
     files["Runtime and Font Notices.txt"] = (ROOT / "n64/REVIEW_NOTICES.txt").read_bytes()
+    files.update(overlay_files())
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
