@@ -7,8 +7,9 @@
 # build (scripts/n64/campaign_assets.sh LABEL boss-starts rdp-compat).
 # The script creates a private SDK prefix with the patched libdragon and a
 # tiny3d copy rebuilt against it, then links n5_campaign_play.z64 into
-# build/n64/campaign-assets/LABEL. The cartridge uses an unsigned IPL3: it
-# is for emulators only, never for a real console.
+# build/n64/campaign-assets/LABEL. The FZ loader sits behind libdragon's
+# pre-signed IPL3 trampoline (scripts/n64/fz/ipl3_fz_trampoline.ld), so
+# accurate emulators accept the boot checksum. Console behavior is untested.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
@@ -37,11 +38,18 @@ if [[ ! -f $sdk/stamp-$rev ]]; then
     touch "$sdk/stamp-$rev"
 fi
 
+header="$sdk/libdragon/boot/bin/ipl3_fztramp.z64"
+( export N64_INST="$sdk/inst" PATH="$sdk/inst/bin:$PATH"
+  make -C "$sdk/libdragon/boot" -B PROD=1 IPL3_ROM=bin/ipl3_fztramp.z64 \
+      IPL3_LDSCRIPT="$mr64_repo/scripts/n64/fz/ipl3_fz_trampoline.ld" \
+      OBJS="build/ipl3.o build/minidragon.o build/rdram.o build/ique_trampoline.o build/entropy.o build/cleanup.o build/loader.o build/boot_trampoline.o" \
+      >"$sdk/ipl3-fztramp.log" 2>&1 )
+
 out="$mr64_repo/build/n64/campaign-assets/$label"
 mkdir -p "$(dirname "$out")"; mkdir "$out"
 N64_INST="$sdk/inst" T3D_INST="$sdk/tiny3d" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH" \
 MR64_RDP_COMPAT=1 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat MR64_INCLUDE_TEST_RECORDINGS=0 \
     make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
-    BUILD_DIR="$out/obj" FS_ROOT="$staged" -j8 n5_campaign_play.z64 >"$out/build.log" 2>&1
+    BUILD_DIR="$out/obj" FS_ROOT="$staged" N64_ROM_HEADER="$header" -j8 n5_campaign_play.z64 >"$out/build.log" 2>&1
 cp "$out/n5_campaign_play.z64" "$out/Campaign-FZ.z64"
 shasum -a 256 "$out/Campaign-FZ.z64"

@@ -471,3 +471,36 @@ MD5 `5aae4c271fb7859ab4e06862242884a5`) and the IPL3 bytes match; the ROM
 hash differs because absolute SDK paths are embedded in the symbol data.
 Byte-identical reproduction needs a path map for the SDK prefix.
 
+
+## Signed boot: one FZ cartridge for FZ, ares and RetroArch (candidate 13)
+
+Candidate 12's unsigned IPL3 fails the boot checksum in ares
+(`invalid IPL2 checksum`), so it could not be the one beta file. Candidate 13
+puts the same FZ loader behind libdragon's pre-signed IPL3 trampoline. Bytes
+0x40–0x1000 hold the signed trampoline, which copies the real IPL3 from ROM
+0x1040 into DMEM and runs it. That IPL3 is the FZ build: its stage 1 runs in
+DMEM, and stages 2 and 3 are linked at `0x807F8000`
+(`scripts/n64/fz/ipl3_fz_trampoline.ld`). `scripts/n64/fz_campaign.sh` now
+builds this header and passes it through `N64_ROM_HEADER`. The runtime
+patch and the game data are unchanged.
+
+Candidate 13 (SHA-256 `71a7b1bdf3d25ab45226a89dfcdc365e22a64c12ba6a8abb13a92fe28ceecf93`,
+62,390,272 bytes, staged assets from `android-phone-e02248a`):
+
+| Environment | Result |
+| --- | --- |
+| Stock M64Plus FZ 3.0.335, virtual Android 15, Software-Renderer-Cached profile | Passed the owner's acceptance path. Title → Start Temple (`menu screen=2`) → NGCAVE. The touch stick moved Max from z 176.51 to 175.06. Pause → L: `pak saved slot=A generation=1 bytes=12833 pages=51 crc=2c270f8f`. FZ Exit ended the emulation process. A fresh **Start** (cold boot, not Resume) → Load Game → The Temple gave `pak loaded slot=A generation=1 crc=2c270f8f`. Max was back at z 175.055511, and the stick moved him to 173.89. 21–27 fps |
+| Stock FZ default profile (GlideN64, dynarec) | Still fails: `IPL3 detected 64 MB of RDRAM != 8 MB`, then a return to the gallery. Use the documented profile |
+| ares (desktop) | Boots with no checksum warning. Prewarm, title and `ARRIBA.XMI` music at 31 fps; it was not played further |
+| RetroArch ParaLLEl, desktop, shipped core options (Angrylion, CXD4, cached interpreter) | Booted to the title art with PRESS START at frame 1,500; it was not played further |
+
+Rebuilding through the script (label `fz-tramp-e02248a-14`) gave the same
+boot header, an identical `.text` (MD5 `f6afae68…fe0a`) and an identical
+`campaign.dfs` (MD5 `a5a10088…d45d`). The filesystem starts 0x50 bytes
+earlier because build metadata embeds paths, so the ROM hash differs
+(`cb3b0a58…78d3`). Candidate 13 remains the tested file.
+
+Console status: the trampoline is the one libdragon signs for consoles, but
+the FZ loader and runtime changes have not run on a real N64. Label this
+cartridge **emulator-tested; console playtest pending**.
+
