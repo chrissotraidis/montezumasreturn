@@ -504,3 +504,37 @@ Console status: the trampoline is the one libdragon signs for consoles, but
 the FZ loader and runtime changes have not run on a real N64. Label this
 cartridge **emulator-tested; console playtest pending**.
 
+### Candidate 13 beyond the title
+
+The front-end test cartridge `n5_campaign_frontend.z64` drives the production
+menus with scripted pad samples and does real Controller Pak round trips. It
+was built two ways from the same staged `e02248a` assets: once with the FZ
+SDK and signed-trampoline header used for candidate 13, and once with the
+standard SDK.
+
+| Emulator | FZ build | Standard build |
+| --- | --- | --- |
+| ares (desktop) | `MR64 DONE ok frontend navigation and Pak frames=367` | not run |
+| Gopher64 v1.2.2 (local macOS build) | `ok frontend navigation and Pak frames=367` | `ok frontend navigation and Pak frames=367` |
+| Desktop RetroArch ParaLLEl, shipped options (Angrylion, CXD4) | `RSP CRASH` in `rspq_syncpoint_wait` at the first menu | the same `RSP CRASH` |
+
+Both builds fail the same way on desktop RetroArch with the CXD4 RSP. That
+points to the desktop core's scripted-input timing, not to the FZ changes.
+The production candidate 13 itself does pass in RetroArch on Android:
+
+**Stock RetroArch 1.22.2, virtual Android 15, candidate 13 (`71a7b1bd…cf93`).**
+RetroArch loaded the shipped `Full-Campaign.opt` per-game options and the
+Harkinian Pad overlay, with fresh save folders. Every step used ordinary touch:
+
+| Step | Guest result |
+| --- | --- |
+| ▶, ▶ | `menu screen=1`, then `menu screen=2`, then NGCAVE |
+| Stick | z 176.51 → 170.60 |
+| ▶, L | `pak saved slot=A generation=1 bytes=12833 pages=51 crc=6e04b652`; 296,960-byte `.srm` written |
+| Force-stop RetroArch, fresh launch | new process, fresh log |
+| ▶, D-pad down, A, A | Load Game, then `pak loaded slot=A generation=1 bytes=12833 crc=6e04b652`, NGCAVE, Max at z 170.597321 (the saved position), play resumed at 30 fps |
+
+Candidate 13 has now passed stock FZ and stock RetroArch on Android, and it
+boots in ares and desktop RetroArch. The same toolchain's front-end test
+passed in ares and Gopher64.
+
