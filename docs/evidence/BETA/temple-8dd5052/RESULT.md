@@ -64,8 +64,6 @@ A fresh Gopher64 process showed the title. Start → Load Game →
 at the saved position (x −16.46, z 171.74), and Max walked again. The game
 held 31 fps in these rooms. The pause screen and HUD drew correctly.
 
-## Still open for the standalone Temple gate
-
 ## Release Temple ROM from `1b59f2f`
 
 `1b59f2f` moved the FZ-only RSP wake-up onto an existing source line. The
@@ -80,7 +78,7 @@ inputs, 152 matched states, SEEYA, 84/84, 65,450 total, Play Again, the same
 scorecard hash `1068125b…f6`, and 40,290,816 stereo frames with 0 clipped
 samples and 0 underruns.
 
-## Still open for the standalone Temple gate (release ROM)
+## Still open for the standalone Temple gate
 
 - A session played by a person, which is the owner's playtest.
 - The 30 fps target: FLEX and AC still dip below it.
