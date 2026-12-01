@@ -66,5 +66,21 @@ held 31 fps in these rooms. The pause screen and HUD drew correctly.
 
 ## Still open for the standalone Temple gate
 
+## Release Temple ROM from `1b59f2f`
+
+`1b59f2f` moved the FZ-only RSP wake-up onto an existing source line. The
+standard build's only code change is one assertion line-number constant.
+Rebuilt with `demo.sh temple-release-02 rdp-compat`:
+
+- `Temple-Demo.z64` SHA-256 `6888611b91636d44d6c5b79480ebb89adbaed07d283cb50e1f4c5b49c0f9e382`
+- `Temple-Demo.n64` SHA-256 `f294c7f4f94d48758471b3d103a74102d88d7f806c76222b1dc45f57447d0fe8`
+
+This ROM repeated the perfect route in ares with identical results: 75,739
+inputs, 152 matched states, SEEYA, 84/84, 65,450 total, Play Again, the same
+scorecard hash `1068125b…f6`, and 40,290,816 stereo frames with 0 clipped
+samples and 0 underruns.
+
+## Still open for the standalone Temple gate (release ROM)
+
 - A session played by a person, which is the owner's playtest.
 - The 30 fps target: FLEX and AC still dip below it.
