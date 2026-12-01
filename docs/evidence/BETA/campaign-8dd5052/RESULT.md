@@ -93,7 +93,46 @@ and 0 clipped samples, and the ending drained its soundtrack.
 
 ## Still not covered
 
+(Updated below: the two earned bonuses were rerun on this source.)
+
 - Bonuses entered from their earned entrances inside one New Game. Only
   Temple's and Dragonfly's bonuses have been reached that way; all nine
   bonuses have perfect clears from their ordinary entrances.
 - CXD4 RSP and Android runs of this exact cartridge.
+
+## Earned bonuses on the release data (`bc2143d`)
+
+Both runs used the release staged data, the same Temple, Cat, Lair and
+Dragonfly recordings, and freshly generated perfect bonus routes
+(`bonus_clock.sh bonus1|bonus4 DIR '' perfect`). Each standalone bonus
+cartridge passed before the campaign run.
+
+**Bonus 1 (Temple).** `live_campaign_ending.sh bonus1`: New Game → Temple
+84/84 (75,739 inputs, 304 states) → the results' Bonus Round → BOUNCE, 20/20
+for 20,000 points (1,981 inputs, 9 states) → map → Cat Caves → save. A fresh
+cold boot with a copy of the Pak reopened BOUNCE through the map, at one hat
+and 0/20 (note 13,041 bytes, CRC `560d4376`). The Pak copy was unchanged.
+
+**Bonus 4 (Dragonfly).** `live_campaign_ending.sh bonus4`: New Game →
+Temple 84/84 → Cat Caves → Lair → Dragonfly 60/60 (WATEND) → ANGLES,
+107/107 for 60,000 points (3,246 inputs, 14 states) → map → Monkey Madness →
+save: `MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey`.
+All 939 stage states matched the host.
+
+The first cold check failed on a stale expectation. With an 84/84 Temple
+earlier in the same New Game, the save legitimately opens Temple's bonus as
+well as Dragonfly's (access `9`), while the cold probe and the host checker
+both required exactly `8`. `n5_perfect_bonus_cold.c` now requires that
+Dragonfly's bonus is open, is the only one marked perfect, and has a
+best-percent of 100. `check_live_chain.py` derives the expected access
+from whether the Temple trace finished with 84 treasures. With those fixes,
+the cold boot logged `MR64 cold note stage=4 unlocked=4 bonus=9 perfect=8 best=100`
+and reopened ANGLES at 0/107 with one hat:
+`MR64 DONE ok cold earned perfect Dragonfly bonus replay`. The note was
+12,270 bytes with CRC `45abc305`, and the Pak copy was unchanged.
+
+The other seven bonuses still have no earned-entrance runs, because their
+stages have no perfect routes yet: Cat 29/88, Lair 20/129, Monkey 19/113,
+Circus 22/99, Spikes 23/109, Rat 13/84 and Halls 18/69 in the current
+New Game recordings. All nine bonuses have perfect clears from their
+ordinary entrances ([bonus results](../../N5/bonus-stages/RESULT.md)).

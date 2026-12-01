@@ -34,8 +34,14 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
         break;
     case 15: case 36: case 55: case 63: pad.btn.a=1;break;
     case 42:
+        debugf("MR64 cold note stage=%d unlocked=%d bonus=%x perfect=%x best=%d\n",(int)m->stage,(int)m->unlocked,
+               m->bonus_access,m->perfect_bonuses,(int)m->best_bonus_percent[BONUS_OWNER]);
+        // An earlier perfect stage (such as an 84/84 Temple) legitimately
+        // opens its own bonus too, so require this owner's bonus rather
+        // than an exact set; only the played bonus may be marked perfect.
         if (m->screen!=MENU_PLAY || m->stage!=SAVED_STAGE || m->unlocked!=SAVED_STAGE ||
-            m->bonus_access!=(1u<<BONUS_OWNER) || m->perfect_bonuses!=m->bonus_access || m->best_bonus_percent[BONUS_OWNER]!=100)
+            !(m->bonus_access&(1u<<BONUS_OWNER)) || m->perfect_bonuses!=(1u<<BONUS_OWNER) ||
+            m->best_bonus_percent[BONUS_OWNER]!=100)
             harness_done("fail cold perfect " BONUS_NAME " note");
         break;
     case 50: case 68: pad.btn.d_up=1;break;
