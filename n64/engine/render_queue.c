@@ -18,6 +18,10 @@ void render_fence_wait(render_fence_t sequence) {
     rspq_flush();
     uint32_t start=(uint32_t)get_ticks_us();
     while ((int32_t)(sequence-completed)>0) {
+#ifdef LIBDRAGON_MR64_FZ_COMPAT
+        // Mupen64Plus FZ can ignore the first wake-up; repeat it while waiting.
+        rspq_flush();
+#endif
         assertf((uint32_t)get_ticks_us()-start<250000,"RDP render fence %lu stalled at %lu",
                 (unsigned long)sequence,(unsigned long)completed);
     }

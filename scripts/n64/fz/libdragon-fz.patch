@@ -1,0 +1,489 @@
+diff --git a/boot/Makefile b/boot/Makefile
+index b6b978675..a626b82f8 100644
+--- a/boot/Makefile
++++ b/boot/Makefile
+@@ -30,6 +30,7 @@ N64_CFLAGS += -DN64 -Os -Wall -Werror -Wno-error=deprecated-declarations -fdiagn
+ N64_CFLAGS += -Wno-error=unused-function -ffreestanding -nostdlib -ffunction-sections
+ N64_CFLAGS += -G0 # gp is not initialized (don't use it)
+ N64_CFLAGS += -mabi=32 -mgp32 -mfp32 -msingle-float # Can't compile for 64bit ABI because DMEM/IMEM don't support 64-bit access
++N64_CFLAGS += -mno-branch-likely # MR64 FZ compatibility: Mupen64Plus FZ's dynarec crashes on this loader's likely branches
+ #N64_CFLAGS += -flto
+ 
+ N64_ASFLAGS = -mtune=vr4300 -march=vr4300
+@@ -65,8 +66,7 @@ build/%.o: %.c
+ # this simple transformation so we do it ourselves by replacing jal/j with bal/b
+ # on the assembly output of the compiler.
+ 	$(N64_CC) -S -c $(N64_CFLAGS) -o $@.s $<
+-	$(SED) -i 's/\bjal\b/bal/g' $@.s
+-	$(SED) -i 's/\bj\b/b/g' $@.s
++	# MR64 FZ compatibility: code runs at its link address; keep jal/j.
+ 	$(N64_AS) $(N64_ASFLAGS) -o $@ $@.s
+ 
+ build/%.o: %.S
+diff --git a/boot/cleanup.c b/boot/cleanup.c
+index 4f37c7264..7dc16c4c1 100644
+--- a/boot/cleanup.c
++++ b/boot/cleanup.c
+@@ -55,11 +55,8 @@ void stage3(uint32_t entrypoint)
+     // Clear the reserved portion of RDRAM. To create a SP_WR_LEN value that works,
+     // we assume the reserved size is a multiple of 1024. It can be made to work
+     // also with other sizes, but this code will need to be adjusted.
+-    while (*SP_DMA_FULL) {}
+-    *SP_RSP_ADDR = 0xA4001000;
+-    *SP_DRAM_ADDR = memsize - TOTAL_RESERVED_SIZE;
+-    _Static_assert((TOTAL_RESERVED_SIZE % 1024) == 0, "TOTAL_RESERVED_SIZE must be multiple of 1024");
+-    *SP_WR_LEN = (((TOTAL_RESERVED_SIZE >> 10) - 1) << 12) | (1024-1);
++    // MR64 FZ compatibility: this stage now runs from the reserved RDRAM
++    // area, so leave it in place instead of clearing it.
+ 
+     // Clear DMEM (leave only the boot flags area intact). Notice that we can't
+     // call debugf anymore after this, because a small piece of debugging code
+diff --git a/boot/ipl3.c b/boot/ipl3.c
+index 41e4d9773..fd2325a76 100644
+--- a/boot/ipl3.c
++++ b/boot/ipl3.c
+@@ -272,12 +272,16 @@ void stage1(void)
+     C0_WRITE_COMPARE(0);
+ 	C0_WRITE_WATCHLO(0);
+ 
+-    int memsize;
++    int memsize = 0;
+     bool bbplayer = (*MI_VERSION & 0xF0) == 0xB0;
+ 
+     if (!bbplayer && *RI_SELECT == 0) {
+         memsize = rdram_init(mem_bank_init);
+-    } else {
++    }
++    // MR64 FZ compatibility: Mupen64Plus FZ's RDRAM current-calibration
++    // emulation makes rdram_init() report zero memory. Fall back to the
++    // warm-boot probe below, which only needs ordinary RDRAM accesses.
++    if (!memsize) {
+         if (bbplayer) {
+             // iQue doesn't have a IPL2 and the OS provides boot flags already in lowmem.
+             // Read the ones we need for our bootflags.
+diff --git a/boot/ipl3_prod.ld b/boot/ipl3_prod.ld
+index 5275770fe..6b529bdc3 100644
+--- a/boot/ipl3_prod.ld
++++ b/boot/ipl3_prod.ld
+@@ -35,15 +35,22 @@ SECTIONS {
+     .text.ique 0xB0001000  : AT ( 0xA4001000 ) {
+         KEEP(*(.text.ique_trampoline))
+     }
+-    .text.stage23 0xB0001040  : AT ( 0xA4001040 ) {
++    /* MR64 FZ compatibility: stages 2 and 3 are linked to run at a fixed
++     * RDRAM address (start of the reserved area at 8 MiB). Mupen64Plus FZ's
++     * dynamic recompiler cannot run code from ROM and mis-links "bal", which
++     * the relocatable upstream loader relies on. */
++    .text.stage2hdr 0xB0001040  : AT ( 0xA4001040 ) {
+         __stage2_start = .;
+-        LONG(__stage2_end - __stage2_start);
++        LONG(__stage2_end - __stage2_vma);
+         LONG(0);
++    } > rom
++    .text.stage23 0x807F8000  : AT ( 0xA4001048 ) {
++        __stage2_vma = .;
+         KEEP(build/loader.o(.text.stage2))
+         KEEP(build/loader.o(.text .text.* .rodata .rodata.*))
+         KEEP(build/loader.o(.data .data.*))
++        KEEP(build/cleanup.o(.text .text.* .data .rodata .rodata.*))
+         . = ALIGN(8);
+         __stage2_end = .;
+-        KEEP(build/cleanup.o(.text .text.* .data .rodata .rodata.*))
+-    } > rom
++    }
+ }
+diff --git a/boot/loader.h b/boot/loader.h
+index 0c4ad6293..008b30692 100644
+--- a/boot/loader.h
++++ b/boot/loader.h
+@@ -11,7 +11,9 @@
+ 
+ #define TOTAL_RESERVED_SIZE      (LOADER_SIZE)
+ 
+-#define LOADER_BASE(memsize, stage2size)              (void*)(0x80000000 + (memsize) - (stage2size))
++// MR64 FZ compatibility: stages 2 and 3 are linked at the start of the
++// reserved area of an 8 MiB console (see ipl3_prod.ld).
++#define LOADER_BASE(memsize, stage2size)              ((void)(memsize), (void)(stage2size), (void*)0x807F8000)
+ #define STACK2_TOP(memsize, stage2size)               (LOADER_BASE(memsize, stage2size) - 16)
+ 
+ __attribute__((noreturn, far))
+diff --git a/include/cop0.h b/include/cop0.h
+index 077e77344..e004d781e 100644
+--- a/include/cop0.h
++++ b/include/cop0.h
+@@ -91,8 +91,10 @@
+  * invalid, or a virtual address for which an addressing error occurred.
+  */
+ #define C0_BADVADDR() ({ \
+-	uint64_t x; \
+-	asm volatile("dmfc0 %0,$8" : "=r" (x) : ); \
++	/* MR64 FZ compatibility: Mupen64Plus FZ lacks DMFC0; 32-bit read */ \
++	uint64_t x; int32_t x32; \
++	asm volatile("mfc0 %0,$8" : "=r" (x32) : ); \
++	x = (int64_t)x32; \
+ 	x; \
+ })
+ 
+diff --git a/include/emux.h b/include/emux.h
+index 076391bcc..59968268f 100644
+--- a/include/emux.h
++++ b/include/emux.h
+@@ -26,9 +26,9 @@
+ 
+ 
+ /** @brief Assemble a single emux opcode */
+-#define EMUX_OP(ext, rd, rt, code) \
+-    ((0b010000 << 26) | (1 << 25) | ((ext) & 0x3F) | \
+-    (((rd) & 0x1F) << 20) | (((rt) & 0x1F) << 15) | (((code) & 0x1FF) << 6))
++// MR64 FZ compatibility: Mupen64Plus FZ stops on these reserved COP0
++// encodings, so assemble every EMUX operation as a NOP (0x00000000).
++#define EMUX_OP(ext, rd, rt, code) 0
+ 
+ /** 
+  * @name EMUX opcodes
+@@ -166,20 +166,10 @@ extern "C" {
+ LIBDRAGON_PREVIEW_API
+ inline uint32_t emux_detect(int subcode)
+ {
+-    /*
+-     * GCC can't easily feed the destination register number into a raw `.word`
+-     * encoding. A simple MIPS64-friendly pattern is:
+-     *  1) encode the instruction to write into a fixed scratch GPR (here: t0)
+-     *  2) copy the scratch GPR into a GCC output register
+-     */
+-    const int REG_T0 = 8;
+-    register uint64_t result asm("t0") = 0;
+-
+-    __asm__ __volatile__(
+-        " .word %1\n"
+-        : "+r"(result) : "i"(EMUX_XDETECT(REG_T0, subcode)) : "memory");
+-
+-    return result;
++    // MR64 FZ compatibility: Mupen64Plus FZ stops on the reserved COP0
++    // encoding used for detection, so report that EMUX is absent.
++    (void)subcode;
++    return 0;
+ }
+ 
+ /**
+diff --git a/include/rsp.h b/include/rsp.h
+index 10696cb60..000937b0d 100644
+--- a/include/rsp.h
++++ b/include/rsp.h
+@@ -551,10 +551,14 @@ void rsp_read_data(void* data, unsigned long size, unsigned int dmem_offset);
+  *                         the application should wait for such a long time.
+  * 
+  */
++/// MR64 FZ compatibility build marker (see rspq.c: __rspq_fz_kick).
++#define LIBDRAGON_MR64_FZ_COMPAT 1
++void __rspq_fz_kick(void);
++
+ #define RSP_WAIT_LOOP(timeout_ms) \
+     for (uint32_t __t = TICKS_READ() + TICKS_FROM_MS(timeout_ms); \
+          TICKS_BEFORE(TICKS_READ(), __t) || (rsp_crashf("wait loop timed out (%d ms)", timeout_ms), false); \
+-         __rsp_check_assert(__FILE__, __LINE__, __func__))
++         __rspq_fz_kick(), __rsp_check_assert(__FILE__, __LINE__, __func__))
+ 
+ static inline __attribute__((deprecated("use rsp_load_code instead")))
+ void load_ucode(void * start, unsigned long size) {
+diff --git a/include/rsp_queue.inc b/include/rsp_queue.inc
+index ef99fd788..e77681b34 100644
+--- a/include/rsp_queue.inc
++++ b/include/rsp_queue.inc
+@@ -893,6 +893,11 @@ RSPQCmd_RdpSetBuffer_RdpWait:
+     #############################################################
+     .func RSPQCmd_RdpAppendBuffer
+ RSPQCmd_RdpAppendBuffer:
++    # MR64 FZ compatibility: a0 still carries the RSPQ command ID in its top
++    # byte. Hardware ignores it, but Mupen64Plus FZ's ParaLLEl RSP and
++    # Angrylion use DP_END unmasked and walk far past the command list.
++    sll a0, 8
++    srl a0, 8
+     lbu t0, %lo(RDPQ_SYNCFULL_ONGOING)
+     bnez t0, JrRa
+     sw a0, %lo(RDPQ_CURRENT)
+diff --git a/src/dma.c b/src/dma.c
+index 11fba0bfe..637bf660a 100644
+--- a/src/dma.c
++++ b/src/dma.c
+@@ -15,6 +15,22 @@
+ #include "interrupt.h"
+ #include "debug.h"
+ #include "utils.h"
++
++// MR64 FZ compatibility: Mupen64Plus FZ cannot access the PI bus through the
++// 64-bit XKPHYS mapping. Use KSEG1 for the 512 MiB it covers.
++static inline uint32_t mr64_pi_read32(uint64_t addr) {
++    uint32_t offset = (uint32_t)addr;
++    if (offset < 0x20000000u)
++        return *(volatile uint32_t *)(uintptr_t)(0xA0000000u | offset);
++    return sys_vaddr_read32(addr);
++}
++static inline void mr64_pi_write32(uint64_t addr, uint32_t value) {
++    uint32_t offset = (uint32_t)addr;
++    if (offset < 0x20000000u)
++        *(volatile uint32_t *)(uintptr_t)(0xA0000000u | offset) = value;
++    else
++        sys_vaddr_write32(addr, value);
++}
+ #include "regsinternal.h"
+ #include "interrupt_internal.h"
+ #include "kernel/kernel_internal.h"
+@@ -127,7 +143,7 @@ static void pi_cpu_read(void *ram_address, pi_addr_t pi_address, unsigned long l
+     while (len) {
+         unsigned int offset = pi_address & 3;
+         unsigned int count = MIN(len, 4 - offset);
+-        uint32_t word = sys_vaddr_read32(VirtualUncachedAddr64(pi_address ^ offset));
++        uint32_t word = mr64_pi_read32(VirtualUncachedAddr64(pi_address ^ offset));
+         const uint8_t *bytes = (const uint8_t*)&word;
+         memcpy(ram, bytes + offset, count);
+ 
+@@ -528,7 +544,7 @@ uint32_t io_read(pi_addr_t pi_address)
+     vaddr64_t va64 = VirtualUncachedAddr64(pi_address);
+ 
+     uint32_t sr = dma_wait_and_disable_interrupts();
+-    uint32_t retval = sys_vaddr_read32(va64);
++    uint32_t retval = mr64_pi_read32(va64);
+     __enable_interrupts(sr);
+ 
+     return retval;
+@@ -550,7 +566,7 @@ void io_write(pi_addr_t pi_address, uint32_t data)
+     vaddr64_t va64 = VirtualUncachedAddr64(pi_address);
+ 
+     uint32_t sr = dma_wait_and_disable_interrupts();
+-    sys_vaddr_write32(va64, data);
++    mr64_pi_write32(va64, data);
+     __enable_interrupts(sr);
+ }
+ 
+@@ -572,4 +588,4 @@ void __dma_init(void)
+ 
+     register_PI_handler(pi_interrupt);
+     set_PI_interrupt(1);
+-}
+\ No newline at end of file
++}
+diff --git a/src/entropy.c b/src/entropy.c
+index f589eb168..f032c006e 100644
+--- a/src/entropy.c
++++ b/src/entropy.c
+@@ -8,6 +8,7 @@
+ #include "entropy_internal.h"
+ #include "rand_internal.h"
+ #include "interrupt_internal.h"
++#include "interrupt.h"
+ #include <stdatomic.h>
+ #include <string.h>
+ 
+@@ -93,7 +94,11 @@ __attribute__((noinline))
+ static void reseed_from_entropy(void) {
+     __entropy_add_internal();
+     uint64_t e = __entropy_get();
+-    atomic_fetch_xor_explicit(&xs_state, e, memory_order_relaxed);
++    // MR64 FZ compatibility: avoid LLD/SCD (see rand.c).
++    volatile uint64_t *s = (volatile uint64_t *)&xs_state;
++    disable_interrupts();
++    *s ^= e;
++    enable_interrupts();
+ }
+ 
+ int getentropy(void *buf, size_t len) {
+diff --git a/src/inthandler.S b/src/inthandler.S
+index 439983f7d..7df98e8d9 100644
+--- a/src/inthandler.S
++++ b/src/inthandler.S
+@@ -210,12 +210,16 @@ exception_coprocessor_fpu:
+ 	nop
+ 
+ interrupt:
+-	# This is an interrupt. 
+-	# First of all, disable FPU coprocessor so that we can avoid saving FPU
+-	# registers altogether.
++	# This is an interrupt.
++	# MR64 FZ compatibility: Mupen64Plus FZ can re-enter this handler, which
++	# defeats the lazy FPU save below (interrupt_exception_frame is cleared by
++	# the inner interrupt). Keep the FPU enabled and save the caller-saved FPU
++	# registers eagerly instead; end_interrupt restores them because CU1 is set.
+ 	mfc0 t0, C0_SR
+-	and t0, ~SR_CU1
++	or t0, SR_CU1
+ 	mtc0 t0, C0_SR
++	jal save_fpu_regs
++	move a0, sp
+ 
+ 	# If a FPU instruction is executed during the interrupt handler, a nested
+ 	# exception will trigger. The nested handler will enable the FPU and save
+diff --git a/src/mi_memset.S b/src/mi_memset.S
+index 60876e958..1ca5db94a 100644
+--- a/src/mi_memset.S
++++ b/src/mi_memset.S
+@@ -79,7 +79,8 @@ __mi_memset64:
+     # We are now 8-byte aligned. 
+     # Fallback to CPU memset if not supported on hardware (iQue)
+     lw t0, %gprel(__boot_consoletype)(gp)
+-    bnez t0, .Lcpu_memset
++    # MR64 FZ compatibility: always use the CPU path (no MI repeat mode).
++    b .Lcpu_memset
+      nop
+      # From now on, we will be using
+      # the repeat mode. Setup registers
+diff --git a/src/rand.c b/src/rand.c
+index b3f9aca97..d7bdf6ae6 100644
+--- a/src/rand.c
++++ b/src/rand.c
+@@ -7,6 +7,7 @@
+ #include "rand_internal.h"
+ #include "n64types.h"
+ #include "entropy.h"
++#include "interrupt.h"
+ #include <stdatomic.h>
+ #include <unistd.h>
+ #include <string.h>
+@@ -16,17 +17,17 @@ uint64_t __xorshift64_mul_K = 0x2545F4914F6CDD1Dull;
+ 
+ __attribute__((noinline))
+ uint64_t __xorshift64(_Atomic uint64_t *state) {
+-    uint64_t old = atomic_load_explicit(state, memory_order_relaxed);
+-    while (1) {
+-        uint64_t x = old;
+-        x ^= x >> 12;
+-        x ^= x << 25;
+-        x ^= x >> 27;
+-        if (atomic_compare_exchange_weak_explicit(
+-                state, &old, x,
+-                memory_order_relaxed, memory_order_relaxed))  
+-            return x * __xorshift64_mul_K;
+-    }
++    // MR64 FZ compatibility: Mupen64Plus FZ does not implement LLD/SCD.
++    // The N64 has a single CPU, so masking interrupts is sufficient.
++    volatile uint64_t *s = (volatile uint64_t *)state;
++    disable_interrupts();
++    uint64_t x = *s;
++    x ^= x >> 12;
++    x ^= x << 25;
++    x ^= x >> 27;
++    *s = x;
++    enable_interrupts();
++    return x * __xorshift64_mul_K;
+ }
+ 
+ __attribute__((noinline))
+diff --git a/src/rdpq/rdpq.c b/src/rdpq/rdpq.c
+index 4ec98fedf..94df824da 100644
+--- a/src/rdpq/rdpq.c
++++ b/src/rdpq/rdpq.c
+@@ -423,7 +423,10 @@ volatile int __rdpq_syncpoint_at_syncfull;
+  * callback.
+  */
+ static void __rdpq_interrupt(void) {
+-    assertf(*SP_STATUS & SP_STATUS_SIG_RDPSYNCFULL, "Unexpected RDP interrupt");
++    // MR64 FZ compatibility: Mupen64Plus FZ raises a DP interrupt after every
++    // DP_END write, not only after SYNC_FULL. Ignore the extra ones.
++    if (!(*SP_STATUS & SP_STATUS_SIG_RDPSYNCFULL))
++        return;
+ 
+     // Fetch the current RDP buffer for tracing
+     if (rdpq_trace_fetch) rdpq_trace_fetch(false);
+diff --git a/src/rdpq/rsp_rdpq.S b/src/rdpq/rsp_rdpq.S
+index a8f7f06cc..e4ba23b37 100644
+--- a/src/rdpq/rsp_rdpq.S
++++ b/src/rdpq/rsp_rdpq.S
+@@ -551,7 +551,8 @@ RDPQCmd_SyncFull:
+     mfc0 t1, COP0_DP_CLOCK
+ #endif
+     jal SpStatusWait
+-    li t2, SP_STATUS_SIG_RDPSYNCFULL | SP_STATUS_SIG_SYNCPOINT
++    # MR64 FZ compatibility: syncpoints no longer use SIG2 (see rspq.c).
++    li t2, SP_STATUS_SIG_RDPSYNCFULL
+ #if RSPQ_PROFILE
+     mfc0 t0, COP0_DP_CLOCK
+     lw t2, %lo(RSPQ_PROFILE_START_TIME)
+diff --git a/src/rspq/rspq.c b/src/rspq/rspq.c
+index fcf358c98..f2b63e0b1 100644
+--- a/src/rspq/rspq.c
++++ b/src/rspq/rspq.c
+@@ -511,14 +511,11 @@ static void rspq_sp_interrupt(void)
+     uint32_t status = *SP_STATUS;
+     uint32_t wstatus = 0;
+ 
+-    // Check if a syncpoint was reached by RSP. If so, increment the
+-    // syncpoint done ID and clear the signal.
+-    if (status & SP_STATUS_SIG_SYNCPOINT) {
++    // MR64 FZ compatibility: syncpoints are written to RDRAM by the RSP
++    // (see rspq_syncpoint_new), because Mupen64Plus FZ reuses SIG2 as its
++    // legacy task-done flag. Just acknowledge any stray SIG2.
++    if (status & SP_STATUS_SIG_SYNCPOINT)
+         wstatus |= SP_WSTATUS_CLEAR_SIG_SYNCPOINT;
+-        ++__rspq_syncpoints_done[0];
+-        // writeback to memory; this is required for RDPQCmd_SyncFull to fetch the correct value 
+-        data_cache_hit_writeback(&__rspq_syncpoints_done[0], 4);
+-    }
+     if (status & SP_STATUS_SIG0) {
+         wstatus |= SP_WSTATUS_CLEAR_SIG0;
+         if (rdpq_trace_fetch) rdpq_trace_fetch(true);
+@@ -795,7 +792,7 @@ void rspq_init(void)
+     
+     // Init syncpoints
+     rspq_syncpoints_genid = 0;
+-    __rspq_syncpoints_done[0] = 0;
++    *(volatile int*)UncachedAddr(&__rspq_syncpoints_done[0]) = 0;
+ 
+     // Init blocks
+     rspq_block = NULL;
+@@ -1223,6 +1220,18 @@ void rspq_flush(void)
+     if (rdpq_trace) rdpq_trace();
+ }
+ 
++/// MR64 FZ compatibility: Mupen64Plus FZ drops SP_STATUS writes while its
++/// SP_INT event is pending and never resumes the RSP by itself afterwards.
++/// Re-issue the wake-up on every wait-loop iteration while the queue runs.
++/// On hardware this only repeats a harmless CLEAR_HALT/SET_SIG_MORE write.
++void __rspq_fz_kick(void)
++{
++    if (!rspq_is_running) return;
++    MEMORY_BARRIER();
++    *SP_STATUS = SP_WSTATUS_SET_SIG_MORE | SP_WSTATUS_CLEAR_HALT | SP_WSTATUS_CLEAR_BROKE;
++    MEMORY_BARRIER();
++}
++
+ void rspq_highpri_begin(void)
+ {
+     assertf(!rspq_block, "cannot switch to highpri mode while creating a block");
+@@ -1652,25 +1661,22 @@ rspq_syncpoint_t rspq_syncpoint_new(void)
+     assertf(!rspq_queue_recording, "cannot create syncpoint in a queue");
+     assertf(rspq_ctx != &highpri, "cannot create syncpoint in highpri mode");
+ 
+-    // To create a syncpoint, schedule a CMD_TEST_WRITE_STATUS command that:
+-    //   1. Wait for SP_STATUS_SIG_SYNCPOINT to go zero. This is cleared in
+-    //      the RSP interrupt routine and basically make sure that any other
+-    //      pending interrupt had been acknowledged. Otherwise, we might
+-    //      end up coalescing multiple RSP interrupts, and thus missing
+-    //      syncpoints (as we need exactly one handled interrupt per syncpoint).
+-    //   2. Write SP_STATUS with SP_WSTATUS_SET_SIG_SYNCPOINT and SP_WSTATUS_SET_INTR,
+-    //      forcing a new RSP interrupt to be generated. The interrupt routine
+-    //      (#rspq_sp_interrupt) will notice the SP_STATUS_SIG_SYNCPOINT and know
+-    //      that the interrupt has been generated for a syncpoint.
+-    rspq_int_write(RSPQ_CMD_TEST_WRITE_STATUS, 
+-        SP_WSTATUS_SET_INTR | SP_WSTATUS_SET_SIG_SYNCPOINT,
+-        SP_STATUS_SIG_SYNCPOINT);
+-    return ++rspq_syncpoints_genid;
++    // MR64 FZ compatibility: instead of a signal plus interrupt, the RSP
++    // stores the new syncpoint ID in the last 8 bytes of the RSPQ scratch
++    // area and DMAs them to __rspq_syncpoints_done. This avoids SIG2, which
++    // Mupen64Plus FZ sets and clears as a task-done flag, and does not need
++    // the SP interrupt that FZ drops while the RSP keeps running.
++    rspq_syncpoint_t id = ++rspq_syncpoints_genid;
++    uint32_t scratch = offsetof(rsp_queue_t, banner) + 24;
++    rspq_int_write(RSPQ_CMD_WRITE_WORD, scratch, id);
++    rspq_dma_to_rdram((void*)&__rspq_syncpoints_done[0], scratch, 8, false);
++    return id;
+ }
+ 
+ bool rspq_syncpoint_check(rspq_syncpoint_t sync_id) 
+ {
+-    int difference = (int)((uint32_t)(sync_id) - (uint32_t)(__rspq_syncpoints_done[0]));
++    uint32_t done = *(volatile uint32_t*)UncachedAddr(&__rspq_syncpoints_done[0]);
++    int difference = (int)((uint32_t)(sync_id) - done);
+     return difference <= 0;
+ }
+ 

@@ -379,3 +379,95 @@ these eight seconds. The command recorder covered the single-worker branch
 of Angrylion, and retained zero commands in this run. A follow-up sets the
 plugin's Parallel option to false before opening the ROM so the recorder
 can inspect the command sequence at the rendering fault.
+
+## Stock M64Plus FZ: New Game, Temple control, save, exit and reload
+
+On December 1, 2026 the publisher-signed **M64Plus FZ 3.0.335 (beta)-free**
+APK (package `org.mupen64plusae.v3.fzurita`, signer CN=Francisco Zurita,
+certificate SHA-256 `1bce027ba4e92935b22176468754e0ce7bf79490ac825507e395265c12f5316d`,
+APK SHA-256 `896a2b1a07b949991f0bc86bcbd090b35cc0f83306c04ef7a0417e35e3a35623`)
+ran unmodified on the private Android 15 arm64 virtual device.
+
+**Reproduced failure.** The delivered `e02248a` campaign (SHA-256
+`68b872e3…0b94`) with FZ's default GlideN64-Very-Accurate profile logged
+`IPL3 detected 64 MB of RDRAM != 8 MB`, then `Compile at bogus memory
+address: 80800000`, and returned to the gallery. That matches the owner's
+report and upstream mupen64plus-core issue #1185.
+
+**Passing build.** The FZ compatibility cartridge from this branch
+(`bash scripts/n64/fz_campaign.sh LABEL STAGED`, candidate 12, SHA-256
+`3232949696a48cccafa790feeefc6cbab2e41c9348c679d02958a6642376afb0`, 62,373,888
+bytes) passed the owner's acceptance path in the stock app:
+
+| Step | Result |
+| --- | --- |
+| Title | Illustrated title and PRESS START drawn by FZ's Angrylion Plus |
+| Start → Start Temple | Temple slide, landing sounds, NGCAVE with HUD (3 hats, 0/84) |
+| Control Max | Touch stick moved Max from z 176.49 to 174.63 with footsteps |
+| Save | Pause → L: `pak saved slot=A generation=1 bytes=12833 pages=51 crc=936523c7` |
+| Exit | FZ menu → Exit → OK; emulation process ended |
+| Fresh launch → Load Game → The Temple | `pak loaded slot=A generation=1 crc=936523c7`, Max at z 174.632507, play resumed |
+
+Required FZ settings: copy the built-in **Software-Renderer** emulation
+profile (Angrylion Plus video, ParaLLEl RSP), set **R4300 emulator** to
+**Cached interpreter** and turn **Threaded mode** off, then assign it to the
+game. FZ's default GlideN64/HLE profile cannot run libdragon's own RSP
+microcode, its dynamic recompiler mis-links the loader's code, and the
+multithreaded Angrylion mode corrupted low RDRAM.
+
+Pacing on the virtual device was 20–27 fps by the game's clock in the
+cave. Physical phone speed, sound quality, rendering accuracy against the
+Mac reference and Kishi input are not yet measured.
+
+**This cartridge is emulator-only.** Its IPL3 is modified and unsigned, so a
+real N64 will not boot it. Keep the RetroArch/ParaLLEl and console builds on
+the standard SDK.
+
+### Why stock FZ failed, layer by layer
+
+Each item is a cartridge-side change in `scripts/n64/fz/libdragon-fz.patch`
+(applied to the pinned libdragon `39d0d60` in a private SDK prefix; tiny3d
+`49c2537` is rebuilt against it).
+
+1. **RDRAM detection.** FZ's RDRAM model ends its current-calibration
+   emulation on the broadcast MODE write, before libdragon's IPL3 calibrates,
+   so `rdram_init()` reports zero memory. The FZ IPL3 falls back to the
+   warm-boot memory probe.
+2. **Loader execution.** FZ's dynarec crashed compiling the relocatable
+   stage 2 (`bal`, reached through `new_recompile_block` →
+   `set_jump_target`), and cannot run stage 3 from ROM. Stages 2 and 3 are
+   linked at `0x807F8000` and use ordinary jumps; the reserved area is left
+   uncleared. The dynarec still crashes on this loader, hence the cached
+   interpreter.
+3. **Unsupported instructions.** EMUX opcodes (inspector, debug, mixer,
+   H.264) are assembled as NOPs; 64-bit atomics no longer use LLD/SCD;
+   BadVAddr is read with `mfc0`; PI access uses KSEG1 instead of XKPHYS.
+4. **Syncpoints.** FZ treats SP SIG2 as a task-done flag. Syncpoint IDs are
+   now written to RDRAM by the RSP with WRITE_WORD + DMA.
+5. **Interrupt FPU state.** Lazy FPU enabling in interrupts failed on FZ;
+   the interrupt handler saves FPU registers eagerly.
+6. **DP_END top byte.** libdragon's RDP write pointer carries the RSPQ
+   command ID in its top byte. FZ's ParaLLEl RSP and Angrylion use it
+   unmasked and walked about 150 MB past the list, decoding data as commands
+   (`SET_OTHER_MODES afafafff`) until Angrylion reported `RDP crashed`.
+   `RSPQCmd_RdpAppendBuffer` now clears the top byte.
+7. **Lost wake-ups.** FZ ignores SP_STATUS writes while its own SP_INT
+   event is pending and does not resume the RSP afterwards. Wait loops repeat
+   the CLEAR_HALT/SET_SIG_MORE wake-up, and the compatibility renderer's RDP
+   fence does the same in FZ builds.
+8. **Spurious DP interrupts.** FZ raises a DP interrupt after every DP_END
+   write; rdpq ignores those without SYNC_FULL.
+
+The diagnostic observer in `scripts/n64/fz/observer` runs a ROM on the stock
+APK's own core and ParaLLEl RSP libraries with a headless RDP stand-in that
+mirrors Angrylion's command parsing. It reproduced items 6 and 7 before the
+app tests.
+
+### Reproduction
+
+`fz_campaign.sh` rebuilt the SDK from the committed patch and relinked the
+campaign. The executable section is identical to candidate 12 (disassembly
+MD5 `5aae4c271fb7859ab4e06862242884a5`) and the IPL3 bytes match; the ROM
+hash differs because absolute SDK paths are embedded in the symbol data.
+Byte-identical reproduction needs a path map for the SDK prefix.
+
