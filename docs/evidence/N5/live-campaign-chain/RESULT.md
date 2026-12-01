@@ -752,3 +752,12 @@ Android run disables the 18 serial picture dumps while retaining the forced
 draws, game data and RSP selection. The comparison build with dumps enabled
 reproduced the original linked ELF byte for byte. The packed ROM symbol
 table differed in size. The no-dump result is pending.
+
+In the capture log, every one of the 18 starvation reports immediately
+followed the end of a serial framebuffer dump. In the no-dump comparison,
+the first stage cleared and entered Cat Caves with zero starvation reports
+through the transition. All 304 sampled Temple states, 31 music requests
+and 91 pickup sound events matched the route over 75,739 inputs. Between
+its first and last input, Temple mixed 39,872,000 stereo frames without
+the dumps and 39,882,752 with them. The full nine-stage no-dump mixer
+result is still pending.
