@@ -1,12 +1,13 @@
-Montezuma's Return! for RetroArch on Android
+Montezuma's Return! for RetroArch and M64Plus FZ on Android
 Private N64 test builds
 
 Extract this ZIP on your phone. Full-Campaign-ParaLLEl.n64 contains all nine normal
 stages and the ending. Temple-Demo-ParaLLEl.n64 is the smaller standalone first level.
 
 These cartridges have been tested with RetroArch and its ParaLLEl N64 core
-on virtual Android 15. M64Plus FZ currently fails during startup. If your
-phone uses FZ, use RetroArch for this playtest.
+on virtual Android 15. If your phone uses M64Plus FZ, see "Playing in
+M64Plus FZ" below; FZ needs its own cartridge, FZ/Campaign-FZ.z64, when
+this ZIP includes it. Physical phones have not been tested yet.
 
 1. In RetroArch, install the ParaLLEl N64 core. Under Settings > Directory,
    find the Config directory. Copy both .opt files into its ParaLLEl N64
@@ -42,6 +43,20 @@ C-down look up and down. In Pause, L saves and R opens Load Game.
 
 With RetroArch's own N64 overlay, tap its small stick icon if it shows
 four directional arrows. In portrait the switch is just left of Start.
+
+Playing in M64Plus FZ
+FZ cannot run the RetroArch cartridges. Use FZ/Campaign-FZ.z64 instead.
+It is built for emulators and has not been tested on a real N64.
+
+1. In FZ, open Profiles > Emulation, copy the built-in Software-Renderer
+   profile and edit the copy. Set R4300 emulator to Cached interpreter and
+   turn Threaded mode off. FZ's default GlideN64 profile does not work.
+2. Add Campaign-FZ.z64 with the menu's Refresh ROMs > Select File. Tap the
+   game, open Settings and choose your new profile as its emulation
+   profile.
+3. Tap the game and choose Start. Save from Pause with L, as above. To
+   continue later, choose Start again (not Resume) and pick Load Game on
+   the title menu.
 
 Using a controller
 Assign the controller to port one in RetroArch. For the original Razer

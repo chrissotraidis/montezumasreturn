@@ -27,7 +27,7 @@ def overlay_files():
                 for path in sorted(base.rglob("*")) if path.is_file()}
 
 
-def package(temple, campaign, output):
+def package(temple, campaign, output, fz=None):
     options = subprocess.check_output(["bash", ROOT / "scripts/n64/launch_parallel_demo.sh", "--print-core-options"])
     files = {}
     for folder, big, little, name in (
@@ -45,6 +45,9 @@ def package(temple, campaign, output):
     files["Android Play Guide.txt"] = (ROOT / "n64/ANDROID_PLAY_GUIDE.txt").read_bytes()
     files["Runtime and Font Notices.txt"] = (ROOT / "n64/REVIEW_NOTICES.txt").read_bytes()
     files.update(overlay_files())
+    if fz is not None:
+        # The separate M64Plus FZ cartridge from scripts/n64/fz_campaign.sh.
+        files["FZ/Campaign-FZ.z64"] = (fz / "Campaign-FZ.z64").read_bytes()
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
@@ -70,5 +73,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("temple", "campaign", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--fz", type=Path, help="fz_campaign.sh output directory to include")
     args = parser.parse_args()
-    package(args.temple, args.campaign, args.output)
+    package(args.temple, args.campaign, args.output, args.fz)
