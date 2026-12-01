@@ -63,11 +63,37 @@ cmp build/n64/campaign-assets/release-02/Campaign-Entry.n64 Full-Campaign-ParaLL
 cmp build/n64/campaign-assets/release-02/Campaign-Entry.opt Full-Campaign-ParaLLEl.opt   # identical
 ```
 
-## Not covered by this run
+## The nine earned Boss Starts (alternate X layouts) from the final map
+
+`bash scripts/n64/live_campaign_ending.sh boss-map build/n64/campaign-assets/release-02 boss-map-bc2143d-01 <nine route directories>`
+ran on source `bc2143d` with the release staged data (boss-starts assembly)
+and the same nine recordings (`MR64_PLAYER_OPENING=1 MR64_RDP_COMPAT=1
+MR64_SHORT_FRAME_ROWS=1`). After New Game, all nine stages and the ending,
+the cartridge used the earned map to open each stage's Boss Start, from
+Halls back to Temple. It verified that each one entered its X layout and
+returned to the map:
+`MR64 DONE ok live full campaign ending chain and nine earned Boss Starts frames=218005`.
+
+| Stage | Boss Start room | Restored score | Treasure / total |
+| --- | --- | ---: | --- |
+| Temple | PLACEX | 47,450 | 69 / 84 |
+| Cat Caves | ZX | 26,900 | 29 / 88 |
+| Lair | SURFACEX | 17,700 | 20 / 129 |
+| Dragonfly | DROPITX | 52,000 | 60 / 60 |
+| Monkey | GONE2X | 12,600 | 18 / 113 |
+| Circus | KGROOMX | 17,000 | 22 / 99 |
+| Spikes | SWITCHDX | 16,500 | 20 / 109 |
+| Rat Race | RBOSSX | 12,300 | 13 / 84 |
+| Halls | MROOMX | 21,000 | 18 / 69 |
+
+The host checker independently matched every checkpoint's score, time and
+count, plus all 1,755 stage states. The music order checks passed for all
+nine stages. The mixer delivered 236,453,888 stereo frames with 0 underruns
+and 0 clipped samples, and the ending drained its soundtrack.
+
+## Still not covered
 
 - Bonuses entered from their earned entrances inside one New Game. Only
   Temple's and Dragonfly's bonuses have been reached that way; all nine
   bonuses have perfect clears from their ordinary entrances.
-- Campaign selection of the nine alternate X layouts. Each has a direct
-  cartridge exit test only.
 - CXD4 RSP and Android runs of this exact cartridge.
