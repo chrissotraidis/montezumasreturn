@@ -733,3 +733,22 @@ pixel per axis of the Mac. The same 192 files matched the clean `a25d2a3`
 campaign. The ending-audio replay used an earlier objects.bin and a separate
 controller recording. A direct screenshot of the download at this earned
 entrance remains open. [Circus image measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers)
+
+### Revised New Game through the ending on ares and Android
+
+The same fixed-input cartridge cleared all nine regular stages from New Game
+on desktop ares and virtual Android 15 with the ParaLLEl RSP. Each run passed
+435,510 ordinary inputs, 1,755 sampled states, 137,416 controller changes,
+170 music requests and 373 pickup sounds. All 18 stage entrance and exit
+pictures matched across emulators at every RGB pixel. Each run presented all
+1,530 ending pictures, drained the soundtrack, restored the 32,000-point
+Halls result and returned to the map. The final FIFO observation distinguished
+one submitted silent buffer from zero remaining soundtrack buffers.
+
+The ares mixer reported 236,973,056 stereo frames, zero underruns and zero
+clipped samples. The Android capture run reported 232,306,176 frames, 18
+underruns and zero clipped samples. Its clean-audio gate failed. A paired
+Android run disables the 18 serial picture dumps while retaining the forced
+draws, game data and RSP selection. The comparison build with dumps enabled
+reproduced the original linked ELF byte for byte. The packed ROM symbol
+table differed in size. The no-dump result is pending.

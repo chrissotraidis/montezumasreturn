@@ -39,7 +39,7 @@ If RetroArch cannot browse the ROMs in Downloads, extract the private ZIP in the
 
 Copy the two `.opt` files to the **ParaLLEl N64** subfolder of the Config directory shown by RetroArch under **Settings → Directory**. Keep the ROM and profile basenames as supplied. If the file manager does not list a RetroArch destination, use the shared-storage or USB instructions for your device.
 
-On virtual Android 15, the stock Files app copied both ROMs and both profiles into the installed RetroArch document provider. The provider returned all four files with the playtest ZIP’s original SHA-256 values. For this isolated check, RetroArch’s test Config directory was `files/Montezuma` and its profiles went in `files/Montezuma/ParaLLEl N64`. The separate touch-launch check of these copies is pending.
+On virtual Android 15, the stock Files app copied both ROMs and both profiles into the installed RetroArch document provider. The provider returned all four files with the playtest ZIP’s original SHA-256 values. For this isolated check, RetroArch’s test Config directory was `files/Montezuma` and its profiles went in `files/Montezuma/ParaLLEl N64`. Both copies subsequently booted in the stock frontend, accepted touch jump and save, and restored their notes in fresh processes. [Touch and cold-load results](evidence/N64_DEMO/android-mupen/RESULT.md#playing-both-downloaded-roms-from-android-files)
 
 #### Copying over USB
 

@@ -332,3 +332,22 @@ optional feature query in the private inspector and debug objects exposed
 another unsupported instruction, this time in the SDK entropy initializer.
 Neither pair produced the callback report. The next pair uses the previously
 tested entropy object with the same private loader and DMA mapping.
+
+### Playing both downloaded ROMs from Android Files
+
+The stock Android 15 Files app copied the private 230a198 Temple and campaign
+ROMs and their matching profiles into RetroArch's document provider.
+Readback through that provider reproduced all four package checksums.
+The installed RetroArch frontend loaded each game-specific profile and
+accepted ordinary overlay input through New Game, Temple, jump, pause and
+save. The standalone note saved at 18.879986 seconds, generation 1,
+CRC c9ec8209. The campaign note saved at 18.047947, generation 1,
+CRC f5dec94d. Each run produced a 296,960-byte SaveRAM file on disk.
+
+Fresh frontend processes using copies of those SaveRAM files restored the
+same stage time, slot, generation, size and CRC through the touch menus.
+The standalone resumed from its title's Load Game item. The campaign
+resumed from its Temple slot. The game then accepted touch movement,
+jump and pause. The two pauses occurred at 25.248283 and 24.688257 seconds.
+These runs used the virtual device's touchscreen and its installed
+ParaLLEl-N64 core. Physical phone and Kishi verification remains open.

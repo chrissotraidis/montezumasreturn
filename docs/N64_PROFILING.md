@@ -565,3 +565,9 @@ filesystems, including 213 files for Temple and 2,736 for the campaign. Both
 little-endian ROMs matched the canonical images after reversing each word.
 The 244 core tests and 12 script tests passed. The paired sixteen-view virtual
 Android picture check is queued behind the ongoing campaign replay.
+
+Both Temple staircase test cartridges finished the sixteen matched views on
+virtual Android. All sixteen 320 × 240 RGB pictures matched pixel for pixel.
+The instrumented draws visited 330 placed sprite poses and zero emitted
+sprites. The revised path attempted 235 camera-basis calculations, including
+preparation before the first draw. Cartridge frame-rate impact remains open.
