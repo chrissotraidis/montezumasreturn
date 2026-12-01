@@ -1,0 +1,55 @@
+diff --git a/host/headless_main.cpp b/host/headless_main.cpp
+--- a/host/headless_main.cpp
++++ b/host/headless_main.cpp
+@@ -51,6 +51,7 @@
+ #include "../dx/dx.h"
+ 
+ #include <stdint.h>
++#include <algorithm>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -473,13 +474,29 @@
+     fflush(stdout);
+ }
+ 
+-// Renders exactly as much as the wall clock has passed, and no more.
+-void audio_pump() {
++// The clock the mix follows. Normally the wall clock the guest reads. On a
++// pinned run (RECOMP_PIN_CLOCK) the guest's clock moves per presented frame
++// instead, and a fast host can run it many times faster than the wall. Sounds
++// must then end on the guest's clock too: otherwise every sound outlives its
++// game time and the original's own sound table overflows ("increase
++// MAX_SOUNDS") on long, busy runs that a real-time player never hits.
++double audio_clock_seconds() {
++    if (host_time_source_is_pinned())
++        return boot_guest_millis() / 1000.0;
++    return boot_elapsed();
++}
++
++// Renders exactly as much as the clock has passed, and no more. The lead lets
++// a blocked guest's play cursor move a little past a pinned clock that only
++// advances when it presents.
++void audio_pump(double lead = 0.0) {
+     if (!g_audio_offline)
+         return;
+-    double elapsed = boot_elapsed();
++    double elapsed = audio_clock_seconds();
+     if (elapsed < 0)
+         return;
++    if (lead > 0 && host_time_source_is_pinned())
++        elapsed = std::max(elapsed, std::min(boot_elapsed(), elapsed + lead));
+     uint64_t want = (uint64_t)(elapsed * kAudioRate);
+     if (want <= g_audio_frames_rendered)
+         return;
+@@ -512,7 +529,9 @@
+     if (!g_audio_offline)
+         return 0;
+     uint64_t before = g_audio_frames_rendered;
+-    audio_pump();
++    // On a pinned run the guest clock stands still while the guest blocks, so
++    // allow up to a quarter second of lead for a movie waiting on its cursor.
++    audio_pump(0.25);
+     return g_audio_frames_rendered != before ? 1 : 0;
+ }
+ 
