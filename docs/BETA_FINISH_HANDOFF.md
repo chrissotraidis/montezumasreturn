@@ -33,6 +33,25 @@ The stock loader failed to enter a tiny control program during cold memory detec
 
 Start with [the FZ diagnostic record](https://github.com/chrissotraidis/montezumasreturn/blob/e02248a/docs/evidence/N64_DEMO/android-mupen/RESULT.md) and, on the original Mac, `android/diagonal/fz/vi-serial-history/history-log.txt` under the private logs root above. The December 1 single-worker run retained 64 display commands around a fill operation with depth comparison and depth writes enabled. Inspect the command addresses, lengths and source memory against what the game submitted. Determine whether command generation, command delivery or interpretation first diverges. Validate a proposed cartridge-side fix in **unmodified FZ**. A pass in a patched core is diagnostic evidence only. If stock FZ cannot run this renderer, document the demonstrated dependency and keep the compatibility gate open.
 
+
+### Status after the first FZ iteration (December 1, 2026)
+
+Stock M64Plus FZ 3.0.335 passed title → Start Temple → touch control → save → exit → fresh launch → load on virtual Android 15 with the emulator-only FZ cartridge from `codex/n64-fz-compat` (`8d42fbb`, candidate SHA-256 `32329496…afb0`). It needs a copy of FZ's Software-Renderer profile with the cached interpreter and threading off. Still open for FZ: the default dynarec (it crashes in the modified loader), byte-identical rebuilds (SDK paths are embedded), a signed loader if one ROM should serve both FZ and consoles, Mac-reference image and audio comparison, physical phone pacing, and Kishi. [Evidence](https://github.com/chrissotraidis/montezumasreturn/blob/8d42fbb/docs/evidence/N64_DEMO/android-mupen/RESULT.md#stock-m64plus-fz-new-game-temple-control-save-exit-and-reload)
+
+### Touch controls and the three-dot menu: adopt Harkinian Pad
+
+The owner's [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad) N64 touch overlay replaces the GalaxyPad-style controls. Use its design and accepted behavior rather than inventing a new layout:
+
+- grip-first landscape layout: stick low left with a separate compact D-pad; A/B/Z triangle and a smaller C diamond on the right; L, R and Start on the lower rails; nothing over the center of the picture;
+- separate accepted phone and tablet layouts, not a scaled copy of one;
+- the permanent `•••` menu button: upper-right on iPad, top-center during iPhone gameplay, moved out of the way while the menu is open, and still available when gameplay controls are off;
+- opening the menu removes the gameplay overlay and releases held input; closing it restores the overlay only when touch controls remain enabled;
+- dark translucent controls with thin light outlines, short labels, blue A, green B, red Start and amber C buttons, and a brighter pressed state;
+- customizable layout editor (move, 70–150% size, hide, reset, done), per-device storage, the Z latch, and the 25–100% opacity setting; and
+- empty-screen taps never trigger A.
+
+Apply this to the native iPhone/iPad app (`port/ios`) and its three-dot menu, and give the Android N64 builds a matching overlay for RetroArch (and for FZ if a skin can be packaged). Record Simulator, virtual-device and physical results separately, as Harkinian Pad does.
+
 ## Release gates
 
 | Deliverable | Evidence required |

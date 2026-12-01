@@ -22,7 +22,7 @@
 | Apple Silicon Mac | The original game code runs natively. All nine stages and the finale have been played through. | [Build the Mac app](#apple-silicon-mac) |
 | iPhone and iPad | Touch and controller support. Temple has been played on iPad Pro, and the full campaign passed in Simulator. | [Build and sign the app](#iphone-or-ipad) |
 | Desktop N64 emulator | Standalone Temple and the nine-stage campaign. The campaign reaches the ending, and all nine bonuses have separate clears. | [N64 build guide](docs/N64_DEMO.md) |
-| Android N64 emulator | RetroArch with **ParaLLEl N64**. Both ROMs passed touch, save and load checks on virtual Android 15. | [Android setup and controls](#n64-temple-demo-and-campaign-preview) |
+| Android N64 emulator | RetroArch with **ParaLLEl N64**. Both ROMs passed touch, save and load checks on virtual Android 15. A separate emulator-only campaign build plays in stock **M64Plus FZ** (virtual Android 15). | [Android setup and controls](#n64-temple-demo-and-campaign-preview) |
 
 To build a personal copy, start with your own English U.S. Windows retail disc, version 1.29W. This repository supplies the source, patches and build tools. [Disc requirements](#required-disc) · [Apple controls](#controls-and-the-three-dot-menu) · [Project status](docs/STATUS.md)
 
@@ -38,7 +38,7 @@ Choose **Temple** for a single level with 84 treasures and a scorecard, or **Ful
 2. In RetroArch, find **Settings → Directory → Config**. Copy the `.opt` file into the **ParaLLEl N64** subdirectory of that folder. Keep its filename and enable automatic loading of game-specific core options.
 3. Load the `.n64` with the **ParaLLEl N64** core. The profile selects Angrylion graphics, CXD4, the cached interpreter, expansion memory and a Controller Pak in port one. Press **Start** at the title.
 
-For touch, enable RetroArch’s N64 overlay. Tap its stick icon if the directional arrows are showing. M64Plus FZ currently fails before the title. Physical Android, Kishi and original N64 playtests are pending. [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files) · [FZ startup investigation](https://github.com/chrissotraidis/montezumasreturn/blob/e02248a/docs/evidence/N64_DEMO/android-mupen/RESULT.md)
+For touch, enable RetroArch’s N64 overlay. Tap its stick icon if the directional arrows are showing. The RetroArch ROMs above still fail in M64Plus FZ. For FZ, use the separate FZ campaign build (`scripts/n64/fz_campaign.sh`, emulator only, never for a real N64) with a copy of FZ’s **Software-Renderer** profile set to **Cached interpreter** and **Threaded mode** off. On virtual Android 15 that build reached Temple, saved, exited and reloaded in stock FZ 3.0.335. Physical Android, Kishi and original N64 playtests are pending. [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files) · [FZ results and settings](https://github.com/chrissotraidis/montezumasreturn/blob/8d42fbb/docs/evidence/N64_DEMO/android-mupen/RESULT.md#stock-m64plus-fz-new-game-temple-control-save-exit-and-reload)
 
 ### N64 and Razer Kishi controls
 
