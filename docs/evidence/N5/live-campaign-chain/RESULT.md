@@ -761,3 +761,26 @@ and 91 pickup sound events matched the route over 75,739 inputs. Between
 its first and last input, Temple mixed 39,872,000 stereo frames without
 the dumps and 39,882,752 with them. The full nine-stage no-dump mixer
 result is still pending.
+
+### Campaign data in the Android playtest download
+
+The earlier ending replay and the 230a198 interactive campaign share 2,719
+identical game files. The download has 17 revised object tables across
+regular stages, alternate entrances and bonuses. The earlier replay also
+carries nine controller recordings. This difference matters at the Circus
+entrance, where the newer object table supplies camera-facing pearls.
+
+A new fixed-input cartridge built from the clean 230a198 source uses all
+2,736 game files from the campaign ROM in Downloads. Comparing their
+DragonFS entries gave identical bytes for every path. Its nine additional
+files are the ordinary controller recordings. All 38 shared object files
+matched the interactive clean build byte for byte after stripping debug
+information. The test links the campaign replay entry point.
+
+On the host, the 230a198 simulator ran the nine regular stages separately
+from their ordinary entrances with these assets. Every recorded gameplay
+state matched across 435,510 inputs, including Temple's 84-treasure finish.
+The nine bonus routes collected all treasures and finished with their
+expected scores over 24,686 inputs. The continuous Android replay of this
+cartridge is queued with the private playtest's CXD4, Angrylion and cached
+interpreter settings. Its Circus entrance capture and ending remain pending.
