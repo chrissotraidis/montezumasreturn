@@ -581,3 +581,23 @@ did not test choosing the overlay through RetroArch's file browser from
 Downloads, an M64Plus FZ skin, a physical phone or a Kishi. The device's
 rotation settings were restored afterward.
 
+### FZ release candidate 15 from `1b59f2f`
+
+`bash scripts/n64/fz_campaign.sh fz-release-15 STAGED` rebuilt the FZ
+cartridge after the render-queue line change. It uses the same staged
+`e02248a` data and the signed-trampoline header. SHA-256
+`fabc3289b4501f9cf4f38dc7218527db9256ffa2df411c1391413cbe16009f0c`.
+
+In stock FZ 3.0.335 on virtual Android 15 with the Software-Renderer-Cached
+profile:
+
+| Step | Result |
+| --- | --- |
+| Start → Start Temple | `menu screen=1`, `menu screen=2`, NGCAVE |
+| Touch stick | z 176.51 → 175.57 |
+| Pause → L | `pak saved slot=A generation=1 bytes=12833 pages=51 crc=b9ad7630` |
+| FZ Exit | emulation process ended |
+| Fresh **Start** → Load Game → The Temple | `pak loaded slot=A generation=1 bytes=12833 crc=b9ad7630`, NGCAVE at the saved stage time 28.48 s, play resumed at 28–30 fps |
+
+Candidate 15 is the FZ release file.
+
