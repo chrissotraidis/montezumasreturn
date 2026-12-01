@@ -41,8 +41,30 @@ then `MR64 DONE ok previous Temple Pak exact payload`. Reserializing matched
 all 12,812 bytes except the fingerprint and its checksum. The Pak copy was
 byte-identical afterward. Private outputs are under `build/n64/previous-pak-8dd5052`.
 
+## Interactive session in Gopher64
+
+The same `Temple-Demo.z64` ran in a locally built Gopher64 v1.2.2
+(portable profile; keyboard mapped to the N64 pad, with A on N and B on M).
+Input was ordinary Cocoa key presses from the computer-use tool, not a
+person. The ROM's own input log recorded every action:
+
+| Action | Logged input bits |
+| --- | --- |
+| Walk / turn | `0001` forward, `0004` left |
+| Jump (A) | `0010`, then `sfx reason=jump` |
+| Punch (Z) / kick (B) | `0020` / `0040`, then `sfx reason=strike` (WHOOSH) |
+| Glance up / down (C-up / C-down) | `0080` / `0100` |
+| Strafe left / right (C-left / C-right) | `0200` / `0400` |
+
+Start opened the Pause panel. Save Game wrote
+`pak saved slot=A generation=1 bytes=12816 pages=51 crc=d8fa47e3`, and
+Gopher64 flushed its 128 KiB Pak file. Closing the window ended the process.
+A fresh Gopher64 process showed the title. Start → Load Game →
+`pak loaded slot=A generation=1 bytes=12816 crc=d8fa47e3` returned to NGCAVE
+at the saved position (x −16.46, z 171.74), and Max walked again. The game
+held 31 fps in these rooms. The pause screen and HUD drew correctly.
+
 ## Still open for the standalone Temple gate
 
-- A hands-on session with this ROM: strafe, look, punch and kick by a
-  person, plus quit and cold-load in a desktop emulator.
+- A session played by a person, which is the owner's playtest.
 - The 30 fps target: FLEX and AC still dip below it.
