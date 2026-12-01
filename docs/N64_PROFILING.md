@@ -519,8 +519,22 @@ took 22.555 seconds (22.70 fps) and the revised code took 22.413 seconds
 (22.84 fps). Neither run met 30 fps. The room's dynamic lighting took
 6.046 seconds in both runs across 458 cache misses. The production sound
 loop now performs the pickup visibility check only when a rearmed binding
-needs its visibility diagnostic. A full 84-treasure Temple cartridge run is
-queued to check collection sounds outside this boss interval.
+needs its visibility diagnostic.
+
+The standalone pickup-audio cartridge subsequently cleared all 75,739
+inputs on virtual Android with CXD4. It collected 84 treasures, displayed
+the 65,450-point scorecard and restarted through Play Again. All 2,097 sound
+requests matched the earlier full route, including 91 pickup events. The
+mixer reported 39,802,368 stereo frames, zero clipped samples and zero
+underruns. The median of 256 pacing windows was 31.125 fps. Seven consecutive
+windows in PLACE remained below 30 fps.
+
+An exact fixed-point calculation for the room palette then reduced measured
+PLACE shading time from 6.046 to 5.941 seconds over the same 512-draw boss
+interval. Total frame rate rose from 22.84 to 22.98 fps in this pair.
+The host checked all 256 rows for white and tinted surfaces. The Android
+test retained the same two checkpoint poses, all 101 sound events and every
+pixel of the final frame.
 
 ### Contact and force-zone checks during particle motion
 

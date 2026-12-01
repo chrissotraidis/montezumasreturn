@@ -370,3 +370,12 @@ A floating-point operation in a vertical interrupt can therefore succeed
 with this core and private SDK setup. The private campaign still requires
 a separate investigation of the exception in its display callback, and
 the stock FZ game startup remains unresolved.
+
+A repeat of the private mapped-campaign diagnostic reached one game frame.
+The rasterizer reported a fill command with both depth comparison and depth
+writes enabled. All five output captures were entirely black, including
+capture 120. The earlier fatal coprocessor exception did not recur during
+these eight seconds. The command recorder covered the single-worker branch
+of Angrylion, and retained zero commands in this run. A follow-up sets the
+plugin's Parallel option to false before opening the ROM so the recorder
+can inspect the command sequence at the rendering fault.
