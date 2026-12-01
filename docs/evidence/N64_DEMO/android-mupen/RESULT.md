@@ -351,3 +351,13 @@ resumed from its Temple slot. The game then accepted touch movement,
 jump and pause. The two pauses occurred at 25.248283 and 24.688257 seconds.
 These runs used the virtual device's touchscreen and its installed
 ParaLLEl-N64 core. Physical phone and Kishi verification remains open.
+
+With the entropy replacement, both private controls advanced to the SDK
+random-number initializer. FZ's cached interpreter stopped on the same
+`lld` instruction (`d0820000`) in `__xorshift64`, at 80016ea0 in the
+integer build and 80016f20 in the floating-point build. Both stopped
+before reporting 120 callbacks. The follow-up controls link the SDK
+random-number object compiled without load-linked/store-conditional
+instructions. They share the single virtual Android device with the
+campaign audio run. The phone playtest recommendation remains RetroArch
+with ParaLLEl N64.

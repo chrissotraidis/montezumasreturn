@@ -591,3 +591,24 @@ its freshly audited 1,427-file GitHub source archive. All 244 core and
 12 script tests passed in the extracted tree. The clean Android ZIP matched
 the independent two-ROM package byte for byte at SHA-256
 `2d23ffb72158312d0fe16a85d07f6a2583f27b49bcaf0bde0ac60fb0ee0bfe87`.
+
+### Clean rebuild and earlier Android saves after the pickup audio change
+
+A fresh GitHub checkout of `0f329c7` produced a 1,428-file audited source
+archive. The extracted source rebuilt the standalone Temple and campaign
+ROMs using the local retail inputs and pinned SDK. The resulting 53,529,094-byte
+Android ZIP matched the independent build byte for byte.
+
+| Private artifact | SHA-256 |
+| --- | --- |
+| Standalone Temple .n64 | `52f723524e03e290aa41aee6502f302a81c2938f1c612d0eda9aa441485a773b` |
+| Full campaign .n64 | `89d0fc2cf156d3a308bab7c67ab789cf8b589853455ae121a48f217730e8b2b5` |
+| Android transfer ZIP | `755a9a965e19e5b54fe359b030252965035d0e4e3d528bf4c6743b9c801050c0` |
+
+The host simulator built from the same archive reopened copies of two
+Controller Pak notes from earlier RetroArch sessions. Temple resumed at
+15.279860 seconds and the campaign at 15.295860 seconds. Position, yaw and
+stage time matched the Android logs at both subsequent input changes in each
+case. Both modified-checksum trial notes were rejected, and the saved originals
+retained their bytes. The recommended Android playtest is still
+[the frontend-tested 230a198 package](#android-playtest-package-from-230a198).
