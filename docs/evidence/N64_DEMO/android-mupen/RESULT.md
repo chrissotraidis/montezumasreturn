@@ -471,3 +471,46 @@ MD5 `5aae4c271fb7859ab4e06862242884a5`) and the IPL3 bytes match; the ROM
 hash differs because absolute SDK paths are embedded in the symbol data.
 Byte-identical reproduction needs a path map for the SDK prefix.
 
+## Harkinian Pad style touch overlay in stock RetroArch
+
+`scripts/n64/overlay/harkinian_overlay.py` writes a RetroArch overlay that
+follows the owner's [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad)
+N64 touch controls (`2a0525a`). The buttons are translucent dark circles
+with two-point white rims, a blue A, green B, red Start and amber C buttons,
+and a stick with a blue knob. The landscape layout uses Harkinian Pad's
+accepted iPhone positions. L, R and Start sit on the top rail because N64 L
+and R save and load in Pause. Portrait uses the same groups below the
+picture. The art is drawn from code, including the letters, so no game data
+or system font is involved. Two runs wrote identical files.
+`scripts/n64/package_android.py` now adds it to the Android ZIP as
+`Touch Overlay/`, and the play guide explains how to select it.
+
+Inputs follow ParaLLEl N64's RetroPad mapping: RetroPad B is N64 A, Y is
+N64 B, L2 is Z, L and R are L and R, and the right analog half-axes are the
+C buttons. A tiny imageless `overlay_next` target in the top corner links the
+two layouts so that RetroArch's Auto-Rotate Overlay can switch between them.
+
+On the Android 15 arm64 virtual device, the unmodified RetroArch 1.22.2 app
+loaded the overlay from a private copy of the earlier review configuration.
+That copy had its own save and state directories, overlay opacity 1.0 and
+auto-rotate on. It ran the same private full-campaign ROM with the ParaLLEl
+core, and every action below used ordinary touch events:
+
+| Step | Guest result |
+|---|---|
+| Portrait overlay selected automatically | Harkinian layout under the picture |
+| ▶ on the title, then on the main menu | `menu screen=1`, then `menu screen=2` (New Game) |
+| Temple loads | `residency set room=NGCAVE` |
+| Stick dragged up | Position z 177.05 → 174.18 |
+| C-right held | Position x −15.58 → −15.14 (strafe) |
+| A tapped | `sfx reason=jump sample=JUMP2.WAV` |
+| ▶ (Pause), then L | `menu screen=3`, then `pak saved slot=A generation=1 bytes=12833 pages=51 crc=c7a9c6af` |
+| Phone rotated to landscape | Landscape grip selected automatically |
+| R in Pause, then ▶ | `menu screen=7` (Load Game), then back to `menu screen=3` |
+
+Pacing in this run was 23–31 fps. Screenshots are private under
+`build/n64/worktrees/harkinian-retroarch/build/n64/overlay-shots`. The run
+did not test choosing the overlay through RetroArch's file browser from
+Downloads, an M64Plus FZ skin, a physical phone or a Kishi. The device's
+rotation settings were restored afterward.
+
