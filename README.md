@@ -38,7 +38,7 @@ Choose **Temple** for a single level with 84 treasures and a scorecard, or **Ful
 2. **RetroArch:** in **Settings → Directory → Config**, copy the `.opt` file into the **ParaLLEl N64** subdirectory, keep its filename and enable automatic loading of game-specific core options. Load the `.n64` with the **ParaLLEl N64** core (Angrylion graphics, CXD4, cached interpreter, expansion memory, Controller Pak in port one). For touch, choose `Touch Overlay/montezuma-harkinian-n64.cfg` as the overlay preset. It follows the owner's Harkinian Pad layout and switches between portrait and landscape by itself.
 3. **M64Plus FZ:** use `FZ/Campaign-FZ.z64`, not the RetroArch files. Copy FZ's built-in **Software-Renderer** emulation profile, set **R4300 emulator** to **Cached interpreter**, turn **Threaded mode** off and assign the copy to the game. Use **Start** (not Resume) to begin or continue, and Load Game from the title. FZ's default GlideN64 profile does not work with this game.
 
-On virtual Android 15 the campaign passed New Game → Temple → touch control → save → exit → cold launch → load in stock RetroArch 1.22.2 and in stock FZ 3.0.335. Physical phones, a Kishi and a real N64 have not been tested. The FZ file is built for emulators. [Release record](docs/BETA_RELEASE_RECORD.md) · [Android and FZ results](https://github.com/chrissotraidis/montezumasreturn/blob/bc2143d/docs/evidence/N64_DEMO/android-mupen/RESULT.md) · [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files)
+On virtual Android 15 the campaign passed New Game → Temple → touch control → save → exit → cold launch → load in stock RetroArch 1.22.2 and in stock FZ 3.0.335. Physical phones, a Kishi and a real N64 have not been tested. The FZ file is built for emulators. [Release record](docs/BETA_RELEASE_RECORD.md) · [Android and FZ results](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/evidence/N64_DEMO/android-mupen/RESULT.md) · [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files)
 
 ### N64 and Razer Kishi controls
 
@@ -56,7 +56,7 @@ The right stick acts as four digital C-buttons. To turn Max around, use the left
 
 ### Builds and playtest results
 
-To build the tested beta, start in a fresh clone of this repository on an Apple Silicon Mac. Run `git switch --detach bc2143d` (the head of the [N64 development branch](https://github.com/chrissotraidis/montezumasreturn/tree/codex/n64-temple-slide)), then follow the [one-time SDK and retail disc setup](https://github.com/chrissotraidis/montezumasreturn/blob/bc2143d/docs/N64_DEMO.md#build-on-macos). Use a fresh label and ZIP filename for each build.
+To build the tested beta, start in a fresh clone of this repository on an Apple Silicon Mac. Run `git switch --detach 371ec24` (the head of the [N64 development branch](https://github.com/chrissotraidis/montezumasreturn/tree/codex/n64-temple-slide)), then follow the [one-time SDK and retail disc setup](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/N64_DEMO.md#build-on-macos). Use a fresh label and ZIP filename for each build.
 
 ```sh
 export MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1
@@ -68,7 +68,7 @@ python3 scripts/n64/package_android.py build/n64/demo/my-beta build/n64/campaign
 
 From the same retail disc, `campaign_assets.sh` reproduces the delivered campaign byte for byte (`Full-Campaign-ParaLLEl.n64` SHA-256 `68b872e3…0b94`, with an identical `.opt`). The Temple and FZ files build with their own hashes. On desktop, open `Temple-Demo.z64` or `n5_campaign_play.z64` in ares with 8 MiB of memory.
 
-**Results on this source (December 1):** standalone Temple 84/84 from New Game in ares, with clean audio and 30.1 fps on average; FLEX and AC dip below 30. In Gopher64 every control, pause, save, quit and cold-load worked, and an earlier delivered save restored from a copy. The full campaign from New Game through all nine stages, the 1,530-picture ending and back to the map matched the host at all 1,755 sampled states with zero underruns, on the delivered game data. [Temple results](https://github.com/chrissotraidis/montezumasreturn/blob/bc2143d/docs/evidence/BETA/temple-8dd5052/RESULT.md) · [Campaign results](https://github.com/chrissotraidis/montezumasreturn/blob/bc2143d/docs/evidence/BETA/campaign-8dd5052/RESULT.md) · [Release record](docs/BETA_RELEASE_RECORD.md)
+**Results on this source (December 1):** standalone Temple 84/84 from New Game in ares, with clean audio and 30.1 fps on average; FLEX and AC dip below 30. In Gopher64 every control, pause, save, quit and cold-load worked, and an earlier delivered save restored from a copy. The full campaign from New Game through all nine stages, the 1,530-picture ending and back to the map matched the host at all 1,755 sampled states with zero underruns, on the delivered game data. [Temple results](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/evidence/BETA/temple-8dd5052/RESULT.md) · [Campaign results](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/evidence/BETA/campaign-8dd5052/RESULT.md) · [Release record](docs/BETA_RELEASE_RECORD.md)
 
 ## Highlights
 
