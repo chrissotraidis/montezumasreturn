@@ -4,7 +4,7 @@ import struct
 import tempfile
 import unittest
 
-from n64.tools.check_campaign_files import check
+from n64.tools.check_campaign_files import check, read_cartridge
 
 
 class CartridgeFilesTests(unittest.TestCase):
@@ -26,6 +26,14 @@ class CartridgeFilesTests(unittest.TestCase):
             cart = root / "cart.z64"
             cart.write_bytes(rom)
             self.assertEqual(check(staged, fs, cart)["filesystem_offset"], 0x1800)
+            for stride in (2, 4):
+                swapped = b"".join(rom[i:i + stride][::-1] for i in range(0, len(rom), stride))
+                cart.write_bytes(swapped)
+                self.assertEqual(check(staged, fs, cart)["filesystem_offset"], 0x1800)
+                self.assertEqual(cart.read_bytes(), swapped)
+                cart.write_bytes(swapped[:-1])
+                with self.assertRaisesRegex(ValueError, "incomplete byte-swapped"):
+                    read_cartridge(cart)
             struct.pack_into(">I", rom, 0x1010, 0x1700)
             cart.write_bytes(rom)
             with self.assertRaisesRegex(ValueError, "startup filesystem differs"):

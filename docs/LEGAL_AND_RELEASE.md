@@ -612,3 +612,21 @@ stage time matched the Android logs at both subsequent input changes in each
 case. Both modified-checksum trial notes were rejected, and the saved originals
 retained their bytes. The recommended Android playtest is still
 [the frontend-tested 230a198 package](#android-playtest-package-from-230a198).
+
+### Checking an Android ROM after transfer
+
+The cartridge audit recognizes big-endian, little-endian and byte-swapped
+headers directly. It reads the copy you intend to play and follows its
+startup filesystem pointer. With the staging directory and DragonFS file
+from that build, run:
+
+```sh
+python3 n64/tools/check_campaign_files.py "$TEMPLE_BUILD/fs/t1" \
+    "$TEMPLE_BUILD/obj/t1.dfs" "$ANDROID_COPY/Temple-Demo-ParaLLEl.n64"
+python3 n64/tools/check_campaign_files.py "$CAMPAIGN_BUILD/staged" \
+    "$CAMPAIGN_BUILD/obj/campaign.dfs" "$ANDROID_COPY/Full-Campaign-ParaLLEl.n64"
+```
+
+The 230a198 copies in Downloads passed the clean build comparison for all
+213 standalone and 2,736 campaign files. The newer full-Temple replay
+contains those same 213 files plus its controller recording, `temple.bin`.

@@ -32,10 +32,24 @@ def startup_filesystem(rom):
     raise ValueError("no startup filesystem in cartridge table")
 
 
+def read_cartridge(path):
+    rom = path.read_bytes()
+    # Recognize the byte order by its header, including renamed Android copies.
+    stride = {b"\x40\x12\x37\x80": 4, b"\x37\x80\x40\x12": 2}.get(rom[:4])
+    if stride is None:
+        return rom
+    if len(rom) % stride:
+        raise ValueError("incomplete byte-swapped cartridge word")
+    canonical = bytearray(len(rom))
+    for lane in range(stride):
+        canonical[lane::stride] = rom[stride - 1 - lane::stride]
+    return canonical
+
+
 def check(staged, filesystem, cartridge):
     expected = {f.relative_to(staged).as_posix(): f for f in staged.rglob("*") if f.is_file()}
     data = filesystem.read_bytes()
-    rom = cartridge.read_bytes()
+    rom = read_cartridge(cartridge)
     offset, length = startup_filesystem(rom)
     if length != len(data) or memoryview(rom)[offset:offset + length] != data:
         raise ValueError("startup filesystem differs from the built DragonFS image")
