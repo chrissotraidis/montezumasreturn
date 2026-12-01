@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 180" role="img" aria-labelledby="title desc">
+  <title id="title">N64 gameplay HUD layout</title>
+  <desc id="desc">Hats and a segmented health meter sit in the top left. Score and treasure sit in the top right. The first-person view fills the space below.</desc>
+  <rect width="740" height="180" rx="14" fill="#23201c"/>
+  <g fill="#33291e" stroke="#ba8c4e" stroke-width="2">
+    <rect x="20" y="16" width="176" height="64" rx="6"/>
+    <rect x="544" y="16" width="176" height="64" rx="6"/>
+  </g>
+  <g font-family="system-ui,sans-serif" font-weight="600" font-size="18" fill="#f5ddb4">
+    <text x="34" y="42">Hats × 3</text>
+    <text x="34" y="67" font-size="14">Health</text>
+    <text x="559" y="42">Score</text><text x="705" y="42" text-anchor="end">0</text>
+    <text x="559" y="68">Treasure</text><text x="705" y="68" text-anchor="end">0/84</text>
+  </g>
+  <path d="M91 62h14m3 0h14m3 0h14m3 0h14m3 0h14" fill="none" stroke="#a4bc76" stroke-width="9"/>
+  <g fill="none" stroke="#5a5043" stroke-width="2">
+    <path d="M20 107v49h68m564 0h68v-49"/>
+  </g>
+  <text x="370" y="128" font-family="system-ui,sans-serif" text-anchor="middle" font-size="20" fill="#d6c8b7">First-person temple view</text>
+</svg>
