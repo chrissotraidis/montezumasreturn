@@ -29,9 +29,20 @@ The route is the fixed-clock perfect controller, run on the cartridge as
 ordinary pad input. The results scorecard image hash is `1068125b…f6`.
 Private outputs are under `build/n64/campaign/perfect-8dd5052-01`.
 
+## An earlier save, on a copy
+
+The previous-save probe (`n4_previous_pak.z64`) was built from this demo's
+files, plus the expected payload of a save written by the earlier delivered
+Temple ROM, which uses fingerprint `dcf7a515`. It ran in ares against a
+fresh copy of that ROM's 32 KiB Controller Pak (seed SHA-256 `91d9184d…`).
+The current code loaded the note through the ordinary Pak backend:
+`MR64 previous Temple generation=1 bytes=12812 stage=3.824005 room=CANNY lives=3`,
+then `MR64 DONE ok previous Temple Pak exact payload`. Reserializing matched
+all 12,812 bytes except the fingerprint and its checksum. The Pak copy was
+byte-identical afterward. Private outputs are under `build/n64/previous-pak-8dd5052`.
+
 ## Still open for the standalone Temple gate
 
-- An earlier save checked on a copy, with this exact ROM.
 - A hands-on session with this ROM: strafe, look, punch and kick by a
   person, plus quit and cold-load in a desktop emulator.
 - The 30 fps target: FLEX and AC still dip below it.
