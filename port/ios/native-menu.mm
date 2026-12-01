@@ -260,12 +260,13 @@ UIMenu *view_menu() {
 
 UIMenu *make_menu() {
     UIAction *guide = info(@"Touch Control Guide…", @"questionmark.circle",
-        @"Left stick: walk or strafe. Yellow stick: look around. The view stays where you "
-         "leave it; tap Y to level it.\n\n"
-         "A jumps, B kicks, and X punches. Hold Z to glance down. "
+        @"The controls follow the Nintendo 64 layout. The stick walks and turns. "
+         "The yellow C buttons strafe left or right, level the view (▲), and glance down (▼).\n\n"
+         "A jumps, B kicks, and Z punches. "
          "The D-pad sends the original arrow keys. Hold an action while moving.\n\n"
          "Underwater: move the left stick up to dive or down to aim up. Hold A to swim.\n\n"
-         "Start opens the original Pause menu. Tap a menu item to choose it.");
+         "The red ▶ (Start) opens the original Pause menu. ••• opens settings, including "
+         "Edit Layout. Tap a menu item to choose it.");
     UIAction *keyboard = info(@"Keyboard & Mouse…", @"keyboard",
         @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work.\n\n"
          "Click the game to capture the mouse, then move it to look. Left click punches, "
@@ -377,10 +378,12 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
         configuration.contentInsets = NSDirectionalEdgeInsetsZero;
         configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
-        background.backgroundColor = [UIColor colorWithWhite:.06 alpha:.72];
+        // Harkinian Pad's menu control, in the launcher and in play: the same
+        // translucent dark circle and two-point light rim as the touch buttons.
+        background.backgroundColor = [UIColor colorWithWhite:.04 alpha:.42];
         background.cornerRadius = 22.0;
-        background.strokeColor = [UIColor colorWithWhite:1 alpha:.30];
-        background.strokeWidth = 1.0;
+        background.strokeColor = [UIColor colorWithWhite:1 alpha:.58];
+        background.strokeWidth = 2.0;
         configuration.background = background;
         button.automaticallyUpdatesConfiguration = NO;
         button.configuration = configuration;
@@ -389,8 +392,12 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
     }
     if (button.superview != parent)
         [parent addSubview:button];
-    if (!CGRectEqualToRect(button.frame, frame))
+    if (!CGRectEqualToRect(button.frame, frame)) {
         button.frame = frame;
+        UIButtonConfiguration *configuration = button.configuration;
+        configuration.background.cornerRadius = CGRectGetHeight(frame) / 2;
+        button.configuration = configuration;
+    }
     if (state != settings || phase_changed || !button.menu) {
         state = settings;
         if (menu_open)
@@ -400,7 +407,7 @@ void update(SDL_Window *window, bool running, int settings, CGRect frame) {
     }
 }
 
-void update_start(UIView *parent, int x, int y, bool can_start) {
+void update_start(UIView *parent, CGRect frame, bool can_start) {
     if (!parent)
         return;
     start_allowed = can_start;
@@ -409,28 +416,38 @@ void update_start(UIView *parent, int x, int y, bool can_start) {
         start_button.accessibilityIdentifier = @"montezuma.pause";
         start_button.accessibilityLabel = @"Start";
         start_button.accessibilityHint = @"Opens or closes the original pause menu.";
+        // Harkinian Pad's Start: a red translucent circle marked ▶.
         UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
-        configuration.attributedTitle = [[NSAttributedString alloc] initWithString:@"START"
-            attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:11 weight:UIFontWeightBold],
-                         NSKernAttributeName: @1.1}];
-        configuration.baseForegroundColor = [UIColor colorWithRed:1 green:.85 blue:.59 alpha:1];
+        configuration.attributedTitle = [[NSAttributedString alloc] initWithString:@"▶"
+            attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:17 weight:UIFontWeightBold]}];
+        configuration.baseForegroundColor = [UIColor colorWithWhite:1 alpha:.92];
         configuration.contentInsets = NSDirectionalEdgeInsetsZero;
         configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
-        background.backgroundColor = [UIColor colorWithWhite:.06 alpha:.86];
-        background.strokeColor = [UIColor colorWithRed:1 green:.76 blue:.39 alpha:.55];
-        background.strokeWidth = 1.0;
+        background.backgroundColor = [UIColor colorWithRed:.68 green:.12 blue:.16 alpha:.52];
+        background.strokeColor = [UIColor colorWithWhite:1 alpha:.58];
+        background.strokeWidth = 2.0;
         configuration.background = background;
         start_button.configuration = configuration;
+        start_button.configurationUpdateHandler = ^(UIButton *b) {
+            UIButtonConfiguration *c = b.configuration;
+            c.background.backgroundColor = b.highlighted
+                ? [UIColor colorWithRed:.94 green:.22 blue:.26 alpha:.88]
+                : [UIColor colorWithRed:.68 green:.12 blue:.16 alpha:.52];
+            b.configuration = c;
+        };
         [start_button addAction:[UIAction actionWithHandler:^(__kindof UIAction *) {
             send_action(MonteMenuAction::PauseGame);
         }] forControlEvents:UIControlEventPrimaryActionTriggered];
     }
     if (start_button.superview != parent)
         [parent insertSubview:start_button belowSubview:button];
-    const CGRect frame = CGRectMake(x - 9, y + 48, 62, 44);
-    if (!CGRectEqualToRect(start_button.frame, frame))
+    if (!CGRectEqualToRect(start_button.frame, frame)) {
         start_button.frame = frame;
+        UIButtonConfiguration *configuration = start_button.configuration;
+        configuration.background.cornerRadius = CGRectGetHeight(frame) / 2;
+        start_button.configuration = configuration;
+    }
     start_button.hidden = !start_allowed || layout_editing.load();
 }
 } // namespace
@@ -461,18 +478,37 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
                          bool smooth, bool can_start) {
     UIView *view = controller(window).view;
     const int w = int(CGRectGetWidth(view.bounds)), h = int(CGRectGetHeight(view.bounds));
+    const UIEdgeInsets safe = view.safeAreaInsets;
+    CGRect menu_frame = CGRectMake(x, y, 44, 44);
+    CGRect start_frame = CGRectMake(x, y + 52, 44, 44);
     if (h > w && w > 0) {
         // Keep Start in the same place while the original pause screen
         // replaces the expanded view above it.
         const int top = int(view.safeAreaInsets.top);
         y = std::max(y, top + montezuma_mobile::portrait_height(w, h - top) + 12);
+        menu_frame = CGRectMake(x, y, 44, 44);
+        start_frame = CGRectMake(x, y + 52, 44, 44);
+    } else if (w > 0) {
+        // Harkinian Pad's landscape rules (harkinianpad docs/touch-controls-design.md):
+        // a 44-point ••• at top centre on iPhone, a 38-point one in the upper-right
+        // safe area on iPad, and Start beside the right rail at the accepted
+        // layout's position within the safe area.
+        const CGFloat sx = safe.left, sy = safe.top;
+        const CGFloat sw = w - safe.left - safe.right, sh = h - safe.top - safe.bottom;
+        if (h < 560) {
+            menu_frame = CGRectMake(w * .5 - 22, sy + 8, 44, 44);
+            start_frame = CGRectMake(sx + sw * .8453 - 22, sy + sh * .1522 - 22, 44, 44);
+        } else {
+            menu_frame = CGRectMake(w - safe.right - 38 - 8, sy + 8, 38, 38);
+            start_frame = CGRectMake(sx + sw * .8664 - 27, sy + sh * .4663 - 27, 54, 54);
+        }
     }
     int settings = (always_show ? kAlways : 0) | (auto_hide ? kAutoHide : 0) | (wide_screen(view) ? kWide : 0)
         | (touch_feedback ? kRumble : 0) | (controller_connected ? kController : 0)
         | (smooth ? kSmooth : 0);
-    update(window, true, settings, CGRectMake(x, y, 44, 44));
+    update(window, true, settings, menu_frame);
     button.hidden = layout_editing.load();
-    update_start(button.superview, x, y, can_start);
+    update_start(button.superview, start_frame, can_start);
 }
 
 void montezuma_menu_remove(SDL_Window *window) {

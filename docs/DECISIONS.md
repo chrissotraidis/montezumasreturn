@@ -308,3 +308,47 @@ Temple worst draw is 30.919 ms with unchanged 775 images; mean draw rises
 0.056 ms and the late boss-fight dip remains. See
 [scoped evidence](evidence/N5/temple-model-prewarm/RESULT.md). Candidate 16
 remains current until the verified new source is packaged.
+
+
+## 1 December 2026 — Harkinian Pad touch controls on iPhone and iPad
+
+At the owner's request, the iPhone and iPad touch controls now use the owner's
+[Harkinian Pad](https://github.com/chrissotraidis/harkinianpad) N64 overlay
+(checked at `2a0525a`) in place of the GalaxyPad-style controls. The look
+matches its UIKit buttons: translucent near-black circles with a two-point
+white rim and white labels, plus a blue A, green B, red Start and amber C
+buttons. The stick is a dark well with a blue knob that is 43% of the base
+size. The phone and tablet layouts reuse the normalized centers and point
+sizes that Harkinian Pad accepted on physical devices: stick 150/116, face
+buttons 66/52, D-pad 52/44 and C buttons 46/40 (tablet/phone).
+
+Montezuma's actions follow the N64 build's mapping, so the touch, N64 and
+Kishi controls teach one scheme:
+
+| Touch | Key sent | Action |
+|---|---|---|
+| Stick | Arrow keys | Walk and turn |
+| D-pad | Arrow keys | Original menus, and walking or turning |
+| A / B / Z | LCtrl / Space / LShift | Jump / kick / punch |
+| C-up / C-down | PageUp / PageDown | Level the view or glance up / glance down |
+| C-left / C-right | Z / X | Strafe |
+| Red ▶ (native) | Pause action | Original Pause menu |
+
+Montezuma's separate look stick is removed. Harkinian Pad has no second stick,
+and the N64 build already plays with C-button looking. Controllers and the
+mouse keep free look. L and R are left out because the PC game has no
+shoulder actions; the N64 build uses them only for pause-screen save and
+load. Z does not latch: Harkinian Pad latches Z for Ocarina of Time's
+targeting, but here Z is a punch.
+
+Start stays a native UIKit button so it keeps the existing rule for when the
+game can be paused. It takes Harkinian Pad's red ▶ circle and its landscape
+position. The `•••` button uses the same dark circle and rim in the launcher
+and in play. It sits at top center during iPhone landscape play and at 38
+points in the upper-right safe area on iPad, and it stays available whatever
+the touch settings are. It does not move to the bottom while open: Harkinian
+Pad moves it there only to clear Shipwright's tab bar, and this app's menu is
+a native UIKit menu anchored to the button. Portrait has no Harkinian Pad
+reference, so it keeps the same groups in the reserved area below the game.
+The existing Edit Layout, opacity, haptics and Always Show settings are
+unchanged.

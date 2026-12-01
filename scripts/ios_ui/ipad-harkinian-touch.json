@@ -1,0 +1,84 @@
+{
+ "bundle_id": "local.montezumas-return.native",
+ "orientation": "landscapeLeft",
+ "relaunch": false,
+ "actions": [
+  {
+   "kind": "wait",
+   "seconds": 25
+  },
+  {
+   "kind": "screenshot",
+   "name": "Harkinian Pad iPad layout"
+  },
+  {
+   "kind": "hold",
+   "name": "Walk with the stick",
+   "x": 0.16,
+   "y": 0.68,
+   "seconds": 0.8
+  },
+  {
+   "kind": "hold",
+   "name": "Jump with A",
+   "x": 0.89,
+   "y": 0.7,
+   "seconds": 0.2
+  },
+  {
+   "kind": "wait",
+   "seconds": 0.3
+  },
+  {
+   "kind": "screenshot",
+   "name": "After walk and jump"
+  },
+  {
+   "kind": "tap",
+   "name": "Open the menu",
+   "label": "montezuma.menu"
+  },
+  {
+   "kind": "wait",
+   "seconds": 1
+  },
+  {
+   "kind": "screenshot",
+   "name": "Menu open, gameplay controls hidden"
+  },
+  {
+   "kind": "tap",
+   "label": "Resume"
+  },
+  {
+   "kind": "wait",
+   "seconds": 0.8
+  },
+  {
+   "kind": "tap",
+   "name": "Pause with the red Start",
+   "label": "montezuma.pause"
+  },
+  {
+   "kind": "wait",
+   "seconds": 1
+  },
+  {
+   "kind": "screenshot",
+   "name": "Original pause"
+  },
+  {
+   "kind": "tap",
+   "name": "Resume with Start",
+   "label": "montezuma.pause"
+  },
+  {
+   "kind": "wait",
+   "seconds": 0.8
+  },
+  {
+   "kind": "screenshot",
+   "name": "Resumed"
+  }
+ ]
+}

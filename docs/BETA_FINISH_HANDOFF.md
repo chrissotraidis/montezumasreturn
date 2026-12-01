@@ -52,6 +52,8 @@ The owner's [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad) N64 
 
 Apply this to the native iPhone/iPad app (`port/ios`) and its three-dot menu, and give the Android N64 builds a matching overlay for RetroArch (and for FZ if a skin can be packaged). Record Simulator, virtual-device and physical results separately, as Harkinian Pad does.
 
+**Apple app status (December 1, 2026):** the art, layouts, `•••`/Start placement, and hiding the overlay while the menu is open are done (`codex/harkinian-touch`). They passed on the iPhone 17 Pro and iPad Pro 13-inch (M5) Simulators. Not adopted, with reasons in [DECISIONS.md](DECISIONS.md): L/R, the Z latch, and moving `•••` to the bottom while open. The look stick is replaced by C-button looking, as in the N64 build. Physical iPhone/iPad, the Android RetroArch overlay and an FZ skin remain. [Evidence](evidence/BETA/harkinian-touch/RESULT.md)
+
 ## Release gates
 
 | Deliverable | Evidence required |

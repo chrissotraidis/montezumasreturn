@@ -1,0 +1,243 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index c084a214..4a194394 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -53,6 +53,7 @@ bool g_controller_present = false;
+ bool g_name_prompt = false;
+ bool g_name_prompt_dismissed = false;
+ bool g_retail_menu = false;
++bool g_native_menu_open = false;
+ bool g_game_focused = false;
+ 
+ // RECOMP_CONTROLS_TRACE: log the merged pad on every change, and each
+@@ -524,6 +525,10 @@ void host_set_retail_menu(bool active) {
+     g_retail_menu = active;
+ }
+ 
++void host_set_native_menu_open(bool open) {
++    g_native_menu_open = open;
++}
++
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide) {
+     g_native_visibility = {enabled, always_show, auto_hide};
+ }
+@@ -862,7 +867,7 @@ void host_pump(uint64_t now) {
+     const bool toggles_only = enabled && !g_native_visibility.enabled && !shown;
+     const bool hide_gameplay =
+         enabled && g_native_visibility.enabled && !show_name_prompt &&
+-        (g_retail_menu || g_name_prompt ||
++        (g_retail_menu || g_name_prompt || g_native_menu_open ||
+          (!forced && !g_native_visibility.always_show &&
+           (keyboard_hides_layout || controller_hides())));
+     g_router.set_gameplay_hidden(hide_gameplay, g_sink);
+diff --git a/host/controls/controls_host.h b/host/controls/controls_host.h
+index 332474ca..80d90913 100644
+--- a/host/controls/controls_host.h
++++ b/host/controls/controls_host.h
+@@ -40,6 +40,9 @@ void host_set_wanted(bool keyboard_absent, bool controller_present);
+ void host_set_name_prompt(bool active);
+ // Keep gameplay controls off the original menu targets.
+ void host_set_retail_menu(bool active);
++// Harkinian Pad: the gameplay controls hide, and let go of held input,
++// while the native ••• menu is open.
++void host_set_native_menu_open(bool open);
+ // Native mobile settings own gameplay visibility while enabled. The system
+ // controls and name entry remain available even when gameplay is hidden.
+ void host_set_native_visibility(bool enabled, bool always_show, bool auto_hide);
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index 088d7ec1..d52cc9b3 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -251,6 +251,12 @@ constexpr struct {
+     {"galaxy-silver", Kind::Key, ControlArt::GalaxySilver},
+     {"galaxy-z", Kind::Key, ControlArt::GalaxyZ},
+     {"galaxy-gray", Kind::Key, ControlArt::GalaxyGray},
++    {"harkinian-move", Kind::Stick, ControlArt::HarkinianMove},
++    {"harkinian-a", Kind::Key, ControlArt::HarkinianA},
++    {"harkinian-b", Kind::Key, ControlArt::HarkinianB},
++    {"harkinian-c", Kind::Key, ControlArt::HarkinianC},
++    {"harkinian-start", Kind::Key, ControlArt::HarkinianStart},
++    {"harkinian-neutral", Kind::Key, ControlArt::HarkinianNeutral},
+     {"brass", Kind::Key, ControlArt::Brass},
+     {"brass", Kind::Toggle, ControlArt::Brass},
+ };
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index b7556b89..7da75980 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -30,7 +30,8 @@ enum class PadButton {
+     Count
+ };
+ enum class Form { Tablet, PhoneLandscape, PhonePortrait };
+-enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass, Silver, GalaxyMove, GalaxyLook, GalaxyA, GalaxyB, GalaxySilver, GalaxyZ, GalaxyGray };
++enum class ControlArt { Default, Graphite, Green, Blue, Red, Brass, Silver, GalaxyMove, GalaxyLook, GalaxyA, GalaxyB, GalaxySilver, GalaxyZ, GalaxyGray,
++                        HarkinianMove, HarkinianA, HarkinianB, HarkinianC, HarkinianStart, HarkinianNeutral };
+ 
+ const char *form_name(Form f);            // "tablet", "phone-landscape", "phone-portrait"
+ const char *pad_button_name(PadButton b); // "cross" ... "ps"
+diff --git a/host/controls/overlay.cpp b/host/controls/overlay.cpp
+index 6d96e8ad..48d759b4 100644
+--- a/host/controls/overlay.cpp
++++ b/host/controls/overlay.cpp
+@@ -81,7 +81,9 @@ void Overlay::update_knob(gpu::Device *device, double opacity, int index) {
+     std::vector<uint8_t> px(size_t(kKnobSize) * kKnobSize * 4, 0);
+     Canvas c(px, kKnobSize, kKnobSize, opacity);
+     const double r = kKnobSize / 2.0;
+-    if (index)
++    if (index == 3)
++        paint_harkinian_knob(c, r, r, r - 1, std::max(1.0, kKnobSize / 32.0));
++    else if (index)
+         paint_galaxy_knob(c, r, r, r - 1, index == 2);
+     else
+         paint_knob(c, r, r, r - 1, true);
+@@ -152,12 +154,16 @@ void Overlay::draw(gpu::Device *device, gpu::CommandBuffer cb, gpu::Texture targ
+         if (d.kind != Kind::Stick || !d.pressed || d.radius_px <= 0)
+             continue;
+         const int art = d.art == ControlArt::GalaxyMove ? 1 :
+-                        d.art == ControlArt::GalaxyLook ? 2 : 0;
++                        d.art == ControlArt::GalaxyLook ? 2 :
++                        d.art == ControlArt::HarkinianMove ? 3 : 0;
+         update_knob(device, view.opacity, art);
+         if (!knobs_[art])
+             continue;
+-        const int kr = int(std::lround(art ? d.radius_px * 0.42 : knob_radius(d.radius_px)));
+-        const double travel = art ? std::max(0.0, d.radius_px - kr - 3.0 * d.scale) : d.radius_px;
++        // Harkinian Pad: the knob is 43% of the base and travels 68% of its radius.
++        const int kr = int(std::lround(art == 3 ? d.radius_px * 0.43 :
++                                       art ? d.radius_px * 0.42 : knob_radius(d.radius_px)));
++        const double travel = art == 3 ? d.radius_px * 0.68 :
++                              art ? std::max(0.0, d.radius_px - kr - 3.0 * d.scale) : d.radius_px;
+         const double cx = d.base_x + d.knob_x * travel;
+         const double cy = d.base_y + d.knob_y * travel;
+         quads_.push_back(
+diff --git a/host/controls/overlay.h b/host/controls/overlay.h
+index 9078e8f8..527dcfd6 100644
+--- a/host/controls/overlay.h
++++ b/host/controls/overlay.h
+@@ -143,9 +143,9 @@ class Overlay {
+     gpu::Device *device_ = nullptr;
+     std::vector<LayerTexture> layers_;
+     int dw_ = 0, dh_ = 0;
+-    // Default, GalaxyPad movement, and GalaxyPad camera knob textures.
+-    std::array<gpu::Texture, 3> knobs_{};
+-    std::array<double, 3> knob_opacity_{{-1, -1, -1}};
++    // Default, GalaxyPad movement, GalaxyPad camera and Harkinian Pad knob textures.
++    std::array<gpu::Texture, 4> knobs_{};
++    std::array<double, 4> knob_opacity_{{-1, -1, -1, -1}};
+     std::vector<uint8_t> pixels_; // scratch for the layer being rasterized
+     std::vector<Quad> quads_;     // this frame's blits, reused
+ };
+diff --git a/host/controls/pad_art.cpp b/host/controls/pad_art.cpp
+index 28147754..96379230 100644
+--- a/host/controls/pad_art.cpp
++++ b/host/controls/pad_art.cpp
+@@ -360,8 +360,57 @@ void galaxy_stick(Canvas &cv, const DrawControl &c, double x, double y, double w
+         paint_galaxy_knob(cv, cx, cy, .42*r, look);
+ }
+ 
++// Harkinian Pad's UIKit look (harkinianpad docs/touch-controls-design.md):
++// near-black translucent circles with a two-point white border, white
++// labels, N64 colours for A, B, Start and the C buttons, and a brighter
++// fill while pressed.
++const Rgba kHarkinianBorder{255, 255, 255, 148};
++const Rgba kHarkinianLabel{255, 255, 255, 235};
++
++void harkinian_face(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
++    Rgba idle{10, 10, 10, 97}, pressed{184, 184, 184, 122};
++    switch (c.art) {
++    case ControlArt::HarkinianA: idle = {20, 89, 224, 148}; pressed = {36, 122, 255, 224}; break;
++    case ControlArt::HarkinianB: idle = {13, 140, 61, 148}; pressed = {26, 194, 87, 224}; break;
++    case ControlArt::HarkinianC: idle = {242, 171, 31, 122}; pressed = {255, 199, 51, 219}; break;
++    case ControlArt::HarkinianStart: idle = {173, 31, 41, 133}; pressed = {240, 56, 66, 224}; break;
++    default: break;
++    }
++    const Rgba fill = c.pressed ? pressed : idle;
++    const double rim = 2.0 * c.scale;
++    // Pills (shoulders) round at 48% of their height, like the UIKit layer.
++    const double r = std::abs(w - h) < 1 ? std::min(w, h) * .5 : h * .48;
++    cv.round_rect(x, y, w, h, r, flat(kHarkinianBorder));
++    cv.round_rect(x + rim, y + rim, w - 2 * rim, h - 2 * rim, std::max(0.0, r - rim), flat(fill));
++    // Labels stay at Harkinian Pad's fixed 18-point size whatever the button size.
++    if (c.label.size() == 1 && std::isalpha(static_cast<unsigned char>(c.label[0])))
++        galaxy_glyph(cv, c.label, x + w / 2, y + h / 2, c.scale, kHarkinianLabel);
++    else if (c.label == "▲" || c.label == "▶" || c.label == "▼" || c.label == "◀")
++        galaxy_glyph(cv, c.label, x + w / 2, y + h / 2, c.scale * .9, kHarkinianLabel);
++    else
++        label(cv, x + w / 2, y + h / 2, c.label, kHarkinianLabel, w, h);
++}
++
++void harkinian_stick(Canvas &cv, const DrawControl &c, double x, double y, double w, double h) {
++    const double r = std::min(w, h) * .5, cx = x + w * .5, cy = y + h * .5;
++    const double rim = 2.0 * c.scale;
++    cv.disc(cx, cy, r, flat({255, 255, 255, 107}));
++    cv.disc(cx, cy, r - rim, flat({10, 10, 10, 77}));
++    if (!c.pressed)
++        paint_harkinian_knob(cv, cx, cy, .43 * r, rim);
++}
++
+ } // namespace
+ 
++bool is_harkinian_art(ControlArt art) {
++    return art >= ControlArt::HarkinianMove && art <= ControlArt::HarkinianNeutral;
++}
++
++void paint_harkinian_knob(Canvas &cv, double cx, double cy, double r, double rim) {
++    cv.disc(cx, cy, r, flat({255, 255, 255, 158}));
++    cv.disc(cx, cy, std::max(0.0, r - rim), flat({87, 158, 209, 173}));
++}
++
+ void paint_galaxy_knob(Canvas &cv, double cx, double cy, double r, bool look) {
+     cv.disc(cx, cy, r, flat(look ? Rgba{242,183,81,250} : Rgba{166,176,192,230}));
+ }
+@@ -387,6 +436,14 @@ void paint_control(Canvas &cv, const DrawControl &c, int ox, int oy) {
+     const double x = c.rect.x - ox, y = c.rect.y - oy, w = c.rect.w, h = c.rect.h;
+     if (w <= 0 || h <= 0)
+         return;
++    if (c.art == ControlArt::HarkinianMove) {
++        harkinian_stick(cv, c, x, y, w, h);
++        return;
++    }
++    if (is_harkinian_art(c.art)) {
++        harkinian_face(cv, c, x, y, w, h);
++        return;
++    }
+     if (c.art == ControlArt::GalaxyMove || c.art == ControlArt::GalaxyLook) {
+         galaxy_stick(cv, c, x, y, w, h);
+         return;
+diff --git a/host/controls/pad_art.h b/host/controls/pad_art.h
+index 31300e0e..4a5509b0 100644
+--- a/host/controls/pad_art.h
++++ b/host/controls/pad_art.h
+@@ -22,6 +22,9 @@ void paint_control(Canvas &cv, const DrawControl &c, int ox, int oy);
+ // brighter while pressed. Overlay paints it once into its own small texture.
+ void paint_knob(Canvas &cv, double cx, double cy, double r, bool pressed);
+ void paint_galaxy_knob(Canvas &cv, double cx, double cy, double r, bool look);
++// Harkinian Pad's stick knob: a translucent blue disc with a white rim.
++void paint_harkinian_knob(Canvas &cv, double cx, double cy, double r, double rim);
++bool is_harkinian_art(ControlArt art);
+ 
+ // The knob's radius for a stick whose travel is radius_px.
+ double knob_radius(int radius_px);
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+index f50bf894..ac6773cc 100644
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -2012,6 +2012,7 @@ void after_events() {
+ #ifdef RECOMP_IOS_NATIVE_MENU
+         controls::host_set_name_prompt(montezuma_name_prompt_active() && (absent || force));
+         controls::host_set_retail_menu(montezuma_retail_menu_active());
++        controls::host_set_native_menu_open(montezuma_menu_visible());
+         // Consume the native Edit Layout request before pumping controls so
+         // the editor and its pause take effect in the same host turn.
+         if (window_focused())
+@@ -2021,8 +2022,8 @@ void after_events() {
+         controls::host_set_native_visibility(true, always, auto_hide);
+         if (g_window && screen.scale > 0 && screen.dw > 0 && screen.dh > 0) {
+             const bool portrait = screen.dw < screen.dh;
+-            // GalaxyPad's 44-point button sits 20 points inside the safe area.
+-            // Portrait reserves the game image above the touch controls.
++            // Portrait reserves the game image above the touch controls;
++            // native-menu.mm places the landscape ••• and Start (Harkinian Pad).
+             const int x = int((screen.safe.x + screen.safe.w) / screen.scale) - 64;
+             const int y = portrait ? int((game.y + game.h) / screen.scale) + 12
+                                    : int(screen.safe.y / screen.scale) + 20;
