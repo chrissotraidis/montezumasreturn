@@ -13,17 +13,25 @@ Once the launcher says **Disc verified**, tap **Start Game**. Use **Change
 Disc** to select a replacement. If the app rejects a disc, **Choose Another
 ISO** takes you straight back to Files. In the game, the three-dot **Menu**
 pauses the action and releases held controls. **Resume** dismisses it.
-The **Start** button just below it opens or closes the original Pause menu.
+The red **▶** (Start) button opens or closes the original Pause menu. In
+landscape, **•••** sits at the top center on iPhone and in the upper-right
+corner on iPad, as in Harkinian Pad. Start sits on the right side above the face
+buttons. In portrait, both buttons sit at the top right of the control area.
 When the original game asks for a player name, the touch keypad opens automatically if
 no hardware keyboard is connected. **Keys** can also open it manually. Tap
-the original menus, campaign map, and level options directly. Move, Look,
-and the action buttons return when you start or resume play. The sticks and
-buttons use the [GalaxyPad layout](../../README.md). Connect a controller or
+the original menus, campaign map, and level options directly. The stick and
+buttons return when you start or resume play, and they hide while **•••** is
+open. They use the owner's [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad)
+N64 overlay: translucent dark buttons with white rims, a blue A, green B,
+yellow C buttons, and a red ▶ for Start. The stick walks and turns, the C
+buttons strafe and look, A jumps, B kicks, and Z punches (see
+[the decision](../../docs/DECISIONS.md)). A layout saved with **Edit Layout**
+before this change stays in use until you choose **Reset**. Connect a controller or
 hardware keyboard and mouse to use the same bindings as on Mac. Choose
 **••• → Controls → Always Show** to keep touch controls with hardware attached.
-The iPad layout keeps Move and the D-pad on the left, and Look and the face
-buttons on the right. The sticks stay the same distance from the bottom
-corners in either landscape orientation.
+The stick, D-pad and Z sit on the left. A, B and the C buttons sit on the right.
+Positions are fractions of the safe area, taken from Harkinian Pad's accepted
+iPhone and iPad layouts.
 
 **Balanced** is the default for live play in each of the original
 software modes: 320×200, 640×480, and 800×600.

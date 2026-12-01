@@ -85,8 +85,9 @@ The full campaign replay reached the ending on ares and virtual Android. All 18 
   and the left stick drives the cursor in the original menus.
 - Keyboard and mouse on Mac, and on iPad or iPhone with a hardware keyboard and
   pointer: WASD movement and captured-mouse look.
-- GalaxyPad-style touch controls on iPhone and iPad: two sticks, a D-pad, a face
-  cluster, an editable layout, and the original menus answer direct taps.
+- [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad) N64 touch controls
+  on iPhone and iPad: a stick, D-pad, A/B/Z, yellow C buttons, a red Start, an
+  editable layout, and the original menus answer direct taps.
 - Files import on iPhone and iPad that checks all 154 disc files, repairs a damaged
   copy, and keeps your player profiles when the disc changes.
 - A **Balanced** game view on phones and tablets that enlarges the 3D scene and
@@ -207,7 +208,7 @@ exports and restores saves through Files.
 |---|---|---|
 | **Keyboard and mouse** | **WASD** moves and strafes. Click the game to capture the mouse, then move it to look. The original arrow keys still work. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** opens Pause and releases the pointer. |
 | **Xbox-style controller** | Left stick moves and strafes. Right stick looks, and the view stays where you leave it. In menus, the left stick moves the cursor and the D-pad steps through items. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, **Menu** pauses. In menus, **A** chooses and **B** goes back. |
-| **Touch (iPhone and iPad)** | Left stick moves and strafes. The yellow stick looks and holds the view. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **X** punches, **Y** levels the view, **Z** glances down, and **Start** opens the original Pause menu. In menus, tap an item to choose it. |
+| **Touch (iPhone and iPad)** | Uses the N64 layout from Harkinian Pad. The stick walks and turns. **C-left / C-right** strafe. **C-up** levels the view and **C-down** glances down. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **Z** punches, and the red **▶** (Start) opens the original Pause menu. **•••** opens settings and Edit Layout. In menus, tap an item to choose it. |
 
 Change keyboard bindings in the original **Controls** screen from Pause. With a
 controller connected, the touch controls hide; touch the screen to bring them

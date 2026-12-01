@@ -1,18 +1,19 @@
 {
-  "version": 1, "name": "keys", "opacity": 0.64, "safe_inset": true,
+  "version": 1, "name": "keys", "safe_inset": true,
   "groups": [
     {"id": "gameplay", "controls": [
-      {"kind": "stick", "stick": "left", "mode": "fixed", "radius": 61.0, "deadzone": 0.08, "label": "", "art": "galaxy-move", "center": [0.1234722222, 0.7803490991], "keys": ["Up", "X", "Down", "Z"]},
-      {"kind": "stick", "stick": "right", "mode": "fixed", "radius": 42.0, "deadzone": 0.08, "label": "", "art": "galaxy-look", "center": [0.9233055556, 0.8130067568]},
-      {"kind": "key", "label": "A", "scancode": "LCtrl", "art": "galaxy-a", "momentary": true, "size": 76, "anchor": "bottom-right", "x": 17, "y": 117},
-      {"kind": "key", "label": "B", "scancode": "Space", "art": "galaxy-b", "momentary": true, "size": 65, "center": [0.83, 0.6898648649]},
-      {"kind": "key", "label": "X", "scancode": "LShift", "art": "galaxy-silver", "momentary": true, "size": 45, "center": [0.89, 0.4258445946]},
-      {"kind": "key", "label": "Y", "scancode": "PageUp", "art": "galaxy-silver", "momentary": true, "size": 45, "center": [0.837, 0.5268581081]},
-      {"kind": "key", "label": "Z", "scancode": "PageDown", "art": "galaxy-z", "momentary": true, "size": 45, "center": [0.961, 0.4350788288]},
-      {"kind": "key", "label": "▲", "scancode": "Up", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.0812777778, 0.43], "x": 0, "y": -44},
-      {"kind": "key", "label": "▶", "scancode": "Right", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.0812777778, 0.43], "x": 44, "y": 0},
-      {"kind": "key", "label": "▼", "scancode": "Down", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.0812777778, 0.43], "x": 0, "y": 44},
-      {"kind": "key", "label": "◀", "scancode": "Left", "art": "galaxy-gray", "momentary": true, "size": 44, "center": [0.0812777778, 0.43], "x": -44, "y": 0}
+      {"kind": "stick", "stick": "left", "mode": "fixed", "radius": 58, "deadzone": 0.08, "label": "", "art": "harkinian-move", "center": [0.1672, 0.762], "keys": ["Up", "Right", "Down", "Left"]},
+      {"kind": "key", "label": "A", "scancode": "LCtrl", "art": "harkinian-a", "momentary": true, "size": 52, "center": [0.9386, 0.7783]},
+      {"kind": "key", "label": "B", "scancode": "Space", "art": "harkinian-b", "momentary": true, "size": 52, "center": [0.8562, 0.7016]},
+      {"kind": "key", "label": "Z", "scancode": "LShift", "art": "harkinian-neutral", "momentary": true, "size": 52, "center": [0.1999, 0.5267]},
+      {"kind": "key", "label": "▲", "scancode": "Up", "art": "harkinian-neutral", "momentary": true, "size": 44, "center": [0.0853, 0.3202]},
+      {"kind": "key", "label": "▶", "scancode": "Right", "art": "harkinian-neutral", "momentary": true, "size": 44, "center": [0.136, 0.4199]},
+      {"kind": "key", "label": "▼", "scancode": "Down", "art": "harkinian-neutral", "momentary": true, "size": 44, "center": [0.0697, 0.5294]},
+      {"kind": "key", "label": "◀", "scancode": "Left", "art": "harkinian-neutral", "momentary": true, "size": 44, "center": [0.0347, 0.4199]},
+      {"kind": "key", "label": "▲", "scancode": "PageUp", "art": "harkinian-c", "momentary": true, "size": 40, "center": [0.9276, 0.4202]},
+      {"kind": "key", "label": "▶", "scancode": "X", "art": "harkinian-c", "momentary": true, "size": 40, "center": [0.9791, 0.5131]},
+      {"kind": "key", "label": "▼", "scancode": "PageDown", "art": "harkinian-c", "momentary": true, "size": 40, "center": [0.9271, 0.6015]},
+      {"kind": "key", "label": "◀", "scancode": "Z", "art": "harkinian-c", "momentary": true, "size": 40, "center": [0.8774, 0.5122]}
     ]},
     {"id": "name-keys", "controls": [
       {"kind": "toggle", "anchor": "top-left", "x": 14, "y": 14, "w": 56, "h": 44, "target": "name-entry", "label": "KEYS"}
