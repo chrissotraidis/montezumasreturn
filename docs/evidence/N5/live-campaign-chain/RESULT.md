@@ -762,6 +762,15 @@ its first and last input, Temple mixed 39,872,000 stereo frames without
 the dumps and 39,882,752 with them. The full nine-stage no-dump mixer
 result is still pending.
 
+The no-dump run subsequently finished all nine stages on virtual Android.
+All 435,510 inputs, 1,755 sampled states and 137,416 input changes passed.
+The mixer produced 232,155,648 stereo frames with zero underruns, zero
+clipped samples and zero mismatches in 319,488 audited samples. The ending
+presented all 1,530 frames and drained all eight outstanding soundtrack
+buffers before the final map. The last queued buffer contained silence.
+These results use the ParaLLEl RSP in the full-route diagnostic. The
+download's CXD4 comparison uses the playtest data described below.
+
 ### Campaign data in the Android playtest download
 
 The earlier ending replay and the 230a198 interactive campaign share 2,719

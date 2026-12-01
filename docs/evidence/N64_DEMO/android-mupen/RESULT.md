@@ -361,3 +361,12 @@ random-number object compiled without load-linked/store-conditional
 instructions. They share the single virtual Android device with the
 campaign audio run. The phone playtest recommendation remains RetroArch
 with ParaLLEl N64.
+
+Both controls with the replacement random-number initializer reached
+their video callbacks on the FZ cached interpreter. The integer and
+floating-point variants each reported 120 callbacks and a sum of 120.
+The four color bands passed in all ten captured frames (five per ROM).
+A floating-point operation in a vertical interrupt can therefore succeed
+with this core and private SDK setup. The private campaign still requires
+a separate investigation of the exception in its display callback, and
+the stock FZ game startup remains unresolved.
