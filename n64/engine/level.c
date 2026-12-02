@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <math.h>
 
+bool level_light_half_rate;
+
 static const uint8_t *room_payload(void *ctx,int room) {
     level_t *level=ctx;return stream_get(&level->room_stream,room,false);
 }
@@ -239,7 +241,8 @@ void level_lighting_begin(level_t *level) {
     level->light_started=true;level->light_used=0;
     if (++level->light_frame==0 && level->room_light_cache) {
         for (int i=0;i<level->world.room_count;++i)
-            memset(level->room_light_cache[i].slot_frame,0,sizeof level->room_light_cache[i].slot_frame);
+            memset(level->room_light_cache[i].slot_frame,0,sizeof level->room_light_cache[i].slot_frame),
+            level->room_light_cache[i].shaded_frame=0;
         level->light_frame=1;
     }
 }
@@ -564,7 +567,12 @@ void level_draw_room(level_t *level, int room) {
         unsigned changed=0;
         for(unsigned i=0;i<count;++i)
             if(!cache->valid || i>=cache->count || memcmp(cache->lights+i,lights+i,sizeof *lights))changed|=1u<<i;
-        const bool reuse=cache->valid && cache->count==count && !changed;
+        // Hold last frame's colours once when they were shaded on the
+        // immediately preceding frame; the next frame shades the change.
+        const bool hold=level_light_half_rate && changed && cache->valid && cache->count==count &&
+            cache->shaded_frame && cache->shaded_frame==level->light_frame-1;
+        const bool reuse=cache->valid && cache->count==count && (!changed || hold);
+        if(hold){++cache->held;changed=0;}
         if(reuse){++level->room_light_hits;++cache->hits;}
         else{
             ++level->room_light_misses;++cache->misses;
@@ -583,6 +591,7 @@ void level_draw_room(level_t *level, int room) {
             memcpy(cache->lights,lights,count*sizeof *lights);
             cache->count=count;
             cache->valid=true;
+            cache->shaded_frame=level->light_frame;
         }
         cache->frames_ready=true;
         if(!level->blocks[room]){

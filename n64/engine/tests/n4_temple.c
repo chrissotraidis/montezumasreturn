@@ -1382,6 +1382,9 @@ int main(void) {
     joypad_init();
 #endif
     t3d_init((T3DInitParams){});
+#ifdef MR64_CATCHUP
+    level_light_half_rate=true;
+#endif
 #ifdef MR64_PROFILE
     player_clock=physics_clock;
 #endif

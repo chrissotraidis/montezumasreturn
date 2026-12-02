@@ -651,6 +651,16 @@ PLACE stays just under 30 because one tick plus its draw still costs about
 needs cheaper drawing there, not more merging. All of these are ares
 (emulated cartridge time) results. Phones and consoles are unmeasured.
 
+**Half-rate room lighting in PLACE.** In the player ROMs (`level_light_half_rate`,
+set where `MR64_CATCHUP` is defined), a room whose lights changed on the
+previous frame reuses those colours for one frame before it shades again. A
+light that keeps changing therefore updates at 15 Hz or faster, and a single
+change appears at most one frame late. In ares, the PLACE catch-up replay went
+from 28.95 to **31.31 fps**. PLACE shaded 234 of 512 draws (2.01 s), down from
+458 (about 6 s). The fixed-tick replay still passes its exact check, with
+final picture `524c98a1…`. Player ROM checksums change again; the private
+download (00e72e2) does not include this yet.
+
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab
