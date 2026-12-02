@@ -1,11 +1,13 @@
 """Collect all sixty treasures with hard landings enabled."""
+import os
+
 from fixtures.dragonfly_perfect import DragonflyPerfect, ENTITY_NAMES
 from fixtures.temple_n64 import N64Temple
 
 
 class DragonflySafeLandings:
     def defeat_vent_guard(self):
-        yield from N64Temple.fight_guard(self, "NICKEL", 40)
+        yield from N64Temple.fight_guard(self, "NICKEL", 40, straight=self.straight_strikes)
 
     def descend_to_sockets(self):
         # Land in the water under the bridge, then climb out beside the keys.
@@ -31,7 +33,10 @@ class DragonflySafeLandings:
 
 
 class DragonflyPerfectLandings(DragonflySafeLandings, DragonflyPerfect):
-    pass
+    # With Max's playable body (MR64_PLAYER_OPENING=1, the release campaign) the
+    # cartridge samples turn input when a strike starts, as the retail game
+    # does; keep the guard fights' strikes straight there.
+    straight_strikes = os.environ.get("MR64_PLAYER_OPENING") == "1"
 
 
 control = DragonflyPerfectLandings().control

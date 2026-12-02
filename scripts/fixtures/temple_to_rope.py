@@ -51,6 +51,8 @@ class TempleToRope(Temple):
                 release = self.t+.105
                 next_attack = self.t+.28
                 attacks += 1
+                if getattr(self, "straight_strikes", False):
+                    keys = [k for k in keys if k not in ("left", "right")]
             if self.t < release:
                 keys.append("space" if attacks % 4 == 1 else "shift")
             yield keys

@@ -58,12 +58,15 @@ class DragonflyN64Finish(SwarmEvidence, DragonflyN64BossEntry):
         yield from self.clear_arena()
 
     def clear_arena(self):
+        straight = getattr(self, "straight_strikes", False)
+        # With straight strikes a wider gap keeps Max out of the swarm's reach.
+        gap = .9 if straight else self.swarm_gap
         yield from self.go(-21, -47.8, 4, .25)
         for name in FIGHT_ORDER:
             if name == "MMIKE1":
                 # Pull the remaining medium guard away from the door jamb.
                 yield from self.steer((-20.6, -52.8), 5.5)
-            yield from punch_guard(self, name, 90, gap=self.swarm_gap, attacks=("shift", "space"))
+            yield from punch_guard(self, name, 90, gap=gap, attacks=("shift", "space"), straight=straight)
         self.verify_swarm()
         yield from self.wait_for(lambda: float(self.frame.entities["WEXIT"][0]["y"]) > 11.8, 12)
         yield from self.aim(0)

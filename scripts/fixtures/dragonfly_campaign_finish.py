@@ -12,10 +12,11 @@ from fixtures.guard_fight import punch_guard
 class DragonflyCampaignFinish(DragonflyFanRoute, DragonflyEastReturnRoute, DragonflyCampaignEast):
     def fight_statues(self):
         self.phase = "fighting the first original STATUES guard"
-        yield from punch_guard(self, "NICKDY1", 75, gap=1.16)
+        straight = getattr(self, "straight_strikes", False)
+        yield from punch_guard(self, "NICKDY1", 75, gap=1.16, straight=straight)
         self.checkpoint("first original STATUES guard defeated")
         self.phase = "fighting the second original STATUES guard"
-        for keys in punch_guard(self, "NICKDY2", 65, gap=.98):
+        for keys in punch_guard(self, "NICKDY2", 65, gap=.98, straight=straight):
             if any(row["health"] and float(row["health"]) <= 0
                    for row in self.frame.entities.get("NICKDY2", ())):
                 break

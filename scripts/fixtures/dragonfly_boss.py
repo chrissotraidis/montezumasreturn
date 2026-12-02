@@ -21,7 +21,8 @@ class DragonflyBoss(TempleToRope):
         for enemy in FIGHT_ORDER:
             self.phase = f"fighting {enemy}"
             if enemy in SMALL:
-                yield from punch_guard(self, enemy, 68, gap=.75, attacks=("space", "shift"))
+                yield from punch_guard(self, enemy, 68, gap=.75, attacks=("space", "shift"),
+                                       straight=getattr(self, "straight_strikes", False))
                 self.checkpoint(f"ended the pursuit of {enemy}")
             else:
                 yield from self.fight(enemy, 100)
