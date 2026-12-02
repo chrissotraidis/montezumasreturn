@@ -13,6 +13,7 @@ from fixtures.temple_waterway import Temple
 
 
 class RatOpening(Temple):
+    corridor_wait = 0.0
     steer = LairBoss.steer
     settle = LairBoss.settle
     start_lives = None
@@ -67,6 +68,12 @@ class RatOpening(Temple):
         self.checkpoint("entered the original east corridor", ("THEREST",))
         yield from self.point(71.72, -15.13, 1.1)
         yield from self.point(73.91, -20.60, 1.95)
+        # Moving blocks over the fork ramps and the VATOR lift start when
+        # their rooms come into view, so the entrance camera (ad94519) shifted
+        # their phase. Waiting here lines Max up with both: 1.12 s clears the
+        # forks but misses the lift ascent, 1.20 s clears the stage, 1.28 s
+        # misses the lift again.
+        yield from self.hold(self.corridor_wait)
         yield from self.jump((74.03, -20.63), (74.80, -20.63), (78.25, -20.70))
         self.checkpoint("entered the fork room on its entry ramp", ("F",))
         if self.f("player_y") < -1.25:
@@ -79,7 +86,7 @@ class RatOpening(Temple):
             ((91.55, -23.25), (92.01, -23.80), (94.75, -26.30), 1.13, 3.2),
             ((94.92, -26.68), (95.16, -27.12), (97.94, -29.35), .98, 4.9),
         )
-        for run, takeoff, land, duration, height in ramps:
+        for index, (run, takeoff, land, duration, height) in enumerate(ramps):
             yield from self.jump(run, takeoff, land, duration)
             if self.f("player_y") < height:
                 raise ValueError("missed a fork ramp")
@@ -99,6 +106,29 @@ class RatOpening(Temple):
         self.checkpoint("entered the original lift approach", ("TOVAT",))
         yield from self.point(120.88, -22.5, 1.45)
         self.checkpoint("entered the original lift room", ("VATOR",))
+
+    def fork_piston(self):
+        """Height of the moving block over the third fork ramp (room F)."""
+        return next((float(e["y"]) for e in self.frame.entities.get("", ())
+                     if e.get("home_room") == "F" and e["x"] and abs(float(e["x"]) - 95.01) < .05
+                     and abs(float(e["z"]) + 26.21) < .05), None)
+
+    def wait_for_fork_piston(self):
+        # The block over the third ramp cycles every 98 ticks between y 3.42
+        # and 6.42. From the second ramp's run-up Max reaches it
+        # about 1.5 cycles later, so start at the bottom of a cycle to pass
+        # under it near the top.
+        if self.fork_piston() is None:
+            return
+        self.phase = "waiting for the fork piston"
+        end = self.t + 2.2
+        previous = self.fork_piston()
+        while self.t < end:
+            yield []
+            now = self.fork_piston()
+            if previous < 3.7 and now > previous:
+                break
+            previous = now
 
     def leaf(self, number):
         rows = [row for row in self.frame.entities.get(f"LEAF{number}", ())

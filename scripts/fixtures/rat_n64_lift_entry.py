@@ -6,6 +6,7 @@ ENTITY_NAMES = ("LEAF0", "LEAF1", "LEAF2", "PDPUSHA", "PDPUSHB", "PULV2", "PDBUT
 
 
 class RatPortableOpening:
+    corridor_wait = 1.20
     def cross_leaves(self):
         # Let the second leaf travel toward the first before starting across.
         yield from self.hold(3.08)
