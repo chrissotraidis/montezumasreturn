@@ -17,6 +17,15 @@ unless a source change makes them stale.
    worktree of the merge, the README commands rebuilt the release Temple
    (`6888611b…e382`) and campaign (`68b872e3…0b94`) byte for byte, and the
    two FZ cartridges passed in stock FZ.
+   December 2, later: a fresh GitHub clone of `main` at `48bd136`, with
+   only `local/` and `ref/` linked, built the Mac app (`build_native.sh`,
+   4 min 21 s; `verify_temple.py` passed) and all four N64 cartridges from
+   the README commands. The two RetroArch ROMs were byte-identical to the
+   58e2d8e download. The FZ cartridges first differed because the FZ SDK path
+   reached their backtrace symbols. `scripts/n64/fz/prefix_map_cc.sh` now
+   maps those paths, and two checkouts produce identical FZ cartridges
+   (Temple-FZ `c6bb98be…`, Campaign-FZ `61e9ebae…`). Their code and data
+   sections equal the FZ-tested 58e2d8e builds.
 
 ## What has passed, exactly
 
