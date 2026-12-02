@@ -637,6 +637,20 @@ routes are unchanged. Player ROM checksums therefore change from the
 December 2 release builds. The private downloads need a rebuild before they
 include this.
 
+**AC and PLACE.** The same pair of replays, from the perfect route at tick
+24,900 (AC) and tick 72,900 (PLACE, the boss room), in ares:
+
+| Room | 16 ms ticks (`n4_ac_pacing`) | Catch-up (`n4_ac_catchup`) |
+| --- | --- | --- |
+| FLEX fight | 26.47 fps | 29.64 fps |
+| AC | 27.43 fps | 31.26 fps |
+| PLACE | 23.46 fps | 28.95 fps |
+
+PLACE stays just under 30 because one tick plus its draw still costs about
+34 ms. Its room lighting alone is about 11.8 ms per draw. Taking it to 30
+needs cheaper drawing there, not more merging. All of these are ares
+(emulated cartridge time) results. Phones and consoles are unmeasured.
+
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab
