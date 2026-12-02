@@ -189,3 +189,20 @@ These builds add half-rate room lighting and the unchanged-body pose skip.
 Before pushing, two earlier test copies on the device were checked against
 the 00e72e2 download by MD5 and removed. That left about 95 MB free, enough for
 FZ's internal copy of the 62 MB campaign.
+
+## 58e2d8e download on stock FZ
+
+December 2, 2026. Stock FZ 3.0.335, virtual Android 15, built-in
+Software-Renderer. Cartridges from `~/Downloads/Montezuma N64 - Android (58e2d8e)/FZ`,
+pushed under new names and added with Refresh ROMs > Select File. The MD5s on the
+device matched the download. These builds add the cheaper drawn limb animation
+(`animations_fast_draw`).
+
+| Cartridge | SHA-256 | Path | Result |
+| --- | --- | --- | --- |
+| Temple-FZ-06 | `20abf66c…d930` | Start → Start Temple → NGCAVE → stick → Pause → L → FZ Exit → cold Start → Load Game | Pass. Title and NGCAVE at 31 fps. `pak saved slot=A generation=1 bytes=12816 … crc=05b290ad` at 19.52 s. After exit the emulation process was gone. A new process logged `pak loaded … crc=05b290ad` at the same stage time and position |
+| Campaign-FZ-20 | `674aab0a…e274` | Same, then Load Game → The Temple | Pass. `pak saved slot=A generation=1 bytes=12833 … crc=b7d51706` at 13.49 s; new emulation process; `pak loaded … crc=b7d51706` and play resumed at the saved position |
+
+To make room, two old campaign test copies (Campaign-FZ-13 and -15) were
+copied to `build/n64/fz-stock/device-backup-20261202b/` and checked by SHA-256
+before being removed from the device.
