@@ -39,7 +39,8 @@ Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD
 
 These contain game-derived data and stay private.
 
-- `~/Downloads/Montezuma N64 - Android (cd9fb0f)/`: **the current download**, the same as `(4f0c7ef)` plus the FZ setup message.
+- `~/Downloads/Montezuma N64 - Android (00e72e2)/`: **the current download**, the same layout as `(cd9fb0f)`, with player ROMs that use catch-up ticks in slow rooms. Tested in ares through the catch-up replay probe only; not yet re-run on virtual Android FZ or any physical device.
+- `~/Downloads/Montezuma N64 - Android (cd9fb0f)/`: the previous download, the same as `(4f0c7ef)` plus the FZ setup message.
 - `~/Downloads/Montezuma N64 - Android (4f0c7ef)/`: RetroArch Temple and campaign with `.opt` files, the Harkinian Pad overlay, and an `FZ` folder with Temple-FZ, Campaign-FZ and the FZ skin. Built from the merged source.
 - `~/Downloads/Montezuma N64 - Temple for Mupen64 FZ (a477c07)/`: earlier FZ-only folder; Temple-FZ.z64,
   Campaign-FZ.z64 (candidate 16), `Harkinian Pad FZ Skin.zip`, FZ play
