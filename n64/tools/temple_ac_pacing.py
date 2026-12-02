@@ -34,7 +34,8 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
         raise ValueError(f"choose a complete {room} interval in the fresh-start host route")
     note = out / "notes" / "MR64.HB-TEMPLE.A"
     note.parent.mkdir()
-    env = dict(os.environ, MR64_START_FIRST="1", MR64_LEVEL_NAME="t1")
+    # MR64_PACING_LEVEL names another stage whose data sits in fs/t1.
+    env = dict(os.environ, MR64_START_FIRST="1", MR64_LEVEL_NAME=os.environ.get("MR64_PACING_LEVEL", "t1"))
     check_pose = env.get("MR64_PLAYER_OPENING") == "1"
     with tempfile.TemporaryFile(mode="w+") as inputs, tempfile.TemporaryFile(mode="w+") as pose_log:
         tail = bytearray()

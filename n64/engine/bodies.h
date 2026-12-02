@@ -114,6 +114,7 @@ struct bodies_s {
     void (*root_pose)(void *ctx, int instance, xform_t *pose);
     bool (*node_pose)(void *ctx, int instance, int node, xform_t *pose);
     uint32_t pose_epoch;
+    uint32_t pose_skips;           // bodies_step poses skipped as unchanged (diagnostic)
 };
 typedef struct bodies_s bodies_t;
 

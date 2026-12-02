@@ -661,6 +661,36 @@ from 28.95 to **31.31 fps**. PLACE shaded 234 of 512 draws (2.01 s), down from
 final picture `524c98a1…`. Player ROM checksums change again; the private
 download (00e72e2) does not include this yet.
 
+**Campaign rooms in the same harness.** The room pacing replay can run another
+stage's data inside the standalone shell:
+
+1. Copy `staged/<level>` to `<fs>/t1`, adding Temple's `menu` and `player` folders.
+2. Take a host route for that stage from `live_stage_route.sh` (its
+   `input.bin`, `host.csv` and `sim`).
+3. Run `MR64_PACING_LEVEL=<level> MR64_TREASURE_ENTITIES=1 bash scripts/n64/temple_ac_pacing.sh prepare OUT FS SIM INPUT HOST TICK android ROOM`.
+4. Rebuild the cartridges with the campaign's lighting:
+   `MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat`.
+
+The standalone start now falls back to room 0 when the stage has no CANNY.
+
+For Rat Race RBOSS (the boss fight, from the `rat_arena_ring` route at tick
+32,400), the fixed-tick replay passes the exact host check at **18.80 fps**.
+The catch-up build, with half-rate lighting, runs at **25.65 fps**.
+
+Per tick in the profile build:
+
+| Section | Per tick |
+| --- | --- |
+| Player | 8.1 ms (body posing 4.5, collision queries 2.0) |
+| Animation | 2.8 ms |
+| Actors | 2.2 ms |
+
+Scene submission is 17 ms per draw, about 7.8 ms of it in objects. Skipping
+`pose()` for undriven root bodies whose path clocks did not change is
+exact: the Temple perfect route trace and entity log, and the Rat Race
+`rat_arena_ring` trace, are byte-identical. It is worth only about 0.2 fps
+here. RBOSS still needs cheaper object drawing and body posing to reach 30.
+
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab

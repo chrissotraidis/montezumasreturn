@@ -1536,7 +1536,9 @@ load_stage:
 #if defined(MR64_LEVEL_PROBE) || defined(MR64_ASSEMBLED)
     const level_room_t *start = &level.world.rooms[0];
 #else
-    const level_room_t *start = &level.world.rooms[world_find_room(&level.world, "CANNY")];
+    // Other stages loaded in the standalone shell (room pacing) start in their first room.
+    const int canny = world_find_room(&level.world, "CANNY");
+    const level_room_t *start = &level.world.rooms[canny >= 0 ? canny : 0];
 #endif
     player_spawn(&player, &level.world, start->camera, start->camera[3], start->camera[4]);
     campaign_t campaign;
