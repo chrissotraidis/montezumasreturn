@@ -20,6 +20,7 @@ case "${4:-normal}" in
     statue-wall) fixture=fixtures.cat_caves_statue_wall; export MR64_TREASURE_ENTITIES=1 ;;
     stal-coin) fixture=fixtures.cat_caves_stal_coin; export MR64_TREASURE_ENTITIES=1 ;;
     bunch-coins) fixture=fixtures.cat_caves_bunch_coins; export MR64_TREASURE_ENTITIES=1 ;;
+    cart-jump) fixture=fixtures.cat_caves_cart_jump; export MR64_TREASURE_ENTITIES=1 ;;
     *) echo "unknown Cat Caves route: $4" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"

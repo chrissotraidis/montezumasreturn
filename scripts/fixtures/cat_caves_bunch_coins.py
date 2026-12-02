@@ -68,6 +68,27 @@ class CatCavesBunchCoins(CatCavesLowerCave):
         yield from self.point(87.73, 345.75, tol=.22)
 
 
+    def cross_cart(self):
+        """After the usual rides, ride each CHURLZ rail once more with forward held
+        from 2.55 s (northbound) or 1.5 s (southbound) after the cart trips. The
+        faster arcs reach the pearls the usual 2.8 s wait passes below (72, 81)."""
+        yield from super().cross_cart()
+        yield from self.point(102.58, 310.27, tol=.23)
+        yield from self.point(93.66, 310.27, tol=.23)
+        yield from self.aim(math.pi)
+        yield from self.point(93.66, 313.67, tol=.23)
+        north_wait = 2.55  # 1.0-2.3 s fly over pearl 72; 2.8 s passes 2.4 below it
+        yield from self.hold(north_wait)
+        yield from self.hold(5.8 - north_wait, "up")
+        yield from self.point(91.7, 356.34, tol=.23)
+        yield from self.point(102.70, 356.44, tol=.24)
+        yield from self.aim(0)
+        yield from self.point(102.73, 353.02, tol=.24)
+        yield from self.hold(1.5)
+        yield from self.hold(4.3, "up")
+        left = sorted(int(e["object"]) for e in self.frame.entities.get("TREASURE", ()) if e["home_room"] == "CHURLZ")
+        self.checkpoint(f"extra CHURLZ rides: left {left}")
+
     def pearl(self, number):
         return next((e for e in self.frame.entities.get("TREASURE", ())
                      if e["home_room"] == "BUNCHALZ" and int(e["object"]) == number), None)
