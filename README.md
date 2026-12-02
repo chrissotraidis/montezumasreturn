@@ -22,9 +22,9 @@
 | Apple Silicon Mac | The original game code runs natively. All nine stages and the finale have been played through. | [Build the Mac app](#apple-silicon-mac) |
 | iPhone and iPad | Touch and controller support. Temple has been played on iPad Pro, and the full campaign passed in Simulator. | [Build and sign the app](#iphone-or-ipad) |
 | Desktop N64 emulator | Standalone Temple and the nine-stage campaign. The campaign reaches the ending, and all nine bonuses have separate clears. | [N64 build guide](docs/N64_DEMO.md) |
-| Android N64 emulator | RetroArch with **ParaLLEl N64**. Both ROMs passed touch, save and load checks on virtual Android 15. A separate emulator-only campaign build plays in stock **M64Plus FZ** (virtual Android 15). | [Android setup and controls](#n64-temple-demo-and-campaign-preview) |
+| Android N64 emulator | RetroArch with **ParaLLEl N64**. Both ROMs passed touch, save and load checks on virtual Android 15. Separate emulator-only Temple and campaign builds play in stock **M64Plus FZ** (virtual Android 15), with a Harkinian Pad touch skin. | [Android setup and controls](#n64-temple-demo-and-campaign-preview) |
 
-To build a personal copy, start with your own English U.S. Windows retail disc, version 1.29W. This repository supplies the source, patches and build tools. [Disc requirements](#required-disc) · [Apple controls](#controls-and-the-three-dot-menu) · [Project status](docs/STATUS.md)
+To build a personal copy, start with your own English U.S. Windows retail disc, version 1.29W. This repository supplies the source, patches and build tools. [Disc requirements](#required-disc) · [Apple controls](#controls-and-the-three-dot-menu) · [Project status](docs/STATUS.md) · [Resume here: what's done and what's left](docs/RESUME_HERE.md)
 
 ## N64 Temple demo and campaign preview
 
@@ -36,9 +36,10 @@ Choose **Temple** for a single level with 84 treasures and a scorecard, or **Ful
 
 1. Extract the private beta ZIP, `Montezuma-N64-Android-Beta-bc2143d.zip`. It holds `Temple-Demo-ParaLLEl.n64`, `Full-Campaign-ParaLLEl.n64` and their `.opt` files for RetroArch, `FZ/Campaign-FZ.z64` for M64Plus FZ, the **Touch Overlay** folder and an **Android Play Guide**.
 2. **RetroArch:** in **Settings → Directory → Config**, copy the `.opt` file into the **ParaLLEl N64** subdirectory, keep its filename and enable automatic loading of game-specific core options. Load the `.n64` with the **ParaLLEl N64** core (Angrylion graphics, CXD4, cached interpreter, expansion memory, Controller Pak in port one). For touch, choose `Touch Overlay/montezuma-harkinian-n64.cfg` as the overlay preset. It follows the owner's Harkinian Pad layout and switches between portrait and landscape by itself.
-3. **M64Plus FZ:** use `FZ/Campaign-FZ.z64`, not the RetroArch files. Copy FZ's built-in **Software-Renderer** emulation profile, set **R4300 emulator** to **Cached interpreter**, turn **Threaded mode** off and assign the copy to the game. Use **Start** (not Resume) to begin or continue, and Load Game from the title. FZ's default GlideN64 profile does not work with this game.
+3. **M64Plus FZ:** use the FZ cartridges, not the RetroArch files: `Temple-FZ.z64` from the private **Temple for M64Plus FZ** ZIP, or `FZ/Campaign-FZ.z64` for the campaign. Copy FZ's built-in **Software-Renderer** emulation profile, set **R4300 emulator** to **Cached interpreter**, turn **Threaded mode** off and assign the copy to the game. Use **Start** (not Resume) to begin or continue, and Load Game from the title. FZ's default GlideN64 profile does not work with this game.
+4. **FZ touch skin:** in FZ, **Settings → Touchscreen → Import Touchscreen Graphics**, pick `Harkinian Pad FZ Skin.zip` (keep it zipped), then set **Button style** to **Custom** and **Button opacity** to 100%. FZ's in-game menu (Exit, save states) opens with Android Back; FZ skins cannot add Harkinian Pad's ••• button.
 
-On virtual Android 15 the campaign passed New Game → Temple → touch control → save → exit → cold launch → load in stock RetroArch 1.22.2 and in stock FZ 3.0.335. Physical phones, a Kishi and a real N64 have not been tested. The FZ file is built for emulators. [Release record](docs/BETA_RELEASE_RECORD.md) · [Android and FZ results](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/evidence/N64_DEMO/android-mupen/RESULT.md) · [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files)
+On virtual Android 15 the campaign passed New Game → Temple → touch control → save → exit → cold launch → load in stock RetroArch 1.22.2 and in stock FZ 3.0.335. The standalone Temple-FZ cartridge passed the same path in stock FZ, with FZ's own buttons and with the Harkinian Pad skin. Physical phones, a Kishi and a real N64 have not been tested. The FZ files are built for emulators. [Release record](docs/BETA_RELEASE_RECORD.md) · [Temple FZ results](https://github.com/chrissotraidis/montezumasreturn/blob/55aa58f/docs/evidence/BETA/temple-fz/RESULT.md) · [Android and FZ results](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/evidence/N64_DEMO/android-mupen/RESULT.md) · [Phone-only file setup](https://github.com/chrissotraidis/montezumasreturn/blob/590c5df/docs/N64_DEMO.md#copying-on-the-phone-with-android-files)
 
 ### N64 and Razer Kishi controls
 
@@ -56,7 +57,7 @@ The right stick acts as four digital C-buttons. To turn Max around, use the left
 
 ### Builds and playtest results
 
-To build the tested beta, start in a fresh clone of this repository on an Apple Silicon Mac. Run `git switch --detach 371ec24` (the head of the [N64 development branch](https://github.com/chrissotraidis/montezumasreturn/tree/codex/n64-temple-slide)), then follow the [one-time SDK and retail disc setup](https://github.com/chrissotraidis/montezumasreturn/blob/371ec24/docs/N64_DEMO.md#build-on-macos). Use a fresh label and ZIP filename for each build.
+To build the tested beta, start in a fresh clone of this repository on an Apple Silicon Mac. Run `git switch --detach 55aa58f` (the head of the [N64 development branch](https://github.com/chrissotraidis/montezumasreturn/tree/codex/n64-temple-slide); the N64 source is not on `main` yet), then follow the [one-time SDK and retail disc setup](https://github.com/chrissotraidis/montezumasreturn/blob/55aa58f/docs/N64_DEMO.md#build-on-macos). Use a fresh label and ZIP filename for each build.
 
 ```sh
 export MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1
@@ -64,6 +65,8 @@ bash scripts/n64/demo.sh my-beta rdp-compat
 bash scripts/n64/campaign_assets.sh my-beta boss-starts rdp-compat
 bash scripts/n64/fz_campaign.sh my-beta-fz build/n64/campaign-assets/my-beta/staged
 python3 scripts/n64/package_android.py build/n64/demo/my-beta build/n64/campaign-assets/my-beta build/n64/my-beta-android.zip --fz build/n64/campaign-assets/my-beta-fz
+bash scripts/n64/fz_temple.sh my-beta-temple-fz build/n64/demo/my-beta
+local/n64/venv/bin/python3 scripts/n64/package_fz_temple.py build/n64/demo/my-beta-temple-fz build/n64/my-beta-temple-fz.zip
 ```
 
 From the same retail disc, `campaign_assets.sh` reproduces the delivered campaign byte for byte (`Full-Campaign-ParaLLEl.n64` SHA-256 `68b872e3…0b94`, with an identical `.opt`). The Temple and FZ files build with their own hashes. On desktop, open `Temple-Demo.z64` or `n5_campaign_play.z64` in ares with 8 MiB of memory.
@@ -103,7 +106,7 @@ From the same retail disc, `campaign_assets.sh` reproduces the delivered campaig
 | **Apple Silicon Mac** | **Campaign verified on `d0faba1`** | [Build from source](#apple-silicon-mac). A clean build of `d0faba1` passed the Temple and profile checks and live play from a fresh play folder (create player, Temple, pause, quit, relaunch and restore). It also replayed all nine stages tick for tick against the verified campaign, with every save identical. [Results](docs/evidence/M11/mac-candidate-d0faba1/RESULT.md) |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). On an iPad Pro the app imported the ISO, created a player, and played Temple at 800 × 600 with the original HUD panels, a Look stick that holds the view, and the original Pause menu by touch. iPhone hardware, a physical controller on iPad, and long sessions are still to be tested. |
 | **iPhone and iPad Simulator** | **Available for development** | [Simulator build](#iphone-or-ipad-simulator). Simulator results are not physical-device proof. |
-| **PadMint** | **Apple recipe tested locally; catalog listing pending** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. N64 builds use the scripts above. [Publishing steps](docs/PADMINT.md) cover joining the [PadMint](https://github.com/chrissotraidis/padmint) catalog. |
+| **PadMint** | **Apple recipe tested locally on Nov 15; needs a re-check on current `main`; no N64 target; not listed** | [`padmint.json`](padmint.json) builds the iPhone and iPad IPA or the Mac app from your disc. N64 builds use the scripts above. [PadMint status and publishing steps](docs/PADMINT.md) |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
 
 ## Get Montezuma's Return!
