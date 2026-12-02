@@ -1032,6 +1032,24 @@ reaching a backrest top while the petals rise after the key. The probe is
 kept outside the tree at `/tmp/mr64-rat_flower_rings.py`.
 
 
+**F column (5), probe only.** The five treasures hang at (94.35, −20.84),
+y −0.08 to 3.76, between the fork ramps. A jump from the first ramp's landing
+(91.59, −23.13) toward the column takes 4 of the 5. Max lands on the broad
+floor (centre y −2.15), where three `lrat` rats take health at about
+0.15/s. Walking back along the floor the key-return route uses (via
+(95.1, −29.19) and (81.25, −29.22)) cost the life. A finished route needs to
+fight the rats or find a shorter way back to the entry ramp. The probe is kept
+at `/tmp/mr64-rat_fork_column.py`.
+
+**INTOIT (6) and PURDIE (8).** Both are `PEARLING` rings: 8 `RPEARL`s at
+radius 2.0, turning at 1 rad/s on a frame rocking ±0.25 rad, inside the well
+shaft at about (128.2, −51.85). Max only passes them while falling. A pass at
+radius 2 between two adjacent pearls (1.53 apart) can take both. So these
+need several falls, each timed to a pearl pair, using the bumpers that return
+Max up the shaft.
+
+
+
 
 **Halls** (`halls_live_finish`, `wood`): finishes with **18/69**, 32,000 points,
 two deaths. Left: FALLING 18, CREPE 8, ARENA 7, FLIP 4, CONMAN 3, GEER 3,
