@@ -358,6 +358,8 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
             continue;
         }
         bool wrapped=false;
+        float old_theta[3],old_linear[3];
+        memcpy(old_theta,b->theta,sizeof old_theta);memcpy(old_linear,b->linear,sizeof old_linear);
         for (uint32_t k = 0; k < b->inst->path_count; ++k) {
             const path_level_t *l = &b->inst->path[k];
             if (!b->on[k]) continue;
@@ -388,6 +390,13 @@ void bodies_step(bodies_t *bs, float dt, const int *rooms, int room_count) {
             b->theta[k] += b->dir[k] * l->omega * dt;
             if ((l->flags & PATH_END_STOP) && l->range_high > l->range_low)
                 b->theta[k] = fminf(fmaxf(b->theta[k], l->range_low), l->range_high);
+        }
+        // An undriven root whose path clocks did not change keeps exactly the
+        // pose it already has (pose() is a pure function of these clocks).
+        if (!wrapped && !b->driven && !b->parent &&
+            !memcmp(old_theta,b->theta,sizeof old_theta) && !memcmp(old_linear,b->linear,sizeof old_linear)) {
+            ++bs->pose_skips;
+            continue;
         }
         pose(bs,b);
         if (wrapped) rebase_path(bs,b);
