@@ -885,3 +885,24 @@ no longer reaches CHURLZ on the current native build: Max is at 0.30 health by
 the turtle pool and loses a life in CPPUSHZ. Repairing that route is the way to
 watch the original solve the high coins and the statue head.
 
+
+
+**Original-game check of the statue head** (`cat_caves_native_statue_head.py`,
+native runs `build/native/cat-statue-head-0{1,2}` in the merge worktree, direct
+Cat start, 8 ms clock). The ordinary route reaches the weapon hall at 38 s and
+the statue room through its side door without any key.
+
+- Jumping onto the third pedestal enters `szone` in the original too: the four
+  gems enable about 1 s later and the head drops to **(125.12, 41.04, 285.48)** on
+  the north walkway. The host puts it at (124.80, 41.04, 285.61), so the port
+  reproduces this step.
+- The third pedestal then sinks. A bumper throws Max to y 51 and he falls into
+  the pit (y 34.1) and dies. Leave that pedestal for the north walkway within
+  about 1 s.
+- From beside the head, one punch moved it 0.34 units west (to 124.70). The kick
+  and second punch did not reach it. The head is heavy (`movable` mass 100), so
+  it is moved by walking into it, not by strikes.
+- The trigger tests the head's centre point. It must rest on the headless
+  statue's top (41.29, 0.6 above the walkway) inside x 126.78–127.18,
+  z 272.55–273.17. How the original lifts it there is the remaining question.
+
