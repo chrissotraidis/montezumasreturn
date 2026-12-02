@@ -105,7 +105,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    opens when its stage is finished with every treasure. Only Temple (84/84)
    and Dragonfly have perfect campaign routes. The best routes so far: Cat
    29/88 in the campaign chain (74/88 on the host), Lair 20/129, Monkey
-   19/113, Circus 22/99, Spikes 23/109, Rat 13/84, Halls 18/69. All nine
+   19/113, Circus 22/99, Spikes 23/109, Rat 31/84 on the host
+   (`rat_vator_pearls`, December 2), Halls 18/69. All nine
    bonuses already have perfect clears from their direct entrances, so this
    is route-finding and any game-logic bugs it uncovers, probably days per
    stage.

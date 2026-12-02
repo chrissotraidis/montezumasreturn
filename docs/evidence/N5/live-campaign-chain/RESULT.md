@@ -953,6 +953,48 @@ RATEND with **14/84**, 17,800 points and one death.
 Treasure left: VATOR 18, FLOWER 18, RBOSS 12, PURDIE 7, INTOIT 6, SWEEP 6,
 F 5, WELCOME 4, SPINDY 3, SHOOT 2, SPIRAL 1.
 
+
+## December 2, 2026: all 18 VATOR pearls on the Rat Race route
+
+`scripts/fixtures/rat_vator_pearls.py` adds VATOR's pearl column to the
+restored Rat Race route. The pearls hang in a vertical line 2 units west of the
+ledge the lift reaches. From the ledge Max drops through all 18 (9,000 points,
+0.17 health from the fall) and then has to get the lift back.
+
+The room script explains why that was hard. The floor button (zone
+`pdbuttz`) counts Max and both weights. The cage zone (`pdvatez`) counts
+only the weights. The lift lowers while either zone holds something and rises
+when both are empty. The original route clears the first weight off the button
+by rolling it west against the wall. Max is 0.5 units wide and the weight 0.4,
+and pushes act along the line between their centres. Pinned like that, the
+weight can never be pushed again, and one weight alone cannot both lower the
+lift and hold it down.
+
+The new route rolls the first weight north instead. A push to z −21.75 parks
+it near z −20.45, because it rolls on about 1.4 units. After the drop:
+
+1. With the lift up, the shaft floor is open. Max taps the second weight west
+   to the cage centre line (121.4, −21.98). Once the cage is down, the east side
+   of the room can only be reached through it.
+2. He taps the first weight back over the raised button plate. A closed-loop
+   tap routine walks round the weight and pushes harder when it doesn't move.
+   The lift lowers.
+3. He leaves the button along the south wall and rolls the second weight east
+   into the cage, as in the original route. Then he clears the first weight,
+   boards the cage, rolls the second weight out and rides up to TOPVAT.
+
+The detour moves the rest of the stage about 37 s later. On the fixed 16 ms
+clock a 3.5 s wait after the return lines SWEEP's rods up again. 2.0 s also
+works; 1.5, 2.25, 3.0 and 3.75 s miss a beam or the corridor.
+
+`bash scripts/n64/live_stage_route.sh build/n64/campaign-assets/clean-camp/converted/christ christ rat_vator_pearls LABEL RATEND`
+clears RATEND with **31/84**, 26,300 points and one death. That is 17 more
+than the 14/84 baseline: all of VATOR, minus one PURDIE treasure.
+
+Treasure left: FLOWER 18, RBOSS 12, PURDIE 8, SWEEP 6, INTOIT 6, F 5,
+WELCOME 4, SPINDY 3, SHOOT 2, SPIRAL 1.
+
+
 **Halls** (`halls_live_finish`, `wood`): finishes with **18/69**, 32,000 points,
 two deaths. Left: FALLING 18, CREPE 8, ARENA 7, FLIP 4, CONMAN 3, GEER 3,
 SKIING 3, WHEELS 3, ROUND 2.
