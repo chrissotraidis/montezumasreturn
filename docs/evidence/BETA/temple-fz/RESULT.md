@@ -175,3 +175,17 @@ Two old diagnostic ROM copies were moved off the device to
 `build/n64/fz-stock/device-backup-20261202/`. The library on the virtual
 device now lists only the Campaign-FZ-16/17/18 test entries.
 
+## 18fa8ba download on stock FZ
+
+December 2, 2026. Stock FZ 3.0.335, virtual Android 15, built-in
+Software-Renderer. Cartridges from `~/Downloads/Montezuma N64 - Android (18fa8ba)/FZ`.
+These builds add half-rate room lighting and the unchanged-body pose skip.
+
+| Cartridge | SHA-256 | Path | Result |
+| --- | --- | --- | --- |
+| Temple-FZ-05 | `e532b65a…0140` | Start Temple → NGCAVE → Pause → L → FZ Exit → cold Start → Load Game | Pass. FZ game ID equals the file MD5; `pak saved slot=A … crc=8ebb6c8a` at 16.83 s; `pak loaded … crc=8ebb6c8a` at the saved position |
+| Campaign-FZ-19 | `db6577ca…c526` | Same, then Load Game → The Temple | Pass. ID equals the file MD5; `pak saved slot=A … bytes=12833 crc=2499c498` at 11.65 s; new emulation process; `pak loaded … crc=2499c498` |
+
+Before pushing, two earlier test copies on the device were checked against
+the 00e72e2 download by MD5 and removed. That left about 95 MB free, enough for
+FZ's internal copy of the 62 MB campaign.
