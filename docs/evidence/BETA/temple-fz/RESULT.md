@@ -67,3 +67,51 @@ works. Even with a working recompiler, the GlideN64/Glide64 profiles use the
 HLE RSP, which cannot run libdragon's microcode, so a no-setup FZ build would
 need both a recompiler-safe boot path and the Software-Renderer or Parallel
 profile.
+
+## Fix: both FZ cartridges now run on FZ's built-in Software-Renderer
+
+December 2, 2026. Cause, found with `scripts/n64/fz/observer` on the stock
+FZ core and a logging build of the same core source (FZ `f3c381b`): FZ's
+arm64 dynamic recompiler crashes (`set_jump_target` on a null branch site in
+`new_recompile_block`) whenever it compiles a block holding a MIPS
+branch-and-link instruction (`bal`, `bgezal`, `bltzal`). The cartridges
+hit three:
+
+1. The IPL3 loader called the program decompressor, which it copies onto
+   its own stack (`0x807F7D60`) and runs there. Fixed by storing the
+   program uncompressed: `N64_ROM_ELFCOMPRESS=0` in `fz_temple.sh` and
+   `fz_campaign.sh` (ROM grows 229 KiB).
+2. libdragon's LZ4 asset decompressor (`lz4_dec_fast.S`) uses `bgezal`.
+3. Its Shrinkler and aPLib decompressors use `bal`/`bgezal`.
+
+`libdragon-fz.patch` now rewrites (2) and (3) as ordinary `jal` calls with
+the same behavior; the linked programs contain no branch-and-link
+instruction. The FZ SDK stamp now includes the patch hash, so a changed
+patch rebuilds the SDK. The game source is unchanged.
+
+| Build | SHA-256 |
+| --- | --- |
+| `Temple-FZ.z64` (labels `temple-fz-07`, rebuilt identically as `temple-fz-08` on the clean SDK) | `335d2fbfd9dcdc35abb4a8866f7b91d95fee2d810508657885b7cfd3568a2411` |
+| `Campaign-FZ.z64` candidate 16 (`fz-release-16`, staged `release-03`) | `18fc7411283766c6f9b307f9543a4170461718828e067ec03df51bf697bce041` |
+| `Montezuma-N64-Temple-FZ-03.zip` | `c7219d6f5a4cb068ff34ccac34afbc9842c20454fecd011efd392cfe8c1f337e` |
+
+Stock FZ 3.0.335, virtual Android 15, built-in **Software-Renderer**
+profile unedited (core log: `Starting R4300 emulator: Dynamic Recompiler`,
+`emulation profile found: Software-Renderer`):
+
+| Cartridge | Path | Result |
+| --- | --- | --- |
+| Temple-FZ | Start → Start Temple → slide → NGCAVE → stick + C-left → Pause → L → FZ Exit → cold Start → Load Game | Pass. x −16.36 → −21.84; `pak saved slot=A … crc=3bfa804e`; emulation process ended; `pak loaded … crc=3bfa804e` at stage 13.04 s; 20–31 fps |
+| Campaign-FZ 16 | Start → Start Temple → NGCAVE → stick → Pause → L → FZ Exit → cold Start → Load Game → The Temple | Pass. `pak saved slot=A … bytes=12833 crc=4ea260ce`; `pak loaded … crc=4ea260ce` at stage 15.28 s |
+| Temple-FZ in desktop ares | Boot to title | Title and music at 31 fps |
+
+The cached-interpreter Software-Renderer copy still works (cached
+interpreter does not use the recompiler). The GlideN64, Glide64, Gln64 and
+Rice profiles still cannot run the game: their HLE RSP only executes
+Nintendo's retail microcode, not libdragon's.
+
+Rendering note: the frame just after a load, and moments on the slide, show
+large black or dark regions in this camera position with both CPU modes; it
+matched the cached-interpreter reference and is not new. A synchronous-frame
+experiment (`rdpq_detach_wait` every frame) did not change it and was
+dropped.

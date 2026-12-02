@@ -487,3 +487,116 @@ index fcf358c98..f2b63e0b1 100644
      return difference <= 0;
  }
  
+diff --git a/src/compress/aplib_dec_fast.S b/src/compress/aplib_dec_fast.S
+index 1ed41ea01..bc60233e7 100644
+--- a/src/compress/aplib_dec_fast.S
++++ b/src/compress/aplib_dec_fast.S
+@@ -52,6 +52,19 @@
+     .func decompress_aplib_full_fast
+     .set at
+     .set noreorder
++    # MR64 FZ compatibility: Mupen64Plus FZ's dynarec crashes compiling
++    # branch-and-link instructions. Same semantics through jal: bal is jal,
++    # and bgezal branches around a jal; the source's delay slot follows the
++    # macro and runs on both paths (label 9876 sits on it).
++    .macro bal target
++    jal \target
++    .endm
++    .macro bgezal reg, target
++    bltz \reg, 9876f
++     nop
++    jal \target
++9876:
++    .endm
+ 
+ decompress_aplib_full_fast:
+     move ra3, $ra
+diff --git a/src/compress/lz4_dec_fast.S b/src/compress/lz4_dec_fast.S
+index b76f25d6c..83a4c6c99 100644
+--- a/src/compress/lz4_dec_fast.S
++++ b/src/compress/lz4_dec_fast.S
+@@ -42,20 +42,31 @@ decompress_lz4_full_fast:
+ 
+ .Lloop:
+     sub $t0, inbuf, dma_ptr                     # check if we need to wait for dma
+-    bgezal $t0, .Lwaitdma                       # if inbuf >= dma_ptr, wait for dma
++    # MR64 FZ compatibility: Mupen64Plus FZ's dynarec crashes on bgezal, so
++    # each conditional call is a branch around an ordinary jal.
++    bltz $t0, 1f                                # if inbuf >= dma_ptr, wait for dma
+      nop
++    jal .Lwaitdma
++     nop
++1:
+     lbu token, 0(inbuf)                         # read token byte
+     addiu inbuf, 1
+     srl match_len, token, 4                     # extract literal length
+     beqz match_len, .Lmatches                   # if literal length is 0, jump to matches
+      addiu $t0, match_len, -0xF                 # check if literal length is 15
+-    bgezal $t0, .Lread_match_len                # if literal length is 15, read more
++    bltz $t0, 2f                                # if literal length is 15, read more
++     nop
++    jal .Lread_match_len
+      nop
++2:
+     move $v0, inbuf                            # store start of literals into $v0
+     add inbuf, match_len                        # advance inbuf to end of literals
+     sub $t0, inbuf, dma_ptr                     # check if all the literals have been DMA'd
+-    bgezal $t0, .Lwaitdma                       # if not, wait for DMA
++    bltz $t0, 3f                                # if not, wait for DMA
++     nop
++    jal .Lwaitdma
+      nop
++3:
+ .Lcopy_lit:
+     ldl $t0, 0($v0)                             # load 8 bytes of literals
+     ldr $t0, 7($v0)
+@@ -77,8 +88,11 @@ decompress_lz4_full_fast:
+     or match_off, $t0
+     
+     addiu $t0, match_len, -0xF                  # check if match length is 15
+-    bgezal $t0, .Lread_match_len                # if match length is 15, read more
++    bltz $t0, 4f                                # if match length is 15, read more
+      addiu match_len, MINMATCH                  # add implicit MINMATCH to match length
++    jal .Lread_match_len
++     nop
++4:
+ 
+ .Lmatch:
+     blt match_off, 8, .Lmatch1_loop_check       # if offset < 8, we can't do 8-byte copies
+@@ -133,8 +147,11 @@ decompress_lz4_full_fast:
+     move ra2, $ra
+ .Lread_match_len_loop:
+     sub $t0, inbuf, dma_ptr                     # check if we need to wait for dma
+-    bgezal $t0, .Lwaitdma                       # if inbuf >= dma_ptr, wait for dma
++    bltz $t0, 5f                                # if inbuf >= dma_ptr, wait for dma
++     nop
++    jal .Lwaitdma
+      nop
++5:
+     lbu $t0, 0(inbuf)                           # read 1 byte
+     addiu inbuf, 1
+     beq $t0, 0xFF, .Lread_match_len_loop        # if byte is 0xFF, continue reading
+diff --git a/src/compress/shrinkler_dec_fast.S b/src/compress/shrinkler_dec_fast.S
+index d7edf95be..a8d4ce14f 100644
+--- a/src/compress/shrinkler_dec_fast.S
++++ b/src/compress/shrinkler_dec_fast.S
+@@ -52,6 +52,19 @@
+     .func decompress_shrinkler_full_fast
+     .set at
+     .set noreorder
++    # MR64 FZ compatibility: Mupen64Plus FZ's dynarec crashes compiling
++    # branch-and-link instructions. Same semantics through jal: bal is jal,
++    # and bgezal branches around a jal; the source's delay slot follows the
++    # macro and runs on both paths (label 9876 sits on it).
++    .macro bal target
++    jal \target
++    .endm
++    .macro bgezal reg, target
++    bltz \reg, 9876f
++     nop
++    jal \target
++9876:
++    .endm
+ 
+ decompress_shrinkler_full_fast:
+     move outbuf_orig, outbuf

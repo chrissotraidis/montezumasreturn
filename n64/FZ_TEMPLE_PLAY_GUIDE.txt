@@ -12,15 +12,15 @@ Tested in stock FZ 3.0.335 on a virtual Android 15 phone. Physical phones
 and real N64 hardware have not been tested. RetroArch users should use the
 ParaLLEl cartridges and overlay from the Android beta ZIP instead.
 
-1. Make an emulation profile (one time)
-   FZ menu > Profiles > Emulation. Copy the built-in Software-Renderer
-   profile, name it Software-Renderer-Cached, and edit the copy: set R4300
-   emulator to Cached interpreter and turn Threaded mode off. FZ's default
-   GlideN64 profiles do not run this cartridge.
+1. Add the game
+   Tap + (Refresh ROMs) > Select File and pick Temple-FZ.z64.
 
-2. Add the game
-   Tap + (Refresh ROMs) > Select File and pick Temple-FZ.z64. Tap the game,
-   open Settings > Emulation profile and choose Software-Renderer-Cached.
+2. Pick the Software-Renderer profile (one tap, nothing to edit)
+   Tap the game > Settings > Emulation profile > Software-Renderer.
+   It is one of FZ's built-in profiles. The GlideN64, Glide64, Gln64 and
+   Rice profiles cannot draw this game: they only understand the graphics
+   code in Nintendo's own games, and this is new homebrew. With those the
+   game will not start.
 
 3. Install the touch skin (optional, recommended)
    FZ menu > Settings > Touchscreen > Import Touchscreen Graphics and pick
@@ -53,4 +53,5 @@ The FZ menu
 
 Known limits
    About 20-31 fps on the virtual phone; a few Temple rooms run slower.
-   Default FZ profiles fail. Console and physical-phone tests are pending.
+   Only the Software-Renderer profile (or a copy of it) works. Console and
+   physical-phone tests are pending.
