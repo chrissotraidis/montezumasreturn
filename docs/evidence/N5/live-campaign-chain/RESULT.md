@@ -793,3 +793,48 @@ The nine bonus routes collected all treasures and finished with their
 expected scores over 24,686 inputs. The continuous Android replay of this
 cartridge is queued with the private playtest's CXD4, Angrylion and cached
 interpreter settings. Its Circus entrance capture and ending remain pending.
+
+
+## December 2, 2026: Cat Caves route restored on current main, and the remaining 14 treasures
+
+**Route restored.** On current `main` every Cat Caves treasure route except
+the release `shaft-camera` route had stopped working. `git bisect` (each step
+converting Cat with that commit's tools) found the first bad commit:
+`ad94519` *Keep the authored shaft entrance view until Max lands*. That is an
+intentional native-matching camera change; the routes were tuned to the earlier
+view. Two route changes in `46781ea` restore `lower-cave`:
+
+- RPPUSHZ: routes that collect the first key further east reached the blade
+  doorway against its edge at x 62.03. Step back to x 61.70 when that happens.
+- BALLY: the treasure routes now launch for the first balloon handle from
+  x 170.60 (`CatCavesPipePearls.balloon_launch_x`). From 170.48 they fell about
+  0.08 units short. The balloon was at the same place on both runs.
+
+`lower-cave` again clears ENDIT with **74/88**, 68,900 points and zero deaths
+(55,480 inputs). `shaft-camera` inputs are byte-identical to before.
+
+**The 14 missing treasures** (`sim_feedback.py` now lists them when a route ends):
+
+| Room | Count | Positions (sim) | What is needed |
+| --- | --- | --- | --- |
+| SCHNOZRZ | 4 | x 129.71, y 41.44, z 268.73–274.73 | Behind John's Wall (`ID bhstat`). See below |
+| BUNCHALZ | 5 | (85.85–89.33, 26.37–33.37, 345.77–351.09) | Not yet investigated |
+| CHURLZ | 4 | (93.66, 38.19–41.09, 346.60–354.34), (102.73, 41.09, 312.34) | Cart room; the cart route takes 14 of 18 |
+| STALFALZ | 1 | (88.56, 35.39, 255.19) | Not yet investigated |
+
+**SCHNOZRZ mechanism** (from `SCHNOZRZ.RAT`, `SHNZONE.OAT`, `SHTAZONE.OAT`,
+`JOHND.OAT`, `WALL.OAT`): jumping on the third pedestal's pillar enters
+`szone`, which enables the four `GEMS`, topples the pillar (`DSINK`) and
+knocks the head (`STATHEAD`, a movable sphere of radius 0.348) off the north
+statue. The headless statue "John" (`bhstat`, a 2.5 × 2.4 × 0.7 slab whose
+top is at y ≈ 42.2) carries `stazone`, whose only activator is `stathead`:
+when the head's centre reaches x 126.78–127.18, y 42.15–42.87,
+z 272.55–273.17, John and John's Wall rise 0.9 units on their paths and open the
+gem corridor at x 129.7. In the portable host the head lands at
+(124.80, 41.04, 285.61) on the north walkway. The room is a ring of walkways
+around a pit (north z 282.4–286, west strip x 115.5–118.5, south z 272.9–276), so
+the head must travel about 27 units around the pit and end up on top of John,
+1.5 units above the walkway. A first push controller fell into the pit. Next:
+watch the original game in this room with the native feedback driver to see
+where the head lands and how it reaches John, then reproduce that.
+

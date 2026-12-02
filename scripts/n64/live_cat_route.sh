@@ -17,6 +17,7 @@ case "${4:-normal}" in
     wind-pearls) fixture=fixtures.cat_caves_wind_pearls; export MR64_TREASURE_ENTITIES=1 ;;
     lower-cave) fixture=fixtures.cat_caves_lower_cave; export MR64_TREASURE_ENTITIES=1 ;;
     statue-room) fixture=fixtures.cat_caves_statue_room; export MR64_TREASURE_ENTITIES=1 ;;
+    statue-wall) fixture=fixtures.cat_caves_statue_wall; export MR64_TREASURE_ENTITIES=1 ;;
     *) echo "unknown Cat Caves route: $4" >&2; exit 2 ;;
 esac
 cd "$mr64_repo"
