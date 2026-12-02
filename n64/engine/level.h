@@ -24,8 +24,9 @@ typedef struct {
     uint8_t *beam_positions;
     unsigned beam_count;
     unsigned slot_frame[2],slot_offset[2];
+    unsigned shaded_frame;  // light_frame of the last full shade (0: none)
     light_point_t lights[LIGHT_MAX_RENDER];
-    unsigned hits,misses,source_changes[LIGHT_MAX_RENDER];
+    unsigned hits,misses,held,source_changes[LIGHT_MAX_RENDER];
     uint64_t shade_us,copy_us;
 } room_light_cache_t;
 
@@ -70,6 +71,10 @@ void level_set_mirror(level_t *level);
 void level_begin_frame(level_t *level,const T3DViewport *viewport,const float eye[3]);
 // Draws one room inside a Tiny3D frame (pushes its own matrix).
 void level_draw_room(level_t *level, int room);
+// Player ROMs: when a room's lights change on consecutive frames, reuse the
+// previous frame's colours on alternate frames (lights update at 15 Hz or
+// faster). Probes and evidence ROMs leave this off for exact per-frame shading.
+extern bool level_light_half_rate;
 // Records every room's draw list now, so first sight of a room costs nothing.
 void level_prepare(level_t *level);
 // Conservative room mesh bounds against the actual view frustum.
