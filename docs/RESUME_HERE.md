@@ -31,7 +31,7 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `6ddfe348…f3ea` from the merge (`4f0c7ef`); earlier `335d2fbf…2411` from `a477c07` lacked the player body | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
 | N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Later stages in FZ; physical phone |
-| PadMint | `padmint.json` (Apple targets) | `player-check.sh` for ios and macos on Nov 15 at `6dc6c99` | Re-check on current `main`; catalog listing; any N64 target |
+| PadMint | `padmint.json` (Apple targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3` | Catalog listing (owner's go-ahead); any N64 target (owner decision) |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
 
@@ -120,9 +120,7 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 **PadMint (needs owner go-ahead to publish):**
 
-1. Re-run `scripts/player-check.sh montezumasreturn ios|macos ISO CHECKOUT`
-   on current `main` (last run Nov 15 on `6dc6c99`, before the Harkinian
-   touch and Mac changes).
+1. ~~Re-run player-check for ios and macos.~~ Passed December 2.
 2. An N64 build in PadMint. PadMint's schema accepts only `ios`, `macos`,
    `android`, `windows` and `linux` targets. Options: an `android`
    target whose output is the ROM ZIP (the KartPad data-only pattern), or a
@@ -136,8 +134,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 ## Next goal loop (copy this to start)
 
 > Finish Montezuma's Return! for builders. Start from docs/RESUME_HERE.md.
-> (1) Done: the N64 source is on `main`. (2) Re-run PadMint's player-check
-> for ios and macos on that revision, then add an N64 build path (android
+> (1) Done: the N64 source is on `main`. (2) Done: PadMint player-check
+> passed for ios and macos. Next, if the owner wants it, add an N64 build path (android
 > ROM-ZIP target or a new PadMint target, decided with the owner) and pass
 > player-check for it. (3) Exercise Campaign-FZ past Temple. (4) Work the
 > seven bonus routes, one stage at a time, starting with Cat Caves (74/88 on
