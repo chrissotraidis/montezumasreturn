@@ -19,8 +19,10 @@ case $action in
         mkdir "$out"
         export MR64_FS_ROOT="$out/fs" MR64_ASSET_OUT="$out/assets" MR64_FRONTEND_ASSETS=1
         export MR64_INCLUDE_TEST_RECORDINGS=0 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat MR64_DRAGONFLY_DRAIN_PROBE=0
+        # Max's playable body (release campaign) needs the player assets here too.
+        if [[ ${MR64_PLAYER_OPENING:-0} == 1 ]]; then export MR64_STANDALONE_PLAYER_ASSETS=1; fi
         bash scripts/n64/assets.sh water "$stage.LEV" >"$out/assets.log"
-        diff -qr "$host/fs/water" "$out/fs/water" -x menu
+        diff -qr "$host/fs/water" "$out/fs/water" -x menu -x player
         mv "$out/fs/water" "$out/fs/t1"
         probe=finish
         if [[ $layout == pearls || $layout == arc || $layout == dome || $layout == perfect ]]; then probe=collection; fi
