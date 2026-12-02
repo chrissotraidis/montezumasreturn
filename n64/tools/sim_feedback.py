@@ -154,6 +154,10 @@ def main() -> int:
     print(f"{result} after {len(applied)} ticks; last room {row['room']} at "
           f"({float(row['player_x']):.2f}, {float(row['player_y']):.2f}, {float(row['player_z']):.2f}) "
           f"score {row['score']}")
+    # With MR64_TREASURE_ENTITIES, list the collectible treasure still present.
+    for e in entities.get("TREASURE", ()):
+        print(f"remaining treasure {e['home_room']} pickup={e.get('object', '')} at "
+              f"({float(e['x']):.2f}, {float(e['y']):.2f}, {float(e['z']):.2f})")
     if args.require_clear and (result != "fixture finished" or row["room"] != args.require_clear or row["state"] != "4"):
         print(f"expected a completed stage in {args.require_clear}, saw {row['room']} state {row['state']}", file=sys.stderr)
         return 1

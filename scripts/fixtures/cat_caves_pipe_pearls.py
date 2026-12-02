@@ -9,6 +9,11 @@ from fixtures.dragonfly_zing import DragonflyZing
 
 
 class CatCavesPipePearls(CatCavesLive):
+    # The treasure routes reach BALLY later and lower on health; since the
+    # authored shaft-entrance camera (ad94519) their launch from 170.48 falls
+    # about 0.08 units short of the handle.
+    balloon_launch_x = 170.60
+
     pipe_aim_lead = 0
     pipe_seconds = 24
     velocity = DragonflyZing.velocity

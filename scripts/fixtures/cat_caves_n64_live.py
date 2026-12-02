@@ -8,10 +8,13 @@ ENTITY_NAMES = ("CRUNCH", "PREVENT", "BLOWACT", "KEY0", "KEY1", "KEY2",
 
 
 class CatCavesLive(CatCavesN64Complete):
+    # Launch point for the first BALLY balloon handle (see point()).
+    balloon_launch_x = 170.48
+
     def point(self, x, z, *args, **kwargs):
         if (x, z) == (169.81, 322.22):
             # Launch from the east edge to clear the first balloon handle.
-            yield from self.air_point(170.48, 322.28, duration=.68, jump_hold=0)
+            yield from self.air_point(self.balloon_launch_x, 322.28, duration=.68, jump_hold=0)
             return
         if (x, z) == (146.05, 305.86) and self.room == "LEDHALLZ" and self.wind_key_earned:
             yield from self.air_point(142.62, 308.75, duration=.62, jump_hold=0)
@@ -20,6 +23,10 @@ class CatCavesLive(CatCavesN64Complete):
         if (x, z) == (60.8, 273.3) and self.room == "RPPUSHZ":
             yield from self.aim(2.558)
         yield from super().point(x, z, *args, **kwargs)
+        if (x, z) == (61.78, 270.69) and self.room == "RPPUSHZ" and self.f("player_x") > 61.9:
+            # Routes that pick up the key further east reach the doorway against
+            # the blade edge; step back onto the opening's centre line.
+            yield from super().point(61.70, 270.45, seconds=1.5)
 
     def bally_jump_slider(self, x, nominal_y):
         if x == 233.892:
