@@ -18,6 +18,7 @@ case "${4:-normal}" in
     lower-cave) fixture=fixtures.cat_caves_lower_cave; export MR64_TREASURE_ENTITIES=1 ;;
     statue-room) fixture=fixtures.cat_caves_statue_room; export MR64_TREASURE_ENTITIES=1 ;;
     statue-wall) fixture=fixtures.cat_caves_statue_wall; export MR64_TREASURE_ENTITIES=1 ;;
+    statue-bump) fixture=fixtures.cat_caves_statue_bump; export MR64_TREASURE_ENTITIES=1 ;;
     stal-coin) fixture=fixtures.cat_caves_stal_coin; export MR64_TREASURE_ENTITIES=1 ;;
     bunch-coins) fixture=fixtures.cat_caves_bunch_coins; export MR64_TREASURE_ENTITIES=1 ;;
     cart-jump) fixture=fixtures.cat_caves_cart_jump; export MR64_TREASURE_ENTITIES=1 ;;
