@@ -11,6 +11,49 @@ For a ready-to-play private review copy on another machine, use the
 [review handoff](REVIEW_HANDOFF.md). It includes a portable launcher that generates
 settings locally; the development build folder itself has machine-specific paths.
 
+### Building both Temple renderers
+
+Give each invocation of `scripts/n64/demo.sh` its own fresh label. The standard and RDP compatibility builds can run at the same time. Each invocation links, verifies and packages the cartridge inside its own output directory. Reusing an existing label stops before writing to that directory.
+
+A simultaneous pair reproduced both earlier cartridges byte for byte in both ROM byte orders. Each contained the same 202 verified Temple files (4,722,547 payload bytes). The standard little-endian image had SHA-256 `9e7e9f312acc05c0c43a68a24a9790d855e861ec58ad20fdfcd6f2c668412322`. The RDP compatibility image had SHA-256 `e735c96d021cd6b61340a39c8f9791463e3866e92faeea56f389f28220ff948f`. Both are 5,292,032 bytes.
+
+### Loading the ParaLLEl settings for one game
+
+Compatibility builds include a RetroArch core options file beside the cartridge. In RetroArch, find the Config directory under Settings → Directory. Copy the `.opt` into its `ParaLLEl N64` subdirectory and enable automatic loading of content-specific core options. The ROM and the options file must have the same base name. For example, pair `Temple-Demo-ParaLLEl.n64` with `Temple-Demo-ParaLLEl.opt`. Open the ROM using the ParaLLEl-N64 core. The file selects Angrylion, CXD4, the cached interpreter, expansion memory and a port-one Memory Pak. These are the same settings used for the Android arm64 campaign entry test. [RetroArch game-specific options](https://docs.libretro.com/guides/overrides/)
+
+### Transferring both builds to Android
+
+From the repository root with the SDK and private retail inputs installed, these commands build the standalone Temple and the full campaign with the first-person player visible, then package both for RetroArch on Android. The campaign build includes the alternate boss starts, bonus stages and ending. Choose a fresh label and ZIP path for each build.
+
+```sh
+MR64_PLAYER_OPENING=1 bash scripts/n64/demo.sh android-playtest rdp-compat
+MR64_PLAYER_OPENING=1 bash scripts/n64/campaign_assets.sh android-playtest boss-starts rdp-compat
+python3 scripts/n64/package_android.py build/n64/demo/android-playtest build/n64/campaign-assets/android-playtest build/n64/Montezuma-Android.zip
+```
+
+If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
+
+#### Copying on the phone with Android Files
+
+If RetroArch cannot browse the ROMs in Downloads, extract the private ZIP in the system **Files** app. Select the two `.n64` files, open **More options → Copy to…**, and open the destination sidebar. Where **RetroArch (AArch64)** is listed, choose it, open **files**, create **Montezuma**, and tap **Copy**. The ROMs are then in RetroArch’s own storage. In RetroArch, open **Load Content**, browse to that `files/Montezuma` folder and choose the game.
+
+Copy the two `.opt` files to the **ParaLLEl N64** subfolder of the Config directory shown by RetroArch under **Settings → Directory**. Keep the ROM and profile basenames as supplied. If the file manager does not list a RetroArch destination, use the shared-storage or USB instructions for your device.
+
+On virtual Android 15, the stock Files app copied both ROMs and both profiles into the installed RetroArch document provider. The provider returned all four files with the playtest ZIP’s original SHA-256 values. For this isolated check, RetroArch’s test Config directory was `files/Montezuma` and its profiles went in `files/Montezuma/ParaLLEl N64`. Both copies subsequently booted in the stock frontend, accepted touch jump and save, and restored their notes in fresh processes. [Touch and cold-load results](evidence/N64_DEMO/android-mupen/RESULT.md#playing-both-downloaded-roms-from-android-files)
+
+#### Copying over USB
+
+With USB debugging enabled and Android platform-tools installed, you can transfer the private ZIP from your computer in one command. Use the serial printed by `adb devices` and the Config path shown in RetroArch under **Settings → Directory**. The path below is an example on shared storage.
+
+```sh
+python3 scripts/n64/install_android.py "Montezuma N64 - Temple and Campaign 230a198.zip" \
+  --serial DEVICE_SERIAL --config-dir /sdcard/RetroArch/config
+```
+
+The helper verifies the ROMs under `Download/Montezuma` and the profiles under `ParaLLEl N64` inside that Config directory. Repeating the command rechecks existing files. A conflicting profile or ROM stops the transfer and identifies its path. In RetroArch select **Load Content**, open either ROM with **ParaLLEl N64**, and press Start at the title. On the Android 15 virtual device, the transfer and repeat check passed for the private playtest ZIP. A separate conflicting-profile trial preserved both the profile and a test save.
+
+For the original Android Razer Kishi, the expected controls are A to jump, X to kick, L2 to punch and Function Right for Start. A virtual controller using the original USB identity exercised the stock Android profile. [Controller test and full mapping](evidence/N64_DEMO/android-mupen/RESULT.md#original-android-kishi-controller-profile)
+
 ## Build on macOS
 
 The supported development setup is an Apple Silicon Mac with Xcode command-line
@@ -90,6 +133,14 @@ menu and is not automatically formatted. See [Pak details](INPUTS.md#n64-temple-
 
 ## Verification and limitations
 
+Both production build scripts follow libdragon’s aligned boot-table search and
+select its first `.dfs` entry. They verify the selected range against the built
+filesystem, then read its lookup table and compare every file with staging.
+The private `cartridge-files.json` records the offset, file count and payload
+size. For the landing-camera build this covered 202 Temple files at ROM offset
+0x87230 and 2,725 full-campaign files at 0xA2330. In separate copies of each
+ROM, shifting just the startup pointer by 16 bytes caused verification to fail.
+
 The current renderer/gameplay source has completed the Temple controller route
 on N64 emulation with 26,526 matching host/ROM states, native event-order checks,
 audio and memory checks. That is scripted evidence, separate from manual play.
@@ -118,3 +169,16 @@ It scales the illustration for the 320x240 screen and derives the darker stone
 skin locally. No retail artwork is committed. Menu typography uses Lato
 (Łukasz Dziedzic, SIL OFL 1.1) and Abaddon (Nathan Scott, CC0), from the pinned
 libdragon font gallery. Font metadata is in the dependency lock file.
+
+### Building the experimental Temple slide through the normal entry points
+
+From a configured private checkout, use a fresh label for each build.
+
+```sh
+MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/demo.sh authored-temple rdp-compat
+MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/campaign_assets.sh authored-campaign boss-starts rdp-compat
+```
+
+The converter marks normal T1 with its authored collision model. The player reads that choice when loading the stage, including on a campaign transition. The other stages, bonuses and alternate entrances use their existing movement model. The standalone output is `build/n64/demo/authored-temple/Temple-Demo.n64`. The campaign output is `build/n64/campaign-assets/authored-campaign/Campaign-Entry.n64`.
+
+The host reproduced every recorded state of the 65,336-input Temple route, including 84 treasures and the 61,450-point exit. It also cold-loaded the two opening slide saves through the production Pak reader. The assembled filesystem check covered 2,736 files. Against the prior assembled release, only `t1/level.bin` changed among those files. Normal Temple retained its existing save identity. The compiled game code changed in both ROMs.

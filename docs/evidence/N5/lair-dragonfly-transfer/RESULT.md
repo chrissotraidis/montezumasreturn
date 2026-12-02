@@ -11,3 +11,20 @@ Adding a real Dragonfly save to the same cartridge test exposed an oversized rec
 To prepare and run the transfer on a fresh fixture, pass a staged campaign build and the full normal Lair recording to `scripts/n64/lair_dragonfly_transfer.sh`. The optional final argument selects `prepare` or `run`. Each run copies the seed to a new isolated save directory. The production campaign image contains the stage assets and movie. Diagnostic recordings stay in the separate gate ROM.
 
 The integrated cartridge loaded LAVALORD.A generation 37001 (CRC f9b1c496), then wrote DRAGONFLY.A generation 1 (54 pages, CRC edbc712f). After movement and the Load confirmation, the guest restored that same generation and CRC. Extraction from the flushed 32 KiB Pak recovered the 13,608-byte Dragonfly note and the byte-identical 14,243-byte Lair note. The rebuilt cartridge matched all 1,092 Lair samples and four reference art checks. All 875,008 stereo frames passed with zero clips and underruns. The cache audit matched 153,600 samples.
+
+### Cold upgrade of the earned Lavalord note
+
+The current portable simulator loaded a copy of the earlier ares LAVALORD.A
+note at 736.880615 seconds in HBOSS. Its 14,243 bytes had CRC `f9b1c496`.
+The original 1,092 remaining controller inputs reached UNDONE with 19,200
+points, 17 treasures, three hats and 0.9104 health. All 28 fields present
+in the historical trace matched on all 1,093 rows, including the loaded
+state.
+
+At the 5,000-point boss award, the current writer exported a 14,312-byte
+note with CRC `e8cad7dc`. A new simulator process loaded that note at
+741.693970 seconds and reproduced all 30 current trace fields through the
+791 remaining inputs. Measuring the production snapshot writer at each
+of the 1,093 states gave 14,215–14,322 bytes, within the 14,336-byte
+two-generation limit. This measures the rebuilt core using the production
+Lair assets. Android title-menu restore of the historical note is queued.

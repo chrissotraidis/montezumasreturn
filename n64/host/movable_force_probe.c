@@ -36,8 +36,10 @@ static int checks(void) {
     enabled=true;actor.p[0]=11;actors_passive_step(&actor,&world,.1f);CHECK(actor.v[1]==0);
     memset(actor.p,0,sizeof actor.p);zone.effect=ZONE_VELOCITY;zone.drag=10;
     zone.direction[0]=4;zone.direction[1]=0;
+    actor.v[2]=2;
     for (int i=0;i<10;++i) actors_passive_step(&actor,&world,.001f);
     CHECK(fabsf(actor.v[0]-4*(1-powf(.99f,10)))<1e-6f);
+    CHECK(fabsf(actor.v[2]-2*powf(.9975f,10))<1e-6f);
     rooms[0].zone_count=0;float acceleration[3]={4,-2.5f,0};
     world.zone_acceleration=field;world.zone_acceleration_ctx=acceleration;
     memset(actor.v,0,sizeof actor.v);

@@ -189,3 +189,410 @@ prior timing figures: `final-n4-av`, source `f93c081`, completes 13,218 frames
 at 30.2960 fps with a 5,650,432-byte recorder-inclusive footprint. Four real
 AI/PNG windows pass. Keep its 69.658-ms draw spike and 14.552059-second sampled
 deadline backlog explicit; a passing average does not remove local hitches.
+
+## Completed stages in the campaign pacing run
+
+The stock-clock 8 MiB Gopher64 run in the campaign-pacing worktree measured all nine complete stages. Its recording predates the signed-material route changes. Every required controller sample through these exits matched the corresponding host route, including position, health, score and hats. Rates use completed frames and guest elapsed time. Whole-stage rates start after the entrance capture. The interval counts exclude short first and last intervals.
+
+| Stage | Whole-stage fps | Full 1,000-input intervals below 30 | Lowest interval fps | Rooms during lowest interval |
+| --- | ---: | ---: | ---: | --- |
+| Temple | 30.51 | 5 / 26 | 26.39 | PLACE |
+| Cat Caves | 29.49 | 13 / 42 | 21.83 | STALFALZ, CCBHALLZ, BLOW2Z |
+| Lair | 27.39 | 28 / 46 | 21.91 | HBOSS |
+| Dragonfly | 29.18 | 18 / 47 | 17.37 | DOME, TOWRITE, WRITE |
+| Monkey Madness | 31.01 | 2 / 44 | 28.45 | PLATRO, HUBEAST |
+| Circus | 30.59 | 8 / 41 | 26.67 | BASHOOT2 |
+| Spikes | 30.58 | 3 / 46 | 23.35 | SKBROOM |
+| Rat Race | 26.25 | 20 / 31 | 15.60 | RBOSS |
+| Halls | 30.86 | 6 / 33 | 28.50 | WSTART, TOBOSS, MROOM |
+
+Halls exited WSTART on input 34,842 with 32,000 points and one hat. All 141
+required Halls samples matched. The run presented all 1,530 ending pictures
+and returned to the map. Across the full campaign the mixer submitted
+200,694,784 frames with zero underruns or clipped samples. The cartridge
+reported 184,602 frames at completion.
+
+In Dragonfly, the slowest measured interval (inputs 5,001–6,000) spent 162 inputs in DOME, 241 in TOWRITE and 597 in WRITE. The room names describe where Max was. They do not identify which subsystem consumed the time. The campaign-pacing worktree holds the running log and the completed-stage comparison in `build/full/serial/`.
+
+### Room-local water lookup
+
+The player samples water repeatedly during a physics tick. The engine now records the first and last water entries belonging to the current room and refreshes that range on room changes. Entries inside the range retain their authored ordering. Every sample still checks the room, enabled ancestors, activator flags and moving-body geometry. A swimming probe covers nonadjacent volumes, leaving for a dry room and disabling a volume between samples.
+
+On the 60-treasure Dragonfly route, 608,466 water samples inspected 401,834 entries including range setup, down from 11,560,854. All nine complete signed-material host routes matched their original CSVs byte-for-byte with four save/load checks per stage. All 222 tests passed. The original and updated Dragonfly diagnostics use identical stage assets and inputs. Both ares cartridges presented 30,481 frames, produced byte-identical 60,935-row campaign CSVs and matched all four captured images. The original averaged 28.24 fps and the room-local lookup averaged 28.01 fps. The WRITE interval at inputs 6,001–7,000 ran at 17.96 and 17.90 submitted frames per second, respectively. The reduced scan count yielded no measured frame-rate improvement in this comparison. The updated run cleared the boss with all 60 treasures and zero audio underruns or clipped samples. This lookup was inactive during the Temple and Lair reference runs.
+
+### Player facing direction in Temple
+
+The movement solver uses the same facing direction across many of its ten physics substeps per tick. It now reuses the sine and cosine of yaw within the tick whenever the exact 32-bit angle matches. A turn or rope movement that changes yaw causes both values to be recomputed before the movement force is applied.
+
+On the signed-material Temple route from normal entry through 84/84 treasure, a counted host run reused the pair on 500,578 of 584,717 ordinary movement substeps (85.6%). The 66,210 controller inputs produced the same full trace. All nine normal-stage traces matched byte for byte over 437,467 inputs with four in-memory save/load checks per stage. The unit suite passed all 222 tests.
+
+The before and after Temple HUD diagnostic ROMs contain identical DragonFS images. Both are queued for the same ares route, including four captured frames, entity and player traces, audio counters and guest pacing measurements. The substep count measures avoided calculations. The effect on Temple boss-room frame rate remains open.
+
+### Submitted and presented frames at Temple interval boundaries
+
+The standalone Temple profiler now samples completed presentation callbacks and guest time together every 1,000 inputs. This permits the interval containing a slow frame to be identified even when a frame is still in flight at the boundary. The final report already waits for every submitted frame. Historical standalone logs retain their whole-stage rates and expose submitted-frame interval estimates under `frame_counter: frames`. The sustained 30 fps milestone requires `frame_counter: presented` for all intervals.
+
+The baseline and heading-reuse diagnostic cartridges were rebuilt with this counter and identical stage assets. The private comparison checks all 26,526 player rows (including the starting pose), the entity trace, room occupancy and every interval through the last 525 inputs. A rehearsal on two previous ares logs located the uninterrupted PLACE boss-room window at inputs 24,001–25,000. Their submitted-frame estimates were 25.44 and 25.66 fps. The new pair's presentation measurements are pending.
+
+### Collision lookup in the Temple boss room
+
+Max checks nearby room triangles and moving bodies several times per physics substep. Both lists of cached contacts now search only entries inserted during the current tick, newest first. Contact order inside an entry, the maximum number of entries, and the direct triangle query after four misses are unchanged.
+
+On the ordinary 84/84 Temple host replay, the search examined 5,789,230 cache entries, down from 8,424,756. In PLACE alone it examined 202,309 entries, down from 296,028. Both versions had the same cache hits for room triangles (291,972) and moving bodies (302,892) over the route. The ordered contact trace matched through all 2,356 consecutive boss-room samples (ticks 62,937–65,292), including contact normals, depths, surface velocities and grounded state. All nine normal routes and their 36 save/load checks reproduced the prior traces, and all 222 tests passed.
+
+These counts describe collision lookups. The before and after Temple HUD diagnostic cartridges are queued on the same emulator and route to measure player CPU time and presented frames during the boss fight.
+
+### Presented-frame results for Temple heading reuse
+
+Ares completed both cartridges with the same 26,526 player states and the same entity trace. Opening, low health, first treasure and checkpoint had identical completed framebuffers. Both passed all four audiovisual windows, and each audio run had zero underruns, clips or cache mismatches.
+
+| Measured on the ordinary Temple route | Original | Reused heading |
+| --- | ---: | ---: |
+| Whole-stage presented fps | 31.199 | 31.201 |
+| Average player update, microseconds | 5,197 | 5,175 |
+| PLACE inputs 24,001–25,000, presented fps | 25.470 | 25.464 |
+| Presented intervals below 30 fps | 3 | 4 |
+
+The fourth interval crossed the threshold at inputs 15,001–16,000 (30.07 to 29.99 fps). Heading reuse reduced average player update time by about 22 microseconds on this pair. The measured boss-room rate was essentially unchanged. The separately queued collision lookup comparison uses the same route and presentation counters.
+
+### Model residency while particles are active
+
+The renderer now retains the set of models and animation clips needed by placed objects and actors until the visible room neighborhood or an actor's room changes. It still includes active particle models on each residency check, including after a particle moves, expires or changes prototype. The cache costs one byte per model and is released when the campaign leaves the stage.
+
+A host comparison ran the previous and revised selection functions on the same game state during all nine normal routes and all nine bonus routes. It compared every model and clip keep flag and the signal that tells the renderer to refresh textures. All comparisons passed. At the following checkpoints the functions had performed these numbers of full placed-object scans:
+
+| Route | Input | Previous | Revised | Objects per scan |
+| --- | ---: | ---: | ---: | ---: |
+| Perfect Temple | 66,000 | 204 | 61 | 320 |
+| Cat Caves | 55,000 | 32,671 | 45 | 334 |
+| Perfect Dragonfly | 60,000 | 9,981 | 62 | 413 |
+| Rat Race | 35,000 | 53 | 53 | 375 |
+
+The fresh interactive compatibility Temple build passed its 202-file cartridge audit. A separate instrumented cartridge uses the same Temple replay as the collision-lookup comparison for timing and framebuffer checks. Ares subsequently completed both cartridges. All 26,526 player rows, the entity trace and four captured framebuffers matched. The model selection change gave 31.126 fps overall versus 31.176 before. The uninterrupted PLACE boss window measured 25.084 versus 25.252 fps. Intervals below 30 fps rose from four to five. Both cartridges passed the audio and video checks. This pair demonstrated fewer scans without a measurable improvement in Temple pacing. The local differential simulator and route logs are in `build/landing/body-residency`.
+
+### Graphics matrix allocation for invisible objects
+
+Stage loading previously allocated two GPU matrix sets for every placed object,
+including collision and event objects whose model has zero draw batches.
+The renderer now allocates these sets only for objects with drawable geometry.
+Object state, attachments, collision, particle prototypes and animation data
+remain available. Campaign teardown releases the sets that were allocated.
+
+| Layout | Objects without draw batches | Matrix bytes before | Matrix bytes after |
+| --- | ---: | ---: | ---: |
+| Temple | 116 of 320 | 104,576 | 89,472 |
+| Normal Lair | 136 of 376 | 141,568 | 124,032 |
+| Dragonfly | 227 of 413 | 148,480 | 115,968 |
+| Halls | 107 of 355 | 112,896 | 99,072 |
+
+Counting the placed instances and model nodes in all 27 assembled layouts
+gives reductions ranging from 512 bytes in Bonus 8 to 32,512 bytes in
+Dragonfly. These are allocation requests for two 64-byte matrices per node.
+Allocator overhead and measured peak heap use are outside this count.
+
+The rebuilt interactive Temple and campaign cartridges passed their 213-file
+and 2,736-file checks, respectively. Each linked filesystem matched its prior
+release build byte for byte. The new guest startup log reports the skipped
+matrix bytes. The Android opening, cold save and campaign restore checks are
+queued. The downloadable Android playtest still uses the preceding build.
+
+## Five-second timing windows in the assembled ares campaign
+
+Run `python3 n64/tools/campaign_room_pacing.py CARTRIDGE_LOG HOST_STAGE_CSV` with the host route for the same build. Each running sample must match the host's stage clock, position and lives. A window is attributed to one room only if every intervening host row stayed there. The first sample establishes a baseline. A menu transition or paused sample starts a new baseline. The report includes the ordinary input range of the lowest measured rate. Use `--in-progress` to inspect an unfinished stage.
+
+The earlier assembled run through the ending yielded the following results. The room column selects the lowest median among rooms with at least three complete single-room windows. The stage totals include mixed-room windows.
+
+| Stage | Windows below 30 fps / total | Room | Room windows | Median room fps |
+| --- | ---: | --- | ---: | ---: |
+| Temple | 72 / 222 | AC | 26 | 24.45 |
+| Cat Caves | 75 / 190 | CCBHALLZ | 3 | 12.78 |
+| Lair | 121 / 182 | HBOSS | 46 | 21.36 |
+| Dragonfly | 115 / 219 | WRITE | 37 | 19.94 |
+| Monkey Madness | 16 / 144 | HUBEAST | 3 | 27.96 |
+| Circus | 36 / 139 | BASHOOT2 | 15 | 26.76 |
+| Spikes | 20 / 154 | SKBROOM | 7 | 21.33 |
+| Rat Race | 97 / 136 | RBOSS | 16 | 16.70 |
+| Halls | 24 / 112 | MROOM | 4 | 25.33 |
+
+The independent replay that started with perfect Temple again found all 46 measured HBOSS windows below target, with a 21.79 fps median. In Monkey, HUBEAST had three full windows below target with a 28.46 fps median. These are rates measured by the cartridge running in ares. Physical-console pacing remains open.
+
+## Timing in the assembled Android Temple, Cat Caves and Lair
+
+On virtual Android 15 with ParaLLEl-N64, a single New Game yielded the following complete five-second timing windows. The campaign used the cached Temple collision geometry and earned the routes through the map. Each timing sample matched the host's position, lives and stage clock. The room column shows the lowest median among rooms with at least three complete single-room windows.
+
+| Stage | Below 30 fps / windows | Stage median fps | Room | Room windows | Room median fps |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Temple | 135 / 234 | 29.325 | NGCAVE | 5 | 21.73 |
+| Cat Caves | 48 / 187 | 31.14 | CCBHALLZ | 6 | 10.775 |
+| Lair | 113 / 184 | 27.775 | HBOSS | 50 | 20.345 |
+
+All five NGCAVE windows fell below 30 fps. The slowest, covering inputs 833–988, measured 15.59 fps. For the shaft-camera revision, the normal perfect-Temple route stays in NGCAVE from ticks 771 through 1,979. The pacing fixture cold-loads tick 800, allows 128 updates to warm up, then measures 1,024 updates in that room. The host replay restored the 12,816-byte note and matched the uninterrupted gameplay trace and sampled first-person poses.
+
+### Avoiding edge-distance calculations inside a Temple collision face
+
+When the projection of a query point lies inside a triangle, its projection onto the plane already gives the closest point. The collision routine now checks the signs at the three edges first. Opposing signs trigger the existing nearest-edge calculation in its original order. Of 77,674 captured opening queries, 20,345 projected inside a face or onto its boundary. Every resulting closest point matched byte for byte. In 16 alternating host benchmark pairs of 36 passes each, median CPU time fell from 70.855 to 63.590 ms (10.3%). Cartridge timing is pending.
+
+A second comparison exercised 430,200 points at vertices, edge midpoints, adjacent floating-point coordinates and offsets along the normal, including triangles with coincident vertices. The two implementations returned identical bytes for every point. Across all 435,510 ordinary controller inputs in the assembled shaft-camera routes, every host gameplay row and event log matched. The baseline and revised NGCAVE cartridges also used identical cold notes, controller inputs, expected positions and sampled player poses.
+
+On the same Android New Game, Dragonfly had a stage median of 30.34 fps over 219 complete timing windows, with 105 below 30 fps. In WRITE, the median across 38 complete single-room windows was 18.73 fps. DOME measured 22.38 fps across five windows.
+
+Monkey Madness had a median of 31.15 fps over 147 Android windows. Thirty fell below 30 fps. HUBEAST was the slowest room with at least three complete windows, at a median of 22.31 fps across four.
+
+Circus measured a median of 31.15 fps on virtual Android. Of 139 complete timing windows, 36 ran below 30 fps. The slowest window measured 15.59 fps across inputs 9,237–9,393. Among rooms with at least three full windows, BASHOOT2 had the lowest median at 27.39 fps across 15 windows.
+
+Spikes had a virtual Android median of 31.16 fps. Of 156 complete timing windows, 28 fell below 30 fps. The slowest measured 16.34 fps over inputs 45,880–46,043. The skull fight in SKBROOM had the lowest median among rooms with at least three full windows at 18.99 fps across seven windows.
+
+Rat Race had a median of 27.55 fps on virtual Android, with 97 of 137 complete windows below 30 fps. RBOSS had a median of 15.645 fps across 16 single-room windows. The slowest stage interval was 11.70 fps over inputs 35,150–35,266.
+
+Halls had a virtual Android median of 31.15 fps with 32 of 114 windows below 30 fps. GEER had a median of 26.155 fps over ten complete single-room windows. Across the nine regular stages, 624 of 1,517 timing windows (41.1%) fell below 30 fps.
+
+### Android cost of ranking the Temple collision edges
+
+Four virtual Android runs used the same first 3,500 Temple inputs, in baseline, squared-distance, squared-distance, baseline order. Each verified seven gameplay checkpoints and all five pickups. Both baseline runs reached input 3,500 at video callback 3,842. Both squared-distance runs reached it at callback 3,580 (6.8% fewer callbacks). The complete NGCAVE timing windows had a median of 22.10 fps in the baseline (five windows per run) and 26.00 fps with squared distances (four windows). ENTER measured 29.865 and 31.25 fps respectively across four windows per run. These cartridges isolate the squared-distance change in `6ed5933`. The later interior-face shortcut has a separate timing test.
+
+The corrected ending build replayed the same 42,568 Circus inputs on virtual Android. Both the input files and the independent host traces matched the earlier run byte for byte. The corrected build measured a median of 31.14 fps, with 37 of 139 windows below 30 fps, compared with 31.15 fps and 36 of 139 previously. Both had their slowest interval near input 9,300 (15.77 and 15.59 fps respectively). Both runs cleared Circus. On the corrected build all 172 Circus gameplay samples, 26 room music requests and 26 pickup sounds matched the host.
+
+On the corrected Android ending build, the 75,739-input Temple route measured a median of 30.87 fps, with 97 of 259 windows below 30 fps. NGCAVE measured 25.775 fps across four whole-room windows. Its slowest window was 21.31 fps at inputs 841–1,054. PLACE had the lowest median among rooms with at least three windows (22.65 fps across eight), followed by AC (23.32 fps across 38). The lowest individual window was in FLEX at 16.12 fps. These room measurements come from the assembled cartridge.
+
+A standalone PLACE timing cartridge was prepared from tick 72,500 of the same ordinary route. The host reopened the 12,837-byte private snapshot with 47,450 points, 69 treasures and two hats. The cartridge audit verified 214 filesystem entries. To reproduce the timing sample, use the android renderer and room PLACE with the tick, recording and matching host trace in the room pacing command above. The isolated cartridge measurement is pending.
+
+The corrected ending build cleared Spikes on virtual Android in 47,570 inputs with 19,500 points, 23 treasures and two hats. All 192 scheduled gameplay samples, 25 room music requests and 36 pickup sounds matched its host route. The median was 31.16 fps across 156 timing windows, with 26 below 30. All seven windows wholly within SKBROOM fell below target. Their median was 19.00 fps and the slowest reached 16.57 fps over inputs 45,868–46,033. The previously measured Android run also had its slowest interval in this fight.
+
+The same corrected Android New Game cleared Rat Race in 35,417 inputs and entered Halls. All 143 scheduled gameplay samples, 13 room music requests and 25 pickup sounds in Rat Race matched the host route. Across 137 timing windows the median was 27.57 fps, with 98 below 30. All 17 windows wholly within RBOSS fell below target, with a median of 15.59 fps. Its slowest window reached 11.72 fps over inputs 35,156–35,272.
+
+The room-pacing tool also accepts the first stage audio counter as an entrance marker, so the same host trace can measure a campaign built without serial framebuffer dumps. Its completed Halls report on the screenshot-enabled run remained byte-identical. In the screenshot-free follow-up, all four complete windows in Temple's first cave fell below 30 fps. Their median was 26.05 fps and the minimum was 21.73 fps over inputs 872–1,090.
+
+### Classifying room links before drawing Temple
+
+The renderer classifies links without a portal quad or shared face when the stage loads. Only rooms containing such a link require the extra traversal used to draw backdrops. Temple has one such link among 66. Circus has two among 66. The other seven regular stages and all nine bonus stages have none.
+
+A host comparison supplied the old and new visibility routines with the same route-derived viewpoints at every recorded state of the nine regular stages. All 435,519 ordered room lists matched exactly. Across four alternating measurements per version, 500 passes over the 1,209 NGCAVE viewpoints took a median of 41.01 ms before and 37.31 ms after. This is about 9% less host CPU time for room selection. The cartridge frame-rate effect remains unmeasured.
+
+The normal standalone Temple build passed its 213-file filesystem audit. The interactive campaign build using the same renderer passed its 2,736-file audit. Android launch, controls and cold save/load checks for these rebuilds are queued in the shared test slot.
+
+### Temple portal depth rejection
+
+The room selector now computes portal depth first. It skips horizontal and vertical camera transforms when all four corners lie behind the near plane. With the normal unlimited view distance, it also skips the per-polygon search for a nearest corner. A regression check exercises two finite view distances as well as the ordinary near-plane and rolled-camera cases.
+
+The old and new selectors returned identical ordered room lists for 435,519 campaign route positions. A second comparison used camera positions, yaw and pitch from 4,881 native Mac records covering ordinary and bonus entrances and three Temple recordings. Both selectors ran with zero roll in those comparisons. This checks that the change preserves the previous N64 room selection at those viewpoints.
+
+Four alternating host timing samples replayed the 1,209 NGCAVE positions 500 times each. Median CPU time fell from 37.94 to 35.76 ms (5.7%) for the room selector. The MIPS compiler allocated the same 392-byte recursive stack frame in both versions. Both interactive cartridges built, and their filesystem checks covered 213 Temple files and 2,736 campaign files. Android frame-rate and Pak checks for this revision remain open.
+
+Longer native camera recordings subsequently supplied 34,771 Cat Caves samples and 4,245 Rat Race samples. The ordered room lists from the old and new N64 selectors matched at every one of those additional viewpoints, using the native camera positions, yaw and pitch with zero roll. [Entrance framebuffer comparisons](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-and-rat-race-entrance-landmarks-against-the-native-mac)
+
+### Measuring the slow FLEX fight on virtual Android
+
+On the campaign replay with diagnostic screenshots disabled, the slowest
+Temple window was wholly in FLEX, from inputs 7,127 through 7,255 at 12.93
+fps. Max turned and struck, his score went from 5,200 to 6,200, and health
+and treasure remained at 88% and eight. The same room contained the minimum
+on the screenshot-enabled run. Across all seven whole-room FLEX windows on
+the screenshot-free run, the median was 28.18 fps and four fell below 30.
+
+The standalone timing fixture starts from a private save at tick 6,850.
+After 128 warm-up inputs it measures the next 1,024 inputs, including the
+slow fight. The host restored all 1,153 states and checked Max's first-person
+pose at three boundaries. The ordinary build and a private trial omitting
+the per-input serial text use identical cartridge filesystems (214 files).
+Across the 1,024 measured inputs the assembled replay emitted 38 button-change
+messages. The paired cartridge measurement is pending.
+
+For Android logs, build the probe with short framebuffer rows, extract the
+picture using `scripts/n64/decode_core_frames.py LOG NEW_CAPTURE_DIR`, then
+run `n64/tools/temple_ac_pacing.py check FIXTURE LOG --captures NEW_CAPTURE_DIR`
+with the project Python. The same checks of gameplay state, pose, complete
+draw count, lighting counters and framebuffer apply to desktop and Android.
+
+Replaying the same saved interval on the host gave 512 scheduled draws.
+Portal traversal selected FLEX on every draw, CURVE on 445 and DROP on 37.
+Fifty-eight draws selected one room, 426 selected two and 28 selected three.
+There were five active lights at every draw. CURVE and DROP have no placed
+object instances. FLEX has two BALD models, two F2 models, one FLEXO3 and one
+ELITE, in addition to twelve invisible frame instances. These are counts from
+room selection and placement. They do not measure the cost of drawing each
+room or the number of triangles that reached the screen.
+
+### Portal depth timing on virtual Android
+
+Four ParaLLEl-N64/CXD4 runs replayed the opening 3,500 Temple inputs in
+baseline, candidate, candidate, baseline order. Each variant reproduced its
+own timings. All seven sampled states per run and all five pickups agreed
+with the host route. With portal depth rejection, the final input arrived at
+video callback 3,581 instead of 3,604. In the four NGCAVE windows, median
+frame rate increased from 25.835 to 26.06 fps and minimum from 21.55 to
+21.97 fps. All four windows still fell below the 30 fps target.
+
+### Temple mixer sample scan on virtual Android
+
+The gameplay mixer now uses each squared PCM sample for both RMS accumulation
+and peak detection. Buffers whose peak reaches 32,767 get a second scan to
+count clipped samples and report their original frame and channel. AI still
+receives the original PCM buffer.
+
+A cartridge benchmark scanned 512 buffers of 1,024 signed samples per pass
+using four captured Temple buffers. Across three rotated trials the previous
+loop took 381,421 microseconds and the squared-peak loop took 225,445. On the
+512-draw FLEX replay the full frame rate rose from 24.32 to 24.44 fps.
+Disabling controller diagnostic prints in a separate run measured 24.31 fps.
+All three runs passed the saved input, lighting, pose and final framebuffer
+checks. The FLEX room remains below the 30 fps target.
+
+### Temple pacing across desktop and virtual Android
+
+The revised ending campaign's desktop ares replay recorded 256 timing windows
+in Temple. The median was 31.07 fps, with 88 windows below 30. Its slowest
+window was 15.77 fps at inputs 7,194–7,352 in FLEX. The virtual Android
+audio-only replay recorded 259 windows with a 30.84 fps median and 98 below
+30. Its 12.93 fps minimum at inputs 7,127–7,255 overlapped the same fight.
+AC showed more sustained slowdown. Whole-room windows there had medians of
+24.44 fps on ares (36 windows) and 22.93 fps on virtual Android (39 windows).
+These rates describe emulated cartridge time.
+
+The standalone room pacing probe also times CPU submission of room meshes
+and objects, including waits for the render queue. It reports per-room visits
+and mesh draws over the measured 512 draws. Pass `--require-submission` to
+the fixture checker to verify the counts against room lighting and the time
+against the elapsed interval. The first instrumented FLEX build contains the
+same 214 DragonFS files as the earlier timing probe. Its timing run is queued.
+
+The 512-draw FLEX cartridge replay reproduced its reviewed final picture and
+all room lighting counters. Room mesh and object submission together took
+9.54% of the 21.325 s interval. FLEX object calls took 0.981 s, FLEX mesh
+calls 0.587 s and CURVE mesh calls 0.444 s. These intervals include queue
+waits on the CPU. In a second run the overall draw calls took 4.843 s,
+player updates 2.911 s, animation updates 1.073 s, sound effects 1.062 s,
+and explicit pacing waits 4.076 s. The replay measured 24.01 fps. Room
+submission is included in overall draw time.
+
+### Animation work in the Temple FLEX fight
+
+The engine now calculates an actor's horizontal speed and animation role only
+when its animation controller will use them. Across 1,024 FLEX steps, the
+number of evaluations dropped from 10,240 to 2,048. Old and new host builds
+produced identical save snapshots at ticks 6,978, 7,194, 7,259 and 8,002.
+All logged gameplay states and pickup/sound events matched between builds
+through the nine regular stages and all nine bonus routes. The regular-stage
+states also matched the recorded campaign reference. Cartridge frame-rate
+measurements for this change are pending.
+
+### Static friction work during Temple movement
+
+The contact solver now evaluates the force required for static friction only
+when the tangential speed falls below its existing threshold. The kinetic
+friction calculation uses the same tangential velocity and force as before.
+Over the standalone Temple route after 128 warm-up inputs, the host recorded
+526,749 supported contacts. Only 207,171 required the change-in-force vector
+and its square root. In 1,024 steps of the FLEX fight, 9,707 of 10,240
+contacts required that calculation.
+
+The host reproduced all logged states and pickup/sound events through the
+nine regular and nine bonus routes. The FLEX replay produced byte-identical
+snapshots at ticks 6,978, 7,194, 7,259 and 8,002. The cartridge timing run
+uses the same DragonFS as the animation comparison. Frame-rate results are
+pending.
+
+### Consecutive slow windows through the Temple boss
+
+The campaign room report now identifies the longest uninterrupted sequence
+of timing windows below 30 fps and its ordinary input range. A menu, a gap
+between room visits or a window at 30 fps or higher breaks the sequence. Each
+window spans at least five seconds of cartridge time.
+
+The revised ending campaign on desktop ares finished Temple with a median of
+31.15 fps, with 73 of 252 windows below 30. The lowest was 22.35 fps in AC.
+PLACE had the longest uninterrupted room slowdown, five windows over inputs
+72,831–74,132. On the standalone virtual Android run, PLACE had seven
+consecutive slow windows over inputs 72,726–74,388, with a 23.64 fps median
+across its eight whole-room windows. ENTERT had eight consecutive slow
+windows on Android and a 29.55 fps whole-room median. These are different
+cartridge runs and renderer profiles.
+
+A focused standalone test reopens a private copy of the PLACE save at tick
+72,900 with 47,450 points, 69 treasures and two hats. The host matched all
+1,153 states through tick 74,052, including the ordinary fight controls.
+Two cartridge builds with identical filesystems test the cost of checking
+visibility for pickup sounds. Temple has 99 pickup bindings among 139 object
+sound bindings. Both virtual Android cartridges matched the restored host poses at inputs
+128 and 1,152, the previous run’s 101 sound events and every pixel of
+the final 320 × 240 picture. Over the same 512 measured draws, the original
+took 22.555 seconds (22.70 fps) and the revised code took 22.413 seconds
+(22.84 fps). Neither run met 30 fps. The room's dynamic lighting took
+6.046 seconds in both runs across 458 cache misses. The production sound
+loop now performs the pickup visibility check only when a rearmed binding
+needs its visibility diagnostic.
+
+The standalone pickup-audio cartridge subsequently cleared all 75,739
+inputs on virtual Android with CXD4. It collected 84 treasures, displayed
+the 65,450-point scorecard and restarted through Play Again. All 2,097 sound
+requests matched the earlier full route, including 91 pickup events. The
+mixer reported 39,802,368 stereo frames, zero clipped samples and zero
+underruns. The median of 256 pacing windows was 31.125 fps. Seven consecutive
+windows in PLACE remained below 30 fps.
+
+An exact fixed-point calculation for the room palette then reduced measured
+PLACE shading time from 6.046 to 5.941 seconds over the same 512-draw boss
+interval. Total frame rate rose from 22.84 to 22.98 fps in this pair.
+The host checked all 256 rows for white and tinted surfaces. The Android
+test retained the same two checkpoint poses, all 101 sound events and every
+pixel of the final frame.
+
+### Contact and force-zone checks during particle motion
+
+On virtual Android, two cartridge builds replayed the same 5,659 Cat Caves
+inputs and produced identical gameplay and entity records and all 190 sound
+requests. Skipping contact-plane setup when collision was disabled and
+skipping velocity projection without contacts reduced cumulative particle
+time from 5.230 to 5.155 seconds. Total cartridge time changed from 102.110
+to 102.027 seconds for 2,832 draws. Both runs reported zero audio underruns
+and clipping. This pair tested the earlier implementation of the contact
+change on the Cat prefix.
+
+The integrated solver retains the cached contacts used by stationary actors.
+It also checks the player's or actor's position against each force zone's
+bounds before looking up whether its event is enabled. Across Cat Caves
+inputs 5,366–5,659 this avoided all 96,420 actor and particle gate lookups.
+The host reproduced all 24,231 particle records, emitter clocks and the
+serialized state at the end of the prefix. In the full Temple host route,
+the player required 4,263 gate lookups out of the previous 125,903. The
+full Cat route required 87,818 of 502,274 actor lookups and 41,666 of
+247,162 player lookups.
+
+The integrated build matched all 177 consecutive Lair boss snapshots
+(2,518,960 bytes) after a cold restore. Nine earlier regular-stage saves
+and twelve bonus saves reproduced all 232,878 subsequent states. On the virtual Android force-zone comparison, both 5,659-input Cat
+runs used identical cartridge filesystems and produced identical gameplay
+and entity CSVs, all 190 sound events and four complete pictures.
+Cumulative particle time fell from 5.182 to 4.597 seconds. Across
+2,832 draws, measured throughput rose from 27.79 to 27.97 fps. Both
+runs reported zero clipped samples and zero audio underruns.
+Across all nine regular stages and nine bonuses, both host changes reproduced
+the 460,214 gameplay states as well as the pickup and sound event traces.
+The 244 core tests passed.
+
+## Camera-facing sprites in Temple and the campaign
+
+Placed pearls and emitted sprites now share the camera's right, up and back
+vectors. The first sprite drawn after a change of direction computes those
+vectors. Each sprite still supplies its own center and scale.
+
+The host comparison replayed 435,519 camera samples from the nine regular
+routes and 39,016 from the native Mac Cat Caves and Rat recordings. Across
+474,535 samples the direction changed 58,337 times. At six scales per sample,
+all 2,847,210 complete floating-point transforms matched the previous renderer
+byte for byte. These samples test the transform at a supplied center. The
+separate Temple staircase picture comparison uses the placed pearl centers.
+
+In an isolated Apple Silicon timing check with six positive-scale sprites at
+each sampled view, the median CPU time over six alternating trials was 14.91 ms
+with the previous calculation and 9.07 ms with shared axes. Cartridge frame
+timing remains open. Both interactive ROMs rebuilt with their previous packed
+filesystems, including 213 files for Temple and 2,736 for the campaign. Both
+little-endian ROMs matched the canonical images after reversing each word.
+The 244 core tests and 12 script tests passed. The paired sixteen-view virtual
+Android picture results follow.
+
+Both Temple staircase test cartridges finished the sixteen matched views on
+virtual Android. All sixteen 320 × 240 RGB pictures matched pixel for pixel.
+The instrumented draws visited 330 placed sprite poses and zero emitted
+sprites. The revised path attempted 235 camera-basis calculations, including
+preparation before the first draw. Cartridge frame-rate impact remains open.

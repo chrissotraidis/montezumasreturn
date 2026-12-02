@@ -53,3 +53,26 @@ MONTE_ENTITY_FACTORY_STATE=1 MONTE_ENTITY_WORLD_FRAME=1 MONTE_ENTITY_ANONYMOUS_R
 ```
 
 Private evidence is in `build/native/dragonfly-bmlighter` in the campaign-links worktree. Join the campaign and entity CSVs on level and tick. Later levels restart tick numbering. The recorded run also passed the boss fixture’s exit and nine-enemy verifier directly on those CSVs. An extra `--accept-level-exit waterx` on that first invocation returned failure after the native process advanced to the bonus stage. That option checks the last row across levels. The command above uses the fixture’s own WATERX exit check.
+
+### Camera-facing particle draws
+
+The renderer used to construct a scaled yaw/pitch transform for every drawn
+particle, then overwrite it for camera-facing sprites inside a debug assertion.
+That also made the camera-facing calculation depend on assertion settings.
+The draw now uses the camera-facing transform directly for valid sprites.
+Ordinary 3D particles retain their physical yaw, pitch and per-axis scale.
+
+The normal Cat Caves assets contain two sprite emitters and Dragonfly contains
+five. A host comparison of the old and new draw calculations exercised both
+sprite and physical frames at 480 camera directions. All 960 transforms
+matched byte for byte, including in the new assertion-disabled path. Each
+valid sprite skipped four trigonometric evaluations. The continuous-particle
+host test passed and the assembled campaign built. Two cartridge builds
+replay the same earned 133-input WRITE interval with identical 161-file
+filesystems. Android image and timing comparisons are pending.
+
+On virtual Android, both versions reproduced all 134 host states surrounding
+the 133 recorded inputs in WRITE. All four captured gameplay images matched
+each other pixel for pixel. Across the 67 draws, measured draw time fell from
+506,771 to 494,725 microseconds. Total elapsed time fell from 5.092 to
+5.080 seconds in this pair.

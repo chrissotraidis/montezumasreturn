@@ -1,3 +1,4 @@
+#include "velocity_field.h"
 #include "actors.h"
 #include "bodies.h"
 #include <math.h>
@@ -284,18 +285,20 @@ static void cap_velocity(float v[3],float cap) {
     const float speed=sqrtf(dot3(v,v));
     if (speed>cap && speed>0) for (int k=0;k<3;++k) v[k]*=cap/speed;
 }
-static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse);
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse,passive_contacts_t *contacts,bool reuse);
 void actors_passive_step(actor_t *x,const world_t *world,float step) {
     actors_passive_step_cached(x,world,step,NULL);
 }
 void actors_passive_step_cached(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache) {
-    passive_step(x,world,step,cache,-1,0,NULL);
+    passive_contacts_t contacts;
+    passive_step(x,world,step,cache,-1,0,NULL,&contacts,false);
 }
 void actors_bubble_step(actor_t *actor,const world_t *world,float dt,scene_empty_region_t *cache,
                        float lift,const float impulse[3]) {
-    passive_step(actor,world,dt,cache,-1,lift,impulse);
+    passive_contacts_t contacts;
+    passive_step(actor,world,dt,cache,-1,lift,impulse,&contacts,false);
 }
-static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse) {
+static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_region_t *cache,int owner,float lift,const float *impulse,passive_contacts_t *contacts,bool reuse) {
     const float cap=50*x->def->radius;
     for (int k=0;k<3;++k) { x->v[k]+=x->bounce_impulse[k]; x->bounce_impulse[k]=0; }
     cap_velocity(x->v,cap);
@@ -307,18 +310,16 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if (world->rooms[x->room].zone_count) {
             const level_zone_t *zones=world_zones(world,x->room);
             for (unsigned z=0;z<world->rooms[x->room].zone_count;++z) {
-                if (world->zone_enabled && !world->zone_enabled(world->zone_enabled_ctx,x->room,z)) continue;
                 bool inside=true;
                 for (int k=0;k<3;++k) inside &= x->p[k]>=zones[z].min[k] && x->p[k]<=zones[z].max[k];
                 if (!inside) continue;
+                if (world->zone_enabled && !world->zone_enabled(world->zone_enabled_ctx,x->room,z)) continue;
                 const float *d=zones[z].direction;
                 const float weight=world->zone_weight ? world->zone_weight(world->zone_enabled_ctx,x->room,z,x->p) : 1;
                 if (zones[z].effect==ZONE_ACCELERATION) {
                     for(int k=0;k<3;++k)passive[k]+=d[k]*weight;
                 } else {
-                    const float len=sqrtf(dot3(d,d));
-                    if(len>1e-6f){const float along=dot3(x->v,d)/len;
-                        for(int k=0;k<3;++k)passive[k]+=zones[z].drag*(len-along)*d[k]/len*weight;}
+                    velocity_field_add(passive, &zones[z], x->v, weight);
                 }
             }
         }
@@ -339,13 +340,16 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         const float drag=7.04f*x->def->air_factor/x->def->mass*fminf(speed*speed,39.0625f);
         for (int k=0;k<3;++k) passive[k]-=x->v[k]/speed*drag;
     }
-    passive_contacts_t contacts={.radius=x->def->radius,.texture=LEVEL_NO_TEXTURE};
-    if (x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE))
+    const unsigned collision=x->def->physics & (ACTOR_ENV_COLLIDE|ACTOR_BODY_COLLIDE);
+    if (collision && !reuse) {
+        *contacts=(passive_contacts_t){.radius=x->def->radius,.texture=LEVEL_NO_TEXTURE};
         scene_query_parts_excluding(world,x->room,x->p,x->def->radius,
-                          x->def->physics&ACTOR_ENV_COLLIDE,x->def->physics&ACTOR_BODY_COLLIDE,passive_touch,&contacts,cache,owner);
-    const bool frictionless=x->def->kind==ACTOR_MOVABLE && world && world->frictionless &&
-        contacts.texture<world->texture_count &&
-        (world->frictionless[contacts.texture/8] & (1u << (contacts.texture%8)));
+            collision&ACTOR_ENV_COLLIDE,collision&ACTOR_BODY_COLLIDE,passive_touch,contacts,cache,owner);
+    }
+    const bool touching=collision && contacts->count;
+    const bool frictionless=touching && x->def->kind==ACTOR_MOVABLE && world && world->frictionless &&
+        contacts->texture<world->texture_count &&
+        (world->frictionless[contacts->texture/8] & (1u << (contacts->texture%8)));
     const float kinetic=frictionless ? 0 : .5f;
     const float friction=kinetic*x->def->surface_friction*fmaxf(0,-dot3(x->friction_normal,passive));
     float before[3],wanted[3];
@@ -356,18 +360,25 @@ static void passive_step(actor_t *x,const world_t *world,float step,scene_empty_
         if (impulse) wanted[k]+=impulse[k];
     }
     cap_velocity(wanted,cap);
-    float projected[3]; project_velocity(&contacts,wanted,projected);
-    float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
-    const float amount=sqrtf(dot3(blocked,blocked));
-    if (amount>.1f && x->def->bounce>0) {
-        for (int k=0;k<3;++k) blocked[k]/=amount;
-        const float into=dot3(before,blocked);
-        if (into<0) for (int k=0;k<3;++k) x->bounce_impulse[k]=-into*x->def->bounce*blocked[k];
+    if (touching) {
+        float projected[3]; project_velocity(contacts,wanted,projected);
+        float blocked[3]; for (int k=0;k<3;++k) blocked[k]=projected[k]-wanted[k];
+        const float amount=sqrtf(dot3(blocked,blocked));
+        if (amount>.1f && x->def->bounce>0) {
+            for (int k=0;k<3;++k) blocked[k]/=amount;
+            const float into=dot3(before,blocked);
+            if (into<0) for (int k=0;k<3;++k) x->bounce_impulse[k]=-into*x->def->bounce*blocked[k];
+        }
+        memcpy(wanted,projected,sizeof wanted);
+        memcpy(x->repulsion,contacts->repulsion,sizeof x->repulsion);
+        memcpy(x->friction_normal,contacts->friction_normal,sizeof x->friction_normal);
+        x->grounded=contacts->support>.5f;
+    } else {
+        memset(x->repulsion,0,sizeof x->repulsion);
+        memset(x->friction_normal,0,sizeof x->friction_normal);
+        x->grounded=false;
     }
-    for (int k=0;k<3;++k) { x->p[k]+=projected[k]*step; x->v[k]=projected[k]; }
-    memcpy(x->repulsion,contacts.repulsion,sizeof x->repulsion);
-    memcpy(x->friction_normal,contacts.friction_normal,sizeof x->friction_normal);
-    x->grounded=contacts.support>.5f;
+    for (int k=0;k<3;++k) { x->p[k]+=wanted[k]*step; x->v[k]=wanted[k]; }
     x->room=world_locate(world,x->room,x->p);
     x->pitch_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->pitch_rate));
     x->yaw_rate=fmaxf(-(float)M_PI,fminf((float)M_PI,x->yaw_rate));
@@ -379,8 +390,15 @@ static void free_motion(actor_t *x,const world_t *world,const events_t *events,f
     const int owner=events && event>=0 && event<events->object_count ? events->objects[event].instance : -1;
     const bool bump = world->movable_bumper_at && x->def->kind==ACTOR_MOVABLE &&
                       (x->def->physics & ACTOR_BODY_COLLIDE);
+    // Scene geometry and the excluded owner are fixed during this actor's ten substeps.
+    passive_contacts_t contacts;
+    float point[3];
+    int room=-1;
     for (int n=0;n<10;++n) {
-        passive_step(x,world,dt/10,NULL,owner,0,NULL);
+        const bool reuse=n && room==x->room && !memcmp(point,x->p,sizeof point);
+        room=x->room;
+        memcpy(point,x->p,sizeof point);
+        passive_step(x,world,dt/10,NULL,owner,0,NULL,&contacts,reuse);
         if (bump) world->movable_bumper_at(world->bumper_ctx,x->p,x->v,x->def->radius,dt,event);
     }
 }

@@ -1,3 +1,4 @@
+#include "velocity_field.h"
 #include "player.h"
 #include "bodies.h"
 #include <math.h>
@@ -59,7 +60,7 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     memcpy(pl->p, p, sizeof pl->p);
     pl->yaw = yaw;
     pl->pitch = pitch;
-    pl->fall_view = pitch < 0;
+    pl->spawn_fall_view = pl->fall_view = pitch < 0;
     pl->health = 1;
     pl->air = 1;
     pl->rope = -1;
@@ -67,10 +68,67 @@ void player_spawn(player_t *pl, const world_t *level, const float p[3], float ya
     player_look(pl, level);
 }
 
+float player_view_roll(const player_t *pl) {
+    if (pl->dizzy_elapsed<=0) return 0;
+    const float phase=(float)M_PI*pl->dizzy_elapsed;
+    return ((float)M_PI/16)*sinf(phase/3)*sinf(phase);
+}
+
+// Camera orientation is Y(-yaw), then X(pitch), then Z(roll).
+static void view_rotation(float yaw,float pitch,float roll,float q[4]) {
+    const float sy=sinf(-yaw*.5f),cy=cosf(-yaw*.5f);
+    const float sx=sinf(pitch*.5f),cx=cosf(pitch*.5f);
+    const float sz=sinf(roll*.5f),cz=cosf(roll*.5f);
+    q[0]=cy*sx*cz+sy*cx*sz;
+    q[1]=sy*cx*cz-cy*sx*sz;
+    q[2]=cy*cx*sz-sy*sx*cz;
+    q[3]=cy*cx*cz+sy*sx*sz;
+}
+
+void player_recovery_view_step(player_t *pl,float previous_elapsed,float previous_yaw,
+                               float previous_pitch,float dt) {
+    if (pl->dizzy_elapsed<=0) { pl->view_settling=false; return; }
+    float *q=pl->view_rotation;
+    if (previous_elapsed<=0) {
+        view_rotation(previous_yaw,previous_pitch,0,q);
+        pl->view_settling=true;
+        dt=fminf(dt,pl->dizzy_elapsed);
+    }
+    if (!pl->view_settling) return;
+    float target[4];
+    view_rotation(pl->yaw,pl->pitch,player_view_roll(pl),target);
+    float dot=0;
+    for (int k=0;k<4;++k) dot+=q[k]*target[k];
+    const float sign=dot<0 ? -1 : 1;
+    const float half_angle=acosf(fminf(1,fabsf(dot)));
+    const float step=(float)M_PI*dt;
+    if (half_angle<=step || half_angle<.00001f) { pl->view_settling=false; return; }
+    const float divisor=sinf(half_angle);
+    const float from=sinf(half_angle-step)/divisor, to=sign*sinf(step)/divisor;
+    float norm=0;
+    for (int k=0;k<4;++k) { q[k]=from*q[k]+to*target[k]; norm+=q[k]*q[k]; }
+    const float inv=1/sqrtf(norm);
+    for (int k=0;k<4;++k) q[k]*=inv;
+}
+
+void player_view_angles(const player_t *pl,float *yaw,float *pitch,float *roll) {
+    if (!pl->view_settling) {
+        *yaw=pl->yaw; *pitch=pl->pitch; *roll=player_view_roll(pl);
+        return;
+    }
+    const float *q=pl->view_rotation;
+    const float x=q[0],y=q[1],z=q[2],w=q[3];
+    *yaw=atan2f(-2*(x*z+w*y),1-2*(x*x+y*y));
+    *pitch=asinf(fmaxf(-1,fminf(1,2*(w*x-y*z))));
+    *roll=atan2f(2*(x*y+w*z),1-2*(x*x+z*z));
+}
+
 void player_eye(const player_t *pl, float eye[3]) {
     const float arm = -0.15f * sinf(pl->pitch);   // forward when looking down
     eye[0] = pl->p[0] + sinf(pl->yaw) * arm;
     eye[1] = pl->p[1] + 0.1f + 0.15f * cosf(pl->pitch);
+    if (pl->dizzy_elapsed > 0 && pl->dizzy_elapsed < 1)
+        eye[1] -= .5f * sinf(2 * (float)M_PI * pl->dizzy_elapsed);
     eye[2] = pl->p[2] - cosf(pl->yaw) * arm;
 }
 
@@ -122,8 +180,125 @@ void world_closest_on_tri(const float p[3], const float a[3], const float b[3], 
     for (int i = 0; i < 3; ++i) out[i] = a[i] + ab[i] * v + ac[i] * w;
 }
 
+// The stored BSP plane can differ slightly from the plane through the three
+// rounded world vertices. Project the sphere and the face into its 2D frame.
+static void authored_plane_coordinates(const float point[3], const float origin[3],
+                                       const float u[3], const float v[3], double xy[2]) {
+    xy[0] = xy[1] = 0;
+    for (int k = 0; k < 3; ++k) {
+        const double offset = (double)point[k] - origin[k];
+        // Preserve the reference coordinate transform's float intermediates.
+        xy[0] += (k == 1 ? (float)offset : offset) * u[k];
+        xy[1] += (double)(float)offset * v[k];
+    }
+}
+
+typedef struct {
+    level_tri_t source;
+    float origin[3], u[3], v[3], vertices[3][2], directions[3][2];
+    double lengths[3];
+} authored_face_t;
+
+static const authored_face_t *prepare_authored_face(const level_tri_t *tri) {
+    // Room allocations can be reused after a stage change. Validate the
+    // geometry in the slot before reusing its projected face and edge axes.
+    static authored_face_t cache[32];
+    authored_face_t *face = &cache[((uintptr_t)tri >> 4) & 31];
+    if (memcmp(&face->source, tri, sizeof *tri) == 0) return face;
+    face->source = *tri;
+    const float *normal = tri->n;
+    int axis = 0;
+    for (int k = 1; k < 3; ++k)
+        if (fabsf(normal[k]) < fabsf(normal[axis])) axis = k;
+
+    float *origin = face->origin, *u = face->u, *v = face->v;
+    double squared_length = 0;
+    for (int k = 0; k < 3; ++k) {
+        origin[k] = normal[k] * tri->d;
+        u[k] = (k == axis) - (double)normal[k] * normal[axis];
+        squared_length += (double)u[k] * u[k];
+    }
+    const double length = sqrt(squared_length);
+    for (int k = 0; k < 3; ++k) u[k] /= length;
+    for (int k = 0; k < 3; ++k) {
+        const int a = (k + 1) % 3, b = (k + 2) % 3;
+        v[k] = (double)normal[a] * u[b] - (double)normal[b] * u[a];
+    }
+
+    double projected[2];
+    float (*vertices)[2] = face->vertices;
+    for (int j = 0; j < 3; ++j) {
+        authored_plane_coordinates(tri->v[j], origin, u, v, projected);
+        vertices[j][0] = projected[0];
+        vertices[j][1] = projected[1];
+    }
+
+    for (int j = 0; j < 3; ++j) {
+        const float *start = vertices[j], *end = vertices[(j + 1) % 3];
+        const float dx = end[0] - start[0], dy = end[1] - start[1];
+        const double length = hypot(dx, dy);
+        face->lengths[j] = length;
+        if (length > 0) {
+            face->directions[j][0] = dx / length;
+            face->directions[j][1] = dy / length;
+        }
+    }
+    return face;
+}
+
+static bool outside_authored_face(const authored_face_t *face, const double center[2]) {
+    bool positive = false, negative = false;
+    for (int j = 0; j < 3; ++j) {
+        const float *start = face->vertices[j];
+        if (face->lengths[j] == 0) continue;
+        const float ux = face->directions[j][0], uy = face->directions[j][1];
+        const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
+        const double side = (double)rx * uy - (double)ry * ux;
+        positive |= side > 0;
+        negative |= side < 0;
+        if (positive && negative) return true;
+    }
+    return false;
+}
+
+static void closest_on_authored_face(const level_tri_t *tri, const float point[3], float out[3]) {
+    const authored_face_t *face = prepare_authored_face(tri);
+    double center[2];
+    authored_plane_coordinates(point, face->origin, face->u, face->v, center);
+    float closest_x = center[0], closest_y = center[1];
+    double nearest_squared = INFINITY;
+    if (outside_authored_face(face, center)) {
+        for (int j = 0; j < 3; ++j) {
+            const double edge_length = face->lengths[j];
+            if (edge_length == 0) continue;
+            const float *start = face->vertices[j], *end = face->vertices[(j + 1) % 3];
+            const float ux = face->directions[j][0], uy = face->directions[j][1];
+            const float rx = (float)center[0] - start[0], ry = (float)center[1] - start[1];
+            const float along = (double)rx * ux + (double)ry * uy;
+            float x = start[0], y = start[1];
+            if (along >= edge_length) {
+                x = end[0];
+                y = end[1];
+            } else if (along > 0) {
+                x += along * ux;
+                y += along * uy;
+            }
+            const double dx = x - center[0], dy = y - center[1];
+            const double distance_squared = dx * dx + dy * dy;
+            if (distance_squared < nearest_squared) {
+                nearest_squared = distance_squared;
+                closest_x = x;
+                closest_y = y;
+            }
+        }
+    }
+    for (int k = 0; k < 3; ++k)
+        out[k] = (face->origin[k] + closest_x * face->u[k]) + closest_y * face->v[k];
+}
+
 typedef void (*touch_fn)(void *ctx, const float n[3], float distance);
 // Flags of the room triangle being reported (TRI_DRUM), for resolve_touch.
+enum { CONTACT_SAFE_LANDING = 0x8000 };
 static uint16_t touch_flags;
 uint16_t world_contact_texture = LEVEL_NO_TEXTURE;
 float world_contact_damage;
@@ -139,7 +314,8 @@ void world_tri_query_indexed(const level_tri_t *tris,const uint32_t *indices,uin
         const float plane = dot3(tri->n, p) - tri->d;
         if (plane > reach || plane < -reach) continue;
         float q[3], delta[3];
-        world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
+        if (tri->flags & TRI_AUTHORED_PLANE) closest_on_authored_face(tri, p, q);
+        else world_closest_on_tri(p, tri->v[0], tri->v[1], tri->v[2], q);
         for (int i = 0; i < 3; ++i) delta[i] = p[i] - q[i];
         const float dist2=dot3(delta,delta);
         if (dist2>far2) continue;
@@ -205,7 +381,7 @@ typedef struct {
     bool valid,overflow;
 } tick_query_t;
 static tick_query_t tick_queries[TICK_QUERY_SLOTS];
-static unsigned tick_query_next,tick_query_misses;
+static unsigned tick_query_misses;
 // A body pose is fixed throughout one player_tick. Cache exact query inputs
 // only until the next gather_tick; every contact callback still runs in order.
 enum { TICK_BODY_QUERY_SLOTS=8 };
@@ -221,11 +397,8 @@ static unsigned tick_body_query_next;
 
 
 static void tick_query_clear(void) {
-    for (int i=0;i<TICK_QUERY_SLOTS;++i) tick_queries[i].valid=false;
-    tick_query_next=0;tick_query_misses=0;
-    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i)tick_body_queries[i].valid=false;
+    tick_query_misses=0;
     tick_body_query_next=0;
-
 }
 typedef struct { tick_query_t *query;touch_fn touch;void *ctx; } tick_record_t;
 static void tick_record_touch(void *ctx,const float normal[3],float distance) {
@@ -245,10 +418,10 @@ static __attribute__((noinline)) void tick_tri_query(const float point[3],float 
         world_tri_query(tick_tris,(uint32_t)tick_count,point,reach,touch,ctx);
         return;
     }
-    // Only immutable room triangles are reused, within this gather_tick.
-    // Every callback still runs in order; moving-body queries remain direct.
-    for (int i=0;i<TICK_QUERY_SLOTS;++i) {
-        const tick_query_t *q=&tick_queries[i];
+    // Only examine room queries recorded since gather_tick. Each hit
+    // replays the original triangle callbacks in their original order.
+    for (unsigned age=0;age<tick_query_misses;++age) {
+        const tick_query_t *q=&tick_queries[tick_query_misses-1-age];
         if (!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach)) continue;
         for (int h=0;h<q->count;++h) {
             const tick_contact_t *hit=&q->contacts[h];
@@ -258,8 +431,7 @@ static __attribute__((noinline)) void tick_tri_query(const float point[3],float 
         }
         return;
     }
-    ++tick_query_misses;
-    tick_query_t *q=&tick_queries[tick_query_next++%TICK_QUERY_SLOTS];
+    tick_query_t *q=&tick_queries[tick_query_misses++];
     q->valid=false;q->overflow=false;q->count=0;
     memcpy(q->point,point,sizeof q->point);q->reach=reach;
     tick_record_t record={q,touch,ctx};
@@ -280,8 +452,12 @@ static void tick_body_record_touch(void *ctx,const float normal[3],float distanc
     body_touch(&record->adapter,normal,distance,step);
 }
 static void tick_bodies_query(const world_t *level,const float point[3],float reach,touch_fn touch,void *ctx) {
-    for(int i=0;i<TICK_BODY_QUERY_SLOTS;++i){
-        const tick_body_query_t *q=&tick_body_queries[i];
+    // Only this tick's inserted queries can match. Recent substeps often
+    // repeat the last contact point before moving on to a new one.
+    const unsigned slots=tick_body_query_next<TICK_BODY_QUERY_SLOTS ? tick_body_query_next : TICK_BODY_QUERY_SLOTS;
+    for(unsigned age=0;age<slots;++age){
+        const unsigned slot=(tick_body_query_next-1-age)%TICK_BODY_QUERY_SLOTS;
+        const tick_body_query_t *q=&tick_body_queries[slot];
         if(!q->valid || memcmp(q->point,point,sizeof q->point) || memcmp(&q->reach,&reach,sizeof reach))continue;
         body_adapter_t adapter={touch,ctx};
         for(int h=0;h<q->count;++h){
@@ -437,14 +613,15 @@ static void resolve_touch(void *ctx, const float n[3], float dist) {
         for (int i = 0; i < 3; ++i) r->push[i] += n[i] * (depth - REST_DEPTH);
     player_t *pl = r->pl;
     float rate = world_contact_damage;
+    float texture_rate = 0;
     if (r->world->surface_damage && world_contact_texture < r->world->texture_count)
-        rate = fmaxf(rate, r->world->surface_damage[world_contact_texture]);
-    pl->surface_rate = fmaxf(pl->surface_rate, rate);
+        texture_rate = r->world->surface_damage[world_contact_texture];
+    pl->surface_rate = fmaxf(pl->surface_rate, fmaxf(rate, texture_rate));
     if (pl->contact_count < PLAYER_MAX_CONTACTS) {
         contact_t *c = &pl->contacts[pl->contact_count++];
         memcpy(c->n, n, 12);
         c->depth = depth;
-        c->flags = touch_flags;
+        c->flags = touch_flags | ((rate < 0 || texture_rate < 0) ? CONTACT_SAFE_LANDING : 0);
         c->texture = world_contact_texture;
         memcpy(c->v, surface_step, 12);   // displacement; substep() divides by h
     }
@@ -513,14 +690,110 @@ static void swim_axis(float *angle,float *rate,float input,float h,float maximum
     *rate=next;*angle+=next*h;
 }
 
-static void substep(player_t *pl, const world_t *level, const input_t *in, float h) {
+// A tick has ten substeps. Reuse the movement basis while the yaw bits match,
+// including the sign of zero. Rope motion can change yaw between substeps.
+typedef struct {
+    uint32_t yaw_bits;
+    float sine, cosine;
+    bool valid;
+} heading_t;
+
+// A corner can constrain the next velocity to either face, their shared
+// edge, or a stop. Choose the closest velocity that leaves both faces.
+static void constrain_corner(const contact_t contacts[2], float velocity[3]) {
+    double candidates[5][3] = {{0}};
+    double normals[2][3];
+    for (int k = 0; k < 3; ++k) {
+        candidates[0][k] = velocity[k];
+        for (int j = 0; j < 2; ++j) normals[j][k] = contacts[j].n[k];
+    }
+    for (int j = 0; j < 2; ++j) {
+        double along = 0;
+        for (int k = 0; k < 3; ++k) along += velocity[k] * normals[j][k];
+        for (int k = 0; k < 3; ++k) candidates[j + 1][k] = velocity[k] - along * normals[j][k];
+    }
+    double edge[3], length_squared = 0, along = 0;
+    for (int k = 0; k < 3; ++k) {
+        const int a = (k + 1) % 3, b = (k + 2) % 3;
+        edge[k] = normals[0][a] * normals[1][b] - normals[0][b] * normals[1][a];
+        length_squared += edge[k] * edge[k];
+        along += edge[k] * velocity[k];
+    }
+    if (length_squared > 1e-12)
+        for (int k = 0; k < 3; ++k) candidates[3][k] = edge[k] * along / length_squared;
+
+    int best = 4;
+    double nearest = INFINITY;
+    for (int i = 0; i < 5; ++i) {
+        double distance = 0, side[2] = {0};
+        for (int k = 0; k < 3; ++k) {
+            const double delta = candidates[i][k] - velocity[k];
+            distance += delta * delta;
+            for (int j = 0; j < 2; ++j) side[j] += candidates[i][k] * normals[j][k];
+        }
+        if (side[0] >= -.001 && side[1] >= -.001 && distance < nearest) {
+            nearest = distance;
+            best = i;
+        }
+    }
+    for (int k = 0; k < 3; ++k) velocity[k] = candidates[best][k];
+}
+
+static void contact_friction(player_t *pl, const world_t *level, float v[3],
+                             const float player_velocity[3], const float passive[3],
+                             float friction_factor, float h) {
+    // Friction from the contact that pushes back hardest against gravity and drag.
+    int best = -1;
+    float best_dot = 0;
+    for (int c = 0; c < pl->contact_count; ++c) {
+        const float d = dot3(pl->contacts[c].n, passive);
+        if (d < best_dot) best_dot = d, best = c;
+    }
+    if (best >= 0) {
+        const float *n = pl->contacts[best].n;
+        const float *sv = pl->contacts[best].v;
+        const float normal_force = -best_dot;
+        const unsigned texture = pl->contacts[best].texture;
+        const float *surface = level->surface_friction && texture < (unsigned)level->texture_count
+            ? level->surface_friction + 2 * texture : NULL;
+        const float static_friction = surface ? surface[0] : STATIC_FRICTION;
+        const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
+        float tangent[3], rel[3];
+        for (int i = 0; i < 3; ++i) rel[i] = player_velocity[i] - sv[i];
+        const float vn = dot3(rel, n);
+        // During push-off the previous support still opposes the full
+        // separating velocity until the sphere clears its contact radius.
+        const bool lifting_off = level->authored_contacts && pl->jump_timer > 0 && vn > 0;
+        for (int i = 0; i < 3; ++i) tangent[i] = lifting_off ? rel[i] : rel[i] - vn * n[i];
+        const float vt = sqrtf(dot3(tangent, tangent));
+        // Static: nearly still, and the force needed to move is within reach.
+        bool static_contact = false;
+        if (vt < 0.05f) {
+            float change[3];
+            for (int i = 0; i < 3; ++i) change[i] = (v[i] - pl->v[i]) * PLAYER_MASS / h;
+            const float needed = sqrtf(dot3(change, change));
+            static_contact = needed <= static_friction * friction_factor * normal_force;
+        }
+        if (static_contact) {
+            for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
+        } else if (vt > 0) {
+            const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);
+            for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
+        }
+    }
+    memset(pl->ground_v, 0, sizeof pl->ground_v);
+    if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
+}
+
+static void substep(player_t *pl, const world_t *level, const input_t *in, float h, heading_t *heading, int substep_index) {
+    const bool recovering = pl->dizzy_elapsed > 0;
     pl->surface_rate = 0;
     // Original command layout: turn and forward are digital +-1 from keys.
     const float turn = in->turn;
     float move = in->move, side = 0;
     if (in->held & ACT_SLIDE_RIGHT) side += 1;
     if (in->held & ACT_SLIDE_LEFT) side -= 1;
-    const bool jump = (in->held & ACT_JUMP) != 0;
+    const bool jump = (in->held & ACT_JUMP) != 0 && pl->dizzy_elapsed == 0;
     const bool stroke=(in->held&(ACT_JUMP|ACT_KICK))!=0;
     const float *swim=level->swim;
     const bool oriented=swim[SWIM_TURN_MAX]>0;
@@ -578,11 +851,19 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (oriented && pl->water_mode==3) move *= .75f;
 
     // The original walks along (sin yaw, 0, -cos yaw); turning right raises yaw.
+    uint32_t yaw_bits;
+    memcpy(&yaw_bits, &pl->yaw, sizeof(yaw_bits));
+    if (!heading->valid || heading->yaw_bits != yaw_bits) {
+        heading->sine = sinf(pl->yaw);
+        heading->cosine = cosf(pl->yaw);
+        heading->yaw_bits = yaw_bits;
+        heading->valid = true;
+    }
     const float surface_pitch=oriented && pl->water_mode==3 ? -swim[SWIM_SURFACE_TILT] : 0;
     const float surface_cos=surface_pitch ? cosf(surface_pitch) : 1;
-    const float fwd[3] = {sinf(pl->yaw)*surface_cos, surface_pitch ? sinf(surface_pitch) : 0,
-                          -cosf(pl->yaw)*surface_cos};
-    const float right[3] = {cosf(pl->yaw), 0, sinf(pl->yaw)};
+    const float fwd[3] = {heading->sine*surface_cos, surface_pitch ? sinf(surface_pitch) : 0,
+                          -heading->cosine*surface_cos};
+    const float right[3] = {heading->cosine, 0, heading->sine};
     float force[3] = {0, -GRAVITY * PLAYER_MASS * medium.gravity, 0};
     // Gravity and drag only: the original's friction normal force (walking
     // into a wall does not make it grip).
@@ -611,11 +892,16 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     bool floating = false;
     float impulse_up = 0;
     float swim_impulse[3]={0,0,0};
+#ifdef MR64_PLAYER_OPENING
+    if (pl->jump_pose_seconds > 0)
+        pl->jump_pose_seconds = fminf(JUMP_POSE_DURATION, pl->jump_pose_seconds + h);
+#endif
     pl->jump_timer -= h;
     if (pl->jump_timer >= 0) floating = jump && !wet;
     else pl->jump_timer = 0;
     if (wet) pl->swim_clock=pl->jump_timer;
-    if (wet ? !stroke : !jump) pl->jump_spent = false;
+    if (recovering && (in->held & ACT_JUMP)) pl->jump_spent = true;
+    else if (wet ? !stroke : !jump) pl->jump_spent = false;
     if (!wet && pl->jump_timer == 0 && jump && !pl->jump_spent) {
         launch_t launch = {0};
         const uint32_t tj = CLOCK();
@@ -623,7 +909,10 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         player_time_jump += CLOCK() - tj;
         if (launch.count) {
             impulse_up = JUMP_IMPULSE;
-            pl->fall_view = false;
+#ifdef MR64_PLAYER_OPENING
+            pl->jump_pose_seconds = h;
+#endif
+            pl->spawn_fall_view = pl->fall_view = false;
             pl->jump_timer = JUMP_FLOAT_TIME;
             pl->jump_spent = true;
             floating = true;
@@ -639,7 +928,7 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     if (floating) force[1] += GRAVITY * PLAYER_MASS * JUMP_FLOAT_FRACTION;
     if (wet) {
         const float pitch=oriented ? pl->swim_pitch : pl->pitch;
-        const float facing[3]={sinf(pl->yaw)*cosf(pitch),sinf(pitch),-cosf(pl->yaw)*cosf(pitch)};
+        const float facing[3]={heading->sine*cosf(pitch),sinf(pitch),-heading->cosine*cosf(pitch)};
         if (stroke && pl->swim_clock<=0 && (pl->water_mode==2 || !pl->jump_spent)) {
             pl->jump_timer=pl->swim_clock=swim[SWIM_PERIOD];pl->jump_spent=true;
             if (pl->water_mode==3) impulse_up=(in->held&ACT_KICK) ?
@@ -660,24 +949,26 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // Force zones in the current room (FORCE.OAT velocity fields).
     const level_zone_t *zones = world_zones(level, pl->room);
     for (uint32_t z = 0; z < level->rooms[pl->room].zone_count; ++z) {
-        if (level->zone_enabled && !level->zone_enabled(level->zone_enabled_ctx,pl->room,z)) continue;
         bool in = true;
         for (int i = 0; i < 3; ++i) in &= pl->p[i] >= zones[z].min[i] && pl->p[i] <= zones[z].max[i];
         if (!in) continue;
+        if (level->zone_enabled && !level->zone_enabled(level->zone_enabled_ctx,pl->room,z)) continue;
         const float *d = zones[z].direction;
         const float weight=level->zone_weight ? level->zone_weight(level->zone_enabled_ctx,pl->room,z,pl->p) : 1;
         if (zones[z].effect != ZONE_VELOCITY) {
             for (int i = 0; i < 3; ++i) force[i] += PLAYER_MASS * d[i] * weight;
             continue;
         }
-        // Velocity fields drive the speed along their direction toward the
-        // direction's length; other components stay free (gravity keeps Max
-        // on FUNNEL's floor and his sideways drift continues, as traced).
-        const float len = sqrtf(dot3(d, d));
-        if (len > 1e-6f) {
-            const float along = dot3(pl->v, d) / len;
-            for (int i = 0; i < 3; ++i) force[i] += zones[z].drag * PLAYER_MASS * (len - along) * d[i] / len * weight;
-        }
+        if (level->authored_contacts) {
+            // Preserve the operation order of the verified slide integration.
+            const float length = sqrtf(dot3(d, d));
+            if (length > 1e-6f) {
+                const float along = dot3(pl->v, d) / length;
+                for (int i = 0; i < 3; ++i)
+                    force[i] += zones[z].drag * PLAYER_MASS *
+                        (.75f * (length - along) * d[i] / length + .25f * (d[i] - pl->v[i])) * weight;
+            }
+        } else velocity_field_add(force, &zones[z], pl->v, PLAYER_MASS * weight);
     }
 
     if (level->zone_acceleration) {
@@ -686,85 +977,88 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
         for (int i=0;i<3;++i) force[i]+=PLAYER_MASS*acceleration[i];
     }
 
+    // The dry jump impulse is already part of the velocity sampled by
+    // air resistance on the native launch substep.
+    float air_v[3] = {pl->v[0], pl->v[1], pl->v[2]};
+    if (level->authored_contacts && !wet) air_v[1] += impulse_up / PLAYER_MASS;
     // Air drag: quadratic up to 6.25 units/s, constant above.
-    const float speed2 = dot3(pl->v, pl->v);
+    const float speed2 = dot3(air_v, air_v);
     if (speed2 > 0) {
         const float speed = sqrtf(speed2);
         const float s = speed < 6.25f ? speed2 : 39.0625f;
         const float drag = AIR_FRICTION * 1100.0f * s / 156.25f;
-        for (int i = 0; i < 3; ++i) force[i] -= pl->v[i] / speed * drag, passive[i] -= pl->v[i] / speed * drag;
+        for (int i = 0; i < 3; ++i) force[i] -= air_v[i] / speed * drag, passive[i] -= air_v[i] / speed * drag;
     }
 
     // Integrate, then let the world decide where Max can be.
     float v[3], next[3];
-    float v_before[3];
-    memcpy(v_before, pl->v, sizeof v_before);
     for (int i = 0; i < 3; ++i) v[i] = pl->v[i] + force[i] / PLAYER_MASS * h + swim_impulse[i]/PLAYER_MASS;
     v[1] += impulse_up / PLAYER_MASS;
     if (impulse_up > 0 && !wet)
         // Jumping off a moving body keeps its motion (NGCAVE's rocking slab).
         for (int i = 0; i < 3; ++i) v[i] += fmaxf(0.0f, pl->ground_v[i] - pl->v[i]) * (i == 1);
+    if (level->authored_contacts) {
+        contact_friction(pl, level, v, pl->v, pl->previous_load, friction_factor, h);
+        memcpy(pl->previous_load, passive, sizeof pl->previous_load);
+    }
     const float vv = dot3(v, v);
     if (vv > SPEED_CAP * SPEED_CAP)
         for (int i = 0; i < 3; ++i) v[i] *= SPEED_CAP / sqrtf(vv);
     for (int i = 0; i < 3; ++i) next[i] = pl->p[i] + v[i] * h;
     const uint32_t ts = CLOCK();
-    sweep(pl, level, next);
+    if (level->authored_contacts) {
+        pl->contact_count = 0;
+        resolve_t result = {.pl=pl, .world=level};
+        query(level, pl->room, pl->p, PLAYER_RADIUS, resolve_touch, &result);
+    } else sweep(pl, level, next);
     player_time_sweep += CLOCK() - ts;
     // Surfaces Max has sunk into past his resting depth stop motion into
     // them, relative to their own motion: a rising body carries Max with it
     // (FALL's skulls launch him at their speed). Lighter touches do not.
+    const float approach_y = v[1];
+    bool safe_landing = false;
+    const bool corner = level->authored_contacts && pl->contact_count == 2 &&
+        (pl->contacts[0].flags & pl->contacts[1].flags & TRI_AUTHORED_PLANE);
+    if (corner) constrain_corner(pl->contacts, v);
     for (int c = 0; c < pl->contact_count; ++c) {
-        if (pl->contacts[c].depth < REST_DEPTH) continue;
+        if (pl->contacts[c].n[1] > JUMP_MIN_UP) pl->spawn_fall_view = false;
+        safe_landing |= (pl->contacts[c].flags & (CONTACT_SAFE_LANDING | TRI_DRUM)) != 0;
+        if (corner || (!level->authored_contacts && pl->contacts[c].depth < REST_DEPTH)) continue;
         float rel[3];
         for (int i = 0; i < 3; ++i) rel[i] = v[i] - pl->contacts[c].v[i] / tick_dt;
         const float into = dot3(rel, pl->contacts[c].n);
-        if (into < 0) {
+        if (into < (level->authored_contacts ? -.001f : 0)) {
             for (int i = 0; i < 3; ++i) v[i] -= into * pl->contacts[c].n[i];
             // Drum skins throw Max back up at DRUM_BOUNCE whatever his landing speed.
             if ((pl->contacts[c].flags & TRI_DRUM) && pl->contacts[c].n[1] > 0.7f && into < -1.0f)
                 for (int i = 0; i < 3; ++i) v[i] += pl->contacts[c].n[i] * fmaxf(-into, DRUM_BOUNCE);
         }
     }
-    float push[3];
-    for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
+    if (level->landing_impacts && !safe_landing && !wet) {
+        const float impact = v[1] - approach_y;
+        if (impact > pl->landing_impact) pl->landing_impact = impact;
+        if (impact > 13 && pl->dizzy_elapsed == 0) pl->dizzy_elapsed = h;
+    }
+    float push[3] = {0};
+    if (!level->authored_contacts) for (int i = 0; i < 3; ++i) push[i] = next[i] - (pl->p[i] + v[i] * h);
     pl->grounded = pl->contact_count > 0;
+#ifdef MR64_PLAYER_OPENING
+    // A held stomp starts retracting on the contact substep.
+    if (pl->grounded && pl->attack_phase == 1 && pl->strike_pose == STRIKE_STOMP) {
+        float remaining = (PLAYER_SUBSTEPS - 1 - substep_index) * h;
+        if (ATTACK_ACTIVE - pl->attack_timer - remaining >= STOMP_EXTEND_SECONDS) {
+            pl->attack_phase = 2;
+            pl->attack_timer = ATTACK_RECOVER - remaining;
+        }
+    }
+#else
+    (void)substep_index;
+#endif
     for (int c = 0; c < pl->contact_count; ++c)
         for (int i = 0; i < 3; ++i) pl->contacts[c].v[i] /= tick_dt;
 
-    // Friction from the contact that pushes back hardest against gravity and drag.
-    int best = -1;
-    float best_dot = 0;
-    for (int c = 0; c < pl->contact_count; ++c) {
-        const float d = dot3(pl->contacts[c].n, passive);
-        if (d < best_dot) best_dot = d, best = c;
-    }
-    if (best >= 0) {
-        const float *n = pl->contacts[best].n;
-        const float *sv = pl->contacts[best].v;
-        const float normal_force = -best_dot;
-        const unsigned texture = pl->contacts[best].texture;
-        const float *surface = level->surface_friction && texture < (unsigned)level->texture_count
-            ? level->surface_friction + 2 * texture : NULL;
-        const float static_friction = surface ? surface[0] : STATIC_FRICTION;
-        const float kinetic_friction = surface ? surface[1] : KINETIC_FRICTION;
-        float tangent[3], change[3], rel[3];
-        for (int i = 0; i < 3; ++i) rel[i] = v[i] - sv[i];
-        const float vn = dot3(rel, n);
-        for (int i = 0; i < 3; ++i) tangent[i] = rel[i] - vn * n[i];
-        const float vt = sqrtf(dot3(tangent, tangent));
-        // Static: nearly still, and the force needed to move is within reach.
-        for (int i = 0; i < 3; ++i) change[i] = (v[i] - v_before[i]) * PLAYER_MASS / h;
-        const float needed = sqrtf(dot3(change, change));
-        if (vt < 0.05f && needed <= static_friction * friction_factor * normal_force) {
-            for (int i = 0; i < 3; ++i) v[i] -= tangent[i];
-        } else if (vt > 0) {
-            const float dv = fminf(vt, kinetic_friction * friction_factor * normal_force / PLAYER_MASS * h);
-            for (int i = 0; i < 3; ++i) v[i] -= tangent[i] / vt * dv;
-        }
-    }
-    memset(pl->ground_v, 0, sizeof pl->ground_v);
-    if (best >= 0) memcpy(pl->ground_v, pl->contacts[best].v, sizeof pl->ground_v);
+    if (!level->authored_contacts)
+        contact_friction(pl, level, v, v, passive, friction_factor, h);
     for (int i = 0; i < 3; ++i) {
         const float out = push[i];
         pl->p[i] += v[i] * h + out;
@@ -777,7 +1071,14 @@ static void substep(player_t *pl, const world_t *level, const input_t *in, float
     // The automatic target persists through slow falls and manual glances.
     // Contact, water or a jump clears it; a fast dry fall sets it. The opening
     // fall starts looking down, while an ordinary short jump stays level.
-    if (wet || pl->grounded) pl->fall_view=false;
+    if (wet) pl->dizzy_elapsed = 0;
+    else if (recovering) {
+        pl->dizzy_elapsed += h;
+        if (pl->dizzy_elapsed >= 3) pl->dizzy_elapsed = 0;
+    }
+    // An entrance can start against a shaft wall or ceiling before Max lands.
+    if (wet) pl->spawn_fall_view = false;
+    if (wet || (pl->grounded && !pl->spawn_fall_view)) pl->fall_view=false;
     else if (pl->v[1] < -PITCH_FALL_SPEED) pl->fall_view=true;
     const float look = oriented && wet ? pl->swim_pitch : pl->fall_view ? -(float)M_PI / 2 : 0;
     const float step = PITCH_RATE * h;
@@ -974,24 +1275,123 @@ static void rope_catch(player_t *pl, const world_t *level, float dt) {
     }
 }
 
+#ifdef MR64_PLAYER_OPENING
+static void update_walk_pose(player_t *pl, const input_t *in) {
+    const float dt=in->dt;
+    bool was_walking=pl->walking;
+    uint8_t previous=pl->walk_variant;
+    pl->walking=false;
+    pl->walk_variant=GAIT_WALK;
+    if (!pl->grounded || PLAYER_LOCOMOTION(pl)!=1 || dt<=0 ||
+        (pl->attack_phase && pl->attack_kind==ATTACK_KICK)) return;
+    // Measure stride relative to the supporting surface.
+    float vx=pl->v[0]-pl->ground_v[0], vz=pl->v[2]-pl->ground_v[2];
+    float vy=pl->v[1]-pl->ground_v[1];
+    float speed=sqrtf(vx*vx+vy*vy+vz*vz);
+    int side=!!(in->held & ACT_SLIDE_RIGHT)-!!(in->held & ACT_SLIDE_LEFT);
+    float s=sinf(pl->yaw), c=cosf(pl->yaw);
+    float forward=s*vx-c*vz, sideways=c*vx+s*vz;
+    // Gravity can set the body moving sideways again after it comes to rest
+    // on a slope. With no side button, the motion selects the starting foot.
+    bool continuing_walk=was_walking && previous==GAIT_WALK;
+    bool coasting=!continuing_walk && !in->turn && !in->move && speed>=.5f &&
+                  (fabsf(sideways)>fabsf(forward) || (was_walking && previous!=GAIT_WALK));
+    if (speed<.5f && !in->turn && !in->move && !side) {
+        if (was_walking) {
+            // The walk changes its leading foot at frames ten and thirty.
+            bool left=previous!=GAIT_WALK || pl->walk_frame<10.f || pl->walk_frame>=30.f;
+            pl->walk_variant=left ? GAIT_LEFT_REST : GAIT_RIGHT_REST;
+            pl->walk_frame=previous==GAIT_WALK ? 0.f : 9.f;
+        } else if (previous>=GAIT_RIGHT_REST) {
+            pl->walk_variant=previous;
+            if (pl->walk_frame<9.f) pl->walk_frame=fminf(9.999f,pl->walk_frame+60.f*dt);
+        }
+        return;
+    }
+    if (!in->move && (side || coasting || (in->turn && vx*vx+vz*vz<.25f))) {
+        bool continuing=was_walking && previous!=GAIT_WALK;
+        uint8_t variant=previous;
+        float rate=30.f;
+        if (side || coasting) {
+            if (speed<.5f) return;
+            if (side || !continuing)
+                variant=(side ? side>0 : sideways>0) ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE;
+            rate*=fminf(1.f,speed/3.5f);
+        } else if (!continuing) variant=in->turn<0 ? GAIT_RIGHT_SHUFFLE : GAIT_LEFT_SHUFFLE;
+        pl->walk_variant=variant;
+        pl->walk_frame=fmodf((continuing && previous==variant ? pl->walk_frame : 0.f)+rate*dt,SHUFFLE_FRAMES);
+        pl->walking=true;
+        return;
+    }
+    if ((!was_walking || previous!=GAIT_WALK) && !in->move) return;
+    // A forward or backward diagonal uses the full ground speed for its
+    // stride. Keep that clip as the two velocity components decay together.
+    if (speed<.5f || forward==0) return;
+    if (!side && !continuing_walk && fabsf(forward)<fabsf(sideways)) return;
+    float rate=copysignf(fminf(50.f,speed/.07f),forward);
+    float frame=(was_walking && previous==GAIT_WALK ? pl->walk_frame : 10.f) + rate*dt;
+    pl->walk_frame=fmodf(frame,WALK_FRAMES);
+    if (pl->walk_frame<0) pl->walk_frame+=WALK_FRAMES;
+    pl->walking=true;
+}
+#endif
+
 void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     const float h = in->dt / PLAYER_SUBSTEPS;
-    const float previous_pitch = pl->pitch;
+    const float previous_pitch = pl->pitch, previous_yaw=pl->yaw, previous_elapsed=pl->dizzy_elapsed;
+    pl->landing_impact = level->landing_impacts ? 0 : -1;
     // Strikes: a fresh press of punch or kick starts one unless one is active.
     const bool strike = (in->held & (ACT_PUNCH | ACT_KICK)) != 0;
     if (pl->attack_phase) {
         pl->attack_timer -= in->dt;
-        if (pl->attack_timer <= 0) {
+        bool phase_done = pl->attack_timer <= 0;
+        float recovery = ATTACK_RECOVER;
+#ifdef MR64_PLAYER_OPENING
+        if (pl->attack_phase == 2 && pl->strike_pose == STRIKE_STOMP)
+            phase_done = strike_recovery_frame(pl->attack_timer) >= STRIKE_LAST_FRAME;
+        if (pl->attack_phase == 1 && pl->strike_pose == STRIKE_STOMP) {
+            float elapsed = ATTACK_ACTIVE - pl->attack_timer;
+            phase_done = elapsed >= STOMP_MAX_SECONDS ||
+                (elapsed >= STOMP_EXTEND_SECONDS && (!(in->held & ACT_KICK) || pl->grounded));
+            if (phase_done && h > 0) {
+                // The switch consumes one substep. The remaining full
+                // substeps advance the retraction in the same display tick.
+                float available = fminf(in->dt-h, elapsed-STOMP_EXTEND_SECONDS);
+                recovery -= floorf(available/h + .0001f)*h;
+            }
+        }
+#endif
+        if (phase_done) {
             pl->attack_phase = pl->attack_phase == 1 ? 2 : 0;
-            pl->attack_timer = pl->attack_phase ? ATTACK_RECOVER : 0;
+            pl->attack_timer = pl->attack_phase ? recovery : 0;
+            if (!pl->attack_phase) pl->strike_pose = STRIKE_STRAIGHT;
         }
     }
     if (!strike) pl->attack_spent = false;
-    if (strike && !pl->attack_spent && pl->attack_phase != 1) {
+    else if (pl->dizzy_elapsed > 0) pl->attack_spent = true;
+#ifdef MR64_PLAYER_OPENING
+    // Retail tests the camera angle before applying this tick's glance input.
+    const bool looking_down = pl->pitch < 0;
+    const bool stomp = looking_down && !pl->grounded && PLAYER_LOCOMOTION(pl)==1 && (in->held & ACT_KICK);
+    if (strike && looking_down && !stomp) pl->attack_spent = true;
+#endif
+    if (strike && pl->dizzy_elapsed == 0 && !pl->attack_spent && pl->attack_phase != 1) {
         pl->attack_phase = 1;
         pl->attack_timer = ATTACK_ACTIVE;
         pl->attack_kind = (in->held & ACT_KICK) ? ATTACK_KICK : ATTACK_PUNCH;
+        pl->strike_pose = STRIKE_STRAIGHT;
         pl->attack_spent = true;
+#ifdef MR64_PLAYER_OPENING
+        // Retail samples turn input at press time, even during an airborne
+        // kick or while Max is still rotating from a previous input.
+        if (stomp) {
+            pl->strike_pose = STRIKE_STOMP;
+            pl->attack_timer -= in->dt-h;
+        }
+        else if (in->held & ACT_LEFT) pl->strike_pose = STRIKE_TURN_LEFT;
+        else if (in->held & ACT_RIGHT) pl->strike_pose = STRIKE_TURN_RIGHT;
+        else if (pl->attack_kind == ATTACK_KICK && !pl->grounded) pl->strike_pose = STRIKE_AIR_KICK;
+#endif
         ++pl->attack_serial;
     }
     // Everything Max can touch this tick: his radius (and jump reach), how far
@@ -1005,6 +1405,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // The original updates objects in the rooms it drew last frame.
     if (level->bodies) bodies_step(level->bodies, in->dt, pl->seen, pl->seen_count);
     player_time_bodies += CLOCK() - tb;
+    heading_t heading = {0};
     rope_sample_t attached;
     const bool horizontal=pl->rope>=0 && rope_sample(level,pl->rope,0,in->dt,&attached) && !(attached.flags&ROPE_VERTICAL);
     if (level->rope_sample && (pl->rope<0 || horizontal)) {
@@ -1018,7 +1419,7 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
                 if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,h)*h;
             }
             else {
-                substep(pl,level,in,h);
+                substep(pl,level,in,h,&heading,s);
                 horizontal_rope_catch(pl,level,fraction,in->dt);
             }
         }
@@ -1028,10 +1429,17 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
         if (level->zone_damage) pl->health-=level->zone_damage(level->zone_damage_ctx,pl->p,in->dt)*in->dt;
     } else {
         for (int s = 0; s < PLAYER_SUBSTEPS; ++s) {
-            substep(pl, level, in, h);
+            substep(pl, level, in, h, &heading, s);
         }
         if (level->rope_count) rope_catch(pl, level, in->dt);
     }
+#ifdef MR64_PLAYER_OPENING
+    if (pl->grounded || pl->water_mode || pl->rope >= 0 ||
+        (pl->attack_phase && pl->attack_kind == ATTACK_KICK))
+        pl->jump_pose_seconds = 0;
+    update_walk_pose(pl,in);
+#endif
+    if (pl->landing_impact > 10) pl->health -= .01f * pl->landing_impact;
     // Native oxygen exhaustion charges one full tick of health loss when
     // that tick ends without air, including the first tick that empties it.
     if (level->swim[SWIM_TURN_MAX]>0) {
@@ -1044,14 +1452,18 @@ void player_tick(player_t *pl, const world_t *level, const input_t *in) {
     // falling view. Native samples move the view once per tick at
     // pi radians/second, clamp at +/-pi/2 and prefer Up when both are held.
     // A rope has no free-motion substeps to recenter its released glance.
-    if (pl->rope>=0) pl->fall_view=false;
+    if (pl->rope>=0) { pl->spawn_fall_view=pl->fall_view=false; pl->dizzy_elapsed=0; }
     const uint16_t glance = in->held & (ACT_GLANCE_UP | ACT_GLANCE_DOWN);
-    if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
+    if (pl->dizzy_elapsed > 0) {
+        const float phase = (float)M_PI * pl->dizzy_elapsed;
+        pl->pitch = -((float)M_PI / 16) * sinf(phase / 3) * cosf(phase);
+    } else if ((glance && pl->water_mode != 2) || pl->rope >= 0) {
         const float target = glance & ACT_GLANCE_UP ? (float)M_PI / 2 :
                              glance & ACT_GLANCE_DOWN ? -(float)M_PI / 2 : 0;
         const float step = PITCH_RATE * in->dt;
         pl->pitch = target < previous_pitch ? fmaxf(target, previous_pitch - step) :
                                              fminf(target, previous_pitch + step);
     }
+    player_recovery_view_step(pl,previous_elapsed,previous_yaw,previous_pitch,in->dt);
     player_look(pl, level);
 }

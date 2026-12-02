@@ -135,6 +135,661 @@ The Cat route checker now requires the completed campaign state in ENDIT. An ear
 
 ### Three lower-cave coins and the return bumper
 
-The `lower-cave` ordinary route drops through CURVCAVZ, collects all three 1,000-point coins, boards each of the three rising platforms and uses the bumper to return to the curved corridor. Two independent fixed-step host runs matched all 55,849 inputs and 55,850 state rows. ENDIT reached state 4 with 74/88 treasures, 68,400 points, three hats, 0.40 health and zero deaths. The original 43,099-input baseline retained identical inputs and state rows. The assembled Temple → Cat → Lair diagnostic containing the longer route has been built. Its cartridge result is pending.
+The `lower-cave` ordinary route drops through CURVCAVZ, collects all three 1,000-point coins, boards each of the three rising platforms and uses the bumper to return to the curved corridor. Two independent fixed-step host runs matched all 55,849 inputs and 55,850 state rows. ENDIT reached state 4 with 74/88 treasures, 68,400 points, three hats, 0.40 health and zero deaths. The original 43,099-input baseline retained identical inputs and state rows. The assembled cartridge completed this route and entered normal Lair. [Cartridge results](#lower-cat-caves-route-into-normal-lair-on-ares)
 
 The original Mac engine independently reached all three coins from the regular Cat entrance using a fresh private direct-stage session. The run stopped in LOWCAVEZ with 7,000 points, 3/88 treasures and three hats at original tick 6,443. On the descent to the first coin the original reduced health from 0.532000 to 0.392812 at floor contact (tick 6,068). The portable route showed no health change there. The original also rode all three lifts and took the same bumper back to CURVCAVZ with 7,000 points, three hats and 0.392812 health. Two return runs finished at original tick 8,198. Reproduce with `fixtures/cat_caves_native_lower.py` in the native feedback driver, Cat direct-stage arguments, the 8 ms presentation clock and anonymous telemetry for BLOWHALZ and LOWCAVEZ. Private reference runs are under `build/n64/cat-original-lower-01` and `build/n64/cat-original-lower-return-01` in the main checkout, and `build/cat/native-return-check` in the integration worktree.
+
+### Interactive hard-landing campaign cartridges
+
+Both production cartridges use the ordinary controller entry from `n4_play.c`. The standard and RDP compatibility renderers were each linked with the 27 GP02 layouts and the original ending. Each was rebuilt independently from the private retail extraction. Each fresh conversion reproduced its corresponding big-endian and word-reversed cartridge byte for byte.
+
+| Renderer | Bytes | SHA-256 of the little-endian .n64 |
+| --- | ---: | --- |
+| Standard | 62,259,200 | `18295a13919b2e3877c648beb0b3f03dd00e45ef668b24f4232f52dd91b192f1` |
+| RDP compatibility | 62,259,200 | `84ff34dd3ae4f8a0b2b26e0547700725fcad748b1d27985baa911c42315625c2` |
+
+The release check compared the embedded filesystem's lookup names, hashes, offsets and payloads against all 2,725 staged files (61,405,583 data bytes). Independent directory traversal and extraction using the pinned libdragon host reader returned the same 2,725 files and bytes on each ROM. This includes the finale picture and audio streams. A changed payload and an incorrect path hash both failed validation.
+
+Use `bash scripts/n64/campaign_assets.sh LABEL boss-starts standard` or `bash scripts/n64/campaign_assets.sh LABEL boss-starts rdp-compat` from a configured checkout. A fresh label gets its own directory and writable save location for the compatibility launcher. The private copies here are under `build/n64/campaign-assets/recovery-campaign-standard-01/` and `build/n64/campaign-assets/recovery-campaign-compat-01/`. Their `Campaign-Entry.n64` files are interactive. The recovery branch has separately verified all nine host routes and nine perfect bonuses. On-cartridge startup, the full updated run and physical-device acceptance are still pending for these particular builds. The full campaign's immediate Android M64Plus crash remains unresolved.
+
+### Recovery-era cartridge checks
+
+The GP02 Temple route on ares finished through ordinary controller input. All 133 checkpoints in 66,210 inputs and all 84 pickups matched the host route. The exit awarded 4,000 health points for a total of 65,450. Play Again started a new game. The mixer delivered 35,610,112 frames with zero underruns or clipped samples. All 30,720 audited cache samples matched. This route build predates the latest camera-settling change.
+
+The production GP02 campaign with the RDP compatibility renderer passed New Game, entered NGCAVE and opened Pause on desktop ParaLLEl-N64. An earlier GP01 production campaign also passed the same entry check. The revised campaign's continuous cartridge run through the ending remains pending.
+
+The earned GP02 results framebuffer showed 84/84, a 61,450 stage score, a 4,000 health bonus, zero spare-hat points, a 65,450 final score and Play Again selected. Against the earlier earned GP01 perfect finish, exactly 207 pixels changed on the 276×196 tablet. All were in the elapsed time, which fell from 21:54 to 17:38 on the revised route. The normal standalone perfect-route check now verifies the RGB pixels of the tablet outside the clock digits against the reviewed capture. The scene behind the tablet varies with the exit position.
+
+### Earned Lair and Dragonfly map artwork
+
+The full normal-entry Lair check now reads the nine captured cartridge framebuffers from Cat results through the Dragonfly entrance and associates the three gameplay captures with inputs 12,000, 30,000 and 45,000. On the completed GP01 route, all 47,863 controller states matched the host. The earned Lair and Dragonfly map emblems matched their respective 32×32 regions in the retail-derived campaign artwork within the existing RGBA16 tolerance. The largest mean error over any RGB channel was 2.76 levels out of 255 for Lair and 2.69 for Dragonfly. Substituting the earlier map for the unlocked Dragonfly map failed the check.
+
+The GP02 run uses a different controller route. Its Cat results, earned Lair map and Lair entrance matched all pixels of the earlier cartridge captures. At input 12,000 GP02 reached UPPLATST while GP01 was in BOUNCE, so that pair shows different locations.
+
+### Hard-landing Lair from an earned Cat save
+
+The revised cartridge on ares opened a copy of the earned Cat save, advanced through the results and map, and played from Lair’s ordinary entrance to UNDONE. All 48,960 controller inputs matched the host trace. Max finished with 21,700 stage points, 18 treasures and three hats, then entered Dragonfly at WENTER. The copied Controller Pak matched its starting file byte for byte after the run.
+
+The verifier checked nine framebuffer captures, including UPPLATST, FHITT and HBOSS. On the Lair and Dragonfly map emblems the largest mean per-channel difference from the retail artwork was 2.76 levels out of 255. The mixer produced 29,522,432 stereo frames with zero clipping and underruns. All 143,360 audited samples matched. The private evidence is in `build/n64/campaign/impact-lair-01/run.phEaBo`. To repeat the picture checks, pass the matching converted campaign directory to `check_live_lair.py` with `--art`.
+
+### From New Game through Cat Caves into Lair on ares
+
+The hard-landing full-campaign replay cleared Temple and Cat Caves in one
+session. All 266 Temple and 225 Cat Caves samples matched the independent
+host traces across the ten checked fields, including the room, position,
+stage clock, health and treasure. Temple ended on input 66,210 with 84/84
+treasures. Cat Caves ended on input 55,849 in ENDIT with 74/88 treasures,
+68,400 stage points and three hats. Lair opened at ASTARTT. Its first captured
+frame matched all 320 by 240 pixels from the separate earned-Cat-save run.
+The mixer advanced by 35,867,136 stereo frames across the sampled Temple
+boundaries and 30,716,928 across Cat Caves.
+
+The standalone and assembled Temple replays also agreed on the complete
+ordered stream of 17,240 input-change records, 61 room-residency changes,
+1,998 sound events and 26 music events from New Game through the final
+input. The sound records include tick, owner, cue, sample, stereo gains and
+pitch. The results screens displayed the same 65,450 total. Every changed
+pixel lay within the bottom menu choices, where the assembled game offers
+Bonus Round and Stage Map. A private copy with one sound cue removed and
+another with a single score-panel pixel altered each failed the comparison.
+
+Run `python3 n64/tools/check_temple_campaign_parity.py DEMO_ARES CAMPAIGN_ARES`
+on the matching private captures. This verifies the recorded cue sequence
+and results screen. A final audio-buffer audit and ending check require
+the completed campaign log.
+
+### Uninterrupted hard-landing route from Temple through Lair
+
+The ares New Game session continued directly from Cat Caves through Lair
+without loading a Pak note. All 199 sampled Lair states matched the ten
+host fields on the recorded 49,262-input route (`lair-brake1.csv`). Max
+exited in UNDONE with full health, 21,700 stage points, 18/129 treasures
+and three hats. The 37,200-point results screen included 5,500 for health
+and 10,000 for spare hats. The mixer advanced by 29,493,760 stereo frames
+between Lair input one and the exit.
+
+The independently earned-Cat-save run took a different route. Both its
+Lair entrance and its Dragonfly entrance matched the uninterrupted run
+pixel for pixel at 320 by 240. Its Lair results showed the same score and
+bonuses with a 13:03 stage time, versus 13:07 on the uninterrupted route.
+The current replay continues from WENTER in Dragonfly.
+
+### Uninterrupted hard-landing route through Dragonfly
+
+The same New Game cleared Dragonfly with 60/60 treasures and entered
+Monkey in INAPE through map selection 4. All 245 Dragonfly samples
+matched the ten host fields, including the final WATEND state on input
+60,934 at 974.594421 stage seconds, 54,500 stage points, 20% health and
+one hat. The mixer advanced by 35,341,312 stereo frames between the
+first and final input receipts. The emulator captured the Dragonfly
+results at frame 116,165 and Monkey entry at 116,173.
+
+The four completed stages account for 935 matching states (266 Temple,
+225 Cat Caves, 199 Lair and 245 Dragonfly). Each stage's input count comes
+from its own host trace in the running cartridge's ordered trace list.
+This replay uses the hard-landing campaign build. The separate interactive
+Android shuffle build has its own Temple checks.
+
+### Uninterrupted hard-landing route through Monkey
+
+The same ares New Game cleared Monkey in GONER after 45,117 recorded
+inputs and entered Circus through the map. All 182 sampled Monkey states
+matched the host across room, position, yaw, stage time, health, points,
+hats and treasure. The final state had 18,600 stage points, 19 treasures,
+one hat, 40% health and 721.661438 stage seconds. The mixer advanced by
+23,327,744 stereo frames between input one and the exit. Ares captured
+Monkey results at frame 138,732 and Circus entry at 138,741.
+
+The checker compared the complete ordered sample sets in all five host
+traces again. All 1,117 states matched, with one New Game and no Pak
+restore before Circus.
+
+## Uninterrupted hard-landing route through Circus
+
+The same ares New Game run reached ENDIT after 42,568 Circus inputs and entered Spikes at INCOME. All 172 Circus samples matched the host, bringing the verified total across six completed stages to 1,289. Max finished Circus at 680.899841 stage seconds with 80% health, 22 treasures, 22,000 stage points and one hat. The mixer advanced by 22,554,624 stereo frames between input one and the exit. Ares captured Circus results at frame 160,025 and Spikes entry at frame 160,032.
+
+## Uninterrupted hard-landing route through Spikes
+
+The same ares New Game run cleared Spikes at T2DOWN after 47,570 inputs
+and entered Rat Race. The final sample recorded 760.887878 stage seconds,
+19,500 stage points, 23 treasures, two hats and 45.31% health. The mixer
+advanced by 24,989,696 stereo frames during Spikes. Ares captured the
+results at frame 183,817 and Rat Race entry at 183,824.
+
+All 192 ordered Spikes samples matched the host. Rechecking the traces
+from Temple onward matched all 1,481 samples across the seven completed
+stages, with one New Game and no intervening Pak load.
+
+## Uninterrupted hard-landing route through Rat Race
+
+The same ares New Game run cleared Rat Race through RATEND and entered
+Halls at DROPIN. It finished 35,417 Rat inputs at stage time 566.546692
+with 70% health, 17,300 stage points, 13 treasures and one hat. The
+mixer advanced by 22,031,872 stereo frames from Rat input one to the exit.
+Ares captured Rat results at frame 201,533 and Halls entry at frame 201,542.
+
+All 143 Rat samples matched the independent host trace. Rechecking all
+eight completed stages matched 1,624 ordered samples, with one New Game
+and no intervening Pak load.
+
+## Uninterrupted hard-landing route through the ending
+
+The assembled hard-landing diagnostic cartridge finished all nine regular
+stages from one New Game in ares. Across 437,769 recorded controller
+inputs, all 1,765 sampled states matched the independent host traces.
+The run captured readable 320 × 240 framebuffers at all 18 stage entry
+and exit markers. Halls reached WSTART after 34,842 inputs with 90%
+health, 32,000 points, 18 treasures and one hat.
+
+The cartridge displayed all 1,530 ending pictures. At the final picture
+the video clock read 101.933 seconds and the audio clock read 102.002.
+The game restored the earned Halls results and selected the ninth map
+slot. The mixer advanced through all nine stages and reported
+242,760,704 stereo frames, zero clipped samples and zero underruns.
+All 329,728 audited samples matched. The route used the desktop ares
+diagnostic build. Android interactive cartridge checks are recorded
+[separately](../../N64_DEMO/android-mupen/RESULT.md).
+
+### Perfect Temple handoff on the 66,210-input cartridge
+
+The independent ares run of the earlier assembled cartridge completed
+Temple with all 84 treasures, 61,450 stage points and one hat. All 266
+sampled Temple states matched the host. The earned map opened Cat Caves
+and the next 3,250 inputs matched at all 14 scheduled samples. The
+mixer advanced 35,268,608 stereo frames between the Temple boundaries.
+
+Temple opening, earned results and Cat Caves opening were pixel-identical
+to the corresponding 320 × 240 frames from the previous full campaign run.
+Against the standalone demo, all 17,240 input changes, 61 room changes,
+1,998 sound cues and 26 music events matched. The results images differed
+only in the lower menu choices. The scorecard checker also matched the
+reviewed standalone scorecard.
+
+The parity checker reads the final perfect exit input and the standalone
+capture filename from the run so it can also check the updated slide route.
+It compares both cartridges' exit position and stage clock. The 84,012-input
+slide route has its own queued cartridge runs.
+
+### Perfect Temple through normal Lair into Dragonfly
+
+The 66,210-input Temple cartridge continued from New Game through Cat Caves and Lair without loading a Pak. The host comparison matched every scheduled state for Temple (266), Cat Caves (225 over 55,849 inputs) and Lair (197 over 48,960 inputs). Cat scored 68,400 with 74 treasures and three hats. Lair reached UNDONE with 21,700 points, 18 treasures, full health and three hats. The earned map opened Dragonfly in WENTER. By input 250 Max was in HICHAIR with four treasures.
+
+The 320 × 240 Cat results, Lair entrance and Dragonfly entrance matched their earlier assembled-cartridge captures pixel for pixel. The Lair results image differed from the earlier 49,262-input route. It matched every pixel of the independent 48,960-input Lair run that started from an earned Cat save. The audio counters advanced by 30,016,512 stereo frames between Cat’s entry and exit samples and 28,675,584 during Lair. Final campaign audio counters and ending playback are pending for this run.
+
+### Dragonfly results and Monkey entry after perfect Temple
+
+The same fresh New Game completed Dragonfly at input 60,934 in WATEND with all 60 treasures, 54,500 points and one hat. Every one of the 245 scheduled states matched the independent host trace. The mixer advanced by 34,718,208 stereo frames between its Dragonfly boundary samples. The earned map opened Monkey in INAPE, and the first 500 inputs matched all three scheduled host samples through TOAPE. The 320 × 240 Dragonfly entrance, Dragonfly results and Monkey entrance matched the previous assembled-cartridge captures pixel for pixel.
+
+Dragonfly still misses the 30 fps target in sections. Matching the cartridge timing windows to host stage times and retaining only windows spent entirely in WRITE yielded 35 samples with a median of 21.15 fps. The previous full run had 37 such windows with a median of 19.94 fps. These measurements cover the fixed-input ares runs.
+
+### Monkey results and normal Circus entry after perfect Temple
+
+The same uninterrupted New Game completed Monkey Madness at input 45,117 in GONER with 18,600 points, 19 treasures and one hat. All 182 scheduled states matched the host. The mixer advanced by 23,268,864 stereo frames between the Monkey boundary samples. The map opened Circus in FIVEJUMP, where the first 250 inputs gave Max two treasures and 1,000 points. The Monkey entrance, Monkey results and Circus entrance all matched the previous assembled-cartridge captures pixel for pixel.
+
+Across 144 complete gameplay timing windows in Monkey, nine fell below 30 fps. The median was 31.155 fps. The slowest window measured 26.34 fps over inputs 8,418 through 8,681 in HUBEAST.
+
+### Circus results and normal Spikes entry after perfect Temple
+
+The same New Game completed Circus at input 42,568 in ENDIT with 22,000 points, 22 treasures and one hat. All 172 scheduled states matched the host. The mixer advanced by 22,382,080 stereo frames during the stage. The Circus entrance, Circus results and Spikes entrance each matched the previous assembled-cartridge capture pixel for pixel. The map opened Spikes in INCOME and the next 250 inputs took Max to FOYA. The 26 Circus music requests matched the route's 23 track starts and three stops. All 1,297 sound-effect entries matched the earlier cartridge run. [Campaign audio evidence](../../../N64_AUDIO.md#room-music-across-the-normal-campaign)
+
+### Spikes results and normal Rat Race entry after perfect Temple
+
+The uninterrupted New Game completed Spikes at input 47,570 with 17,500 points, 21 treasures and two hats in T2DOWN. All 192 scheduled samples matched the host. The earned map opened Rat Race in WELCOME. Its entrance matched all 320 × 240 pixels of the earlier assembled run. The two Spikes results screens differed in 216 pixels; the earlier recovery-enabled build earned 19,500 points and 23 treasures.
+
+Spikes issued all 25 expected music requests (22 starts and three stops). The stereo mixer advanced 24,881,664 frames from entry to exit. Across 154 gameplay timing windows, the median was 31.16 fps and 17 windows fell below 30. The slowest was 19.33 fps over inputs 46,824–47,017 in SKBROOM.
+
+### Rat Race results and normal Halls entry after perfect Temple
+
+The uninterrupted New Game cleared Rat Race at input 35,417 in RATEND with 17,300 points, 13 treasures, 70% health and one hat. All 143 scheduled samples matched the host. The earned map opened Halls. Its first 250 inputs advanced from DROPIN to WSTART. The Rat Race entrance, results and Halls entrance matched all 320 × 240 pixels of the earlier assembled run.
+
+The mixer advanced 21,533,184 stereo frames between the Rat Race entry and exit samples. The cartridge issued all 13 expected room music starts, and all 1,522 sound-effect requests matched the previous cartridge run, including the 25 pickups. Frame pacing remains below target. Across 133 measured intervals, 89 fell below 30 fps. All 15 intervals wholly within RBOSS fell below target, with a median of 17.93 fps and a minimum of 11.93 over inputs 35,093–35,213.
+
+### Perfect Temple through the ending and final map
+
+A single ares New Game earned all 84 Temple treasures, followed the ordinary map through all nine stages, played all 1,530 ending pictures and returned to Halls results and the ninth map slot. The replay used 437,467 controller inputs and matched the host at all 1,763 scheduled checkpoints. Halls finished in WSTART at input 34,842 with 32,000 stage points, 18 treasures, 90% health and one hat. The last ending picture was presented at 101.933 seconds and the stereo cursor reached 102.002. The restored results retained the same points, treasure and hat count.
+
+All nine entrance framebuffers and seven of the nine results captures matched the earlier recovery-enabled New Game pixel for pixel. The two Lair routes use different controller tails, and the Spikes runs earned different treasure totals. The 167 room music requests matched all nine route references. The gameplay mixer submitted 239,094,784 stereo frames, reporting zero clipped samples, underruns and mismatches among 329,728 audited samples. The effects system also reported 226 voice replacements and nine rejected requests. Halls alone matched all 966 sound-effect requests from the earlier cartridge. Its 112 measured gameplay windows had a median of 31.15 fps, with 20 below 30 and a minimum of 25.29 in MROOM.
+
+The replay cartridge SHA-256 was `6aa84697a659d3ebf75bd5d704c4a20df14ec2b1e7e760c69fced5eadbaf865d`. This build predates the new ending-audio queue drain. The revised production cartridge shares its exact movie and soundtrack. Its earned-exit transition check remains separate. [Ending playback change](../ending/RESULT.md#playing-the-soundtrack-through-the-final-black-picture)
+
+### Lower Cat Caves route into normal Lair on ares
+
+The assembled lower-cave cartridge completed Temple in 27,246 inputs and Cat
+Caves in 55,849. All 110 scheduled Temple states and 225 Cat states agreed
+with their respective host routes. Cat collected the three lower-cave coins,
+used the rising platforms and returned through CURVCAVZ. At ENDIT the run
+had 74/88 treasures, 68,400 stage points, 0.40 health and three hats.
+The cartridge then loaded Lair through its normal entrance, ASTARTT. Its
+first 320 × 240 gameplay picture matched every RGB pixel of the independent
+full-campaign cartridge's Lair entrance. The first five scheduled Lair
+states through input 1,000 also matched. This check covers the lower-cave
+integration cartridge. The falling damage difference from the Mac on this
+route remains visible in the earlier lower-cave comparison.
+
+The same uninterrupted ares run subsequently finished Lair in UNDONE and entered Dragonfly in WENTER. All 193 scheduled Lair states matched the independent host trace across 47,863 inputs. Lair ended with 20/129 treasures, 20,700 points, full health and three hats. Across Temple, Cat and Lair the checker matched all 528 scheduled states. The mixer delivered 72,470,016 stereo frames with zero underruns or clipped samples. All 145,408 audited cached samples matched.
+
+### Normal Lair and Dragonfly with first-person strikes enabled
+
+The host built from the integrated cartridge source cleared both stages using ordinary controller input from their normal entrances. Lair reached UNDONE after 49,220 inputs with 21,700 points, 18 treasures, full health and three hats. Max raised his view before striking the fuse guard and released the first horizontal rope on its rising swing before catching the vertical rope. Dragonfly reached WATEND after 60,238 inputs with all 60 treasures, 54,500 points, 0.60 health and one hat. Max fought the GUN guard at a distance, waited for SPIKE5 to rise and centered himself on SPIKE4 before the exit jump.
+
+The published fixtures `fixtures.lair_opening_landings` and `fixtures.dragonfly_opening_perfect` each reproduced their complete input stream and gameplay CSV on a second host run. These routes are included in a separate assembled Android replay from New Game. The earlier nine-stage desktop replay remains the completed cartridge reference.
+
+### Android entrance pictures through Rat Race on the corrected ending build
+
+The uninterrupted Android New Game reached normal Rat Race entry after seven clears. Through Spikes, the cartridge matched all 1,471 scheduled host gameplay samples, 142 room music requests and 320 pickup sounds across 365,251 inputs.
+
+At the first input of each stage, the Android cartridge and the earlier desktop ares campaign capture differed at the following numbers of RGB pixels out of 76,800. Temple differed at 8,361, Cat Caves at 45,176, Lair at 52,780, Dragonfly at zero, Monkey at zero, Circus at zero, Spikes at 67,404 and Rat Race at 11,095. The Spikes captures show the same skull-lined passage and initial HUD values. Max’s legs appear in the Android foreground, and the ceiling-to-wall boundary sits higher in the picture. These figures compare different builds on different emulators. The same-ROM desktop comparison is pending.
+
+For Dragonfly, the independent native Mac entrance comparison located the ceiling edge within 0.125 cartridge rows, with a maximum difference of 2.14 levels in the sampled ceiling and wall RGB channel means.
+
+### Spikes entrance against the original Mac view
+
+An automated native run entered INCOME directly with neutral controls and captured every presentation through the first ten gameplay ticks. Frame 67 was the first gameplay picture. After cropping the native 204 × 128 gameplay viewport and scaling it to 320 × 240, the gold opening at the far end of the shaft started on row 101 in all 17 center columns. The corrected campaign's Android entrance matched row 101 in all 17. The earlier desktop campaign capture put the same edge on row 110. This measures one architectural feature. The native picture also shows an asymmetric leg pose, with one boot extended farther into view. Both Android boots appear at similar heights.
+
+Run `python3 n64/tools/check_spikes_opening_view.py NATIVE_FIRST_GAMEPLAY.ppm CARTRIDGE_ENTRANCE.png` on private captures. The measurement allows two cartridge rows, equivalent to about one native viewport row. The corrected Android capture passed and the earlier desktop capture failed by nine rows.
+
+A second native INCOME run recorded the cached player joints. Across eleven sampled states Max’s legs used MNTFALL at 24 animation frames per second. His arms used ARMSROPE. The portable sampler reproduced all 352 local joint samples, including 99 leg joints, with maximum component error 0.000000566. The first-person renderer now selects the falling leg animation during the authored downward Spikes entrance. Before and after diagnostic ROMs built with identical level data and controller inputs. The rendered pose comparison is pending.
+
+### Native leg poses at all eighteen ordinary and bonus entrances
+
+Headless Mac direct-entry runs captured the first eleven neutral gameplay states in all nine regular stages and all nine bonuses. The assembled ROM's player animation bundle reproduced all 6,336 sampled native joint transforms, including transition blends. The maximum component error was 0.000000626. For each private run, use `check_animation_reference.py NATIVE_CAPTURE STAGED_T1/player --probe ANIMATION_PROBE --stride 1 --blended` to compare the cached joints at their observed clip frames.
+
+All seven regular stages with a downward-facing entrance selected MNTFALL at 24 fps. The downward openings in bonus stages 5, 7 and 9 did too. In Halls the first native gameplay picture shows one boot extended over the shaft. The previous Android entrance shows the shaft without the legs. Across the three center samples at columns 156, 160 and 164, the bright square at the bottom occupied rows 113–130 in the scaled native viewport and 114–131 on Android.
+
+The renderer now selects the falling leg clip while Max descends during an authored downward entrance. The existing player state ends this behavior on support, a jump, swimming or a rope. The rebuilt assembled diagnostic passed the 2,745-file cartridge audit. Joint sampling verifies the animation data. A rendered comparison on the rebuilt cartridge is still needed to verify the visible pose.
+
+On virtual Android the ten-input before-and-after Spikes diagnostics produced identical first-draw pictures, including the two level boots. The foreground still differs from the native first gameplay picture. Both short diagnostics stopped before the full factory-exit gate. This experiment provides a frame comparison only.
+
+The paired Spikes pictures exposed a pose-selection error. On input 1 the host moved downward at 0.159992 units per second. Its single collision normal pointed down (Y = −1), so the authored entrance fall was still active. The general contact flag also read as grounded. This caused the standing pose to take precedence over the falling animation on that draw.
+
+The renderer now suppresses standing and walking legs during the active downward entrance fall. Private host replays of ten neutral 16 ms inputs at all eighteen entrances found this state on all 100 updates across the ten downward-facing entrances. The original Mac used MNTFALL throughout the sampled openings in each case. Five stages had contact during the fall: Lair, Spikes, Rat Race and bonuses 5 and 9. The corrected Spikes diagnostic and its predecessor contain byte-identical game assets and input data. Rendered confirmation is pending.
+
+The virtual Android framebuffer confirms the change on the first Spikes draw.
+Both earlier diagnostics showed level boots. After correcting the ceiling
+contact case the right boot extends over the gold opening as it does in the
+native Mac picture. Its tip reaches row 101, compared with row 103 on Mac
+and row 124 in both earlier diagnostics. The gold lintel remains at row 101
+in all 17 checked columns. Of the 76,800 pixels, 7,123 changed from the
+previous Android diagnostic, all within columns 88–238 and rows 101–219.
+Run the same opening-view checker with `--require-fall-pose` to also check
+the boot within two rows. The earlier pictures fail this pose check.
+
+### Cat Caves hallway frame rate on virtual Android
+
+On the screenshot-free campaign replay, three consecutive timing windows in CCBHALLZ measured 9.93, 9.88 and 9.30 fps (inputs 5,366–5,659). A host visibility probe replayed the recorded player positions, yaw and pitch with zero camera roll. On every input in those windows it selected CCBHALLZ, CURVCAVZ and BLOW2Z. The converted meshes contain 43, 50 and 260 draw triangles respectively. At inputs 5,932–6,244 in CURVCAVZ, the Android run measured 31.35 fps and the host probe selected an average of 55 room triangles per input. The visibility counts precede the cartridge's mesh bounds check and exclude actors and particles. [Earlier native fireball observations in this hallway](../continuous-particles/RESULT.md#stationary-native-holds-reproduce-growing-hidden-products)
+
+To distinguish room shading, simulation and graphics completion costs, two private profiling cartridges start Cat Caves with the same ordinary input recording as the campaign. Their recordings end at inputs 5,365 and 5,659. The filesystem checks verified all 197 files in each cartridge against staging, including the first-person player assets. Cartridge gameplay parity and section timings are pending.
+
+### Cat Caves and Rat Race entrance landmarks against the native Mac
+
+The corrected-ending Android replay supplied the first gameplay pictures from SEEYA and WELCOME (frames 37,889 and 182,693). The comparison crops the original Mac viewport to 204 × 128 and scales it to the cartridge's 320 × 240. The Android captures predate the first-person falling-leg fix.
+
+| Landmark | Native Mac | Virtual Android | Difference |
+| --- | --- | --- | --- |
+| Cat Caves gold square at the bottom of the shaft, inclusive bounds | (158, 114) to (168, 125) | (159, 115) to (168, 125) | At most one pixel on each edge |
+| Cat Caves gold square, mean RGB of detected pixels | (125.45, 84.41, 30.00) | (81.85, 55.64, 20.00) | The cartridge square is darker on all channels |
+| Rat Race lower edge of the lit end wall, nine center columns | Rows 138–142 with one 16 ms look-up input | Rows 138–140 | Zero to two rows per column |
+
+The Cat Caves recording starts with neutral controls. Rat Race starts with look-up held (input mask 0x0080). Comparing Rat Race against the neutral native entrance initially placed the cartridge edge seven to ten rows too low. A separate original-game direct entry held Page Up for one 16 ms simulation update after two neutral startup updates. Native pitch reached −1.520531 radians, compared with −1.519735 on the cartridge's first input. The native pictures at presentations 57 and 58 both matched the cartridge edge within two rows at every sampled column. Releasing look-up returned the edge to its earlier position. The native and cartridge foreground legs still differ.
+
+Run `python3 n64/tools/check_shaft_openings.py STAGE NATIVE.ppm CARTRIDGE.png` with `rec` or `christ`. It reports the signed offsets in cartridge pixels; for Cat Caves it also reports the mean color. The two-pixel exit threshold applies to geometry. The images and original-derived measurements used as inputs stay in ignored build directories.
+
+### Cat Caves hallway particle timing
+
+Two Android Cat Caves input-prefix cartridges reproduced all 5,366 and 5,660
+respective host gameplay states with zero measured position error. Subtracting
+their cumulative section timers over inputs 5,366–5,659 gives 15.424 seconds
+of elapsed guest time for 294 inputs and 147 draws. Particle simulation
+accounted for 4.534 seconds. Scene drawing accounted for 6.045 seconds of the
+6.970 seconds spent inside the full draw routine. The graphics busy counter
+reported no valid readings.
+
+A separate host replay counted 48,210 passive particle substeps across that
+interval. None enabled environment or body collision. A private implementation
+that bypasses contact-plane storage and velocity projection when there are no
+contacts reproduced the gameplay and entity trace through input 5,659 byte
+for byte. Its particle trace matched all 24,231 active-particle records in the
+prefix, as well as emitter clocks and population counts. The paired cartridge
+timing test is queued before changing the production physics path.
+
+The same private particle change also passed the complete standalone Temple
+route, all nine regular routes (435,510 inputs) and all nine bonuses (24,686
+inputs) with the rebuilt sprite assets. Each regular-stage gameplay trace
+matched the uninterrupted per-stage reference at every tick. The SHA-256 of
+each full bonus gameplay trace matched the baseline simulator, and twelve
+earlier bonus saves reproduced their reference tails. These are host gameplay
+checks. Particle-by-particle comparisons cover the Cat Caves prefix above.
+The emulator timing comparison remains pending.
+
+### Earned Lair entrance on desktop and Android
+
+The ares New Game replay reached ASTARTT through the normal Temple and Cat
+Caves exits. Temple cleared after 75,739 inputs with 84 treasures and 61,450
+points. Cat Caves cleared after 44,777 inputs with 29 treasures and 41,900
+points. All 485 scheduled states across those two stages, all 50 room music
+requests and 128 pickup sounds matched the host checks. Lair's first input
+matched its fresh-stage host state, with full health, three hats and zero
+stage score. The five 320×240 RGB images at the Temple entrance and exit,
+Cat Caves entrance and exit, and Lair entrance matched the earlier virtual
+Android campaign pixel for pixel. The two replay cartridges have different
+hashes and both predate the latest entrance-pose update.
+
+On the first native Lair gameplay picture (presentation 56), the two sloping
+wall-to-floor boundaries agreed with the cartridge within two rows in all
+eleven sampled columns outside Max's legs. A five-row shifted image failed
+in every column. The foreground pose differed on both emulators. The first
+solid red fabric on the left and right legs appeared at rows 191 and 122 on
+the Mac, versus 161 on both cartridge legs. Run
+`check_shaft_openings.py un NATIVE.ppm CARTRIDGE.png --require-fall-pose`
+to include these two landmarks. The native same-image control passed all
+thirteen measurements. A fresh ten-input Lair diagnostic using the current
+renderer and rebuilt assets passed its 183-file cartridge audit. Its Android
+image check is queued.
+
+### Lair exit and Dragonfly entrance across emulators
+
+The assembled ares replay from New Game continued through all 49,242 Lair
+inputs. All 198 scheduled Lair checkpoints matched the host. The boss exit
+awarded 22,700 points with 20 treasures, three hats and full health. Both the
+exit picture and the first Dragonfly WENTER picture matched the earlier
+virtual Android campaign pixel for pixel. These bring the cross-emulator
+entrance and exit comparison to seven pictures. The mixer advanced
+29,142,016 stereo frames across Lair, with 14 room-music events and 32 pickup
+events matching the reference.
+
+Lavalord's room missed the 30 completed-fps target in every interval that
+began and ended inside HBOSS. The 45 ares intervals had a median of 22.13 fps
+and a minimum of 19.57. The earlier Android replay with screenshot capture
+disabled measured 50 intervals, a median of 20.04 fps and a minimum of 17.55.
+The minimum Android interval covered inputs 39,141 to 39,316. These intervals
+have different endpoints on each emulator.
+
+### Dragonfly exit and Monkey Madness entrance across emulators
+
+After the normal Lair exit, ares played all 60,238 recorded Dragonfly inputs
+and entered Monkey Madness. All 242 scheduled checkpoints matched the host
+through WATEND. Max left with all 60 treasures, 54,500 points, one hat and
+60% health. Eight room-music events and 72 pickup-sound events matched the
+stage reference. The mixer advanced from 94,866,432 to 129,056,768 stereo
+frames. Both 320 × 240 pictures, at the Dragonfly exit and Monkey entrance,
+matched the earlier virtual Android campaign pixel for pixel. Nine entrance
+and exit pictures have now matched since New Game.
+
+Ares recorded 212 complete pacing intervals in Dragonfly, with 101 below
+30 fps. Within WRITE, 30 of 32 intervals fell below 30 fps and the median
+was 22.35. The minimum of 16.34 fps spanned inputs 5,897–6,060. On virtual
+Android with screenshots disabled, 36 of 38 WRITE intervals fell below
+30 fps. The median was 18.445 and the minimum was 13.17 over inputs
+5,953–6,085.
+
+To repeat all nine picture comparisons while the campaign is still running,
+use `python3 n64/tools/check_campaign_entrance_frames.py REFERENCE_LOG
+REFERENCE_FRAMES CANDIDATE_LOG CANDIDATE_FRAMES --through-entrance platter`.
+The checker pairs the images by stage, entrance or exit, and input number.
+Each log supplies its own frame numbers. A control image with one altered
+pixel reported the exact pixel and bounds.
+
+For a completed run, use `--all-transitions` to include the last Halls exit
+picture. This mode requires all 18 ordered receipts and reads to the end of
+each log, rejecting a missing exit or a second run appended to the first.
+The normalized and raw virtual Android logs mapped to the same 18 captures.
+
+### Normal Monkey exit and Circus entrance on the desktop replay
+
+Ares completed all 45,117 Monkey Madness inputs from the earned INAPE entry.
+All 182 checkpoints matched the host through GONER. Max had 18,600 points,
+19 treasures, one hat and 40% health at the exit. The 19 room-music events
+and 26 pickup-sound events matched the host reference. The mixer advanced
+23,546,368 stereo frames across the stage. Of 145 complete timing windows,
+25 fell below 30 fps. The slowest measured 23.11 fps at inputs 8,361–8,593
+in HUBEAST.
+
+The Monkey exit and normal Aztec Circus entrance brought the cross-emulator
+comparison to eleven complete pictures with zero changed pixels. The older
+assembled Circus picture also reproduced the missing bright pearls found on
+virtual Android. The camera-facing diagnostic improved those centers and
+their visible area. See the [Mac and Android pearl measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers).
+
+The current Lair entrance diagnostic on virtual Android placed the left
+and right trouser landmarks at rows 193 and 125, versus 191 and 122 on Mac.
+The previous cartridge had both at 161. The three-row right-leg offset
+still exceeds the two-row comparison tolerance.
+
+The desktop replay subsequently cleared Halls at input 34,842. It reached
+ending frame 1,529 and soundtrack position 102.002 s, then failed the
+audio-drain check with one buffer remaining. Its log recorded the final
+Halls picture number but did not produce that PNG. This older revision
+therefore cannot confirm all eighteen pictures or the return to the map.
+
+All 1,755 reference checkpoints across the 435,510 ordinary controller
+inputs passed, together with 170 music requests and 373 pickup sound
+events. The seventeen available pictures, from Temple entry through Halls
+entry, matched the virtual Android campaign pixel for pixel.
+
+### Matching the native falling animation clock at two entrances
+
+The first native Lair and Monkey Madness physics updates each lasted
+33.333 ms. Native joint telemetry placed the Lair leg animation MNTFALL
+at frame 0.80 of its 24 fps clip. The earlier cartridge pose diagnostic
+took a 16 ms opening step, equivalent to frame 0.384. Comparing these two
+pictures therefore includes a difference in the animation clock.
+
+Two additional diagnostics use the first ten measured native step durations
+and neutral controller input. In both stages the freshly built portable host
+matched the native room at every step; the maximum absolute difference in
+any reported position coordinate, yaw or pitch was 0.0000005. Both private
+ROMs include the playable renderer and passed their cartridge asset audits.
+These traces establish matching camera inputs for the pending Android image
+checks. The first Lair comparison's three-row right-leg discrepancy remains
+open until that image is measured.
+
+### Controller changes between campaign checkpoints
+
+The revised desktop ares cartridge cleared Rat Race and entered Halls from
+New Game. Across the first eight stages, all 1,614 scheduled checkpoints,
+155 music requests and 345 pickup sounds matched over 400,668 inputs.
+All 17 transition pictures through Halls entry matched the same cartridge
+on virtual Android at every pixel.
+
+Between those checkpoints, the engine logs each change to the held buttons
+with Max's position, heading and stage clock. Run
+`python3 n64/tools/check_chain_input_changes.py TRACE_FOLDER LOG` to compare
+those lines, in order, against the staged controller recording and host
+simulation. The check uses interior inputs. The stage checkpoints cover the
+entrance and exit, where the menu can change the last held buttons.
+
+Virtual Android matched all 137,416 interior changes across the nine stages,
+including 21,200 in Temple. Desktop ares matched all 122,275 changes through
+Rat Race (`--through christ`). Altering a Temple button in a copy of the log
+failed at the first changed input. These replays exercise ordinary controller
+actions at a fixed simulation step. Physical input latency remains unmeasured.
+
+### Revised full replay through Halls and the last movie frame
+
+The paired desktop ares run cleared all nine stages from New Game. Across
+435,510 inputs, all 1,755 checkpoints, 137,416 interior controller changes,
+170 music requests and 373 pickup sounds matched the reference. It presented
+the last movie picture (frame 1,529) and reached soundtrack position 102.002 s.
+The software audio queue fell from eight buffers to one and stayed there
+through the deadline. The diagnostic stopped before restoring the results.
+The eighteenth transition picture is captured after that restore. The first
+seventeen matched virtual Android. Virtual Android independently drained the
+same cartridge to zero and returned to the map.
+
+The next candidate submits one silent buffer behind the last soundtrack
+buffer. FIFO order makes retirement of the soundtrack observable even when
+the SDK still counts the last buffer. The diagnostic reports total buffers,
+whether silence was submitted and remaining soundtrack buffers separately.
+A host queue model covered an empty queue, ordinary completion, a retained
+final queue entry and two genuine stalls. The focused movie and full campaign
+cartridges built. Focused desktop and virtual Android playback are queued.
+
+The focused return test cold-loads a private copy of the earned Halls Pak
+and plays the final 50 inputs before the movie. The latest build passed its
+2,746-file asset audit and is queued on both emulators. For a full campaign
+run, `check_chain_audio.py --require-tail` verifies final FIFO occupancy,
+the silence submission and the soundtrack remainder. A retained soundtrack
+buffer, a missing observation or a duplicate observation fails the check.
+
+With the first native step duration, the Lair shaft floor stayed within two
+pixels on all eleven columns, and the two trouser boundaries differed by +2
+and −1 rows on virtual Android. The previous three-row discrepancy is within
+the two-row tolerance in this capture. In Monkey Madness the tile edges
+differed by 0, +1 and 0 pixels. Its interior still had mean absolute RGB
+errors of 86.98, 59.14 and 19.53 levels.
+
+### Revised full replay from New Game into Cat Caves
+
+Desktop ares cleared the 75,739-input Temple route and entered Cat Caves.
+All 304 scheduled Temple states, 31 music requests and 91 pickup sounds matched
+the reference. Temple's entry and exit pictures matched the earlier Android
+campaign pixel for pixel. The Cat Caves entrance differed at 7,547 of 76,800
+pixels. The earlier Android and desktop captures had the same empty foreground.
+The revised desktop capture shows Max's legs as he looks down the shaft.
+
+In the original Mac reference, presentations 44–48 were black and presentation
+49 showed the legs. Against that first visible view, the revised desktop ROM
+showed 7,078 colored fabric pixels and the native frame showed 7,007. Their
+intersection was 6,275 pixels and their union 7,810 (80.35% overlap). The same
+test detected zero foreground fabric pixels in the earlier Android picture.
+Pass `--measure-cat-legs` to the `rec` shaft checker for this measurement. It
+uses red excess over green and blue within the foreground, excludes the gold
+floor tile and applies a 5×5 median filter. The fabric measure excludes the
+dark boot. The tile's mean absolute RGB error remained 47.14, 29.89 and 9.57
+levels across its 56 interior pixels. Same-revision Android parity is pending.
+
+### Revised New Game replay through Cat Caves into Lair
+
+The same desktop replay finished Cat Caves at ENDIT after 44,777 inputs
+with 41,900 points, 29 treasures, three hats and 70% health. It entered
+playable Lair at ASTARTT through the map. Across Temple and Cat, all 485
+scheduled states, 26,896 interior controller changes, 50 music requests
+and 128 pickup sounds matched the host reference. All 1,957 Cat sound
+requests matched the previous desktop campaign, including gain and pitch.
+The Cat result screen also matched the previous desktop image pixel for pixel.
+
+Cat's median was 31.12 fps and 36 of its 148 timing windows fell below 30.
+The slowest was 13.96 fps in CCBHALLZ at inputs 5,553–5,693. In the first
+Lair picture, all eleven shaft-floor landmarks were within two pixels of
+native presentation 56. The two trouser landmarks were two and three pixels
+lower. This ordinary campaign uses a 16 ms first input; the separate
+native-timed entrance test uses the original first update duration.
+
+### Revised New Game replay through Lair into Dragonfly
+
+Desktop ares completed normal Lair in 49,242 inputs with 22,700 points,
+20 treasures, three hats and full health at UNDONE. The earned map entered
+WENTER and accepted movement in Dragonfly. Across the first three stages,
+all 683 scheduled states, 41,394 interior controller changes, 64 music
+requests and 160 pickup sounds matched the host reference. The Lair exit
+and Dragonfly entrance images matched the preceding desktop campaign at
+all 76,800 pixels each.
+
+The revised Lair run logged 2,193 effect requests. The earlier run's 2,192
+requests all matched in order, including gains and pitch. At tick 6,114 the
+new run also started the looping LAVAPOOL sound for object 228. The log
+records four animation sounds on the preceding tick; it does not identify
+the cause of the additional start. The complete Lair median was 29.35 fps.
+The boss room had 41 consecutive windows below 30 fps, covering inputs
+38,543–48,597. Its median across 42 whole-room windows was 23.95 fps.
+
+### Dragonfly clear and the first Monkey Madness picture on the revised replay
+
+The continuous ares New Game reached WATEND after 60,238 Dragonfly inputs,
+with 60 treasures, 54,500 points and one hat. The map opened Monkey Madness
+in INAPE. Through four stages, 229,996 inputs produced 925 matching scheduled
+checkpoints and 61,198 matching controller changes. The music and pickup
+checks passed for all four stages. Within Dragonfly, all 2,918 sound requests
+matched the preceding desktop replay, including order, gain and pitch.
+
+The Dragonfly exit pictures matched at all 76,800 pixels. At the Monkey
+entrance, 7,878 pixels differed. The revised picture shows Max's extended
+boot and bent leg above the shaft, both visible in the native Mac reference.
+On those changed pixels, mean absolute red, green and blue differences from
+the Mac fell from 8.63, 9.31 and 8.77 to 6.13, 4.89 and 3.50. The far tile
+still has the earlier brightness discrepancy in this replay. All 160 packed
+Monkey stage files matched the preceding replay. The separate development
+mesh has a [focused comparison](../monkey-madness/RESULT.md#lighting-at-the-monkey-madness-entrance).
+
+Dragonfly's median was 30.15 fps across 214 complete timing windows. Of
+those, 105 fell below 30 fps. WRITE had a 20.51 fps median over 35
+single-room windows and a 14.58 fps minimum over inputs 5,961–6,106.
+
+### Normal Circus entry on the revised ending-audio replay
+
+Desktop ares cleared Monkey Madness in 45,117 inputs with 19 treasures,
+18,600 points and one hat. The map opened Circus in FIVEJUMP. Through five
+stages, all 1,107 scheduled checkpoints and 72,454 logged controller changes
+matched across 275,113 inputs. All 1,254 Monkey sound requests matched the
+preceding desktop run. The Monkey exit and Circus entry pictures were
+pixel-identical to that run. Monkey's median was 31.16 fps across 144
+timing windows, with 12 below 30 fps.
+
+At the earned entrance the older replay cartridge still showed zero of the
+four bright pearl centers visible on the Mac. Reading the packed files from
+the private Android download at `230a198` showed that all 192 Circus stage
+files matched the focused production cartridge that drew all four within one
+pixel per axis of the Mac. The same 192 files matched the clean `a25d2a3`
+campaign. The ending-audio replay used an earlier objects.bin and a separate
+controller recording. A direct screenshot of the download at this earned
+entrance remains open. [Circus image measurements](../aztec-circus/RESULT.md#area-and-color-of-the-four-bright-pearl-centers)
+
+### Revised New Game through the ending on ares and Android
+
+The same fixed-input cartridge cleared all nine regular stages from New Game
+on desktop ares and virtual Android 15 with the ParaLLEl RSP. Each run passed
+435,510 ordinary inputs, 1,755 sampled states, 137,416 controller changes,
+170 music requests and 373 pickup sounds. All 18 stage entrance and exit
+pictures matched across emulators at every RGB pixel. Each run presented all
+1,530 ending pictures, drained the soundtrack, restored the 32,000-point
+Halls result and returned to the map. The final FIFO observation distinguished
+one submitted silent buffer from zero remaining soundtrack buffers.
+
+The ares mixer reported 236,973,056 stereo frames, zero underruns and zero
+clipped samples. The Android capture run reported 232,306,176 frames, 18
+underruns and zero clipped samples. Its clean-audio gate failed. A paired
+Android run disables the 18 serial picture dumps while retaining the forced
+draws, game data and RSP selection. The comparison build with dumps enabled
+reproduced the original linked ELF byte for byte. The packed ROM symbol
+table differed in size. The no-dump result is pending.
+
+In the capture log, every one of the 18 starvation reports immediately
+followed the end of a serial framebuffer dump. In the no-dump comparison,
+the first stage cleared and entered Cat Caves with zero starvation reports
+through the transition. All 304 sampled Temple states, 31 music requests
+and 91 pickup sound events matched the route over 75,739 inputs. Between
+its first and last input, Temple mixed 39,872,000 stereo frames without
+the dumps and 39,882,752 with them. The full nine-stage no-dump mixer
+result is still pending.
+
+The no-dump run subsequently finished all nine stages on virtual Android.
+All 435,510 inputs, 1,755 sampled states and 137,416 input changes passed.
+The mixer produced 232,155,648 stereo frames with zero underruns, zero
+clipped samples and zero mismatches in 319,488 audited samples. The ending
+presented all 1,530 frames and drained all eight outstanding soundtrack
+buffers before the final map. The last queued buffer contained silence.
+These results use the ParaLLEl RSP in the full-route diagnostic. The
+download's CXD4 comparison uses the playtest data described below.
+
+### Campaign data in the Android playtest download
+
+The earlier ending replay and the 230a198 interactive campaign share 2,719
+identical game files. The download has 17 revised object tables across
+regular stages, alternate entrances and bonuses. The earlier replay also
+carries nine controller recordings. This difference matters at the Circus
+entrance, where the newer object table supplies camera-facing pearls.
+
+A new fixed-input cartridge built from the clean 230a198 source uses all
+2,736 game files from the campaign ROM in Downloads. Comparing their
+DragonFS entries gave identical bytes for every path. Its nine additional
+files are the ordinary controller recordings. All 38 shared object files
+matched the interactive clean build byte for byte after stripping debug
+information. The test links the campaign replay entry point.
+
+On the host, the 230a198 simulator ran the nine regular stages separately
+from their ordinary entrances with these assets. Every recorded gameplay
+state matched across 435,510 inputs, including Temple's 84-treasure finish.
+The nine bonus routes collected all treasures and finished with their
+expected scores over 24,686 inputs. The continuous Android replay of this
+cartridge is queued with the private playtest's CXD4, Angrylion and cached
+interpreter settings. Its Circus entrance capture and ending remain pending.

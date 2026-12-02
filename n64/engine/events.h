@@ -104,6 +104,7 @@ typedef struct {
     uint32_t fired;               // actions run (diagnostic)
     int *damage_objects, damage_count;
     int *water_objects, water_count;
+    int water_room, water_first, water_end; // authored range for the most recent player room
     event_bumper_t *bumpers;
     int bumper_count;
     void (*bumper_sound)(int bumper, uint32_t serial, const float position[3]);

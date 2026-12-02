@@ -18,6 +18,7 @@ typedef struct objects_s {
     T3DMat4FP **matrices;    // per instance: one matrix per node (two sets if moving)
     rspq_block_t **blocks;   // per still instance draw list
     rspq_block_t **geometry_blocks; // resident model; segmented current node matrices
+    uint8_t *sprite_instances; // optional placed-body camera-facing flags
     bool *drawable_models; // immutable model metadata: at least one draw batch
     void *matrix_cache;     // exact pose inputs and readiness of each fenced matrix set
     const actors_t *actors;
@@ -30,6 +31,7 @@ typedef struct objects_s {
     stream_t animation_stream,model_stream;
     uint64_t resident_rooms;
     int16_t *resident_actor_rooms;
+    bool *resident_body_models; // placed and actor models before particle additions
     bool resident_ready,resident_particles;
     poses_t poses;
     particles_t *particles;
@@ -40,6 +42,7 @@ typedef struct objects_s {
     bool matrix_fence_valid[2],frame_open;
     int depth_actor;
     uint32_t depth_tick;
+    sprite_axes_t sprite_axes;
     float eye[3], forward[3];   // for culling (objects_set_view)
 } objects_t;
 
@@ -59,6 +62,7 @@ void objects_end_frame(objects_t *objects);
 // Objects behind the camera or far away are skipped.
 void objects_set_view(objects_t *objects, const float eye[3], const float forward[3]);
 // Draws the instances placed in a room, using the level's textures.
+void objects_pose_to_fixed(T3DMat4FP *out, const xform_t *pose);
 void objects_draw_room(objects_t *objects, level_t *level, int room);
 
 bool objects_resident(objects_t *objects,uint64_t rooms);

@@ -76,7 +76,7 @@ class Lair(Temple):
         self.checkpoint("drop shaft portal", ("STBHAL2T",))
         yield from self.go(-43.66, 35.26, 3, .30)
         yield from self.hold(1)
-        yield from self.go(-43.44, 42.20, 3, .22)
+        yield from self.approach_fuse_room()
         self.checkpoint("arrived at the fuse room", ("BEGINT",))
         if self.f("score") - self.start_score < 1000 or self.f("treasure") < 2:
             raise ValueError("expected the two upper ledge pearls")
@@ -86,10 +86,14 @@ class Lair(Temple):
         yield from self.go(-52.5, 45.1, 2.5, .30)
         yield from self.go(-58.0, 49.0, 2.5, .30)
         yield from self.go(-69.81, 51.59, 4.5, .22)
+        before_fuse = self.f("score")
         yield from self.go(-69.82, 51.59, 1, .17, jump=True)
         self.checkpoint("collected the bridge fuse", ("BEGINT",))
-        if self.f("score") - self.start_score != 1100:
+        if self.f("score") - before_fuse != 100:
             raise ValueError("missing the original 100-point fuse pickup")
+
+    def approach_fuse_room(self):
+        yield from self.go(-43.44, 42.20, 3, .22)
 
 
 def verify(output):

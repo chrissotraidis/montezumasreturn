@@ -65,7 +65,10 @@ class RatSpiralReturn(RatBumps):
             if self.t < jump_at + .55:
                 keys.append("ctrl")
             yield keys
-        yield from self.point(39.55, 20.25, .90)
+        yield from self.exit_spindy()
+
+    def exit_spindy(self, approach_seconds=.90):
+        yield from self.point(39.55, 20.25, approach_seconds)
         yield from self.jump((40.69, 20.28), (41.45, 20.28), (43.32, 20.28), 1.02)
         self.checkpoint("reentered original TOSPIND", ("TOSPIND",))
         for x, z, t in ((44.65, 20.27, .82), (46.18, 19.04, .90), (47.02, 16.22, 1.12),

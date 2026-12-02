@@ -17,7 +17,7 @@ void render_fence_wait(render_fence_t sequence) {
     if ((int32_t)(sequence-completed)<=0) return;
     rspq_flush();
     uint32_t start=(uint32_t)get_ticks_us();
-    while ((int32_t)(sequence-completed)>0) {
+    while ((int32_t)(sequence-completed)>0) { render_fz_kick();
         assertf((uint32_t)get_ticks_us()-start<250000,"RDP render fence %lu stalled at %lu",
                 (unsigned long)sequence,(unsigned long)completed);
     }

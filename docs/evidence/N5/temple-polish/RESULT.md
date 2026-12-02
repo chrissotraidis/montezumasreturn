@@ -202,3 +202,72 @@ quits normally with exit 0. Physical keys/gamepads, owner listening and owner
 completion remain pending. See the [current acceptance ledger](../../../N64_TEMPLE_PLAYTEST.md).
 No verification process remains active. Full-game N5, secondary-emulator and
 hardware claims remain separate and unproven.
+
+### Pacing during the perfect Temple route
+
+On ares, the 66,210-input perfect Temple run reported a median of 31.15 fps across its five-second timing windows in both cartridges. The standalone cartridge had 61 of 222 windows below 30 fps. The assembled cartridge had 47 of 220. For room attribution, each window was compared with every host room row between its two stage timestamps. Windows crossing a doorway were excluded from the room comparisons.
+
+| Room | Standalone complete windows | Median fps | Assembled complete windows | Median fps |
+| --- | ---: | ---: | ---: | ---: |
+| AC | 26 | 24.36 | 24 | 25.76 |
+| PLACE | 8 | 26.72 | 8 | 26.08 |
+| UPWEGO | 20 | 30.96 | 22 | 31.15 |
+| WATERWAY | 6 | 31.16 | 5 | 31.16 |
+
+AC had the lowest median on both cartridges among rooms with at least three complete windows. Its standalone windows ranged from 21.18 to 31.74 fps. The relative costs of CPU work and graphics submission in this room remain unmeasured.
+
+The focused standalone pacing cartridge uses the title menu to load an AC save and plays 1,152 ordinary inputs. The host recreated the 12,816-byte note from tick 25,701 on the newer perfect route and matched every field from a fresh process through the measured interval. After 128 warm-up inputs, the cartridge drains the render queue and times 1,024 inputs with 512 expected drawn frames. The checker compares both endpoint positions, headings and stage times with the host. It reports completed fps and whether the interval reached 30 fps. Two independent builds produced byte-identical 5,914,624-byte diagnostic cartridges. The focused cartridge timing is pending.
+
+From the development worktree, prepare it with `scripts/n64/temple_ac_pacing.sh prepare OUTPUT STANDALONE_FS HOST_SIM RECORDING HOST_CSV SAVED_TICK`, then use `scripts/n64/temple_ac_pacing.sh run OUTPUT`. The run uses a fresh copy of the private Controller Pak. Keep the filesystem, recording, save, ROM and emulator output in the ignored build directory.
+
+### Measuring the playable renderer in AC
+
+The first focused AC builds used the replay renderer. The preparation script now defaults to the Android playtest renderer, including first-person player geometry and the compatibility render queue. Pass `replay` after the saved tick to build the earlier rendering configuration. Both builds run on ares for this comparison.
+
+The room renderer now leaves its saved light list in place when the selected light count and every source already match. One earlier Temple cartridge trace recorded 25,425 such hits and 4,467 misses across the route. The timing impact in AC remains to be measured.
+
+The paired diagnostic cartridges use the same playable renderer, the same 12,816-byte AC save, and byte-identical DragonFS assets and controls. Both built to 5,423,104 bytes. The probe records per-room lighting hits, misses, shading time and cached-color time during the 512-frame window. It transmits the final framebuffer after stopping the timer. This allows the comparison to check whether the room draws and final pixels agree before interpreting a timing change. The two production builds also passed their cartridge filesystem checks for all 213 standalone files and all 2,736 campaign files. Their linked filesystems matched the previous production builds byte for byte. The paired runs are queued behind the active cartridge replay.
+
+### Late Temple pacing in PLACE
+
+Eight campaign timing windows spent entirely in PLACE had a median of 26.08 fps. To repeat a fixed section of that room with the playable renderer, append `android PLACE` to the preparation command above. AC remains the default. The cartridge checks that Max stays in one room on every draw. The verifier checks the reported room against the requested room and requires its lighting counters to account for every measured frame.
+
+The updated perfect route produced a 12,820-byte Temple note at tick 81,000, with 47,450 points, 69 treasures and two hats. Starting a fresh host process from the note reproduced every recorded state through the 128 warm-up and 1,024 measured inputs. The Android-renderer cartridge contained all 214 staged files, and the SDK found no issues in its private Controller Pak. The focused cartridge frame-rate result is pending.
+
+### First-person player lighting in the same room draw
+
+When Max's body is visible, the playable renderer now uses the ordered lights that shaded his room earlier in the same frame. The room cache must have a valid selection and a vertex submission for the current frame and buffer slot. Other draws select the lights directly. This avoids repeating scene and particle light selection for each visible pose.
+
+On the 84,012-input perfect Temple route, a host probe sampled every second tick using the renderer's pose visibility conditions. The initial host build omitted first-person gait and jump advancement. It counted 1,238 eligible samples. Rebuilding with the playable configuration gave 3,608 eligible samples across 23 rooms with one to five selected lights. On every sample, selecting the lights again after querying the other visible rooms returned the same count and byte-identical ordered sources. All 84,013 host state rows matched the original trace. The measured portion of the PLACE fixture contained 193 eligible samples with two lights each.
+
+Both playable cartridges built and passed their embedded filesystem checks. The before and after PLACE fixtures contain identical controls, saved note, expected player states and DragonFS bytes. Cartridge timing and framebuffer comparison are pending.
+
+### Checking the player animation during room pacing
+
+Build the host simulator used for the Android-renderer pacing fixture with `MR64_PLAYER_OPENING=1` so it advances the same jumping and walking animations as the playable cartridge. The following example uses an already converted Temple filesystem and its matching controller recording. Use a private output directory.
+
+```sh
+MR64_START_FIRST=1 MR64_PLAYER_OPENING=1 MR64_SIM_BINARY="$PWD/build/n64/sim-player" \
+  MR64_SIM_LEVEL="$STANDALONE_FS/t1/level.bin" MR64_SIM_RECORDING="$RECORDING" \
+  bash scripts/n64/sim.sh build/n64/sim-player-start.csv feedback <<< STOP
+```
+
+The room preparation command accepts this binary as its host simulator. For the playable profile it records the cold host animation at the first input, after warm-up and at the final input. The cartridge reports the same three samples. The check compares jump time, walking flag, gait, active animation frame and strike pose alongside the existing position, stage clock, timer and image checks.
+
+The fresh 12,824-byte note from tick 81,000 retained the walk cycle. On the host, input one reached walking frame 28.997625351, input 128 reached left resting frame 9, and input 1,152 had no active gait. Each matched the full uninterrupted host route. The 214-file pacing cartridge and private Controller Pak passed their build checks. Its emulator timing and image result are pending.
+
+### Player physics in the slow AC interval
+
+The screenshot-free virtual Android campaign recorded its lowest whole-room
+AC rate of 20.73 fps over inputs 25,321–25,528. A standalone Temple host
+replay reached that interval from the ordinary entrance and wrote a save.
+All 24 fresh-process restores matched the 209 reference player rows through
+the end of the interval. A separate counter recorded zero passive particle
+substeps, including bubbles, across those 208 inputs.
+
+With the optional player timers enabled, the median across the 24 restores
+was 2.568 ms for the timed host simulation sections and 1.988 ms inside
+the player update. The player timer attributed 0.552 ms to advancing bodies,
+0.212 ms to sweeps and zero to the jump query. These are CPU times for the
+whole interval on the host. Cartridge rendering, audio and display waits
+remain outside this measurement.

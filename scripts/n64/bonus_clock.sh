@@ -13,7 +13,7 @@ export MR64_FS_ROOT="$out/fs" MR64_ASSET_OUT="$out/assets"
 archive=$level
 if [[ $level == bonus5 ]]; then archive=Bonus5; fi
 record=$(echo "$level" | tr '[:lower:]' '[:upper:]')
-bash scripts/n64/assets.sh "$archive" "$record.LEV" >"$out/convert.log"
+MR64_STANDALONE_PLAYER_ASSETS=1 bash scripts/n64/assets.sh "$archive" "$record.LEV" >"$out/convert.log"
 mkdir "$out/live-fs"
 cp -R "$out/fs/$archive" "$out/live-fs/t1"
 make -C n64/engine -j8 BUILD_DIR="$out/live-obj" FS_ROOT="$out/live-fs" n5_level_play.z64 >"$out/live-build.log"
@@ -65,6 +65,7 @@ elif [[ $outcome == perfect && $level == bonus8 ]]; then
     check_args=(--collection 48 48 30000)
 elif [[ $outcome == perfect && $level == bonus9 ]]; then
     fixture=fixtures.bonus9_perfect
+    if [[ ${MR64_PLAYER_OPENING:-0} == 1 ]]; then fixture=fixtures.bonus9_opening_perfect; fi
     export MR64_TREASURE_ENTITIES=1
     check_args=(--collection 30 30 30000)
 elif [[ ( $outcome == drums || $outcome == rim || $outcome == perimeter ) && $level == bonus8 ]]; then
@@ -109,3 +110,6 @@ python3 n64/tools/campaign_log.py "$out/ares/log.txt" "$out/rom.csv" "$out/rom-e
 python3 n64/tools/compare_replay.py "$out/host.csv" "$out/rom.csv" >"$out/parity.json"
 python3 n64/tools/check_audio_counters.py "$out/ares/log.txt" >"$out/audio.json"
 python3 n64/tools/check_bonus_result.py "$out/ares/log.txt" "$out/rom.csv" "$outcome" ${check_args[@]+"${check_args[@]}"} >"$out/outcome.json"
+if [[ $outcome == perfect ]]; then
+    python3 n64/tools/bonus_route_pacing.py "$out/ares/log.txt" "$out/rom.csv" >"$out/pacing.json"
+fi

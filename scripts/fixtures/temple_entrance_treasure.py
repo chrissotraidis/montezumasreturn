@@ -26,6 +26,7 @@ class EntranceTreasure(TempleTreasureFinish):
         self.in_shaft = True
         self.ledge_step = 0
         self.stair_step = 0
+        self.stair_distance = math.inf
         self.started = None
 
     def control(self, frame):
@@ -69,10 +70,13 @@ class EntranceTreasure(TempleTreasureFinish):
         if room == "ENTER" and self.phase == "both entrance buttons":
             if self.stair_step < len(self.stairs):
                 tx, tz = self.stairs[self.stair_step]
-                if self.started is None:
+                distance = math.hypot(tx - x, tz - z)
+                if distance < self.stair_distance - .5:
+                    self.stair_distance = distance
                     self.started = now
-                if math.hypot(tx - x, tz - z) < .18:
+                if distance < .18:
                     self.stair_step += 1
+                    self.stair_distance = math.inf
                     self.started = now
                 elif now - self.started > 8:
                     raise ValueError(f"missed entrance staircase waypoint {self.stair_step}")

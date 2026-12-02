@@ -66,6 +66,9 @@ class N64Temple(CompleteTemple):
         if enemy!="WATGEO":
             yield from super().fight(enemy,seconds)
             return
+        yield from self.fight_guard(enemy, seconds)
+
+    def fight_guard(self, enemy, seconds):
         end=self.t+seconds;release=next_attack=0;saw=False
         while self.t<end:
             rows=self.frame.entities.get(enemy,[])
@@ -88,7 +91,7 @@ class N64Temple(CompleteTemple):
                 release,next_attack=self.t+.105,self.t+.38
             if self.t<release:keys.append("shift")
             yield keys
-        raise ValueError("WATGEO standoff fight timed out")
+        raise ValueError(f"{enemy} standoff fight timed out")
 
     def steer_water(self, *args, **kwargs):
         if self.phase == "jump toward the far edge of the first drum":

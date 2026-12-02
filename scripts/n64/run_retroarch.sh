@@ -45,6 +45,9 @@ mupen64plus-rsp-plugin = "parallel"
 mupen64plus-cpucore = "${MR64_RA_CPU:-cached_interpreter}"
 mupen64plus-ForceDisableExtraMem = "False"
 CFG
+# MR64_RA_OPTIONS names an extra core-options file, such as the shipped
+# per-game profile, whose lines override the defaults above.
+if [[ -n ${MR64_RA_OPTIONS:-} ]]; then cat "$MR64_RA_OPTIONS" >>"$out/core-options.cfg"; fi
 set +e
 python3 - "$retroarch" --config "$out/retroarch.cfg" -L "$dylib" --max-frames="$frames" --max-frames-ss \
     --max-frames-ss-path="$out/frame-$frames.png" --verbose "$rom" >"$out/log.txt" 2>&1 <<'PYRUN'

@@ -130,6 +130,7 @@ void montezuma_trace_gameplay_tick(X86 *c) {
     fn_00443cbc(c);
     static int tried;
     static FILE *motion, *campaign;
+    static int trace_orientation;
 #if defined(TARGET_OS_IOS) && TARGET_OS_IOS
     static int probe_clock;
 #endif
@@ -150,11 +151,13 @@ void montezuma_trace_gameplay_tick(X86 *c) {
             if (probe_clock)
                 probe_columns = ",host_uptime_ns";
 #endif
+            trace_orientation = getenv("MONTE_CAMERA_ORIENTATION") != NULL;
             setvbuf(campaign, NULL, _IOLBF, 0);
             fprintf(campaign, "%s,level,room,campaign_index,campaign_enabled,level_mode,state,exit_flag,"
                     "replay,checkpoint,best_time_recorded,lives,score,treasure,treasure_total,health,air,"
                     "timer,stage_seconds,sim_dt,next_dt,locomotion,combat_phase,combat_type,active_scans,"
-                    "pressed_scans,enemies_killed,enemy_total%s\n", columns, probe_columns);
+                    "pressed_scans,enemies_killed,enemy_total%s%s\n", columns, probe_columns,
+                    trace_orientation ? ",camera_roll,recovery_phase,recovery_seconds,view00,view01,view02,view10,view11,view12,view20,view21,view22" : "");
         }
     }
     const int entities = montezuma_entity_trace_enabled();
@@ -184,6 +187,12 @@ void montezuma_trace_gameplay_tick(X86 *c) {
         if (probe_clock)
             fprintf(campaign, ",%llu", (unsigned long long)os_monotonic_ns());
 #endif
+        if (trace_orientation) {
+            fprintf(campaign, ",%.9g,%.9g,%.9g", guest_float(0x006fdc8cu),
+                    guest_float(player + 0x23fu), guest_float(player + 0x243u));
+            for (unsigned i = 0; i < 9; ++i)
+                fprintf(campaign, ",%.9g", guest_float(0x006fead8u + 4u * i));
+        }
         fputc('\n', campaign);
     }
     if (entities)

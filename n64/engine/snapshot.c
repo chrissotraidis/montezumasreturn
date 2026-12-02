@@ -97,8 +97,23 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
     p.jump_timer=real(io,p.jump_timer); p.jump_spent=boolean(io,p.jump_spent);
     p.room=(int16_t)number(io,(uint16_t)p.room,2); p.grounded=boolean(io,p.grounded);
     reals(io,p.ground_v,3);
-    p.contact_count=(int)number(io,(uint32_t)p.contact_count,1);
-    if (p.contact_count>PLAYER_MAX_CONTACTS) { io->good=false; return; }
+    // Older notes stored only the count. A slide in contact also needs
+    // the preceding load to reproduce friction on the first resumed substep.
+    unsigned contacts = (unsigned)p.contact_count;
+    if (io->mode == 0 || io->mode == 2) {
+        const float zero_load[3] = {0};
+        if (contacts > PLAYER_MAX_CONTACTS) { io->good = false; return; }
+        if (contacts && memcmp(p.previous_load, zero_load, sizeof zero_load))
+            contacts |= 0x80u;
+    }
+    contacts = number(io, contacts, 1);
+    p.contact_count = (int)(contacts & 0x7fu);
+    if (p.contact_count > PLAYER_MAX_CONTACTS || contacts == 0x80u) {
+        io->good = false;
+        return;
+    }
+    if (contacts & 0x80u) reals(io, p.previous_load, 3);
+    else memset(p.previous_load, 0, sizeof(p.previous_load));
     for (int i=0;i<PLAYER_MAX_CONTACTS;++i) {
         contact_t *c=&p.contacts[i];
         reals(io,c->n,3); c->depth=real(io,c->depth); reals(io,c->v,3);
@@ -111,7 +126,26 @@ static void player_fields(io_t *io,snapshot_state_t *state) {
         if (i<p.seen_count && (p.seen[i]<0 || p.seen[i]>=state->world->room_count)) io->good=false;
     }
     p.health=real(io,p.health); p.surface_rate=real(io,p.surface_rate);
-    p.attack_phase=(uint8_t)number(io,p.attack_phase,1); p.attack_kind=(uint8_t)number(io,p.attack_kind,1);
+    p.attack_phase=(uint8_t)number(io,p.attack_phase,1);
+    // The legacy kind occupies the low two bits. A directional pose is
+    // present only for an active strike. Straight and idle notes retain
+    // their exact prior representation.
+    if ((io->mode==0 || io->mode==2) && (p.attack_kind>ATTACK_KICK || p.strike_pose>STRIKE_STOMP))
+        io->good=false;
+    unsigned strike=number(io,p.attack_kind | (p.strike_pose << 2) | (p.walk_variant ? 32u : 0u) | (p.walking ? 64u : 0u) | (p.jump_pose_seconds!=0 ? 128u : 0u),1);
+    p.jump_pose_seconds=(strike & 128u) ? real(io,p.jump_pose_seconds) : 0;
+    if (p.jump_pose_seconds<0 || p.jump_pose_seconds>JUMP_POSE_DURATION) io->good=false;
+    p.walking=(strike & 64u)!=0;
+    p.walk_variant=(strike & 32u) ? number(io,p.walk_variant,1) : GAIT_WALK;
+    if ((strike & 32u) && (!p.walk_variant || p.walk_variant>GAIT_LEFT_REST || p.walking!=(p.walk_variant<GAIT_RIGHT_REST))) io->good=false;
+    bool ground_pose=p.walking || p.walk_variant>=GAIT_RIGHT_REST;
+    p.walk_frame=ground_pose ? real(io,p.walk_frame) : 0;
+    if (ground_pose && (p.jump_pose_seconds!=0 || p.walk_frame<0 || p.walk_frame>=gait_frame_limit(p.walk_variant))) io->good=false;
+    strike &= 31u;
+    p.attack_kind=strike & 3;
+    p.strike_pose=strike >> 2;
+    if (p.strike_pose>STRIKE_STOMP || (p.strike_pose && (!p.attack_phase || !p.attack_kind)) ||
+        (p.strike_pose>=STRIKE_AIR_KICK && p.attack_kind!=ATTACK_KICK)) io->good=false;
     p.attack_spent=boolean(io,p.attack_spent); p.attack_timer=real(io,p.attack_timer);
     p.attack_serial=number(io,p.attack_serial,4); p.rope=(int16_t)number(io,(uint16_t)p.rope,2);
     p.rope_cooldown=real(io,p.rope_cooldown);
@@ -545,12 +579,32 @@ static bool fields(io_t *io,snapshot_state_t *state) {
         memset(state->events->inventory_counts,0,(size_t)state->events->inventory_items*sizeof(uint32_t));
     }
     if (io->fall_view) {
-        const bool fall=boolean(io,state->player->fall_view);
-        if (io->mode==1) state->player->fall_view=fall;
+        player_t *p=state->player;
+        const bool writing=io->mode==0 || io->mode==2;
+        if (writing && (!isfinite(p->dizzy_elapsed) || p->dizzy_elapsed<0)) return false;
+        const unsigned flags=(p->fall_view ? 1u : 0u) | (writing && p->dizzy_elapsed>0 ? 2u : 0u)
+                             | (writing && p->view_settling ? 4u : 0u) | (p->spawn_fall_view ? 8u : 0u);
+        const unsigned view=number(io,flags,1);
+        if (view>15 || ((view&8) && !(view&1)) || ((view&4) && !(view&2)) || ((view&2) && !state->world->landing_impacts)) return false;
+        const float elapsed=(view&2) ? real(io,p->dizzy_elapsed) : 0;
+        if ((view&2) && (elapsed<=0 || elapsed>=3)) return false;
+        if (view&4) {
+            float rotation[4],norm=0;
+            for (int k=0;k<4;++k) {
+                rotation[k]=real(io,p->view_rotation[k]);
+                norm+=rotation[k]*rotation[k];
+            }
+            if (!(norm>.999f && norm<1.001f)) return false;
+            if (io->mode==1) memcpy(p->view_rotation,rotation,sizeof rotation);
+        }
+        if (io->mode==1) p->view_settling=(view&4)!=0;
+        if (io->mode==1) { p->spawn_fall_view=(view&8)!=0; p->fall_view=(view&1)!=0; p->dizzy_elapsed=elapsed; }
     } else if (io->mode==1) {
         // Older records did not store a separate automatic target. Resume
         // their former stateless rule rather than inherit the live player.
         player_t *p=state->player;
+        p->dizzy_elapsed=0; p->view_settling=false;
+        p->spawn_fall_view=false;
         p->fall_view=!p->water_mode && p->rope<0 && !p->grounded && p->v[1]<-5;
     }
     scene_light_fields(io,state);

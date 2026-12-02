@@ -8,6 +8,7 @@ label="${3:?fresh label}"
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 2
 case "${4:-normal}" in
     normal) fixture=fixtures.cat_caves_n64_live ;;
+    shaft-camera) fixture=fixtures.cat_caves_shaft_camera ;;
     pipe-pearls) fixture=fixtures.cat_caves_pipe_pearls; export MR64_TREASURE_ENTITIES=1 ;;
     key-shelf) fixture=fixtures.cat_caves_key_shelf; export MR64_TREASURE_ENTITIES=1 ;;
     turtle-rings) fixture=fixtures.cat_caves_turtle_pearls; export MR64_TREASURE_ENTITIES=1 ;;

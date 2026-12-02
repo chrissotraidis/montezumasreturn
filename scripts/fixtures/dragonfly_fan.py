@@ -12,9 +12,7 @@ class DragonflyFanRoute:
         ):
             yield from self.steer((x, z), duration)
         self.checkpoint("entered DIVE with both original keys", ("DIVE",))
-        yield from self.steer((-4.35, -14.17), 1.28)
-        self.phase = "descend beside the original DIVE bridge"
-        yield from self.wait_for(lambda: self.f("player_y") < 1.05, 9)
+        yield from self.descend_to_sockets()
         self.checkpoint("at the original DIVE sockets", ("DIVE",))
         yield from self.steer((-2.11, -14.56), 1.16)
         yield from self.steer((-2.11, -13.61), .83)
@@ -27,6 +25,11 @@ class DragonflyFanRoute:
         if not self.active("OCF1") or not self.active("FANFORCE"):
             raise ValueError("second original key did not open the air shaft")
         self.checkpoint("seated the second original octopus key")
+
+    def descend_to_sockets(self):
+        yield from self.steer((-4.35, -14.17), 1.28)
+        self.phase = "descend beside the original DIVE bridge"
+        yield from self.wait_for(lambda: self.f("player_y") < 1.05, 9)
 
     def take_updraft(self):
         for x, z, duration in ((-2.11, -23.0, 1.12), (-3.35, -21.70, .88), (-4.55, -20.45, .74)):

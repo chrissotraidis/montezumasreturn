@@ -181,22 +181,33 @@ void music_pump(void) {
         data_cache_hit_invalidate((void *)first,bytes);
         ++cached_buffers;
         uint64_t block_energy=0;
-        uint32_t block_peak=peak,block_clipped=0;
-        const uint32_t previous_clipped=clipped;
+        // Reuse each square for RMS and peak detection. Only buffers that
+        // reach the clipping threshold need a second pass for clip locations.
+        uint32_t largest_square=0;
+        int peak_value=0;
         for (int i=0;i<2*frames;++i) {
-            const int32_t value=samples[i];
-            const uint32_t magnitude=(uint32_t)abs(value);
-            if (magnitude>block_peak) block_peak=magnitude;
-            if (magnitude>=32767) {
-                if (previous_clipped+block_clipped<4)
+            const int value=samples[i];
+            const uint32_t square=(uint32_t)(value*value);
+            block_energy+=square;
+            if (square>largest_square) {
+                largest_square=square;
+                peak_value=value;
+            }
+        }
+        const uint32_t block_peak=(uint32_t)abs(peak_value);
+        if (block_peak>peak) peak=block_peak;
+        if (block_peak>=32767) {
+            for (int i=0;i<2*frames;++i) {
+                const int value=samples[i];
+                if (abs(value)<32767) continue;
+                if (clipped<4)
                     debugf("MR64 audio clip frame=%llu channel=%d value=%ld track=%d\n",
                            (unsigned long long)(rendered+i/2),i&1,(long)value,
                            current>=0 ? slots[current].track : -1);
-                ++block_clipped;
+                ++clipped;
             }
-            block_energy+=(uint64_t)(value*value);
         }
-        peak=block_peak;clipped+=block_clipped;energy+=block_energy;
+        energy+=block_energy;
         // Compare the bounded startup window, including AI-buffer reuse.
         if (cache_audit_left) {
             for (int i=0;i<2*frames;++i) cache_mismatches+=samples[i]!=pcm[i];
@@ -239,10 +250,16 @@ void music_dump_capture(void) {
 void music_dump_pcm(const int16_t *samples,uint32_t frames,int rate) {
     debugf("MR64PCM BEGIN %d 2 %lu\n", rate, (unsigned long)frames);
     static const char hex[] = "0123456789abcdef";
-    char line[1025];
-    for (uint32_t i = 0; i < frames * 2; i += 256) {
+#ifdef MR64_SHORT_FRAME_ROWS
+    // Leave room for the message prefix in Android's 250-byte ISViewer buffer.
+    enum { SAMPLES_PER_LINE = 48 };
+#else
+    enum { SAMPLES_PER_LINE = 256 };
+#endif
+    char line[4*SAMPLES_PER_LINE+1];
+    for (uint32_t i = 0; i < frames * 2; i += SAMPLES_PER_LINE) {
         uint32_t n = frames * 2 - i;
-        if (n > 256) n = 256;
+        if (n > SAMPLES_PER_LINE) n = SAMPLES_PER_LINE;
         for (uint32_t j = 0; j < n; ++j) {
             const uint16_t v = (uint16_t)samples[i+j];
             for (int k = 0; k < 4; ++k) line[4*j+k] = hex[v >> (12-4*k) & 15];

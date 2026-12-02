@@ -73,7 +73,7 @@ static bool cat_lair_check(const frontend_t *m,unsigned tick,const level_t *leve
     if (m->stage==STAGE_TEMPLE) return false;
     const char *room=level->world.rooms[p->room].name;
 #ifdef MR64_FULL_LAIR_ROUTE
-    if (m->stage>=STAGE_LAIR) return full_lair_check(m,tick,room,p,events,actors,campaign);
+    if (m->stage>=STAGE_LAIR) return full_lair_check(m,tick,level,room,p,events,actors,campaign);
 #endif
     if (m->stage==STAGE_CAT && !tick &&
         (strcmp(room,"NEWJAG") || events->complete || events->points!=40900 || campaign->lives!=2))

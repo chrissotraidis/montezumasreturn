@@ -61,12 +61,31 @@ class ProfileGateTests(unittest.TestCase):
         def inspect(lines, totals=total):
             return GATE.temple_intervals("\n".join(lines), totals, 26525)
         self.assertEqual(inspect(records)["below_30"], 0)
+        self.assertEqual(inspect(records)["frame_counter"], "frames")
+        presented = [f"{line} presented={int(line.split('frames=')[1]) - 1}" for line in records]
+        current = inspect(presented)
+        self.assertEqual(current["frame_counter"], "presented")
+        self.assertEqual(current["windows"][0]["frames"], 499)
+        self.assertEqual(current["windows"][-1]["frames"], 264)
+        self.assertFalse(inspect([records[0], *presented[1:]])["valid"])
+        self.assertFalse(inspect([records[0] + " presented=501", *presented[1:]])["valid"])
         slow = inspect(records, dict(total, elapsed_us=426000000))
         self.assertEqual(slow["below_30"], 1)
         self.assertEqual(slow["slowest"]["start_tick"], 26000)
         self.assertFalse(inspect(records[1:])["valid"])
         self.assertFalse(inspect([records[0], *records])["valid"])
         self.assertFalse(inspect(records, dict(total, frames=12999))["valid"])
+
+    def test_final_progress_at_exact_multiple_includes_the_completion_fence(self):
+        lines = ("MR64 profile progress=1000 elapsed_us=16000000 frames=501 presented=500\n"
+                 "MR64 profile progress=2000 elapsed_us=32000000 frames=1001 presented=1000")
+        timing = dict(frames=1001, elapsed_us=33000000)
+        result = GATE.profile_intervals(lines, timing, 2000)
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["windows"][-1]["frames"], 501)
+        self.assertEqual(result["windows"][-1]["elapsed_us"], 17000000)
+        self.assertEqual(result["below_30"], 1)
+        self.assertFalse(GATE.profile_intervals(lines, dict(timing, frames=1000), 2000)["valid"])
 
     def test_legacy_profile_is_identified_separately(self):
         report=self.report(schema=None)

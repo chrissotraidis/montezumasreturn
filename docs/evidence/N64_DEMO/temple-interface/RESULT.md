@@ -48,7 +48,7 @@ Production source `8bd531c`. Each byte order is 5,275,648 bytes. The .n64 SHA-25
 
 During the normal Temple route, five treasures arrive in 1.039428 seconds. The original highlight stayed on through the whole group. The revised HUD shows the number gained in the current sequence beside the gem after the second pickup. It restores the level total 1.25 stage seconds after the last one. Single pickups keep the usual count. The counter occupies the existing treasure panel. Nintendo's Super Mario 64 manual shows collection counts separate from the health meter on the in-game display (printed pages 16–17). The grouping interval here comes from the Temple route. [Manual](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_SuperMario64_EN.pdf)
 
-The full ares route showed +2 at 326.733093 seconds, +5 at 327.724548 seconds and 6/84 at the sample at 329.259705 seconds. All 26,526 states matched, with zero position error. The cartridge completed 13,484 frames at 30.561223 fps, used at most 7,723,008 bytes, and submitted 14,129,152 stereo frames without clipping or underruns. The stage ended at SEEYA with 12,700 points, eight treasures and two hats. The native event-order, regeneration, pickup cue, music and residency checks passed. Build n4_treasure_burst.z64 with the ordinary full Temple recording and run av_log.py with --treasure-burst. All four completed framebuffer and PCM windows passed. The separate retained-frame test covers batched pickups, expiry, a new group and a save restore during the notice.
+The full ares route showed +2 at 326.733093 seconds, +5 at 327.724548 seconds and 6/84 at the sample at 329.259705 seconds. All 26,526 states matched, with zero position error. The cartridge completed 13,484 frames at 30.561223 fps, used at most 7,723,008 bytes, and submitted 14,129,152 stereo frames without clipping or underruns. The stage ended at SEEYA with 12,700 points, eight treasures and two hats. The native event-order, regeneration, pickup cue, music and residency checks passed. Build n4_treasure_burst.z64 with the ordinary full Temple recording and run av_log.py with --treasure-burst. All four completed framebuffer and PCM windows passed. The separate retained-frame test covers batched pickups, expiry, a new group and a save restore during the notice. All five pearl sounds are also measurable in the retained gameplay mix. [Stereo waveform comparison](../../../N64_AUDIO.md#five-overlapping-temple-treasure-sounds-in-the-gameplay-mix)
 
 All 48 frontend images matched the stick-navigation candidate in ares, with one Controller Pak save and two exact restores. Gopher64 v1.2.2 cold-booted the interactive .n64 through title, play, pause and resume. Physical hardware review is pending. The private bundle and treasure-run.png are in build/n64/review/temple-burst-20261128. Source 5c3763c produced .n64 SHA-256 35acb1229e11feb060194e8ca21786566fddd78a0422afff9698d78122dbe5ad and .z64 SHA-256 278df2c1e7d5dda2f59ae761584167c87ae0bbf69ddfd8b401f31611c8382176. The review ZIP SHA-256 is b4ec6dc5d5eff90104534b669b3188840130564c650b8d24ca4add6b7e2d2d0c.
 
@@ -316,3 +316,1338 @@ Gopher64 v1.2.2 built from unmodified upstream source booted that little-endian 
 Both production builds emitted identical 5,292,032-byte cartridges in each byte order. The ordinary interactive run consumed 27,246 fixed-clock inputs. All 55 sampled states matched through SEEYA. Results showed eight treasures, two hats, 12,700 stage points and 20,200 total. Play Again restarted Temple. The mixer submitted 14,858,752 stereo frames with zero clipping, underruns and audited cache mismatches. The full reference replay averaged 30.70 fps. Its slowest thousand-input interval averaged 22.61 fps.
 
 The frontend cartridge saved once and restored twice. Its 49 captures matched the prior frontend pixel for pixel. The exact production cartridge presented its Expansion Pak notice at 4 MiB and cold-restored the same note across two Gopher64 launches. The private ZIP and extracted launcher are under `build/n64/review/temple-fenced-20261128/`. ZIP SHA-256 is `fd1c47ccab5603b1a68594f18f2396ca70500001490e9ead386e29fe68cc23db`. Each packaged member was verified. Console timing, analog output and physical Pak persistence still need hardware.
+
+## First-person limbs during the opening fall
+
+In the native Mac reference, Max's limbs enter the lower viewport during the
+initial downward-facing fall in CANNY. The ares cartridge opening and the
+Android ParaLLEl compatibility opening showed the scenery without Max. This
+is an open rendering defect in both review builds. The original models and
+all seven named textures used by the arms and legs are present across the
+retail main and Temple archives.
+
+The headless Mac reference exposed both player body caches on 76 consecutive
+ticks with neutral input. The nine leg joints played MNTFALL at 24 frames per
+second. The 23 arm joints had ARMSROPE selected at 30 frames per second.
+A clip being selected describes the cached pose. Visibility and the final
+camera-space placement still need their own checks.
+
+The cartridge animation sampler, compiled on the host, reproduced all 2,432
+local joint transforms. The largest component error was 0.000000762 against
+a tolerance of 0.00002. This covers the two opening poses. The relative body
+transforms, visibility and rasterized output are still outstanding.
+
+To repeat the numerical comparison, run the native feedback fixture with
+Temple direct entry, PLAYER selected and MONTE_ANIMATION_TRACE pointing to
+animation.csv in its private output directory. Compile n64/host/animation_probe.c
+with n64/engine/animation.c and floating-point contraction disabled. Then run
+
+```sh
+python3 n64/tools/check_player_opening_pose.py local/retail-us/DATA/main.wpr \
+  "$private_native_output" "$animation_probe"
+```
+
+### Isolating the boots and trousers
+
+Three private native runs disabled the leg model, arm model or both on copies
+of the retail data. Max's position, camera and stage time matched the original
+through the neutral opening. On all 24 sampled gameplay pictures the legless
+and completely bodyless images were identical. Removing the legs changed
+2,729 to 2,949 pixels of the 320 × 200 frame. The visible trousers and boots
+in this fall therefore come from MLEGS. ARMS still has a live pose cache.
+
+The native body origins follow the player and heading. For the opening drop,
+the legs are 0.018 world units below Max's origin and the arms are 0.2 units
+above it. A neutral descent and a second descent with a held right turn gave
+684 body frames. The largest position error against the authored offsets
+was 0.0000061 world units, and the largest rotation component error was
+0.000000116. Enable MONTE_PLAYER_FRAME_TRACE with the path body-frames.csv
+beside the animation trace to repeat that check.
+
+A longer 541-tick native run reached the cave, moved forward and strafed in
+both directions. Eight selected clips accounted for all 17,312 observed
+joint transforms. The host build of the cartridge sampler matched them
+within 0.000000954 per component. This included all 162 side-kick joints
+using the retail track indices on the differently named kick skeleton.
+
+The experimental Temple build uses the same object batches, joint sampler,
+body offsets, world depth and textures as the stage renderer for the falling
+leg model. To build it from normal source, run
+
+```sh
+MR64_PLAYER_OPENING=1 bash scripts/n64/demo.sh temple-opening-review rdp-compat
+```
+
+The opt-in build adds ten player files. All 202 existing staged files,
+including the save identity, matched the private compatibility release.
+Only the opening descent in CANNY and FUNNEL currently draws the model.
+
+### Standing punch and front kick
+
+The private headless retail run pressed Shift to punch and Space to kick in
+the first cave. The arm model selected ARMSHURC and the leg model selected
+MNTFKICK. In both moves the pose advances to frame five, holds and retracts.
+The Mac animation trace captured 21,792 joint transforms in 681 ticks.
+The cartridge sampler reproduced all of them within 0.000001013 per
+component, including 7,383 arm-punch and 279 front-kick joint samples.
+
+The experimental renderer now selects these two clips from ordinary N64
+controller actions. It derives their poses from the existing saved strike
+and recovery timers. The existing cartridge timers approximate the original
+hold and release behavior. Native pose samples establish clip geometry;
+phase-matched strike pictures on the cartridge remain pending. The opening
+fall and both combat actions have separate fenced matrix storage as needed.
+
+The normal assembled build supports the same option. The shared limb assets
+reside under the Temple directory and can be loaded from any stage, including
+a direct save load. The boss-start compatibility build contains 2,735 files
+in a 62,308,352-byte cartridge. Its 2,725 existing files matched the prior
+compatibility campaign byte for byte, including all 27 save identities and
+both ending streams. The ten additional files are the player bodies, poses,
+texture table and seven textures. This is a filesystem comparison; a complete
+campaign playthrough with the experimental renderer is still outstanding.
+
+```sh
+MR64_PLAYER_OPENING=1 bash scripts/n64/campaign_assets.sh player-review boss-starts rdp-compat
+```
+
+For the native input fixture, use scripts/fixtures/temple_player_poses.py at
+a 16 ms pinned clock step. It continues the standing strikes with forward
+and backward walking, strafes and a turn. From tick 650, the forward/backward
+rate matched all 127 walking samples using the magnitude of the full velocity
+vector, capped at 3.5 units per second, scaled to 50 animation frames per
+second and reversed for backward travel. Turning in place can animate the
+strafe pose with zero translational speed.
+
+In a separate 1,011-tick native check, each punch and kick was repeated
+while moving forward, backward, strafing, turning and jumping. A left turn
+with punch selected the right hook (ARMSRHK), while a right turn selected
+the left hook (ARMSLHK). The corresponding kicks selected MNTRKICK and
+MNTLKICK. There were also airborne side kicks (MNTSKICK). Comparing the
+full player clip bundle with the native joint cache passed all 32,352
+samples, with maximum component error 0.000001013. The current trial
+renders the straight punch and front kick; it still needs controller-driven
+selection for the hooks, roundhouse kicks and airborne side kick.
+
+### Directional strikes from ordinary controller input
+
+Two more runs of the native Mac game exercised held turns, released turns,
+reversals and airborne attacks. A left turn on the punch input selected the
+right hook even when Max was still rotating right. Releasing the stick before
+punching selected the straight punch even while he was still rotating. The
+same rule selected the opposite-leg roundhouse on a turning kick. With Max
+airborne, a held turn still selected the roundhouse. A kick with neither turn
+held selected the side kick.
+
+The opt-in Temple cartridge now chooses those clips on the attack input and
+keeps the selection through recovery. The controller probe covers ground and
+air attacks, both turn directions and releasing the turn during a strike.
+The compatibility Temple cartridge built with 212 verified files. An Android
+cartridge frame comparison is pending.
+
+Checking the nine clips actually shipped in this trial against the Mac
+joint cache matched all 26,961 comparable joint samples. The largest
+component error was 0.000001013. The reference also contained 5,391
+samples from clips outside the trial bundle.
+
+The assembled directional-strike candidate also built with normal starts,
+boss starts, bonuses and both ending streams. The cartridge audit verified
+all 2,735 staged files inside the 62,324,736-byte playable image.
+
+### Android cartridge captures of punches and kicks
+
+The Android arm64 ParaLLEl core accepted ordinary emulated controller
+input from the title through the cave. Separate runs captured the earlier
+bodyless cartridge, the standalone strike trial and the assembled standing
+strike trial. At cave-relative video callbacks 86 and 94 the two trials
+show Max's arm extending and retracting. At callback 132 both show the boot
+projecting into the cave. The corresponding bodyless frames show the floor.
+
+A second pair of runs checked the directional standalone cartridge. Captures
+at offsets 82 and 132 show opposite arms swinging in from opposite edges
+after left and right turn punches. Offsets 182 and 232 show opposite boots
+on turn kicks, and offset 282 shows the side kick after a jump. The run
+returned to Pause and the core delivered 674,412 stereo frames. The image
+check establishes which limb is visible for those inputs. Native joint
+comparisons above cover the animation data. Exact attack silhouette alignment
+against matched Mac camera frames and physical-controller checks remain open.
+
+### Cave lighting on the first-person body
+
+The standing forearm in the previous Android cartridge was visibly brighter
+than in the Mac game. The opt-in renderer now animates the face normals
+with the joints and shades the skin, clothes and boots with the active
+room lights and the original palette brightness curve. The material table
+contains 281 entries. The vertex storage covers 436 packed pairs when both
+models draw. Rooms with no selected light use prepared ambient colors.
+
+The Android ParaLLEl probe waited another 300 video callbacks after entering
+the cave before pressing punch and kick. At 240 × 180 review resolution,
+five-by-five patches on the forearm and trouser leg gave these median RGB
+values. These samples compare locally corresponding surfaces. The original
+and cartridge cameras and attack frames are not registered pixel for pixel.
+
+| Surface | Native Mac | Previous cartridge | New cartridge |
+| --- | --- | --- | --- |
+| Forearm | 73, 51, 38 | 177, 133, 104 | 40, 28, 21 |
+| Trouser leg | 28, 14, 8 | 101, 51, 37 | 36, 20, 13 |
+
+For the Mac samples, crop the gameplay window at (56,36) to (261,164)
+exclusive in native fixture frames 780 and 855, then resize to 240 × 180.
+The patch centers are (66,123) and (136,137). The cartridge centers are
+(66,117) for the forearm in both builds and (122,151) and (117,145) for the
+old and new trouser samples. The cartridge offsets are 374 and 436 relative
+to each run's cave marker.
+
+Shading every corner independently took 785 video callbacks from starting
+the game to the cave marker on this Android probe. Sharing illumination
+across adjacent corners with the same material on the same rigid part took
+652 callbacks, compared with 606 for the old fixed shading. The optimized
+trial reached Pause after both strikes and delivered 794,191 stereo frames.
+The forearm still measures darker than the native sample, and the opening
+still costs more to draw. These measurements are from the Android virtual
+device. The lighting trial remains opt-in.
+
+The assembled lighting trial passed the 2,736-file cartridge check at
+62,341,120 bytes. Compared with the previous assembled directional build,
+only the player's object geometry changed and one player lighting table
+was added. Every stage, save identity and ending asset remained byte-identical.
+The full campaign entered the cave from its title on Android, responded to
+both attacks, reached Pause and delivered 795,537 stereo frames.
+
+### First-person visibility and Temple pacing
+
+The renderer now bounds each rigid player mesh from its packed vertices.
+At draw time it transforms the bounds with that joint's current pose and
+expands the box by one near-plane distance on each side. A mesh outside
+the camera frustum skips matrix upload, lighting and drawing.
+
+Two arm64 Android ParaLLEl diagnostic ROMs drove the normal title, drop,
+landing, straight and turning attacks, jumping side kick and a downward look
+during a front kick with the same scripted controller samples. The reference
+drew every player mesh. Both calculated a 32-bit fingerprint over all 76,800
+RGBA16 pixels after the RDP finished each gameplay frame. All 501 frame
+fingerprints matched: 175 in CANNY, 132 in FUNNEL and 194 in NGCAVE. This
+included 90 frames of active strikes. A smaller 0.025-unit margin differed
+on frames 517 and 518 during the downward-looking kick recovery. The final
+0.10-unit margin passed both frames and the remainder of the run.
+
+With the ordinary standalone cartridge, the Android probe took 610 video
+callbacks from Start Temple to the cave marker, down from 652 with all
+lit meshes submitted. The earlier fixed-shading cartridge took 606.
+The lighting trial's second FPS sample rose from 25.53 to 28.56. These are
+emulator measurements. All 213 standalone files and all 2,736 assembled
+cartridge files matched the previous lighting trial byte for byte. The
+assembled cartridge reached the cave in 609 callbacks, displayed both
+strikes, paused, and delivered 773,675 stereo frames.
+
+To reproduce the framebuffer comparison, use a standalone Temple demo build's
+filesystem and object directory. With the N64 SDK environment active, set
+`MR64_PLAYER_OPENING=1` and `MR64_RDP_COMPAT=1` and build the
+`n4_player_view_ref.z64` and `n4_player_view.z64` targets with the engine
+Makefile. Run each ROM from a fresh boot through its completion marker,
+capture the ISViewer log, then run:
+
+```sh
+python3 n64/tools/check_player_view.py reference.log candidate.log
+```
+
+### Jumping and looking down in Temple
+
+Three jumps in the original cave used ordinary Ctrl with Page Down held.
+The native game drew the knees rising, then the boots extending beneath the
+camera. The jump clip MNTJUMPY advanced at 60 animation frames per simulation
+second. Across four native recordings, all 234 samples in 12 jump intervals
+agreed with that rate within 0.000031 frames. Releasing jump did not rewind
+the legs. A kick interrupted them. The separate 555-tick downward-view
+fixture contributed 639 jump joints and 144 stomp joints. All 15,920
+comparable joint transforms in that fixture matched the packaged sampler
+within 0.000000865 per component.
+
+A further 36 native input combinations varied pitch, strike and airborne
+state. Another 48 tested pressing or releasing the glance on the attack tick,
+including attacks while turning. Retail evaluates the previous camera pitch.
+At negative pitch, an airborne kick selects MNTSTOMP even with a turn held.
+A grounded kick or punch at negative pitch does not start. Pressing the
+downward glance and strike together from level view still allows the ordinary
+strike. Upward glances allow the ordinary straight or turning attack.
+
+The opt-in cartridge starts the leg clock on an actual dry takeoff. A
+level-view airborne punch can show the arms and jumping legs together.
+On Android ParaLLEl, three controller jumps under a downward glance showed
+Max's rising knees and extending boots. The last kick displayed both boots
+in the stomp. The same view in the previous cartridge showed only the floor
+during an ordinary jump. The two rendering probes again matched all 501
+frame fingerprints, including 12 active stomp frames. Both probes included the new pose selection.
+
+To repeat the Mac run, use scripts/fixtures/temple_jump_view.py with the
+Temple direct entry, PLAYER entity filter, animation trace, five-presentation
+capture interval and 16 ms pinned clock. The resting stance visible between
+jumps in these native captures is still missing from the cartridge. Retail
+also varies the attack hold duration; exact held-stomp timing remains open.
+
+The assembled campaign trial also completed the three-jump control sequence
+on Android, returned to Pause and delivered 858,993 stereo frames. The
+62,357,504-byte playable image passed the full 2,736-file check. Its only
+changed staged file relative to the visibility build was the player animation
+bundle. Stage save identities and both ending streams matched.
+
+### Standing boots before takeoff and after landing
+
+The opt-in first-person player renderer now draws the settled MNTRSTAN pose
+when Max looks down on dry ground. The Mac stance settles at animation frame
+9.999. The port uses that endpoint for either leading foot while Max is at
+rest relative to the floor. Walking, turning, and the brief transition into
+or out of the stance still need their own animation comparisons.
+
+We replayed the same Mac input fixture with and without the visible legs.
+On Android we paired each new cartridge with the preceding jump cartridge
+under the same controls. The checker crops the original Mac game viewport,
+resizes both platforms to 160 by 120 and isolates pixels whose largest RGB
+channel change exceeds 12 within each platform. It rejects pairs with changes
+in the top 35 rows. These figures measure the visible outline of the boots
+and legs in two poses. They do not measure texture, lighting or motion.
+
+| Moment | Mac presentation | Standalone / campaign callback | Pixels in both outlines / either outline | Overlap |
+| --- | ---: | ---: | ---: | ---: |
+| Looking down before takeoff | 830 | 1336 / 1340 | 2122 / 2412 | 87.98% |
+| Settled after landing | 930 | 1428 / 1432 | 2119 / 2435 | 87.02% |
+
+Run `python3 n64/tools/check_player_stance.py MAC MAC_WITHOUT_LEGS ROM PREVIOUS_ROM`
+with the four corresponding PPM captures. Both Android builds gave the same
+outline counts. The assembled campaign reached the cave at callback 982 and
+paused at 1667 after the control sequence, delivering 858,995 stereo frames.
+The 501-frame reference-versus-culled rendering check matched in all three
+rooms, including 12 stomp frames. All 224 host tests passed. Of the 2,736
+staged campaign files, only the Temple player animation bundle changed from
+the preceding midair-save build.
+
+### Holding and releasing the airborne stomp
+
+The interactive Temple and campaign cartridges now track how long kick is held
+during a downward-looking airborne stomp. A tap gives Max time to extend his
+boots. A longer press holds frame five until release, contact with the floor,
+or the roughly 0.6-second limit. The first recovery frame also accounts for
+the fraction of the simulation tick left after extension.
+
+In a fresh, private Mac Temple game, the fixture jumped from the cave floor
+twelve times, first varying hold duration and then delaying the press into
+the descent. The table shows the active phase for a press eight updates after
+takeoff. Each row was followed by 0.256 seconds of recovery.
+
+| Button hold | Mac active updates at 32 ms | Mac active updates at 16 ms |
+| ---: | ---: | ---: |
+| 32 ms | 2 | 4 |
+| 64 ms | 2 | 4 |
+| 128 ms | 4 | 8 |
+| 384 ms | 12 | 24 |
+| 768 ms | 18 | 37 |
+| 1280 ms | 18 | 37 |
+
+The host player probe matched those six durations at both rates on a flat
+floor with an early jump press. It also checked the first extension and
+retraction animation frames. The Mac descent series illustrates an additional
+dependency on landing time: holding for 1280 ms starting 15, 20 and 25 updates
+after takeoff produced 16, 12 and 6 active updates in the combined 32 ms
+fixture. Exact landing-tick agreement on that cave route remains to be measured
+on the cartridge.
+
+To reproduce the native 32 ms trace, use the private host diagnostic with
+the following arguments. The 16 ms trace used an 8 ms pinned clock and
+doubled each input duration and offset in ticks.
+
+```sh
+out=build/landing/stomp-holds-native
+MONTE_ANIMATION_TRACE="$PWD/$out/animation.csv" python3 scripts/verify_native_feedback.py "$out" \
+  --route scripts/fixtures/temple_stomp_holds.py --guest-args='-wt1.wpr t1' \
+  --entity-ids PLAYER --clock-step 16 --close-on-stop --seconds 80
+```
+
+Both Android ParaLLEl trials took the ordinary New Game entrance, reached
+the cave, received three different kick holds and returned to Pause. The
+standalone core delivered 857,772 stereo frames and the assembled cartridge
+delivered 858,995. The 2,736 staged files matched the preceding stance
+campaign byte for byte. [Saving during a held stomp](../../../N64_SAVES.md#cold-loading-a-held-stomp)
+
+All 224 host tests passed. On Android the culled and unculled test renderers
+matched for all 501 frames in CANNY, FUNNEL and NGCAVE, including ten frames
+with the stomp selected.
+
+### Walking forward and backward while looking down
+
+The experimental player renderer now draws MNTWALK while Max walks forward,
+backs up or coasts after releasing the stick. The original starts the stride
+at frame ten, reverses the cycle when walking backward, and advances at up
+to 50 animation frames per second. The cartridge measures velocity relative
+to the floor. Neutral motion during the opening drop does not initiate a
+walk. Side steps, turning in place and the foot transition into the resting
+pose remain open.
+
+The Mac fixture `scripts/fixtures/temple_walk_view.py` holds the downward
+glance, walks forward in NGCAVE, rests and backs up. With a 16 ms pinned
+clock the fixture checked all 68 moving updates, including coast and wrap
+in each direction. Using the standalone ROM's staged animation bundle and
+the host build of the cartridge sampler, all 612 local joint samples matched
+the original nine-part leg skeleton within 0.000000954 per component. This
+is a joint comparison. The paired native captures had background differences
+during movement, so they do not support a whole-frame pixel accuracy score.
+
+On Android ParaLLEl the deterministic renderer probe now continues after the
+stomp through two ordinary stick movements in the cave. The optimized and
+unculled renderers matched for 601 consecutive frame fingerprints in three
+rooms. The 39 rendered walking frames included the forward and reverse
+wraps. In the sampled full-speed sections the cycle advanced or retreated
+1.6 animation frames per two 16 ms simulation updates, as on the Mac.
+The assembled play cartridge reached Pause after both walks and delivered
+858,995 stereo frames. It reported 22.99 fps in the sampled downward-looking
+cave interval. That interval remains below the 30 fps target. Of 2,736 staged
+files, only the Temple player animation bundle differed from the held-stomp
+campaign. All 224 host tests passed.
+
+### Temple walking and stationary render pacing on Android
+
+The player renderer validates each limb's immutable triangle indices and
+packed vertex count when loading it. It records the drawing commands on the
+first use of each visible limb, with separate commands for ambient and lit
+geometry. The lit commands reference the current fenced vertex buffer so
+position, pose, visibility and light changes still apply each frame.
+
+| Standalone Temple build | Walking interval, fps | Core callbacks to finish the fixed-input rendering check |
+| --- | ---: | ---: |
+| Previous walking cartridge | 22.90 | 1,802 |
+| Validate immutable geometry once | 23.19 | 1,798 |
+| Also reuse drawing commands | 23.54 | 1,769 |
+
+Two runs of each play cartridge reproduced its walking interval on the
+Android ParaLLEl core. The fixed-input runs drew the same 601 frame
+fingerprints as the preceding unculled reference, including 39 walking
+frames. In a second control sequence Max stayed in the same cave position
+and looked at his feet. From the first glance input to Pause, the old
+cartridge advanced 23.9203 stage seconds and the new one advanced 25.0082
+in the same 1,615 core callbacks between button presses. A further trial
+that reused previously shaded vertices still took 1,769 callbacks on the
+fixed-input route and did not improve the stationary result. The shipped
+trial uses the command blocks alone.
+
+The assembled ROM reached the cave, walked forward and backward, and
+paused on Android with 857,439 stereo frames. Its five-second walking
+window measured 23.78 fps compared with 22.99 in the previous assembled
+trial. The 30 fps target remains open. All 224 host tests passed, and
+all 2,736 staged campaign asset files matched the previous walking build.
+
+### Checking walking silhouettes from the Android framebuffer
+
+The two Android view probes ran the same fixed inputs to frame 632. One
+omitted only the first-person body draw. All 601 recorded gameplay and
+animation states matched between the two probes. Seven selected 320 by 240
+framebuffers from each run isolated Max's legs directly, before the Android
+video plugin scaled or presented the picture.
+
+For the Mac comparison we replayed the cave walking fixture with and without
+the legs, recorded the last written presentation at each input callback, and
+compared the native and cartridge outlines at 160 by 120. Native comparisons
+included the 32 ms walk, its 16 ms equivalent with doubled input durations,
+and a 16 ms run that backed up first. To qualify a pair, the top 20 rows and
+both 16-column side margins had to agree within the RGB change threshold.
+For each cartridge view we selected the closest qualifying native walking
+frame in the same direction, using the animation phase before comparing
+pixels.
+
+| Cartridge frame | Direction | Difference in animation frames | Outline intersection / union |
+| ---: | --- | ---: | ---: |
+| 558 | Forward | 0.110 | 2344 / 2773 (84.5%) |
+| 562 | Forward | 1.098 | 2315 / 2699 (85.8%) |
+| 596 | Backward | 1.325 | 2080 / 2552 (81.5%) |
+| 606 | Backward | 0.798 | 1963 / 2463 (79.7%) |
+
+The other three cartridge captures had no clean same-direction Mac pair
+within two animation frames. Their nearest phase differences were 7.498,
+5.302 and 2.516 frames. Those poses still need closer visual references.
+The scores above measure outline agreement. Texture, illumination and pose
+timing need separate checks.
+
+For direct Android captures, build `n4_player_view.z64` and
+`n4_player_view_hidden.z64` with `MR64_PLAYER_OPENING=1`,
+`MR64_RDP_COMPAT=1`, `MR64_SHORT_FRAME_ROWS=1` and a fresh object directory.
+Capture the ISViewer lines from each ROM on the core. The short format
+writes at most 96 pixel bytes per message so the core's log line limit
+cannot cut off the right side. Decode each log with
+`python3 scripts/n64/decode_core_frames.py LOG NEW_DIRECTORY`.
+Use `python3 n64/tools/check_player_stance.py --walking MAC MAC_HIDDEN ROM ROM_HIDDEN`
+for a selected pair. The decoder also recovered all 14 synthetic lighting
+test images. The lighting checker passed coverage, light motion, ambient,
+directional, planar and flicker checks. It counted 2,893 changed pixels in
+the flicker comparison and the saved flicker state reproduced its image.
+
+The command-block play cartridge also loaded a copy of the previous walking
+Pak on Android, at stage time 15.103863 and walking frame 16.942346573.
+It resumed for 55,458 stereo frames and paused again at 16.527876.
+
+## Phase-matched walking outlines in both directions
+
+A second paired Mac capture moved the primary player body above the camera
+in a private copy of the game. This kept its animation and lighting active.
+The visible and raised captures agreed across 1,061 game ticks, 33,952
+joint records and the presentation schedule. The checker discards pairs
+with changed background or HUD pixels and selects the closest animation
+phase in the same walking direction before comparing outlines.
+
+| Android frame | Direction | Mac tick | Phase difference (frames) | Outline intersection / union |
+| ---: | --- | ---: | ---: | ---: |
+| 558 | Forward | 794 | 0.010 | 2423 / 2766 |
+| 562 | Forward | 802 | 0.010 | 2294 / 2568 |
+| 566 | Forward | 810 | 0.010 | 2201 / 2423 |
+| 570 | Forward | 818 | 0.010 | 2331 / 2594 |
+| 596 | Backward | 966 | 0.002 | 2120 / 2452 |
+| 600 | Backward | 924 | 0.193 | 2410 / 2772 |
+| 606 | Backward | 936 | 0.306 | 2098 / 2420 |
+
+All seven overlap scores fall between 86.46% and 90.84%. These measurements
+cover the leg outlines in the opening cave. Lighting, textures and other
+rooms require separate comparisons.
+
+Run the following from the development worktree with the private Mac inputs
+installed. Supply the paired Android logs and decoded framebuffer directories
+described above as the second checker argument.
+
+```sh
+python3 scripts/capture_native_walk.py build/native-walk-reference
+python3 n64/tools/check_walk_outlines.py build/native-walk-reference "$ANDROID_WALK_CAPTURES"
+```
+
+The separate native input fixture `scripts/fixtures/temple_turn_view.py`
+records stationary turns. Left input selected MNTRSH and right input
+selected MNTLSH. Release restored the standing pose while yaw continued
+to coast. Reversing without release retained the initial shuffle. This
+records the Mac behavior for a future cartridge comparison.
+
+Run `python3 n64/tools/check_native_turn.py path/to/animation.csv` on the
+fixture's 32 ms trace to check every held tick, the loop wraps and releases.
+It matched 80 turning ticks, including the five immediately after reversal.
+
+## Turning in place in the Temple opening
+
+A stationary left turn selects the original right shuffle and a right turn
+selects the left shuffle. The authored frame advances at 30 frames per
+second and wraps at 20.999. A direct stick reversal retains the selected
+clip until release. Ground speed is measured relative to the supporting
+surface. This change covers stationary turns. Translating sideways and
+settling onto the correct resting foot remain open.
+
+The production Temple player animation bank matched all 720 native
+leg-joint records over the 80 turning ticks (405 right-shuffle and 315
+left-shuffle joints). The largest matrix or position component difference
+was 0.00000087. The host repeated both directions, a wrap, release and
+held reversal with 16 ms and 32 ms simulation steps.
+
+On the Android 15 arm64 virtual device, the ParaLLEl-N64 core ran both
+Temple view probes for 691 gameplay frames. Their framebuffer hashes and
+game state agreed on every frame, including 94 active shuffle frames. In
+the final stationary sequence, frames 642–674 retained the right shuffle
+through a stick reversal, frames 675–691 rested, and frames 692–716 used
+the left shuffle. Each displayed turn frame advanced by 0.96 modulo the
+authored loop length. Run `python3 n64/tools/check_player_view.py REFERENCE_LOG
+CANDIDATE_LOG` on the paired probes to repeat these checks.
+
+The standalone play cartridge saved during a left turn at stage time
+15.231861. A fresh Android core process loaded the same shuffle direction
+and frame 7.680000305, played 55,458 stereo sample frames and paused again
+at 16.799889. The save checker verified the footer against the Pak bytes.
+The current private Android transfer is `Montezuma-Turn-Trial.zip`, SHA-256
+`bd8e61203c5b048a56364c331c276ef89f3e1c546c07a7b672834b2c0673a640`.
+
+The little-endian standalone file in the transfer package also cold-loaded
+the same note at the same stage time and shuffle frame. A separate Android
+core process opened the little-endian assembled campaign, started New Game,
+reached NGCAVE and generated 857,441 stereo frames. These checks use
+ParaLLEl-N64 on the virtual device. The reported M64Plus FZ phone crash
+remains open.
+
+A third run hid the player body. All 691 gameplay records still agreed on
+stage time, room, attack and gait state. Removing the body changed the
+framebuffer on every one of the 33 consecutive right-shuffle frames and
+all 25 consecutive left-shuffle frames in the final stationary sequence.
+
+## Strafing in the Temple opening
+
+C-right and C-left select the original right and left shuffle clips. The
+leg animation accelerates with speed relative to the supporting surface,
+up to 30 animation frames per second at 3.5 world units per second. After
+release the feet continue moving as Max coasts. Pressing the opposite side
+button selects its clip immediately, even while Max still slides the other
+way. Slowing below 0.5 units per second interrupts the animation. The
+Mac also accelerated sideways again on a slope with both buttons released.
+
+The 32 ms Mac fixture checked 55 moving ticks, including a direct reversal
+and the intervening standing pose. All 495 original leg-joint records
+matched the production animation bank (largest component error 0.00000078).
+Two independent 16 ms Mac captures had identical animation traces.
+
+The Android ParaLLEl-N64 rendered view and reference renderer agreed on all
+791 gameplay frame hashes. Removing the body changed all 62 frames in
+the final sidestep sequence with an active shuffle. The last 26 sampled
+frames covering right input, reversal, left input and coast stayed within
+0.032 animation frames of their same-direction Mac poses. During the first
+seven displayed rightward frames, the Mac reached sloping ground and the
+phase difference reached 1.193 frames. The paired tests do not establish
+matching collision or animation across all slopes and diagonals.
+
+To repeat the native checks, use the private Temple feedback runner with
+`scripts/fixtures/temple_strafe_view.py` at clock step 16, then
+`scripts/fixtures/temple_strafe_half_step.py` at clock step 8. Both use
+`-wt1.wpr t1`, entity `PLAYER`, and a separate animation CSV in each
+private run directory. Run `n64/tools/check_player_view.py` on the paired
+Android view logs and `n64/tools/check_strafe_reference.py` on the
+16 ms native animation CSV and the Android view log.
+
+The standalone transfer ROM saved mid-strafe at stage time 15.199862.
+A fresh Android core process recovered the left shuffle at frame
+5.125405312 from the Pak bytes and produced 55,458 stereo frames before
+pausing again at 16.799889. The assembled transfer ROM also entered the
+cave from New Game and paused with 857,975 stereo frames produced.
+Both checks ran on an Android 15 arm64 virtual device. The private
+`Montezuma-Strafe-Trial.zip` has SHA-256
+`66b9aa2e6dea56eb20e7389e43b86983cb35b078db1e092db34a8bcc93c38988`.
+
+The two trial generations also exchanged copies of their notes. The
+sidestep ROM restored the prior turn save at 15.231861 seconds, right
+shuffle frame 7.680000305. The prior turn ROM restored the sidestep save
+at 15.199862 seconds, left shuffle frame 5.125405312. The independent
+cold-save checker matched both receipts to the corresponding Pak bytes.
+
+### Comparing rendered sidesteps with the Mac
+
+The four framebuffer comparisons use fixed ticks anchored to the same
+button presses. The paired visible and raised-body Mac runs agreed on
+campaign state, entity state, every animation joint, and the presentation
+schedule. The paired Android runs agreed on all 791 gameplay records.
+The checker rejected off-body changes at the top and side borders before
+computing each outline intersection over union.
+
+| Android frame | Mac tick | Action | Phase difference | Intersection / union | Overlap |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 785 | 898 | Start right | 0.00110 | 2132 / 2425 | 87.92% |
+| 790 | 908 | Continue right | 0.00629 | 2701 / 2933 | 92.09% |
+| 792 | 912 | Reverse to left | 0.00003 | 2439 / 2662 | 91.62% |
+| 800 | 928 | Moving left | 0.01259 | 2487 / 2942 | 84.53% |
+
+Use `python3 scripts/capture_native_walk.py --strafe build/strafe-reference`
+and decode the paired short-row cartridge logs as for the walking check.
+Then run `python3 n64/tools/check_walk_outlines.py --strafe build/strafe-reference CARTRIDGE`.
+The original seven forward/backward comparisons still produced their
+previous measurements.
+
+## Diagonal walking in the Temple cave
+
+The Mac game uses MNTWALK when holding forward or backward together with
+a side button. The stride advances or reverses according to travel
+direction, scales with the total speed relative to the floor, and
+continues during the coast after release. The previous cartridge could
+drop the walking pose when lateral and forward speed were equal.
+
+The private 32 ms Mac input fixture checked 71 moving ticks across all
+four diagonals. All 639 leg-joint records matched the exported cartridge
+animation bank within 0.00000081 per matrix or position component.
+On Android, the normal and reference renderers matched all 931 gameplay
+frame hashes. In the 72 displayed diagonal frames, the hidden-body
+comparison changed every framebuffer while gameplay state matched.
+
+For backward-left, forward-left and backward-right, the phases of the
+18 successive Android frames in each interval stayed within 0.042
+animation frames of the 16 ms Mac run. Forward-right differed by up to
+2.259 frames as the original approached a slope. The two input fixtures
+start their diagonals in different positions in the opening cave.
+
+| Android frame | Original tick | Direction | Phase difference | Outline intersection / union |
+| ---: | ---: | --- | ---: | ---: |
+| 835 | 788 | Forward-right | 0.0105 | 2044 / 2404 (85.02%) |
+| 872 | 862 | Backward-left | 0.0105 | 2163 / 2583 (83.74%) |
+| 905 | 928 | Forward-left | 0.0141 | 2332 / 2634 (88.53%) |
+| 940 | 998 | Backward-right | 0.0245 | 2067 / 2439 (84.75%) |
+
+Repeat the native input checks with `temple_diagonal_view.py` at clock
+step 16 and `temple_diagonal_half_step.py` at clock step 8. Pass the
+latter's animation CSV to `check_player_view.py --diagonal-native` with
+the two Android view logs. The paired outline capture and checker both
+accept `--diagonal` with the same private directory layout as the sidestep
+comparison.
+
+The standalone little-endian ROM saved while moving backward-left at
+stage time 15.199862. A fresh Android process loaded the same walk frame
+1.457657337, resumed for 55,458 stereo frames and paused again at
+16.767887. The assembled little-endian ROM entered the Temple cave and
+produced 857,973 stereo frames. The private transfer archive is
+`Montezuma-Diagonal-Playtest.zip`, SHA-256
+`b9c7debdbda9c0e6ceec68ef1660a166a48706e71890021ccd41ede3bd41ec2f`.
+
+## Resting foot after releasing a diagonal
+
+The native Mac stopped on different feet after the four diagonal inputs.
+At a 32 ms simulation step it selected right, right, left and right. At
+16 ms it selected left, right, left and right. The first walk ended at
+frame 29.808 at 32 ms and 31.853 at 16 ms. Comparing the input direction
+alone would miss this difference.
+
+The diagonal fixtures check the selected clip and frame on all 195
+post-release ticks across the two runs. The foot settled at 60 animation
+frames per second and held at frame 9.12, 9.6 or 9.999 depending on the
+transition. The private production exporter now packs both standing clips.
+The cartridge sampler reproduced all 1,755 original joint observations
+on the host, with a maximum component error below 0.000000269. These
+measurements cover pose data and establish the reference for the runtime
+transition. The current Android playtest still draws a fixed right stance.
+
+### Resting feet in the Android cartridge
+
+The interactive cartridges now choose a foot from the last walk frame
+and advance the standing clip as Max stops. An ordinary shuffle ends on
+the left resting foot. Both Android renderer configurations produced the
+same 931 frames. After 72 moving diagonal frames the checker compared
+all 56 following rest frames. Hiding the legs changed every one of those 56
+framebuffers. All 56 also differed from the prior fixed-stance build. At the four releases the Android cartridge
+and the 16 ms Mac run both selected left, right, left and right. The
+forward-right release still encounters different slope timing in the two
+runs. Android held frame 9.6 there and the Mac held 9.12.
+
+| Android frame | Mac tick | Foot | Phase difference | Boot outline intersection / union |
+| ---: | ---: | --- | ---: | ---: |
+| 851 | 828 | Left | 0.4800 | 2157 / 2458 (87.75%) |
+| 883 | 884 | Right | <0.000001 | 2269 / 2434 (93.22%) |
+| 915 | 948 | Left | <0.000001 | 1939 / 2403 (80.69%) |
+| 949 | 1016 | Right | <0.000001 | 2060 / 2391 (86.16%) |
+
+To repeat the image comparison, capture the native diagonal fixture with
+the normal and raised leg roots. Decode the visible and hidden cartridge
+framebuffers and run `check_walk_outlines.py NATIVE CARTRIDGE --resting`.
+The comparator checks that the input-driven native states and the two
+cartridge clocks agree before comparing silhouettes.
+
+On Android 15 arm64 with ParaLLEl-N64, the standalone ROM saved a
+right-foot transition at frame 4.800000191 and stage time 15.647856.
+A new process restored both numbers, produced 55,458 stereo frames and
+paused at 17.263910. The verified Pak payload occupied 51 pages with
+a 12-byte pose footer. The preceding diagonal cartridge loaded a copy of
+this note and resumed gameplay using its older standing pose. The new
+cartridge loaded a copy of the earlier moving diagonal note and restored
+walk frame 1.457657337.
+
+The assembled little-endian cartridge entered Temple from New Game,
+reached NGCAVE and paused at stage time 19.648022 with 858,507 stereo
+frames produced. The private transfer package is
+`Montezuma-Resting-Foot-Playtest.zip`, SHA-256
+`528171fdd7eea27938a8931494130de133c3e60af981f9815b13409eb43b1159`.
+
+### Keeping the boots visible after a stationary turn
+
+Releasing the turn control selects the left resting foot while the camera
+still rotates. The Mac trace held that foot through ticks 426–429,
+496–499 and 541–544. The cartridge had selected the correct pose, but
+hid both boots for the first two displayed frames after one turn and
+three after the other. The renderer now draws the selected stance during
+the remaining camera rotation.
+
+On Android 15 arm64 with ParaLLEl-N64, hiding the player changed every
+one of the 22 release frames tested. Comparing the new cartridge with
+the previous one changed exactly frames 675, 676, 717, 718 and 719.
+All 931 displayed states and all 931 framebuffer hashes agreed between
+the new culled and unculled draws. For the native check, pass
+`--campaign campaign.csv` to `check_native_turn.py`. For the cartridge
+check, pass `--hidden HIDDEN_LOG` to `check_player_view.py` alongside
+the two visible logs.
+
+The interactive standalone restored the right foot at frame 4.800000191
+and stage time 15.647856 after a cold Pak load, then produced 55,458
+stereo frames. The assembled cartridge entered NGCAVE from New Game,
+paused at stage time 19.648022 and produced 858,507 stereo frames.
+The private transfer file is `Montezuma-Turn-Release-Playtest.zip`.
+
+### Temple cave pacing while looking at Max’s boots
+
+The first-person renderer now keeps the last 10 leg and 24 arm joint
+transforms. A change to the player position, yaw, clip or animation
+time recomputes that body's joints. Lighting, the camera frustum and
+the submitted draw commands still use the current frame. The cached
+transforms occupy 1,632 bytes. The new Android cartridge matched the
+preceding reference on every one of the 931 fixed-input framebuffers
+and completed the render check in 2,834 core callbacks, down from 2,837.
+
+On the interactive Android 15 arm64 ParaLLEl-N64 standalone cartridge,
+looking down and walking forward and back measured 23.75 fps in the
+five-second walking window, up from 23.52. With 1,900 core callbacks
+between the cave input marker and the pause press, the previous build
+reached stage time 36.144299 and the new build reached 38.656116. Their
+resting positions differed by 0.0635 world units after walking. A second
+comparison omitted translation input. The five consecutive cave windows
+then sampled the same player position throughout.
+
+| Stationary cave window | Previous fps | New fps |
+| ---: | ---: | ---: |
+| 1 | 26.51 | 26.89 |
+| 2 | 26.60 | 26.66 |
+| 3 | 26.98 | 27.36 |
+| 4 | 29.57 | 29.84 |
+| 5 | 29.00 | 29.34 |
+
+The new standalone ROM cold-loaded the right resting foot at frame
+4.800000191 and stage time 15.647856. Playback resumed for 55,458 stereo
+frames. The assembled little-endian ROM reached NGCAVE through New Game
+and paused at stage time 19.680023 with 857,973 stereo frames produced.
+The private transfer package and rebuild hashes are recorded in the
+[source audit](../../../LEGAL_AND_RELEASE.md#cave-pacing-playtest-rebuild).
+
+The fixed-tick timing cartridge isolates the cost at an identical pose.
+After the normal opening drop, it looks down, walks forward and back,
+and measures 500 rendered frames over 1,000 physics ticks. It waits for
+the graphics queue at both timing boundaries. Both builds started and
+ended the measurement in NGCAVE at position (-16.250589, 13.695014,
+177.052780), yaw zero, pitch -1.570796 and right-foot frame 9.6. The
+previous cartridge took 17.902891 seconds (27.928 fps), and the new one took
+17.718767 seconds (28.219 fps). Both runs missed the 30 fps gate.
+
+To build the timing cartridge, use the staged filesystem from an
+interactive Temple build with the first-person player enabled. Run in Bash
+from the repository root and replace MY-TEMPLE with that build label.
+
+```bash
+source scripts/n64/env.sh
+out="$mr64_repo/build/n64/demo/MY-TEMPLE"
+make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
+    BUILD_DIR="$out/obj-idle-feet" FS_ROOT="$out/fs" MR64_PLAYER_OPENING=1 \
+    MR64_RDP_COMPAT=1 -j8 n4_idle_feet.z64
+```
+
+## Locating the forward-right discrepancy before the cave
+
+The portable host replayed the private 16 ms native diagonal recording
+from ordinary Temple entry. Each of the 1,056 updates used the original
+row's simulation step, including the two longer startup steps. Changes
+in the native key log took effect on their recorded next tick. Both
+runs entered FUNNEL before any directional input.
+
+At the first slide contact, tick 363, the three-dimensional position
+difference grew past 0.00001 world units for the first time, to 0.001698.
+Both players had been falling vertically at 25 units/s. At tick 381 the
+position difference reached 0.10537. The host then lost health at tick
+399 in FUNNEL, reaching 0.8938. The native player kept full health
+through the entire recording. Immediately before forward-right input at
+tick 781, the host was already 0.777767 units farther left and 0.166031
+units farther along positive Z. This narrows the next physics comparison
+to contact and damage on the opening slide, several seconds before the
+first diagonal. It also explains why matching the stride animation alone
+cannot align the two paths.
+
+The velocity traces narrow down the health loss. From ticks 398 to 399,
+the host's vertical velocity changed from −21.14 to −10.41 units/s.
+Its 0.1062 health loss is consistent with the existing impact rule of
+one percent of the entire impact once it exceeds ten units/s. The native player was already slowing on approach.
+Its sharpest change in that interval came one tick later, from −18.37 to
+−8.91. Those are whole-tick velocities. The cartridge evaluates impact
+in substeps, so these rows identify the contact to inspect without
+establishing a different damage threshold.
+
+## Directional field on the Temple slide
+
+A fresh headless Mac reference captured 510 physics substeps through FUNNEL.
+The observer recorded the velocity before the sweep, the velocity requested
+by the forces, and the constrained result. All 1,057 campaign rows matched
+the earlier diagonal capture after excluding wall-clock logging.
+
+On entering the velocity field, Max was moving at about (−0.94, −23.03,
+−9.68) units/s. The original applied full drag along the field direction
+and one quarter drag across it. The corrected C calculation, including
+gravity and air resistance, reproduced every requested velocity component
+at the nine printed significant digits for 69 consecutive contact-free
+substeps. The previous implementation omitted the perpendicular component.
+
+Using production contact handling, the corrected portable host kept full
+health through all 1,056 opening inputs. The first-contact timing offset
+and the forward-right position difference remain. A separate trial that
+sampled contacts at the current position and used previous-contact
+friction reduced the tick-399 position error to 0.0009 world units.
+Later in the cave it still differed by 0.48 units. This contact trial
+was confined to private diagnostics.
+
+The complete fixed-step controller fixture collected all 84 Temple
+treasures in 84,012 inputs, reached SEEYA with one hat and 61,450 stage
+points, and triggered the completion state. The staircase approach now
+tracks progress along the long descent and still times out if it stalls.
+An independent normal Cat Caves run collected 74/88 and reached ENDIT in
+55,460 inputs with 68,400 points and three hats. Fixed input recordings
+for the remaining seven stages and all nine perfect bonuses reproduced
+every prior host row. The old Temple and Cat recordings diverged after
+the field change. The revised recordings are required for a new full
+cartridge route.
+
+Three previously earned Android notes restored on the new host. All
+353 continuation rows matched the earlier host, including two generations
+of Cat Caves and the Temple resting-foot note. The 226-test suite passed.
+Both interactive Temple ROM variants built and passed filesystem checks.
+The updated Android cartridges subsequently passed the [opening and cold-save checks](../android-mupen/RESULT.md#playing-the-corrected-slide-and-restoring-the-previous-android-campaign). The ares replays are queued.
+
+The assembled diagnostic ROM embeds the revised Temple and Cat recordings
+alongside the other seven regular stages and the ending. Its filesystem
+check verified 2,734 members and 64,136,783 payload bytes in a
+64,995,328-byte cartridge. The normal route totals 455,182 controller
+inputs. This verifies assembly. An uninterrupted replay must still verify
+the stage transitions and ending on this revision.
+
+A separate ares Temple comparison measured the existing body lookup change
+using the earlier physics build. Both cartridges completed Temple and
+matched all 26,526 host positions. The four sampled framebuffers matched
+pixel for pixel. Whole-stage throughput measured 31.151 and 31.176 fps,
+respectively. Windows below 30 fps fell from five to four. Neither mixer
+reported clipping or an underrun. These measurements cover the desktop
+Temple route. The Android cave benchmark is recorded separately above.
+
+### Independent 32 ms slide check
+
+A second original Mac opening used the 32 ms diagonal fixture. Over 528
+inputs Max kept full health. With the same input and time-step sequence,
+the earlier portable build finished at 0.8936 health and the corrected
+build at 1.0000. Ground position still differs. Immediately before the
+first diagonal the corrected position was 0.315 world units from the Mac.
+
+The two native physics captures contain 510 substeps at the shorter
+interval and 280 at the longer one. Selecting from each capture by
+the exported FUNNEL field bounds, speed above 6.25 units/s, and zero
+contacts on the current and previous substeps yields 71 and 35 samples.
+The corrected C helper plus gravity and air drag matched the requested
+velocity on all three axes. Maximum component errors at the printed
+precision were zero and 0.00000006 units/s respectively.
+
+### Contact timing at the original player position
+
+A host probe loaded the production Temple collision mesh and queried it at the
+recorded Mac player center on each physics substep. Across 510 substeps at
+16 ms and 280 at 32 ms, contact presence matched on every row (168 and 112
+positive contacts). Querying one requested displacement ahead detected the
+first contact one substep early in both captures. Each capture then had two
+false positives and one missed contact. Applying a minimum penetration of
+0.0127 at the original center excluded 79 and 52 genuine contacts.
+
+On the 280 positive contacts, projecting the original requested velocity
+against the mesh normals at the original center reproduced the constrained
+Mac velocity to within 0.00414 units/s per component. Probing at the
+predicted position raised the worst component errors to 0.676 and 0.480
+units/s. For the 251 positive-contact rows with a subsequent sample in the
+same tick, advancing by constrained velocity times substep duration predicted
+the next Mac position to within 0.0000082 world units per component.
+
+This isolates a timing discrepancy in static slide contact. The comparison
+starts each sample at the original Mac position. It does not establish
+free-running trajectory agreement or cover moving platforms and drum skins.
+
+### Continuous slide and upper cave contact trial
+
+A private host build sampled contacts at Max's current center, projected the
+requested velocity before advancing, and calculated friction from the previous
+substep's contact and velocity. The same original input and time steps drove
+production and trial from New Game. Both kept full health over all 1,056 short
+and 528 long ticks. At tick 399 of the short run, position error against the
+Mac fell from 0.30346 to 0.00093 world units. The first error above 0.01 moved
+from tick 373 to 435. The long run crossed 0.01 at tick 191 instead of 187,
+but finished 0.84953 units from the Mac compared with 0.32260 in production.
+Including the controller and directional field forces in the friction load
+increased position error at short tick 420 from 0.00552 to 0.08355.
+
+The ordinary perfect-Temple controller reached the rocking slab and the cave
+exit ledge in the trial. It then missed the upper cave gem and fell. The
+fixture stopped after 5,613 inputs in NGCAVE with 1,000 points. Production
+completed the same controller route with all 84 treasures. The trial remains
+private. A closer first impact alone did not preserve traversal.
+
+Across adjacent samples within a native tick, the next starting velocity
+agreed with the preceding constrained velocity within 0.000002 units/s in
+both captures. This bounds any velocity change between those two observation
+points on the opening slide.
+
+### Native contact normals and the second face of the slide
+
+Two fresh headless Mac runs recorded each returned contact normal alongside
+the bounded player sweep trace. Both ordinary input fixtures passed their
+animation checks and the 790 velocity records matched the earlier captures
+byte for byte. Enable `MONTE_PLAYER_CONTACT_PLANES` with the existing bounded
+vector observer to write one row per plane. The zero-based sweep index
+identifies the corresponding velocity row even when ten rows share one tick.
+
+The two windows contain 270 single-plane and ten two-plane contacts. For
+each, choosing the nearest admissible velocity from the requested velocity,
+its face and intersection projections, and zero reproduced the original
+result within 0.000001 units/s per component when using the original normals.
+The native feasibility test allows 0.001 units/s inward relative to a plane.
+On two 32 ms samples the original accepted inward components of 0.000198
+and 0.000382 units/s and returned the requested velocity unchanged.
+
+A free-running host trial exposed a different source of error at 32 ms.
+At sweep 84 it touched the next face at a depth of just 0.0000343 world units.
+The Mac added that face at sweep 85. By then the trial velocity was already
+0.6214 units/s away. In a separate trial, using the preceding substep's
+gravity and drag to compute friction reproduced the first post-impact
+acceleration on both captures to the displayed four decimals. Applying
+that load and the native velocity tolerance together still left position
+errors of 0.443 and 0.882 units at the end of the two openings. The published
+ROM retains its verified cave traversal.
+
+### Position after each native slide contact
+
+On the opening slide, multiplying the returned velocity by the substep
+duration and adding the starting position reproduced the next Mac position
+on all three axes for every adjacent pair. Both arithmetic operations use
+single precision. The 16 ms capture matched 509 advances and the 32 ms
+capture matched 279, including all ten observed advances with two contact
+planes. Using the requested velocity instead missed 155 and 93 advances
+respectively. This bounds the search for the early second-face contact:
+there was no measurable additional position adjustment after applying the
+returned velocity in these windows. A free-running N64 comparison still
+needs to reproduce the velocities and face choices from its own positions.
+
+Run `python3 n64/tools/check_slide_positions.py PATH16/steps.csv PATH32/steps.csv`
+on the two continuous ten-substep captures from the native vector observer.
+
+### Isolating the early second slide face
+
+At 32 ms the experimental host and Mac entered the first contact at the
+same position with the same requested velocity. Their surface normals
+already differed by 0.000066 on the vertical axis. To test whether that
+difference could explain the later contact timing, a private host replay
+used the recorded Mac normal only while it detected exactly one face during
+the first continuous contact interval. It still chose its own contacts,
+computed acceleration and velocity, and integrated its own position.
+The second face and all subsequent normals came from the host mesh.
+
+| Native tick | Positions compared from first contact through the following sweep | Exact starts with host normals | Exact starts with recorded first-face normals |
+| --- | ---: | ---: | ---: |
+| 16 ms | 88 | 3 | 88 |
+| 32 ms | 48 | 1 | 48 |
+
+At 32 ms the second face then appeared at sweep 85, matching the Mac.
+The requested velocity stayed within 0.000004 units/s per axis in both
+windows. Over the whole 528-tick opening the final position error fell
+from 0.882 to 0.278 world units. Two independent geometry trials, projecting
+the sphere center directly onto the interior plane or evaluating the final
+barycentric weights in double precision, still hit the second face early.
+The next physics comparison should measure how the original produces the
+contact point and normal in room coordinates. The recorded normals were
+used only to isolate the discrepancy and are absent from the cartridge.
+
+### Contact points on the opening slide
+
+The bounded native plane trace now includes the world-space surface point.
+Two fresh runs repeated the 16 and 32 ms input fixtures and reproduced the
+previous 790 sweep records byte for byte. For all 290 returned planes,
+subtracting the observed point from the starting sphere center and
+normalizing reproduced each surface-normal component within 0.000000030.
+Center-to-point distances ranged from 0.46875 to 0.49987 world units for
+the half-unit player sphere. Use the existing position checker with
+`--check-planes` and a sibling `planes.csv` for each capture.
+
+At the first 32 ms contact, a perpendicular projection onto the triangle
+built from the retail FUNNEL vertices gave a distance of 0.4915783. The Mac
+reported a point 0.4915233 units from the same sphere center. The largest
+position difference lay along world Z at about 0.0000645 units. This gives
+a direct point comparison for checking the native geometry transform before
+changing the slide response in the player.
+
+### Reconstructing slide contacts from the authored room plane
+
+The original represents a face in two dimensions on the room's authored
+partition plane. Reconstructing the plane origin and both axes from the
+retail plane record, projecting the starting sphere center into that frame
+and transforming back reproduced all 152 observed world-space points on the
+first slide face, bit for bit. This includes 100 points in the 16 ms capture
+and 52 in the 32 ms capture. The plane record and room translation supply
+the geometry. The trace identifies the face and supplies the player position
+and the expected result for comparison.
+
+Run `python3 n64/tools/check_slide_plane.py PATH/t1.wpr CAPTURE16 CAPTURE32`
+on the two private capture directories. A private free-running host trial
+using the authored planes and basis projection detected the second face on
+the original sweep 85 at 32 ms. The final position error fell from 0.882 to
+0.234 units. At 16 ms the trial lost health, ending at 0.8963 while the Mac
+finished at full health. The trial approximated the face boundary with a
+3D triangle test. Edge contacts and the subsequent landing need comparison
+before this change goes into a playable cartridge.
+
+### Face and edge contacts through the Temple slide
+
+The slide checker now projects each collidable FUNNEL triangle into its
+authored plane. At each original player position it selects the closest
+point inside the triangle or on its edges, transforms back to world space
+and checks the sphere radius. It obtains the complete contact list from
+the room geometry before comparing it with the trace. All 790 sweeps
+matched, including the empty lists. All 280 face points and ten edge points
+had exactly the recorded float coordinates. Altering one recorded point
+by 0.0001 caused the comparison to fail on that sweep.
+
+In the earlier interior-only host trial the 16 ms health loss occurred at
+tick 667 in NGCAVE. With the plane-space edges and a simultaneous velocity
+projection on two static contacts, the private trial reached the cave at
+full health on both opening fixtures. Its final position was 0.011 world
+units from the Mac at 16 ms and 0.279 at 32 ms. These endpoint measurements
+cover the complete opening including the directional inputs.
+
+The perfect-Temple controller previously waited indefinitely when this
+trial came to rest 0.027 units behind its cave approach threshold. The
+fixture now accepts a fully settled landing up to 0.15 units farther back
+and walks to its existing jump target. From retail New Game a fresh native
+run reached the east ledge at tick 777 at full health. The private host
+trial collected all eight entrance treasures and kept full health through
+6,854 inputs, then failed to pass the moving eye gate. The established
+playable ROM and its perfect route remain the cartridge baseline.
+
+### Perfect Temple with the authored-plane host trial
+
+Changing the timing of jumps at the entrance gate did not free the blocked
+trial. The right eye panel was still enabled. Four-tick object samples
+showed that the fallback panel and the counter's disable actions had already
+fired before the right plate enabled its eye. In the successful reference
+route the right eye stayed disabled after both buttons. Both runs awarded
+the 200 entrance points, so the score alone could not establish passage.
+
+The new ordinary controller fixture lines up west of both plates and crosses
+each once going east. A fresh native Mac New Game reached FLEX at tick 6,282
+with 8/84 treasures, 5,200 points, full health and all three hats. The
+authored-plane host trial reached the same room with the same totals.
+In the later secret passage the guard followed Max through the door and
+dropped its gem on the Jeffer side. The controller collected it, walked back
+into SECROT and completed the east passage with its existing room checks.
+
+Two independent 16 ms host runs of `fixtures.temple_perfect_slide` from New
+Game matched all 65,336 controller inputs and all 65,337 state rows. Both
+finished in SEEYA with 84/84 treasures, 61,450 stage points, one hat,
+0.80 health and completion state 4. All 233 host tests passed. Cartridge
+execution, frame pacing and Pak restoration with this experimental collision
+implementation still need verification.
+
+### Assembling the authored-plane Temple cartridges
+
+The converter's opt-in `--authored-planes` uses the room's validated BSP
+face lists to export the original partition plane for each solid triangle.
+This preserves distinct records for coincident faces. The earlier private
+byte-replacement prototype missed four records in SUE. The direct conversion
+tagged all 2,742 records across 34 rooms. The new export retains the
+canonical save identity 2c05e38f. A fresh host run using this export
+reproduced all 65,336 inputs and every state of the perfect Temple finish.
+
+The private interactive RDP compatibility build links the experimental player
+with the first-person opening enabled. Its filesystem audit verified all 213
+files, totalling 4,829,491 payload bytes. The little-endian cartridge is
+5,423,104 bytes. Reversing the words reproduced the canonical cartridge byte
+for byte. Its SHA-256 is
+`3ac61f7b7dee98249fe2b4971294d4f7f4c3421c6a191ec7c1044b2b8865ccbc`.
+The separate fixed-input diagnostic contains one additional file, the perfect
+route. Its SHA-256 is
+`e4f9f861843ccf3c32a4b7a3e350670f0ac9549a30c54b6fffad739997d29fab`.
+Neither image has yet completed a cartridge boot test. The current
+owner playtest package is the earlier verified build.
+
+### Timing the authored-plane Temple replay on virtual Android
+
+On virtual Android 15 with ParaLLEl-N64, Angrylion and CXD4, the experimental cartridge reported five complete timing windows entirely within the opening NGCAVE visit. The median was 20.36 fps, and the slowest was 11.18 fps across inputs 836–948. All five windows fell below 30 fps. This measures the fixed-input replay and includes the cost of the full game. It does not isolate the collision routine.
+
+To attribute a timing window to a room, the checker looks up both endpoints in the host trace by stage clock, verifies position and hat count, and checks the room on every intervening input. Windows spanning multiple rooms contribute only to the overall count. Run `python3 n64/tools/campaign_room_pacing.py CARTRIDGE_LOG HOST_CSV --standalone` on a completed Temple route. Add `--in-progress` for an active capture.
+
+The collision query now retains the most recent projected face geometry in 32 slots. Each hit compares the source triangle, including its corners and plane, before reusing edge directions and lengths. This matters when the room streamer reuses an address. The regression probe changes the plane and then the vertices at one address and verifies both new contact results.
+
+In two host runs per version, the original query took 17.58 and 17.38 seconds for the full route. The cached query took 16.85 and 14.62 seconds. All four runs reproduced all 65,337 gameplay rows including the 84/84 exit. A fresh Pak load on the two-surface slide also matched through input 1,700. Both cartridge filesystems passed verification. Android timing for this revision is being measured separately.
+
+### Full authored-plane Temple replay on virtual Android
+
+The fixed-input standalone cartridge ran from New Game through SEEYA and Play Again in the ParaLLEl-N64 core on virtual Android 15 with Angrylion graphics and CXD4 RSP. All 131 scheduled gameplay checkpoints and all 84 treasure pickup events matched the independent host route across 65,336 controller inputs. Max finished with one hat, 0.80 health and 61,450 stage points. The results screen added nine 500-point health steps for a total of 65,950. The driver reported 30,301 changed sampled images. This was a diagnostic controller replay on the virtual device.
+
+Across the complete route, 176 of 249 gameplay timing windows were below 30 fps. The median was 26.78 fps. The slowest full window measured 6.30 fps in FLEX across inputs 6,945–7,007. NGCAVE's five full windows had a median of 20.36 fps, and PLACE's ten had a median of 20.79 fps. The game mixer submitted 38,631,424 stereo frames with zero underruns or clipped samples. All 30,720 audited cache samples matched. These measurements precede the projected-face cache change.
+
+Run `python3 n64/tools/check_live_finish.py --perfect-temple --authored-slide HOST_CSV ANDROID_LOG` to check the inputs, pickup locations, final score and restart. Use `campaign_room_pacing.py --standalone` and `check_audio_counters.py` on the same log for pacing and sound.
+
+### Android opening with cached collision geometry
+
+Four fresh virtual Android processes played the same 3,500 inputs in baseline, cached, cached, baseline order. Both baseline runs reached input 3,500 at video callback 4,244. Both cached runs reached it at callback 3,861 (9.0% fewer). The seven sampled gameplay states and all pickup events matched the host on every run. The five complete NGCAVE windows improved from a median of 20.36 to 21.78 fps and from a minimum of 11.18 to 16.40 fps. Window boundaries vary with speed. All five stayed below 30 fps on both builds.
+
+The interactive ROMs from the normal standalone and campaign build scripts also reached the cave through New Game on virtual Android. Each saved to a private test Pak and restored that save through its ordinary menu in a new process. Temple restored generation one at 14.655869 seconds with CRC `c52efc99`. The assembled campaign restored generation one at 14.671868 seconds with CRC `a7e237c0`. Controls resumed in both. The standalone delivered 55,458 stereo frames after loading, and the campaign delivered 55,394.
+
+### Comparing edge distances in Temple collision queries
+
+The collision query ranks three candidate points to find the closest edge of an authored face. It now compares their squared distances. During the first 3,500 Temple inputs this removed 233,022 calls to the two-dimensional length function. Across the full 65,336-input route it removed 3,454,128 calls. The final collision response still computes the contact distance.
+
+A host capture retained the triangle, query center, cache slot and original result for all 77,674 face queries in those first 3,500 inputs. Replaying the capture produced bit-identical closest points. Across three alternating trials of 36 passes each, median CPU time for the captured queries fell from 0.11474 to 0.09281 seconds on the Mac. Android frame pacing requires a separate cartridge measurement.
+
+The integrated host reproduced every recorded gameplay row for all nine normal stages. Replaying the native Mac opening inputs at 16 ms and 32 ms preserved the previous host trace at every step and reached NGCAVE at full health in both cases. The nine perfect bonus routes and twelve fresh-process bonus restores also passed. The baseline and candidate diagnostic Temple cartridges contain byte-identical game filesystems.
+
+### Stomp recovery on the landing substep
+
+A private native Mac trace of the last 32 ms test jump showed the floor stopping Max on substep eight of ten. His boots had already advanced two substeps into retraction in that displayed frame (animation frame 5.471315). The N64 player now starts recovery in the substep where it detects contact after extension. The remaining substeps advance the recovery animation before the next draw.
+
+The portable host replayed the Mac controller sequence from the ordinary Temple entrance, including twelve cave jumps at each rate. At 32 ms, combat-phase disagreements fell from ten updates to four out of 1,170. At 16 ms they fell from eight to two out of 2,340. All six early hold durations still matched at both rates. A remaining source of error is takeoff velocity. On the last 32 ms jump the Mac finished the first update at 2.81705 vertical units/s and the host at 2.88642. The host reached the floor one update later. Cartridge comparisons at both rates are pending.
+
+Six cold restores immediately before, on and after late-stomp recovery reproduced every remaining host gameplay row. All nine campaign routes kept their previous movement, scores, collections and exits. Rat Race changed combat phase on two recorded updates. All nine perfect bonus routes also passed. The flat-floor regression test fails with the previous player and passes with the landing correction.
+
+### Takeoff speed and the last stomp frame
+
+In the last 32 ms cave jump, the Mac physics trace shows two substeps of contact as Max leaves the floor. The jump impulse already contributes to air resistance. The previous supporting surface also slows his outward motion while he is still within its contact radius. With those two effects the flat-floor regression reaches 2.817045 units/s at the end of the first update, against 2.817046 on the Mac. The stomp now finishes when the retracting boots reach frame 24. At 16 ms a late landing can leave frame 23.85 visible for one last update.
+
+From the ordinary entrance, the N64 host matched the Mac combat phase on all 1,170 updates of the 32 ms fixture and 2,339 of 2,340 at 16 ms. The remaining difference was the landing on update 2,274, when the host still showed extension and the Mac had begun retraction. A separate diagnostic that placed Max at the recorded Mac position just before each jump matched all 3,510 phases. That diagnostic isolates the launch response from differences accumulated on the approach.
+
+Two independent ordinary-input Temple runs collected all 84 treasures in 75,739 inputs, reached SEEYA with 61,450 stage points, one hat and 0.70 health, and produced identical recordings and host state rows. The eight other normal stage traces retained every gameplay row from the landing-substep revision. The nine bonus stages still reached perfect results. The standard perfect-Temple check now detects the converted authored-plane level, selects its feedback route, and builds its diagnostic with the interactive demo's first-person assets and renderer profile.
+
+Twelve cold loads spanning launch, touchdown and the end of retraction reproduced the remaining host trace at both update rates. Six notes created before the takeoff change also reproduced the remaining trace of a run that switched physics on the corresponding input. Both interactive ROMs passed their cartridge filesystem checks, with 213 files in Temple and 2,736 in the assembled campaign. Android cartridge execution for this revision remains queued.
+
+### Comparing framebuffer captures across desktop and Android cores
+
+The virtual Android campaign's ISViewer log clipped the full-width framebuffer rows. Its gameplay, sound and timing records are usable, but it cannot supply complete stage-opening pictures. For cross-core image comparisons, build the diagnostic in a fresh object directory with `MR64_SHORT_FRAME_ROWS=1`. The cartridge writes up to 96 pixel bytes per message. On Android, run `scripts/n64/decode_core_frames.py CORE_LOG NEW_DIRECTORY`. The desktop ares runner now decodes the same fragments while retaining support for full rows.
+
+Replaying the previously captured Android Temple messages for frames 558 and 562 through the desktop capture reader reproduced both independently decoded 320×240 RGB images pixel for pixel. This checks the capture readers. Visual agreement with the Mac game requires matching gameplay frames and the scene-specific image checks.
+
+At input one of all nine stages, every row in the assembled Android log retained at least its first 59 complete pixels. The leftmost 59×240 RGB pixels matched the same region in the desktop ares campaign at every entrance (127,440 pixels in total). The full image is 320×240. The center and right side need a fresh short-row capture for an Android comparison.
+
+The authored Temple jump probes subsequently completed on virtual Android 15. From the ordinary entrance the cartridge matched the host combat phase on all 1,170 updates at 32 ms and all 2,340 updates at 16 ms. Both mixer checks passed, with 1,161,728 and 1,402,880 stereo frames respectively.
+
+The corrected Android campaign diagnostic produced complete 320×240 entrance pictures through Circus. Dragonfly, Monkey Madness and Circus matched their older desktop ares entrance pictures pixel for pixel. At the Dragonfly entrance, the ceiling edge differed from the native Mac reference by 0.125 scaled rows and the maximum mean color-channel difference across the ceiling and wall bands was 2.14 levels out of 255. The Temple, Cat Caves and Lair pictures differed from the older ares captures. Those stages need comparison against the same cartridge revision before attributing the differences to an emulator.
+
+### Native visibility of the Temple entrance staircase pearls
+
+A fresh headless native New Game collected the CANNY gem at tick 254 and
+the NGCAVE gem at 1,653. The six ENTER stair pearls registered at ticks
+3,142, 3,193, 3,236, 4,617, 4,658 and 4,687. Max reached FLEX with 8/84
+treasures and 5,200 points. A second run used a private data clone with only
+the six stair pearls hidden. Player room, camera, angles, score and treasure
+matched on the first 3,142 trace rows.
+
+Subtracting the hidden view from the original isolates the pixels contributed
+by the pearls. On the first staircase approach, the six sampled presentations
+(6,744, 6,768, 6,792, 6,840, 6,888 and 6,936) contained 60, 213, 133, 267,
+462 and 1,200 changed pixels respectively after scaling the gameplay viewport
+and excluding the N64 HUD margins. These counts include visible fragments of
+multiple pearls when they enter the frame. Both source captures remain private.
+
+Use `n64/tools/measure_temple_pearls.py NATIVE_VISIBLE NATIVE_HIDDEN CART_VISIBLE CART_HIDDEN`
+to measure the two masks and their overlap. All six same-image control pairs
+gave an intersection over union of 1.0. An all-hidden cartridge control gave
+zero detected pixels in all six. The Android measurement uses separate
+diagnostics with the production object renderer and the recorded native camera
+views. It measures the foreground pickups independently of movement parity.
+
+The comparison also reports overlap for each eight-connected native fragment.
+At presentation 6,768 the upper pearl contributed 106 pixels and the next
+pearl down contributed 107. At 6,792 the upper pearl contributed 128 pixels
+and five pixels of the next pearl touched the lower comparison boundary.
+Removing one fragment from a same-image control reported zero overlap for
+that fragment and retained every pixel of the other at both presentations.
+
+Projecting the converted upper pearl's world position from the six recorded
+camera poses gives a second check on placement. On the last five views, its
+predicted center and the native mask centroid differed by at most 0.92 pixels
+horizontally and 1.18 vertically. At the earliest view the differences were
+3.00 and 1.19 pixels. The next pearl down at presentation 6,768 was within
+0.56 horizontally and 1.37 vertically. The clipped five-pixel fragment at
+6,792 cannot establish the center of that pearl. These are projected object
+positions compared with native pixels. Rasterized cartridge coverage still
+requires the paired Android captures.
+
+The hidden-pearl native control also completed both flights of stairs and
+reached FLEX with 8/84 treasures. All 6,316 recorded states agreed with the
+unmodified run on room, player and camera positions, yaw, pitch, health,
+game state, score and treasure count. This extended comparison sampled
+285 presentations after tick 2,900. On the second flight the mask detected
+pearls in ten consecutive samples at ticks 4,460–4,568. Their visible area
+grew from 14 to 637 pixels before the nearest pearl crossed the lower
+viewport boundary. Across the 135 samples after the sixth stair pickup,
+the visible and hidden runs had identical gameplay-region pixels.
+
+Two additional diagnostic ROMs reproduce those ten second-flight cameras.
+Both disable the three first-flight bodies already collected on that route.
+The paired control hides the three remaining pearls as well. Android frame
+capture and comparison for these camera positions are pending.
+
+On the second stair flight, the converted upper pearl (instance 18) came
+within 1.12 horizontal and 1.95 vertical pixels of its visible native
+fragment centroid on seven successive views, presentations 9,648–9,792.
+Its native area grew from 80 to 637 pixels. The other pearl visible at
+9,672 (instance 16) contributed 100 pixels and was within 0.08 horizontal
+and 1.58 vertical pixels. At 9,816 the upper pearl's projected center was
+at row 236. Only 126 pixels above the HUD mask remained, so that fragment's
+centroid cannot locate the center. These comparisons use the recorded Mac
+camera, the standalone cartridge's converted centers, and native
+visible-minus-hidden images.
+
+The production-renderer staircase diagnostics now have paired virtual
+Android captures for all sixteen native camera poses. The visible-minus-hidden
+masks contained pearls in every view. Across the first six views, 2,237
+of the 2,643 pixels in either mask overlapped (84.6%). Across the ten
+second-flight views, 1,861 of 2,402 overlapped (77.5%). The most distant
+first-flight view reached only 47% overlap, and the clipped last second-flight
+view reached 51%. Both flights reproduce the pickups; their outlines differ
+most at small visible sizes and at the comparison boundary.
+
+### Native timing for the first Temple fall
+
+The portable host replayed all 11 physics updates in the available neutral
+Mac CANNY opening trace with their original durations, starting at
+33.333 ms. Max's three position coordinates agreed at the printed precision
+on every update. The maximum pitch difference was 0.00000037 radians.
+Room, locomotion mode, health, lives, treasure and score agreed throughout.
+
+The `n5_entrance_frames` cartridge records each presented opening frame
+with its replay tick, room, position, yaw and pitch. It uses the ordinary
+draw cadence and the level prefix completion check. The Temple fixture
+contains the 11 native input durations and passed its 214-file cartridge
+audit. The virtual Android frame comparison is pending.
+
+The extended boot gives a visible landmark during the fall. After cropping
+the measured 205 × 128 Mac viewport and scaling it to 320 × 240, the center
+of the bright toe moved from (188.56, 109.41) in native frame 54 to
+(181.24, 133.18) in frame 74. The ten repeated presentations between
+distinct views gave identical coordinates. In the ordinary Android campaign
+entry frame the same highlight was centered at (189.15, 107.28). That
+campaign recording used a different first simulation step.
+
+Use `n64/tools/temple_boot_highlight.py --native PPM...` for the original
+capture or pass the cartridge PNGs without the flag. The measurement uses
+the largest connected patch of near-neutral bright pixels within the toe
+region, after visual identification in both views. Moving the complete
+Android image down five rows moved the measured center exactly five rows,
+and a blank image failed detection. This establishes a measurable trajectory
+for the queued native-timed capture. It does not establish exact pose timing
+or a full-frame match.
+
+### Perfect standalone Temple on virtual Android with the Lair collision build
+
+The standalone replay cartridge built with the 230a198 gameplay code ran
+from New Game to SEEYA on virtual Android 15 with ParaLLEl-N64, Angrylion
+and CXD4. The ordinary controller loop consumed 75,739 recorded inputs.
+All 152 checkpoints and the complete pickup sequence matched the host.
+Max earned 84/84 treasures, 61,450 base points and 4,000 health points.
+The results tablet matched the reviewed pixels with the variable time field
+masked, and Play Again started a new game. A one-pixel change inside the
+tablet failed the comparison. After decoding the Android log, run
+`n64/tools/check_live_finish.py HOST_CSV ANDROID_LOG --perfect-temple
+--decoded-perfect-frame DECODED_DIRECTORY` to repeat the scorecard check.
+
+All 31 music requests and 91 pickup sounds matched the converted descriptors
+and host route. All 2,097 logged sound requests, including movement, combat
+and environmental sounds, matched the assembled Android replay in order.
+The mixer submitted 39,892,992 stereo frames with zero clipped samples or
+underruns. These counters measure delivery to the emulated audio interface.
+
+Median pacing was 31.13 fps. Of 257 measured gameplay windows, 93 fell below
+30 fps. The minimum was 11.56 fps in FLEX (inputs 7,144–7,259), overlapping
+the slowest fight window in the assembled campaign. The AC room median was
+24.07 fps. The interactive download was tested separately for fresh-process
+save/load and restoration of an earned perfect exit.
+
+The native-timed CANNY cartridge rendered seven views during the eleven
+recorded physics updates. At every presented tick, room and position matched
+the Mac at the logged precision and heading and pitch differed by less than
+0.000001 radians. Pairing the eleven distinct original views (native frames
+54, 56, …, 74) in order with those eleven updates, the boot highlight
+centers at the seven rendered ticks differed by at most 0.29 horizontal
+pixels and 0.86 vertical pixels in 320 × 240 coordinates. This measures one
+identified moving landmark.
+
+### Temple cave controls after the contact and force-zone update
+
+The host at `1a9335f` replayed the original Mac cave inputs at both update
+rates. It matched the native combat phase on 1,170/1,170 updates at 32 ms
+and 2,339/2,340 at 16 ms, preserving the earlier result on touchdown.
+The complete gameplay rows matched the preceding build at both rates.
+Twelve earlier saves around takeoff, touchdown and stomp retraction
+cold-loaded with the same remaining gameplay rows as the preceding build.

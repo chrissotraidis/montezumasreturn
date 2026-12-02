@@ -3,7 +3,7 @@
 
 The ROM reports over ISViewer (ares prints it in Homebrew mode):
   MR64 BEGIN <name> ...     start
-  MR64FB BEGIN f w h bpp    framebuffer dump, one hex row per line
+  MR64FB BEGIN f w h bpp    framebuffer dump, full rows or 96-byte fragments
   MR64 DONE <result> ...    end of run; ares is then stopped
 Every other line is kept in log.txt. Dumps become frame-<n>.png.
 """
@@ -43,6 +43,16 @@ Paths
 Nintendo64
   ExpansionPak: {expansion_pak}
 """
+
+
+def append_fragment(rows, width, height, bpp, fields):
+    y, offset = map(int, fields[:2])
+    chunk = fields[2]
+    row = rows.get(y, "")
+    if (not 0 <= y < height or offset * 2 != len(row) or
+            len(chunk) != min(192, (width * bpp - offset) * 2) or not chunk):
+        raise ValueError("missing, truncated or out-of-order framebuffer fragment")
+    rows[y] = row + chunk
 
 
 def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
@@ -133,6 +143,8 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                     if header is not None:
                         raise ValueError("framebuffer begins before previous frame ends")
                     header, rows = parts[2].split(), {}
+                    if len(header) != 4:
+                        raise ValueError("invalid framebuffer header")
                 elif parts[1] == "END":
                     if header is None:
                         raise ValueError("framebuffer ends without a header")
@@ -143,6 +155,12 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                 else:
                     if header is None:
                         raise ValueError("framebuffer row without a header")
+                    if parts[1] == "PART":
+                        fields = parts[2].split()
+                        if len(fields) != 3:
+                            raise ValueError("invalid framebuffer fragment")
+                        append_fragment(rows, *map(int, header[1:]), fields)
+                        continue
                     y=int(parts[1])
                     if y in rows:
                         raise ValueError(f"duplicate framebuffer row {y}")

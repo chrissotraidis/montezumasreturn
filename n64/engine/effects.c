@@ -398,9 +398,13 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
     }
     else {
         if (p->jump_timer>previous.jump_timer && !previous.jump_spent) player_cue(JUMP,p,"jump");
-        if (p->grounded && !previous.grounded && previous.v[1]<-1)
+        if (p->landing_impact > 3)
+            player_cue(p->landing_impact > 10 ? LAND_HARD : p->landing_impact > 7 ? LAND_MEDIUM : LAND_SOFT,p,"land");
+        if (p->landing_impact > 13) player_cue(DIZZY,p,"dizzy");
+        if (p->landing_impact < 0 && p->grounded && !previous.grounded && previous.v[1]<-1)
             player_cue(previous.v[1]<-10 ? LAND_HARD : previous.v[1]<-5 ? LAND_MEDIUM : LAND_SOFT,p,"land");
-        if (p->health<previous.health && previous.health-p->health>.005f) player_cue(HURT,p,"hurt");
+        const float landing_loss = p->landing_impact > 10 ? .01f*p->landing_impact : 0;
+        if (previous.health-p->health-landing_loss>.005f) player_cue(HURT,p,"hurt");
         if (p->attack_serial!=previous.attack_serial) player_cue(p->attack_kind==ATTACK_KICK ? KICK : PUNCH,p,"strike");
         const float dx=p->p[0]-previous.p[0]-p->ground_v[0]*dt;
         const float dz=p->p[2]-previous.p[2]-p->ground_v[2]*dt;
@@ -424,14 +428,18 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
         const uint8_t *b=objects+8*i;
         const int event=u16(b), cue=u16(b+2), kind=u16(b+4);
         if (particle_cues && particle_cues[event]>=0) continue; // template; live slots own playback
-        bool active=tree_enabled(e,event) && seen(p,e->objects[event].room),latched=active;
         if (kind==FX_PICKUP) {
             const int j=pickup_index[i];
             if (j>=0 && a->taken[j] && !taken[j]) {
                 float position[3]; events_position(e,event,position);
                 play(cue,event,3,position,p,"pickup");
             }
-        } else if (kind==FX_BUMPER) {
+            // Pickup playback follows the collection edge. Only lineage diagnostics
+            // read visibility for this immutable kind of sound binding.
+            if (!object_rearmed[i]) continue;
+        }
+        bool active=tree_enabled(e,event) && seen(p,e->objects[event].room),latched=active;
+        if (kind==FX_BUMPER) {
             const uint32_t serial=(uint32_t)e->counter[event];
             uint32_t count=serial-object_serial[i];
             if (count>PLAYER_SUBSTEPS) { ++rejected;count=PLAYER_SUBSTEPS; }
@@ -446,7 +454,7 @@ void effects_tick(const objects_t *o,const player_t *p,const events_t *e,
                 }
             }
             object_serial[i]=serial;latched=false;
-        } else {
+        } else if (kind!=FX_PICKUP) {
             if (kind==FX_TOUCH) active=active && e->inside[event];
             float position[3]; events_position(e,event,position);
             const bool looping=kind==FX_POINT && (u16(cue_at(cue)+2)&FX_LOOP);

@@ -64,3 +64,9 @@ In ares v148 all 26,833 records agreed with zero position error. Max traversed 4
 Private results and playable cartridge are in `build/rat-finish/` in the evidence worktree. The little-endian interactive Rat-Race.n64 has SHA-256 `54ff8bddb191f1819563699a3178143d90129fbb22d2f7a9e0d44b6933b32e8e`. Assembled campaign transitions and physical play remain unverified.
 
 Stock Gopher64 v1.2.2 cold-booted the interactive .n64 into WELCOME. Start opened the pause panel and resumed play, with the room, approaching rats and running stage clock visible. The three window captures are in the private gopher subdirectory.
+
+### Normal Rat Race with retail landing damage
+
+On the signed-material build, Max kept the flower key after dying in the fork and regenerating at the earned SPINDY checkpoint. Ordinary controls took him back up the timed spiral, through the south fork and flower room, past Boss Rat and into RATEND. Two fixed-clock runs from WELCOME matched all 35,417 inputs and all 35,418 host states. Max finished with 17,300 points, thirteen treasures, one hat, two deaths and 0.70 health. The input SHA-256 is `db3a798999ac34f825db9f4d67aadd1977b920ce3018938406f923f9eef298df`.
+
+To regenerate, use `fixtures.rat_n64_landings` with the ordinary CHRIST feedback simulator, GP02 assets, named entities from the fixture and a fixed 0.016-second clock. The updated cartridge diagnostic can select Stage Map after perfect Temple and Dragonfly clears to exercise all nine regular levels in one run.

@@ -20,5 +20,5 @@ class PlayerDirectoryTests(unittest.TestCase):
             strip = "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections"
             subprocess.run(["clang", "-std=gnu2x", "-O2", "-Wall", "-Werror", "-DMR64_ASSEMBLED",
                             "-ffunction-sections", "-fdata-sections", strip, "-I", stubs, "-I", engine,
-                            stubs / "player_directory.c", engine / "snapshot.c", "-o", probe], check=True)
+                            stubs / "player_directory.c", engine / "snapshot.c", engine / "lights.c", "-o", probe], check=True)
             subprocess.run([probe], cwd=work, capture_output=True, check=True)

@@ -11,7 +11,7 @@ case "${3:-ordinary}" in
     ordinary) fixture=fixtures.temple_live_finish; target=n4_live_finish; options=() ;;
     treasure-room) fixture=fixtures.temple_treasure_room; target=n4_treasure_finish; options=(--treasure-room) ;;
     entrance-treasure) fixture=fixtures.temple_entrance_treasure; target=n4_entrance_treasure_finish; options=(--entrance-treasure) ;;
-    perfect) max_ticks=100000; entities+=,SECGEO,GGEM; fixture=fixtures.temple_perfect; target=n4_perfect_finish; options=(--perfect-temple) ;;
+    perfect) max_ticks=100000; entities+=,SECGEO,GGEM; fixture=fixtures.temple_perfect; target=n4_perfect_finish; options=(--perfect-temple --check-perfect-frame) ;;
     lift-gems) entities+=,SECGEO,GGEM; fixture=fixtures.temple_lift_gems; target=n4_lift_gems_finish; options=(--lift-gems) ;;
     james-handle) entities+=,SECGEO,GGEM; fixture=fixtures.temple_james_handle; target=n4_james_finish; options=(--james-handle) ;;
     *) echo "Choose ordinary, treasure-room, entrance-treasure, james-handle, lift-gems or perfect" >&2; exit 2 ;;
@@ -23,6 +23,20 @@ mkdir "$out"
 cp -R "$demo/fs" "$out/fs"
 export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
 assets="$out/fs/t1"
+if [[ -d "$assets/player" ]]; then export MR64_PLAYER_OPENING=1; fi
+if [[ -f "$demo/Temple-Demo.opt" ]]; then export MR64_RDP_COMPAT=1; fi
+if [[ $fixture == fixtures.temple_perfect ]]; then
+    planes=
+    if [[ -f "$demo/assets/manifest.json" ]]; then
+        planes=$(python3 -c 'import json, sys; print(json.load(sys.stdin).get("collision_planes", ""))' < "$demo/assets/manifest.json")
+    fi
+    if [[ $planes == authored ]]; then
+        fixture=fixtures.temple_perfect_slide
+        export MR64_TREASURE_ENTITIES=1
+    elif [[ $(head -c 8 "$assets/gameplay.bin") == MR64GP02 ]]; then
+        fixture=fixtures.temple_perfect_landing
+    fi
+fi
 # The simulator accepts a recording header at startup. All effective controls
 # and the 16 ms timestep come from the feedback route.
 python3 n64/tools/mr64rec.py local/retail-us/DATA/t1.rec "$out/retail.bin" >"$out/recording.json"

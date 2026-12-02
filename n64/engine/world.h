@@ -18,7 +18,8 @@ typedef struct {
     float min[3], max[3];    // world bounds
     float camera[6];         // editor camera x y z yaw pitch, valid flag
     float scale;             // vertex units per room-local unit
-    uint16_t batch_count, pad;
+    uint16_t batch_count;
+    uint8_t reserved, authored_contacts;
     uint32_t offset;         // first draw batch, from the start of the file
     uint32_t collision;      // first level_tri_t, from the start of the file
     uint32_t collision_count;
@@ -29,14 +30,13 @@ typedef struct {
 typedef struct {
     float v[3][3];           // world-space corners
     float n[3], d;           // plane: dot(n, p) = d
-    uint16_t texture, flags;   // flags: TRI_DRUM
+    uint16_t texture, flags;   // flags below
 } level_tri_t;
 
-enum { TRI_DRUM = 1 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
+enum { TRI_DRUM = 1, TRI_AUTHORED_PLANE = 0x4000 };   // DRUM's drum skins: they bounce Max (N64_PHYSICS, "Drums")
 
-// A directional force field (FORCE.OAT). Inside the box a body is pushed
-// with drag * mass * (direction - velocity) for a velocity field, or
-// mass * direction for an acceleration field.
+// Directional FORCE.OAT zones act inside a world-space box. For velocity
+// fields, direction is the target velocity and drag is the response rate.
 enum { ZONE_VELOCITY = 0, ZONE_ACCELERATION = 1 };
 typedef struct {
     float min[3], max[3];
@@ -89,6 +89,7 @@ typedef struct {
     uint32_t stamp;
     uint64_t collision_epoch; // transient; changes when collision grids are replaced
     const uint8_t *portals;    // portals.bin (host byte order), or NULL: shared faces
+    uint64_t unwindowed_rooms; // rooms with a render link lacking both a portal and a shared face
     const level_rope_t *ropes; // from actors.bin
     int rope_count;
     const uint8_t *rope_kinds; // Possible catches from each room, including its immediate links.
@@ -97,6 +98,7 @@ typedef struct {
     void (*rope_transition)(void *ctx,int rope,bool attached);
     const uint8_t *frictionless; // optional bitmap of room textures with zero kinetic friction
     const float *surface_friction; // optional static/kinetic pairs, indexed by texture
+    bool landing_impacts;        // stage supplies signed landing materials
     float *surface_damage;     // SAT/TSM rates, indexed by texture; NULL before campaign_init
     float (*zone_damage)(void *ctx, const float p[3], float dt);
     void *zone_damage_ctx;
@@ -113,6 +115,7 @@ typedef struct {
     float (*zone_weight)(void *ctx,int room,unsigned zone,const float position[3]);
     float swim[SWIM_PARAMS];
     struct scene_lights_s *scene_lights; // optional authored lights; included in progress snapshots
+    bool authored_contacts;    // use prior contacts when integrating this stage
     bool room_lighting;        // LV05 vertex material IDs; renderer must bind a dictionary
 } world_t;
 
@@ -162,7 +165,7 @@ int world_visible_rooms(const world_t *world, int eye_room, const float eye[3], 
 // Render traversal is independent of logical activation. The engine's residency
 // mask supports at most 64 rooms; return -1 instead of silently dropping extras.
 #define WORLD_MAX_RENDER_ROOMS 64
-int world_render_rooms(const world_t *world,int eye_room,const float eye[3],float yaw,float pitch,
+int world_render_rooms(const world_t *world,int eye_room,const float eye[3],float yaw,float pitch,float roll,
                        int *rooms,int max);
 // Attaches a loaded portals.bin (MR64PO01, host byte order): per room and
 // link side, the POR quad the original looks through.

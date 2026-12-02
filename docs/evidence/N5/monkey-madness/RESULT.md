@@ -44,3 +44,48 @@ Reproduce with `fixtures.monkey_n64_finish`, ordinary first-room mode, the nativ
 The four-room FLINGYX alternate now converts and stages its zero-track music catalogue and 31 sound effects. Its Aztec-Circus-Alternate.n64 cold-booted into KGROOMX in Gopher64, paused and resumed. SHA-256 is d4faf3b03d79c68d11df9e5b012da092b6e89ee353e4d2300b49e53d05f9fab4. Four missing source textures still use the converter fallback. This is a direct alternate cartridge. Campaign entry and completion remain open.
 
 The default Circus record reaches THWACK, whose five nested transforms combine a bounce, three sinusoidal translations and a final rotation. WATERX reaches the finite factory-product conversion gate. Neither stage has a verified normal N64 exit.
+
+### Gold floor tile at the normal Monkey entrance
+
+Mac presentation 57 is the first nonblack gameplay picture in the INAPE
+capture. Max's right boot overlaps the right side of the gold floor tile.
+Use the unobstructed left half for comparison. The left, top and bottom
+edges measured 143, 103 and 140 in the scaled Mac viewport and 143, 104
+and 140 in the earlier assembled cartridge on both ares and virtual Android.
+The boot was absent in that cartridge picture. Inside the same 544-pixel
+tile region, mean absolute RGB errors were 86.97, 59.13 and 19.59. The
+cartridge tile was visibly darker. Repeat with `check_shaft_openings.py
+platter NATIVE.ppm CARTRIDGE.png`. A same-image control gave zero error,
+and shifting the control down five rows failed the geometry check.
+
+Rays from the cartridge camera hit SAND3 on the APE floor, material 17,
+at all 544 pixels. The first simulation update selected two point lights.
+A host calculation using the cartridge palette shader yielded a mean red
+shading value of 116.04 when interpolated from the original corners and
+241.04 when evaluated at the sample positions. Splitting each of the two
+floor triangles into four raised the interpolated mean to 206.51. These
+numbers describe light modulation before texture sampling.
+
+Two private 4 MiB diagnostic ROMs use the current renderer, the same ten
+ordinary entrance inputs, and 171 individually audited files apiece.
+The finer floor adds three packed vertex pairs and 112 bytes of mesh data.
+All 45,118 host states through GONER, entity output and the end-of-route
+save matched with both room meshes. The picture comparison is queued.
+
+### Lighting at the Monkey Madness entrance
+
+The first presented native fall frame is 57. On virtual Android the original
+and subdivided cartridge meshes placed the left, top and bottom edges of the
+shaft tile within 0, 1 and 0 pixels of that frame. Across the same 544 interior
+pixels, the mean absolute errors in red, green and blue fell from 86.97,
+59.13 and 19.59 levels to 20.11, 13.34 and 6.11. These measurements cover
+the first entrance view.
+
+The flat-lit production converter now bisects the two upward-facing sand
+triangles in this room. A decoded comparison of all 37 rooms reproduced every
+trial triangle in draw order, including position, texture coordinates, color
+and light material. Collision, force zones and the save identity matched the
+previous assets. The PLATTERX layout kept its previous mesh size and save
+identity. The converted regular route reproduced all 45,118 host gameplay
+states and the end save. A fresh capture from the production converter build
+is queued behind the full campaign replay.
