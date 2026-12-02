@@ -123,6 +123,11 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    [live-campaign-chain evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures).
    Branch `codex/n64-cat-perfect` holds the work, including a probe route
    `statue-wall`.
+   Later the same day: the original also moves the head only by walking into it
+   (punches do nothing). The pillar bumper is only Max's launcher. The head has
+   to roll onto John's top from the raised south ledge, so the next step is
+   mapping the room's floor heights
+   ([findings](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures)).
 2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks
    into one 32 ms tick when a slow room falls behind (`MR64_CATCHUP`). In
    ares FLEX went 26.47 → 29.64 fps, AC 27.43 → 31.26, PLACE 23.46 → 28.95 and then 31.31 with half-rate room lighting, at close to real-time speed

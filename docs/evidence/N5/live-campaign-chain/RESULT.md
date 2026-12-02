@@ -931,6 +931,31 @@ the statue room through its side door without any key.
   original, or a hint from someone who has solved it. Until then Cat Caves
   stays at 81/88.
 
+**December 2, 2026 (later): punches, pushes and the pillar bumper.**
+
+- The room script settles the bumper idea. `szone` (`SHNZONE.OAT`) enables
+  the hidden bumper `Dbump` 1.8 s after Max lands on the third pillar and
+  disables it at 2.5 s. It sits at the old pillar top (world y about 42.5, at
+  126.67, 280.71). It is the brief launcher that throws Max, not a way to move
+  the head. The headless statue's `stazone` is a sub-object of John's body
+  (`JOHND.OAT`) and only the head activates it.
+- In the original, walking into the head does push it
+  (`cat_caves_native_statue_punch.py`, run `build/native/cat-statue-punch-04`
+  in the merge worktree). The probe replays `cat-statue-push-01/keys.csv` up
+  to the head drop, then takes over. Walking west past the head shoved it from
+  x 125.12 to 122.78, and a second approach to 120.40. Four punches from 0.97
+  units west, facing south-east, did not move it. The port agrees: `movable`
+  has no `SPHERE_PUNCHABLE`, so strikes do not move it, and `push_movable`
+  shoves it. The earlier 0.02-unit "push" came from Max sliding past at an angle.
+- The head rests against the north wall (z 285.6). Max's radius keeps him at
+  z ≤ 285.5, so he can push it only east or west along that wall. A host probe
+  (`statue-bump` route, `cat_caves_statue_bump.py`) confirms this and that
+  Max survives leaving the third pillar straight for the walkway.
+- So the head must reach John's top (0.6 above the walkway) from the west, at
+  that height. The likely path is the raised south ledge Max uses at z 275.3,
+  but at the walkway corners Max cannot get behind the head. This still needs
+  the room's floor heights mapped, or a hint. Cat Caves stays at 81/88.
+
 
 
 ## December 2, 2026: per-stage treasure runner; Rat Race route restored
