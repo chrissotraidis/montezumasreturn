@@ -674,6 +674,19 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         const uint32_t now = (uint32_t)get_ticks_us();
         if ((int32_t)(now - due) < 0) { wait_ticks(TICKS_FROM_US(due - now)); continue; }
         due += 16000;
+        float tick_dt = .016f;
+#ifdef MR64_CATCHUP
+        // Like the original's variable timestep: when a whole further tick
+        // is already overdue during play, simulate both 16 ms ticks as one
+        // 32 ms tick. Every step keeps its 10 substeps, so this costs about
+        // one tick and keeps game speed real-time in slow rooms.
+        bool merged = false;
+        if ((int32_t)(now - due) >= 0 && frontend.screen == MENU_PLAY && !paused
+#ifdef MR64_AC_PACING
+            && ac_used >= AC_WARM && !(ac_used & 1) && ac_used + 2 <= AC_WARM + AC_MEASURE
+#endif
+            ) { due += 16000; tick_dt = .032f; merged = true; }
+#endif
         // Do not turn a debugger/framebuffer capture stall into a physics burst.
         if ((int32_t)(now - due) > 100000) due = now + 16000;
         input_t input;
@@ -741,6 +754,13 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_AC_PACING
         pad=ac_pad(frontend.screen,ticks);
+#ifdef MR64_CATCHUP
+        if (merged) {
+            const joypad_inputs_t second = ac_pad(frontend.screen, ticks);
+            pad.btn.raw |= second.btn.raw;
+            pad.stick_x = second.stick_x; pad.stick_y = second.stick_y;
+        }
+#endif
 #endif
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
@@ -804,7 +824,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
             "ok first-person view" : "fail first-person route");
 #endif
-        input_from_joypad(&input, &pad, .016f);
+        input_from_joypad(&input, &pad, tick_dt);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
         last_buttons = pad.btn;
         bool changed = false, restarted_now = false;
@@ -1030,11 +1050,22 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_ASSEMBLED
             const uint32_t previous_boss_save=events->boss_save_serial;
 #endif
+#if defined(MR64_PROFILE) && defined(MR64_AC_PACING)
+            uint32_t live_t=(uint32_t)get_ticks_us();
+#define LIVE_SECTION(s) do { const uint32_t n_=(uint32_t)get_ticks_us(); profile_step((s),n_-live_t,0); live_t=n_; } while (0)
+#else
+#define LIVE_SECTION(s) do {} while (0)
+#endif
             if (!particles_tick(&particles,player,input.dt)) harness_done("fail particles");
+            LIVE_SECTION(PROF_PARTICLES);
             player_tick(player, &level->world, &input);
+            LIVE_SECTION(PROF_PLAYER);
             events_tick(events, input.dt, player->p);
+            LIVE_SECTION(PROF_EVENTS);
             actors_tick(actors, &level->world, player, events, input.dt);
+            LIVE_SECTION(PROF_ACTORS);
             campaign_tick(campaign, player, &level->world, input.dt, actors->treasure, actors->treasure_total);
+            LIVE_SECTION(PROF_CAMPAIGN);
 #ifdef MR64_ASSEMBLED
             if (frontend.boss_layouts && !frontend.in_bonus && !frontend.in_boss &&
                 previous_boss_save!=events->boss_save_serial && actors->treasure>frontend.boss[frontend.stage].treasure) {
@@ -1043,12 +1074,17 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             }
 #endif
             objects_step_animations(objects, input.dt, player->seen, player->seen_count);
+            LIVE_SECTION(PROF_ANIMATION);
             step_scene_lights(player,events,input.dt);
+            LIVE_SECTION(PROF_IDLE_AUDIO);
             if (!factories_tick(&factories)) harness_done("fail factory occupied");
+            LIVE_SECTION(PROF_FACTORIES);
 #ifndef MR64_EFFECTS_PROBE
             effects_tick(objects,player,events,actors,campaign,input.dt);
             music_room(player->room);
+            LIVE_SECTION(PROF_EFFECTS);
 #endif
+#undef LIVE_SECTION
         }
 #ifdef MR64_MUSIC_PROBE
         if (ticks == probe_ticks) {

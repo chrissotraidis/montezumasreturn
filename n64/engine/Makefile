@@ -556,6 +556,15 @@ n4_ac_pacing.z64: N64_ROM_TITLE = "MR64 Temple AC pacing"
 n4_ac_pacing.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_ac_pacing.elf: $(BUILD_DIR)/tests/n4_ac_pacing.o $(ENGINE)
 
+n4_ac_catchup.z64: N64_ROM_TITLE = "MR64 Temple AC catchup"
+n4_ac_catchup.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_ac_catchup.elf: $(BUILD_DIR)/tests/n4_ac_catchup.o $(ENGINE)
+
+n4_ac_profile.z64: N64_ROM_TITLE = "MR64 Temple AC profile"
+n4_ac_profile.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_ac_profile.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_ac_profile.elf: $(BUILD_DIR)/tests/n4_ac_profile.o $(BUILD_DIR)/profile.o $(ENGINE)
+
 n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"
 n4_idle.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_idle.elf: $(BUILD_DIR)/tests/n4_idle.o $(ENGINE)

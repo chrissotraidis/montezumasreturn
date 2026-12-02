@@ -118,7 +118,12 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    [live-campaign-chain evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures).
    Branch `codex/n64-cat-perfect` holds the work, including a probe route
    `statue-wall`.
-2. **Frame rate.** Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
+2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks
+   into one 32 ms tick when a slow room falls behind (`MR64_CATCHUP`). In
+   ares the FLEX fight went from 26.47 to 29.64 fps and stays close to real-time speed
+   ([profiling](N64_PROFILING.md#catch-up-ticks-for-players-in-slow-rooms-december-2-2026)).
+   AC, PLACE and other slow rooms, real phones and consoles are still to be
+   measured. Earlier note: Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
 3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast
    profiles, the FZ cartridges now show a message explaining how to pick

@@ -596,3 +596,49 @@ virtual Android. All sixteen 320 × 240 RGB pictures matched pixel for pixel.
 The instrumented draws visited 330 placed sprite poses and zero emitted
 sprites. The revised path attempted 235 camera-basis calculations, including
 preparation before the first draw. Cartridge frame-rate impact remains open.
+
+## Catch-up ticks for players in slow rooms (December 2, 2026)
+
+**Where the FLEX time goes.** `n4_ac_profile` is the room pacing replay
+with the CPU section profile added. It now times each part of the live game
+step, and `ac_after_draw` prints the report. The FLEX fight interval comes
+from the current perfect Temple host route at tick 6,850, which still finishes
+all 75,739 ticks with 84/84 treasures. In ares, per 16 ms game tick:
+
+| Section | Per tick |
+| --- | --- |
+| Player physics | 3.45 ms (body posing 1.10, collision queries 0.59) |
+| Particles | 2.50 ms (worst tick 35.9 ms) |
+| Animation | 1.15 ms |
+| Scene lights | 0.87 ms |
+| Sound effects | 0.86 ms |
+| Events, actors | 0.58 ms each |
+
+Drawing costs about 7 ms of CPU per frame (scene 5.8, music pump 1.1,
+HUD 0.4), and every drawn frame follows two logic ticks. So a frame needs about
+27 ms of CPU before audio-mixer waits. The production replay
+(`n4_ac_pacing`) measured **26.47 fps**: 512 frames in 19.35 s. The loop
+does not skip ticks when it is late, so the game also ran in slow motion.
+
+**Catch-up ticks.** With `MR64_CATCHUP`, when a further 16 ms tick is
+already due during play, the live loop simulates the two ticks as one 32 ms
+tick. Every physics step keeps its 10 substeps, so the merged tick costs
+about as much as one ordinary tick. The original PC game used a variable
+timestep, and its recordings include 24 and 32 ms ticks. The same FLEX
+replay, consuming two recorded inputs per merged tick (`n4_ac_catchup`),
+measured **29.64 fps**: 512 frames in 17.28 s for 16.38 s of game time. The
+fight ends at the same game clock. Max finishes 0.08 units from the 16 ms
+pose, so the exact-replay check correctly reports a different state.
+
+The two player ROMs (`n4_play`, the standalone Temple, and
+`n5_campaign_play`) enable it. Every fixed-input probe and evidence ROM keeps
+exact 16 ms ticks, including the two probes that include `n4_play.c`. Host
+routes are unchanged. Player ROM checksums therefore change from the
+December 2 release builds. The private downloads need a rebuild before they
+include this.
+
+Note: the ordinary `temple_live_finish` host route now times out at the
+NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
+pickup, about 2.3 s earlier than the perfect route, and the rocking slab
+leaves Max on the lower ledges. The perfect route (`temple_perfect_slide`),
+which the release checks use, passes.
