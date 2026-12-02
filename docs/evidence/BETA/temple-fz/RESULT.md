@@ -146,3 +146,32 @@ Stock FZ 3.0.335, virtual Android 15:
 The standard builds are unchanged: `demo.sh` still gives `Temple-Demo.z64`
 `6888611b…e382` and `campaign_assets.sh` `Campaign-Entry.n64` `68b872e3…0b94`.
 
+## Catch-up tick builds (00e72e2) on stock FZ
+
+December 2, 2026. Stock FZ 3.0.335, virtual Android 15. The cartridges are
+from `~/Downloads/Montezuma N64 - Android (00e72e2)/FZ`:
+`Temple-FZ.z64` `fa011ceb…f2aa` and `Campaign-FZ.z64` `163d3857…a313`
+(file MD5 `59d59550…882e`).
+
+| Cartridge | Profile | Path | Result |
+| --- | --- | --- | --- |
+| Temple-FZ | Software-Renderer (built-in) | Start → Start Temple → NGCAVE → stick → Pause → L → FZ Exit → cold Start → Load Game | Pass. Dynamic recompiler; `pak saved slot=B generation=4 … crc=d32fd907` at stage 19.70 s; new emulation process; `pak loaded … crc=d32fd907`, same position; 25–31 fps |
+| Campaign-FZ | GlideN64-Very-Accurate (FZ's global default here) | Start | Setup message shown (`MR64 BEGIN`, then the profile message). The old cd9fb0f campaign shows the same message on this profile |
+| Campaign-FZ | Software-Renderer (built-in) | Start → Start Temple → NGCAVE → Pause → L → FZ Exit → cold Start → Load Game → The Temple | Pass. `pak saved slot=A generation=1 bytes=12833 … crc=1829e6d7` at 12.45 s; `pak loaded … crc=1829e6d7`; 25.6 fps |
+
+Test-setup pitfalls, not cartridge faults:
+
+- Replacing a ROM that FZ already lists, in place with `adb push`, let the media
+  index record a half-written 30.53 MB file. That copy failed with
+  `MR64 DONE fail load`.
+- With about 5 MB free on the virtual device, FZ cached a corrupt copy. Its
+  game ID became `978732ED…` instead of the file's MD5, and the cartridge
+  never reached `MR64 BEGIN`.
+- Freeing space and adding the file under a new name (Campaign-FZ-18) gave the
+  correct ID `59D59550…`. The same file also boots on FZ's stock core through
+  `fzobs`.
+
+Two old diagnostic ROM copies were moved off the device to
+`build/n64/fz-stock/device-backup-20261202/`. The library on the virtual
+device now lists only the Campaign-FZ-16/17/18 test entries.
+
