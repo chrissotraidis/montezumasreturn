@@ -13,7 +13,7 @@ unless a source change makes them stale.
    and runs natively. Source and docs are on `main`.
 2. **The N64 port** (standalone Temple ROM and full-campaign ROM). A portable
    reimplementation that runs on N64 emulators and, untested, on hardware.
-   Its source is on `codex/n64-temple-slide` (`55aa58f`), which is 270+
+   Its source is on `codex/n64-temple-slide` (`a477c07`), which is 270+
    commits ahead of `main` and **not merged**. `main` holds the N64 player
    docs and release record only.
 
@@ -27,9 +27,9 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | Mac app | `main` `d0faba1` | Apple Silicon Mac: clean build, Temple and profile checks, live play/save/relaunch, nine-stage exact replay | Owner playtest |
 | iPhone / iPad app with Harkinian Pad touch and ••• menu | `main` `685aaf8` | iPhone 17 Pro and iPad Pro 13 Simulators (earlier builds also ran on a physical iPad Pro) | Physical iPhone; current build on physical iPad |
 | N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session; FLEX/AC rooms under 30 fps |
-| **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `69fd6b2d…3f26` from `55aa58f` | Stock FZ 3.0.335, virtual Android: title, Start Temple, touch play, save, exit, cold Start, Load Game; same with the Harkinian Pad FZ skin | FZ default (GlideN64/Glide64) profiles; physical phone |
+| **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `335d2fbf…2411` from `a477c07` | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
-| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `fabc3289…9f0c` | Stock FZ, virtual Android: Temple, save, exit, cold load | Later stages in FZ; physical phone |
+| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` candidate 16 `18fc7411…e041` from `a477c07` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Later stages in FZ; physical phone |
 | PadMint | `padmint.json` (Apple targets) | `player-check.sh` for ios and macos on Nov 15 at `6dc6c99` | Re-check on current `main`; catalog listing; any N64 target |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
@@ -38,9 +38,10 @@ Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD
 
 These contain game-derived data and stay private.
 
-- `~/Downloads/Montezuma N64 - Temple for M64Plus FZ (55aa58f)/`: Temple-FZ.z64,
-  `Harkinian Pad FZ Skin.zip`, FZ play guide, checksums. **Use this for
-  Temple in M64Plus FZ.**
+- `~/Downloads/Montezuma N64 - Temple for Mupen64 FZ (a477c07)/`: Temple-FZ.z64,
+  Campaign-FZ.z64 (candidate 16), `Harkinian Pad FZ Skin.zip`, FZ play
+  guide, checksums. **Use this for M64Plus FZ.** The older `(55aa58f)`
+  folder crashes on FZ's built-in profiles.
 - `~/Downloads/Montezuma N64 - Android Beta (bc2143d)/`: RetroArch Temple and
   campaign with `.opt` files, the Harkinian Pad RetroArch overlay, and
   `FZ/Campaign-FZ.z64`.
@@ -72,13 +73,13 @@ These contain game-derived data and stay private.
 ## Rebuilding
 
 From a clean checkout of `codex/n64-temple-slide` with the one-time SDK and
-disc setup in [N64_DEMO.md](https://github.com/chrissotraidis/montezumasreturn/blob/55aa58f/docs/N64_DEMO.md#build-on-macos):
+disc setup in [N64_DEMO.md](https://github.com/chrissotraidis/montezumasreturn/blob/a477c07/docs/N64_DEMO.md#build-on-macos):
 
 ```sh
 export MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1
 bash scripts/n64/demo.sh my-temple rdp-compat
 bash scripts/n64/campaign_assets.sh my-camp boss-starts rdp-compat
-bash scripts/n64/fz_campaign.sh my-camp-fz build/n64/campaign-assets/my-camp/staged   # also builds the FZ SDK
+bash scripts/n64/fz_campaign.sh my-camp-fz build/n64/campaign-assets/my-camp/staged   # also builds or refreshes the FZ SDK
 bash scripts/n64/fz_temple.sh my-temple-fz build/n64/demo/my-temple
 local/n64/venv/bin/python3 scripts/n64/package_fz_temple.py build/n64/demo/my-temple-fz build/n64/my-temple-fz.zip
 ```
@@ -107,9 +108,11 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    stage.
 2. **Frame rate.** Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
-3. **FZ default profiles.** Both FZ cartridges need the Software-Renderer
-   copy; GlideN64/Glide64 defaults fail. Making the default work removes the
-   hardest setup step for players.
+3. **FZ setup hint.** Both FZ cartridges now run on FZ's built-in
+   Software-Renderer (fixed December 2: FZ's recompiler crashed on MIPS
+   branch-and-link). GlideN64/Glide64/Rice can never run libdragon homebrew.
+   Still to try: a plain on-screen hint when the game starts under those
+   profiles, if the emulator can show anything at all.
 4. **Campaign in FZ beyond Temple.** Only the Temple portion of
    Campaign-FZ has been exercised in FZ.
 5. **Merge the N64 source into `main`.** Today players must check out
