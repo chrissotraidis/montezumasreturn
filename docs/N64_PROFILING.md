@@ -691,6 +691,22 @@ exact: the Temple perfect route trace and entity log, and the Rat Race
 `rat_arena_ring` trace, are byte-identical. It is worth only about 0.2 fps
 here. RBOSS still needs cheaper object drawing and body posing to reach 30.
 
+**Where the RBOSS body time goes.** Host counts over the fight show about
+15 bodies posed every tick in `bodies_step`:
+
+- twelve child bodies (model 18) of three parents in room 6, the FLOWER room,
+  whose petals turn continuously;
+- three root bodies in room 10.
+
+`bodies_step` walks 282 moving bodies of 384 bytes each. An experiment that
+skipped all `bodies_step` poses (wrong behaviour, not kept) raised the
+catch-up replay from 25.65 to 27.98 fps. Most of that gain is likely
+downstream rather than the pose arithmetic: stationary geometry keeps its
+collision and matrix caches valid. Those rooms are visible from the arena, and
+the original updates rooms it drew, so they keep moving. None of the posed
+bodies' results contain denormal floats. The diagnostic counters are kept at
+`/tmp/mr64-body-diagnostics.patch`, outside the tree.
+
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab
