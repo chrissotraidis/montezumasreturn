@@ -126,7 +126,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    into one 32 ms tick when a slow room falls behind (`MR64_CATCHUP`). In
    ares FLEX went 26.47 → 29.64 fps, AC 27.43 → 31.26, PLACE 23.46 → 28.95 and then 31.31 with half-rate room lighting, at close to real-time speed
    ([profiling](N64_PROFILING.md#catch-up-ticks-for-players-in-slow-rooms-december-2-2026)).
-   Rat Race RBOSS: 18.80 → 25.65 fps; Dragonfly WRITE 23.19 → 31.48; Cat
+   Rat Race RBOSS: 18.80 → 25.65 fps, then 27.20 with cheaper drawn rat limbs
+   ([RBOSS rats](N64_PROFILING.md#drawing-the-rboss-rats-december-2-2026)); Dragonfly WRITE 23.19 → 31.48; Cat
    NEWJAG and CHURLZ at 31.2 (campaign rooms now run in the same harness).
    Lair HBOSS 26.72 → 31.27. The Dragonfly host route fails late on current
    main; the Lair routes pass when run without MR64_PLAYER_OPENING, like live_lair.sh. Other campaign rooms, real phones and consoles are still to be

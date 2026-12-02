@@ -52,7 +52,7 @@ MR64_POSE_TEXT void poses_nodes(const poses_t *p,int instance,xform_t *world) {
     const bool animated=p->animations && animations_pose_key(p->animations,instance,&key);
     for (int n=0;n<m->node_count;++n) {
         xform_t local;
-        if (!animated || !animations_sample_key(p->animations,&key,n,local.r,local.t)) {
+        if (!animated || !animations_sample_key_draw(p->animations,&key,n,local.r,local.t)) {
             memcpy(local.r,nodes[n].rotation,sizeof local.r);
             memcpy(local.t,nodes[n].translation,sizeof local.t);
         }

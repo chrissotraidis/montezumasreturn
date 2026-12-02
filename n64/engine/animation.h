@@ -57,6 +57,10 @@ bool animations_sample_blended(const animations_t *a,int previous,float old_fram
 bool animations_pose(const animations_t *a, int instance, int node, float r[9], float t[3]);
 // All nodes in a hierarchy share one immutable clip, frame and blend key for this pose.
 bool animations_sample_key(const animations_t *a,const animation_pose_key_t *key,int node,float r[9],float t[3]);
+// Drawing only: equals animations_sample_key unless animations_fast_draw is
+// set (player ROMs), where close quaternion keys use normalized lerp.
+extern bool animations_fast_draw;
+bool animations_sample_key_draw(const animations_t *a,const animation_pose_key_t *key,int node,float r[9],float t[3]);
 bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key);
 // A frame cue fires only on traversal, including wrap, never while frozen.
 bool animations_crossed(const animation_state_t *state, const animation_cursor_t *previous, float frame);

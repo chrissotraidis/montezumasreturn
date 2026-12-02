@@ -33,10 +33,16 @@ static uint32_t float_bits(float value) {
     uint32_t bits; memcpy(&bits,&value,sizeof bits); return bits;
 }
 
+#ifdef N64
+// The N64 is big-endian like the asset files: load the same bits directly.
+static uint16_t u16(const uint8_t *p) { uint16_t v; memcpy(&v,p,sizeof v); return v; }
+static uint32_t u32(const uint8_t *p) { uint32_t v; memcpy(&v,p,sizeof v); return v; }
+#else
 static uint16_t u16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static uint32_t u32(const uint8_t *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
+#endif
 static float f32(const uint8_t *p) { uint32_t bits = u32(p); float f; memcpy(&f, &bits, 4); return f; }
 static bool span(int size, uint32_t off, uint32_t count, uint32_t width) {
     return off <= (uint32_t)size && count <= ((uint32_t)size - off) / width;
@@ -317,7 +323,29 @@ static void slerp(const float p[4],const float q[4],float t,float out[4]) {
     slerp_evaluate(p,q,t,out,&parameters);
 }
 
-MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
+// Drawing-only interpolation for the player ROMs: normalized lerp with
+// Kapoulkine's corrected blend factor ("onlerp", 2015). For quaternion
+// dot >= 0 it stays within 0.045 degrees of slerp (checked over 0-180 degree
+// spans) without acosf or sinf. Negative-dot spans keep exact slerp. Gameplay
+// sampling, attachments and every exact-replay ROM keep the exact path.
+bool animations_fast_draw;
+MR64_POSE_TEXT static void draw_slerp(const float p[4],const float q[4],float t,float out[4]) {
+    float dot=0;
+    for (int k=0;k<4;++k) dot+=p[k]*q[k];
+    if (dot<0) { slerp(p,q,t,out); return; }
+    const float A=1.0904f+dot*(-3.2452f+dot*(3.55645f-dot*1.43519f));
+    const float B=0.848013f+dot*(-1.06021f+dot*0.215638f);
+    const float h=t-.5f,k=A*h*h+B;
+    const float u=t+t*h*(t-1)*k,a=1-u;
+    float norm=0;
+    for (int i=0;i<4;++i) {out[i]=a*p[i]+u*q[i];norm+=out[i]*out[i];}
+    if (!(norm>0)) { memcpy(out,q,4*sizeof *out); return; }
+    const float inverse=1/sqrtf(norm);
+    for (int i=0;i<4;++i) out[i]*=inverse;
+}
+
+MR64_POSE_TEXT static bool sample_curve_mode(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3],
+                                             bool draw) {
     if (!a->data || clip < 0 || clip >= a->clip_count) return false;
     const uint8_t *c = clip_at(a, clip);
     if (!u16(c+10)) return false;
@@ -347,6 +375,11 @@ MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int nod
     if (next) {
         float end[4], ca[4], cb[4], linear[4], curve[4];
         quaternion(next + 4, end); quaternion(p + 20, ca); quaternion(p + 36, cb);
+        if (draw) {
+            draw_slerp(q,end,t,linear);draw_slerp(ca,cb,t,curve);
+            draw_slerp(linear,curve,2*t*(1-t),q);
+            return true;
+        }
         if (a->pose_cache) {
             pose_cache_t *cache=a->pose_cache;
             const uint32_t offset=base+(uint32_t)(p-chunk);
@@ -366,6 +399,9 @@ MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int nod
     }
     return true;
 }
+MR64_POSE_TEXT static bool sample_curve(const animations_t *a, int clip, int node, float frame, float q[4], float pos[3]) {
+    return sample_curve_mode(a,clip,node,frame,q,pos,false);
+}
 
 MR64_POSE_TEXT static void quaternion_matrix(const float q[4],float r[9]) {
     const float x = q[0], y = q[1], z = q[2], w = q[3];
@@ -383,21 +419,25 @@ bool animations_sample(const animations_t *a,int clip,int node,float frame,float
     quaternion_matrix(q,r); return true;
 }
 
-MR64_POSE_TEXT bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
-                               float frame,float elapsed,int node,float r[9],float pos[3]) {
+MR64_POSE_TEXT static bool sample_blended_mode(const animations_t *a,int previous,float old_frame,int current,
+                               float frame,float elapsed,int node,float r[9],float pos[3],bool draw) {
     float q[4],old_q[4],old_pos[3];
-    if (!sample_curve(a,current,node,frame,q,pos)) return false;
-    if (elapsed<.3f && sample_curve(a,previous,node,old_frame,old_q,old_pos)) {
+    if (!sample_curve_mode(a,current,node,frame,q,pos,draw)) return false;
+    if (elapsed<.3f && sample_curve_mode(a,previous,node,old_frame,old_q,old_pos,draw)) {
         const float t=fminf(1,fmaxf(0,elapsed/.3f)),weight=t*t*(3-2*t);
         float dot=0;
         for (int k=0;k<4;++k) dot+=old_q[k]*q[k];
         // Cross-clip blending chooses a common hemisphere; authored curve
         // controls above retain their signs.
         if (dot<0) for (int k=0;k<4;++k) old_q[k]=-old_q[k];
-        slerp(old_q,q,weight,q);
+        if (draw) draw_slerp(old_q,q,weight,q); else slerp(old_q,q,weight,q);
         for (int k=0;k<3;++k) pos[k]=old_pos[k]+weight*(pos[k]-old_pos[k]);
     }
     quaternion_matrix(q,r); return true;
+}
+MR64_POSE_TEXT bool animations_sample_blended(const animations_t *a,int previous,float old_frame,int current,
+                               float frame,float elapsed,int node,float r[9],float pos[3]) {
+    return sample_blended_mode(a,previous,old_frame,current,frame,elapsed,node,r,pos,false);
 }
 
 MR64_POSE_TEXT bool animations_pose_key(const animations_t *a,int instance,animation_pose_key_t *key) {
@@ -458,6 +498,18 @@ MR64_POSE_TEXT bool animations_sample_key(const animations_t *a,const animation_
         memcpy(t,sample->translation,sizeof sample->translation);
     }
     return sample->sampled;
+}
+
+MR64_POSE_TEXT bool animations_sample_key_draw(const animations_t *a,const animation_pose_key_t *k,
+                                               int node,float r[9],float t[3]) {
+    if (!animations_fast_draw) return animations_sample_key(a,k,node,r,t);
+    // Approximate samples never enter the shared exact cache. In RBOSS almost
+    // every drawn key is new, and probing caches cost more than it saved.
+    float frame,old_frame,blend;
+    memcpy(&frame,&k->frame,sizeof frame);memcpy(&old_frame,&k->old_frame,sizeof old_frame);
+    memcpy(&blend,&k->blend,sizeof blend);
+    if (k->previous==0xffff) blend=.3f;
+    return sample_blended_mode(a,k->previous,old_frame,k->clip,frame,blend,node,r,t,true);
 }
 
 void animations_reset_instance(animations_t *a,int instance) {
