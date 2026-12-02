@@ -109,8 +109,9 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    bonuses already have perfect clears from their direct entrances, so this
    is route-finding and any game-logic bugs it uncovers, probably days per
    stage.
-   **Cat Caves status (December 2):** the 74/88 `lower-cave` route works
-   again on current `main` (camera change `ad94519` had broken it). The 14
+   **Cat Caves status (December 2):** the `bunch-coins` route clears Cat
+   Caves with **81/88** and zero deaths on the host (camera change `ad94519`
+   had broken the older 74/88 route). The 7
    missing treasures and the SCHNOZRZ statue-head puzzle that hides four of
    them are mapped in the
    [live-campaign-chain evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures).

@@ -838,3 +838,36 @@ the head must travel about 27 units around the pit and end up on top of John,
 watch the original game in this room with the native feedback driver to see
 where the head lands and how it reaches John, then reproduce that.
 
+
+
+### December 2, 2026 (later): 81/88 with the `bunch-coins` route
+
+`bash scripts/n64/live_cat_route.sh CONVERTED/rec RECORDING LABEL bunch-coins`
+clears ENDIT with **81/88**, 73,900 points and zero deaths on current `main`
+(host, fixed 16 ms clock). Changes on top of `lower-cave`:
+
+| Room | Treasure | How |
+| --- | --- | --- |
+| BUNCHALZ | two mid-shaft coins (y 26.37) | Climb the lower rope to y 27.4, face the coin, let go, then steer back and catch the same rope before the floor. Landing costs about 0.12 health and the floor's Tony (`ID DWT`) hits once a second; fighting it costs about 0.3 |
+| BUNCHALZ | key-shelf coin, last orbiting pearl | Jump at x 85.85 beside the key; wait at (85.97, 347.85) on the shelf edge and jump as pearl 11 swings over |
+| CHURLZ | pearls 72 and 81 | One extra ride per rail, holding forward 2.55 s (northbound) or 1.5 s (southbound) after the cart trips. The usual 2.8 s ride passes 1.3–2.4 units under them; 1.0–2.3 s northbound flies over |
+
+`lower-cave` and `shaft-camera` inputs are unchanged by the shared edits.
+
+Still missing (7):
+
+- **STALFALZ coin** (88.56, 35.39, 255.19), 3.2 above the floor. Max's jump rises
+  1.05. From stalactite 1 (4.3 away) both the host and the original Mac engine
+  peak at 34.58 and miss (`cat_caves_native_stal_coin.py`, native run
+  `build/native/cat-stal-coin-02` in the merge worktree); from stalactite 3 the
+  host falls 1.93 short. The stalactites only fall. No route found yet.
+- **CHURLZ end coins** 74 and 83 (y 41.09 at the far end of each rail, local
+  `mcoin` at y 4.75, z ±21). The fastest cart arc passes z 312.2 at 38.4. Jumping
+  at the ramp lip overshoots to 43–44, hits something at the peak and falls
+  into the pit at y 28.5.
+- **SCHNOZRZ wall gems** (4): the statue-head puzzle described above.
+
+The two "high coin" cases may need a mechanic not yet modelled. Next step:
+drive the original game through the CHURLZ cart ride and compare Max's peak
+height with the host.
+
