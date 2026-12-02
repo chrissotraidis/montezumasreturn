@@ -14,6 +14,7 @@ from rom_order import little_endian_image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/n64/overlay"))
 import harkinian_overlay  # noqa: E402
+import harkinian_fz_skin  # noqa: E402
 
 OVERLAY_FOLDER = "Touch Overlay"
 
@@ -27,7 +28,15 @@ def overlay_files():
                 for path in sorted(base.rglob("*")) if path.is_file()}
 
 
-def package(temple, campaign, output, fz=None):
+def fz_skin_bytes():
+    """The Harkinian Pad style touchscreen skin ZIP for M64Plus FZ."""
+    with tempfile.TemporaryDirectory() as scratch:
+        path = Path(scratch) / "skin.zip"
+        harkinian_fz_skin.write(path)
+        return path.read_bytes()
+
+
+def package(temple, campaign, output, fz=None, fz_temple=None):
     options = subprocess.check_output(["bash", ROOT / "scripts/n64/launch_parallel_demo.sh", "--print-core-options"])
     files = {}
     for folder, big, little, name in (
@@ -48,6 +57,11 @@ def package(temple, campaign, output, fz=None):
     if fz is not None:
         # The separate M64Plus FZ cartridge from scripts/n64/fz_campaign.sh.
         files["FZ/Campaign-FZ.z64"] = (fz / "Campaign-FZ.z64").read_bytes()
+    if fz_temple is not None:
+        # The standalone Temple for FZ from scripts/n64/fz_temple.sh.
+        files["FZ/Temple-FZ.z64"] = (fz_temple / "Temple-FZ.z64").read_bytes()
+    if fz is not None or fz_temple is not None:
+        files["FZ/Harkinian Pad FZ Skin.zip"] = fz_skin_bytes()
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
@@ -74,5 +88,6 @@ if __name__ == "__main__":
     for name in ("temple", "campaign", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--fz", type=Path, help="fz_campaign.sh output directory to include")
+    parser.add_argument("--fz-temple", type=Path, help="fz_temple.sh output directory to include")
     args = parser.parse_args()
-    package(args.temple, args.campaign, args.output, args.fz)
+    package(args.temple, args.campaign, args.output, args.fz, args.fz_temple)

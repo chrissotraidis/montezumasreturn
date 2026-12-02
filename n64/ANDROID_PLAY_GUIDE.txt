@@ -6,8 +6,8 @@ stages and the ending. Temple-Demo-ParaLLEl.n64 is the smaller standalone first 
 
 These cartridges have been tested with RetroArch and its ParaLLEl N64 core
 on virtual Android 15. If your phone uses M64Plus FZ, see "Playing in
-M64Plus FZ" below; FZ needs its own cartridge, FZ/Campaign-FZ.z64, when
-this ZIP includes it. Physical phones have not been tested yet.
+M64Plus FZ" below; FZ needs its own cartridges in the FZ folder.
+Physical phones have not been tested yet.
 
 1. In RetroArch, install the ParaLLEl N64 core. Under Settings > Directory,
    find the Config directory. Copy both .opt files into its ParaLLEl N64
@@ -45,18 +45,21 @@ With RetroArch's own N64 overlay, tap its small stick icon if it shows
 four directional arrows. In portrait the switch is just left of Start.
 
 Playing in M64Plus FZ
-FZ cannot run the RetroArch cartridges. Use FZ/Campaign-FZ.z64 instead.
-It is built for emulators and has not been tested on a real N64.
+FZ cannot run the RetroArch cartridges. Use the FZ folder instead:
+FZ/Temple-FZ.z64 (standalone Temple) and FZ/Campaign-FZ.z64 (campaign).
+They are built for emulators and have not been tested on a real N64.
 
-1. In FZ, open Profiles > Emulation, copy the built-in Software-Renderer
-   profile and edit the copy. Set R4300 emulator to Cached interpreter and
-   turn Threaded mode off. FZ's default GlideN64 profile does not work.
-2. Add Campaign-FZ.z64 with the menu's Refresh ROMs > Select File. Tap the
-   game, open Settings and choose your new profile as its emulation
-   profile.
-3. Tap the game and choose Start. Save from Pause with L, as above. To
+1. Add the cartridge with the menu's Refresh ROMs > Select File.
+2. Tap the game > Settings > Emulation profile and choose FZ's built-in
+   Software-Renderer. Nothing needs editing. FZ's GlideN64, Glide64, Gln64
+   and Rice profiles cannot draw this game (they only understand the
+   graphics code in Nintendo's own games), so with those it will not start.
+3. Optional touch skin: Settings > Touchscreen > Import Touchscreen
+   Graphics, pick FZ/Harkinian Pad FZ Skin.zip (keep it zipped), then set
+   Button style to Custom and Button opacity to 100%.
+4. Tap the game and choose Start. Save from Pause with L, as above. To
    continue later, choose Start again (not Resume) and pick Load Game on
-   the title menu.
+   the title menu. FZ's own menu (Exit, save states) opens with Android Back.
 
 Using a controller
 Assign the controller to port one in RetroArch. For the original Razer
