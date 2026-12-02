@@ -871,3 +871,17 @@ The two "high coin" cases may need a mechanic not yet modelled. Next step:
 drive the original game through the CHURLZ cart ride and compare Max's peak
 height with the host.
 
+
+
+**Cart speed check.** `cart-log` (`cat_caves_cart_log.py`) traces the
+southbound flingy cart (`CHURLERS`) beside Max. They move together from
+z 351.77 until the cart reverses at z 339.08 after 1.31 s, with Max at 19.2
+units/s. That matches the `bounce` path in `CHURLR.OAT` (amplitude 13.17
+covered in pi/2.35 = 1.34 s, arriving at about 2 × 12.7 / 1.34 ≈ 19 units/s).
+Max then leaves the cart, rises on the rail ramp from z 337.8 and peaks at 40.13 near z
+327. The host cart behaves as scripted; the end coins remain unexplained.
+The native Cat route (`cat_caves_wind_return.py`, run `build/native/cat-cart-01`)
+no longer reaches CHURLZ on the current native build: Max is at 0.30 health by
+the turtle pool and loses a life in CPPUSHZ. Repairing that route is the way to
+watch the original solve the high coins and the statue head.
+
