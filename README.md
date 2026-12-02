@@ -276,7 +276,7 @@ resume. In Pause, **L** saves and **R** opens Load Game.
 | ares, Gopher64 (desktop) | `Temple-Demo.z64`, `n5_campaign_play.z64` | 8 MiB memory (Expansion Pak) |
 | RetroArch, **ParaLLEl N64** core | `Temple-Demo-ParaLLEl.n64`, `Full-Campaign-ParaLLEl.n64` | Copy each `.opt` into RetroArch's config folder, **ParaLLEl N64** subfolder |
 | **Mupen64Plus FZ** (Android) | `FZ/Temple-FZ.z64`, `FZ/Campaign-FZ.z64` | Game **Settings → Emulation profile → Software-Renderer** |
-| Project64; FZ's GlideN64, Glide64, Gln64 or Rice profiles | — | **Not supported.** Their fast graphics modes only understand the code in Nintendo's own games, so most new N64 homebrew, including this, cannot draw |
+| Project64; FZ's GlideN64, Glide64, Gln64 or Rice profiles | — | **Not supported.** Their fast graphics modes only understand the code in Nintendo's own games, so most new N64 homebrew, including this, cannot draw. In FZ, the game then shows a message telling you to pick Software-Renderer |
 
 ### Play on Android
 

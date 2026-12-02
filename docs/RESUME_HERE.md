@@ -39,7 +39,8 @@ Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD
 
 These contain game-derived data and stay private.
 
-- `~/Downloads/Montezuma N64 - Android (4f0c7ef)/`: **the current download.** RetroArch Temple and campaign with `.opt` files, the Harkinian Pad overlay, and an `FZ` folder with Temple-FZ, Campaign-FZ and the FZ skin. Built from the merged source.
+- `~/Downloads/Montezuma N64 - Android (e0d3e90)/`: **the current download**, the same as `(4f0c7ef)` plus the FZ setup message.
+- `~/Downloads/Montezuma N64 - Android (4f0c7ef)/`: RetroArch Temple and campaign with `.opt` files, the Harkinian Pad overlay, and an `FZ` folder with Temple-FZ, Campaign-FZ and the FZ skin. Built from the merged source.
 - `~/Downloads/Montezuma N64 - Temple for Mupen64 FZ (a477c07)/`: earlier FZ-only folder; Temple-FZ.z64,
   Campaign-FZ.z64 (candidate 16), `Harkinian Pad FZ Skin.zip`, FZ play
   guide, checksums. **Use this for M64Plus FZ.** The older `(55aa58f)`
@@ -110,11 +111,9 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    stage.
 2. **Frame rate.** Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
-3. **FZ setup hint.** Both FZ cartridges now run on FZ's built-in
-   Software-Renderer (fixed December 2: FZ's recompiler crashed on MIPS
-   branch-and-link). GlideN64/Glide64/Rice can never run libdragon homebrew.
-   Still to try: a plain on-screen hint when the game starts under those
-   profiles, if the emulator can show anything at all.
+3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast
+   profiles, the FZ cartridges now show a message explaining how to pick
+   Software-Renderer instead of a black screen.
 4. **Campaign in FZ beyond Temple.** Only the Temple portion of
    Campaign-FZ has been exercised in FZ.
 5. ~~Merge the N64 source into `main`.~~ Done December 2 (PR #239).
@@ -140,8 +139,7 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 > (1) Done: the N64 source is on `main`. (2) Re-run PadMint's player-check
 > for ios and macos on that revision, then add an N64 build path (android
 > ROM-ZIP target or a new PadMint target, decided with the owner) and pass
-> player-check for it. (3) Exercise Campaign-FZ past Temple, and try an
-> on-screen hint for FZ profiles that cannot draw the game. (4) Work the
+> player-check for it. (3) Exercise Campaign-FZ past Temple. (4) Work the
 > seven bonus routes, one stage at a time, starting with Cat Caves (74/88 on
 > the host). (5) Raise Temple FLEX/AC and boss rooms to 30 fps. Keep the
 > release record's per-platform labels exact; physical phone, Kishi and N64

@@ -1329,7 +1329,7 @@ int main(void) {
     stage_directory("t1");
 #endif
     dfs_init(DFS_DEFAULT_LOCATION);
-    display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
+    display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);fz_profile_hint();
     rdpq_init();
 #ifdef MR64_FRONTEND
     if(get_memory_size()<8u*1024*1024){

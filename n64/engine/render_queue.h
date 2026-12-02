@@ -23,3 +23,5 @@ typedef rspq_syncpoint_t render_fence_t;
 #else
 #define render_fz_kick() ((void)0)
 #endif
+
+#include "fz_profile_hint.h"

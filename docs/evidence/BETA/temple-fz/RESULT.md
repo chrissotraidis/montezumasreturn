@@ -115,3 +115,34 @@ large black or dark regions in this camera position with both CPU modes; it
 matched the cached-interpreter reference and is not new. A synchronous-frame
 experiment (`rdpq_detach_wait` every frame) did not change it and was
 dropped.
+
+
+## On-screen hint for FZ profiles that cannot draw the game
+
+December 2, 2026. Source: `n64/engine/fz_profile_hint.h` (FZ builds only;
+included through `render_queue.h` and called after `display_init` in
+`tests/n4_temple.c`, which both cartridges use). On GlideN64-Fast the game ran
+normally (its RSP work goes through FZ's LLE fallback, 31 fps on the title)
+but nothing reached the screen, because GLideN64 draws on the host GPU and does
+not copy this game's RDP output. At startup the FZ build fills a 16 × 4 surface
+through the RDP and reads it back from RDRAM; if the fill never arrives (or the
+RSP does not answer within 500 ms) it draws a setup message with the CPU and
+waits there.
+
+| Build | SHA-256 |
+| --- | --- |
+| `Temple-FZ.z64` (`hint2-temple-fz`) | `1d6910f07d2d95858eb0745cc51f522c96642368f5f67cf81fc64d0156f650fe` |
+| `Campaign-FZ.z64` (`hint-camp-fz`) | `02eac1c620e9e4f70fc9501691febe0e2cf0954c4fb48ec8e99a9385f70d29d1` |
+
+Stock FZ 3.0.335, virtual Android 15:
+
+| Cartridge | Profile | Result |
+| --- | --- | --- |
+| Temple-FZ | GlideN64-Fast | Setup message: "This emulator profile cannot run this game" and the three steps to choose Software-Renderer |
+| Campaign-FZ | GlideN64-Fast | Same message |
+| Temple-FZ | Software-Renderer (built-in) | Title, Start Temple, NGCAVE, `pak saved slot=A generation=3 … crc=dc6e6a2f`, FZ Exit, cold Start, `pak loaded … crc=dc6e6a2f` |
+| Campaign-FZ | Software-Renderer (built-in) | NGCAVE, `pak saved slot=A generation=3 bytes=12833 crc=5a72d049`, FZ Exit, cold Start, `pak loaded … crc=5a72d049` |
+
+The standard builds are unchanged: `demo.sh` still gives `Temple-Demo.z64`
+`6888611b…e382` and `campaign_assets.sh` `Campaign-Entry.n64` `68b872e3…0b94`.
+
