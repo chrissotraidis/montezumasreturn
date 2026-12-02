@@ -955,6 +955,20 @@ the statue room through its side door without any key.
   that height. The likely path is the raised south ledge Max uses at z 275.3,
   but at the walkway corners Max cannot get behind the head. This still needs
   the room's floor heights mapped, or a hint. Cat Caves stays at 81/88.
+- **Floor heights.** SCHNOZRZ's 103 collision triangles were read from
+  `level.bin`, and the highest upward-facing surface was sampled every 0.75
+  units. The whole walkway ring, south ledge included, is flat at **y 40.70**.
+  The pit floor is 33.61. The two fixed pedestals are 41.66 (x 121.5–123.9) and
+  42.19 (x 126.2–127.6), both at z 276.9–278.3 over the pit. The third pillar is
+  a body (DSINK/DANCE). Its path swings its top sideways in x, not toward John.
+- John's Wall (`WALL.VRX`) is a thin slab at x 128.55, spanning z about
+  272.6–276.1 and 2.54 high. All four gems are east of it, including the one at
+  (129.71, 274.73). The corridor floor joins the walkway, but only behind the slab.
+- The trigger needs the head's centre at y 42.15–42.87, about 1.1 above the
+  walkway. Nothing west of John is that high, so no push path from the
+  walkway reaches it. The remaining options are a way to drop the head from
+  height (for example from a pedestal at speed) or a mechanism not yet seen.
+  The four gems may also be unreachable in the original.
 
 
 
