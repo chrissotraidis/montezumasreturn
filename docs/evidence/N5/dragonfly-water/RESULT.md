@@ -163,6 +163,28 @@ The earlier perfect recording lost 0.2299 health landing beside the DIVE bridge 
 
 Two runs from WENTER matched across all 60,934 ordinary inputs and all 60,935 host rows. The recording SHA-256 is `e17043c394752b56e39881042533b19156c109d69dd87c0385ac5945308b787d`. The existing `host-perfect` and cartridge `build perfect` commands select the updated route for GP02 stage data. The interactive ROM and the independent collection diagnostic have been built. The emulator comparison and physical playtest for these new binaries remain pending.
 
+### Perfect Dragonfly with Max's playable body
+
+December 2, 2026. The release campaign builds with `MR64_PLAYER_OPENING=1`.
+With that setting the cartridge samples turn input when a strike starts, as
+the retail game does. The guard fights held left or right while punching, so
+some strikes became turning strikes. Max took extra hits in NICKPIT, STATUES
+and the arena, and `host-perfect` ran out of lives: at GUN at first, later in
+BMIKES.
+
+`DragonflyPerfectLandings.straight_strikes` is now on only when
+`MR64_PLAYER_OPENING=1`. When it is on, `punch_guard`,
+`N64Temple.fight_guard` and `TempleToRope.fight` drop turn keys on the
+frame a strike starts. The pit guards are fought at gap 1.18, the arena swarm
+at 0.9.
+
+`MR64_PLAYER_OPENING=1 bash scripts/n64/dragonfly_water.sh host-perfect OUT`
+reaches WATEND in 60,810 ticks with all **60** treasures, 54,500 points, one
+hat and two deaths. With the option off, the route is byte-identical to the
+previous 60,934-tick result. The Temple perfect route and the Rat Race
+`rat_arena_ring` traces are also unchanged. This is a host result; the
+cartridge comparison for the new recording is pending.
+
 ### Entrance view against the native Mac renderer
 
 A fresh native headless run entered WATER directly, held the controller neutral for five ticks and captured every fourth presentation. Presentation 56 shows the original WENTER view inside the low-memory HUD. The earlier Gopher64 perfect route captured the corresponding cartridge view at input 1, before the first fall. Across the center half of each gameplay viewport, the ceiling meets the dark wall at row 47 of 128 on Mac and row 88 of 240 on cartridge. The difference is 0.125 cartridge rows after scaling. The largest channel difference between average ceiling and wall colors was 2.14 out of 255. This measures the opening geometry and broad lighting. Texture detail, later rooms and the separate HUD are outside this comparison.

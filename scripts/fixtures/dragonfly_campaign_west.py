@@ -33,9 +33,12 @@ class DragonflyCampaignWest(DragonflyCampaign, DragonflyWestKey):
     def play(self):
         yield from super().play()
         self.can_respawn = True
+        straight = getattr(self, "straight_strikes", False)
+        # Straight strikes reach the pit guards from slightly farther out.
+        gap = 1.18 if straight else 1.13
         for name in ("NICKPIT1", "NICKPIT2"):
             self.phase = f"defeating {name}"
-            yield from punch_guard(self, name, 95, gap=1.13)
+            yield from punch_guard(self, name, 95, gap=gap, straight=straight)
             self.checkpoint(f"defeated {name}")
         yield from self.hold(3)
         self.checkpoint("finished the original NICKPIT battle")

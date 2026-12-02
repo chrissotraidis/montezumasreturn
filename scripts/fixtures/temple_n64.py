@@ -68,7 +68,7 @@ class N64Temple(CompleteTemple):
             return
         yield from self.fight_guard(enemy, seconds)
 
-    def fight_guard(self, enemy, seconds):
+    def fight_guard(self, enemy, seconds, straight=False):
         end=self.t+seconds;release=next_attack=0;saw=False
         while self.t<end:
             rows=self.frame.entities.get(enemy,[])
@@ -89,6 +89,8 @@ class N64Temple(CompleteTemple):
             # 1.12-unit defense radius. Avoid standing inside it during recovery.
             if abs(angle)<.3 and distance<1.9 and self.t>=next_attack:
                 release,next_attack=self.t+.105,self.t+.38
+                # Turn input sampled with the press makes a turning strike.
+                if straight:keys=[k for k in keys if k not in ("left","right")]
             if self.t<release:keys.append("shift")
             yield keys
         raise ValueError(f"{enemy} standoff fight timed out")

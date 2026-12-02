@@ -3,7 +3,9 @@
 import math
 
 
-def punch_guard(self, name, seconds, *, gap=.98, attacks=("shift",)):
+def punch_guard(self, name, seconds, *, gap=.98, attacks=("shift",), straight=False):
+    # straight: with MR64_PLAYER_OPENING the cartridge samples turn input when
+    # a punch starts (retail turning strikes), so drop turns on that frame.
     start = self.t
     end = self.t + seconds
     previous_yaw = self.f("yaw")
@@ -43,6 +45,8 @@ def punch_guard(self, name, seconds, *, gap=.98, attacks=("shift",)):
             keys.append("x" if side > 0 else "z")
         if abs(desired) < .43 and distance < 1.48 and self.t - attack > .28:
             attack = self.t
+            if straight:
+                keys = [k for k in keys if k not in ("left", "right")]
         if self.t - attack < .098:
             keys.append(attacks[int((self.t - start) / 8) % len(attacks)])
         yield keys

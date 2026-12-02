@@ -105,7 +105,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 1. **Seven bonuses cannot yet be unlocked through normal play.** A bonus
    opens when its stage is finished with every treasure. Only Temple (84/84)
-   and Dragonfly have perfect campaign routes. The best routes so far: Cat
+   and Dragonfly have perfect campaign routes (Dragonfly now also with Max's
+   playable body, MR64_PLAYER_OPENING=1, as the release campaign builds; host). The best routes so far: Cat
    29/88 in the campaign chain (74/88 on the host), Lair 20/129, Monkey
    19/113, Circus 22/99, Spikes 23/109, Rat 43/84 on the host
    (`rat_arena_ring`, December 2; FLOWER's 18 are the big gap), Halls 18/69. All nine
