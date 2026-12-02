@@ -33,6 +33,9 @@ mkdir -p "$(dirname "$out")"; mkdir "$out"
 # dynamic recompiler crashes compiling code on the stack (every built-in FZ
 # profile uses that recompiler).
 N64_INST="$sdk/inst" T3D_INST="$sdk/tiny3d" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH" \
+# MR64_PLAYER_OPENING=1 matches the release Temple (Max's visible body and
+# opening animations); export MR64_PLAYER_OPENING=0 to build without it.
+MR64_PLAYER_OPENING="${MR64_PLAYER_OPENING:-1}" \
 MR64_RDP_COMPAT=1 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat MR64_INCLUDE_TEST_RECORDINGS=0 \
     make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$demo/fs" N64_ROM_HEADER="$header" N64_ROM_ELFCOMPRESS=0 \

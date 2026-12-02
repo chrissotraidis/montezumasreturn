@@ -53,6 +53,8 @@ header="$sdk/libdragon/boot/bin/ipl3_fztramp.z64"
 out="$mr64_repo/build/n64/campaign-assets/$label"
 mkdir -p "$(dirname "$out")"; mkdir "$out"
 N64_INST="$sdk/inst" T3D_INST="$sdk/tiny3d" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH" \
+# MR64_PLAYER_OPENING=1 matches the release campaign (Max's visible body).
+MR64_PLAYER_OPENING="${MR64_PLAYER_OPENING:-1}" \
 MR64_RDP_COMPAT=1 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat MR64_INCLUDE_TEST_RECORDINGS=0 \
     make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$staged" N64_ROM_HEADER="$header" N64_ROM_ELFCOMPRESS=0 \
