@@ -23,7 +23,7 @@ class CatCavesLive(CatCavesN64Complete):
         if (x, z) == (60.8, 273.3) and self.room == "RPPUSHZ":
             yield from self.aim(2.558)
         yield from super().point(x, z, *args, **kwargs)
-        if (x, z) == (61.78, 270.69) and self.room == "RPPUSHZ" and self.f("player_x") > 61.9:
+        if (x, z) == (61.78, 270.69) and self.room == "RPPUSHZ" and self.f("player_x") > 61.85:
             # Routes that pick up the key further east reach the doorway against
             # the blade edge; step back onto the opening's centre line.
             yield from super().point(61.70, 270.45, seconds=1.5)

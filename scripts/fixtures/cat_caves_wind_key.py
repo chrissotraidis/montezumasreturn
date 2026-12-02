@@ -55,13 +55,15 @@ class CatCavesWindKey(CatCavesSecondKey):
         yield from self.wait_for(lambda: self.f("player_x") > 71.3, 15, "ctrl")
 
     def wind_key(self):
-        yield from self.point(85.77, 349.36, tol=.22)
-        yield from self.point(86.78, 347.72, tol=.19)
-        yield from self.aim(math.pi / 2)
-        self.checkpoint("lined up the lower rope")
-        yield from self.hold(.31, "ctrl")
-        self.phase = "grab lower BUNCHALZ rope"
-        yield from self.wait_for(lambda: self.row["locomotion"] == "4", 2.3, "up")
+        # Routes that collect the mid-shaft coins arrive here already on the rope.
+        if self.row["locomotion"] != "4":
+            yield from self.point(85.77, 349.36, tol=.22)
+            yield from self.point(86.78, 347.72, tol=.19)
+            yield from self.aim(math.pi / 2)
+            self.checkpoint("lined up the lower rope")
+            yield from self.hold(.31, "ctrl")
+            self.phase = "grab lower BUNCHALZ rope"
+            yield from self.wait_for(lambda: self.row["locomotion"] == "4", 2.3, "up")
         self.checkpoint("grabbed lower BUNCHALZ rope")
         self.phase = "climb lower rope"
         yield from self.wait_for(lambda: self.f("player_y") > 29.0, 9, "up")

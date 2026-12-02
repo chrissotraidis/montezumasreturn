@@ -1,0 +1,71 @@
+"""Collect the three remaining BUNCHALZ coins on top of the lower-cave route.
+
+Two coins hang mid-shaft at y 26.37, 2.5-2.7 units from the lower rope; Max
+climbs, faces each coin, lets go and lands on the shaft floor. The third sits
+on the key shelf at x 85.85, 2.5 units west of the key.
+"""
+
+import math
+
+from fixtures.cat_caves_lower_cave import CatCavesLowerCave, ENTITY_NAMES as BASE_NAMES
+
+ENTITY_NAMES = BASE_NAMES + ("DWT",)
+
+ROPE = (87.47, 347.72)
+LOWER_COINS = ((85.85, 345.77), (89.33, 345.77))
+SHELF_COIN = (85.85, 345.77)
+
+
+class CatCavesBunchCoins(CatCavesLowerCave):
+    rope_release_y = 27.4
+
+    def grab_lower_rope(self):
+        yield from self.point(85.77, 349.36, tol=.22)
+        yield from self.point(86.78, 347.72, tol=.19)
+        yield from self.aim(math.pi / 2)
+        yield from self.hold(.31, "ctrl")
+        yield from self.wait_for(lambda: self.row["locomotion"] == "4", 2.3, "up")
+
+    def lower_coin(self, coin, regrab=True):
+        before = int(self.row["treasure"])
+        if self.row["locomotion"] != "4":
+            yield from self.grab_lower_rope()
+        self.phase = "climb lower rope toward a mid-shaft coin"
+        yield from self.wait_for(lambda: self.f("player_y") > self.rope_release_y, 9, "up")
+        yield from self.aim_rope(math.atan2(coin[0] - ROPE[0], -(coin[1] - ROPE[1])))
+        yield from self.hold(.095, "ctrl")
+        yield from self.wait_for(lambda: self.row["locomotion"] != "4", .7)
+        gap = 9.0
+        start = self.t
+        # Out to the coin, then back to the rope before reaching the floor and
+        # the Tony (ID DWT) that guards it.
+        while self.t < start + 1.0 and int(self.row["treasure"]) <= before:
+            x, y, z, _ = self.xyzh()
+            gap = min(gap, math.dist((x, y, z), (coin[0], 26.37, coin[1])))
+            yield from self.air_point(coin[0], coin[1], duration=.025, jump_hold=0)
+        got = int(self.row["treasure"]) > before
+        while regrab and self.t < start + 3 and self.row["locomotion"] != "4" and self.f("player_y") > 19.0:
+            yield from self.air_point(ROPE[0], ROPE[1], duration=.025, jump_hold=0)
+        self.checkpoint(f"BUNCHALZ mid-shaft coin: closest {gap:.2f}, treasure {before}->{self.row['treasure']}, "
+                        f"back on rope={self.row['locomotion'] == '4'}, health {self.f('health'):.2f}")
+        if not got:
+            raise ValueError("missed a BUNCHALZ mid-shaft coin")
+
+    def wind_key(self):
+        # A Tony (ID DWT) guards the shaft floor. Fighting it costs about 0.3
+        # health, so land and get straight back on the rope instead.
+        for coin in LOWER_COINS:
+            yield from self.lower_coin(coin)
+        yield from super().wind_key()
+        before = int(self.row["treasure"])
+        yield from self.point(SHELF_COIN[0] + .15, SHELF_COIN[1], tol=.2)
+        yield from self.air_point(SHELF_COIN[0], SHELF_COIN[1], duration=.9, jump_hold=.6)
+        yield from self.hold(.3)
+        self.checkpoint(f"BUNCHALZ shelf coin: treasure {before}->{self.row['treasure']}")
+        if int(self.row["treasure"]) <= before:
+            raise ValueError("missed the BUNCHALZ shelf coin")
+        yield from self.point(87.73, 345.75, tol=.22)
+
+
+control = CatCavesBunchCoins().control
+
