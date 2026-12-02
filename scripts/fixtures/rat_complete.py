@@ -34,6 +34,9 @@ class RatComplete(RatSpiralAscent):
 
     def play(self):
         yield from super().play()
+        yield from self.finish_flower_route()
+
+    def finish_flower_route(self):
         yield from self.climb_south_fork()
         yield from self.install_flower_key()
         for attempt in range(3):

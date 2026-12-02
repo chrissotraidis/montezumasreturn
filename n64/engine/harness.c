@@ -32,7 +32,13 @@ void harness_dump_saved(const surface_t *s,uint32_t frame) {
             line[n++] = hex[row[i] & 15];
         }
         line[n] = 0;
+#ifdef MR64_SHORT_FRAME_ROWS
+        // Some Android cores truncate an ISViewer message at 250 bytes.
+        for (int offset=0;offset<n;offset+=192)
+            debugf("MR64FB PART %d %d %.192s\n",y,offset/2,line+offset);
+#else
         debugf("MR64FB %d %s\n", y, line);
+#endif
     }
     debugf("MR64FB END %lu\n", (unsigned long)frame);
 }

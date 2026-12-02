@@ -273,7 +273,7 @@ static void index_beam_positions(room_light_cache_t *cache,const uint8_t *chunk,
 static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count,uint32_t *colors,bool reuse,
                             T3DVertPacked **prepared,room_light_frame_t *frames,bool reuse_frames,
-                            float *contributions,unsigned changed,room_light_cache_t *room_cache) {
+                            float *contributions,unsigned changed,room_light_cache_t *room_cache,unsigned prepared_pairs) {
     if (!level->light_started || !world || count<0 || level->light_used>level->light_capacity ||
         light_count>LIGHT_MAX_RENDER || (light_count && !points) || (reuse_frames && !frames)) return false;
     const unsigned slot=level->light_slot,offset=level->light_used;
@@ -293,7 +293,12 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     // The local selected-source snapshot stays unchanged until this CPU draw
     // returns. Queued commands reference only the fenced output vertices.
     light_batch_t source_batch={0};
-    if(contributions && !reuse && !lights_batch_prepare(&source_batch,points,light_count))return false;
+#ifdef MR64_PLAYER_OPENING
+    const bool player_facets=level->palette_lighting;
+#else
+    const bool player_facets=false;
+#endif
+    if((contributions || player_facets) && !reuse && !lights_batch_prepare(&source_batch,points,light_count))return false;
     static double beams[ROOM_BEAM_POSITIONS];
     const uint8_t *beam_positions=NULL;
     if (reuse_frames && !reuse && room_cache && room_cache->beam_positions) {
@@ -318,7 +323,10 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     const float determinant=r[0]*cofactor[0]+r[1]*cofactor[1]+r[2]*cofactor[2];
     if (!isfinite(determinant) || determinant==0) return false;
     unsigned needed=0;const uint8_t *chunk=p;
-    if (known_mesh) needed=room_cache->pairs;
+    if (prepared_pairs) {
+        if (prepared_pairs>level->light_capacity-offset) return false;
+        needed=prepared_pairs;
+    } else if (known_mesh) needed=room_cache->pairs;
     else for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
         const level_batch_t *batch=(const level_batch_t *)chunk;
         if (!batch->vertex_count || batch->vertex_count>70) return false;
@@ -329,6 +337,8 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     }
     T3DVertPacked *start=level->light_vertices+level->light_slot*level->light_capacity+level->light_used,*target=start;
     room_light_frame_t temporary;
+    unsigned previous_material=0xffff;
+    uint32_t previous_rgb=0;
     chunk=p;
     for (int b=0;b<count;++b,chunk=next_batch(chunk)) {
         const level_batch_t *batch=(const level_batch_t *)chunk;
@@ -340,6 +350,12 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
             const unsigned index=i&1 ? source[i/2].normB : source[i/2].normA;
             if (index==0xffff){if(colors)colors[i]=*rgba;continue;}
             if (index>=level->light_material_count) return false;
+            // Each player face has one authored normal. Reuse its illumination
+            // on neighboring corners of the same rigid part and material.
+            if (player_facets && index==previous_material) {
+                *rgba=previous_rgb | (uint8_t)*rgba;
+                continue;
+            }
             const light_material_t *material=&level->light_materials[index];
             const int16_t *local=i&1 ? source[i/2].posB : source[i/2].posA;
             room_light_frame_t *frame=frames ? frames+i : &temporary;
@@ -357,10 +373,16 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
                 lights_shade_prewarmed_vertex(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
                                               contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : contributions ?
                 lights_shade_palette_batch_slots(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
-                                                 contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : level->world.room_lighting ?
+                                                 contributions+i*ROOM_CACHED_LIGHTS,ROOM_CACHED_LIGHTS,changed,rgba) : player_facets ?
+                lights_shade_prewarmed_vertex(material,frame->position,frame->normal,&source_batch,(uint8_t)*rgba,
+                                              NULL,0,0,rgba) : level->world.room_lighting ?
                 lights_shade_palette_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba) :
                 lights_shade_rgba(material,frame->position,frame->normal,points,light_count,(uint8_t)*rgba,rgba);
             if(!good)return false;
+            if (player_facets) {
+                previous_material=index;
+                previous_rgb=*rgba & 0xffffff00u;
+            }
             if(colors)colors[i]=*rgba;
         }
         if(beam_positions)beam_positions+=2*((batch->vertex_count+1)/2);
@@ -381,9 +403,67 @@ static bool draw_lit_batches(level_t *level,const uint8_t *p,int count,const xfo
     if (level->light_used>level->light_peak) level->light_peak=level->light_used;
     return true;
 }
+// Prepare immutable player geometry once for rooms without an active light.
+bool level_bake_ambient(level_t *level,uint8_t *p,unsigned count,level_batch_bounds_t *bounds) {
+    int16_t lo[3]={INT16_MAX,INT16_MAX,INT16_MAX},hi[3]={INT16_MIN,INT16_MIN,INT16_MIN};
+    const float origin[3]={0};
+    unsigned packed=0;
+    for (unsigned b=0;b<count;++b) {
+        const level_batch_t *batch=(const level_batch_t *)p;
+        unsigned vertices=batch->vertex_count;
+        if (!vertices || vertices>70) return false;
+        unsigned pair_count=(vertices+1)/2;
+        if (pair_count>level->light_capacity-packed) return false;
+        packed+=pair_count;
+        const uint8_t *indices=p+8+32*pair_count;
+        for (unsigned i=0;i<3u*batch->triangle_count;++i)
+            if (indices[i]>=vertices) return false;
+        T3DVertPacked *pairs=(T3DVertPacked *)(p+8);
+        for (unsigned i=0;i<vertices;++i) {
+            T3DVertPacked *pair=&pairs[i/2];
+            const int16_t *pos=i&1 ? pair->posB : pair->posA;
+            for (int k=0;k<3;++k) {
+                if (pos[k]<lo[k]) lo[k]=pos[k];
+                if (pos[k]>hi[k]) hi[k]=pos[k];
+            }
+            unsigned index=i&1 ? pair->normB : pair->normA;
+            uint32_t *color=i&1 ? &pair->rgbaB : &pair->rgbaA;
+            if (index>=level->light_material_count) return false;
+            const light_material_t *m=level->light_materials+index;
+            if (!lights_shade_palette_rgba(m,origin,m->normal,NULL,0,(uint8_t)*color,color)) return false;
+        }
+        p=(uint8_t *)next_batch(p);
+    }
+    bounds->packed_pairs=packed;
+    for (int k=0;k<3;++k) {
+        bounds->center.v[k]=.5f*(hi[k]+lo[k]);
+        bounds->extent.v[k]=.5f*(hi[k]-lo[k]);
+    }
+    return true;
+}
+
 bool level_draw_lit_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
                             const light_point_t *points,unsigned light_count) {
-    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0,NULL);
+    return draw_lit_batches(level,p,count,world,points,light_count,NULL,false,NULL,NULL,false,NULL,0,NULL,0);
+}
+
+// These immutable player batches were validated while baking the ambient colors.
+bool level_draw_player_batches(level_t *level,const uint8_t *p,int count,const xform_t *world,
+                               const light_point_t *points,unsigned light_count,level_batch_bounds_t *bounds) {
+    T3DVertPacked *vertices=NULL;
+    if (points && !draw_lit_batches(level,p,count,world,points,light_count,NULL,false,&vertices,NULL,false,NULL,
+                                    0,NULL,bounds->packed_pairs)) return false;
+    // Player sprites and source geometry remain resident. Only the lit
+    // vertices change between draws, and their storage is already fenced.
+    rspq_block_t **block=points ? &bounds->lit : &bounds->ambient;
+    if (!*block) {
+        rspq_block_begin();
+        draw_batches(level,p,count,points ? t3d_segment_address(ROOM_VERTEX_SEGMENT,NULL) : NULL);
+        *block=rspq_block_end();
+    }
+    if (points) t3d_segment_set(ROOM_VERTEX_SEGMENT,vertices);
+    rspq_block_run(*block);
+    return true;
 }
 
 // Immutable room frames and no-light colors can be prepared before gameplay.
@@ -412,7 +492,7 @@ static void prepare_room_lighting(level_t *level) {
         T3DVertPacked *prepared=NULL;
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,NULL,0,
                      level->room_light_colors+2*cache->offset,false,&prepared,
-                     level->room_light_frames+2*cache->offset,false,NULL,0,NULL),
+                     level->room_light_frames+2*cache->offset,false,NULL,0,NULL,0),
                      "invalid room lighting prewarm");
         index_beam_positions(cache,chunk,r->batch_count);
         cache->valid=true;cache->count=0;cache->frames_ready=true;
@@ -459,6 +539,10 @@ static bool room_particle_light(void *ctx,unsigned id,light_candidate_t *candida
     particles_t *p=((world_t *)ctx)->particles;
     return p && p->light_order && id>=p->light_base && particles_light_candidate(p,id-p->light_base,candidate);
 }
+bool level_select_lights(level_t *level,int room,light_point_t lights[LIGHT_MAX_RENDER],unsigned *count) {
+    return level->world.scene_lights && scene_lights_select(level->world.scene_lights,room,
+                                                           room_particle_light,&level->world,lights,count);
+}
 void level_draw_room(level_t *level, int room) {
     const uint8_t *chunk=stream_get(&level->room_stream,room,true);
     T3DMat4FP *matrix=room_draw_matrix(level,room);
@@ -467,7 +551,7 @@ void level_draw_room(level_t *level, int room) {
         const level_room_t *r=&level->world.rooms[room];const float scale=1/r->scale;
         const xform_t world={{scale,0,0,0,scale,0,0,0,scale},{r->translation[0],r->translation[1],r->translation[2]}};
         light_point_t lights[LIGHT_MAX_RENDER];unsigned count=0;
-        room_require(scene_lights_select(level->world.scene_lights,room,room_particle_light,&level->world,lights,&count),"invalid room light selection");
+        room_require(level_select_lights(level,room,lights,&count),"invalid room light selection");
         room_light_cache_t *cache=&level->room_light_cache[room];
         if(!cache->pairs){
             unsigned pairs=0;const uint8_t *batch=chunk;
@@ -492,10 +576,14 @@ void level_draw_room(level_t *level, int room) {
         room_require(draw_lit_batches(level,chunk,r->batch_count,&world,lights,count,
                      level->room_light_colors+2*cache->offset,reuse,&vertices,
                      level->room_light_frames+2*cache->offset,cache->frames_ready,
-                     level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed,cache),"invalid dynamic room draw");
+                     level->room_light_contributions+2*cache->offset*ROOM_CACHED_LIGHTS,changed,cache,0),"invalid dynamic room draw");
         const uint32_t shade_elapsed=(uint32_t)get_ticks_us()-shade_start;
         if(reuse)cache->copy_us+=shade_elapsed;else cache->shade_us+=shade_elapsed;
-        memcpy(cache->lights,lights,count*sizeof *lights);cache->count=count;cache->valid=true;
+        if (!reuse) {
+            memcpy(cache->lights,lights,count*sizeof *lights);
+            cache->count=count;
+            cache->valid=true;
+        }
         cache->frames_ready=true;
         if(!level->blocks[room]){
             level_prefetch_batches(level,chunk,r->batch_count);

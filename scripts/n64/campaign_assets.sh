@@ -15,6 +15,12 @@ case "$layout" in
     boss-starts) audit=n5_campaign_boss_assets ;;
     *) echo "Choose default or boss-starts" >&2; exit 2 ;;
 esac
+case "${3:-}" in
+    "") export MR64_RDP_COMPAT="${MR64_RDP_COMPAT:-0}" ;;
+    standard) export MR64_RDP_COMPAT=0 ;;
+    rdp-compat) export MR64_RDP_COMPAT=1 ;;
+    *) echo "Choose standard or rdp-compat for the renderer." >&2; exit 2 ;;
+esac
 out="$mr64_repo/build/n64/campaign-assets/$label"
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
@@ -49,4 +55,12 @@ done
 for stream in FINAL.h264 FINAL.wav64; do
     dumpdfs -e "$out/n5_campaign_play.z64" "/ending/$stream" | cmp "$out/staged/ending/$stream" -
 done
+python3 n64/tools/check_campaign_files.py "$out/staged" "$out/obj/campaign.dfs" "$out/n5_campaign_play.z64" > "$out/cartridge-files.json"
+music_check=(python3 n64/tools/check_campaign_music_assets.py "$out" local/retail-us/DATA)
+if [[ $layout == boss-starts ]]; then music_check+=(--boss-starts); fi
+"${music_check[@]}" > "$out/retail-room-music.json"
 python3 scripts/n64/rom_order.py "$out/n5_campaign_play.z64" "$out/Campaign-Entry.n64"
+if [[ "$MR64_RDP_COMPAT" == 1 ]]; then
+    bash scripts/n64/launch_parallel_demo.sh --print-core-options > "$out/Campaign-Entry.opt"
+    cp -p scripts/n64/launch_parallel_demo.sh "$out/Launch Campaign in RetroArch.command"
+fi

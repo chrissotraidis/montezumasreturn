@@ -5,7 +5,7 @@
 #include <t3d/t3d.h>
 
 typedef struct {
-    float x, y, z, yaw, pitch;
+    float x, y, z, yaw, pitch, roll;
 } camera_t;
 
 // 90 degrees horizontal at 4:3, like ScenePreview and the original view.

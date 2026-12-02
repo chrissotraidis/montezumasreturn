@@ -292,6 +292,10 @@ static void retain_menu_scene(void) {
 }
 #endif
 
+#ifdef MR64_PLAYER_OPENING
+#include "../player_opening.h"
+#endif
+
 static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DViewport *viewport,
                      const events_t *events, const actors_t *actors, const campaign_t *campaign,
                      bool paused, bool live) {
@@ -340,7 +344,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     level_resident(level,p->room);
     float eye[3];
     player_eye(p, eye);
-    camera_t cam = {eye[0], eye[1], eye[2], p->yaw, p->pitch};
+    camera_t cam = {.x=eye[0],.y=eye[1],.z=eye[2]};
+    player_view_angles(p,&cam.yaw,&cam.pitch,&cam.roll);
 #ifdef MR64_CONTROL_PROBE
     if (!paused && (harness_frame_number()==251 || harness_frame_number()==252))
         harness_dump_at(harness_frame_number());
@@ -376,8 +381,8 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     rdpq_mode_filter(FILTER_BILINEAR);
     int rooms[WORLD_MAX_RENDER_ROOMS];
     const int eye_room=world_locate(&level->world,p->room,eye);
-    const float render_pitch=fmaxf(-1.5697f,fminf(1.5697f,p->pitch));
-    int room_count=world_render_rooms(&level->world,eye_room,eye,p->yaw,render_pitch,
+    const float render_pitch=fmaxf(-1.5697f,fminf(1.5697f,cam.pitch));
+    int room_count=world_render_rooms(&level->world,eye_room,eye,cam.yaw,render_pitch,cam.roll,
                                       rooms,WORLD_MAX_RENDER_ROOMS);
     if (room_count<0) harness_done("fail render room capacity");
     bool own=false;
@@ -387,10 +392,32 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     for (int i=0;i<room_count;++i) {
         const int room=rooms[i];
         // Mesh bounds do not include actors, attached parts or particles.
-        if (room==p->room || level_room_in_view(level,room,viewport))
-            level_draw_room(level,room);
+        bool draw_mesh=room==p->room || level_room_in_view(level,room,viewport);
+#ifdef MR64_AC_PACING
+        if (room<0 || room>=WORLD_MAX_RENDER_ROOMS) harness_done("fail pacing room index");
+        const uint32_t submit_start=(uint32_t)get_ticks_us();
+#endif
+        if (draw_mesh) level_draw_room(level,room);
+#ifdef MR64_AC_PACING
+        const uint32_t objects_start=(uint32_t)get_ticks_us();
+#endif
         objects_draw_room(objects,level,room);
+#ifdef MR64_AC_PACING
+        if (ac_used>AC_WARM) {
+            ac_room_cost[room].objects_us+=(uint32_t)get_ticks_us()-objects_start;
+            ac_room_cost[room].mesh_us+=objects_start-submit_start;
+            ac_room_cost[room].visits++;
+            ac_room_cost[room].meshes+=draw_mesh;
+        }
+#endif
     }
+#if defined(MR64_PLAYER_OPENING) && !defined(MR64_PLAYER_VIEW_HIDDEN)
+#ifdef MR64_PLAYER_VIEW_REFERENCE
+    player_opening_draw(p, level, campaign->seconds, objects->frame, NULL);
+#else
+    player_opening_draw(p, level, campaign->seconds, objects->frame, viewport);
+#endif
+#endif
 #ifdef MR64_PROFILE
     profile_step(PROF_SCENE,(uint32_t)get_ticks_us()-section_start,0);
     section_start=(uint32_t)get_ticks_us();
@@ -428,6 +455,28 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
     return elapsed;
 #endif
 #else
+#ifdef MR64_PLAYER_VIEW_PROBE
+    rdpq_detach_wait();
+    level_end_frame(level);
+    const uint32_t *pixels = fb->buffer;
+    uint32_t hash = 2166136261u;
+    for (size_t i = 0; i < (size_t)fb->height * fb->stride / sizeof(*pixels); ++i)
+        hash = (hash ^ pixels[i]) * 16777619u;
+    debugf("MR64 player_view frame=%lu stage=%.6f room=%.8s attack=%u pose=%u hash=%08lx jump=%.6f kind=%u walking=%u stride=%.6f shuffle=%u\n",
+           (unsigned long)harness_frame_number(), campaign->seconds, level->world.rooms[p->room].name,
+           p->attack_phase, p->strike_pose, (unsigned long)hash, p->jump_pose_seconds,p->attack_kind,p->walking,p->walk_frame,p->walk_variant);
+#ifdef MR64_SHORT_FRAME_ROWS
+    const unsigned frame=harness_frame_number();
+    if (frame==558 || frame==562 || frame==566 || frame==570 ||
+        frame==596 || frame==600 || frame==606 ||
+        frame==785 || frame==790 || frame==792 || frame==800 ||
+        frame==835 || frame==872 || frame==905 || frame==940 ||
+        frame==851 || frame==883 || frame==915 || frame==949) harness_dump_saved(fb,frame);
+#endif
+    harness_frame(NULL);
+    display_show(fb);
+    return (uint32_t)get_ticks_us() - start;
+#endif
     const bool dumping = harness_wants_dump();
     if (dumping) rdpq_detach_wait();
     level_end_frame(level);
@@ -444,6 +493,15 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #endif
 }
 
+#ifdef MR64_IDLE_FEET_PROBE
+static void check_idle_feet(const player_t *player,uint32_t ticks) {
+    debugf("MR64 feet ticks=%lu pos=%.6f,%.6f,%.6f yaw=%.6f pitch=%.6f foot=%u frame=%.6f\n",
+           (unsigned long)ticks,player->p[0],player->p[1],player->p[2],player->yaw,player->pitch,
+           player->walk_variant,player->walk_frame);
+    if (player->pitch>=0 || player->walking || player->walk_variant<GAIT_RIGHT_REST)
+        harness_done("fail stationary foot pose");
+}
+#endif
 #ifdef MR64_LIVE_IDLE_PROBE
 #ifndef MR64_IDLE_WARM_TICKS
 #define MR64_IDLE_WARM_TICKS 1000u
@@ -624,6 +682,11 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_LIVE_IDLE_PROBE
         if (pad.btn.raw || pad.stick_x || pad.stick_y)
             harness_done("fail idle probe received controller input");
+#ifdef MR64_IDLE_FEET_PROBE
+        if (ticks>=760) pad.btn.c_down=1;
+        if (ticks>=840 && ticks<865) pad.stick_y=80;
+        if (ticks>=920 && ticks<945) pad.stick_y=-80;
+#endif
 #endif
 #ifdef MR64_CONTROL_PROBE
         // Synthetic controller samples, not physical-controller evidence.
@@ -676,6 +739,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #ifdef MR64_FEEDBACK_PROBE
         pad=feedback_pad(ticks);
 #endif
+#ifdef MR64_AC_PACING
+        pad=ac_pad(frontend.screen,ticks);
+#endif
 #ifdef MR64_LIVE_FINISH_PROBE
         pad=live_finish_pad(frontend.screen,ticks);
 #endif
@@ -705,6 +771,38 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
 #endif
 #ifdef MR64_CAT_LAIR_TRANSFER
         pad=cat_lair_pad(&frontend,ticks);
+#endif
+#ifdef MR64_PLAYER_VIEW_PROBE
+        pad = (joypad_inputs_t){0};
+        if (ticks == 30 || ticks == 60) pad.btn.start = 1;
+        if (ticks == 758 || ticks == 780 || ticks == 840 || ticks == 900) pad.btn.z = 1;
+        if (ticks == 810 || ticks == 870 || ticks == 930 || ticks == 965) pad.btn.b = 1;
+        if (ticks >= 835 && ticks <= 875) pad.stick_x = -60;
+        if (ticks >= 895 && ticks <= 935) pad.stick_x = 60;
+        if (ticks == 750 || ticks == 957 || ticks == 1008) pad.btn.a = 1;
+        if (ticks >= 990 && ticks < 1030) pad.btn.c_down = 1;
+        if (ticks == 1015) pad.btn.b = 1;
+        if (ticks >= 1060) pad.btn.c_down = 1;
+        if (ticks >= 1100 && ticks < 1150) pad.stick_y = 80;
+        if (ticks >= 1180 && ticks < 1230) pad.stick_y = -80;
+        if (ticks >= 1280 && ticks < 1330) pad.stick_x = -80;
+        if (ticks >= 1330 && ticks < 1346) pad.stick_x = 80;
+        if (ticks >= 1380 && ticks < 1430) pad.stick_x = 80;
+        if (ticks >= 1450 && ticks < 1464) pad.btn.c_right = 1;
+        if (ticks >= 1506 && ticks < 1520) pad.btn.c_left = 1;
+        if (ticks >= 1566 && ticks < 1580) pad.btn.c_right = 1;
+        if (ticks >= 1580 && ticks < 1600) pad.btn.c_left = 1;
+        for (int d=0;d<4;++d) {
+            int start=1660+64*d;
+            if (ticks>=start && ticks<start+16) {
+                pad.stick_y=d%2 ? -80 : 80;
+                pad.btn.c_right=d==0 || d==3;
+                pad.btn.c_left=d==1 || d==2;
+            }
+        }
+        if (ticks == 1920) harness_done(frontend.screen == MENU_PLAY && campaign->seconds > 15 &&
+            !strncmp(level->world.rooms[player->room].name, "NGCAVE", 8) ?
+            "ok first-person view" : "fail first-person route");
 #endif
         input_from_joypad(&input, &pad, .016f);
         const joypad_buttons_t pressed = {.raw = pad.btn.raw & ~last_buttons.raw};
@@ -1139,8 +1237,14 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             if (idle_start) ++idle_frames;
 #endif
         }
+#ifdef MR64_AC_PACING
+        ac_after_draw(level,player,campaign->seconds,previous_frame);
+#endif
 #ifdef MR64_LIVE_IDLE_PROBE
         if (ticks==MR64_IDLE_WARM_TICKS) {
+#ifdef MR64_IDLE_FEET_PROBE
+            check_idle_feet(player,ticks);
+#endif
             rspq_wait();
             idle_start=(uint32_t)get_ticks_us();
         }
@@ -1150,6 +1254,9 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             // is submitted afterwards and cannot inflate or stall this window.
             rspq_wait();
             const uint32_t elapsed=(uint32_t)get_ticks_us()-idle_start;
+#ifdef MR64_IDLE_FEET_PROBE
+            check_idle_feet(player,ticks);
+#endif
             const float fps=idle_frames*1000000.0f/elapsed;
             debugf("MR64 " MR64_IDLE_LABEL " warm_ticks=%u measured_ticks=%u frames=%lu elapsed_us=%lu fps=%.6f room=%s room_ok=%d drained=1\n",
                    MR64_IDLE_WARM_TICKS,MR64_IDLE_MEASURE_TICKS,
@@ -1466,9 +1573,17 @@ load_stage:
         display_close();
         audio_init(32000,4);mixer_init(8);
         video_register_codec(&h264_codec);
-        fmv_play("rom:/ending/FINAL.h264",&(fmv_parms_t){.osd_callback=ending_picture});
+        finale_play(ending_picture);
 #if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
         if (ending_frames!=1530) harness_done("fail incomplete Halls ending");
+#endif
+        const int queued=audio_get_queued_buffers();
+        int remaining;
+        const bool drained=finale_drain_audio(&remaining);
+        debugf("MR64 campaign ending audio queue=%d remaining=%d drained=%d\n",
+               queued,remaining,drained);
+#if defined(MR64_FINALE_RETURN_PROBE) || defined(MR64_CHAIN_ENDING)
+        if (!drained) harness_done("fail campaign ending audio drain");
 #endif
         mixer_close();audio_close();
         display_init(RESOLUTION_320x240,DEPTH_16_BPP,3,GAMMA_NONE,FILTERS_RESAMPLE);
@@ -2300,6 +2415,14 @@ load_stage:
 #endif
         // Keep draw cadence when recorded logic dt is 24/32 ms as well as 16.
         const bool draw_due=render_clock_step(&draw_clock,in.dt);
+#ifdef MR64_ENTRANCE_FRAMES
+        if (draw_due || capture) {
+            debugf("MR64 entrance tick=%lu frame=%lu room=%.8s pos=%.6f,%.6f,%.6f yaw=%.6f pitch=%.6f\n",
+                   (unsigned long)replay.next, (unsigned long)harness_frame_number(),
+                   level.world.rooms[player.room].name, player.p[0], player.p[1], player.p[2], player.yaw, player.pitch);
+            capture=true;
+        }
+#endif
         if (draw_due || capture) {
 #ifndef MR64_PROFILE
             if (capture) harness_dump_at(harness_frame_number());

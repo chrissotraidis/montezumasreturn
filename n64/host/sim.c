@@ -12,7 +12,7 @@
 #include "actors.h"
 #include "poses.h"
 #include "campaign.h"
-#include "snapshot.h"
+#include "pak_motion.h"
 #include "factories.h"
 #include "particles.h"
 #include "scene_light_frames.h"
@@ -46,6 +46,14 @@ static uint8_t *read_optional_near(const char *level,const char *name,int *size)
     char path[1024];const char *slash=strrchr(level,'/');
     snprintf(path,sizeof path,"%.*s%s",slash ? (int)(slash-level+1) : 0,level,name);
     *size=0;FILE *f=fopen(path,"rb");if(!f)return NULL;fclose(f);return read_file(path,size);
+}
+
+static bool stage_save_id(const char *level,uint32_t *asset_id) {
+    int size;
+    uint8_t *id=read_optional_near(level,"saveid.bin",&size);
+    if (size==4) *asset_id=(uint32_t)id[0]<<24|(uint32_t)id[1]<<16|(uint32_t)id[2]<<8|id[3];
+    free(id);
+    return size==4;
 }
 
 static void swap2(void *p) { uint8_t *b = p, t = b[0]; b[0] = b[1]; b[1] = t; }
@@ -517,11 +525,51 @@ int main(int argc, char **argv) {
         printf("tick,player_x,player_y,player_z,yaw,pitch,level,room,campaign_index,campaign_enabled,"
                "replay,checkpoint,lives,score,treasure,health,stage_seconds,state,exit_flag,vx,vy,vz,locomotion,deaths,air,level_mode,rope_horizontal,combat_phase,enemies_killed,enemy_total\n");
         float stage = 0;
+        uint32_t first_tick=1;
+        const char *pak_note=getenv("MR64_PAK_NOTE_IMPORT");
+        const char *import_note=pak_note ? pak_note : getenv("MR64_SNAPSHOT_IMPORT");
+        if (import_note) {
+            // Host-exported notes use their original feedback tick as generation.
+            snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0};
+            int size;
+            uint8_t *note=read_file(import_note,&size);
+            const size_t base=size>=SNAPSHOT_HEADER ? pak_note_be32(note+8) : 0;
+            pak_motion_t motion;
+            const bool loaded=base>=SNAPSHOT_HEADER && base<=SNAPSHOT_DENSE_LIMIT &&
+                size<=SNAPSHOT_MAX && base<=(size_t)size && (pak_note || base==(size_t)size) &&
+                stage_save_id(argv[1],&state.asset_id) &&
+                pak_read_motion(note,base,(size_t)size-base,&motion) && snapshot_read(&state,note,base,&first_tick);
+            if (loaded) pak_apply_motion(&pl,&motion);
+            free(note);
+            if (!loaded || !first_tick) { fprintf(stderr,"FAIL cold snapshot import\n"); return 2; }
+            stage=campaign.seconds;
+            fprintf(stderr,"MR64 cold snapshot tick=%u bytes=%d\n",first_tick,size);
+        }
+        const bool trace_player_pose=getenv("MR64_PLAYER_POSE_TRACE")!=NULL;
+#ifndef MR64_PLAYER_OPENING
+        if (trace_player_pose) {
+            fprintf(stderr,"Player pose tracing requires MR64_PLAYER_OPENING=1 when building the simulator\n");
+            return 2;
+        }
+#endif
+        const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
+        const int path_room_index=path_room && strlen(path_room)<=sizeof world.rooms[0].name
+            ? world_find_room(&world,path_room) : -1;
+        const bool trace_view=getenv("MR64_RECOVERY_VIEW_TRACE")!=NULL;
         const bool trace_events = getenv("MR64_EVENT_TRACE") != NULL;
         const bool trace_treasure=getenv("MR64_TREASURE_ENTITIES")!=NULL;
         const bool trace_attachments=getenv("MR64_ATTACHMENT_ENTITIES")!=NULL;
         bool *reported = calloc((size_t)(actors.pickup_count + 1), sizeof(bool));
-        for (uint32_t t = 1;; ++t) {
+        for (uint32_t t = first_tick;; ++t) {
+            if (trace_player_pose)
+                fprintf(stderr,"MR64 player pose tick=%u jump=%.9f walking=%u gait=%u frame=%.9f strike=%u\n",
+                        t,pl.jump_pose_seconds,pl.walking,pl.walk_variant,
+                        pl.walking || pl.walk_variant>=GAIT_RIGHT_REST ? pl.walk_frame : 0.0f,pl.strike_pose);
+            if (trace_view && pl.dizzy_elapsed>0) {
+                float yaw,pitch,roll;
+                player_view_angles(&pl,&yaw,&pitch,&roll);
+                fprintf(stderr,"MR64 displayed recovery %u %d %.7f %.7f %.7f\n",t,pl.view_settling,yaw,pitch,roll);
+            }
             if (getenv("MR64_PARTICLE_TRACE")) particles_trace(&particles,t,diagnostic);
             if (getenv("MR64_FACTORY_FRAME_TRACE") && t==1)
                 for (int i=0;i<events.object_count;++i) if (events.objects[i].kind==8 && events.objects[i].instance>=0) {
@@ -531,7 +579,6 @@ int main(int argc, char **argv) {
                     for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->now.t[k]);
                     fputc('\n',stderr);
                 }
-            const char *path_room=getenv("MR64_PATH_TRACE_ROOM");
             if (getenv("MR64_CONVEYOR_TRACE") && !strcmp(world.rooms[pl.room].name,"CONVOY"))
                 for (int i=0;i<bodies.count;++i) {
                     const body_t *b=&bodies.list[i];
@@ -542,9 +589,9 @@ int main(int argc, char **argv) {
                     for (int k=0;k<3;++k) fprintf(stderr," %.9g",frame.t[k]);
                     fputc('\n',stderr);
                 }
-            if (path_room) for (int i=0;i<bodies.count;++i) {
+            if (path_room_index>=0) for (int i=0;i<bodies.count;++i) {
                 const body_t *b=&bodies.list[i];
-                if (!b->path_moving || strcmp(path_room,world.rooms[b->inst->room].name)) continue;
+                if (!b->path_moving || b->inst->room!=path_room_index) continue;
                 fprintf(stderr,"MR64PATH %u %d %u %d",t,i,b->enabled,b->awake);
                 for (int k=0;k<3;++k) fprintf(stderr," %.9g",b->theta[k]);
                 for (int k=0;k<9;++k) fprintf(stderr," %.9g",b->now.r[k]);
@@ -564,11 +611,7 @@ int main(int argc, char **argv) {
                 snapshot_state_t state={&world,&events,&actors,&animations,&campaign,&pl,0x12345678};
                 const char *export_note=getenv("MR64_SNAPSHOT_EXPORT");
                 if (export_note) {
-                    int bytes=0;
-                    uint8_t *id=read_optional_near(argv[1],"saveid.bin",&bytes);
-                    if (!id || bytes!=4 || checkpoint_count!=1) return 2;
-                    state.asset_id=(uint32_t)id[0]<<24|(uint32_t)id[1]<<16|(uint32_t)id[2]<<8|id[3];
-                    free(id);
+                    if (checkpoint_count!=1 || !stage_save_id(argv[1],&state.asset_id)) return 2;
                 }
                 const size_t length=snapshot_write(&state,t,saved,sizeof saved);
                 xform_t *saved_frames=malloc((size_t)bodies.count*sizeof(xform_t));
@@ -734,11 +777,18 @@ int main(int argc, char **argv) {
             if (!fgets(line, sizeof line, stdin) || !strncmp(line, "STOP", 4) || campaign_finished(&campaign)) break;
             unsigned mask = 0;
             float dt = 0.016f;
-            sscanf(line, "%x %f", &mask, &dt);
+            int stick_x, stick_y;
+            const int fields = sscanf(line, "%x %f %d %d", &mask, &dt, &stick_x, &stick_y);
+            if (fields == 3 || (fields == 4 && (stick_x < -128 || stick_x > 127 ||
+                                                stick_y < -128 || stick_y > 127))) {
+                fprintf(stderr, "FAIL expected two signed stick bytes after mask and dt\n");
+                return 2;
+            }
             input_t in = {.dt = dt};
             for (int k = 0; k < 11; ++k) if (mask >> k & 1) in.held |= key_actions[k];
             in.move = (in.held & ACT_FORWARD ? 1.f : 0.f) - (in.held & ACT_BACK ? 1.f : 0.f);
             in.turn = (in.held & ACT_RIGHT ? 1.f : 0.f) - (in.held & ACT_LEFT ? 1.f : 0.f);
+            if (fields == 4) input_apply_stick(&in, stick_x, stick_y);
             if (!particles_tick(&particles,&pl,in.dt)) { fprintf(stderr,"FAIL particles\n"); return 2; }
             player_tick(&pl, &world, &in);
             if (have_events) events_tick(&events, in.dt, pl.p);

@@ -10,7 +10,13 @@ if [[ "$level" == bonus5 && ! -f "$archive" ]]; then archive="$mr64_repo/local/r
 conv="${MR64_ASSET_OUT:-$mr64_repo/build/n64/assets/$level}"
 fs="${MR64_FS_ROOT:-$mr64_repo/build/n64/fs}/$level"
 [[ -f $archive ]] || { echo "Missing $archive; see docs/INPUTS.md" >&2; exit 1; }
-conversion_args=(--level "${2:-$level.LEV}" --replace)
+record="${2:-$level.LEV}"
+conversion_args=(--level "$record" --replace)
+case "${MR64_TEMPLE_AUTHORED_CONTACTS:-0}" in
+    0) ;;
+    1) if [[ "$level" == t1 && "$record" == [Tt]1.[Ll][Ee][Vv] ]]; then conversion_args+=(--authored-planes); fi ;;
+    *) echo "MR64_TEMPLE_AUTHORED_CONTACTS must be 0 or 1" >&2; exit 2 ;;
+esac
 [[ ${MR64_DRAGONFLY_DRAIN_PROBE:-0} != 1 ]] || conversion_args+=(--dragonfly-drain-probe)
 case "${MR64_SCENE_LIGHTING:-0}" in
     0) ;;
@@ -70,6 +76,14 @@ esac
 for png in "$conv"/tex/*.png; do
     "$N64_INST/bin/mksprite" --format CI4 --output "$fs/tex" "$png" >/dev/null
 done
+stage_player=${MR64_STANDALONE_PLAYER_ASSETS:-0}
+if [[ "$level" == t1 && "${2:-T1.LEV}" == T1.LEV ]]; then stage_player=1; fi
+if [[ ${MR64_PLAYER_OPENING:-0} == 1 && $stage_player == 1 ]]; then
+    python3 "$mr64_repo/n64/tools/player_opening_assets.py" "$mr64_repo/local/retail-us/DATA" "$conv/player"
+    mkdir -p "$fs/player"
+    cp "$conv"/player/*.bin "$fs/player/"
+    "$N64_INST/bin/mksprite" --format CI4 --output "$fs/player" "$conv"/player/tex/*.png >/dev/null
+fi
 frontend_default=0
 [[ "$level" != t1 ]] || frontend_default=1
 if [[ ${MR64_FRONTEND_ASSETS:-$frontend_default} == 1 ]]; then

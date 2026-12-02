@@ -210,7 +210,8 @@ def authored_exit_frame(output, expected_level, *, perfect_bonus=False, bonus_ti
 def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds=32,
                  menu=TEMPLE_MENU, entity_ids="PLAYER,EAGLEX*,WATGEO,GOG", clock_step=0,
                  guest_args=None, resume_profile=None, close_on_stop=False, fmv=False, frame_every=300,
-                 terminal_level=None, perfect_bonus=False, bonus_timeout=False, campaign_index=None):
+                 terminal_level=None, perfect_bonus=False, bonus_timeout=False, campaign_index=None,
+                 prepare_private_data=None):
     output = output.resolve()
     if ROOT / "build" not in output.parents or seconds < 1 or frame_every < 1:
         raise ValueError("use a new directory below build/ and a positive wall-clock cap")
@@ -230,6 +231,8 @@ def run_feedback(output, controller, *, host=ROOT / "build/native/host", seconds
         (output / "before.plr").write_bytes(initial_save)
     data = output / "data"
     subprocess.run(["cp", "-cR", str(EXTRACTION / "DATA"), str(data)], check=True)
+    if prepare_private_data is not None:
+        prepare_private_data(data)
     if not fmv:
         shutil.copyfile(data / "lowmem.cfg", data / "Monte.cfg")
     (output / "menu.keys").write_text(menu)
@@ -306,7 +309,9 @@ class OpeningLedge:
             return ()
         x, y, z, elapsed = (float(row[k]) for k in ("player_x", "player_y", "player_z", "stage_seconds"))
         vx, vy, vz = (float(players[0][k]) for k in ("vx", "vy", "vz"))
-        if self.phase == "fall" and 13.6 <= y <= 13.8 and z <= 177.1 and abs(vz) < 0.08:
+        # A stationary landing near the lip can finish just behind the usual path.
+        at_landing = z <= 177.1 or (z <= 177.25 and max(abs(vx), abs(vy), abs(vz)) < .01)
+        if self.phase == "fall" and 13.6 <= y <= 13.8 and at_landing and abs(vz) < 0.08:
             self.phase = "align"
         if self.phase == "align":
             # Floor friction continues to move the player after release.

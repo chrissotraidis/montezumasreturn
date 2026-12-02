@@ -29,8 +29,11 @@ class LairFuseReturn(LairBalanceGate):
         self.checkpoint("landed on the lowered door ramp", ("BASKTETT",))
         if not 10.2 < self.f("player_y") < 10.7:
             raise ValueError("missed the lowered door ramp")
-        yield from self.exact(-40.82, 9.34, 3.15)
+        yield from self.enter_balance_gate()
         self.checkpoint("crossed the original balance gate", ("EXBASKT",))
+
+    def enter_balance_gate(self):
+        yield from self.exact(-40.82, 9.34, 3.15)
 
     def return_to_powered_plate(self):
         yield from self.exact(-45.1, 9.26, 1.75)

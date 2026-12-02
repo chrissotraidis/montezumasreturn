@@ -1,0 +1,111 @@
+// Load the earned Temple note, then measure ordinary play through this room.
+#include <libdragon.h>
+#include <stdio.h>
+#include <string.h>
+#include "../frontend.h"
+#include "../harness.h"
+#include "../input_n64.h"
+#include "../level.h"
+#include "../player.h"
+
+enum { AC_WARM = 128, AC_MEASURE = 1024 };
+static uint16_t ac_buttons[AC_WARM + AC_MEASURE];
+static unsigned ac_used;
+static uint32_t ac_start, ac_first_frame;
+
+static joypad_inputs_t ac_pad(menu_screen_t screen, unsigned tick) {
+    joypad_inputs_t pad = {0};
+    if (screen != MENU_PLAY) {
+        if (tick == 8) pad.btn.start = 1;
+        if (tick == 16) pad.btn.d_down = 1;
+        if (tick == 24) pad.btn.a = 1;
+        if (tick > 25) harness_done("fail AC title load");
+        return pad;
+    }
+    if (!ac_used) {
+        FILE *file = fopen("rom:/ac-buttons.bin", "rb");
+        if (!file || fread(ac_buttons, sizeof(*ac_buttons), AC_WARM + AC_MEASURE, file) != AC_WARM + AC_MEASURE ||
+            fgetc(file) != EOF) harness_done("fail AC input length");
+        fclose(file);
+    }
+    if (ac_used >= AC_WARM + AC_MEASURE) harness_done("fail AC input overrun");
+    return input_replay_pad(ac_buttons[ac_used++]);
+}
+
+typedef struct {
+    unsigned hits, misses;
+    uint64_t shade_us, copy_us;
+} ac_lighting_t;
+
+// CPU submission intervals include any time waiting for the render queue.
+static struct {
+    unsigned visits, meshes;
+    uint64_t mesh_us, objects_us;
+} ac_room_cost[WORLD_MAX_RENDER_ROOMS];
+
+static ac_lighting_t ac_warm_lighting[WORLD_MAX_RENDER_ROOMS];
+
+static void ac_lighting(const level_t *level, bool warm) {
+    if (!level->room_light_cache || level->world.room_count > WORLD_MAX_RENDER_ROOMS)
+        harness_done("fail AC lighting data");
+    for (int i = 0; i < level->world.room_count; ++i) {
+        const room_light_cache_t *cache = &level->room_light_cache[i];
+        ac_lighting_t *base = &ac_warm_lighting[i];
+        if (!warm && ac_room_cost[i].visits) {
+            debugf("MR64 AC submit room=%.8s visits=%u meshes=%u mesh_us=%llu objects_us=%llu\n",
+                   level->world.rooms[i].name, ac_room_cost[i].visits, ac_room_cost[i].meshes,
+                   (unsigned long long)ac_room_cost[i].mesh_us,
+                   (unsigned long long)ac_room_cost[i].objects_us);
+        }
+        if (warm) {
+            *base = (ac_lighting_t){cache->hits, cache->misses, cache->shade_us, cache->copy_us};
+        } else if (cache->hits != base->hits || cache->misses != base->misses) {
+            debugf("MR64 AC light room=%.8s hits=%u misses=%u shade_us=%llu copy_us=%llu\n",
+                   level->world.rooms[i].name, cache->hits - base->hits, cache->misses - base->misses,
+                   (unsigned long long)(cache->shade_us - base->shade_us),
+                   (unsigned long long)(cache->copy_us - base->copy_us));
+        }
+    }
+}
+
+static void ac_after_draw(const level_t *level, const player_t *player, float seconds, const surface_t *image) {
+    if (!ac_used) return;
+    static int measured_room = -1;
+    if (measured_room < 0) {
+        measured_room = player->room;
+        debugf("MR64 pacing room=%.8s\n", level->world.rooms[measured_room].name);
+    }
+    if (player->room != measured_room) harness_done("fail pacing replay left room");
+    if (ac_used != 1 && ac_used != AC_WARM && ac_used != AC_WARM + AC_MEASURE) return;
+    if (ac_used != 1) rspq_wait();
+    const uint32_t now = (uint32_t)get_ticks_us();
+#ifdef MR64_PLAYER_OPENING
+    debugf("MR64 pacing pose input=%u jump=%.9f walking=%u gait=%u frame=%.9f strike=%u\n",
+           ac_used, player->jump_pose_seconds, player->walking, player->walk_variant,
+           player->walking || player->walk_variant>=GAIT_RIGHT_REST ? player->walk_frame : 0.0f,
+           player->strike_pose);
+#endif
+    if (ac_used == 1) return;
+    const uint32_t frame = harness_frame_number();
+    debugf("MR64 AC input=%u pos=%.6f,%.6f,%.6f yaw=%.6f stage=%.6f\n",
+           ac_used, player->p[0], player->p[1], player->p[2], player->yaw, seconds);
+    if (ac_used == AC_WARM) {
+        ac_lighting(level, true);
+        ac_first_frame = frame;
+        ac_start = (uint32_t)get_ticks_us();
+        return;
+    }
+    const uint32_t frames = frame - ac_first_frame, elapsed = now - ac_start;
+    debugf("MR64 AC frames=%lu elapsed_us=%lu fps=%.6f\n",
+           (unsigned long)frames, (unsigned long)elapsed, frames * 1000000.0f / elapsed);
+    ac_lighting(level, false);
+    if (!image) harness_done("fail AC final frame");
+    debugf("MR64 AC final_frame=%lu\n", (unsigned long)(frame - 1));
+    harness_dump_saved(image, frame - 1);
+    harness_done(frames == AC_MEASURE / 2 ? "ok AC pacing sample" : "fail AC frame count");
+}
+
+#define MR64_AC_PACING 1
+#define MR64_LIVE 1
+#define MR64_FRONTEND 1
+#include "n4_temple.c"

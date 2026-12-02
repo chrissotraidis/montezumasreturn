@@ -156,3 +156,40 @@ Gopher64 at stock clock with 8 MiB matched all 59,094 host states at zero positi
 The second Gopher64 run independently matched all 59,094 states, submitted 32,185,856 clean stereo frames and averaged 29.400 fps. Rebuilding the previous 36-, 40- and 45-treasure route fixtures after the shared controller refactor reproduced each earlier recording byte for byte.
 
 Use `scripts/n64/dragonfly_water.sh host-perfect` and the matching `perfect` layout in `scripts/n64/dragonfly_cartridge.sh` with fresh private host and cartridge directories as above. The original Mac comparison covers the eight opening pearls. The perfect route above is a host and cartridge result. The private evidence is in the dragonfly-opening-arc worktree under `build/perfect-host`, `build/perfect-cart` and `build/perfect-candidate`.
+
+### Perfect Dragonfly with retail hard landings
+
+The earlier perfect recording lost 0.2299 health landing beside the DIVE bridge on the updated materials. The revised route keeps distance from the VENT guard, drops into the original PLUNGE water beneath the bridge and swims back to the surface. Max climbs onto the socket floor at y=0.485 with the same 0.4429 health he had on the bridge. Both octopus keys still go into their original sockets. Max survives the second drop into BMIKES, defeats all nine enemies, and exits through WATEND with 60 treasures, 54,500 points, one hat and two deaths.
+
+Two runs from WENTER matched across all 60,934 ordinary inputs and all 60,935 host rows. The recording SHA-256 is `e17043c394752b56e39881042533b19156c109d69dd87c0385ac5945308b787d`. The existing `host-perfect` and cartridge `build perfect` commands select the updated route for GP02 stage data. The interactive ROM and the independent collection diagnostic have been built. The emulator comparison and physical playtest for these new binaries remain pending.
+
+### Entrance view against the native Mac renderer
+
+A fresh native headless run entered WATER directly, held the controller neutral for five ticks and captured every fourth presentation. Presentation 56 shows the original WENTER view inside the low-memory HUD. The earlier Gopher64 perfect route captured the corresponding cartridge view at input 1, before the first fall. Across the center half of each gameplay viewport, the ceiling meets the dark wall at row 47 of 128 on Mac and row 88 of 240 on cartridge. The difference is 0.125 cartridge rows after scaling. The largest channel difference between average ceiling and wall colors was 2.14 out of 255. This measures the opening geometry and broad lighting. Texture detail, later rooms and the separate HUD are outside this comparison.
+
+To reproduce the native capture, run this from the checkout with a configured native host and a fresh private output directory:
+
+```sh
+PYTHONPATH=scripts python3 - <<'PY'
+from pathlib import Path
+from verify_native_feedback import run_feedback
+
+run_feedback(Path("build/native/wenter-view"), lambda frame: None if frame.tick >= 5 else (),
+             menu="", entity_ids="PLAYER", clock_step=16, guest_args="-wwater.wpr water",
+             close_on_stop=True, frame_every=4)
+PY
+```
+
+Pass the native gameplay PPM after the emulator log as the sixth argument to `dragonfly_cartridge.sh verify`. The optional check writes `opening-view.json`. The checker rejected the blank boot image, a cartridge opening shifted down eight rows, and the boss capture.
+
+### Revised normal Dragonfly clear on ares
+
+From WENTER, the hard-landing route collected all 60 treasures, defeated all nine boss enemies and reached WATEND with 54,500 points, one hat and two deaths. All 60,935 host and cartridge states matched across 60,934 inputs, with zero position error. The revised opening also passed the Mac entrance-image comparison above. Four two-second stereo and framebuffer windows passed. The mixer produced 34,553,344 stereo frames with zero clipping or underruns, and all 30,720 audited samples matched.
+
+The run presented 30,481 frames at 28.24 fps overall, below the 30 fps target. The slowest complete thousand-input interval by submitted-frame count was 6,001–7,000 in WRITE at 17.96 fps. Peak memory footprint was 6,559,744 bytes. The replay and reports are private under `build/landing/dragon-cart/run.qBkosJ` and its parent. This cartridge predates the water lookup and model residency timing candidates.
+
+### Comparing underwater turns after the eight-pearl dive
+
+The native fixture `scripts/fixtures/dragonfly_swim_turns.py` enters normal Dragonfly, collects the eight opening pearls, then steers in both directions and uses the ordinary and strong swim strokes in HICHAIR. Capture it with `MONTE_ENTITY_ORIENTATION=1`, the native feedback driver, `--entity-ids PLAYER --guest-args='-wwater.wpr water' --close-on-stop` and a fresh private output directory. Repeat with `--clock-step 8`, `12` and `16`.
+
+Run `python3 n64/tools/check_swim_turns.py NATIVE_DIR SIM STAGE_ASSETS CONTROLLER_RECORDING` for each capture. The checker replays the recorded keys and simulation steps from WENTER. During the underwater maneuver it compares both angular rates on every update. The three native captures retained all eight pearls, 4,000 points, full health and all three hats. On the published shaft-camera physics, a steering release can leave the player rotating at a different rate. Forward and reverse button checks alone had missed this difference.

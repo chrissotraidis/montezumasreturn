@@ -1,6 +1,6 @@
 # Resume here
 
-Wrap-up dated December 1, 2026. Read this page first when the owner says
+Wrap-up dated December 1, 2026; updated December 2 after the N64 merge. Read this page first when the owner says
 "let's resume". It says what works, on which exact build and platform, where
 everything lives, and what is actually left. Longer history is in
 [STATUS.md](STATUS.md) and the evidence folders; do not re-run finished checks
@@ -13,9 +13,10 @@ unless a source change makes them stale.
    and runs natively. Source and docs are on `main`.
 2. **The N64 port** (standalone Temple ROM and full-campaign ROM). A portable
    reimplementation that runs on N64 emulators and, untested, on hardware.
-   Its source is on `codex/n64-temple-slide` (`a477c07`), which is 270+
-   commits ahead of `main` and **not merged**. `main` holds the N64 player
-   docs and release record only.
+   Its source merged into `main` on December 2 (PR #239). From a clean
+   worktree of the merge, the README commands rebuilt the release Temple
+   (`6888611b…e382`) and campaign (`68b872e3…0b94`) byte for byte, and the
+   two FZ cartridges passed in stock FZ.
 
 ## What has passed, exactly
 
@@ -27,9 +28,9 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | Mac app | `main` `d0faba1` | Apple Silicon Mac: clean build, Temple and profile checks, live play/save/relaunch, nine-stage exact replay | Owner playtest |
 | iPhone / iPad app with Harkinian Pad touch and ••• menu | `main` `685aaf8` | iPhone 17 Pro and iPad Pro 13 Simulators (earlier builds also ran on a physical iPad Pro) | Physical iPhone; current build on physical iPad |
 | N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session; FLEX/AC rooms under 30 fps |
-| **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `335d2fbf…2411` from `a477c07` | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
+| **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `6ddfe348…f3ea` from the merge (`4f0c7ef`); earlier `335d2fbf…2411` from `a477c07` lacked the player body | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
-| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` candidate 16 `18fc7411…e041` from `a477c07` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Later stages in FZ; physical phone |
+| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Later stages in FZ; physical phone |
 | PadMint | `padmint.json` (Apple targets) | `player-check.sh` for ios and macos on Nov 15 at `6dc6c99` | Re-check on current `main`; catalog listing; any N64 target |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
@@ -38,7 +39,8 @@ Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD
 
 These contain game-derived data and stay private.
 
-- `~/Downloads/Montezuma N64 - Temple for Mupen64 FZ (a477c07)/`: Temple-FZ.z64,
+- `~/Downloads/Montezuma N64 - Android (4f0c7ef)/`: **the current download.** RetroArch Temple and campaign with `.opt` files, the Harkinian Pad overlay, and an `FZ` folder with Temple-FZ, Campaign-FZ and the FZ skin. Built from the merged source.
+- `~/Downloads/Montezuma N64 - Temple for Mupen64 FZ (a477c07)/`: earlier FZ-only folder; Temple-FZ.z64,
   Campaign-FZ.z64 (candidate 16), `Harkinian Pad FZ Skin.zip`, FZ play
   guide, checksums. **Use this for M64Plus FZ.** The older `(55aa58f)`
   folder crashes on FZ's built-in profiles.
@@ -115,9 +117,7 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    profiles, if the emulator can show anything at all.
 4. **Campaign in FZ beyond Temple.** Only the Temple portion of
    Campaign-FZ has been exercised in FZ.
-5. **Merge the N64 source into `main`.** Today players must check out
-   `codex/n64-temple-slide`. A merge (or a tagged release branch) is needed
-   before PadMint or public build instructions can point at one revision.
+5. ~~Merge the N64 source into `main`.~~ Done December 2 (PR #239).
 
 **PadMint (needs owner go-ahead to publish):**
 
@@ -137,13 +137,11 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 ## Next goal loop (copy this to start)
 
 > Finish Montezuma's Return! for builders. Start from docs/RESUME_HERE.md.
-> (1) Merge or tag the N64 source so one revision builds the Apple app and
-> both N64 ROMs; re-run the README build commands from a clean clone and
-> confirm the hashes in the release record. (2) Re-run PadMint's player-check
+> (1) Done: the N64 source is on `main`. (2) Re-run PadMint's player-check
 > for ios and macos on that revision, then add an N64 build path (android
 > ROM-ZIP target or a new PadMint target, decided with the owner) and pass
-> player-check for it. (3) Make the FZ cartridges run on FZ's default
-> profile if possible, and exercise Campaign-FZ past Temple. (4) Work the
+> player-check for it. (3) Exercise Campaign-FZ past Temple, and try an
+> on-screen hint for FZ profiles that cannot draw the game. (4) Work the
 > seven bonus routes, one stage at a time, starting with Cat Caves (74/88 on
 > the host). (5) Raise Temple FLEX/AC and boss rooms to 30 fps. Keep the
 > release record's per-platform labels exact; physical phone, Kishi and N64

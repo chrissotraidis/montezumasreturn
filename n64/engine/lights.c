@@ -316,9 +316,9 @@ static bool shade_rgba(const light_material_t *material,const float position[3],
         const uint32_t rounded=(uint32_t)(encoded+.5);
         if(rounded>INT32_MAX)return false;
         const unsigned level=255-((rounded&65535u)>>8);
-        // Round 256 * (0.17 + 0.83 * level / 255) to the nearest integer.
-        // All 256 rows give the same scale as the original f32 darkest floor.
-        const unsigned scale=(17u*256*255 + 83u*256*level + 100u*255/2)/(100u*255);
+        // On the 256 palette rows, this fixed-point ramp exactly equals
+        // round(256 * (0.17 + 0.83 * level / 255)). The host probe checks every row.
+        const unsigned scale=44u+((427u*level)>>9);
         if(material->albedo[0]==1 && material->albedo[1]==1 && material->albedo[2]==1){
             // Nearest integer to scale * 255 / 256, with the half rounded up.
             const unsigned channel=scale-(scale>128);

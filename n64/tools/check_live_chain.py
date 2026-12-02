@@ -9,6 +9,13 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
+def dragonfly_bonus_access(temple_trace):
+    """Bonus access after earning Dragonfly's: an 84/84 Temple also opens its own."""
+    with Path(temple_trace).open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    return 8 | (1 if rows and rows[-1]["treasure"] == "84" else 0)
+
+
 def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
@@ -26,7 +33,8 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
         stages = ("t1", "rec", "un", "water", "bonus4")
         saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
         entries = (*stages, "water", "platter") if saved_bonus else (*stages, "water")
-        if saved_bonus and ("MR64 saved bonus access=8 perfect=8 stage=4" not in lines or
+        access = dragonfly_bonus_access(traces[0])
+        if saved_bonus and (f"MR64 saved bonus access={access} perfect=8 stage=4" not in lines or
                             not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
             raise ValueError("missing earned perfect bonus counters or first Pak generation")
         completion_marker = "DONE ok earned Dragonfly bonus perfect and map"
@@ -142,9 +150,10 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     return report
 
 
-def check_cold_bonus(warm, cold, temple):
+def check_cold_bonus(warm, cold, temple, access=None):
     root, room, total, bit, name = ("bonus1", "BOUNCE", 20, 1, "Temple") if temple else (
         "bonus4", "ANGLES", 107, 8, "Dragonfly")
+    access = bit if access is None else access
     saved = re.findall(r"^MR64 pak saved slot=A generation=1 bytes=(\d+) pages=\d+ crc=([0-9a-f]{8})$",
                        warm.read_text(), re.MULTILINE)
     log = cold.read_text()
@@ -153,7 +162,7 @@ def check_cold_bonus(warm, cold, temple):
     if len(saved) != 1 or loaded != saved or "MR64 pak saved " in log:
         raise ValueError("Cold replay must restore the earned note with its original size and CRC")
     markers = [f"MR64 campaign entered rom:/{root}/ room={room} ",
-               f"MR64 cold {room} replay treasure=0/{total} hats=1 bonus={bit:x} perfect={bit:x}",
+               f"MR64 cold {room} replay treasure=0/{total} hats=1 bonus={access:x} perfect={bit:x}",
                f"MR64 DONE ok cold earned perfect {name} bonus replay "]
     offset = log.index("MR64 pak loaded ")
     for marker in markers:
@@ -176,5 +185,6 @@ if __name__ == "__main__":
     if args.cold_log:
         if not (args.earned_bonus or args.earned_temple_bonus):
             parser.error("--cold-log requires an earned bonus route")
-        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus)
+        access = None if args.earned_temple_bonus else dragonfly_bonus_access(args.traces[0])
+        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access)
     print(json.dumps(result, indent=2))

@@ -2,6 +2,12 @@
 
 The assembled cartridge accepts an earned Lair clear, opens Dragonfly from the map and saves and restores playable WENTER. A flushed 32 KiB Controller Pak retained the original 14,243-byte Lair note alongside the new 13,608-byte Dragonfly note. [Lair-to-Dragonfly cartridge evidence](evidence/N5/lair-dragonfly-transfer/RESULT.md)
 
+Two historical Dragonfly saves also reached the exit on the current portable core. Fresh processes reproduced the rest of each route from a new underwater or mid-fight save. [Dragonfly save measurements](evidence/N5/dragonfly-monkey-transfer/RESULT.md#playing-both-historical-dragonfly-saves-on-the-current-core)
+
+Both historical Monkey Madness notes also reached GONER. The late save reproduced every field recorded by the earlier build across the original 1,800 inputs. [Monkey save measurements](evidence/N5/monkey-circus-transfer/RESULT.md#historical-monkey-saves-on-the-current-portable-core)
+
+The Circus opening save cleared the normal stage after 43,050 inputs. Original late-stage recordings for Circus, Spikes and Rat Race also reproduced all 28 historical fields through their exits. The earned Spikes, Rat Race and Halls opening notes also cleared their stages. All 117,742 states fit the note budget. [Opening saves](evidence/N5/rat-halls-transfer/RESULT.md#opening-saves-for-spikes-rat-race-and-halls) · [Circus and late-stage save checks](evidence/N5/rat-halls-transfer/RESULT.md#historical-saves-on-the-current-portable-core)
+
 **Temple lighting and compact scene saves pass scoped integration checks.**
 Temple's rebuilt AV ROM is byte-identical to the measured 30.292087-fps /
 7,256,064-byte ROM. The Spikes compact-codec prototype completes all 33,927
@@ -453,3 +459,279 @@ The host filesystem regression exercises an exhausted page table, an exhausted n
 On the integrated campaign, the Gopher64 controller probe created MAX and B and saved a 12,829-byte Temple checkpoint for each. Both first-generation notes had distinct CRCs (MAX `ffd9041e`, B `21724080`). Selecting MAX recovered his original note. A fresh emulator loaded the retained MAX selection, recovered the same note and verified an empty Original saves slot on that test Pak.
 
 A separate check used the production 62,259,200-byte cartridge and ordinary controller input. Starting with a copy of an older Temple Pak, the title's Players screen created A. A had an empty Load Game slot. After restarting, the title retained A. Returning to Original saves restored the older 12,859-byte generation-1 checkpoint (CRC `1d713705`) at 391.203064 seconds. Max moved and paused after the load. The donor Pak matched its original bytes. Private inputs, logs and screenshots are in the integration worktree under `build/integration/title-*` and `build/integration/legacy-*`.
+
+
+### Signed-material campaign restore checks
+
+All nine normal routes reached their recorded exits after 32 in-memory save/restart/load checks per route. A second pass used the same 32 positions and a synthetic populated campaign map with nine Boss Start records, enemy counters, all bonus access bits and a mixture of partial and perfect bonus results. Both passes reproduced the complete uninterrupted host CSV for every stage. Each restore also rewrote the note and compared its bytes, the body transforms and the actor draw transforms. Four additional restores per stage covered specific route events including the Dragonfly swim and Rat Race regeneration. In total the 612 restores exercised 437,467 ordinary inputs per campaign pass.
+
+| Stage | Largest stage-only sample | Largest sample with populated map |
+| --- | ---: | ---: |
+| t1 | 12,826 | 13,037 |
+| rec | 14,334 | 14,322 |
+| un | 14,320 | 12,367 |
+| water | 14,237 | 14,111 |
+| platter | 12,181 | 12,392 |
+| flingy | 13,356 | 13,567 |
+| t2 | 14,135 | 14,336 |
+| christ | 13,452 | 13,663 |
+| wood | 14,046 | 14,257 |
+
+Sizes are serialized bytes. The largest populated-map Spikes sample exactly filled the 14,336-byte note limit. The compact representations become active at different sizes, so a populated Lair map can yield a smaller note. These are sampled sizes. The map fixture measures save capacity independently of earning its contents through the frontend.
+
+Cat Caves produced 14,334-byte notes on consecutive inputs 5,404 and 5,405. Each was exported with the staged asset ID. The SDK Controller Pak tool wrote both to an empty 32 KiB image as CAT CAVES.A and CAT CAVES.B, found no filesystem issues, and extracted both payloads unchanged. This exercise used a new private image. Cold emulator loads and physical Pak writes have separate checks.
+
+To reproduce the stage-only sweep, pass the normal-stage route to the feedback simulator with `--inputs-from`, fixed 16 ms inputs, and `MR64_SNAPSHOT_TICKS` set to 1, the 30 interior multiples of the recording length divided by 31 (rounded down), and the penultimate input. Compare the resulting full CSV with the uninterrupted run. Private receipts are in the native-landings worktree under `build/landing/campaign-sweep.json`, `map-sweep.json`, `campaign-restore.json` and `cat-limit/`.
+
+### Saving during hard-landing recovery
+
+A GP02 hard landing can leave Max in locomotion mode 6 for three seconds. The save stores elapsed recovery time at full float precision only while recovery is active. The pre-existing view byte identifies the extra four bytes. Reading an ordinary or older record clears recovery. A snapshot probe verifies the older layout, exact timer restoration and rejection of an active recovery record on a stage without landing materials.
+
+Four lower-cave control sequences each restored at six points spanning contact, recovery and the return to ordinary movement. Each complete host trace matched the same run without restores. Two actual Cat Caves notes exported during recovery (ticks 6,490 and 6,552) occupied 13,726 bytes each. Both notes fitted on the same freshly formatted private 32 KiB Pak image, passed the libdragon filesystem check and extracted byte for byte. Another 36 restores across the nine complete normal routes matched every reference row. Physical Pak and cold-emulator recovery during this specific effect remain unverified.
+
+### Cold host load during Cat Caves recovery
+
+The feedback simulator accepts a host-exported raw note via `MR64_SNAPSHOT_IMPORT`. It reads the current stage's asset identifier and validates the note before accepting controls. Host exports use the controller tick for their generation. Send inputs starting at that tick to continue a recorded route.
+
+Each of the two lower-cave coast notes was extracted from the private Pak image and loaded in a fresh simulator process. All 215 rows from generation 6,490 and all 153 rows from generation 6,552 matched the uninterrupted trace, including the return from mode 6 to mode 1. A second private image contained notes from ticks 6,464 and 6,610 of the full normal route. Both fresh processes reached ENDIT with 74 treasures, 68,400 points and three hats. Their 49,387 and 49,241 rows matched exactly, including the loaded state. A checksum-damaged note and a Cat note opened against Lair assets both failed before the first gameplay row.
+
+The assembled diagnostic `n5_cold_landing.z64` uses the ordinary title's Load Game and Cat Caves selection. The queued ares cases use copies of the idle-route image, first with both notes intact, then with the newer note's checksum invalid. The older note remains valid in the second image. Run `n64/tools/check_cold_landing.py <host.csv> <ares-log> <generation>` for each case to compare every sampled player position, orientation, mode, time, health and score through the first 16 ordinary inputs. Cartridge results remain pending.
+
+### Checking a standalone ParaLLEl cold load against the saved bytes
+
+Run `python3 n64/tools/check_temple_cold_save.py FIRST_LOG COLD_LOG SAVE_RAM` on an ordinary Temple save followed by a fresh launch and Load Game from the title. The checker reads the port-one Controller Pak directory in a ParaLLEl-N64 save RAM file and follows the note's allocation chain. It compares the snapshot size, generation and full CRC with the saved and loaded receipts, then checks that the title returned to gameplay with the original stage clock. It also validates the snapshot’s internal CRC with the header checksum field zeroed, as the cartridge does. The Android slide-demo note passed this check. A private copy with a damaged header checksum was rejected even when the outer CRC receipts and pose checksum matched the modified bytes.
+
+Two separate desktop RetroArch runs each restored a 12,816-byte generation-one Temple note across 51 pages. One returned to 10.703919 seconds with CRC `f9780a98`; the other returned to 10.671920 seconds with CRC `90c56e50`. Changing one payload byte in a test copy made the check fail.
+
+The current portable simulator also reopened both of those earlier cartridge saves using the current Temple demo assets. Each restored Max in NGCAVE and accepted 520 neutral controller inputs at 16 ms. Across the two cold desktop cartridge runs, all four subsequent gameplay samples matched the simulator on the stage clock, three position coordinates and hats at the logged precision. The earliest sample was seven inputs after restoring the stock save and caught Max still falling. The latest was 425 inputs after restoring the indexed save. Changing the host position at the seventh input made the comparison fail.
+
+For this check, copy bytes 2,048 through 34,815 inclusive from the libretro save RAM file into a fresh private Pak file. Run the SDK's `cpaktool test` and `cpaktool extract` on the copy. Set `MR64_SNAPSHOT_IMPORT` to the extracted Temple note, `MR64_START_FIRST=1` and `MR64_SIM_LEVEL` to the matching converted Temple level. With a valid recording header in `MR64_SIM_RECORDING`, run `bash scripts/n64/sim.sh TRACE feedback` and supply one `0 0.016` line per neutral input, followed by `STOP`. Add `--neutral-host-trace TRACE` to the cold-save checker invocation above. It verifies the simulator's starting position directly against the serialized note and requires a later running cartridge sample. For a run using other controls, reproduce its input sequence before drawing a movement comparison.
+
+### Saving a directional first-person strike
+
+A save made during a hook, roundhouse or airborne kick stores its visual
+variant in an eight-byte trailer after the ordinary snapshot. Its checksum
+covers the snapshot and the variant. Earlier builds read the ordinary
+snapshot up to its declared length. A missing or damaged trailer restores
+the ordinary straight pose while preserving the saved position, score and
+attack recovery.
+
+A host round trip used independent readers and writers from the current
+tree and revision `10ba296` on a fresh test card. The older reader opened a
+generation-one directional kick at 111 points and 0.75 health, then saved
+generation two. The current reader reopened generation two. The Pak probe
+also checks the legacy bytes and the damaged-trailer recovery.
+
+### Pausing and cold-loading in the middle of a jump
+
+The jump trial stores a twelve-byte optional trailer when the legs are
+animating after takeoff. Its checksum covers the playable snapshot and
+any preceding directional-strike trailer. An intact strike trailer can
+still restore a hook if the later jump trailer is damaged. Old cartridges
+read the ordinary snapshot through its header length.
+
+On Android ParaLLEl the standalone Temple cartridge jumped, paused in
+midair and wrote generation one at 15.455858 stage seconds. A fresh process
+loaded the note from the title screen at the same time with the same
+0.255999714 seconds elapsed in the jump animation. The playable snapshot
+was 12,816 bytes (CRC `b4851a77`), and the note including the jump trailer
+occupied 12,828 bytes on 51 pages. The resumed audio contained 55,458
+stereo frames. The preceding lighting cartridge loaded a separate copy of
+the new card at the same stage time and resumed with stereo audio.
+Changing a jump-time byte in a private copy failed the cold-save checker.
+
+### Cold-loading a held stomp
+
+The standalone Android cartridge saved while kick was still held in midair.
+A fresh core process loaded generation one at the saved stage time of
+15.423859 seconds and resumed play through 17.007898 seconds. The Controller
+Pak recorded pose 4 (stomp), a 12,816-byte snapshot with CRC `6e3aaceb`,
+and its eight-byte pose trailer in 51 pages. Resumed audio contained 55,460
+stereo frames. The host snapshot probe also restored the active stomp's
+elapsed time past the ordinary strike duration. To require the stomp trailer
+in a matching private save and cold-load run, pass `--expected-strike-pose 4`
+to `n64/tools/check_temple_cold_save.py`.
+
+### Cold-loading a walking pose
+
+The standalone Android Temple cartridge paused during a forward stride
+and saved generation one at 15.103863 stage seconds. A fresh process loaded
+Max at that time and at the same walk animation frame, 16.942346573. The
+checker verified the twelve-byte walk trailer against both logs and its CRC.
+The note occupied 51 pages, with 12,816 snapshot bytes and 12,828 stored
+bytes. Play advanced to 16.511875 seconds with 55,458 resumed stereo frames.
+
+The previous held-stomp cartridge loaded a separate copy of the same note
+(CRC `0bd772b9`) and resumed with 55,460 stereo frames. The walk and jump
+trailers occupy the same optional slot because Max can only be in one of
+those motions at a time.
+
+### Partial-stick turns after an Android cold load
+
+The feedback simulator accepts two optional signed N64 stick bytes after
+the usual key mask and simulation step. For example, `0 .016 56 0`
+turns right with 70% stick travel. The cartridge and host share the stick
+mapping, including clamping and the directional action thresholds.
+Two-field input continues to use the original digital controls.
+
+Three Android ParaLLEl runs turned right for 35 simulation ticks after
+loading an earlier save. The core harness supplied 24,576 on the
+libretro horizontal axis. Replaying raw N64 X = 56 on the host matched
+the observed response. This value was inferred from the cartridge motion.
+At the first held tick and the first released tick, all six position,
+heading and stage-clock samples matched to the six logged decimal places.
+
+| Restored note | Stage | Heading on engagement | Heading on release |
+| --- | --- | ---: | ---: |
+| Earlier standalone Temple A | NGCAVE | 0.002384 | 0.994381 |
+| Campaign Cat Caves B | NEWJAG | −0.369302 | 0.622695 |
+| Fallback to earned Cat Caves A | NEWJAG | −1.424791 | −0.432794 |
+
+The standalone host trace using digital input matched the earlier digital
+trace byte for byte. That full-stick turn reached 1.422061 radians at
+release. Physical controller mapping still needs an on-device check.
+
+### Resuming the revised Lair route inside HBOSS
+
+The 49,262-input Lair route entered normally at ASTARTT. A fresh host simulator exported the ordinary LAVALORD.A note at tick 39,000 in HBOSS with 16,700 points, 18 treasures, three hats and a stage clock of 623.827209 seconds. The 14,243-byte note had full CRC `285523b8`. The SDK accepted it on a new private Controller Pak. A separate host process restored it and matched all 10,264 reference rows from load through the UNDONE exit at 787.945007 seconds. The fresh run also matched all 39,001 rows checked around the save.
+
+This comparison uses the revised Lair recording. The older 48,960-input recording ends in TICTACT when played with the updated physics. It remains the reference for the earlier cartridge that recorded it. Verification of this new HBOSS note in the Android campaign is pending.
+
+### Circus jump and gait in a portable snapshot
+
+The Pak reader originally zeroed jump and gait values after loading a valid portable snapshot with no motion footer. It now keeps the decoded pose unless a valid motion footer overrides it. Ordinary cartridge saves still use their backward-compatible base record and optional footer. Regression checks load both inline jump and walking poses through the Pak reader and retain its damaged-footer test.
+
+The host build of the cartridge Pak reader and writer exercised the 42,568-input normal Circus route with first-person rendering state enabled. Two saves in BASHOOT2 captured tick 16,000 and the jump at tick 17,755. A fresh process loaded generation two at 284.093933 stage seconds and matched all 24,815 remaining state rows through ENDIT, including the loaded row. Damaging the newer base record on a separate copy selected generation one and matched all 26,570 rows through the same 22,000-point exit. Both reads preserved their input files.
+
+For the jump saved directly by the portable codec, the previous reader lost the pose on the load tick. The corrected reader matched every sampled jump, active gait and strike pose through the exit. The SDK accepted both 13,312-byte notes on a private 32 KiB Pak. The standalone Temple and assembled campaign passed their cartridge filesystem checks. Android playback of this Circus save remains pending.
+
+### Standalone Temple walking pose at the late PLACE save
+
+The 84,012-input perfect route saved in PLACE at tick 81,000 with 47,450 points, 69 treasures and two hats. The standalone Pak writer recorded generation two at 1,295.458130 stage seconds and walking animation frame 28.197626114. The host build of the cartridge reader loaded that note in a fresh process and matched all 3,014 gameplay states through SEEYA at 61,450 points. With a damaged newer note in a separate copy, the reader selected the earlier save and matched all 3,274 states through the same exit. Neither load modified its input notes.
+
+On a portable-codec note with the same pose written inside the base record, the previous Pak reader differed from the reference animation on 42 ticks. The corrected reader matched every active pose through the exit. The walking phase advanced to 28.997625351 on the first input after loading. Position and score alone matched with both readers.
+
+### Resuming Temple on the opening slide
+
+With the experimental Temple collision model, the next movement step depends on the gravity and drag from the preceding step while Max is touching a surface. Before the fix, loading at tick 529 changed vertical velocity on the very next input. At tick 537 Max touched two surfaces and the same error recurred.
+
+With that force recorded, fresh host processes matched every recorded gameplay row from each save through tick 1,700 (1,172 and 1,164 rows respectively, including the load tick). A third portable save in PLACE at tick 63,000 matched all 2,338 rows through the 84/84 exit.
+
+The host also ran the cartridge Controller Pak reader and writer against private test notes. The two notes occupied 12,836 and 12,840 bytes. A fresh process selected the newer note and reproduced the two-surface replay. Corrupting the newer note in a copy selected the earlier generation and reproduced the one-surface replay. The previous cartridge format can still read the base record. The optional force footer carries the base checksum so stale bytes in a Pak page can be distinguished from the current save. The regression test also covers a damaged force footer with intact base data.
+
+The rebuilt interactive ROM also booted in the ParaLLEl-N64 core on virtual Android 15 with Angrylion graphics and CXD4 RSP. Ordinary menu and controller inputs entered Temple, reached the cave and saved to a new private Pak at 14.015877 stage seconds. A fresh Android process restored generation one with the same checksum (`68fd6e45`), shuffle direction and walk frame (2.731696129). After loading, Max moved and turned, and the core delivered 55,458 stereo frames with peaks of 2,015 and 2,062. This cartridge test exercised the cave save. The two mid-slide restores above ran on the host. The tested little-endian interactive ROM has SHA-256 `a963942b995223d3e0535e7f31cab9c179d4433578415c96abf02927e08f68a6`.
+
+### Android cartridge restores on the Temple slide
+
+Two fresh Android 15 ParaLLEl-N64 processes loaded private 32 KiB Controller Paks from the interactive cartridge's menu. The first selected generation two (8.575947 stage seconds) on two surfaces in FUNNEL. On a separate Pak with a corrupted newer note, the cartridge selected generation one (8.447948 seconds) on a single surface. Both tests used the same notes verified by the host above.
+
+The test driver let Max slide, turned him in place and released the stick. At the onset and release of the turn, each cartridge position (all three coordinates) and stage time agreed to all six logged decimals with a fresh host simulation. The host used neutral movement to verify the slide trajectory. Yaw was excluded because the driver applied an analog turn. Each Android process delivered 55,458 resumed stereo frames before pausing. The earlier interactive ROM and the rebuilt ROM with the shared authored-plane query both passed. The latter has SHA-256 `92063339fe9539c54c1711f8fa1ca37571674eafcd4e9d38f642d5b510fe6426`.
+
+### Standalone Temple saves across the sprite update
+
+The portable host exported three notes from the previous standalone Temple
+assets on the ordinary 84-treasure route. Two fresh 32 KiB Controller Pak
+images each carried the FUNNEL note in slot A, a later note in slot B and
+a separate 1,024-byte control note. The SDK integrity check passed for both
+cards. Extraction returned every note byte for byte.
+
+| Point on the route | Tick | Payload bytes | Remaining inputs to clear |
+| --- | ---: | ---: | ---: |
+| Moving down the slide in FUNNEL | 640 | 12,812 | 75,100 |
+| TREASURE with 83 pickups, one input before the last pickup | 75,410 | 12,833 | 330 |
+| Falling into the SEEYA exit with 84 pickups | 75,725 | 12,808 | 15 |
+
+Separate processes loaded the three extracted payloads using the rebuilt
+standalone assets. All 30 recorded gameplay fields matched on the load frame
+and after every remaining input. Each reached SEEYA with 61,450 points and
+84/84 treasures. The last fifteen inputs from the SEEYA note were neutral.
+The Android title-menu load, results and Play Again check for that card is
+queued on the interactive standalone ROM.
+
+### Controller Pak read errors during save selection
+
+A failed header read could look like an empty note. A failed payload or
+footer read could also leave incomplete information for choosing the slot
+to replace. The standalone and assembled writers now stop with the existing
+Controller Pak I/O message when either slot cannot be read. The loader also
+checks for an I/O error when reopening the selected note. An intact read of
+a damaged checksum still allows recovery from the other valid generation.
+The campaign's player directory uses the same read-error handling.
+
+Host fault injection covered header, payload and footer reads, including
+the second read immediately before restore. Each failed save preserved the
+committed note byte for byte and left the other slot unused. Failed restores
+preserved the live player's health. Interrupting a player-directory read
+also preserved the selected name and directory generation. The preceding
+writer returned success after an injected header error and replaced the only committed 467-byte note with different contents under the same generation. The corrected build also reported I/O failure when opening the newest of two valid notes failed. Once access returned, the original newest generation loaded successfully. The full suite passed 241 tests.
+The corrected standalone and campaign ROMs passed their 213-file and
+2,736-file filesystem checks. Emulator cold-load checks for these builds
+remain pending.
+
+### Cold restore through the standalone Temple scorecard on Android
+
+The Controller Pak read-error revision reopened the earned SEEYA note from
+the title screen on virtual Android using ParaLLEl-N64 and CXD4. Slot B,
+generation 75,725, restored at 1,211.104492 seconds. Fifteen neutral inputs
+later the finished stage clock was 1,211.344360. The captured scorecard
+displayed all 84 treasures, 61,450 stage points, a 4,000 health bonus and
+65,450 total. Moving the selection to Play Again and confirming started
+Temple with three hats, zero points and 0/84 treasures. All 32,768 Controller
+Pak bytes were preserved. The original note stayed in private storage.
+
+Run `python3 n64/tools/check_android_perfect_restore.py ANDROID_LOG
+SCORECARD.ppm RESTART.ppm` on the exit-reader outputs. The checker verifies
+the ordered title/load/results/restart receipts, the complete score tablet
+and the restarted score and treasure HUD in the 640 × 240 frontend captures.
+Changing one pixel in either region or removing the card-retention receipt
+failed its corresponding check. The audio captured around this scorecard
+was silent. Resumed gameplay audio is checked separately in the ordinary
+mid-stage restore.
+
+### Campaign and bonus saves after the Lair collision change
+
+The portable simulator built from the clean `230a198` source archive
+restored an older midpoint save for each of the nine regular stages against
+the freshly converted campaign assets. All 217,771 restored and subsequent
+player rows matched the recorded regular-stage routes through their exits.
+
+Twelve earlier saves span all nine bonus stages, including four points in
+Bonus 9. Their 15,107 restored and subsequent rows matched fresh-start
+runs from the prior simulator. All 21 source notes retained their original
+bytes. These are fresh-process host checks. The interactive ROMs have
+separate Android Controller Pak tests.
+
+### Replaying an Android Pak save with its slide friction
+
+The host feedback simulator accepts a complete SDK-extracted Pak note via
+`MR64_PAK_NOTE_IMPORT`. Feed it the stage's converted level and a valid input
+recording as for `MR64_SNAPSHOT_IMPORT`. Use the latter for a raw portable
+snapshot. The complete-note path shares the cartridge's motion-footer reader,
+including the checksum and the previous substep's load used by slide friction.
+
+The standalone and campaign Android playtest ROMs at `230a198` each saved
+during the Temple slide. The SDK checked copies of both 32 KiB cards and
+extracted notes of 12,852 and 12,869 bytes. Each includes a 36-byte gait and
+friction footer. In a host replay using only the standalone base record,
+Max's X position differed from the Android turn-onset sample by 0.005697.
+With the complete notes, X, Y, Z, heading and stage clock matched the Android
+log to all six printed decimals at engagement and release in both games.
+The host used the previously measured horizontal stick value of 56.
+
+| Android save | Saved stage seconds | Turn starts | Stick released | Release heading |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone Temple | 15.279860 | 15.919852 | 16.463873 | 0.959553 |
+| Campaign Temple | 15.295860 | 15.967852 | 16.511875 | 0.959553 |
+
+Flipping one checksum-covered friction byte in each scratch copy caused the
+host to reject both notes. Both original test cards remained byte-identical.
+The standalone and campaign cartridge builds passed their packed-file checks.
+The same host binary also restored nine regular-stage snapshots and twelve bonus snapshots and reproduced all 232,878 subsequent reference states.
+
+The same check also covered two earlier Cat Caves saves from Android. The
+newest intact slot B restored NEWJAG at 40,900 points. On a separate card
+with that slot damaged, Android had loaded slot A. The current host accepted
+both extracted good notes, rejected the damaged B, and matched all 121
+and 122 rows of the two older analog replays. At stick engagement and
+release, the two positions, headings and clocks in each replay matched the
+Android log to six decimal places.

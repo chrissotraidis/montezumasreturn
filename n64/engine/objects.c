@@ -30,13 +30,48 @@ static void pose_to_fixed(T3DMat4FP *out, const xform_t *pose) {
     t3d_mat4_to_fixed_3x4(out, &matrix);
 }
 
+#ifdef MR64_PLAYER_OPENING
+void objects_pose_to_fixed(T3DMat4FP *out, const xform_t *pose) {
+    pose_to_fixed(out, pose);
+}
+#endif
+
 static const object_model_t *model_of(const objects_t *o, int index) {
     return &o->bodies->models[o->bodies->list[index].inst->model];
+}
+
+static bool placed_sprite(const objects_t *o,int index) {
+    return o->sprite_instances && (o->sprite_instances[index/8] & (1u<<(index%8)));
+}
+
+static const sprite_axes_t *sprite_axes_for_view(objects_t *o) {
+    if (!o->sprite_axes.valid) sprite_set_axes(&o->sprite_axes,o->forward);
+    return &o->sprite_axes;
+}
+
+static void static_draw_matrices(objects_t *o,int index,const xform_t *root,T3DMat4FP *out) {
+    const object_model_t *model=model_of(o,index);
+    const object_node_t *nodes=bodies_nodes(o->bodies,o->bodies->list[index].inst->model);
+    xform_t world[model->node_count];
+    poses_static_nodes(o->bodies,index,root,world);
+    for (int n=0;n<model->node_count;++n) {
+        for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
+        pose_to_fixed(&out[n],&world[n]);
+    }
 }
 
 // Node matrices for an instance at its body's current pose.
 static void pose_nodes(objects_t *o, int index, T3DMat4FP *out) {
     const object_model_t *model = model_of(o, index);
+    if (placed_sprite(o,index)) {
+        // The physical path sets the center. Camera direction sets the visible axes.
+        const body_t *b=&o->bodies->list[index];
+        xform_t root;
+        if (sprite_frame_with_axes(b->now.t,b->scale,sprite_axes_for_view(o),&root)) {
+            static_draw_matrices(o,index,&root,out);
+            return;
+        }
+    }
     matrix_pose_t *cached=o->matrix_cache ? &((matrix_pose_t *)o->matrix_cache)[index] : NULL;
     matrix_pose_t current={0};
     uint8_t slot=0;
@@ -110,9 +145,17 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     if (!data || !stream_cache(s,models,320*1024,true)) return false;
     const object_model_t *table=(const object_model_t *)(data+16);
     const object_node_t **nodes=calloc(models,sizeof *nodes);
+    o->resident_body_models=calloc(models,sizeof *o->resident_body_models);
     o->drawable_models=calloc(models,sizeof *o->drawable_models);
     uint8_t *masks=memalign(16,(8*instances+15)&~15);
-    if (!nodes || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    if (!nodes || !o->resident_body_models || !o->drawable_models || !masks || !stream_read(s,masks_offset,masks,8*instances)) return false;
+    const uint32_t sprite_offset=masks_offset+8u*instances;
+    if (sprite_offset<s->size) {
+        const uint32_t bytes=8u*((instances+63)/64);
+        if (s->size-sprite_offset!=bytes) return false;
+        o->sprite_instances=memalign(16,(bytes+15)&~15u);
+        if (!o->sprite_instances || !stream_read(s,sprite_offset,o->sprite_instances,bytes)) return false;
+    }
     for (int m=0;m<models;++m) {
         const uint32_t start=table[m].nodes,end=m+1<models ? table[m+1].nodes : masks_offset;
         if (end<start || end>s->size) return false;
@@ -136,16 +179,24 @@ bool objects_load(objects_t *o, world_t *world, const char *path) {
     o->matrices = calloc(count, sizeof(T3DMat4FP *));
     o->blocks = calloc(count, sizeof(rspq_block_t *));
     o->geometry_blocks=calloc(models,sizeof *o->geometry_blocks);
-    if (!o->geometry_blocks) return false;
+    if (!o->matrices || !o->blocks || !o->geometry_blocks) return false;
+    unsigned empty=0;
+    size_t skipped_bytes=0;
     for (int i = 0; i < count; ++i) {
         const int nodes = model_of(o, i)->node_count;
-        o->matrices[i] = malloc_uncached(2 * nodes * sizeof(T3DMat4FP));
+        const size_t bytes = 2 * nodes * sizeof(T3DMat4FP);
+        if (!o->drawable_models[o->bodies->list[i].inst->model]) {
+            ++empty;
+            skipped_bytes+=bytes;
+            continue;
+        }
+        o->matrices[i] = malloc_uncached(bytes);
+        if (!o->matrices[i]) return false;
         pose_nodes(o, i, o->matrices[i]);
     }
     o->matrix_cache=calloc(count,sizeof(matrix_pose_t));
-    unsigned empty=0;
-    for(int i=0;i<count;++i)empty+=!o->drawable_models[o->bodies->list[i].inst->model];
-    debugf("MR64 objects empty_draw_instances=%u total=%d\n",empty,count);
+    debugf("MR64 objects empty_draw_instances=%u total=%d skipped_matrix_bytes=%lu\n",
+           empty,count,(unsigned long)skipped_bytes);
     return true;
 }
 
@@ -238,7 +289,10 @@ void objects_end_frame(objects_t *o) {
 
 void objects_set_view(objects_t *o, const float eye[3], const float forward[3]) {
     memcpy(o->eye, eye, sizeof o->eye);
-    memcpy(o->forward, forward, sizeof o->forward);
+    if (memcmp(o->forward,forward,sizeof o->forward)) {
+        memcpy(o->forward,forward,sizeof o->forward);
+        o->sprite_axes.valid=false;
+    }
 }
 
 #define DRAW_DISTANCE 80.0f
@@ -341,20 +395,17 @@ static void draw_particles(objects_t *o,level_t *level,int room) {
         const body_t *b=&o->bodies->list[index];
         if (!visible(o,a->p,b->radius)) continue;
         prepare_geometry(o,level,index);
-        const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
-        xform_t frame={{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
-        for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
-        if (p->defs[x->emitter].flags&PARTICLE_SPRITE)
-            assertf(particles_sprite_frame(x,o->forward,&frame),"invalid particle sprite frame");
-        const xform_t root=bodies_model_frame(b,&frame);
-        const object_model_t *model=model_of(o,index);
-        const object_node_t *nodes=bodies_nodes(o->bodies,b->inst->model);
-        xform_t world[model->node_count]; poses_static_nodes(o->bodies,index,&root,world);
-        T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
-        for (int n=0;n<model->node_count;++n) {
-            for (int k=0;k<9;++k) world[n].r[k]/=nodes[n].scale;
-            pose_to_fixed(&set[n], &world[n]);
+        xform_t frame;
+        const bool sprite=p->defs[x->emitter].flags&PARTICLE_SPRITE;
+        if (!sprite || !particles_sprite_frame_with_axes(x,sprite_axes_for_view(o),&frame)) {
+            assertf(!sprite,"invalid particle sprite frame");
+            const float c=cosf(a->yaw),s=sinf(a->yaw),cp=cosf(a->pitch),sp=sinf(a->pitch);
+            frame=(xform_t){{c,s*sp,s*cp,0,cp,-sp,-s,c*sp,c*cp},{a->p[0],a->p[1],a->p[2]}};
+            for (int row=0;row<3;++row) for (int col=0;col<3;++col) frame.r[3*row+col]*=x->scale[col];
         }
+        const xform_t root=bodies_model_frame(b,&frame);
+        T3DMat4FP *set=o->particle_matrices+(o->frame*p->capacity+i)*o->particle_nodes;
+        static_draw_matrices(o,index,&root,set);
         draw_nodes(o,level,index,set);
     }
 }
@@ -375,7 +426,7 @@ void objects_draw_room(objects_t *o, level_t *level, int room) {
         // Prepare shared nodes before opening any still-instance wrapper:
         // recording may not nest, while running a recorded block may nest.
         prepare_geometry(o,level,i);
-        if (b->moving || actor >= 0 || animations_bound(&o->animations, i)) {
+        if (b->moving || actor >= 0 || placed_sprite(o,i) || animations_bound(&o->animations, i)) {
             // Moving: pose into this frame's matrix set and draw directly.
             T3DMat4FP *set = o->matrices[i] + o->frame * model_of(o, i)->node_count;
             pose_nodes(o, i, set);
@@ -403,20 +454,9 @@ void objects_invalidate(objects_t *o) {
     }
     for (int m=0;m<o->bodies->model_count;++m) drop_geometry(o,m);
 }
-bool objects_resident(objects_t *o,uint64_t rooms) {
-    bool ownership_changed=false;
-    if (o->actors) for (int i=0;i<o->actors->count;++i) {
-        const int room=o->actors->list[i].room;
-        ownership_changed|=o->resident_actor_rooms[i]!=room;
-        o->resident_actor_rooms[i]=(int16_t)room;
-    }
-    const bool particles=o->particles && o->particles->active;
-    if (o->resident_ready && rooms==o->resident_rooms && !ownership_changed &&
-        !particles && !o->resident_particles) return false;
-    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
-    residency_cache_t *models=&o->model_stream.cache,*clips=&o->animation_stream.cache;
-    bool old[models->count];
-    for (int m=0;m<models->count;++m) { old[m]=models->entries[m].keep;models->entries[m].keep=false; }
+static void update_body_residency(objects_t *o,uint64_t rooms) {
+    residency_cache_t *clips=&o->animation_stream.cache;
+    memset(o->resident_body_models,0,o->model_stream.cache.count*sizeof *o->resident_body_models);
     for (int c=0;c<clips->count;++c) clips->entries[c].keep=false;
     for (int i=0;i<o->bodies->count;++i) {
         const body_t *b=&o->bodies->list[i];
@@ -424,7 +464,7 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
         if (o->actor_of && o->actor_of[i]>=0) room=o->actors->list[o->actor_of[i]].room;
         const uint64_t mask=b->also | (room>=0 && room<64 ? UINT64_C(1)<<room : 0);
         if (!(rooms&mask)) continue;
-        models->entries[b->inst->model].keep=true;
+        o->resident_body_models[b->inst->model]=true;
         const animations_t *a=&o->animations;
         if (!animations_bound(a,i)) continue;
         const uint8_t *binding=a->data+16+20*a->clip_count+16*a->binding_of[i];
@@ -443,15 +483,36 @@ bool objects_resident(objects_t *o,uint64_t rooms) {
             }
         }
     }
+}
+
+bool objects_resident(objects_t *o,uint64_t rooms) {
+    bool ownership_changed=false;
+    if (o->actors) for (int i=0;i<o->actors->count;++i) {
+        const int room=o->actors->list[i].room;
+        ownership_changed|=o->resident_actor_rooms[i]!=room;
+        o->resident_actor_rooms[i]=(int16_t)room;
+    }
+    const bool particles=o->particles && o->particles->active;
+    const bool update_bodies=!o->resident_ready || rooms!=o->resident_rooms || ownership_changed;
+    if (!update_bodies && !particles && !o->resident_particles) return false;
+    if (update_bodies) update_body_residency(o,rooms);
+    o->resident_rooms=rooms;o->resident_ready=true;o->resident_particles=particles;
+
+    residency_cache_t *models=&o->model_stream.cache;
+    bool wanted[models->count];
+    memcpy(wanted,o->resident_body_models,sizeof wanted);
     if (particles) for (int i=0;i<o->particles->extent;++i) {
         const particle_t *p=&o->particles->list[i];
-        if (p->remaining>0 && p->body.room>=0 && (rooms&(UINT64_C(1)<<p->body.room))) {
+        if (p->remaining>0 && p->body.room>=0 && p->body.room<64 && (rooms&(UINT64_C(1)<<p->body.room))) {
             const int proto=o->particles->defs[p->emitter].prototype;
-            models->entries[o->bodies->list[proto].inst->model].keep=true;
+            wanted[o->bodies->list[proto].inst->model]=true;
         }
     }
     bool changed=false;
-    for (int m=0;m<models->count;++m) changed|=old[m]!=models->entries[m].keep;
+    for (int m=0;m<models->count;++m) {
+        changed|=models->entries[m].keep!=wanted[m];
+        models->entries[m].keep=wanted[m];
+    }
     return changed;
 }
 void objects_mark_textures(objects_t *o,level_t *level) {

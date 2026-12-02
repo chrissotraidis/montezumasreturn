@@ -10,7 +10,7 @@ HOLLY/FALL trace, health losses are integer multiples of SKULLSIZ's
 passes must not multiply that rate; the synthetic C lifecycle test checks
 this, separately from actual gameplay evidence.
 
-The retail landing check at `0x00455df5` measures the increase in vertical velocity at contact. Its soft, medium and hard cue thresholds are strictly above 3, 7 and 10 units/s. Above 10 the ordinary damaging landing subtracts 0.01 times that velocity change from health. Above 13 the original also enters locomotion mode 6 and plays the dizzy cue. At Cat Caves tick 6,068 the native lower-cave floor landing reduced health by 0.139188 and entered mode 6. The portable lower-cave run currently omits that damage. [Original lower-cave reference](evidence/N5/live-campaign-chain/RESULT.md#three-lower-cave-coins-and-the-return-bumper)
+The retail landing check at `0x00455df5` measures the increase in vertical velocity at contact. Its soft, medium and hard cue thresholds are strictly above 3, 7 and 10 units/s. Above 10 the ordinary damaging landing subtracts 0.01 times that velocity change from health. Above 13 the original also enters locomotion mode 6 and plays the dizzy cue. At Cat Caves tick 6,068 the native lower-cave floor landing reduced health by 0.139188 and entered mode 6. The signed-material N64 candidate reproduces that damage. Earlier conversions omit it. [Original lower-cave reference](evidence/N5/live-campaign-chain/RESULT.md#three-lower-cave-coins-and-the-return-bumper)
 
 Regeneration positions and facing come from RAT flag zones. The native
 boss death refills Max and preserves Gog's damage, inventory, score and
@@ -76,9 +76,13 @@ gravity factor. Per substep h:
    units/s², then a constant 2.75. Free fall therefore nets about
    7.25 units/s² once fast, matching the measured opening fall.
 5. Tentative velocity v' = v + F/m·h, clamped; tentative position p + v'·h.
-6. Collision sweep (`0x0044f3b4`) returns the reachable position and the
-   contacts (up to N planes, 0x58 bytes each). Velocity becomes
-   (reached − p)/h. If the move was blocked by more than 0.1 units, a
+6. The native contact routine (`0x0044f3b4`) accepts a target velocity and
+   returns a constrained velocity together with its contacts (0x58 bytes
+   each). The solver accepts a candidate up to 0.001 units/s inward relative
+   to the contact plane. The [native plane captures](evidence/N64_DEMO/temple-interface/RESULT.md#native-contact-normals-and-the-second-face-of-the-slide)
+   verify this tolerance and the returned velocity on the Temple slide.
+   The Temple slide trace places its first constraint at the
+   substep starting at Y = 40.645630. If the move was blocked by more than 0.1 units, a
    bounce impulse along the blocked direction (coefficient −bounce·m) is
    queued.
 7. Friction with the contact whose normal most opposes F: surface static
@@ -172,19 +176,19 @@ frames together. Save data and path arithmetic are unchanged.
   world is drawn unmirrored (native frames).
 - With no movement input the friction factor is 2 (`0x00457320`); Max's
   update resets it to 1 every substep (`0x00455c58` writes +0x315).
-- Max rests **0.0127** into a surface (reference floor heights); collisions
-  clip velocity into a surface and only push out beyond that depth.
-- **FORCE.OAT zones**: `effect_type velocity` pushes with
-  drag × mass × (direction − velocity) (FUNNEL's slide: 10 × 100 ×
-  ((0, −1.5, −10) − v) balances drag, idle friction and slope at the
-  observed 8.97 units/s); `acceleration` pushes with mass × direction.
-  Boxes are object-local plus the room translation.
-  Velocity fields drive only the **component along their direction**
-  toward the direction's length (force drag × mass × (|d| − v·d̂) d̂); other
-  components stay free. On FUNNEL's 28° section the original slides at
-  (vy, vz) = (−5.05, −9.36) following the floor and keeps drifting sideways,
-  which a full (d − v) target would prevent; this model fits the slide and
-  the drift best.
+- Reference floor heights put Max about **0.0127** units into a resting
+  surface. The production port uses that depth for penetration correction
+  and velocity clipping. On the original Temple slide, native contacts also
+  constrain velocity at shallower depths. Across 790 original substeps the
+  converted mesh agreed on contact presence at Max's current center.
+  Changing the sampling position alone still leaves traversal differences.
+  [Static contact measurements and continuous cave trials](evidence/N64_DEMO/temple-interface/RESULT.md#contact-timing-at-the-original-player-position)
+- **FORCE.OAT zones.** Directional acceleration applies mass times the authored
+  vector. Directional velocity fields drive velocity toward the authored target,
+  applying full drag to the component of the velocity error along the field axis
+  and one quarter drag to the perpendicular component. FUNNEL uses a target of
+  (0, −1.5, −10) and drag 10. The player and movable-body updates use the same
+  field calculation. [Native substep and Temple route measurements](evidence/N64_DEMO/temple-interface/RESULT.md#directional-field-on-the-temple-slide)
 - **Recording timing**: the key state recorded in frame k + 1 drives tick k
   (one frame of lead), and the native trace row k + 1 is the state after
   tick k. With both, straight walking, stopping and falling match the
@@ -406,3 +410,103 @@ that hull for Max. No radius, position or snapshot-layout changes are used.
 See [movable evidence](evidence/N5/movable-forces/RESULT.md); strict Cat opening AV,
 sustained/local performance, broader AI/corpse forces and full native contacts
 remain open.
+
+### Landing damage on the portable engine
+
+The landing candidate preserves the retail negative health-penalty marker for safe materials. An ordinary landing uses the upward change in velocity caused by collision resolution. Multiple triangles under Max at the same contact produce one landing. The signed material table also selects the original 3, 7 and 10 unit/s sound thresholds and the dizzy cue above 13. The three-second recovery implementation and its validation are described below. Older converted stages keep their previous behavior. All 27 newly converted layouts retained their previous Pak asset identifiers.
+
+On ordinary controls the original Cat Caves lower-floor landing removed 0.139188 health. The new host measured 0.1392 on that floor, then completed the stage with 74/88, 68,400 points, three hats and zero deaths. In Lair the original drop shaft and spiral bridge landings removed 0.193953 and 0.147675. The portable host measured 0.1938 and 0.1478 respectively. The normal Lair, Dragonfly and Rat recordings from before landing damage require new routes. The other six regular campaign recordings reached their completion state.
+
+For the standalone Temple, releasing the AC rail before the last moving bar avoids repeated hard impacts on the far platform. The player fights the secret guard from beyond its defense range and can re-enter Jeffer after a checkpoint respawn. Two host runs reached SEEYA in 66,210 ordinary inputs with 84/84 treasures, 61,450 stage points, one hat and 0.70 health. The candidate diagnostic ROM has been assembled. The current review package and its cartridge receipts predate this change.
+
+Four host save/load checks during the 84-treasure route restored the signed-material build at inputs 560, 22,500, 35,000 and 64,000. The snapshots occupied 12,816 to 12,826 bytes and the simulator checked the restored body and draw transforms. All 66,211 subsequent and preceding trace rows combined matched the uninterrupted run byte for byte. The interactive standalone ROM was also built in both byte orders. These checks used private scratch saves.
+
+The updated normal Lair route completed ASTARTT through UNDONE with both shaft descents, the fuse bridge and Lavalord. Max defeated the fuse-room guard on his first visit, collected the west spiral-room melons and released the rising rope during its westward swing. Two host runs matched all 48,960 ordinary inputs and all trace rows byte for byte. The result was 21,700 stage points, 18 treasures, three hats, zero deaths and full health. The controller recording SHA-256 is `0fc6821c405a9aa9bde0d87d8ba72f022f922fdebdbb95619138a4d58d2e67f6`. The assembled Cat-to-Lair diagnostic now selects the route for the staged material format. Cartridge parity for this updated route remains pending.
+
+The earlier 60-treasure Dragonfly recording still collected all 60 with signed materials, but the dry DIVE landing reduced health from 0.3229 to 0.0930 at input 53,481 and the run ended in CIRCA. Dragonfly and Rat still need updated ordinary routes.
+
+Dragonfly now clears with all 60 treasures on the landing candidate, bringing normal host route coverage to eight of the nine campaign stages. The remaining stage is Rat Race. [Dragonfly pool descent and exit](evidence/N5/dragonfly-water/RESULT.md#perfect-dragonfly-with-retail-hard-landings)
+
+The [Rat Race checkpoint return](evidence/N5/rat-race-lift/RESULT.md#normal-rat-race-with-retail-landing-damage) completes normal host coverage for all nine levels with signed landing materials. The newly assembled New Game diagnostic holds 437467 ordinary inputs across those routes, including 84/84 Temple, 74/88 Cat and 60/60 Dragonfly. End-to-end cartridge and ending parity for this revision are pending.
+
+### Native controls during a hard landing
+
+Three automated Mac reference runs followed identical ordinary Cat Caves inputs through tick 6,068. Max hit the LOWCAVEZ floor with 0.392812 health and entered mode 6. Subsequent inputs were released in one run, held forward and jump in another, and held turn-right, look-up and Space in the third. All three returned to locomotion mode 1 after 2.9918 measured stage seconds. The input tick count varied with the native clock. Each case was run twice and reproduced every campaign field through its controller stop except the wall-clock timestamp.
+
+| Held after contact | Ticks observed in mode 6 | Displacement in X, Z through last dizzy tick | Other observations |
+| --- | ---: | --- | --- |
+| None | 187 | −0.233, +0.107 | Max coasted to rest. Yaw stayed fixed. |
+| Forward and jump | 185 | −6.787, +3.497 | Max moved across the floor. His vertical position stayed at 5.186218. |
+| Turn right, look up and Space | 187 | −0.273, +0.047 | Yaw crossed the angle wrap. Pitch followed the same oscillation as the idle run. Holding look up raised pitch after recovery. |
+
+Camera pitch ranged from −0.172742 to +0.172769 radians in every case. In the idle case eye height relative to the player ranged from −0.2497 to +0.7491 world units. The first second included a vertical oscillation. A blanket input lock on a hard landing would prevent turning and movement that the Mac reference permits.
+
+To reproduce, first record the ordinary Cat lower-cave return using `cat_caves_native_lower.py`. Set `MONTE_LOWER_KEYS` to that run's private `keys.csv`. Use `scripts/fixtures/cat_caves_native_dizzy.py` with the native feedback driver, a fresh private output directory, the empty menu file, `--guest-args="-wrec.wpr rec" --clock-step 8 --close-on-stop --entity-ids PLAYER`, and `MONTE_DIZZY_INPUT` set to `coast`, `drive`, or `turn`. A fourth case, `pulse`, presses jump and punch together at 0.25, 1.25, 2.25 and 3.25 seconds after impact. The native player stayed grounded with no attack phase during the first three presses and both jumped and struck on the fourth.
+
+### N64 hard-landing recovery
+
+A damaging dry impact above 13 units/s starts mode 6 at the contact substep. Max keeps walking and turning. Recovery blocks jump and new strikes and takes over camera pitch for three seconds, with a vertical eye movement during the first second. Safe floors and drums retain their original behavior. An active recovery adds a marked four-byte elapsed time to the existing view field in the Pak record. Records outside recovery retain their previous encoding.
+
+The fixed-step Cat lower-cave route enters recovery at tick 6,459. Four input variants (idle, forward/jump, turn/look/strike and fresh pulses) spent 187 ticks in mode 6. Across those runs the pitch differed from the corresponding native traces by at most 0.0072 radians when aligned to the first contact sample and interpolated by elapsed stage time. Holding forward and jump moved Max 7.62 units across the floor without a jump. The fourth fresh pulse after recovery produced a jump. Six save/load points per variant, from impact through the first ordinary tick, reproduced the uninterrupted host trace byte for byte. In-recovery Cat notes used 13,726 bytes.
+
+The ordinary Temple recording still reached SEEYA with 84/84 treasures. Cat reached ENDIT with 74/88, 68,400 points and three hats. Seven other recorded routes were tested. Dragonfly, Monkey, Circus, Spikes, Rat and Halls reached their exits. The old Lair recording loses its last hat after the added recovery changes combat timing. The replacement waits at the base of the shaft until Max can fight the fuse guard, releases the first maze rope while rising, and brakes beside the vertical rope until Max can catch it. Two independent feedback runs matched all 49,262 controller inputs and 49,263 state rows. Normal Lair ended in UNDONE after Lavalord with 21,700 points, 18 treasures, three hats, zero deaths and full health. The updated campaign diagnostic uses 437,769 ordinary inputs for its nine stages. Its uninterrupted cartridge run and ending comparison are queued. All nine separate bonus replays still collected every treasure and matched their prior traces on every shared field. Visual roll and screen effects have not been compared on cartridge.
+
+### Native recovery camera roll
+
+Set `MONTE_CAMERA_ORIENTATION=1` alongside campaign telemetry to append roll,
+recovery phase and recovery seconds. The Cat Caves coast and held-turn fixtures
+each recorded 187 samples during the same three-second recovery. Both produced
+the same roll while their headings diverged. With elapsed time in seconds, the
+measured roll followed `(π/16) sin(πt) sin(πt/3)` to within 0.000027 radians.
+The observed range was −0.196294 to +0.110443 radians. After recovery the
+coasting camera leveled out. Held turning produced a separate banking effect.
+
+Run `python3 n64/tools/check_native_recovery_roll.py COAST/campaign.csv TURN/campaign.csv`
+on the two recordings. It checks continuous recovery, the measured curve,
+identical roll across the two routes and the independent change in heading.
+
+The N64 camera now rolls during this recovery. Its render portal windows use the
+same screen axes, including the roll sign. An edge-of-screen portal regression
+checks both signs and the ordinary simulation activation set. Save/load derives
+the angle from the saved recovery time.
+
+The optional native orientation trace also records the final view matrix. To
+compare its axes against the C implementation on macOS, compile
+`clang -std=c2x -O2 -ffp-contract=off -In64/engine -Wl,-dead_strip n64/host/recovery_axes_probe.c n64/engine/player.c -o /tmp/mr64-recovery-axes`
+and pass `--axes-probe /tmp/mr64-recovery-axes` to the checker above. In each
+187-tick capture the first 16 matrices still show the Mac camera easing out of
+the downward fall view. The initial roll build switched directly to the recovery
+orientation there (peak axis-component error 0.995). Across the remaining 171
+matrices per run the maximum component error was 0.00002647 while coasting and
+0.00002623 while turning. A cartridge comparison from cold saves is queued.
+
+### Easing into the hard-landing view
+
+The displayed Mac orientation advances by about 0.10053 radians per ordinary
+16 ms update as it turns up from the fall. The N64 now advances the displayed
+orientation toward the moving recovery target along the shortest rotation at
+2π radians per second. Both the scene and its portal projections follow that
+orientation. On the first 16 samples per run, peak axis-component error fell
+from 0.99486 to 0.00508 coasting and 0.01023 turning. The remaining 171 samples
+per run still matched within 0.000027.
+
+A save during the transition carries 16 additional bytes of orientation.
+Fresh host processes loaded two such Controller Pak notes and matched all 186
+and 178 remaining recovery orientations, respectively. Two previously created
+notes matched for 156 and 94 orientations. Four ordinary input cases passed
+28 targeted save/restores, and all nine normal routes matched their prior
+traces across 36 further restores. The cartridge title-load check from each
+new note is queued. Both standard and alternate-renderer full campaign builds
+carried all 2,725 staged files and the ending.
+
+### Restoring the settling camera on ares
+
+Two cold boots entered Cat Caves through the ordinary title load using separate copies of the test Controller Pak. The newest valid note restored generation 6468. Invalidating that note in the test copy restored generation 6460 from the other note. For both restores, the first 20 displayed camera orientations matched the uninterrupted host trace within 0.0001 degrees, including the end of camera settling. The cartridge matched 193 and 201 subsequent inputs respectively through recovery and the first 16 ordinary inputs. Both Pak copies remained byte-identical to their respective inputs. Both audio runs had zero underruns and zero cached-sample mismatches.
+
+The initial cartridge diagnostic treated the eight-byte room identifier LOWCAVEZ as a terminated string and rejected a valid restore. The corrected diagnostic compares exactly the room identifier width.
+
+The standalone Temple regression on ares completed 66,210 controller inputs
+with the revised dizzy movement. All 133 sampled states agreed with the host.
+Max reached SEEYA with all 84 treasures, 61,450 base points and one hat.
+The results awarded 4,000 health points and Play Again restarted the level.
+Audio delivered 35,161,600 frames with zero underruns or clipped samples.

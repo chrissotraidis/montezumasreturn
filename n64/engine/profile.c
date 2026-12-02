@@ -133,8 +133,12 @@ void profile_pace(float dt,uint32_t tick) {
     }
 }
 void profile_progress(uint32_t tick,float stage) {
-    debugf("MR64 profile progress=%lu stage=%.6f elapsed_us=%lu frames=%lu\n",
-           (unsigned long)tick,stage,(unsigned long)((uint32_t)get_ticks_us()-started),(unsigned long)frames);
+    disable_interrupts();
+    const uint32_t elapsed=(uint32_t)get_ticks_us()-started;
+    const uint32_t presented=pipelined ? completed : frames;
+    enable_interrupts();
+    debugf("MR64 profile progress=%lu stage=%.6f elapsed_us=%lu frames=%lu presented=%lu\n",
+           (unsigned long)tick,stage,(unsigned long)elapsed,(unsigned long)frames,(unsigned long)presented);
 }
 
 void profile_report(void) {

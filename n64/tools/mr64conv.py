@@ -25,7 +25,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from src.formats.temple import (  # noqa: E402
-    ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl,
+    ResourceError, Texture, parse_3df, parse_level, parse_palette, parse_static_vrx, parse_txl, room_bsp,
 )
 from src.formats import script  # noqa: E402
 from src.formats.wpr import WprArchive, WprError
@@ -41,7 +41,7 @@ NO_TEXTURE = 0xFFFF
 DIRECTIONS = 6
 
 
-def save_asset_signature(dest, *, canonical_level=None, canonical_gameplay=None, swimming=None, inventory=None, bumpers=None, forces=None,
+def save_asset_signature(dest, *, canonical_level=None, canonical_objects=None, canonical_gameplay=None, swimming=None, inventory=None, bumpers=None, forces=None,
                          scene_lights=None, light_messages=None, particle_lights=None, clip_actions=None, throw_actions=None):
     """Keep render-only room precision/tessellation compatible with existing snapshots.
 
@@ -49,7 +49,7 @@ def save_asset_signature(dest, *, canonical_level=None, canonical_gameplay=None,
     links and transforms. Logical asset changes therefore continue to change ID.
     """
     signature = 0
-    canonical = {"level": canonical_level, "gameplay": canonical_gameplay}
+    canonical = {"level": canonical_level, "objects": canonical_objects, "gameplay": canonical_gameplay}
     for bundle in ("level", "objects", "events", "actors", "animations", "animprog", "gameplay",
                    "portals", "factories", "particles", "combat"):
         data = canonical.get(bundle)
@@ -77,6 +77,18 @@ def intrinsic_frame(props):
     basis=mul(mul([cy,0,sy,0,1,0,-sy,0,cy],[1,0,0,0,cx,-sx,0,sx,cx]),
               [cz,-sz,0,sz,cz,0,0,0,1])
     return (*basis,*offset)
+
+
+def face_normal(vertices, face):
+    a, b, c = (vertices[i].xyz for i in face.indices)
+    ab = [b[i] - a[i] for i in range(3)]
+    ac = [c[i] - a[i] for i in range(3)]
+    cross = (ab[1]*ac[2] - ab[2]*ac[1], ab[2]*ac[0] - ab[0]*ac[2], ab[0]*ac[1] - ab[1]*ac[0])
+    return cross if any(cross) else None
+
+
+def single(value):
+    return struct.unpack(">f", struct.pack(">f", value))[0]
 
 
 def work_shade(face_xyz, surface) -> float:
@@ -175,6 +187,27 @@ def pack_prepared(triangles, scale, materials=None):
     return chunks
 
 
+def sample_shaft_floor(triangles, source_triangles, sand_texture, scale):
+    """Give point lights intermediate samples on the authored sand shaft floors."""
+    def with_midpoints(corners):
+        return list(corners) + [tuple((a + b) / 2 for a, b in zip(corners[i], corners[(i + 1) % 3]))
+                                for i in range(3)]
+
+    # Preserve the edge subdivisions already inserted at room seams.
+    source_faces = {tuple(map(tuple, points)) for points, _, payload in source_triangles
+                    if payload[0] == sand_texture}
+    for positions, attributes, payload in triangles:
+        if (payload[0] != sand_texture or tuple(positions) not in source_faces
+                or any(uv[3] < 0.99999 for uv in attributes)):
+            yield positions, attributes, payload
+            continue
+        # Bisect the same endpoints the cartridge receives after quantization.
+        points = with_midpoints([tuple(round(c * scale) / scale for c in p) for p in positions])
+        values = with_midpoints([(round(u), round(v), *normal) for u, v, *normal in attributes])
+        for indices in ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5)):
+            yield [points[i] for i in indices], [values[i] for i in indices], payload
+
+
 def split_for_uv(tri, limit):
     """Split a (positions, uvs) triangle until its UV span fits the N64 range."""
     pos, uv = tri
@@ -195,6 +228,7 @@ def split_for_uv(tri, limit):
 
 
 class Converter:
+    authored_planes = False
     player_surface_friction = False
     drain_probe = False
 
@@ -269,7 +303,7 @@ class Converter:
         return self.textures[name]
 
     def batches(self, vertices, faces, scale, offset=(0., 0., 0.), *, conform=False, legacy_out=None,
-                material_table=None, normal_for_face=None):
+                material_table=None, normal_for_face=None, shaft_floor=False):
         """Pack bounded batches; room boundaries share existing edge vertices."""
         if material_table is not None and normal_for_face is None:
             raise ValueError("lit geometry requires explicit source normals")
@@ -308,7 +342,12 @@ class Converter:
         legacy = pack_prepared(prepared,scale,material_table)
         if legacy_out is not None:
             legacy_out.extend(legacy)
-        chunks = pack_prepared(conform_triangles(prepared,scale),scale,material_table) if conform else legacy
+        chunks = legacy
+        if conform:
+            geometry = conform_triangles(prepared,scale)
+            if shaft_floor:
+                geometry = sample_shaft_floor(geometry, prepared, self.textures.get("SAND3"), scale)
+            chunks = pack_prepared(geometry,scale,material_table)
         return chunks, sum(len(tris) for _, _, tris in chunks)
 
     def room(self, room):
@@ -346,15 +385,15 @@ class Converter:
             zero_area=0
             def normal(face):
                 nonlocal zero_area
-                a,b,c=[mesh.vertices[i].xyz for i in face.indices]
-                ab=[b[i]-a[i] for i in range(3)];ac=[c[i]-a[i] for i in range(3)]
-                cross=(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0])
-                if any(cross):
+                cross = face_normal(mesh.vertices, face)
+                if cross is not None:
                     return cross
                 zero_area+=1
                 return None
             chunks,triangles=self.batches(mesh.vertices,mesh.faces,scale,room.translation,conform=True,
-                                          material_table=materials,normal_for_face=normal)
+                                          material_table=materials,normal_for_face=normal,
+                                          shaft_floor=(self.level_name, room.name) in
+                                          (("PLATTER.LEV", "APE"), ("REC.LEV", "DWAYZ")))
             if zero_area:
                 self.warnings.append(f"{room.name}: omitted {zero_area} zero-area lit draw faces")
             self._room_light_pairs+=sum((len(vertices)+1)//2 for _,vertices,_ in chunks)
@@ -367,11 +406,15 @@ class Converter:
         self._legacy_room_scales[room.name] = identity_scale
         return lo, hi, camera, scale, chunks, len(mesh.faces), triangles
 
-    def collision(self, room) -> bytes:
+    def collision(self, room, *, authored=False) -> bytes:
         """World-space triangles with planes for sphere collision (original faces)."""
         mesh = parse_static_vrx(self.archive.read(room.name + ".VRX"))
+        if authored:
+            _, face_lists = room_bsp(mesh)
+            planes = {i: plane for plane, faces in zip(mesh.planes, face_lists) for i in faces}
+            translation = tuple(map(single, room.translation))
         out = bytearray()
-        for face in mesh.faces:
+        for face_index, face in enumerate(mesh.faces):
             if not face.collide:
                 continue
             p = [tuple(v + t for v, t in zip(mesh.vertices[i].xyz, room.translation))
@@ -389,6 +432,14 @@ class Converter:
             # Authored bumper objects supply bounce response. TRI_DRUM remains
             # a runtime compatibility path for earlier converted assets only.
             flags = 0
+            if authored:
+                plane = planes[face_index]
+                n = [-single(x) for x in plane.normal]
+                point = [single(single(x) + t) for x, t in zip(plane.point, translation)]
+                d = sum(a * b for a, b in zip(n, point))
+                p = [tuple(single(x) + t for x, t in zip(mesh.vertices[j].xyz, translation))
+                     for j in face.indices]
+                flags = 0x4000
             out += struct.pack(">9f4fHH", *p[0], *p[1], *p[2], *n, d, tex, flags)
         return bytes(out)
 
@@ -488,6 +539,7 @@ class Converter:
         self.object_skeletons = {}
         instances = []
         skipped = {}
+        sprite_instances = []
         def add(props, obj, room, parent, keep_frame=False, attachment=-1):
             """Appends a body instance; parent -1 for room objects, -2 when the
             parent has no body (the sub-object is skipped)."""
@@ -560,6 +612,9 @@ class Converter:
                 path = [(8, *record[1:3], 0., *record[4:]) if
                         not isinstance(record, bytes) and record[0] == 6 and record[4] else record
                         for record in path]
+            if (not hidden and (props.get("object_type") or [""])[0].lower() == "body_object"
+                    and (props.get("body_sprite_mode") or ["off"])[0].lower() == "on"):
+                sprite_instances.append(len(instances))
             instances.append((cache[body], names[room.name], where, rot, scale,
                               path, flags, extra, frame))
             return len(instances) - 1
@@ -615,6 +670,20 @@ class Converter:
         for spec in self.factory_specs+self.particle_specs:
             if spec["reuse_key"] is None:
                 add_tree(spec["product"], spec["room"], spec["product_key"], -1)
+        data = self.pack_objects(model_data, instances)
+        self._identity_objects = data if sprite_instances else None
+        if sprite_instances:
+            # Optional render-only bits after the per-instance active-room masks.
+            bits = bytearray(8 * ((len(instances) + 63) // 64))
+            for index in sprite_instances:
+                bits[index // 8] |= 1 << (index % 8)
+            data += bits
+        report = {"sprite_instances": len(sprite_instances), "models": len(model_data), "instances": len(instances), "bytes": len(data),
+                  "missing_models": skipped}
+        return data, report
+
+    @staticmethod
+    def pack_objects(model_data, instances):
         header = bytearray(b"MR64OB06" + struct.pack(">HHI", len(model_data), len(instances), 0))
         table_size = 24 * len(model_data)
         inst_size = 288 * len(instances)
@@ -653,10 +722,7 @@ class Converter:
         # Header word 12: offset of the per-instance active-room masks (64 bits).
         masks = b"".join(struct.pack(">Q", item[7]) for item in instances)
         struct.pack_into(">I", header, 12, len(header) + len(table) + len(inst) + len(body))
-        data = bytes(header + table + inst + body + masks)
-        report = {"models": len(model_data), "instances": len(instances), "bytes": len(data),
-                  "missing_models": skipped}
-        return data, report
+        return bytes(header + table + inst + body + masks)
 
     PATH_KINDS = {"rocking_rotation": 1, "uniform_rotation": 2, "linear_sin": 3, "bounce": 4,
                   "linear": 5, "offset": 6}
@@ -787,7 +853,7 @@ class Converter:
                                    sum(a * b for a, b in zip(n, p[0])), self.texture(face.surface.texture), 0)
         return bytes(out)
 
-    def model_nodes(self, model, *, visible=True):
+    def model_nodes(self, model, *, visible=True, material_table=None):
         from mr64factory import model_depths
         nodes = []
         for node, depth in zip(model.nodes,model_depths(model)):
@@ -798,7 +864,8 @@ class Converter:
                 scale = MAX_SCALE
                 while extent * scale > 32000:
                     scale //= 2
-                chunks, _ = self.batches(part.vertices, part.faces, scale)
+                chunks, _ = self.batches(part.vertices, part.faces, scale, material_table=material_table,
+                                         normal_for_face=lambda face: face_normal(part.vertices, face))
             # RenderWare's VRX bases use row vectors; Tiny3D uses columns.
             # Keep this rendering conversion separate from the existing
             # trace-fitted rest-mesh collision approximation above.
@@ -807,7 +874,7 @@ class Converter:
                           bool(part and part.collide), depth, chunks))
         return nodes
 
-    def _pack_level(self, rooms, payloads):
+    def _pack_level(self, rooms, payloads, *, authored_contacts=False):
         names = {room.name: i for i, room in enumerate(self.level.rooms)}
         header = bytearray(MAGIC + struct.pack(">HH", len(rooms), len(self.images)))
         for name, image in self.images:
@@ -831,7 +898,7 @@ class Converter:
             body += bytes(-len(body) % 8)   # the next room's vertices need 8-byte alignment
             links = [names[n] if n else -1 for n in room.neighbors]
             table += struct.pack(">8s3f6h3f3f6ffHHIIIII", room.name.encode(), *room.translation,
-                                 *links, *lo, *hi, *camera, float(scale), len(chunks), 0, offset,
+                                 *links, *lo, *hi, *camera, float(scale), len(chunks), int(authored_contacts), offset,
                                  coll_offset, len(coll) // 56, zones_offset, len(zones) // 44)
             stats.append({"room": room.name, "triangles": faces, "drawn": drawn,
                           "batches": len(chunks), "vertices": sum(len(v) for _, v, _ in chunks)})
@@ -867,7 +934,11 @@ class Converter:
             collision, fields = payloads[destination]
             self.additional_force_gates.append((key,destination,len(fields)//44))
             payloads[destination] = (collision,fields+record)
-        data, stats = self._pack_level(rooms, payloads)
+        output_payloads = payloads
+        if self.authored_planes:
+            output_payloads = [(self.collision(room, authored=True), zones)
+                               for room, (_, zones) in zip(self.level.rooms, payloads)]
+        data, stats = self._pack_level(rooms, output_payloads, authored_contacts=self.authored_planes)
         if room_lighting:
             if not 1<=self._room_light_pairs<=8192:raise ValueError('room light scratch exceeds packed-pair budget')
             data=b'MR64LV05'+data[8:]
@@ -893,6 +964,7 @@ class Converter:
             image.save(dest / "tex" / f"{name}.png")
         manifest = {
             "schema": 1,
+            **({"collision_planes": "authored"} if self.authored_planes else {}),
             **({"diagnostic_scope": "dragonfly_drain_six_rooms"} if self.drain_probe else {}),
             **({'room_lighting':{'normal_policy':'experimental_flat_faces','packed_pairs':self._room_light_pairs,
                  'materials':len(self._room_material_table.records),'objects':'legacy_baked'}} if room_lighting else {}),
@@ -959,17 +1031,18 @@ class Converter:
         combat,combat_report=compile_combat(self)
         (dest / "combat.bin").write_bytes(combat)
         from mr64gameplay import compile_gameplay, frictionless_surfaces
-        gameplay, gameplay_report = compile_gameplay(self)
+        landing_data = bytearray()
+        gameplay, gameplay_report = compile_gameplay(self, landing_data=landing_data)
         # Friction supplements existing texture keys and has no saved indices.
         friction = frictionless_surfaces(self, self.level_name, player_coefficients=self.player_surface_friction,
                                         player_ice=self.level_name == "WOOD.LEV")
         gameplay_report["bytes"] += len(friction)
-        (dest / "gameplay.bin").write_bytes(gameplay + friction)
+        (dest / "gameplay.bin").write_bytes(landing_data + friction)
         from mr64music import compile_music
         music_report = compile_music(self, dest)
         from mr64effects import compile_effects
         effects_report = compile_effects(self, dest)
-        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_gameplay=(gameplay + friction if self.player_surface_friction else gameplay),
+        signature = save_asset_signature(dest, canonical_level=self._identity_level, canonical_objects=self._identity_objects, canonical_gameplay=(gameplay + friction if self.player_surface_friction else gameplay),
                                          swimming=swimming, inventory=inventory, bumpers=bumpers,forces=forces,
                                          scene_lights=scene_data,light_messages=message_data,particle_lights=particle_lights,clip_actions=self.clip_actions,throw_actions=self.throw_actions)
         (dest / "saveid.bin").write_bytes(struct.pack(">I",signature))
@@ -1008,6 +1081,8 @@ def main() -> int:
     parser.add_argument("--scene-lighting",action="store_true",
                         help="retain light bodies and export authored controllers/messages for gameplay")
     parser.add_argument('--room-lighting',choices=['flat'],help='experimental dynamic room lighting with flat face normals; objects retain baked shading')
+    parser.add_argument("--authored-planes", action="store_true",
+                        help="use authored partition planes for the experimental Temple player")
     parser.add_argument("--dragonfly-drain-probe", action="store_true",
                         help="private six-room WATER opening probe with authored player friction")
     parser.add_argument("--replace", action="store_true",
@@ -1025,6 +1100,7 @@ def main() -> int:
         main = WprArchive.open(main_wpr) if main_wpr.exists() else None
         level_name = args.level or args.archive.stem.upper() + ".LEV"
         converter = Converter(WprArchive.open(args.archive), level_name, main)
+        converter.authored_planes = args.authored_planes
         if args.dragonfly_drain_probe:
             converter.select_dragonfly_drain_probe()
         converter.executable=args.archive.with_name("wmonte.exe")

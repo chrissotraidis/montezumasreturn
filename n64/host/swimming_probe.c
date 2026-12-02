@@ -102,6 +102,25 @@ int main(void) {
     w.water_sample(w.water_ctx,1,(float[]){0,5,0},w.swim,&sample);
     check(sample.mode==0 && sample.gravity==1 && sample.drag==0,"other room water cannot affect player");
 
+    // A room can have disjoint entries in an older converted object table.
+    event_object_t mixed_zones[3]={objects[0],objects[0],objects[0]};
+    bool mixed_enabled[3]={true,true,true};
+    int indices[3]={0,1,2};
+    mixed_zones[1].room=1;
+    events_t mixed=e;
+    mixed.objects=mixed_zones;mixed.object_count=3;mixed.enabled=mixed_enabled;
+    mixed.water_objects=indices;mixed.water_count=3;
+    events_bind_world(&mixed,&w);
+    w.water_sample(w.water_ctx,0,(float[]){0,5,0},w.swim,&sample);
+    check(sample.gravity==-1 && sample.drag==4,"both nonadjacent room volumes contribute");
+    mixed_enabled[2]=false;
+    w.water_sample(w.water_ctx,0,(float[]){0,5,0},w.swim,&sample);
+    check(sample.gravity==0 && sample.drag==2,"water enable changes within the same room");
+    w.water_sample(w.water_ctx,2,(float[]){0,5,0},w.swim,&sample);
+    check(sample.gravity==1 && !sample.mode,"empty room after overlapping water");
+    w.water_sample(w.water_ctx,1,(float[]){0,5,0},w.swim,&sample);
+    check(sample.gravity==0 && sample.drag==2,"entering a different wet room");
+
     w.water_sample=NULL;w.water_at=medium;
     w.swim[SWIM_TURN_MAX]=.9f;w.swim[SWIM_SURFACE_TILT]=.2f;
     w.swim[SWIM_DROWN_RATE]=.07f;

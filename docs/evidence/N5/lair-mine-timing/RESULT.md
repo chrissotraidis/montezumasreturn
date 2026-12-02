@@ -226,3 +226,41 @@ It completed 23,590 frames in 816.792 seconds and peaked at 6,703,104 bytes.
 All 26,163,712 audio frames passed the counter check, with zero clips or
 underruns. The full host suite passed 183 tests. Stun, bite, native score
 and the 30 completed-fps target remain open.
+
+### Repeated collision queries in Lavalord's room
+
+The slowest measured Android HBOSS interval in the full campaign covered
+176 inputs beginning at 39,141. The host ran 3,520 passive actor substeps
+there. In 1,565 of them, the same actor queried collision at the same room
+and bit-identical position as its previous substep. This branch reuses the
+contact planes, support and texture in that case. The reuse lasts at most
+one ten-substep actor update. Forces, velocity projection and bumper
+responses still run each substep.
+
+An ordinary Lair replay supplied the starting save. In 24 paired host runs
+with alternating execution order, median actor time over the interval fell
+from 836 to 654 microseconds. Across all timed simulation sections, the
+median paired reduction was 7.98%. Both reductions occurred in all 24 pairs.
+The 177 restored and subsequent save snapshots matched byte for byte.
+The combined snapshot SHA-256 was
+`f812a23b3d71bc0d78ee2b01a77b67d147b25edaee94c8727de4eec9b8da0dcb`.
+
+Across standalone Temple, nine regular stages and nine bonuses, the host
+replayed 535,935 inputs with matching player and entity output and matching
+end-of-route snapshots in all 19 comparisons. The nine regular stages also
+matched their recorded reference rows. All 241 unit tests passed. The
+cartridge frame-rate comparison remains pending.
+
+The paired virtual Android CXD4 cartridges each restored the earned boss
+note and matched all 177 reference states with zero position error. The
+four complete 320 × 240 framebuffers matched pixel for pixel. Over 176
+inputs, actor CPU time fell from 938,461 to 722,238 microseconds (23.0%).
+The 89 completed frames took 5.092 s before and 4.854 s after, or 17.48
+and 18.34 fps. The improvement is local to this measured boss interval.
+It remains below the 30 fps target. This comparison uses the instrumented
+cartridges on the virtual device; physical pacing remains unmeasured.
+
+The optimization is now in the development build. Its interactive standalone
+and assembled ROMs passed their 213-file and 2,736-file audits, and the full
+241-test suite passed on the integrated source. The private transfer ZIP
+passed its byte-order, options and archive readback checks.

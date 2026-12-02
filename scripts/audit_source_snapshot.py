@@ -85,6 +85,12 @@ def audit(repo, revision, manifest, *, history=False):
     if history:
         commit = git(repo, "rev-parse", "--verify", "--end-of-options",
                      revision + "^{commit}").decode("ascii").strip()
+        if git(repo, "rev-parse", "--is-shallow-repository").strip() == b"true":
+            roots = git(repo, "rev-list", "--max-parents=0", commit).decode("ascii").splitlines()
+            for oid in roots:
+                headers = git(repo, "cat-file", "commit", oid).split(b"\n\n", 1)[0].splitlines()
+                if any(line.startswith(b"parent ") for line in headers):
+                    raise ValueError("incomplete source history in shallow clone; fetch the missing ancestry")
         revisions = git(repo, "log", "--format=%T", commit, "--").decode("ascii").splitlines()
     trees = sorted(set(revisions)) if history else [tree]
     records = sorted({entry for candidate in trees for entry in entries(repo, candidate)},

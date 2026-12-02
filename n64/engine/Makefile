@@ -22,6 +22,16 @@ ifeq ($(MR64_RDP_COMPAT),1)
 N64_CFLAGS += -DMR64_RDP_COMPAT
 ENGINE += $(BUILD_DIR)/render_queue.o
 endif
+ifeq ($(MR64_PLAYER_OPENING),1)
+N64_CFLAGS += -DMR64_PLAYER_OPENING
+ENGINE += $(BUILD_DIR)/player_opening.o
+endif
+ifeq ($(MR64_CHAIN_AUDIO_ONLY),1)
+$(BUILD_DIR)/assembled/tests/n5_full_campaign_ending.o: N64_CFLAGS += -DMR64_CHAIN_AUDIO_ONLY
+endif
+ifeq ($(MR64_SHORT_FRAME_ROWS),1)
+$(BUILD_DIR)/music.o $(BUILD_DIR)/assembled/music.o $(BUILD_DIR)/harness.o $(BUILD_DIR)/tests/n4_player_view.o $(BUILD_DIR)/tests/n4_player_view_hidden.o: N64_CFLAGS += -DMR64_SHORT_FRAME_ROWS
+endif
 TESTS = n0_triangle
 LEVEL_TESTS = n1_room n2_walk n2b_walk n2c_walk n3_replay n4_walk
 
@@ -82,10 +92,18 @@ n4_music.z64: N64_ROM_TITLE = "MR64 N4 music"
 n4_music.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_music.elf: $(BUILD_DIR)/tests/n4_music.o $(ENGINE)
 
+ifeq ($(MR64_PLAYER_OPENING),1)
+n4_player_view.z64 n4_player_view_ref.z64 n4_player_view_hidden.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_player_view.elf: $(BUILD_DIR)/tests/n4_player_view.o $(ENGINE)
+$(BUILD_DIR)/n4_player_view_hidden.elf: $(BUILD_DIR)/tests/n4_player_view_hidden.o $(ENGINE)
+$(BUILD_DIR)/n4_player_view_ref.elf: $(BUILD_DIR)/tests/n4_player_view_ref.o $(ENGINE)
+endif
+
 n4_controls.z64: N64_ROM_TITLE = "MR64 N4 controls"
 n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
+n4_play.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
 # Keep full line and inline diagnostics in the production cartridge. The GNU
 # resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.
@@ -105,7 +123,7 @@ n0_triangle.z64: N64_ROM_TITLE = "MR64 N0 triangle"
 $(BUILD_DIR)/n0_triangle.elf: $(BUILD_DIR)/tests/n0_triangle.o $(BUILD_DIR)/harness.o
 
 $(BUILD_DIR)/t1.dfs: N64_MKDFS_ROOT = $(FS_ROOT)/t1
-$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/music/*) $(wildcard $(FS_ROOT)/t1/effects/*)
+$(BUILD_DIR)/t1.dfs: $(wildcard $(FS_ROOT)/t1/*) $(wildcard $(FS_ROOT)/t1/tex/*) $(wildcard $(FS_ROOT)/t1/player/*) $(wildcard $(FS_ROOT)/t1/music/*) $(wildcard $(FS_ROOT)/t1/effects/*)
 
 n1_room.z64: N64_ROM_TITLE = "MR64 N1 room"
 n1_room.z64: $(BUILD_DIR)/t1.dfs
@@ -142,6 +160,10 @@ factory: n4_factory.z64
 n4_factory.z64: N64_ROM_TITLE = "MR64 Factory lifecycle"
 n4_factory.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_factory.elf: $(BUILD_DIR)/tests/n4_factory.o $(ENGINE)
+
+n5_entrance_frames.z64: N64_ROM_TITLE = "MR64 Entrance frames"
+n5_entrance_frames.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n5_entrance_frames.elf: $(BUILD_DIR)/tests/n5_entrance_frames.o $(ENGINE)
 
 n5_level.z64: N64_ROM_TITLE = "MR64 Level probe"
 n5_level.z64: $(BUILD_DIR)/t1.dfs
@@ -357,7 +379,7 @@ n5_monkey_complete.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n5_monkey_complete.elf: $(BUILD_DIR)/tests/n5_monkey_complete.o $(BUILD_DIR)/profile.o $(BUILD_DIR)/av_capture.o $(ENGINE)
 
 # Partial multi-stage cartridge filesystem, built by campaign_assets.sh.
-n5_campaign_assets.z64 n5_campaign_boss_assets.z64 n5_campaign_play.z64 n5_campaign_players.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_boss_start.z64 n5_cold_boss_start.z64 n5_early_boss_start.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_halls_live_ending.z64 n5_second_half_ending.z64 n5_full_campaign_ending.z64 n5_full_boss_map.z64 n5_earned_dragonfly_bonus.z64 n5_earned_temple_bonus.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_perfect_bonus_cold.z64 n5_temple_bonus_cold.z64 n5_partial_bonus_cold.z64 n5_trap_bonus_history.z64 n5_cleared_boss_start.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
+n5_campaign_assets.z64 n5_campaign_boss_assets.z64 n5_campaign_play.z64 n5_campaign_players.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_boss_start.z64 n5_cold_boss_start.z64 n5_early_boss_start.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_halls_live_ending.z64 n5_second_half_ending.z64 n5_full_campaign_ending.z64 n5_full_boss_map.z64 n5_earned_dragonfly_bonus.z64 n5_earned_temple_bonus.z64 n5_campaign_cold_pak.z64 n5_cold_landing.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_perfect_bonus_cold.z64 n5_temple_bonus_cold.z64 n5_partial_bonus_cold.z64 n5_trap_bonus_history.z64 n5_cleared_boss_start.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: N64_CFLAGS += -ffile-prefix-map=$(abspath $(dir $(firstword $(MAKEFILE_LIST))))=n64/engine -ffile-prefix-map=$(CURDIR)=.
 n5_campaign_assets.z64: N64_ROM_TITLE = "MR64 Campaign assets"
 n5_campaign_boss_assets.z64: N64_ROM_TITLE = "MR64 Boss Start assets"
 n5_campaign_assets.z64 n5_campaign_boss_assets.z64: $(BUILD_DIR)/campaign.dfs
@@ -375,14 +397,23 @@ $(BUILD_DIR)/finale_decoder.o: $(N64_LIBDIR)/libdragon.a
 	$(N64_OBJCOPY) --redefine-sym malloc_uncached=finale_alloc_pixels --redefine-sym free_uncached=finale_free_pixels $@.input $@
 	@rm $@.input
 
+n5_audio_clock.z64: N64_ROM_TITLE = "MR64 AI clock"
+$(BUILD_DIR)/n5_audio_clock.elf: $(BUILD_DIR)/tests/n5_audio_clock.o $(BUILD_DIR)/harness.o
+
 # Exercise the original ending independently of the Halls exit.
 n5_campaign_ending.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=n64/engine/ -ffile-prefix-map=$(CURDIR)=.
+ifeq ($(MR64_ENDING_PLANE_TRACE),1)
+$(BUILD_DIR)/tests/n5_campaign_ending.o: N64_CFLAGS += -DMR64_ENDING_PLANE_TRACE
+endif
 n5_campaign_ending.z64: N64_ROM_TITLE = "MR64 Finale"
 n5_campaign_ending.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/n5_campaign_ending.elf: $(BUILD_DIR)/tests/n5_campaign_ending.o $(BUILD_DIR)/harness.o $(FINALE_OBJECTS)
 
 # Only stage-local file lookups need a different object in the campaign build.
 STAGED_NAMES = level objects effects music frontend frontend_draw hud pak
+ifeq ($(MR64_PLAYER_OPENING),1)
+STAGED_NAMES += player_opening
+endif
 STAGED_ENGINE = $(FINALE_OBJECTS) $(filter-out $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(STAGED_NAMES))),$(ENGINE)) \
                 $(addprefix $(BUILD_DIR)/assembled/,$(addsuffix .o,$(STAGED_NAMES) stage_paths campaign_stage))
 $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
@@ -390,7 +421,7 @@ $(BUILD_DIR)/assembled/%.o: $(SOURCE_DIR)/%.c
 	$(CC) -c $(CFLAGS) -DMR64_ASSEMBLED -o $@ $<
 
 n5_campaign_play.z64: N64_ROM_TITLE = "Montezuma Campaign"
-n5_campaign_play.z64 n5_campaign_players.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_boss_start.z64 n5_cold_boss_start.z64 n5_early_boss_start.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_halls_live_ending.z64 n5_second_half_ending.z64 n5_full_campaign_ending.z64 n5_full_boss_map.z64 n5_earned_dragonfly_bonus.z64 n5_earned_temple_bonus.z64 n5_campaign_cold_pak.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_perfect_bonus_cold.z64 n5_temple_bonus_cold.z64 n5_partial_bonus_cold.z64 n5_trap_bonus_history.z64 n5_cleared_boss_start.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: $(BUILD_DIR)/campaign.dfs
+n5_campaign_play.z64 n5_campaign_players.z64 n5_cat_lair_transfer.z64 n5_lair_dragonfly_transfer.z64 n5_dragonfly_monkey_transfer.z64 n5_monkey_circus_transfer.z64 n5_circus_spikes_transfer.z64 n5_spikes_rat_transfer.z64 n5_rat_halls_transfer.z64 n5_halls_finale_return.z64 n5_live_lair.z64 n5_live_chain.z64 n5_live_boss_start.z64 n5_cold_boss_start.z64 n5_early_boss_start.z64 n5_live_dragonfly_chain.z64 n5_late_chain.z64 n5_halls_live_ending.z64 n5_second_half_ending.z64 n5_full_campaign_ending.z64 n5_full_boss_map.z64 n5_earned_dragonfly_bonus.z64 n5_earned_temple_bonus.z64 n5_campaign_cold_pak.z64 n5_cold_landing.z64 n5_campaign_bonus_map.z64 n5_campaign_map_pak.z64 n5_perfect_bonus_cold.z64 n5_temple_bonus_cold.z64 n5_partial_bonus_cold.z64 n5_trap_bonus_history.z64 n5_cleared_boss_start.z64 n5_campaign_frontend.z64 n5_campaign_temple_hud.z64 n5_campaign_transition.z64: $(BUILD_DIR)/campaign.dfs
 $(BUILD_DIR)/n5_campaign_bonus_map.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_bonus_map.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_cleared_boss_start.elf: $(BUILD_DIR)/assembled/tests/n5_cleared_boss_start.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_trap_bonus_history.elf: $(BUILD_DIR)/assembled/tests/n5_trap_bonus_history.o $(STAGED_ENGINE)
@@ -399,6 +430,7 @@ $(BUILD_DIR)/n5_partial_bonus_cold.elf: $(BUILD_DIR)/assembled/tests/n5_partial_
 $(BUILD_DIR)/n5_perfect_bonus_cold.elf: $(BUILD_DIR)/assembled/tests/n5_perfect_bonus_cold.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_temple_bonus_cold.elf: $(BUILD_DIR)/assembled/tests/n5_temple_bonus_cold.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_map_pak.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_map_pak.o $(STAGED_ENGINE)
+$(BUILD_DIR)/n5_cold_landing.elf: $(BUILD_DIR)/assembled/tests/n5_cold_landing.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_campaign_cold_pak.elf: $(BUILD_DIR)/assembled/tests/n5_campaign_cold_pak.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_live_lair.elf: $(BUILD_DIR)/assembled/tests/n5_live_lair.o $(STAGED_ENGINE)
 $(BUILD_DIR)/n5_circus_spikes_transfer.elf: $(BUILD_DIR)/assembled/tests/n5_circus_spikes_transfer.o $(STAGED_ENGINE)
@@ -520,9 +552,17 @@ $(BUILD_DIR)/n5_tri_query.elf: $(BUILD_DIR)/tests/n5_tri_query.o $(ENGINE)
 n5_render.z64: N64_ROM_TITLE = "MR64 Render check"
 $(BUILD_DIR)/n5_render.elf: $(BUILD_DIR)/tests/n5_render.o $(ENGINE)
 
+n4_ac_pacing.z64: N64_ROM_TITLE = "MR64 Temple AC pacing"
+n4_ac_pacing.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_ac_pacing.elf: $(BUILD_DIR)/tests/n4_ac_pacing.o $(ENGINE)
+
 n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"
 n4_idle.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_idle.elf: $(BUILD_DIR)/tests/n4_idle.o $(ENGINE)
+
+n4_idle_feet.z64: N64_ROM_TITLE = "MR64 Temple resting feet"
+n4_idle_feet.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_idle_feet.elf: $(BUILD_DIR)/tests/n4_idle_feet.o $(ENGINE)
 
 n4_early.z64: N64_ROM_TITLE = "MR64 Temple early live"
 n4_early.z64: $(BUILD_DIR)/t1.dfs

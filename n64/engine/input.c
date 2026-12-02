@@ -39,15 +39,6 @@ void input_from_controller(input_t *out, float dt) {
 void input_from_joypad(input_t *out, const joypad_inputs_t *pad, float dt) {
     const joypad_inputs_t in = *pad;
     uint16_t held = 0;
-    float move = in.stick_y / 80.0f, turn = in.stick_x / 80.0f;
-    if (move > 1) move = 1;
-    if (move < -1) move = -1;
-    if (turn > 1) turn = 1;
-    if (turn < -1) turn = -1;
-    if (move > 0.25f) held |= ACT_FORWARD;
-    if (move < -0.25f) held |= ACT_BACK;
-    if (turn < -0.25f) held |= ACT_LEFT;
-    if (turn > 0.25f) held |= ACT_RIGHT;
     if (in.btn.a) held |= ACT_JUMP;
     if (in.btn.b) held |= ACT_KICK;
     if (in.btn.z) held |= ACT_PUNCH;
@@ -56,8 +47,7 @@ void input_from_joypad(input_t *out, const joypad_inputs_t *pad, float dt) {
     if (in.btn.c_left) held |= ACT_SLIDE_LEFT;
     if (in.btn.c_right) held |= ACT_SLIDE_RIGHT;
     out->held = held;
-    out->move = move;
-    out->turn = turn;
+    input_apply_stick(out, in.stick_x, in.stick_y);
     out->dt = dt;
 }
 

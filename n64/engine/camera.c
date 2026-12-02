@@ -1,5 +1,5 @@
 #include "camera.h"
-#include <math.h>
+#include "view_axes.h"
 
 bool camera_mirror = false;   // the native frames confirm no mirror (N2 evidence)
 
@@ -25,5 +25,12 @@ void camera_apply(T3DViewport *viewport,const camera_t *c,float forward[3]) {
     T3DVec3 eye = {{units * m * c->x, units * c->y, units * c->z}};
     T3DVec3 target = {{units * m * (c->x + forward[0]), units * (c->y + forward[1]), units * (c->z + forward[2])}};
     t3d_viewport_set_projection(viewport, T3D_DEG_TO_RAD(CAMERA_VFOV_DEG), 0.1f * units, 1000.0f * units);
-    t3d_viewport_look_at(viewport, &eye, &target, &(T3DVec3){{0, 1, 0}});
+    T3DVec3 up={{0,1,0}};
+    if (c->roll!=0) {
+        const float pitch=fmaxf(-1.5697f,fminf(1.5697f,c->pitch));
+        float right[3];
+        view_screen_axes(sinf(c->yaw),cosf(c->yaw),sinf(pitch),cosf(pitch),c->roll,right,up.v);
+        up.v[0]*=m;
+    }
+    t3d_viewport_look_at(viewport, &eye, &target, &up);
 }

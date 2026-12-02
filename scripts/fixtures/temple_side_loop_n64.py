@@ -13,6 +13,9 @@ class TempleSideLoop(N64SecretGem):
         yield from self.traverse_side_loop()
 
     def traverse_side_loop(self):
+        if self.room == "JEFFER":
+            # The guard can follow Max through the doorway and drop its gem there.
+            yield from self.steer((-20.0, -126.6), 6)
         self.checkpoint('secret reward before east passage',('SECROT',))
         yield from self.steer((-16.8,-126.4),5)
         self.checkpoint('east passage approach',('SECROT',))
@@ -78,7 +81,8 @@ class TempleSideLoop(N64SecretGem):
         yield from self.hold(.12)
         yield from self.steer((-12.15,-165.0),7)
         self.checkpoint('AC rail mid-corridor outcome',('AC',))
-        yield from self.wait_for(lambda:self.f('player_z') < -199.0,5)
+        release_z = getattr(self, 'ac_release_z', -199.0)
+        yield from self.wait_for(lambda:self.f('player_z') < release_z,5)
         self.checkpoint('far end platform approach',('AC',))
 
     def ride_lift(self):

@@ -202,3 +202,157 @@ completed mixer output; AI still receives the original uncached buffer.
 Final SV05 Pak/menu tests hold/re-prime music around actual SI I/O and pass
 fresh-process continuation. The paired windows retain generation timestamps;
 AI queue latency prevents a sample-exact AV alignment claim.
+
+### Room music across the normal campaign
+
+The assembled ares run through the ending issued 167 room music requests across nine stages. All 158 track starts matched the expected room, track number, original XMIDI name and requested volume. All nine stops matched the room transition. An independent read of the private retail level and RAT scripts checked all 331 room entries against the converted music tables, including 122 rooms with an authored SOUND request. Track names, loop-during-fade flags and 32-bit volume values agreed. This measures cue selection and settings. Mixer continuity and audible output have separate checks.
+
+Use `python3 n64/tools/check_music_order.py CONVERTED_STAGE HOST_ROUTE_CSV CARTRIDGE_LOG --campaign-stage flingy` for Circus, substituting the appropriate stage name for other routes. For Temple, the checker uses the New Game reset to distinguish its opening track from the earlier title playback.
+
+The newer uninterrupted run matched the expected music requests through Circus. Comparing the same controller routes across the two cartridge runs, all 1,996 in-stage Temple sound-effect log entries, 2,166 Cat Caves entries, 2,954 Dragonfly entries and 1,297 Circus entries matched, including input tick, sample, gains and pitch. In Monkey, all 1,254 effects had the same ordered identities and pitch. One lava-pool effect started one tick later with left gain 0.00667 versus 0.00615. The right gain was 0.03580 in both.
+
+### Bonus music and alternate boss starts
+
+All nine bonus stages requested the track and volume specified by the retail room script during their recorded perfect-result cartridge replays in ares. Each stage started its track once at full requested volume. These replays measure the game's requests. Speaker output on a physical N64 still needs a listening test.
+
+The campaign build now checks room music before accepting a cartridge. With boss starts enabled, the check covered 380 rooms across 27 layouts. The nine bonus layouts contain 13 rooms and nine authored music requests. The nine alternate boss layouts contain 36 rooms and nine authored requests. The checker follows the original room order, compares track selection, stop commands, loop flags and gain, then checks the source sequence, timed events and staged WAV64 against the conversion records. The rebuilt 62,373,888-byte player ROM matched the previous production image byte for byte.
+
+### Pickup sounds across the assembled campaign
+
+All 416 pickup sounds in the recovery-enabled ares run through the ending matched their host collection tick, object, cue, encoded sample name and requested pitch. Each level used its matching simulation build, assets and controller recording. The full host traces matched the archived gameplay rows before the sound comparisons. Counts were 91 in Temple, 82 in Cat Caves, 30 in Lair, 72 in Dragonfly, 26 in Monkey, 26 in Circus, 36 in Spikes, 25 in Rat Race and 28 in Halls. Pickups include health and inventory items as well as treasure.
+
+Run `python3 n64/tools/check_effect_order.py ASSETS HOST_EVENT_LOG ASSEMBLED_LOG --campaign-stage t2 --inputs 47570` for the normal Spikes route. Generate the host event log with `MR64_EVENT_TRACE=1`. The checker isolates gameplay between stage entry and the final audio checkpoint. A wrong WAV name or pitch fails even when the object and cue numbers match. The [Spikes factory comparison](evidence/N5/t2-completion/RESULT.md#localizing-the-two-extra-gems-in-the-recovery-enabled-cartridge) traces the arena pickups to the retail script and the original Mac run.
+
+### Five overlapping Temple treasure sounds in the gameplay mix
+
+The standalone Temple replay collects five pearls in quick succession. The second and fifth pickup captures overlap by 34,304 stereo frames and match byte for byte over that span. Comparing the joined audio directly with the three original WAV files in the retail archive recovers all five sounds in the logged order (B, A, A, B, C). The fitted left and right gains range from 0.09864 to 0.10424 against a requested 0.10000. The largest channel difference is 0.00011. The second and fifth onsets each fall one audio frame before their labeled capture boundary. These are measurements from the mixed gameplay audio, including music and other effects.
+
+Use `python3 n64/tools/check_temple_pickup_mix.py MAIN_WPR CONVERTED_TEMPLE AV_JSON CAPTURES` with NumPy installed. The check fits each channel separately. Halving the right channel on copies of both captures preserved their overlap and the five sound identities but failed the gain comparison.
+
+The complete assembled replay also requested the expected centered gain for every one of its 416 pickup cues, including all 91 in Temple. The five-pearls comparison above measures the resulting samples for a standalone gameplay sequence. Listening checks on physical hardware remain open.
+
+### Room music and pickups from New Game through Lair
+
+A fresh assembled ares replay entered Dragonfly after completing Temple, Cat Caves (including the nine flooded pipe pearls) and Lair. All 477 scheduled gameplay checkpoints matched the host replay. The cartridge produced 66,484,736 stereo frames with zero reported underruns. The 145,408 audited samples had zero mismatches and zero clipping.
+
+| Stage | Controller inputs | Room music requests, including stops | Pickup sounds |
+| --- | ---: | ---: | ---: |
+| Temple | 27,246 | 13 | 15 |
+| Cat Caves | 43,173 | 19 | 38 |
+| Lair | 47,863 | 14 | 30 |
+
+The music comparison checks each request in order, including track and volume. The pickup comparison checks timing, object, cue, sample, pitch and stereo gain. Both live campaign milestone scripts now check the room music against the corresponding host trace. For older cartridges whose logs predate per-stage audio summaries, the last stage image must identify the exact expected stage and input before the music checker accepts the stage as complete.
+
+A separate assembled ParaLLEl-N64 replay on virtual Android 15 earned the Temple scorecard with 84 treasures, 61,450 points and one hat after 65,336 controller inputs. It advanced through the earned map into Cat Caves. All 263 Temple gameplay checkpoints, 29 room music requests and 91 pickup sounds matched the host.
+
+The same virtual Android campaign subsequently completed Cat Caves with 74/88 treasures, 68,400 points, three hats and 36% health. All 223 scheduled samples through input 55,460 matched the host, as did all 20 room music requests and 82 pickup sounds. The earned map opened Lair at ASTARTT and accepted gameplay input.
+
+That Android New Game also cleared Lair in 49,220 inputs with 18/129 treasures, 21,700 points, three hats and full health. All 198 Lair checkpoints, 14 music requests and 30 pickup sounds matched the host. Dragonfly opened and reached HICHAIR and DRAIN under controller input. The first three completed Android stages account for 684 matched checkpoints, 63 room music requests and 203 pickup sounds.
+
+Dragonfly then completed on the same virtual Android run. At WATEND, the cartridge had all 60 treasures, 54,500 points, one hat and 60% health. Its 242 sampled states through input 60,238, eight room music requests and 72 pickup sounds matched the independent host replay. The earned map opened Monkey Madness and controller input reached APEFACE. Across the first four Android stages, 926 gameplay samples, 71 room music requests and 275 pickup sounds matched.
+
+Monkey Madness finished at GONER in 45,117 inputs with 19 treasures, 18,600 points, one hat and 40% health. All 182 checkpoints, 19 room music requests and 26 pickup sounds matched. The map opened Circus and controls reached FIVEJUMP. The five completed stages totaled 1,108 verified gameplay checkpoints, 90 music requests and 301 pickup sounds.
+
+Circus finished at ENDIT in the same virtual Android New Game. It took 42,568 inputs and ended with 22 treasures, 22,000 points, one hat and 80% health. All 172 sampled states, 26 music requests and 26 pickup sounds matched the host. The map advanced to Spikes, where controller input reached WORKS. The first six stages total 1,280 matched gameplay samples, 116 music requests and 327 pickup sounds.
+
+Spikes cleared T2DOWN in 47,570 inputs with 23 treasures, 19,500 points, two hats and 45.31% health. All 192 sampled gameplay states, 25 music requests and 36 pickup sounds matched. The earned map opened Rat Race and accepted input in WELCOME. The seven completed stages total 1,472 gameplay samples, 141 music requests and 363 pickup sounds.
+
+Rat Race reached RATEND after 35,417 inputs with 13 treasures, 17,300 points, one hat and 70% health. All 143 scheduled gameplay samples, 13 music requests and 25 pickup sounds matched. The same New Game opened Halls and reached TTOO. Across the first eight stages the host and virtual Android replay matched on 1,615 gameplay samples, 154 music requests and 388 pickup sounds.
+
+Halls cleared WSTART in 34,842 inputs with 18 treasures, 32,000 points, one hat and 90% health. Its 141 scheduled samples, 15 music requests and 28 pickup sounds matched the host. Across all nine regular stages, a single virtual Android New Game completed 435,768 ordinary inputs, with all 1,756 scheduled states, 169 music requests and 416 pickup sounds matching.
+
+The movie started and logged frame zero with a mixer position of 0.192 seconds. The campaign diagnostic then reported `fail campaign ending frame order`. It stopped before final results or the return to the map. The final mixer audit depends on reaching that map and is still open on Android.
+
+On the corrected ending build, a separate uninterrupted virtual Android New Game cleared Temple, Cat Caves, Lair, Dragonfly and Monkey Madness before reaching Circus. Across the first 275,113 controller inputs, all 1,107 scheduled gameplay samples matched the host. The ordered music and pickup checks matched all 91 room music requests and 258 pickup sounds. These totals use the corrected build's route through Cat Caves and Lair.
+
+### Temple sound effects with diagnostic screenshots disabled
+
+The screenshot-free virtual Android New Game completed Temple in 75,739 controller inputs with all 84 treasures. All 304 gameplay checkpoints, 31 room music requests and 91 pickup sounds matched the host. The mixer advanced by 40,194,560 stereo frames between the first and last Temple input boundaries. Through entry into Cat Caves it reported zero starvation events. The previous screenshot-enabled run reported starvation following both Temple captures.
+
+All 2,097 logged Temple effect requests matched the earlier Android run in order, tick, reason, owner, cue, sample, stereo gains and pitch. These include 874 footsteps, 426 rope cues and 254 animation sounds. To repeat the comparison, add `--reference-rom-log EARLIER_ASSEMBLED_LOG` to the campaign-stage effect checker and use the same controller route in both runs. This measures requests to the mixer. The full-route mixer counters and physical listening check have separate gates.
+
+### Cat Caves sound and pacing through normal entry into Lair
+
+The same screenshot-free Android New Game finished Cat Caves in 44,777 inputs with 41,900 points, three hats and 70% health, then entered Lair. All 181 scheduled gameplay states, 19 room music requests and 37 pickup sounds matched the host. All 1,957 effect requests matched the screenshot-enabled cartridge log, including the stereo gains and pitch. The mixer advanced by 23,845,888 stereo frames between the Cat Caves boundaries. Through the first Lair input, the screenshot-free run logged zero starvation events.
+
+Across 153 timing windows in Cat Caves, the median was 31.11 fps and 49 windows fell below 30 fps. Both runs had their slowest window in CCBHALLZ, at 9.30 fps without screenshots (inputs 5,566–5,659) and 9.38 fps with screenshots (inputs 5,551–5,645). Stage-entrance captures alone do not explain this hallway slowdown.
+
+The screenshot-free replay then finished normal-entry Lair in 49,242 inputs. Max reached UNDONE with full health, three hats, 20 treasures and 22,700 points, and entered Dragonfly Dungeon. All 198 Lair checkpoints, 14 music requests and 32 pickup sounds matched the host. All 2,193 effect requests matched the screenshot-enabled run. The mixer advanced by 28,635,136 stereo frames between the first and last Lair inputs. It logged zero starvation events through the first Dragonfly input. Lair's 184 timing windows had a median of 27.785 fps, with 114 below 30 fps.
+
+Dragonfly Dungeon finished at WATEND after 60,238 inputs with 54,500 points, 60 treasures, one hat and 60% health. All 242 scheduled states, eight music requests and 72 pickup sounds matched the host. All 2,918 effect requests matched the earlier cartridge run. The mixer advanced by 34,044,416 stereo frames between Dragonfly's first and last inputs. The replay entered Monkey Madness with zero starvation events across the first four stages. Dragonfly's 219 timing windows had a median of 30.16 fps and 109 fell below 30 fps. The slowest measured 13.17 fps.
+
+Monkey Madness reached GONER after 45,117 inputs with 18,600 points, 19 treasures, one hat and 40% health. All 182 scheduled states, 19 music requests and 26 pickup sounds matched the host. All 1,254 effect requests matched the screenshot-enabled cartridge run. The mixer advanced by 22,910,976 stereo frames within the stage. At normal entry into Circus, the run had logged zero starvation events across 275,113 inputs. Monkey Madness measured a median of 31.15 fps across 147 windows, with 29 below 30 fps and a minimum of 17.71 fps.
+
+The screenshot-free run cleared Circus at ENDIT and entered Spikes. Circus
+took 42,568 inputs, finishing with 22 treasures, 22,000 points, one hat and
+80% health. All 172 checkpoints, 26 room music requests and 26 pickup sounds
+matched the host. All 1,297 effect requests matched the earlier Android
+cartridge log. The mixer advanced by 21,676,544 stereo frames in Circus, with
+zero starvation events logged through entry into Spikes. Across 139 timing
+windows, the median was 31.15 fps, 36 windows fell below 30 fps and the
+minimum was 16.09 fps. The cumulative six-stage totals are 317,681 inputs,
+1,279 matched gameplay samples, 117 music requests and 284 pickup sounds.
+
+Spikes finished at T2DOWN in 47,570 inputs with 23 treasures, 19,500 points,
+two hats and 45.31% health. All 192 scheduled gameplay checkpoints, 25 music
+requests and 36 pickup sounds matched the host. All 998 sound-effect requests
+matched the previous cartridge run. The mixer advanced by 24,339,968 stereo
+frames during Spikes. At entry into Rat Race, the run had logged zero
+starvation events across 365,251 ordinary controller inputs. Spikes measured
+a median of 31.16 fps across 156 windows, with 29 below 30 fps and a minimum
+of 15.96 fps.
+
+Rat Race finished at RATEND in 35,417 inputs with 17,300 points, 13 treasures,
+one hat and 70% health. All 143 gameplay checkpoints, 13 room music requests
+and 25 pickup sounds matched the host. All 1,519 effect requests matched the
+screenshot-enabled cartridge log. The mixer advanced by 21,412,864 stereo
+frames within the stage. Normal entry into Halls brought the cumulative total
+to 400,668 inputs with zero logged starvation events. Rat Race measured a
+median of 27.18 fps across 137 windows. All 17 whole-room RBOSS windows were
+below 30 fps, with a median of 15.77 and a minimum of 11.52.
+
+For a New Game cartridge with the ending queue diagnostic, add
+`--require-ending-drain` to `n64/tools/check_chain_audio.py LOG CHAIN.json`.
+It checks the movie mixer separately from the stage mixer. The last movie
+picture must precede a single successful queue drain, with zero buffers
+remaining before movie completion. The screenshot-enabled Android log
+recorded eight queued buffers before the wait and zero afterward. Its
+separate gameplay audio counter still reported 18 underruns.
+
+The screenshot-free New Game then cleared Halls and returned to the final
+map. The complete gameplay mixer passed with 235,041,792 stereo frames,
+zero underruns, zero clipped samples and zero mismatches in the cached PCM
+audit. All nine stages' 15,199 effect requests matched the earlier Android
+run. [Full campaign, ending and mixer results](evidence/N5/ending/RESULT.md#uninterrupted-android-campaign-audio-through-the-final-map)
+
+### Preserving diagnostic PCM through Android ISViewer
+
+The Lair boss pacing cartridge completed the route and its mixer reported
+zero underruns, but Android truncated the PCM dump. In the opening capture,
+all 500 DATA rows contained only 236 of the 1,024 expected hex digits.
+The waveform extractor rejected the capture. Those logs support the frame
+timings and mixer counters; their incomplete samples cannot reproduce the
+soundtrack.
+
+Building with `MR64_SHORT_FRAME_ROWS=1` now limits both framebuffer and PCM
+messages. The PCM writer sends 48 signed samples per row, with at most 205
+characters before the newline. A host control ran the actual writer with
+1,001 stereo frames, including a partial final row. After imposing the
+Android line limit, the short rows recovered every sample. The standard
+desktop rows recovered the same samples without the line limit and failed
+extraction with it. The revised private Lair cartridge passed the 184-file
+audit with identical DragonFS contents. Android recapture is queued.
+
+For contiguous or overlapping AV captures, `av_log.py LOG CAPTURES
+--join-audio OUTPUT.wav` reconstructs the stereo stream from the recorded
+AI frame offsets. Any gap, backward offset, format change or disagreement
+in the overlapping samples fails the join. On the archived Temple treasure
+capture, the second- and fifth-pickup windows agreed on all 34,304 overlapping
+stereo frames and yielded 93,696 consecutive frames at 31,995 Hz. Changing
+a sample offset by one frame failed a synthetic replay of the join.
+
+The Android Lair boss replay with short diagnostic rows matched all 177 host
+states. Its four two-second stereo captures contained 180,736 distinct frames
+at 31,995 Hz. All 75,264 overlapping frames matched byte for byte, and the
+four windows had no clipped samples. The joined recording spans 5.65 seconds
+of cartridge output.

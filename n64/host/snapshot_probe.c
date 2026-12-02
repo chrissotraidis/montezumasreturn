@@ -52,6 +52,72 @@ int main(void) {
     uint32_t generation=0;
     failed+=check(snapshot_validate(&state,data,length,&generation) && generation==19,"validate");
     failed+=check(snapshot_crc("123456789",9)==0xcbf43926,"standard CRC32 vector");
+    const float slide_load[3] = {-4.25f, -978.5f, 1.5f};
+    memcpy(player.previous_load,slide_load,sizeof slide_load);
+    size_t sliding=snapshot_write(&state,19,again,sizeof again);
+    memset(player.previous_load,0,sizeof slide_load);
+    failed+=check(sliding==length+12 && snapshot_read(&state,again,sliding,NULL) &&
+                  !memcmp(player.previous_load,slide_load,sizeof slide_load),
+                  "cold restore resumes with the previous slide load");
+    failed+=check(snapshot_read(&state,data,length,NULL) &&
+                  !memcmp(player.previous_load,(float[3]){0},sizeof slide_load),
+                  "legacy note clears the previous slide load");
+    for (unsigned variant=STRIKE_TURN_LEFT;variant<=STRIKE_AIR_KICK;++variant) {
+        player.strike_pose=variant;
+        size_t n=snapshot_write(&state,19,again,sizeof again);
+        player.strike_pose=STRIKE_STRAIGHT;
+        failed+=check(n==length && snapshot_read(&state,again,n,NULL) &&
+                      player.strike_pose==variant && player.attack_kind==ATTACK_KICK,
+                      "directional pose survives cold restore");
+    }
+    player.strike_pose=STRIKE_STOMP;
+    player.attack_phase=1;
+    player.attack_timer=-.24f;
+    size_t held_size=snapshot_write(&state,19,again,sizeof again);
+    player.attack_timer=0;
+    player.strike_pose=STRIKE_STRAIGHT;
+    failed+=check(held_size==length && snapshot_read(&state,again,held_size,NULL) &&
+                  player.strike_pose==STRIKE_STOMP && player.attack_phase==1 && player.attack_timer==-.24f,
+                  "held stomp restores its elapsed extension time");
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.strike_pose==STRIKE_STRAIGHT &&
+                  snapshot_write(&state,19,again,sizeof again)==length && !memcmp(data,again,length),
+                  "old straight strike restores and reserializes identically");
+    player.walking=true;
+    player.walk_frame=17.75f;
+    size_t walk_size=snapshot_write(&state,19,again,sizeof again);
+    player.walking=false;
+    player.walk_frame=0;
+    failed+=check(walk_size==length+4 && snapshot_read(&state,again,walk_size,NULL) &&
+                  player.walking && player.walk_frame==17.75f,"walk frame restored");
+    player.walk_variant=GAIT_LEFT_SHUFFLE;
+    size_t turn_size=snapshot_write(&state,19,again,sizeof again);
+    player.walk_variant=GAIT_WALK;
+    failed+=check(turn_size==walk_size+1 && snapshot_read(&state,again,turn_size,NULL) &&
+                  player.walk_variant==GAIT_LEFT_SHUFFLE && player.walk_frame==17.75f,"turn restored");
+    player.walk_frame=SHUFFLE_FRAMES;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject out-of-range shuffle frame");
+    player.walk_variant=GAIT_WALK;
+    player.walk_frame=WALK_FRAMES;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject out-of-range walk frame");
+    failed+=check(snapshot_read(&state,data,length,NULL) && !player.walking && player.walk_frame==0,
+                  "legacy snapshot clears active walk");
+    for (unsigned foot=GAIT_RIGHT_REST;foot<=GAIT_LEFT_REST;++foot) {
+        player.walk_variant=foot;
+        player.walk_frame=3.84f;
+        size_t rest_size=snapshot_write(&state,19,again,sizeof again);
+        player.walk_variant=GAIT_WALK;
+        player.walk_frame=0;
+        failed+=check(rest_size==length+5 && snapshot_read(&state,again,rest_size,NULL) &&
+                      !player.walking && player.walk_variant==foot && player.walk_frame==3.84f,
+                      "resting foot and frame restored");
+    }
+    player.walk_frame=10.f;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject invalid resting frame");
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.walk_variant==GAIT_WALK &&
+                  player.walk_frame==0,"old snapshot clears resting foot");
+    player.strike_pose=STRIKE_AIR_KICK;player.attack_kind=ATTACK_PUNCH;
+    failed+=check(!snapshot_write(&state,19,again,sizeof again),"reject side kick on a punch");
+    player.strike_pose=STRIKE_STRAIGHT;player.attack_kind=ATTACK_KICK;
     campaign.map=(campaign_map_t){.unlocked=8,.bonus_access=0x181,.score=31500};
     const size_t map_size=snapshot_write(&state,19,again,sizeof again);
     failed+=check(map_size==length+7,"campaign map costs seven bytes");
@@ -160,6 +226,32 @@ int main(void) {
     player.health=NAN;
     failed+=check(!snapshot_write(&state,0,again,sizeof again),"non-finite state rejected");
     failed+=check(snapshot_read(&state,data,length,NULL),"legacy dry save remains readable");
+    world.landing_impacts=true;
+    player.dizzy_elapsed=.625f;
+    const size_t dizzy_length=snapshot_write(&state,20,again,sizeof again);
+    player.dizzy_elapsed=0;
+    failed+=check(dizzy_length==length+4 && snapshot_read(&state,again,dizzy_length,NULL) &&
+                  player.dizzy_elapsed==.625f,"restore exact recovery clock");
+    player.view_settling=true;
+    const float camera_rotation[4]={.5f,-.5f,-.5f,.5f};
+    memcpy(player.view_rotation,camera_rotation,sizeof camera_rotation);
+    const size_t transition_length=snapshot_write(&state,20,corrupt,sizeof corrupt);
+    player.view_settling=false;
+    memset(player.view_rotation,0,sizeof player.view_rotation);
+    failed+=check(transition_length==dizzy_length+16 && snapshot_read(&state,corrupt,transition_length,NULL)
+                  && player.view_settling && !memcmp(player.view_rotation,camera_rotation,sizeof camera_rotation),
+                  "restore the displayed camera rotation during the landing transition");
+    player.view_rotation[0]=NAN;
+    failed+=check(!snapshot_write(&state,20,corrupt,sizeof corrupt),"reject invalid camera rotation");
+    failed+=check(snapshot_read(&state,again,dizzy_length,NULL) && !player.view_settling,
+                  "older recovery note clears the camera transition");
+    world.landing_impacts=false;
+    failed+=check(!snapshot_read(&state,again,dizzy_length,NULL) && player.dizzy_elapsed==.625f,
+                  "reject unsupported recovery before modifying player");
+    player.dizzy_elapsed=NAN;
+    failed+=check(!snapshot_write(&state,20,again,sizeof again),"reject corrupt recovery clock");
+    failed+=check(snapshot_read(&state,data,length,NULL) && player.dizzy_elapsed==0,
+                  "ordinary legacy note clears live recovery");
     world.swim[SWIM_PERIOD]=1;
     player.air=.6f;player.swim_clock=.2f;player.pitch_rate=.4f;player.water_mode=2;
     const size_t wet_length=snapshot_write(&state,20,again,sizeof again);

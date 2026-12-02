@@ -35,6 +35,8 @@ class RatPortable(RatPortableOpening, RatComplete):
         self.key_earned = True
 
     def control(self, frame):
+        if frame.campaign and frame.campaign["rope_horizontal"] == "1":
+            frame = replace(frame, campaign={**frame.campaign, "locomotion": "5"})
         row = frame.campaign
         if (row and self.key_earned and not self.recovered_at_west_ledge
                 and row["room"] == "DROPS" and int(row["lives"]) == self.start_lives - 1):
@@ -105,6 +107,4 @@ route = RatPortable()
 
 
 def control(frame):
-    if frame.campaign and frame.campaign["rope_horizontal"] == "1":
-        frame = replace(frame, campaign={**frame.campaign, "locomotion": "5"})
     return route.control(frame)

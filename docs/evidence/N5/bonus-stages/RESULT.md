@@ -140,3 +140,63 @@ The last missing route started in BA, collected all 36 interior pearls and all t
 Run `bash scripts/n64/bonus_clock.sh bonus8 NEW_PRIVATE_DIRECTORY '' perfect`. Private receipts are in the bonus-outer-gems worktree under `build/inside/perfect-cart` and `build/inside/ares-perfect`. The original Mac engine independently collected 17/48 on the exterior route above. On its own clock the new controller collected one pearl before falling into lava.
 
 Ares also completed TRAP with 58/58 and 0.416 seconds left and GEMBOX with 30/30 and 34.898 seconds left. It matched all 2,475 and 1,570 host states and passed audio checks on 1,273,856 and 1,054,208 stereo frames. These checks complete ordinary-entrance perfect routes for all nine bonus cartridges in both emulators. Normal campaign unlock and return have separate evidence for each stage.
+
+### Bonus routes after the landing-damage update
+
+All nine ordinary bonus entrance recordings reached perfect completion (state 6) on the updated GP02 assets in the host simulator. Every campaign field present in the earlier host trace matched at every row, including health, room, position, time, treasure and score. The checks ran against the assembled campaign’s bonus directories. The prior emulator receipts above use the earlier converted assets.
+
+| Bonus | Treasures | Score | Host states matched |
+| --- | ---: | ---: | ---: |
+| 1 | 20 | 20,000 | 1,085 |
+| 2 | 82 | 46,500 | 2,132 |
+| 3 | 58 | 33,500 | 2,475 |
+| 4 | 107 | 60,000 | 3,247 |
+| 5 | 29 | 29,000 | 2,090 |
+| 6 | 58 | 37,000 | 5,279 |
+| 7 | 32 | 22,000 | 2,852 |
+| 8 | 48 | 30,000 | 3,953 |
+| 9 | 30 | 30,000 | 1,570 |
+
+The nine perfect-result ares replays each started the expected retail music track once at the requested full volume. The assembled cartridge build also checked all 13 bonus rooms against their retail music commands. See [bonus music and alternate boss starts](../../../N64_AUDIO.md#bonus-music-and-alternate-boss-starts).
+
+### Perfect-route audio and frame pacing
+
+The retained direct-entry ares runs presented every submitted framebuffer. Six routes averaged at least 30 completed frames per second. WHIRL, ANGLES and GEMBOX missed that target. These measurements belong to the cartridge builds used for the original perfect routes. They establish baselines for checking later renderer changes.
+
+| Bonus | Presented frames | Average fps | Peak memory footprint (bytes) |
+| --- | ---: | ---: | ---: |
+| 1 | 814 | 31.25 | 3,405,824 |
+| 2 | 1,073 | 24.86 | 3,684,352 |
+| 3 | 1,238 | 31.27 | 3,663,872 |
+| 4 | 1,624 | 26.88 | 3,880,960 |
+| 5 | 1,777 | 31.24 | 3,602,432 |
+| 6 | 2,641 | 31.27 | 3,831,808 |
+| 7 | 1,426 | 31.26 | 3,618,816 |
+| 8 | 1,977 | 31.26 | 3,627,008 |
+| 9 | 785 | 23.98 | 3,770,368 |
+
+The mixer submitted 14,533,632 stereo frames across the nine runs, with zero reported clips or underruns. The cached PCM matched the audio interface buffer in all 30,720 channel samples audited per run. Re-extracting the four capture windows per stage yielded 36 non-silent stereo excerpts of 64,000 frames each. Comparing the mixed gameplay openings to isolated music renders did not pass the project's music-only waveform gate. The captured audio establishes delivery and level, while musical fidelity during gameplay remains a separate listening and comparison task.
+
+For a current GEMBOX comparison, the rebuilt host replay matched all 1,570 reference states, including the 30/30 finish, with zero position error. Current cartridge timing still needs a fresh measurement.
+
+### Slow windows within the perfect routes
+
+The 1,000-input progress records expose a fourth stage with a local slowdown. TOP averaged 31.24 fps overall but submitted only 29.47 fps over the first 1,000 inputs. WHIRL fell below 30 in all three measured intervals (lowest 23.70 fps), ANGLES in all four (25.85), and GEMBOX in both (22.51). Every submitted frame finished by each route's final fence. These historical builds counted submissions at intermediate boundaries. Current perfect-route builds also record completed frames at those boundaries.
+
+In the historical GEMBOX profile, room lighting missed its cache on all 785 draws. Shading the 146 packed vertex pairs took 6.20 seconds of the 32.73-second run. The draw section peaked at 59.18 ms at input 392. The pipeline completion fence peaked at 24.53 ms at input 412. Section durations can overlap. WHIRL and ANGLES likewise recorded zero full room-light cache hits.
+
+A fresh perfect route from the bonus clock script writes its measurements to the private output directory as `pacing.json`. To require the 8 MiB peak-memory budget and at least 30 completed fps over the route and each measured interval, run `python3 n64/tools/bonus_route_pacing.py OUT/ares/log.txt OUT/rom.csv --require-budget`.
+
+### Bonus clears and cold loads with first-person controls
+
+The portable host replayed all nine bonus stages from the integrated campaign's staged level files with first-person controls enabled. Each reached the perfect-results screen with every treasure and at least one hat. A second host process restored a fresh save halfway through each of the first eight routes and reproduced every subsequent gameplay row through results.
+
+In GEMBOX the old control script tried to kick while looking down. It died with six gems. The revised script raises the view with the ordinary look-up control before resuming the kick. Two independently recorded clears produced identical controller recordings and gameplay traces. Each collected all 30 gems in 1,581 inputs (25.296 seconds of stage time), with 30,000 points, 0.30 health and one hat. Four separate cold loads reproduced the remaining trace exactly, including a save on either side of a three-gem pickup. These checks exercise the host simulation and portable save format. Cartridge timing and physical controls require their own runs.
+
+### First-person player assets in standalone bonus cartridges
+
+On virtual Android the standalone GEMBOX diagnostic stopped on its first draw. The captured CPU assertion identified the missing file as `rom:/player/objects.bin`. The standalone bonus builder now stages the shared first-person model, clips, lighting, texture table and seven sprites when first-person controls are enabled. Both the interactive and replay ROMs built by the command below contained all eleven files at the paths used by the renderer. Each file extracted from each ROM matched the staged source byte for byte. The host collected 30/30 gems for 30,000 points in 1,581 inputs. A fresh cartridge gameplay check is pending.
+
+```sh
+MR64_PLAYER_OPENING=1 MR64_ROOM_LIGHTING=flat bash scripts/n64/bonus_clock.sh bonus9 build/first-person-bonus9 '' perfect
+```

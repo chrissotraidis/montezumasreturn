@@ -81,6 +81,9 @@ from pathlib import Path
 import struct, sys
 Path(sys.argv[1]).write_bytes(b"MR64RP01"+struct.pack(">IfH",1,.016,0))
 PY
+if [[ $mode == host-perfect && $(head -c 8 "$out/assets/gameplay.bin") == MR64GP02 ]]; then
+    fixture=fixtures.dragonfly_perfect_landings
+fi
 export MR64_START_FIRST=1 MR64_LEVEL_NAME="$stage"
 export MR64_SIM_BINARY="$out/sim" MR64_SIM_LEVEL="$out/assets/level.bin" MR64_SIM_RECORDING="$out/neutral.bin"
 bash scripts/n64/sim.sh "$out/sim.log" >"$out/sim-build.log"

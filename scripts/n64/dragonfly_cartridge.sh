@@ -55,6 +55,10 @@ case $action in
         python3 n64/tools/check_audio_counters.py "$log" >"$out/audio.json" || status=1
         python3 n64/tools/check_residency.py "$host/assets" "$log" >"$out/residency.json" || status=1
         python3 n64/tools/av_log.py "$log" "$out/captures" >"$out/av.json" || status=1
+        if [[ -n ${6:-} ]]; then
+            [[ $layout != alternate ]] || { echo "WENTER comparison requires the normal layout" >&2; exit 2; }
+            python3 n64/tools/check_dragonfly_opening_view.py "$6" "$out/captures/opening.png" >"$out/opening-view.json" || status=1
+        fi
         python3 n64/tools/check_profile.py "$log" ${profile[@]+"${profile[@]}"} --completion 'ok Dragonfly boss and exit' >"$out/profile.json" || status=1
         exit "$status"
         ;;

@@ -134,22 +134,8 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
         const int i=p->bodies->moving[m];
         body_t *b=&p->bodies->list[i];
         if (!b->driven) continue;
-        int role=ANIM_IDLE,room=b->inst->room;
-        float speed=0;
-        uint32_t pulse=0;
         const int actor=p->actor_of[i];
-        if (actor>=0) {
-            const actor_t *a=&p->actors->list[actor];
-            room=a->room;
-            speed=sqrtf(a->v[0]*a->v[0]+a->v[2]*a->v[2]);
-            if (a->awake && speed>.1f) role=speed>a->def->walk_speed+.1f ? ANIM_RUN : ANIM_MOVE;
-            if (!a->awake && (a->def->flags&ACTOR_ASLEEP)) role=ANIM_SLEEP;
-            if ((a->def->kind==ACTOR_FLYER && a->awake) || a->cooldown>.7f) {
-                role=ANIM_ATTACK; pulse=(uint32_t)a->bitten;
-            }
-            if (a->hit_active) { role=ANIM_HIT; pulse=a->hit_pulse; }
-            if (!a->alive) role=ANIM_DEATH;
-        }
+        const int room=actor>=0 ? p->actors->list[actor].room : b->inst->room;
         bool active=false;
         for (int k=0;k<seen_count;++k) active|=room==seen[k];
         // A controller can cross out of a seen room on this tick. Finish its
@@ -160,8 +146,22 @@ void poses_step(poses_t *p,float dt,const int *seen,int seen_count) {
         bool turned=actor>=0 && (!p->actor_angles || p->actor_angles[actor][0]!=p->actors->list[actor].yaw ||
                                  p->actor_angles[actor][1]!=p->actors->list[actor].pitch);
         b->pose_active=active || turned || (b->parent && b->parent->driven && b->parent->pose_active);
-        if (active && animations_bound(p->animations,i))
-            animations_control(p->animations,i,role,dt,speed,pulse);
+        if (!active || !animations_bound(p->animations,i)) continue;
+        int role=ANIM_IDLE;
+        float speed=0;
+        uint32_t pulse=0;
+        if (actor>=0) {
+            const actor_t *a=&p->actors->list[actor];
+            speed=sqrtf(a->v[0]*a->v[0]+a->v[2]*a->v[2]);
+            if (a->awake && speed>.1f) role=speed>a->def->walk_speed+.1f ? ANIM_RUN : ANIM_MOVE;
+            if (!a->awake && (a->def->flags&ACTOR_ASLEEP)) role=ANIM_SLEEP;
+            if ((a->def->kind==ACTOR_FLYER && a->awake) || a->cooldown>.7f) {
+                role=ANIM_ATTACK; pulse=(uint32_t)a->bitten;
+            }
+            if (a->hit_active) { role=ANIM_HIT; pulse=a->hit_pulse; }
+            if (!a->alive) role=ANIM_DEATH;
+        }
+        animations_control(p->animations,i,role,dt,speed,pulse);
     }
     bodies_sync(p->bodies);
 }
