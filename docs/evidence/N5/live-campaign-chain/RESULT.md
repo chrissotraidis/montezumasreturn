@@ -995,6 +995,44 @@ Treasure left: FLOWER 18, RBOSS 12, PURDIE 8, SWEEP 6, INTOIT 6, F 5,
 WELCOME 4, SPINDY 3, SHOOT 2, SPIRAL 1.
 
 
+## December 2, 2026: the 12 RBOSS treasures, and why FLOWER is still open
+
+`scripts/fixtures/rat_arena_ring.py` builds on `rat_vator_pearls`. After
+the Boss Rat falls, 12 treasures appear one at a time, about 2 s apart, in a
+12-unit circle around the arena centre (151.0, 12.0) on the outer floor. None
+are listed before the award, which is why the old route left them all. Max
+now follows the circle (radius 11.9) toward each treasure as it appears. A
+straight line would cross the island. He takes all 12 in about 25 s, then
+returns to the island and the hatch as before.
+
+`bash scripts/n64/live_stage_route.sh build/n64/campaign-assets/clean-camp/converted/christ christ rat_arena_ring LABEL RATEND`
+clears RATEND with **43/84**, 32,300 points and one death.
+
+Treasure left: FLOWER 18, PURDIE 8, SWEEP 6, INTOIT 6, F 5, WELCOME 4,
+SPINDY 3, SHOOT 2, SPIRAL 1.
+
+**FLOWER (18), not solved.** Each flower holds a ring of 8 pearls and a gem.
+The ring (`PEARLIN`/`RPEARL`) circles at radius 1.0, 1 rad/s, at y 3.40,
+and the gem sits at the centre at y 4.52. A pearl's pickup radius (0.6) plus
+Max's (0.5) is 1.1. So one pass through the exact centre (116.01 or 126.01,
+z 7.427) at y 2.95–3.85 would take all 8 pearls and the gem at once.
+
+The flower key (`PETZONE`) tilts the six `GOLD` petals open, then raises
+them 4 units. `PETAL.VRX` is chair-shaped. The seat runs from radius
+2.66 to 4.49, with Max's centre at y 4.44. The backrest is a wedge from
+radius 1.51 (y 4.12) up to a vertical face at radius 2.66, topped at y 6.01:
+2.06 above the seat, about twice Max's jump height. Six probe dives from the
+petals passed closest to the centre at 1.75–2.15 units while Max was at ring
+height. Each time he slipped between petals and fell to the pit floor. That
+costs 0.11 health; the route's existing floor-bumper recovery handles it.
+
+What could still work: a start point above y 6 near a centre (the backrest
+tops, or the large conch between the flowers at about (121.0, 6.5, 8.9)), or
+reaching a backrest top while the petals rise after the key. The probe is
+kept outside the tree at `/tmp/mr64-rat_flower_rings.py`.
+
+
+
 **Halls** (`halls_live_finish`, `wood`): finishes with **18/69**, 32,000 points,
 two deaths. Left: FALLING 18, CREPE 8, ARENA 7, FLIP 4, CONMAN 3, GEER 3,
 SKIING 3, WHEELS 3, ROUND 2.
