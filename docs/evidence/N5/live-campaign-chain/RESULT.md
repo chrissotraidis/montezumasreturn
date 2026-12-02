@@ -931,3 +931,29 @@ the statue room through its side door without any key.
   original, or a hint from someone who has solved it. Until then Cat Caves
   stays at 81/88.
 
+
+
+## December 2, 2026: per-stage treasure runner; Rat Race route restored
+
+`bash scripts/n64/live_stage_route.sh CONVERTED/LEVEL LEVEL FIXTURE LABEL [END_ROOM]`
+runs any stage's host route at the playable 16 ms clock and lists the treasure
+it leaves (`sim_feedback.py` prints `remaining treasure` rows).
+
+**Rat Race.** On current `main` `rat_n64_landings` missed the third fork ramp
+in room F. `git bisect` (converting `christ` with each commit's tools) gave the
+same first bad commit as Cat Caves, `ad94519`. The camera angle during the
+entrance drop changes which rooms count as visible, and the moving blocks over
+the third fork ramp (a 98-tick cycle between y 3.42 and 6.42 at x 95.01,
+z −26.21) and the VATOR lift start when their rooms are seen. So their phase
+shifted, and Max met the descending block mid-jump. The route now waits 1.20 s in
+THEREST (`RatPortableOpening.corridor_wait`). 1.04 s misses the ramp; 1.12 s and
+1.28 s clear the forks but miss the lift ascent. With 1.20 s the route clears
+RATEND with **14/84**, 17,800 points and one death.
+
+Treasure left: VATOR 18, FLOWER 18, RBOSS 12, PURDIE 7, INTOIT 6, SWEEP 6,
+F 5, WELCOME 4, SPINDY 3, SHOOT 2, SPIRAL 1.
+
+**Halls** (`halls_live_finish`, `wood`): finishes with **18/69**, 32,000 points,
+two deaths. Left: FALLING 18, CREPE 8, ARENA 7, FLIP 4, CONMAN 3, GEER 3,
+SKIING 3, WHEELS 3, ROUND 2.
+
