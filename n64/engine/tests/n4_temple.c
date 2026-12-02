@@ -1384,6 +1384,7 @@ int main(void) {
     t3d_init((T3DInitParams){});
 #ifdef MR64_CATCHUP
     level_light_half_rate=true;
+    animations_fast_draw=true;
 #endif
 #ifdef MR64_PROFILE
     player_clock=physics_clock;

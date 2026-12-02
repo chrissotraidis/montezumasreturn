@@ -744,3 +744,51 @@ NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab
 leaves Max on the lower ledges. The perfect route (`temple_perfect_slide`),
 which the release checks use, passes.
+
+### Drawing the RBOSS rats (December 2, 2026)
+
+Per-room submission timing in the RBOSS catch-up replay shows the time is in
+drawing objects in the arena: 7.7 ms per frame, against 2.1 ms for the room
+mesh. Timing each drawn object showed that three or four animated rats
+(`RAT` and `BRAT`, 27 joints each) cost about 2.6 ms apiece per frame. Almost
+all of that is sampling their limb animation for drawing, about 66 µs per joint.
+Only 13% of those samples hit the shared pose cache, because every rat is on
+its own frame. An experiment that drew the limbs in their rest pose (wrong,
+not kept) ran at **30.03 fps**, so this sampling is the whole remaining gap.
+
+The player ROMs (`n4_play`, `n5_campaign_play` and the `n4_ac_catchup`
+probe, where `MR64_CATCHUP` is defined) now set `animations_fast_draw`.
+Limb sampling for drawing then interpolates rotations with normalized lerp
+and Kapoulkine's corrected blend factor ("onlerp"). Across spans from 0 to
+180 degrees it stays within 0.045 degrees of the exact slerp, with no `acosf`
+or `sinf`. Spans with a negative quaternion dot, none of which occurred here,
+keep exact slerp.
+
+- Gameplay sampling, attachment bones, the host and every fixed-tick evidence
+  ROM still use the exact path. The approximate samples never enter the
+  shared cache.
+- On the N64 the animation reader now loads big-endian words directly
+  instead of assembling bytes. This gives the same bits.
+- The fixed-tick RBOSS replay still passes its exact check with the same
+  final picture, `1260fdd5…`. All 244 core tests pass.
+
+| Room (ares, catch-up + half-rate lighting) | Before | After |
+| --- | --- | --- |
+| Rat Race RBOSS | 25.65 fps | **27.20 fps** |
+| Temple FLEX | 29.49 fps | 29.36 fps |
+| Temple PLACE | 31.31 fps | 31.30 fps |
+
+Each ares result repeats exactly on a rerun. FLEX is 0.13 fps lower: its
+drawn keys sometimes hit the exact cache, which the drawing path now skips.
+A version that probed the exact cache and kept a small cache for drawn
+samples gave FLEX 29.44 but cost RBOSS 0.7 fps, so it was dropped.
+
+Even without trig, a drawn sample still costs about 40 µs in ares. About 3 µs
+goes to finding the track, 17 µs to the key search and position curve, and
+25 µs to the three quaternion blends. The arithmetic is only a few hundred
+VR4300 cycles, so the rest is probably ares's cost model for this code,
+together with memory traffic. Real-console timing may differ either way.
+Reaching 30 fps in RBOSS in ares would need fewer drawn samples (for example
+updating limbs at half rate). That changes how the rats look, so it has not
+been done. The diagnostic patch is kept at
+`/tmp/mr64-anim-draw-diagnostics.patch`, outside the tree.
