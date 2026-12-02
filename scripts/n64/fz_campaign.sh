@@ -23,8 +23,10 @@ rev=$(python3 -c 'import json;print(json.load(open("third_party/deps.lock.json")
 t3d_rev=$(python3 -c 'import json;print(json.load(open("third_party/deps.lock.json"))["tiny3d"]["revision"])')
 export SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 # The stamp names both the libdragon revision and the patch contents, so an
-# updated patch rebuilds the SDK.
-stamp="$sdk/stamp-$rev-$(shasum -a 256 "$patch" | cut -c1-12)"
+# updated patch rebuilds the SDK. "pm1": built with checkout-independent paths.
+stamp="$sdk/stamp-$rev-$(shasum -a 256 "$patch" | cut -c1-12)-pm1"
+prefix_cc="$mr64_repo/scripts/n64/fz/prefix_map_cc.sh"
+export MR64_FZ_SDK="$sdk" MR64_FZ_REPO="$mr64_repo"
 
 if [[ ! -f $stamp ]]; then
     mkdir -p "$sdk"
@@ -36,10 +38,10 @@ if [[ ! -f $stamp ]]; then
     ( export N64_INST="$sdk/inst" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH"
       make -C "$sdk/libdragon/boot" -B PROD=1 >/dev/null
       ( cd "$sdk/libdragon/boot" && xxd -i bin/ipl3_prod.z64 | sed 's/bin_ipl3_prod_z64/default_ipl3/' >../tools/ipl3.h )
-      make -C "$sdk/libdragon" -j8 install tools-install >"$sdk/sdk-build.log" 2>&1 )
+      make -C "$sdk/libdragon" -B -j8 CCACHE="$prefix_cc" install tools-install >"$sdk/sdk-build.log" 2>&1 )
     [[ $(git -C ref/tiny3d rev-parse HEAD) == "$t3d_rev" ]] || { echo "ref/tiny3d is not at $t3d_rev" >&2; exit 1; }
     rsync -a --delete --exclude build --exclude .git ref/tiny3d/ "$sdk/tiny3d/"
-    N64_INST="$sdk/inst" PATH="$sdk/inst/bin:$PATH" make -C "$sdk/tiny3d" -j8 >"$sdk/t3d-build.log" 2>&1
+    N64_INST="$sdk/inst" PATH="$sdk/inst/bin:$PATH" make -C "$sdk/tiny3d" -B -j8 CCACHE="$prefix_cc" >"$sdk/t3d-build.log" 2>&1
     touch "$stamp"
 fi
 
@@ -52,12 +54,15 @@ header="$sdk/libdragon/boot/bin/ipl3_fztramp.z64"
 
 out="$mr64_repo/build/n64/campaign-assets/$label"
 mkdir -p "$(dirname "$out")"; mkdir "$out"
-N64_INST="$sdk/inst" T3D_INST="$sdk/tiny3d" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH" \
+export N64_INST="$sdk/inst" T3D_INST="$sdk/tiny3d" PATH="$sdk/inst/bin:$mr64_repo/local/n64/venv/bin:$PATH"
+export MR64_FZ_SDK="$sdk" MR64_FZ_REPO="$mr64_repo"
 # MR64_PLAYER_OPENING=1 matches the release campaign (Max's visible body).
+# CCACHE inserts checkout-independent path maps (scripts/n64/fz/prefix_map_cc.sh).
 MR64_PLAYER_OPENING="${MR64_PLAYER_OPENING:-1}" \
 MR64_RDP_COMPAT=1 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat MR64_INCLUDE_TEST_RECORDINGS=0 \
     make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
     BUILD_DIR="$out/obj" FS_ROOT="$staged" N64_ROM_HEADER="$header" N64_ROM_ELFCOMPRESS=0 \
+    CCACHE="$mr64_repo/scripts/n64/fz/prefix_map_cc.sh" \
     -j8 n5_campaign_play.z64 >"$out/build.log" 2>&1
 cp "$out/n5_campaign_play.z64" "$out/Campaign-FZ.z64"
 shasum -a 256 "$out/Campaign-FZ.z64"
