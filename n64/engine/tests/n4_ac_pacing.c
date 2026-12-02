@@ -7,6 +7,9 @@
 #include "../input_n64.h"
 #include "../level.h"
 #include "../player.h"
+#ifdef MR64_PROFILE
+#include "../profile.h"
+#endif
 
 enum { AC_WARM = 128, AC_MEASURE = 1024 };
 static uint16_t ac_buttons[AC_WARM + AC_MEASURE];
@@ -101,6 +104,11 @@ static void ac_after_draw(const level_t *level, const player_t *player, float se
     ac_lighting(level, false);
     if (!image) harness_done("fail AC final frame");
     debugf("MR64 AC final_frame=%lu\n", (unsigned long)(frame - 1));
+#ifdef MR64_PROFILE
+    profile_report();
+    debugf("MR64 physics bodies_us=%lu sweep_us=%lu jump_us=%lu\n", (unsigned long)player_time_bodies,
+           (unsigned long)player_time_sweep, (unsigned long)player_time_jump);
+#endif
     harness_dump_saved(image, frame - 1);
     harness_done(frames == AC_MEASURE / 2 ? "ok AC pacing sample" : "fail AC frame count");
 }
