@@ -906,3 +906,18 @@ the statue room through its side door without any key.
   statue's top (41.29, 0.6 above the walkway) inside x 126.78–127.18,
   z 272.55–273.17. How the original lifts it there is the remaining question.
 
+
+- **The gems cannot be reached over the wall.** Staying on the third pedestal,
+  the original's bumper throws Max to y 51.3. Steering for the gem corridor, he
+  stayed at x 128.014 for the whole flight, 5 units above the top of John's
+  wall, and landed on the south walkway at (128.01, 41.20, 273.55) with full
+  health (`build/native/cat-statue-bump-01`). The corridor is sealed to full
+  height by the room. Only John's Wall rising opens it: its path lifts it
+  2 × 0.898 = 1.80, leaving a 1.84-unit gap above the walkway. So the statue-head
+  puzzle must be solvable in the original.
+- The invisible `shnstop` plate stands at x 127.35 on John's top, spanning
+  John's depth (z 272.45–273.09). A head rolling *east* along John's top
+  comes to rest at x ≈ 127.0, inside the trigger. So the head is meant to arrive on John's top
+  from the west, at John's height. Next: push the head around the ring in the
+  original and watch what happens at John's west end.
+
