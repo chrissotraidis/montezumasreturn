@@ -7,8 +7,8 @@ The repository stays private until the owner decides to publish it.
 
 | Part | State |
 | --- | --- |
-| Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). Last `player-check.sh` pass: November 15 on `6dc6c99`. `main` has changed since (Harkinian Pad touch controls, Mac candidate `d0faba1`), so re-run both checks before publishing. |
-| N64 ROMs | **Not in PadMint.** The N64 source is on `codex/n64-temple-slide`, not `main`. PadMint's schema accepts only `ios`, `macos`, `android`, `windows` and `linux` targets. Choose either an `android` target whose output is the ROM ZIP (the KartPad data-only pattern) or a new PadMint target, then add a `padmint-build.sh` path that prepares the pinned libdragon/tiny3d SDK and runs `demo.sh`, `campaign_assets.sh`, `fz_campaign.sh`, `fz_temple.sh` and the two packagers. |
+| Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
+| N64 ROMs | **Not in PadMint.** The N64 source is on `main` since December 2. PadMint's schema accepts only `ios`, `macos`, `android`, `windows` and `linux` targets. Choose either an `android` target whose output is the ROM ZIP (the KartPad data-only pattern) or a new PadMint target, then add a `padmint-build.sh` path that prepares the pinned libdragon/tiny3d SDK and runs `demo.sh`, `campaign_assets.sh`, `fz_campaign.sh`, `fz_temple.sh` and the two packagers. |
 | Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
 
 See [RESUME_HERE.md](RESUME_HERE.md#next-goal-loop-copy-this-to-start) for the
