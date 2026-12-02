@@ -1,5 +1,10 @@
 # Finish the N64 beta and verify the native Mac release
 
+> **Superseded for resuming work by [RESUME_HERE.md](RESUME_HERE.md)
+> (December 1, 2026 wrap-up).** This goal ran on December 1; the FZ failure it
+> starts with is fixed on virtual Android for both the campaign and the
+> standalone Temple. Keep this page for its loop rules and history.
+
 Use the following as the next bot’s goal.
 
 > Deliver a reproducible, privately playable standalone Temple ROM, full N64 campaign ROM and native Apple Silicon Mac app from the owner’s U.S. V1.29W disc. Make the campaign work in the stock Android M64Plus FZ app the owner uses. Keep the working RetroArch and desktop paths healthy. Verify ordinary play, saves, sound, rendering, pacing and the ending. Bring player instructions and release status into agreement with the exact builds tested. Continue through independent work while hardware or owner tests are pending.

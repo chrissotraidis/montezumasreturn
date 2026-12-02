@@ -3,6 +3,17 @@
 Montezuma's Return! is ready to be built by PadMint but is **not listed**.
 The repository stays private until the owner decides to publish it.
 
+## Status at the December 1, 2026 wrap-up
+
+| Part | State |
+| --- | --- |
+| Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). Last `player-check.sh` pass: November 15 on `6dc6c99`. `main` has changed since (Harkinian Pad touch controls, Mac candidate `d0faba1`), so re-run both checks before publishing. |
+| N64 ROMs | **Not in PadMint.** The N64 source is on `codex/n64-temple-slide`, not `main`. PadMint's schema accepts only `ios`, `macos`, `android`, `windows` and `linux` targets. Choose either an `android` target whose output is the ROM ZIP (the KartPad data-only pattern) or a new PadMint target, then add a `padmint-build.sh` path that prepares the pinned libdragon/tiny3d SDK and runs `demo.sh`, `campaign_assets.sh`, `fz_campaign.sh`, `fz_temple.sh` and the two packagers. |
+| Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
+
+See [RESUME_HERE.md](RESUME_HERE.md#next-goal-loop-copy-this-to-start) for the
+next goal, which covers this work.
+
 ## What the recipe does
 
 [`padmint.json`](../padmint.json) declares one input, the player's own U.S.
