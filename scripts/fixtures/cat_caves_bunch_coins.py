@@ -64,7 +64,30 @@ class CatCavesBunchCoins(CatCavesLowerCave):
         self.checkpoint(f"BUNCHALZ shelf coin: treasure {before}->{self.row['treasure']}")
         if int(self.row["treasure"]) <= before:
             raise ValueError("missed the BUNCHALZ shelf coin")
+        yield from self.shelf_pearl()
         yield from self.point(87.73, 345.75, tol=.22)
+
+
+    def pearl(self, number):
+        return next((e for e in self.frame.entities.get("TREASURE", ())
+                     if e["home_room"] == "BUNCHALZ" and int(e["object"]) == number), None)
+
+    def shelf_pearl(self):
+        """The last orbiting pearl swings over the shelf's north edge at x 85.97."""
+        if self.pearl(11) is None:
+            return
+        yield from self.point(85.97, 347.85, tol=.15)
+        deadline = self.t + 8
+        while self.t < deadline and self.pearl(11) is not None:
+            e = self.pearl(11)
+            if float(e["z"]) < 349.1:
+                yield from self.air_point(85.97, 347.85, duration=.7, jump_hold=.5)
+                yield from self.hold(.2)
+            else:
+                yield ()
+        self.checkpoint(f"BUNCHALZ shelf pearl: collected={self.pearl(11) is None}")
+        if self.pearl(11) is not None:
+            raise ValueError("missed the last BUNCHALZ pearl")
 
 
 control = CatCavesBunchCoins().control
