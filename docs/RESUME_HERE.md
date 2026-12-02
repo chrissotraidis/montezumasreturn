@@ -123,8 +123,9 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    into one 32 ms tick when a slow room falls behind (`MR64_CATCHUP`). In
    ares FLEX went 26.47 → 29.64 fps, AC 27.43 → 31.26, PLACE 23.46 → 28.95 and then 31.31 with half-rate room lighting, at close to real-time speed
    ([profiling](N64_PROFILING.md#catch-up-ticks-for-players-in-slow-rooms-december-2-2026)).
-   Rat Race RBOSS: 18.80 → 25.65 fps (campaign rooms now run in the same
-   harness). Other campaign rooms, real phones and consoles are still to be
+   Rat Race RBOSS: 18.80 → 25.65 fps; Dragonfly WRITE 23.19 → 31.48; Cat
+   NEWJAG and CHURLZ at 31.2 (campaign rooms now run in the same harness).
+   The Lair and Dragonfly host routes fail on current main and need repair. Other campaign rooms, real phones and consoles are still to be
    measured. Earlier note: Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
 3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast

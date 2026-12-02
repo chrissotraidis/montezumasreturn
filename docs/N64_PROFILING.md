@@ -707,6 +707,33 @@ the original updates rooms it drew, so they keep moving. None of the posed
 bodies' results contain denormal floats. The diagnostic counters are kept at
 `/tmp/mr64-body-diagnostics.patch`, outside the tree.
 
+**More campaign rooms (ares, same harness).**
+
+| Stage | Room | Start tick (route) | 16 ms ticks | Catch-up + half-rate lighting |
+| --- | --- | --- | --- | --- |
+| Cat Caves | NEWJAG (boss) | 53,000 (`cat-cartlog-01`) | 31.24 fps* | 31.24 fps |
+| Cat Caves | CHURLZ | 24,000 (`cat-cartlog-01`) | 30.59 fps | 31.25 fps |
+| Dragonfly | WRITE | 5,600 (`dragonfly_live_finish`) | 23.19 fps | 31.48 fps |
+
+\* The Cat Caves replay runs, but drifts about 1.4 units from the host route,
+so it fails the exact check.
+
+CCBHALLZ, the slowest Cat room in the earlier campaign report, is a hallway
+the route passes through too quickly to sample.
+
+**Host routes that fail on current `main`:**
+
+- Lair: `lair_n64_landings` (fight timeout, tick 5,930), `lair_n64_live`
+  (lost a life, 15,514) and `lair_n64_complete` (guard fight, 7,234).
+- Dragonfly: `dragonfly_live_finish` expected DROPIT and found JOINT at
+  45,389.
+- Spikes: `spikes_n64_complete` needs its own runner (`swimming.sh`
+  entity list), not `live_stage_route.sh`.
+
+The likely cause is the same moving-platform phase drift as Rat Race and Cat
+Caves. Until they pass, the Lair boss (HBOSS) and Spikes (SKBROOM) cannot be
+sampled.
+
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
 pickup, about 2.3 s earlier than the perfect route, and the rocking slab
