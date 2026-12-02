@@ -125,7 +125,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    ([profiling](N64_PROFILING.md#catch-up-ticks-for-players-in-slow-rooms-december-2-2026)).
    Rat Race RBOSS: 18.80 → 25.65 fps; Dragonfly WRITE 23.19 → 31.48; Cat
    NEWJAG and CHURLZ at 31.2 (campaign rooms now run in the same harness).
-   The Lair and Dragonfly host routes fail on current main and need repair. Other campaign rooms, real phones and consoles are still to be
+   Lair HBOSS 26.72 → 31.27. The Dragonfly host route fails late on current
+   main; the Lair routes pass when run without MR64_PLAYER_OPENING, like live_lair.sh. Other campaign rooms, real phones and consoles are still to be
    measured. Earlier note: Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
 3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast

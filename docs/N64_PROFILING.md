@@ -723,16 +723,21 @@ the route passes through too quickly to sample.
 
 **Host routes that fail on current `main`:**
 
-- Lair: `lair_n64_landings` (fight timeout, tick 5,930), `lair_n64_live`
-  (lost a life, 15,514) and `lair_n64_complete` (guard fight, 7,234).
+- Lair: these failed only because they ran with `MR64_PLAYER_OPENING=1`. Run
+  as `live_lair.sh` does (option off, staged `un`, `cat-tail.bin`
+  header), `lair_n64_landings` finishes all 49,262 ticks at UNDONE on
+  current `main`.
 - Dragonfly: `dragonfly_live_finish` expected DROPIT and found JOINT at
   45,389.
 - Spikes: `spikes_n64_complete` needs its own runner (`swimming.sh`
   entity list), not `live_stage_route.sh`.
 
 The likely cause is the same moving-platform phase drift as Rat Race and Cat
-Caves. Until they pass, the Lair boss (HBOSS) and Spikes (SKBROOM) cannot be
-sampled.
+Caves. Until they pass, Spikes (SKBROOM) cannot be sampled.
+
+The Lair boss room (HBOSS, tick 40,000 of that route), in the `replay`
+profile to match the route, passes the exact host check at **26.72 fps**. The
+catch-up build runs at **31.27 fps**.
 
 Note: the ordinary `temple_live_finish` host route now times out at the
 NGCAVE portal (tick 1,933). It reaches NGCAVE without the 1,000-point CANNY
