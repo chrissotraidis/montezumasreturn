@@ -921,3 +921,13 @@ the statue room through its side door without any key.
   from the west, at John's height. Next: push the head around the ring in the
   original and watch what happens at John's west end.
 
+
+- **Walking into the head does not move it** in the original
+  (`build/native/cat-statue-push-01`): holding forward from its east side for
+  6 s moved it 0.02 units while Max slid past along the walkway. Only strikes
+  move it, about 0.34 units per punch. Bringing it around the ring would take
+  roughly 80 well-placed punches, and the 0.6 step onto John is still
+  unexplained. This puzzle needs either that long punch sequence tested in the
+  original, or a hint from someone who has solved it. Until then Cat Caves
+  stays at 81/88.
+
