@@ -27,23 +27,15 @@ class CatCavesNativeStatueHead(CatCavesTurtle):
             self.describe("weapon hall")
             yield from self.approach_pedestals()
             self.describe("on the third pedestal")
-            # Ride the pillar bumper and steer over John's wall to the gems.
-            launched = False
-            start = self.t
-            while self.t < start + 7:
-                if not launched:
-                    launched = self.f("player_y") > 45
-                    yield ()
-                    continue
-                yield from self.air_point(129.6, 271.8, duration=.05, jump_hold=0)
-                if int(self.t * 4) != int((self.t - .05) * 4):
-                    self.describe(f"flight y={self.f('player_y'):.2f}")
-            for _ in range(6):
-                yield from self.hold(.5)
-                self.describe("after landing")
-            for z in (274.7, 272.7, 270.7, 268.7):
-                yield from self.point(129.7, z, tol=.3, seconds=3)
-                self.describe(f"gem walk z={z}")
+            yield from self.air_point(126.6, 283.6, duration=1.3, jump_hold=.6)
+            yield from self.hold(2.5)
+            head = next(iter(self.frame.entities.get("STATHEAD", ())))
+            yield from self.point(float(head["x"]) + 1.6, 285.2, tol=.2, seconds=4)
+            yield from self.aim(-1.5708)
+            self.describe("east of the head")
+            for k in range(24):
+                yield from self.hold(.25, "up")
+                self.describe(f"pushing west +{(k + 1) * .25:.2f}s")
             self.done = True
             return
         yield from super().point(x, z, *args, **kwargs)
