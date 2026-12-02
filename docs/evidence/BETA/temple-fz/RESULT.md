@@ -47,3 +47,23 @@ built-in layout:
 Not tested: physical phones, FZ's default GlideN64 or Glide64 profiles with
 this cartridge, and real N64 hardware. Screenshots are private, in
 `build/n64/demo/temple-fz-01/screenshots`.
+
+## Built-in FZ profiles crash this cartridge
+
+After the owner reported that `Temple-FZ.z64` failed on his Android phone
+(symptom and settings not yet known), the same cartridge was started on the
+virtual device with FZ's built-in **GlideN64-Fast** profile (dynamic
+recompiler, `rsp-hle`). The core printed the ROM header, selected
+GLideN64 and rsp-hle, and about 0.9 s later the emulation process died with
+`SIGSEGV` (null pointer) inside `libmupen64plus-core.so`, with
+`0x807f7ec0` in x2/x3/x21: the dynamic recompiler working on the FZ loader
+just below its `0x807F8000` link address. FZ returned to the game list.
+
+Every built-in FZ emulation profile sets `r4300Emulator=2` (dynamic
+recompiler), including Software-Renderer and Parallel, so none of them can
+boot this cartridge. FZ has no per-game automatic profile beyond a hard-coded
+list of retail titles. Only a user-made copy with **Cached interpreter**
+works. Even with a working recompiler, the GlideN64/Glide64 profiles use the
+HLE RSP, which cannot run libdragon's microcode, so a no-setup FZ build would
+need both a recompiler-safe boot path and the Software-Renderer or Parallel
+profile.
