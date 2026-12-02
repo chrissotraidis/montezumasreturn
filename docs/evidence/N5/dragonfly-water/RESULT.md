@@ -182,8 +182,16 @@ at 0.9.
 reaches WATEND in 60,810 ticks with all **60** treasures, 54,500 points, one
 hat and two deaths. With the option off, the route is byte-identical to the
 previous 60,934-tick result. The Temple perfect route and the Rat Race
-`rat_arena_ring` traces are also unchanged. This is a host result; the
-cartridge comparison for the new recording is pending.
+`rat_arena_ring` traces are also unchanged.
+
+Cartridge parity, ares on the Mac: `MR64_PLAYER_OPENING=1 bash
+scripts/n64/dragonfly_cartridge.sh build perfect OUT` now also bundles the
+player assets (the first attempt stopped at tick 2,725 with `fd >= 0`
+because they were missing). The route ROM ran all 60,811 campaign rows with
+a maximum position error of 0.0 against the host recording and logged
+`MR64 Dragonfly defeated_mask=1ff room=WATEND score=54500 lives=1 deaths=2`.
+It drew 30,418 frames in 1,023.7 seconds, about 29.7 fps. Physical console
+and phone playtests are still the owner's.
 
 ### Entrance view against the native Mac renderer
 

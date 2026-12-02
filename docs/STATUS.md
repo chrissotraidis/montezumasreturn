@@ -40,6 +40,8 @@ Ares and Gopher64 both completed the nine default stages from one uninterrupted 
 
 Normal Dragonfly now has a perfect cartridge clear from WENTER. Gopher64 matched all 59,094 states, earned 60/60 treasures and defeated the nine boss enemies for a 54,500-point WATEND finish. [Perfect Dragonfly route](evidence/N5/dragonfly-water/RESULT.md#perfect-normal-dragonfly-exit)
 
+The perfect Dragonfly route also passes with Max's playable body, the release campaign setting. December 2: the ares cartridge matched all 60,811 host ticks exactly and finished WATEND with 60/60 treasures and 54,500 points, at about 29.7 fps. [Perfect Dragonfly with Max's playable body](evidence/N5/dragonfly-water/RESULT.md#perfect-dragonfly-with-maxs-playable-body)
+
 The cartridge and original Mac engine both earned all twelve exterior gems in Bonus 8. Gopher64 finished this route with 30/48 and 21,000 points. [Both drum exteriors](evidence/N5/bonus-stages/RESULT.md#all-twelve-bonus-8-exterior-gems)
 
 The standalone indexed Temple builds cold-loaded each other’s port-one saves in stock RetroArch and Gopher64. Both restored the original CRC and stage clock. [Transfer instructions and receipts](evidence/N64_DEMO/cartridge/RESULT.md#moving-a-temple-pak-between-gopher64-and-retroarch)
