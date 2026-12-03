@@ -1390,3 +1390,7 @@ Max collected the seven remaining HEADER pearls by steering along the horizontal
 ### Lair lower conveyors and hall column
 
 On the fixed 16 ms player host, Max collected all 24 pearls on the lower CONNIE conveyors. He jumped between moving plates to stay under each ring and rode the west turnaround to regain the upper track. At HOPHALLT he dropped through the three remaining pearls and used the original bumper to regain the crossbar. Two runs cleared UNDONE with **83/129**, 59,700 points, full health, three hats and zero deaths. A fresh host build matched all 55,335 inputs and 55,336 states of the shorter route. Input SHA-256 `71183f1f18381d143194d470d81f606c8e471aa403e3f451ae129f3918db006c`. Use stage `un`, fixture `lair_conveyor_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`.
+
+### Circus return through the spiral, Fling pit and Swing Hall
+
+On the fixed 16 ms player host, Max collected all five QSPIRE gems by climbing the spiral and jumping back from the higher steps. He collected the four FLING treasures on the pit floor before taking the recovery jet. On the final SWINGHAL bumper he stayed near the pearl until the top of the arc, then steered to the exit shelf. Two full runs cleared ENDIT with **80/99**, 54,000 points, one hat, two deaths and 0.80 health. A fresh build matched all 52,600 inputs and 52,601 states of the shorter run. Use stage `flingy`, fixture `aztec_return_pearls` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `494244c794f05b70249205a968e3459ea1bf25d12ac58e032865803161990bbc`.
