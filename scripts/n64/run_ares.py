@@ -78,8 +78,21 @@ def decode(header: list[str], rows: dict[int, str], path: Path) -> None:
     image.save(path)
 
 
+def request_macos_quit(pid: int) -> bool:
+    # Cocoa invokes ares's unload handler, which writes the Controller Pak.
+    script = ('function run(args) { ObjC.import("AppKit"); '
+              'return $.NSRunningApplication.runningApplicationWithProcessIdentifier('
+              'Number(args[0])).terminate; }')
+    try:
+        reply = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", script, str(pid)],
+                               capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return reply.returncode == 0 and reply.stdout.strip() == "true"
+
+
 def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], video_sync=False,
-        save_memory=False, save_dir=None, *, expansion_pak=True) -> dict:
+        save_memory=False, save_dir=None, *, expansion_pak=True, quit_on_done=False) -> dict:
     # Verified in the pinned macOS ares v148 driver's UI. An unknown name is
     # retained in settings.bml even when the live backend falls back to None,
     # so reading that file cannot establish which backend actually opened.
@@ -112,6 +125,7 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
     header, rows = None, {}
     pending = b""
     done_at = None
+    quit_requested = False
 
     def lines():
         nonlocal pending
@@ -195,6 +209,8 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
                 # thirty-second host timer. Keep this owned process running
                 # through a complete period before terminating it.
                 done_at = time.monotonic()
+                if quit_on_done and sys.platform == "darwin":
+                    quit_requested = request_macos_quit(proc.pid)
         if header is not None:
             raise ValueError("unterminated framebuffer")
     except (ValueError,IndexError) as error:
@@ -205,6 +221,15 @@ def run(rom: Path, out: Path, timeout: float, audio: str, extra: list[str], vide
             dict(message=str(error),header=header,rows=rows),indent=2)+"\n")
         log.write(result["fatal"]+"\n")
     finally:
+        if quit_requested and result["done"] and not result.get("fatal"):
+            # PTY EOF can precede the wait status. A forced exit never counts.
+            if proc.poll() is None and "memory_flush_wait_seconds" not in result:
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    pass
+            if proc.returncode == 0:
+                result["memory_flush_on_quit"] = True
         proc.terminate()
         try:
             proc.wait(5)
@@ -239,11 +264,15 @@ def main() -> int:
                         choices=("None", "SDL", "OpenAL") if sys.platform == "darwin" else None)
     parser.add_argument("--video-sync", action="store_true", help="pace emulation through video presentation")
     parser.add_argument("--save-memory", action="store_true", help="enable ares autosave and wait through its flush timer")
+    parser.add_argument("--quit-on-done", action="store_true",
+                        help="on macOS request a normal save-and-quit after DONE; otherwise use the autosave timer")
     parser.add_argument("--check-expansion-pak", action="store_true",
                         help="boot the interactive Temple ROM with 4 MiB and verify its Expansion Pak message")
     parser.add_argument("--save-dir", type=Path, help="private persistent emulator save directory")
     parser.add_argument("ares_args", nargs="*")
     args = parser.parse_args()
+    if args.quit_on_done and not args.save_memory:
+        parser.error("--quit-on-done requires --save-memory")
     if not shutil.which(ARES) and not Path(ARES).exists():
         print(f"ares not found: {ARES}", file=sys.stderr)
         return 1
@@ -260,7 +289,7 @@ def main() -> int:
             raise SystemExit(128 + signum)
         signal.signal(signal.SIGTERM, stop)
         result = run(args.rom.resolve(), args.out, args.timeout, args.audio, args.ares_args, args.video_sync,
-                     args.save_memory, args.save_dir, expansion_pak=not args.check_expansion_pak)
+                     args.save_memory, args.save_dir, expansion_pak=not args.check_expansion_pak, quit_on_done=args.quit_on_done)
     print(json.dumps(result, indent=2))
     if args.check_expansion_pak:
         passed = (result.get("begin") == "MR64 BEGIN n4_play ram=4" and
@@ -268,7 +297,7 @@ def main() -> int:
     else:
         passed = result["done"] and " ok" in result["done"]
     return 0 if (passed and not result.get("fatal") and result["audio_configuration_matches"] and
-                 (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31)) else 1
+                 (not args.save_memory or result.get("memory_flush_wait_seconds",0)>=31 or result.get("memory_flush_on_quit"))) else 1
 
 
 if __name__ == "__main__":

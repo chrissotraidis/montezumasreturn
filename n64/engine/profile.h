@@ -11,6 +11,13 @@ void profile_frame(void);
 void profile_progress(uint32_t tick,float stage);
 void profile_pace(float dt,uint32_t tick);
 void profile_report(void);
+typedef struct {
+    uint64_t total_us[PROF_COUNT];
+    uint32_t calls[PROF_COUNT];
+    uint32_t samples,rsp_active,rdp_active;
+} profile_sections_t;
+void profile_sections_read(profile_sections_t *out);
+void profile_sections_report(const profile_sections_t *start,const profile_sections_t *end);
 
 void profile_pipeline(void);
 void profile_present(surface_t *fb,bool wait);

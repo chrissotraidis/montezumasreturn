@@ -15,6 +15,9 @@ enum { AC_MAX_INPUTS = 1152 };
 static uint16_t ac_buttons[AC_MAX_INPUTS];
 static unsigned ac_warm, ac_count;
 static unsigned ac_used;
+#ifdef MR64_PACING_SECTIONS
+static profile_sections_t ac_section_start,ac_section_end;
+#endif
 static uint32_t ac_start, ac_first_frame;
 
 static joypad_inputs_t ac_pad(menu_screen_t screen, unsigned tick) {
@@ -88,6 +91,10 @@ static void ac_after_draw(const level_t *level, const player_t *player, float se
     if (ac_used != 1 && ac_used != ac_warm && ac_used != ac_count) return;
     if (ac_used != 1) rspq_wait();
     const uint32_t now = (uint32_t)get_ticks_us();
+#ifdef MR64_PACING_SECTIONS
+    if (ac_used == 1) profile_start();
+    if (ac_used == ac_count) profile_sections_read(&ac_section_end);
+#endif
 #ifdef MR64_PLAYER_OPENING
     debugf("MR64 pacing pose input=%u jump=%.9f walking=%u gait=%u frame=%.9f strike=%u\n",
            ac_used, player->jump_pose_seconds, player->walking, player->walk_variant,
@@ -100,11 +107,17 @@ static void ac_after_draw(const level_t *level, const player_t *player, float se
            ac_used, player->p[0], player->p[1], player->p[2], player->yaw, seconds);
     if (ac_used == ac_warm) {
         ac_lighting(level, true);
+#ifdef MR64_PACING_SECTIONS
+        profile_sections_read(&ac_section_start);
+#endif
         ac_first_frame = frame;
         ac_start = (uint32_t)get_ticks_us();
         return;
     }
     const uint32_t frames = frame - ac_first_frame, elapsed = now - ac_start;
+#ifdef MR64_PACING_SECTIONS
+    profile_sections_report(&ac_section_start,&ac_section_end);
+#endif
     debugf("MR64 AC frames=%lu elapsed_us=%lu fps=%.6f\n",
            (unsigned long)frames, (unsigned long)elapsed, frames * 1000000.0f / elapsed);
     ac_lighting(level, false);
