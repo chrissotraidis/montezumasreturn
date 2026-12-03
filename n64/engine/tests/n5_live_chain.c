@@ -42,6 +42,18 @@ enum { NORMAL_COUNT=84,
 enum { NORMAL_COUNT=88,
        NORMAL_SCORE=80900, BONUS_COUNT=82, BONUS_SCORE=46500 };
 #define BONUS_SAVED "ok earned Cat bonus perfect and map saved in Lair"
+#elif defined(MR64_CHAIN_HALLS_BONUS)
+#define BONUS_ROOT "rom:/bonus8/"
+#define BONUS_STAGE STAGE_HALLS
+#define AFTER_BONUS STAGE_HALLS
+enum { NORMAL_COUNT=69, NORMAL_SCORE=71000, BONUS_COUNT=48, BONUS_SCORE=30000 };
+#define BONUS_SAVED "ok earned Halls bonus perfect and map saved in Halls"
+#elif defined(MR64_CHAIN_RAT_BONUS)
+#define BONUS_ROOT "rom:/bonus9/"
+#define BONUS_STAGE STAGE_RAT
+#define AFTER_BONUS STAGE_HALLS
+enum { NORMAL_COUNT=84, NORMAL_SCORE=58800, BONUS_COUNT=30, BONUS_SCORE=30000 };
+#define BONUS_SAVED "ok earned Rat bonus perfect and map saved in Halls"
 #else
 #define BONUS_ROOT "rom:/bonus4/"
 #define BONUS_STAGE STAGE_DRAGONFLY
@@ -71,6 +83,12 @@ static unsigned entry_ticks;
 #define CHAIN_DESTINATION STAGE_MONKEY
 #define CHAIN_ENTRY_ROOM "INAPE"
 #define CHAIN_COMPLETE "ok live Temple Cat Lair Dragonfly chain"
+#elif defined(MR64_CHAIN_EARNED_BONUS)
+#ifdef MR64_CHAIN_HALLS_BONUS
+#define CHAIN_DESTINATION STAGE_COUNT
+#else
+#define CHAIN_DESTINATION AFTER_BONUS
+#endif
 #else
 #define CHAIN_DESTINATION STAGE_DRAGONFLY
 #define CHAIN_ENTRY_ROOM "WENTER"
@@ -104,7 +122,8 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
     if (boss_probe_pad(m,tick,&pad)) return pad;
 #endif
 #ifdef MR64_CHAIN_EARNED_BONUS
-    if (bonus_finished && m->stage==AFTER_BONUS) {
+    if (bonus_finished && map_ticks>=10 && m->stage==AFTER_BONUS &&
+        (m->screen==MENU_PLAY || m->screen==MENU_PAUSE)) {
         ++entry_ticks;
         pad.stick_y=entry_ticks>2 && entry_ticks<20 ? 60 : 0;
         pad.btn.start=entry_ticks==21;
@@ -150,7 +169,7 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
             if (map_ticks==2 && (m->selected!=BONUS_STAGE || m->unlocked!=AFTER_BONUS ||
                 !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=(1u<<BONUS_STAGE)))
                 harness_done("fail earned bonus map");
-            pad.btn.d_down=map_ticks==6;
+            pad.btn.d_down=map_ticks==6 && BONUS_STAGE!=AFTER_BONUS;
             pad.btn.a=map_ticks==10;
             return pad;
         }
