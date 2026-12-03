@@ -4,11 +4,12 @@ One row per deliverable, as [the handoff](BETA_FINISH_HANDOFF.md#when-to-call-it
 asks. A row is only as ready as its evidence shows. *Pending* means the
 named test has not run.
 
-Updated December 1, 2026 (wrap-up). Start a new session from
+Updated December 3, 2026. Start a new session from
 [RESUME_HERE.md](RESUME_HERE.md).
 
 | Deliverable | Build / hash | Environment | Action | Result | Evidence | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
+| Room timing samples | December 3 host preparations | 16 ms host simulator on macOS | Compare each prepared replay against its continuous controller trace | All 317 normal and 12 bonus room samples matched every controller input and both endpoint poses. | [Room coverage](N64_PROFILING.md#campaign-room-coverage) | Complete ares timing sweep |
 | December 3 private Android package | `b17ed304`, ZIP `6c3841f8…7c09c` | macOS build, stock FZ 3.0.335 on virtual Android 15 | Rebuild four player ROMs, verify 26 manifest entries, save and cold-load each FZ ROM | Both passed in NGCAVE. Temple CRC `4139bf09`, campaign CRC `b8caf004`. | [Release and virtual-device checks](evidence/BETA/temple-fz/RESULT.md#december-3-private-android-package) | Physical phone, Kishi, console |
 | Earned Rat Race bonus | Private fixed-clock campaign and cold replay cartridges | ares on macOS | New Game through Rat, GEMBOX and cold replay | 84/84 and 30/30, 193 and 8 exact samples. Cold Halls Pak CRC `ba95dd74` matched. | [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares) | Five earned bonuses remain |
 | Earned Cat Caves bonus | Private verification cartridge | ares on macOS | New Game, Cat, WHIRL, Lair Pak, cold map replay | Cat 88/88, WHIRL 82/82, 279 exact Cat samples in the campaign and 69,437 exact states on the standalone cartridge. Generation 1 CRC `19baa61c` matched after restart. | [Receipt](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares) | See current Rat Race row |

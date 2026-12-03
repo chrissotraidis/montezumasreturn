@@ -889,8 +889,14 @@ emulator.
 
 On the 16 ms host, the nine normal stages have continuous controller-driven
 visits suitable for timing in 317 of 331 room records. The nine bonus stages
-have visits in 12 of 13. These counts describe host coverage. The tables
-above report the completed ares measurements.
+have visits in 12 of 13. On December 3, all 329 prepared Controller Pak
+samples passed a second check against the original continuous host traces.
+Each replay used 24–1,152 ordinary controller inputs. Every button value
+matched, the current room stayed the same throughout, and the position,
+yaw and stage clock matched at both the warm-up and final inputs.
+Of these windows, 275 matched a perfect route, 46 a previously recorded
+campaign route and eight one of the four detours below. The ares tables
+give measured cartridge frame rates.
 
 Eight PRELOAD records supply assets. The host routes do not enter Temple's
 BETTY, BOB or SUE, the Circus and Spikes SUE records, or Halls OUTSIDE.
