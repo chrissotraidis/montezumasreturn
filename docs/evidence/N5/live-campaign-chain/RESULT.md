@@ -1183,3 +1183,30 @@ An original Mac statue-head interception also branched from the earned
 pedestal at tick 3411. Max reached (124.81, 41.20, 285.41). The head landed
 at (125.83, 41.03, 285.56) and stayed there when Max moved toward the pit.
 The wall remained closed. This approach did not establish unreachability.
+
+### Three high Cat coins and the Monkey fire ring
+
+The original Mac game collected the high STALFALZ coin on a running jump
+from the back of the third stalactite. Replaying the ordinary Cat inputs to
+tick 4220 put Max at (87.29, 35.09, 249.71). He backed up to (87.5, 248.9),
+faced the coin and ran for 0.56 s before jumping. The treasure counter
+increased at tick 4512, at (88.41, 35.60, 254.24). In CHURLZ, adding forward
+and jump at tick 14743 of the northbound ride collected the far coin at
+tick 14812, at (102.55, 41.04, 313.30). The separate southbound native
+trials have yet to collect the opposite end coin.
+
+On the 16 ms host with the player body enabled, the Cat route took both cart
+end coins on extra rides and returned to the third stalactite after the third
+key. It cleared ENDIT with **84/88**, 76,900 points, three hats, 0.5161 health
+and zero deaths. Only the four SCHNOZRZ wall gems remain. The Monkey route
+jumped along the rotating top FIRECATC deck, collected all sixteen ring
+pearls, defeated Taylor and cleared GONER with **35/113**, 26,600 points
+and 0.40 health. Neither stage has earned its bonus yet.
+
+| Route | Inputs | SHA-256 |
+| --- | ---: | --- |
+| Cat `live_cat_route.sh … high-coins` | 61,313 | `527b2ff5195588c7d0df1a322005dc064d00770eb2b69248518f43dd60142703` |
+| Monkey `live_stage_route.sh … platter monkey_fire_ring LABEL GONER` | 47,495 | `6b89e7106863149320fb587deac0fd310a8e200162f5e339aee4e2cd680aef81` |
+
+Set `MR64_PLAYER_OPENING=1` for both. Independent runs reproduced both
+full input streams and both complete host traces.

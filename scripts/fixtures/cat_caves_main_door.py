@@ -66,6 +66,11 @@ class CatCavesMainDoor(CatCavesThirdKey):
         yield from self.air_point(55.06, 235.78, duration=1.38, jump_hold=0)
         self.checkpoint("east shelf after wind return")
 
+    def cross_stalactite_floor(self):
+        yield from self.point(77.2, 248.0)
+        yield from self.point(82.1, 255.5)
+        yield from self.point(91.78, 255.3)
+
     def return_to_main_door(self):
         yield from self.point(57.60, 235.75, tol=.22)
         yield from self.point(59.55, 235.95, tol=.22)
@@ -75,9 +80,7 @@ class CatCavesMainDoor(CatCavesThirdKey):
         yield from self.point(68.67, 245.34, tol=.22)
         yield from self.point(72.0, 245.35, tol=.22)
         self.checkpoint("returned from the third key to STALFALZ", ("STALFALZ",))
-        yield from self.point(77.2, 248.0)
-        yield from self.point(82.1, 255.5)
-        yield from self.point(91.78, 255.3)
+        yield from self.cross_stalactite_floor()
         yield from self.point(96.44, 261.4)
         yield from self.hop(98.5, 261.42, 32.90, "return ramp foot")
         yield from self.point(98.05, 265.2)
