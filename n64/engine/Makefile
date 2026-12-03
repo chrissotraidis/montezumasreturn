@@ -580,8 +580,10 @@ n4_ac_catchup.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_ac_catchup.elf: $(BUILD_DIR)/tests/n4_ac_catchup.o $(ENGINE)
 
 n4_ac_profile.z64: N64_ROM_TITLE = "MR64 Temple AC profile"
-n4_ac_profile.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
-n4_ac_profile.z64: $(BUILD_DIR)/t1.dfs
+n4_ac_catchup_profile.z64: N64_ROM_TITLE = "MR64 Catchup profile"
+n4_ac_profile.z64 n4_ac_catchup_profile.z64: N64_LDFLAGS += --wrap=sbrk --wrap=sbrk_top --wrap=malloc --wrap=calloc --wrap=realloc --wrap=memalign
+n4_ac_profile.z64 n4_ac_catchup_profile.z64: $(BUILD_DIR)/t1.dfs
+$(BUILD_DIR)/n4_ac_catchup_profile.elf: $(BUILD_DIR)/tests/n4_ac_catchup_profile.o $(BUILD_DIR)/profile.o $(ENGINE)
 $(BUILD_DIR)/n4_ac_profile.elf: $(BUILD_DIR)/tests/n4_ac_profile.o $(BUILD_DIR)/profile.o $(ENGINE)
 
 n4_idle.z64: N64_ROM_TITLE = "MR64 Temple live idle"

@@ -1,6 +1,7 @@
 #include "profile.h"
 #include <libdragon.h>
 #include <malloc.h>
+#include <string.h>
 #include "music.h"
 
 extern char *__heap_end;
@@ -141,6 +142,28 @@ void profile_progress(uint32_t tick,float stage) {
            (unsigned long)tick,stage,(unsigned long)elapsed,(unsigned long)frames,(unsigned long)presented);
 }
 
+static const char *const section_names[]={"player","events","actors","campaign","animation","effects","music","draw",
+                                "display","scene","hud","draw_audio","completion_fence","idle_audio","particles","factories"};
+
+void profile_sections_read(profile_sections_t *out) {
+    disable_interrupts();
+    memcpy(out->total_us,totals,sizeof(totals));
+    memcpy(out->calls,counts,sizeof(counts));
+    out->samples=samples;out->rsp_active=rsp_active;out->rdp_active=rdp_active;
+    enable_interrupts();
+}
+
+void profile_sections_report(const profile_sections_t *start,const profile_sections_t *end) {
+    debugf("MR64 pacing samples=%lu rsp_active=%lu rdp_active=%lu\n",
+           (unsigned long)(end->samples-start->samples),
+           (unsigned long)(end->rsp_active-start->rsp_active),
+           (unsigned long)(end->rdp_active-start->rdp_active));
+    for (int i=0;i<PROF_COUNT;++i)
+        debugf("MR64 pacing section=%s calls=%lu total_us=%llu\n",section_names[i],
+               (unsigned long)(end->calls[i]-start->calls[i]),
+               (unsigned long long)(end->total_us[i]-start->total_us[i]));
+}
+
 void profile_report(void) {
     if (pipelined) rspq_wait(); // Include completion of every submitted frame.
     const uint32_t elapsed=(uint32_t)get_ticks_us()-started;
@@ -151,11 +174,10 @@ void profile_report(void) {
                (unsigned long)completed,(unsigned long)frames,(unsigned long)capture_waits);
     }
     memory_observe(true);
-    static const char *names[]={"player","events","actors","campaign","animation","effects","music","draw",
-                                "display","scene","hud","draw_audio","completion_fence","idle_audio","particles","factories"};
+
     debugf("MR64 profile schema=2 sections=%d\n",PROF_COUNT);
     for (int i=0;i<PROF_COUNT;++i)
-        debugf("MR64 profile section=%s count=%lu total_us=%llu worst_us=%lu worst_tick=%lu\n",names[i],
+        debugf("MR64 profile section=%s count=%lu total_us=%llu worst_us=%lu worst_tick=%lu\n",section_names[i],
                (unsigned long)counts[i],(unsigned long long)totals[i],(unsigned long)worst[i],(unsigned long)worst_tick[i]);
     debugf("MR64 profile elapsed_us=%lu frames=%lu samples=%lu rsp_active=%lu rdp_active=%lu max_gap_us=%lu "
            "dp_clock=%llu dp_busy=%llu dp_pipe=%llu\n",(unsigned long)elapsed,(unsigned long)frames,

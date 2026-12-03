@@ -88,12 +88,16 @@ def prepare(out, sim, level, recording, trace, tick, room="AC", count=MAX_INPUTS
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (warm, count)}))
 
 
-def check(out, log, captures=None, require_submission=False, catch_up=False):
+def check(out, log, captures=None, require_submission=False, catch_up=False, sections=False):
+    if sections and not catch_up:
+        raise ValueError("section measurements require the catch-up profile")
     text = re.sub(r"^mupen64plus: IS64: ", "", log.read_text(), flags=re.M)
     receipt = log.parent.parent / "result.json"
     if receipt.is_file():
         rom = Path(json.loads(receipt.read_text()).get("rom", "")).stem
-        if rom in {"n4_ac_pacing", "n4_ac_catchup"} and catch_up != (rom == "n4_ac_catchup"):
+        modes = {"n4_ac_pacing": (False, False), "n4_ac_catchup": (True, False),
+                 "n4_ac_catchup_profile": (True, True)}
+        if rom in modes and modes[rom] != (catch_up, sections):
             raise ValueError("requested timing mode differs from the recorded cartridge")
     expected = json.loads((out / "expected.json").read_text())
     warm, count = sorted(map(int, expected))
@@ -158,8 +162,27 @@ def check(out, log, captures=None, require_submission=False, catch_up=False):
         if rgb.size != (320, 240) or rgb.getbbox() is None:
             raise ValueError("expected a visible 320 by 240 room frame")
         pixels = hashlib.sha256(rgb.tobytes()).hexdigest()
+    measured_sections = {}
+    activity = {}
+    if sections:
+        activity_rows = re.findall(r"^MR64 pacing samples=(\d+) rsp_active=(\d+) rdp_active=(\d+)$", text, re.M)
+        if len(activity_rows) != 1:
+            raise ValueError("missing measured graphics activity")
+        samples, rsp, rdp = map(int, activity_rows[0])
+        if not samples or max(rsp, rdp) > samples:
+            raise ValueError("invalid measured graphics activity")
+        activity = {"samples": samples, "rsp_active": rsp, "rdp_active": rdp}
+        names = ("player events actors campaign animation effects music draw display scene hud "
+                 "draw_audio completion_fence idle_audio particles factories").split()
+        for name, calls, total in re.findall(r"^MR64 pacing section=(\w+) calls=(\d+) total_us=(\d+)$", text, re.M):
+            if name in measured_sections:
+                raise ValueError(f"repeated measured section {name}")
+            measured_sections[name] = {"calls": int(calls), "total_us": int(total)}
+        if list(measured_sections) != names or not measured_sections["scene"]["total_us"]:
+            raise ValueError("missing measured catch-up section costs")
     return dict(**({"catch_up": True} if catch_up else {}), room=room, frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
-                **({"submission": submission} if submission else {}), final_rgb_sha256=pixels,
+                **({"submission": submission} if submission else {}),
+                **({"sections": measured_sections, "activity": activity} if sections else {}), final_rgb_sha256=pixels,
                 meets_30_fps=frames*1000000 >= 30*elapsed)
 
 
@@ -178,6 +201,7 @@ if __name__ == "__main__":
     audit.add_argument("--captures", type=Path, help="decoded framebuffer directory (defaults to the log directory)")
     audit.add_argument("--require-submission", action="store_true", help="require per-room CPU submission counters")
     audit.add_argument("--catch-up", action="store_true", help="accept changed poses from merged player ticks")
+    audit.add_argument("--sections", action="store_true", help="verify measured-interval CPU section counters")
     args = vars(parser.parse_args())
     if args.pop("command") == "prepare":
         prepare(**args)

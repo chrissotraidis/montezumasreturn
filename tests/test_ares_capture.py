@@ -46,13 +46,13 @@ class AresCaptureTests(unittest.TestCase):
                         runner.decode(header, rows, target)
                     self.assertFalse(target.exists())
 
-    def fake_run(self, directory, program, name, save_memory=False):
+    def fake_run(self, directory, program, name, save_memory=False, quit_on_done=False):
         fake = directory / (name + "-ares")
         fake.write_text("#!" + sys.executable + "\nimport os\n" + program)
         fake.chmod(0o755)
         out = directory / name
         with patch.object(runner, "ARES", str(fake)):
-            result = runner.run(directory / "synthetic.z64", out, 5, "None", [], save_memory=save_memory)
+            result = runner.run(directory / "synthetic.z64", out, 5, "None", [], save_memory=save_memory, quit_on_done=quit_on_done)
         return out, result
 
     def test_cpu_exception_banner_and_detail_fail_without_waiting_for_done(self):
@@ -73,6 +73,17 @@ class AresCaptureTests(unittest.TestCase):
             self.assertIsNone(result['done'])
             self.assertEqual(result['fatal'],'******* CPU EXCEPTION *******')
             self.assertEqual(result['cpu_exception'],result['fatal'])
+
+    def test_normal_quit_receipt_requires_clean_child_exit(self):
+        done = "os.write(1,b'MR64 DONE ok synthetic\\n')\n"
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner.sys, "platform", "darwin"), \
+                patch.object(runner, "request_macos_quit", return_value=True):
+            _, ok = self.fake_run(Path(directory), done, "saved", save_memory=True, quit_on_done=True)
+            self.assertTrue(ok["memory_flush_on_quit"])
+            _, bad = self.fake_run(Path(directory), done + "os._exit(3)", "crashed",
+                                   save_memory=True, quit_on_done=True)
+            self.assertNotIn("memory_flush_on_quit", bad)
+            self.assertNotIn("memory_flush_wait_seconds", bad)
 
     def test_cpu_exception_during_save_flush_revokes_an_earlier_done(self):
         program="os.write(1,b'MR64 BEGIN synthetic\\nMR64 DONE ok frames=1\\n******* CPU EXCEPTION *******\\nAddress error exception at PC:80001234\\n')\n"

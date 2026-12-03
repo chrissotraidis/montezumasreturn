@@ -895,8 +895,11 @@ Each replay used 24–1,152 ordinary controller inputs. Every button value
 matched, the current room stayed the same throughout, and the position,
 yaw and stage clock matched at both the warm-up and final inputs.
 Of these windows, 275 matched a perfect route, 46 a previously recorded
-campaign route and eight one of the four detours below. The ares tables
-give measured cartridge frame rates.
+campaign route and eight one of the four detours below. For every room,
+the startup tables of the fixed and catch-up cartridges pointed to a
+byte-identical DragonFS image. All 329 pairs matched their staged
+filesystem image, including the ordinary controller stream. The ares
+tables give measured cartridge frame rates.
 
 Eight PRELOAD records supply assets. The host routes do not enter Temple's
 BETTY, BOB or SUE, the Circus and Spikes SUE records, or Halls OUTSIDE.
@@ -935,6 +938,29 @@ export MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 bash scripts/n64/temple_ac_pacing.sh run "$out"
 bash scripts/n64/temple_ac_pacing.sh catch-up "$out"
 ```
+
+For a catch-up sample below 30 fps, run
+`bash scripts/n64/temple_ac_pacing.sh profile "$out"` with the same environment.
+The instrumented cartridge records time and call counts for 16 CPU sections
+between the warm-up and final draws. It also samples RSP and RDP activity
+every millisecond. Its `pacing.json` includes both sets of counters.
+Use the uninstrumented catch-up run for the reported player frame rate.
+
+On December 3 the 512-frame full-rate-limb RBOSS window in ares gave
+26,694 one-millisecond samples. The RSP was active in 10,767 (40.3%) and
+the RDP in 9,663 (36.2%). The instrumented run spent 13.88 ms/frame in
+scene submission, including 6.34 ms/frame submitting objects in RBOSS.
+Player updates took 7.77 ms/frame, animation 2.92 and the completion fence
+15.95. Section timings can overlap GPU work. Together with the alternate-limb
+comparison above, these measurements support testing cheaper CPU submission
+for the rat bodies while keeping full-rate animation.
+
+The room runner now requests a normal macOS quit after a completed sample.
+In a separate dirty-Pak test, the timer and normal-quit paths saved the same
+12,812-byte generation-1 note (CRC `a2271c6a`) and produced byte-identical
+Controller Paks in ares. Wall times were 35.71 s and 4.64 s. A clean process
+exit is required for the normal-quit receipt. The 31-second autosave wait
+remains available when a native quit is unavailable.
 
 ### Optional room timings in ares
 
