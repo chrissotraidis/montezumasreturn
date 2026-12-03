@@ -1,5 +1,7 @@
 # Current status
 
+**Halls bonus earned in ares.** Halls cleared 69/69, BA cleared 48/48 and a cold Pak reopened BA with matching CRC `3afc3370`. The four remaining standalone perfect routes matched the host on every tick in ares. [Halls and standalone results](evidence/N5/live-campaign-chain/RESULT.md#halls-bonus-earned-from-new-game-in-ares)
+
 **December 3 private Android release.** Both FZ cartridges from `b17ed304` saved and cold-loaded in NGCAVE on stock FZ, virtual Android 15. Temple matched CRC `4139bf09` and campaign matched `b8caf004`. [Release and virtual-device checks](evidence/BETA/temple-fz/RESULT.md#december-3-private-android-package)
 
 **Rat Race bonus earned in ares.** Rat cleared 84/84, GEMBOX cleared 30/30, and a cold Halls save reopened GEMBOX with matching CRC `ba95dd74`. [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares)
