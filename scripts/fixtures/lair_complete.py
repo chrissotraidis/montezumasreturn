@@ -44,13 +44,16 @@ class LairComplete(LairUpper):
 
         self.phase = "waiting for the exit rope to reach its upper stop"
         yield from self.wait_for(lambda: float(self.room_entity("REPE", "CONNIE")["y"]) > 44.98, 6, "up")
-        self.phase = "swinging west toward the upper CONNIE ledge"
-        yield from self.wait_for(self.exit_rope_release, 6, "up")
-        yield from self.hold(.095, "up", "ctrl")
+        yield from self.leave_conveyor_rope()
         yield from self.settle(-65.62, 111.48, 2.2)
         self.checkpoint("landed on the upper CONNIE exit shelf", ("CONNIE",))
         if self.f("player_y") < 41.42:
             raise ValueError("missed the upper CONNIE exit shelf")
+
+    def leave_conveyor_rope(self):
+        self.phase = "swinging west toward the upper CONNIE ledge"
+        yield from self.wait_for(self.exit_rope_release, 6, "up")
+        yield from self.hold(.095, "up", "ctrl")
 
     def launch_to_surface(self):
         self.phase = "stepping onto the original surface launch pad"

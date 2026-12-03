@@ -52,6 +52,9 @@ class LairFrancis(LairCarrotPickup):
         yield from self.exact(79.2, -10.25, .9)
         yield from self.exact(71.5, -10.25, 2.65)
         yield from self.ride_exit_rope()
+        yield from self.return_through_guard_hall()
+
+    def return_through_guard_hall(self):
         yield from self.exact(64.33, -8.82, .95)
         yield from self.hold(.85, "down", "ctrl")
         self.checkpoint("reentered the guard hall", ("YYYHALLT",))

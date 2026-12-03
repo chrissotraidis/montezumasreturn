@@ -4,10 +4,11 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 action=${1:?build or verify}
-stage=${2:?cat, monkey, circus, spikes, rat or halls}
+stage=${2:?cat, lair, monkey, circus, spikes, rat or halls}
 shift 2
 case "$stage" in
     cat) root=rec; target=n5_cat_av; room=ENDIT; treasure=88; score=80900 ;;
+    lair) root=un; target=n5_perfect_stage; room=UNDONE; treasure=129; score=92700 ;;
     monkey) root=platter; target=n5_perfect_stage; room=GONER; treasure=113; score=72100 ;;
     circus) root=flingy; target=n5_perfect_stage; room=ENDIT; treasure=99; score=68000 ;;
     spikes) root=t2; target=n5_perfect_stage; room=T2DOWN; treasure=109; score=73500 ;;

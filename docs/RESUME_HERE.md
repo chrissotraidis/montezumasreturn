@@ -2,7 +2,7 @@
 
 **Cat Caves bonus earned in ares.** From New Game the cartridge cleared Cat 88/88 and WHIRL 82/82. A cold Lair save reopened WHIRL with the same Pak CRC `19baa61c`. The standalone Cat cartridge also matched the host on all 69,437 states with zero tolerance. Temple, Cat and Dragonfly have earned bonus receipts. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares)
 
-**Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 113/113, Spikes 109/109, Rat 84/84, Halls 69/69, Lair 103/129 and Circus 99/99. Each full route reproduced on a second run. The ares cartridges matched every host state for Rat Race (47,839) and Halls (50,000). The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#five-normal-stage-host-treasure-routes) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
+**Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 113/113, Spikes 109/109, Rat 84/84, Halls 69/69, Lair 129/129 and Circus 99/99. Each full route reproduced on a second run. The ares cartridges matched every host state for Rat Race (47,839) and Halls (50,000). The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
 **Halls and RBOSS.** The earlier Halls chute route cleared with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
@@ -129,8 +129,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 1. **Earn the six remaining normal-stage bonuses.** A perfect stage opens its
    bonus on the results screen. Temple (84/84), Cat Caves (88/88) and
    Dragonfly (60/60) have each opened theirs from New Game in ares. All nine
-   bonus stages have perfect clears from their direct entrances. Continue
-   the ordinary Rat Race, Halls, Monkey, Circus, Spikes and Lair routes.
+   bonus stages have perfect clears from their direct entrances. Verify the New Game transitions for
+   Rat Race, Halls, Monkey, Circus, Spikes and Lair in ares.
    The current host counts are at the top of this page.
    [Cat Caves statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks
