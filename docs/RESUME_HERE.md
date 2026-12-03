@@ -1,5 +1,7 @@
 # Resume here
 
+**Cat Caves bonus earned in ares.** From New Game the cartridge cleared Cat 88/88 and WHIRL 82/82. A cold Lair save reopened WHIRL with the same Pak CRC `19baa61c`. Temple, Cat and Dragonfly now have earned bonus receipts. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares)
+
 **Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 89/113, Spikes 68/109, Rat 49/84, Halls 48/69, Lair 30/129 and Circus 28/99. Each full route reproduced on a second run. The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#five-normal-stage-host-treasure-routes) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
 **Halls and RBOSS.** The earlier Halls chute route cleared with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
@@ -124,30 +126,13 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 **Campaign work an agent can do:**
 
-1. **Seven bonuses cannot yet be unlocked through normal play.** A bonus
-   opens when its stage is finished with every treasure. Only Temple (84/84)
-   and Dragonfly have perfect campaign routes (Dragonfly now also with Max's
-   playable body, MR64_PLAYER_OPENING=1, as the release campaign builds; host
-   and an exact 60,811-tick cartridge match in ares at about 29.7 fps). The best routes so far: Cat
-   29/88 in the earlier campaign chain (88/88 on the host), Lair 30/129, Monkey
-   89/113, Circus 28/99, Spikes 68/109, Rat 49/84 on the host
-   (`rat_arena_ring`, December 2; FLOWER's 18 are the big gap), Halls 42/69. All nine
-   bonuses already have perfect clears from their direct entrances, so this
-   is route-finding and any game-logic bugs it uncovers, probably days per
-   stage.
-   **Cat Caves status (December 2):** the `bunch-coins` route clears Cat
-   Caves with **81/88** and zero deaths on the host (camera change `ad94519`
-   had broken the older 74/88 route). The 7
-   missing treasures and the SCHNOZRZ statue-head puzzle that hides four of
-   them are mapped in the
-   [live-campaign-chain evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures).
-   Branch `codex/n64-cat-perfect` holds the work, including a probe route
-   `statue-wall`.
-   Later the same day: the original also moves the head only by walking into it
-   (punches do nothing). The pillar bumper is only Max's launcher. The head has
-   to roll onto John's top from the raised south ledge, so the next step is
-   mapping the room's floor heights
-   ([findings](evidence/N5/live-campaign-chain/RESULT.md#december-2-2026-cat-caves-route-restored-on-current-main-and-the-remaining-14-treasures)).
+1. **Earn the six remaining normal-stage bonuses.** A perfect stage opens its
+   bonus on the results screen. Temple (84/84), Cat Caves (88/88) and
+   Dragonfly (60/60) have each opened theirs from New Game in ares. All nine
+   bonus stages have perfect clears from their direct entrances. Continue
+   the ordinary Rat Race, Halls, Monkey, Circus, Spikes and Lair routes.
+   The current host counts are at the top of this page.
+   [Cat Caves statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks
    into one 32 ms tick when a slow room falls behind (`MR64_CATCHUP`). In
    ares FLEX went 26.47 → 29.64 fps, AC 27.43 → 31.26, PLACE 23.46 → 28.95 and then 31.31 with half-rate room lighting, at close to real-time speed
@@ -155,8 +140,7 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    Rat Race RBOSS: 18.80 → 25.65 fps, then 27.20 with cheaper drawn rat limbs
    ([RBOSS rats](N64_PROFILING.md#drawing-the-rboss-rats-december-2-2026)); Dragonfly WRITE 23.19 → 31.48; Cat
    NEWJAG and CHURLZ at 31.2 (campaign rooms now run in the same harness).
-   Lair HBOSS 26.72 → 31.27. The Dragonfly host route fails late on current
-   main; the Lair routes pass when run without MR64_PLAYER_OPENING, like live_lair.sh. Other campaign rooms, real phones and consoles are still to be
+   Lair HBOSS 26.72 → 31.27. The repaired Dragonfly route also passes the 16 ms host check. Other campaign rooms, real phones and consoles are still to be
    measured. Earlier note: Temple's FLEX (about 18 fps) and AC (about 24 fps) rooms
    and several boss rooms run below 30. FZ on the virtual phone ran 20–31.
 3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast

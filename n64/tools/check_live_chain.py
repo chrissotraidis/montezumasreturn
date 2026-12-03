@@ -9,14 +9,18 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def dragonfly_bonus_access(temple_trace):
-    """Bonus access after earning Dragonfly's: an 84/84 Temple also opens its own."""
+def stage_bonus_access(temple_trace, bit):
+    """An earlier perfect Temple can also have opened its bonus."""
     with Path(temple_trace).open(newline="") as f:
         rows = list(csv.DictReader(f))
-    return 8 | (1 if rows and rows[-1]["treasure"] == "84" else 0)
+    return bit | (1 if rows and rows[-1]["treasure"] == "84" else 0)
 
 
-def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False):
+def dragonfly_bonus_access(temple_trace):
+    return stage_bonus_access(temple_trace, 8)
+
+
+def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False, earned_cat_bonus=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
@@ -29,6 +33,15 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
         if ("MR64 saved bonus access=1 perfect=1 stage=1" not in lines or
                 not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
             raise ValueError("Expected earned Temple bonus access and a new Cat Caves Pak note")
+    elif earned_cat_bonus:
+        earned_bonus = True
+        stages = ("t1", "rec", "bonus2")
+        entries = (*stages, "rec", "un")
+        access = stage_bonus_access(traces[0], 2)
+        completion_marker = "DONE ok earned Cat bonus perfect and map saved in Lair"
+        if (f"MR64 saved bonus access={access} perfect=2 stage=2" not in lines or
+                not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
+            raise ValueError("Expected earned Cat bonus access and a new Lair Pak note")
     elif earned_bonus:
         stages = ("t1", "rec", "un", "water", "bonus4")
         saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
@@ -150,9 +163,11 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     return report
 
 
-def check_cold_bonus(warm, cold, temple, access=None):
+def check_cold_bonus(warm, cold, temple, access=None, cat=False):
     root, room, total, bit, name = ("bonus1", "BOUNCE", 20, 1, "Temple") if temple else (
         "bonus4", "ANGLES", 107, 8, "Dragonfly")
+    if cat:
+        root, room, total, bit, name = "bonus2", "WHIRL", 82, 2, "Cat"
     access = bit if access is None else access
     saved = re.findall(r"^MR64 pak saved slot=A generation=1 bytes=(\d+) pages=\d+ crc=([0-9a-f]{8})$",
                        warm.read_text(), re.MULTILINE)
@@ -179,12 +194,13 @@ if __name__ == "__main__":
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     start.add_argument("--earned-temple-bonus", action="store_true", help="verify the earned Temple Bonus Round 1, map and Cat Caves save")
+    start.add_argument("--earned-cat-bonus", action="store_true", help="verify earned Bonus Round 2 and the Lair save")
     parser.add_argument("--cold-log", type=Path, help="also match a fresh-process bonus replay to its earned Pak")
     args = parser.parse_args()
-    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus)
+    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus, args.earned_cat_bonus)
     if args.cold_log:
-        if not (args.earned_bonus or args.earned_temple_bonus):
+        if not (args.earned_bonus or args.earned_temple_bonus or args.earned_cat_bonus):
             parser.error("--cold-log requires an earned bonus route")
-        access = None if args.earned_temple_bonus else dragonfly_bonus_access(args.traces[0])
-        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access)
+        access = None if args.earned_temple_bonus else stage_bonus_access(args.traces[0], 2 if args.earned_cat_bonus else 8)
+        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access, args.earned_cat_bonus)
     print(json.dumps(result, indent=2))

@@ -2,7 +2,7 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, boss-map, bonus1, bonus4, rat or monkey}"
+stage="${1:?new, boss-map, bonus1, bonus2, bonus4, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -20,6 +20,7 @@ case "$stage" in
         fi
         levels=(t1 rec un water platter flingy t2 christ wood) ;;
     bonus1) cold=n5_temple_bonus_cold; target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
+    bonus2) cold=n5_cat_bonus_cold; target=n5_earned_cat_bonus; levels=(t1 rec bonus2) ;;
     bonus4) cold=n5_perfect_bonus_cold; target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
     rat) entry=christ; target=n5_halls_live_ending; levels=(wood) ;;
     monkey) entry=platter; target=n5_second_half_ending; levels=(flingy t2 christ wood) ;;
@@ -51,7 +52,7 @@ for i in "${!levels[@]}"; do
     traces+=("${routes[$i]}/host.csv")
 done
 targets=("$target.z64")
-if [[ $stage == bonus1 || $stage == bonus4 ]]; then targets+=("$cold.z64"); fi
+if [[ $stage == bonus[124] ]]; then targets+=("$cold.z64"); fi
 make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
     FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "${targets[@]}" >"$out/build.log" 2>&1
 run="$(mktemp -d "$out/run.XXXXXX")"
@@ -63,8 +64,9 @@ python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
     --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
 scope=(--ending-start "$stage")
 if [[ $stage == bonus1 ]]; then scope=(--earned-temple-bonus); fi
+if [[ $stage == bonus2 ]]; then scope=(--earned-cat-bonus); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
-if [[ $stage == bonus1 || $stage == bonus4 ]]; then
+if [[ $stage == bonus[124] ]]; then
     mkdir -p "$run/cold-saves/Nintendo 64"
     original="$run/saves/Nintendo 64/$target.pak"
     copy="$run/cold-saves/Nintendo 64/$cold.pak"
