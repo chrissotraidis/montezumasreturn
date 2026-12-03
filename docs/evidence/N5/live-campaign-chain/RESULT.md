@@ -1467,3 +1467,26 @@ Each standalone fixed-clock cartridge matched the 16 ms host at zero tolerance o
 | Monkey | 75,551 | GONER | 113/113 | 72,100 |
 | Circus | 62,089 | ENDIT | 99/99 | 68,000 |
 | Lair | 73,471 | UNDONE | 129/129 | 92,700 |
+
+### All nine bonuses earned in one New Game in ares
+
+The December 3 fixed-clock diagnostic played 608,035 ordinary controller inputs across nine normal stages and their nine earned bonuses in ares on macOS. All 2,458 sampled gameplay states matched the independent 16 ms host traces. Every map recorded 100% for the bonus just cleared. The Halls ending presented all 1,530 frames before the final bonus offer.
+
+| Stage | Normal treasure | Normal samples | Bonus exit | Bonus treasure | Bonus samples |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Temple | 84/84 | 304 | BOUNCE | 20/20 | 9 |
+| Cat Caves | 88/88 | 279 | WHIRL | 82/82 | 10 |
+| Lair | 129/129 | 295 | TRAP | 58/58 | 11 |
+| Dragonfly | 60/60 | 245 | ANGLES | 107/107 | 14 |
+| Monkey | 113/113 | 304 | BLROOM | 29/29 | 16 |
+| Circus | 99/99 | 250 | BONUS5 | 58/58 | 23 |
+| Spikes | 109/109 | 266 | FLIPPER | 32/32 | 13 |
+| Rat Race | 84/84 | 193 | GEMBOX | 30/30 | 8 |
+| Halls | 69/69 | 201 | BA | 48/48 | 17 |
+
+The final Halls note retained all nine access and perfect bits (511). A fresh ares process loaded generation 1, 14,059 bytes, CRC `faee79f7`, verified all nine stored bonus percentages and reopened BA at 0/48. The copied Controller Pak stayed byte-identical.
+
+The warm gameplay test used the None audio driver and the cold test used SDL. Reproduce with `scripts/n64/live_campaign_ending.sh all-bonuses`. The test confirms the stage map with Start so a fresh A press on the first Circus input still jumps.
+
+Warm cartridge SHA-256 `c09cc2b48b054dad6ca658507588487b7aeb6a4a906bcd005a3770dbae323065`.
+Cold cartridge SHA-256 `a8497c50d060d3fd1bb16c077c82c454ca6f7dffa4f1007e5140fe7267b19b72`.

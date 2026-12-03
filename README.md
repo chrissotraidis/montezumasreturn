@@ -341,11 +341,11 @@ local/n64/venv/bin/python3 scripts/n64/package_android.py \
 the tested campaign ROM byte for byte from the same disc), the two `fz_` scripts
 build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone ZIP.
 
+In ares, one New Game earned and cleared all nine bonus stages. A cold Controller Pak load restored all nine 100% bonus scores. [Campaign receipt](docs/evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)
+
 ### Known N64 limits
 
 - Real N64 hardware, physical phones and the Kishi are untested.
-- Four earned bonus transitions still need verification from New Game in ares.
-  The host has perfect routes for all nine normal stages and all nine direct bonus entrances.
 - In ares, the catch-up player measured 29.36 fps in Temple FLEX and
   27.25 fps in Rat Race RBOSS. Temple AC measured 31.26 fps. Host samples are ready for 329 rooms. [Room timings](docs/N64_PROFILING.md)
 
