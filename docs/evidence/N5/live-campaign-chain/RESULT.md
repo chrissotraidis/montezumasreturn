@@ -1386,3 +1386,7 @@ The standalone fixed 16 ms block bonus cleared with **29/29**, 29,000 points, on
 ### Circus Header rope
 
 Max collected the seven remaining HEADER pearls by steering along the horizontal rope. After the return shot from the west launcher, he pushed the ball into the basket and lured Glen across the lava gap to open the cage. Two routes reached ENDIT with **70/99**. A fresh fixed 16 ms player-host build matched all 50,655 inputs and 50,656 states of the shorter route, ending with 45,500 points, one hat, two deaths and 0.80 health. Input SHA-256 `8f3236e0af469099659f4b4d83d403a29521a1809701c7d940b65f6d1fa8113d`. Use stage `flingy`, fixture `aztec_header_pearls` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`.
+
+### Lair lower conveyors and hall column
+
+On the fixed 16 ms player host, Max collected all 24 pearls on the lower CONNIE conveyors. He jumped between moving plates to stay under each ring and rode the west turnaround to regain the upper track. At HOPHALLT he dropped through the three remaining pearls and used the original bumper to regain the crossbar. Two runs cleared UNDONE with **83/129**, 59,700 points, full health, three hats and zero deaths. A fresh host build matched all 55,335 inputs and 55,336 states of the shorter route. Input SHA-256 `71183f1f18381d143194d470d81f606c8e471aa403e3f451ae129f3918db006c`. Use stage `un`, fixture `lair_conveyor_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`.
