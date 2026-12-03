@@ -68,7 +68,7 @@ and DragonFS files and different embedded debug symbol tables.
   "repo_url": "https://github.com/chrissotraidis/montezumasreturn",
   "name": "Montezuma's Return!",
   "game": "Montezuma's Return! (Windows)",
-  "player_targets": ["ios", "macos"],
+  "player_targets": ["ios", "macos", "n64"],
   "player_game_file": "build",
   "free_space_gb": 15,
   "player_help": "https://github.com/chrissotraidis/montezumasreturn#get-montezumas-return",
@@ -90,7 +90,7 @@ and DragonFS files and different embedded debug symbol tables.
    `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json`.
 2. From PadMint's current `main`, run
    `scripts/player-check.sh montezumasreturn ios ISO CHECKOUT` and the same for
-   `macos`, with this repository's clean checkout.
+   `macos` and `n64`, with this repository's clean checkout.
 3. Tag a release that carries `padmint.json`; releases publish no app.
 4. Add the catalog entry above to PadMint in its own PR, run
    `scripts/audit-catalog.py`, and release PadMint.

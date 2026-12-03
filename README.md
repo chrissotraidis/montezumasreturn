@@ -60,11 +60,11 @@ and ROMs are personal copies and must stay private.
 |---|---|---|
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). A clean build of `d0faba1` passed live play, save and relaunch, and replayed all nine stages tick for tick against the verified campaign. [Results](docs/evidence/M11/mac-candidate-d0faba1/RESULT.md) |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). Harkinian Pad touch controls and the ••• menu passed on the iPhone 17 Pro and iPad Pro 13 Simulators. An earlier build played Temple on a physical iPad Pro. Physical iPhone is untested. |
-| **N64: desktop emulators** | **Temple and campaign verified in ares and Gopher64** | [Build the ROMs](#build-the-n64-roms). Temple 84/84 from New Game; the campaign from New Game through all nine stages and the ending. |
+| **N64: desktop emulators** | **Temple and campaign verified in ares and Gopher64** | [Build the ROMs](#build-the-n64-roms). Temple 84/84 and Dragonfly 60/60 earned from New Game. The campaign clears all nine stages and the ending. |
 | **N64: Android RetroArch** | **Passed on virtual Android 15** | ParaLLEl N64 core with the included `.opt` profiles and the Harkinian Pad overlay. [Play on Android](#play-on-android) |
-| **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. [Play on Android](#play-on-android) |
+| **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. Campaign-FZ-20 saved and cold-loaded in Cat Caves. [Play on Android](#play-on-android) |
 | **N64: real console** | **Untested** | Needs an N64 with a flash cartridge and Controller Pak. |
-| **PadMint** | **Apple and N64 recipes passed player-check (Dec 2); private** | [`padmint.json`](padmint.json) builds the IPA, Mac app or private N64 cartridge ZIP from your disc.  [PadMint status](docs/PADMINT.md) |
+| **PadMint** | **Apple and N64 recipes passed player-check (Dec 2); private** | [`padmint.json`](padmint.json) builds the IPA, Mac app or private N64 cartridge ZIP from your disc. [PadMint status](docs/PADMINT.md) |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
 
 Physical Android phones, the Razer Kishi and N64 hardware have not been tested
