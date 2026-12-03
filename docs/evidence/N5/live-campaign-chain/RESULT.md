@@ -1362,3 +1362,7 @@ With `MR64_PLAYER_OPENING=1`, use `scripts/n64/live_stage_route.sh`, stage `t2`,
 ### Lair bumper-room rings
 
 The fixed 16 ms player host finished with **56/129**, 44,700 points, three hats and full health. Max collected all 16 BOHALLT pearls on the two bumper circuits and all eight BEGINT pearls by jumping through the rotating ring from the far ledge. Two runs matched every recorded input and state. The 54,164-input recording has SHA-256 `e6028b17148969be50e3c73a232e8e9e586178bfae419124e42b9e0e790a6636`. The fixture is `lair_bumper_rings`.
+
+### Circus launcher ring
+
+The 16 ms player host finished Circus at ENDIT with **47/99**, 35,500 points, one hat, two deaths and 0.80 health. After returning with the west key, Max stands on the elevated BASHOOT2 catwalk and jumps through the lower edge of the rotating ring until he collects all 16 pearls. Three runs with different departures finished. An independent player-host build reproduced every input and state of the 46,876-input route. Its SHA-256 is `74e6a4ff41b7cd9660310d86f57e35bb17c3df5e8acc9fbc2a5305474830d230`. Run `live_stage_route.sh` with `MR64_PLAYER_OPENING=1`, stage `flingy`, fixture `aztec_launcher_pearls` and end room `ENDIT`.
