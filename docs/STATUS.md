@@ -8,7 +8,7 @@
 
 **Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 113/113, Spikes 109/109, Rat 84/84, Halls 69/69, Lair 129/129 and Circus 99/99. Each full route reproduced on a second run. The ares cartridges matched every host state for Rat Race (47,839) and Halls (50,000). The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
-**Room timing coverage.** Host routes provide timing windows in 317 normal-stage rooms and 12 bonus rooms. The ares timing tables list measured frames and rates separately. [Coverage and reproduction](N64_PROFILING.md#campaign-room-coverage)
+**Room timing coverage.** Prepared host samples match every controller input and both endpoint poses in 317 normal-stage rooms and 12 bonus rooms. The ares timing tables list measured frames and rates separately. [Coverage and reproduction](N64_PROFILING.md#campaign-room-coverage)
 
 **Halls and RBOSS.** The earlier Halls chute route cleared with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 

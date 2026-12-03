@@ -347,7 +347,7 @@ build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone Z
 - Five earned bonus transitions still need verification from New Game in ares.
   The host has perfect routes for all nine normal stages and all nine direct bonus entrances.
 - In ares, the catch-up player measured 29.36 fps in Temple FLEX and
-  27.25 fps in Rat Race RBOSS. Temple AC measured 31.26 fps. [Room timings](docs/N64_PROFILING.md)
+  27.25 fps in Rat Race RBOSS. Temple AC measured 31.26 fps. Host samples are ready for 329 rooms. [Room timings](docs/N64_PROFILING.md)
 
 
 ## What works
