@@ -18,16 +18,7 @@ class LairMaze(LairWave):
     def vertical_approach_key(self):
         return "up"
 
-    def play(self):
-        yield from super().play()
-        yield from self.wave_move(-33.22, 153.75, 1.65)
-        yield from self.aim(0)
-        self.checkpoint("north edge of the rope maze entry")
-        yield from self.hold(.24, "ctrl")
-        self.phase = "catching the west end of the first horizontal rope"
-        yield from self.wait_for(lambda: self.row["locomotion"] == "5", 1.5, "up", "ctrl")
-        self.checkpoint("caught the first rope in ROPINTT")
-
+    def reach_vertical_maze_rope(self):
         self.phase = "crossing the lower rope toward the vertical rope"
         yield from self.wait_for(lambda: self.f("player_x") > -29.24, 4, "x")
         yield from self.hold(.15)
@@ -47,6 +38,18 @@ class LairMaze(LairWave):
         self.checkpoint("transferred to the vertical rope")
         if self.row["locomotion"] != "4":
             raise ValueError("did not catch the original ROPINTT vertical rope")
+
+    def play(self):
+        yield from super().play()
+        yield from self.wave_move(-33.22, 153.75, 1.65)
+        yield from self.aim(0)
+        self.checkpoint("north edge of the rope maze entry")
+        yield from self.hold(.24, "ctrl")
+        self.phase = "catching the west end of the first horizontal rope"
+        yield from self.wait_for(lambda: self.row["locomotion"] == "5", 1.5, "up", "ctrl")
+        self.checkpoint("caught the first rope in ROPINTT")
+
+        yield from self.reach_vertical_maze_rope()
         yield from self.wait_for(lambda: self.f("player_y") > 44.45, 8, "up")
         self.checkpoint("climbed the maze's vertical rope")
 
