@@ -123,6 +123,8 @@ named, then update RESUME_HERE and STATUS.
 7. **Owner decisions** (ask, then act): an N64 PadMint target; half-rate limbs
    for RBOSS; anything about the Cat gems.
 
+8. **N64 title menu (December 3 owner request).** Give both player cartridges a finished title menu. Identify the full campaign and the standalone Temple through their play choices. Verify that the emulator identifies both emulator releases as US game cartridges. Preserve native TV selection on standard console builds. Verify the default selection, navigation, save feedback and return path on the rebuilt cartridges, then repeat the private Android release checks in item 6.
+
 ## Each iteration
 
 1. Fetch `origin`, check `git worktree list` and the branch state.

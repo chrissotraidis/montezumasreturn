@@ -23,7 +23,8 @@ Physical phones have not been tested yet.
 3. Load the .n64 file with the ParaLLEl N64 core. The profiles select
    Angrylion graphics, CXD4 RSP, the cached interpreter, expansion memory and
    a Controller Pak on port one.
-4. Tap Start on the title art, then Start on Start Temple. Max drops into the
+4. Tap Start on the title art. Select Start Campaign for the full game or
+   Play Temple for the standalone level. Max drops into the
    first cave. Start opens Pause and resumes play.
 
 If RetroArch cannot see the ROM in Downloads

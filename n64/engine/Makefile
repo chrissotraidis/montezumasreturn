@@ -104,6 +104,10 @@ n4_controls.z64: $(BUILD_DIR)/t1.dfs
 $(BUILD_DIR)/n4_controls.elf: $(BUILD_DIR)/tests/n4_controls.o $(ENGINE)
 
 n4_play.z64: N64_CFLAGS += -ffile-prefix-map=$(ENGINE_MAKE_DIR)=
+# FZ labels region byte zero as "(Demo)". Standard console builds keep native TV selection.
+ifeq ($(MR64_RDP_COMPAT),1)
+n4_play.z64 n5_campaign_play.z64: N64_ROM_REGION = E
+endif
 n4_play.z64: N64_ROM_TITLE = "Montezuma Temple"
 # Keep full line and inline diagnostics in the production cartridge. The GNU
 # resolver in binutils 2.45 breaks tied DWARF ranges by host pointer address.

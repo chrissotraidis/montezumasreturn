@@ -62,7 +62,7 @@ and ROMs are personal copies and must stay private.
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). Harkinian Pad touch controls and the ••• menu passed on the iPhone 17 Pro and iPad Pro 13 Simulators. An earlier build played Temple on a physical iPad Pro. Physical iPhone is untested. |
 | **N64: desktop emulators** | **Temple and campaign verified in ares and Gopher64** | [Build the ROMs](#build-the-n64-roms). Temple 84/84, Cat Caves 88/88, Dragonfly 60/60 and Rat Race 84/84 each opened their bonus from New Game in ares. All 69,437 Cat Caves states matched the standalone cartridge replay. The campaign clears all nine stages and the ending. The fixed 16 ms host now clears all nine normal stages with every treasure, including Lair at 129/129. [Route evidence](docs/evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) |
 | **N64: Android RetroArch** | **Passed on virtual Android 15** | ParaLLEl N64 core with the included `.opt` profiles and the Harkinian Pad overlay. [Play on Android](#play-on-android) |
-| **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. Both FZ cartridges from `b17ed304` saved and cold-loaded in Temple. Campaign-FZ-20 also passed in Cat Caves. [Play on Android](#play-on-android) |
+| **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. Both FZ cartridges from `137475f5` saved and cold-loaded in Temple. Campaign-FZ also passed in Cat Caves. [Play on Android](#play-on-android) |
 | **N64: real console** | **Untested** | Needs an N64 with a flash cartridge and Controller Pak. |
 | **PadMint** | **Apple and N64 recipes passed player-check (Dec 2); private** | [`padmint.json`](padmint.json) builds the IPA, Mac app or private N64 cartridge ZIP from your disc. [PadMint status](docs/PADMINT.md) |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
@@ -342,6 +342,8 @@ the tested campaign ROM byte for byte from the same disc), the two `fz_` scripts
 build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone ZIP.
 
 In ares, one New Game earned and cleared all nine bonus stages. A cold Controller Pak load restored all nine 100% bonus scores. [Campaign receipt](docs/evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)
+
+The N64 main menu offers **Start Campaign** on the full game and **Play Temple** on the standalone cartridge. On Android, open `FZ/Campaign-FZ.z64` in M64Plus FZ or `Full-Campaign-ParaLLEl.n64` in RetroArch for the complete game. [Menu and release evidence](docs/evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5)
 
 ### Known N64 limits
 
