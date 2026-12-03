@@ -348,8 +348,7 @@ The N64 main menu offers **Start Campaign** on the full game and **Play Temple**
 ### Known N64 limits
 
 - Real N64 hardware, physical phones and the Kishi are untested.
-- In ares, the catch-up player measured 29.36 fps in Temple FLEX and
-  27.25 fps in Rat Race RBOSS. Temple AC measured 31.26 fps. Host samples are ready for 329 rooms. [Room timings](docs/N64_PROFILING.md)
+- In ares on macOS, the menu-release gameplay checks measured 27.20 fps in Rat Race RBOSS, 29.25 in Temple FLEX and 29.94 in Spikes SKBROOM. The full campaign timing sweep covers 317 normal rooms and 12 bonus rooms. [Release measurements](docs/N64_PROFILING.md#main-menu-release-gameplay-checks) · [Room-by-room results](docs/evidence/N5/campaign-room-pacing/RESULT.md)
 
 
 ## What works

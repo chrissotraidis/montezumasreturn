@@ -12,11 +12,11 @@
 
 **Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 113/113, Spikes 109/109, Rat 84/84, Halls 69/69, Lair 129/129 and Circus 99/99. Each full route reproduced on a second run. The ares cartridges matched every host state for Rat Race (47,839) and Halls (50,000). The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
-**Room timing coverage.** Prepared host samples match every controller input and both endpoint poses in 317 normal-stage rooms and 12 bonus rooms. The ares timing tables list measured frames and rates separately. [Coverage and reproduction](N64_PROFILING.md#campaign-room-coverage)
+**Room timing coverage.** In ares on macOS, all 317 normal-stage and 12 bonus room samples passed paired fixed-tick and catch-up checks. The table lists the rate for each room, profiles the slow samples and accounts for the 15 other level records. [Room measurements](evidence/N5/campaign-room-pacing/RESULT.md)
 
 **Halls and RBOSS.** The earlier Halls chute route cleared with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
-**Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
+**Private N64 PadMint build.** A clean checkout built all four main-menu cartridges in 209.44 seconds on macOS. Both ParaLLEl files matched the release byte for byte. The FZ files matched its game data and loadable code. [Build details](PADMINT.md#december-3-main-menu-build)
 
 **December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)
 

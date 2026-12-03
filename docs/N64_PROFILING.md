@@ -1,5 +1,7 @@
 # N64 gameplay profiling and retained captures
 
+The [campaign room table](evidence/N5/campaign-room-pacing/RESULT.md) gives paired fixed-tick and catch-up measurements for 329 rooms, profiles the intervals below 30 fps and accounts for the other 15 records.
+
 The room-indexed Temple renderer reached 31.264 fps in Gopher64 and 26.111 fps during its slowest boss interval. All 26,526 states, four render windows, the ordinary exit and a production cold Pak restore passed. [Temple measurements](evidence/N5/temple-palette-scale/RESULT.md#drawing-objects-in-room-order)
 
 The [collision-grid bounds slice](evidence/N5/collision-grid-bounds/RESULT.md)
