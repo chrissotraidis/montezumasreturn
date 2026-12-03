@@ -23,12 +23,15 @@ class LairReturn(Lair):
         yield from self.hold(.66, "up", "ctrl")
         if self.row["locomotion"] != "5":
             raise ValueError("the original horizontal rope did not catch the player")
-        yield from self.hold(.7, "z")
-        self.phase = "horizontal rope north"
-        yield from self.wait_for(lambda: self.f("player_z") < 33.3, 16, "z")
+        yield from self.traverse_pillar_rope()
         yield from self.go(-7.6, 33.3, 2, .20, jump=True)
         yield from self.go(-3.8, 33.13, 2, .24)
         self.checkpoint("crossed the rope into TICTACT", ("TICTACT",))
+
+    def traverse_pillar_rope(self):
+        yield from self.hold(.7, "z")
+        self.phase = "horizontal rope north"
+        yield from self.wait_for(lambda: self.f("player_z") < 33.3, 16, "z")
 
     def exact(self, x, z, seconds):
         # The route keeps the player facing east for the platform sections.

@@ -1420,3 +1420,7 @@ The standalone bonus host entered BONUS8 and finished in BONUS5 with **58/58**, 
 ### Lair secret room and east ramp
 
 The fixed 16 ms host cleared UNDONE with **94/129**, 68,700 points, three hats, zero deaths and 0.60 health. From the east vertical rope Max crosses the upper ramp and jumps east for the gem. The high longitudinal rope leads to the SECBOXT door and all four treasures. The lower return rope leads back to the west vertical and its pocket. A fresh compile reproduced all 58,097 controls and 58,098 state rows byte for byte. Input SHA-256 `0631d56c432449607f197c6bf14003fe6fd3e714d0d1c57aaef9043863996d93`. Use `MR64_PLAYER_OPENING=1`, stage `un`, fixture `lair_secret_room`, end room `UNDONE`. The previous 89-treasure fixture also reproduced its input file after the rope-transfer refactor.
+
+### Lair pillar rope and pendulum floor
+
+On the fixed 16 ms host, Max swings both ways at eleven positions on the ROPPILT cable. At PENDROPT he drops from the rising rope, walks along the treasure line on the floor and catches the rope again after it descends. The two rooms add nine treasures. Two runs from stage entry cleared UNDONE with **103/129**, 75,200 points, three hats, zero deaths and 0.60 health. The fresh compile and existing simulator agreed on all 63,880 controls and 63,881 state rows. Input SHA-256 `3a5af7d51702e1d0fc3a02a19f7aa89075462f78536c9aff592788029e0fac63`. Use stage `un` with `MR64_PLAYER_OPENING=1`, fixture `lair_pendulum_pearls` and end room `UNDONE`.

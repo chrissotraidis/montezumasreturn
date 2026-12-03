@@ -27,9 +27,7 @@ class LairBouncers(LairShaft):
         self.checkpoint("caught the original rising horizontal rope", ("PENDROPT",))
         if self.row["locomotion"] != "5":
             raise ValueError("missed the original rising horizontal rope")
-        yield from self.aim(1.57)
-        self.phase = "riding the original horizontal rope upward"
-        yield from self.wait_for(lambda: float(self.room_entity("PENROPE", "PENDROPT")["y"]) > 27.52, 6, "up")
+        yield from self.ride_pendulum_rope()
         self.phase = "waiting for the west swing toward the inclined bouncer"
         yield from self.wait_for(self.west_release, 6, "down")
         yield from self.hold(.095, "down", "ctrl")
@@ -45,6 +43,11 @@ class LairBouncers(LairShaft):
             raise ValueError("missed the original upper east ledge")
         yield from self.exact(-53.03, 78.32, 1.2)
         self.checkpoint("entered the spinning bouncer room", ("ROBOINGT",))
+
+    def ride_pendulum_rope(self):
+        yield from self.aim(1.57)
+        self.phase = "riding the original horizontal rope upward"
+        yield from self.wait_for(lambda: float(self.room_entity("PENROPE", "PENDROPT")["y"]) > 27.52, 6, "up")
 
     def spinning_bouncer_ready(self):
         return True
