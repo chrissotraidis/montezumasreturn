@@ -1398,3 +1398,9 @@ On the fixed 16 ms player host, Max collected all five QSPIRE gems by climbing t
 ### Lair spiral lift
 
 Jumping from the rising SPIRBRIT lift before it stops carries Max through all six treasures in the column. The route previously took one. Two fixed 16 ms player-host runs cleared UNDONE with **88/129**, 62,700 points, three hats, zero deaths and full health. A fresh build reproduced all 55,291 inputs and 55,292 states of the shorter run. Use stage `un`, fixture `lair_lift_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `84623c932bd67935730a90ce086cfabffcc33bcf67857349289b3fd179e46831`.
+
+### Circus fan switches and Thwack crossbars
+
+The right switch alone sends Max through FINSLIDE and up the THWACK shaft. He lands on the upper rail, crosses it and jumps to the side beams to collect five treasures. Back in FANBOUNC, both switches give Max vertical lift. He collects all eight rotating pearls by passing through the east and west sides of the ring and restarting the fan between passes.
+
+Two full fixed 16 ms player-host runs cleared ENDIT with **93/99**, 62,000 points, one hat, two deaths and 0.80 health. A fresh build matched all 61,940 inputs and 61,941 states of the route with the shorter switch delay. Input SHA-256 `8f83cf83fba2a67eb4c705215ff72c7f811ed7f0635e866d468b6dd06b1e462c`. Use stage `flingy`, fixture `aztec_fan_crossbars` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`. One treasure remains above the bouncing thwacker, two on the folding butterfly boards, two in the rotating can and one in the bounce room.
