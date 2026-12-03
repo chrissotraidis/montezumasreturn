@@ -947,3 +947,38 @@ every measured room draw. The PIT sample covers the fall before respawn.
 | Rat Race | RESET | 108 | 27.92 | 31.46 |
 | Lair | PIT | 31 | 31.27 | 31.28 |
 | Spikes | SKALLEY2 | 409 | 31.25 | 31.25 |
+
+### Fixed-clock timing during the earned Rat Race campaign
+
+The New Game cartridge that earned GEMBOX also logged live frame rates
+through eight normal stages in ares on macOS. Each sample matched the
+ordinary host's position, stage clock and lives. The table gives the
+slowest interval spent entirely in one room in each stage. These rates
+include live campaign work on the fixed-clock diagnostic. Use the named
+input ranges to reproduce the workload when profiling the catch-up player.
+
+| Stage | Single-room / total intervals | Slowest room | Ordinary inputs | Fixed campaign fps |
+| --- | ---: | --- | ---: | ---: |
+| Temple | 179 / 249 | FLEX | 7203–7345 | 14.37 |
+| Cat Caves | 186 / 226 | CCBHALLZ | 37546–37697 | 15.08 |
+| Lair | 131 / 176 | CONNIE | 39013–39217 | 20.36 |
+| Dragonfly | 165 / 213 | WRITE | 5988–6130 | 14.31 |
+| Monkey | 147 / 184 | HUBEAST | 8358–8587 | 22.91 |
+| Circus | 102 / 141 | HALLA | 9262–9443 | 18.13 |
+| Spikes | 102 / 170 | SKBROOM | 50982–51167 | 18.49 |
+| Rat Race | 127 / 172 | RBOSS | 44536–44698 | 16.39 |
+
+Run `campaign_room_pacing.py` on the earned Rat campaign log and each
+stage's matching host CSV. The earned-bonus diagnostic marks stage entry
+and exit with images. The ending diagnostic also emits audio markers.
+
+### Room records without a host timing window
+
+The eight PRELOAD records have no incoming or outgoing room links. The
+six scenery records each contain four triangles and have no outgoing
+room links. None became the current room on the checked host traces.
+Monkey's DOWNDROP has collision geometry and a finish action. Its bounds
+overlap TOAPE. On the perfect host route Max is inside those bounds on
+267 updates, first at tick 439 and last at tick 72734. TOAPE remains
+the current room on all 267 updates. Its corridor floor is at y = −9.93.
+The normal route finishes through GONER.

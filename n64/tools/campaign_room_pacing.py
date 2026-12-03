@@ -49,12 +49,13 @@ def measure(log, trace, in_progress=False, standalone=False):
         raise ValueError("host stage clocks must be unique")
     starts = (f"MR64 chain audio stage={index} input=1 frames=",
               f"MR64 chain image stage={index} input=1 frame=")
-    stop = f"MR64 chain audio stage={index} input={len(rows)-1} frames="
+    stops = (f"MR64 chain audio stage={index} input={len(rows)-1} frames=",
+             f"MR64 chain image stage={index} input={len(rows)-1} frame=")
     if standalone:
         if stage != "t1":
             raise ValueError("standalone timing requires a Temple route")
         starts = ("MR64 menu new_game stage=0.000000 score=0",)
-        stop = f"MR64 live-route samples={len(rows)-1} room=SEEYA "
+        stops = (f"MR64 live-route samples={len(rows)-1} room=SEEYA ",)
     seen_starts = set()
     complete = False
     previous = None
@@ -73,7 +74,7 @@ def measure(log, trace, in_progress=False, standalone=False):
                 continue
             if not seen_starts:
                 continue
-            if line.startswith(stop):
+            if line.startswith(stops):
                 complete = True
                 break
             if line.startswith(("MR64 chain image stage=", "MR64 chain audio stage=")):

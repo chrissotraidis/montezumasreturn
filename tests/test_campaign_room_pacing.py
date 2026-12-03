@@ -43,6 +43,12 @@ class CampaignRoomPacingTests(unittest.TestCase):
             log.write_text("\n".join(lines) + "\n")
             completed = measure(log, trace)
             self.assertTrue(completed["complete"])
+            image_exit = "MR64 chain image stage=0 input=6 frame=50"
+            log.write_text("\n".join([*lines[:-1], image_exit]))
+            self.assertEqual(measure(log, trace), completed)
+            log.write_text("\n".join([*lines[:-1], image_exit.replace("input=6", "input=5")]))
+            with self.assertRaisesRegex(ValueError, "boundary"):
+                measure(log, trace)
             audio_start = "MR64 chain audio stage=0 input=1 frames=1"
             for starts in ([audio_start], [audio_start, lines[0]]):
                 log.write_text("\n".join([*starts, *lines[1:]]))
