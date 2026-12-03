@@ -1324,3 +1324,7 @@ Halls opens ROLLERS (bonus8). The standalone ROLLERS host route cleared 48/48 in
 The 16 ms macOS host reached T2DOWN with 81/109, 52,000 points, two hats and 0.4536 health. A second run on a fresh host build reproduced every input and state. The 53,533-input SHA-256 is `58745bcb9c640cc8821956ed5d47a3b39a8c2f8981e5477565d8f2feec05377d`.
 
 After collecting the hidden key, Max crosses the north WELL shelf for 13 additional pearls. Returning to the maze skull with the brass ring activates the BEACH checkpoint and preserves access to the 13 deck pearls. The ESCAPE wheel retries from its lower opening if a tread drops Max before he reaches the top of the 28-pearl column. Reproduce with `scripts/n64/live_stage_route.sh`, stage `t2`, fixture `spikes_well_pearls` and end room `T2DOWN`.
+
+### Rat Race every-tick cartridge verification
+
+The standalone fixed-clock diagnostic replayed all 47,838 Rat Race controls in ares and reached RATEND with 84/84, 58,800 points, one hat and two deaths. All 47,839 states, including the initial state, matched the independent player-host trace at zero tolerance. Maximum position error was 0. The emulator finished at display frame 23,923. Reproduce with `scripts/n64/perfect_stage_cartridge.sh`, using `build rat` and then `verify rat` on the same private output directory. This verifies the normal clear. The New Game chain separately exercises the GEMBOX offer.

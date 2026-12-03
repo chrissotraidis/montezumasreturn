@@ -1,5 +1,6 @@
 """Compare the completed fixed-clock campaign stages against their independent host traces."""
 import argparse
+from collections import deque
 import csv
 import json
 import re
@@ -9,18 +10,18 @@ from pathlib import Path
 FIELDS = ("room", "player_x", "player_y", "player_z", "yaw", "stage_seconds", "health", "score", "lives", "treasure")
 
 
-def stage_bonus_access(temple_trace, bit):
-    """An earlier perfect Temple can also have opened its bonus."""
-    with Path(temple_trace).open(newline="") as f:
-        rows = list(csv.DictReader(f))
-    return bit | (1 if rows and rows[-1]["treasure"] == "84" else 0)
+def earned_access(traces, owner):
+    totals = (84, 88, 129, 60, 113, 99, 109, 84, 69)
+    access = 1 << owner
+    for stage, trace in enumerate(traces[:owner]):
+        with Path(trace).open(newline="") as source:
+            end, = deque(csv.DictReader(source), maxlen=1)
+        if int(end["treasure"]) == totals[stage]:
+            access |= 1 << stage
+    return access
 
 
-def dragonfly_bonus_access(temple_trace):
-    return stage_bonus_access(temple_trace, 8)
-
-
-def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False, earned_cat_bonus=False):
+def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False, earned_cat_bonus=False, earned_rat_bonus=False, earned_halls_bonus=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
@@ -33,11 +34,31 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
         if ("MR64 saved bonus access=1 perfect=1 stage=1" not in lines or
                 not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
             raise ValueError("Expected earned Temple bonus access and a new Cat Caves Pak note")
+    elif earned_halls_bonus:
+        earned_bonus = True
+        stages = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood", "bonus8")
+        entries = (*stages[:-1], "wood", "bonus8", "wood")
+        access = earned_access(traces, 8)
+        completion_marker = "DONE ok earned Halls bonus perfect and map saved in Halls"
+        movie = lines.index("MR64 campaign ending presented=1530")
+        results = lines.index("MR64 campaign ending results score=71000 treasure=69 hats=1", movie + 1)
+        lines.index(next(line for line in markers if "rom:/bonus8/" in line), results + 1)
+        if f"MR64 saved bonus access={access} perfect=256 stage=8" not in lines:
+            raise ValueError("Missing earned Halls bonus access and perfect result")
+    elif earned_rat_bonus:
+        earned_bonus = True
+        stages = ("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "bonus9")
+        entries = (*stages, "christ", "wood")
+        access = earned_access(traces, 7)
+        completion_marker = "DONE ok earned Rat bonus perfect and map saved in Halls"
+        if (f"MR64 saved bonus access={access} perfect=128 stage=8" not in lines or
+                not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
+            raise ValueError("Expected earned Rat bonus access and a new Halls Pak note")
     elif earned_cat_bonus:
         earned_bonus = True
         stages = ("t1", "rec", "bonus2")
         entries = (*stages, "rec", "un")
-        access = stage_bonus_access(traces[0], 2)
+        access = earned_access(traces, 1)
         completion_marker = "DONE ok earned Cat bonus perfect and map saved in Lair"
         if (f"MR64 saved bonus access={access} perfect=2 stage=2" not in lines or
                 not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
@@ -46,7 +67,7 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
         stages = ("t1", "rec", "un", "water", "bonus4")
         saved_bonus = any(line.startswith("MR64 DONE ok earned Dragonfly bonus perfect and map saved in Monkey ") for line in lines)
         entries = (*stages, "water", "platter") if saved_bonus else (*stages, "water")
-        access = dragonfly_bonus_access(traces[0])
+        access = earned_access(traces, 3)
         if saved_bonus and (f"MR64 saved bonus access={access} perfect=8 stage=4" not in lines or
                             not any(line.startswith("MR64 pak saved slot=A generation=1 ") for line in lines)):
             raise ValueError("missing earned perfect bonus counters or first Pak generation")
@@ -98,7 +119,10 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     if [line.split()[3] for line in markers] != [f"rom:/{stage}/" for stage in entries]:
         raise ValueError("Unexpected stage entry order")
     if earned_bonus:
-        if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != 1:
+        # Re-entering the currently selected Halls from its final map restarts
+        # that stage in place before saving to the Pak.
+        expected_starts = 2 if earned_halls_bonus else 1
+        if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != expected_starts:
             raise ValueError("Expected all earned stage traces from one New Game")
         if any(line.startswith("MR64 pak loaded ") for line in lines):
             raise ValueError("Earned bonus chain restored a Pak note")
@@ -163,11 +187,15 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     return report
 
 
-def check_cold_bonus(warm, cold, temple, access=None, cat=False):
+def check_cold_bonus(warm, cold, temple, access=None, cat=False, rat=False, halls=False):
     root, room, total, bit, name = ("bonus1", "BOUNCE", 20, 1, "Temple") if temple else (
         "bonus4", "ANGLES", 107, 8, "Dragonfly")
     if cat:
         root, room, total, bit, name = "bonus2", "WHIRL", 82, 2, "Cat"
+    if rat:
+        root, room, total, bit, name = "bonus9", "GEMBOX", 30, 128, "Rat"
+    if halls:
+        root, room, total, bit, name = "bonus8", "BA", 48, 256, "Halls"
     access = bit if access is None else access
     saved = re.findall(r"^MR64 pak saved slot=A generation=1 bytes=(\d+) pages=\d+ crc=([0-9a-f]{8})$",
                        warm.read_text(), re.MULTILINE)
@@ -195,12 +223,14 @@ if __name__ == "__main__":
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     start.add_argument("--earned-temple-bonus", action="store_true", help="verify the earned Temple Bonus Round 1, map and Cat Caves save")
     start.add_argument("--earned-cat-bonus", action="store_true", help="verify earned Bonus Round 2 and the Lair save")
+    start.add_argument("--earned-rat-bonus", action="store_true", help="verify earned Bonus Round 8 and the Halls save")
+    start.add_argument("--earned-halls-bonus", action="store_true", help="verify the Halls ending, earned ROLLERS bonus and saved result")
     parser.add_argument("--cold-log", type=Path, help="also match a fresh-process bonus replay to its earned Pak")
     args = parser.parse_args()
-    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus, args.earned_cat_bonus)
+    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus)
     if args.cold_log:
-        if not (args.earned_bonus or args.earned_temple_bonus or args.earned_cat_bonus):
+        if not (args.earned_bonus or args.earned_temple_bonus or args.earned_cat_bonus or args.earned_rat_bonus or args.earned_halls_bonus):
             parser.error("--cold-log requires an earned bonus route")
-        access = None if args.earned_temple_bonus else stage_bonus_access(args.traces[0], 2 if args.earned_cat_bonus else 8)
-        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access, args.earned_cat_bonus)
+        access = None if args.earned_temple_bonus else earned_access(args.traces, 8 if args.earned_halls_bonus else 7 if args.earned_rat_bonus else 1 if args.earned_cat_bonus else 3)
+        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus)
     print(json.dumps(result, indent=2))

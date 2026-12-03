@@ -20,6 +20,20 @@ enum { BONUS_TREASURE=20 };
 #define BONUS_ROOM "WHIRL"
 #define BONUS_NAME "Cat"
 enum { BONUS_TREASURE=82 };
+#elif defined(MR64_COLD_HALLS_BONUS)
+#define SAVED_STAGE STAGE_HALLS
+#define BONUS_OWNER STAGE_HALLS
+#define BONUS_ROOT "rom:/bonus8/"
+#define BONUS_ROOM "BA"
+#define BONUS_NAME "Halls"
+enum { BONUS_TREASURE=48 };
+#elif defined(MR64_COLD_RAT_BONUS)
+#define SAVED_STAGE STAGE_HALLS
+#define BONUS_OWNER STAGE_RAT
+#define BONUS_ROOT "rom:/bonus9/"
+#define BONUS_ROOM "GEMBOX"
+#define BONUS_NAME "Rat"
+enum { BONUS_TREASURE=30 };
 #else
 #define SAVED_STAGE STAGE_MONKEY
 #define BONUS_OWNER STAGE_DRAGONFLY
@@ -33,12 +47,16 @@ static unsigned step;
 static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign_t *c,const actors_t *a) {
     (void)ticks;
     joypad_inputs_t pad={0};
-    switch (++step) {
+    ++step;
+    if (step>=20 && step<20+4*SAVED_STAGE) {
+        pad.btn.d_down=(step-20)%4==0;
+        return pad;
+    }
+    // Anchor the remaining menu inputs to the end of slot selection.
+    unsigned menu_step=step>=20 ? step+16-4*SAVED_STAGE : step;
+    switch (menu_step) {
     case 5: case 46: pad.btn.start=1;break;
     case 10: case 59: pad.btn.d_down=1;break;
-    case 20: case 24: case 28: case 32:
-        pad.btn.d_down=(step-20)/4<SAVED_STAGE;
-        break;
     case 15: case 36: case 55: case 63: pad.btn.a=1;break;
     case 42:
         debugf("MR64 cold note stage=%d unlocked=%d bonus=%x perfect=%x best=%d\n",(int)m->stage,(int)m->unlocked,
@@ -51,7 +69,8 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
             m->best_bonus_percent[BONUS_OWNER]!=100)
             harness_done("fail cold perfect " BONUS_NAME " note");
         break;
-    case 50: case 68: pad.btn.d_up=1;break;
+    case 50: pad.btn.d_up=1;break;
+    case 68: pad.btn.d_up=SAVED_STAGE!=BONUS_OWNER;break;
     case 72:
         if (m->selected!=BONUS_OWNER || !frontend_bonus_available(m))
             harness_done("fail cold " BONUS_NAME " map replay");

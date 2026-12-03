@@ -1131,7 +1131,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
             finish_menu(events,campaign,player,actors);paused=frontend_blocked(&frontend);
 #ifdef MR64_ASSEMBLED
             if (ending_requested) {
-#ifdef MR64_CHAIN_ENDING
+#if defined(MR64_CHAIN_ENDING) || defined(MR64_CHAIN_HALLS_BONUS)
                 chain_check(&frontend,level,player,events,actors,campaign);
 #endif
                 continue;
@@ -2691,6 +2691,10 @@ load_stage:
 #endif
     harness_done((swim_modes&(1u<<2)) && (swim_modes&(1u<<3)) && swim_min_air<1 && campaign.lives>0 ?
                  "ok swimming component" : "fail swimming component");
+#elif defined(MR64_PERFECT_STAGE)
+    harness_done(replay.next==replay.ticks && events.complete && campaign.lives>0 &&
+                 actors.treasure_total>0 && actors.treasure==actors.treasure_total &&
+                 !factories.rejected && !particles.rejected ? "ok perfect stage exit" : "fail perfect stage exit");
 #elif defined(MR64_LEVEL_PROBE)
     harness_done(events.complete && campaign.lives>0 && factories.produced>0 && !factories.rejected ?
                  "ok direct level factory exit" : "fail direct level factory exit");
