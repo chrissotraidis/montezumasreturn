@@ -47,21 +47,24 @@ class RatKey(RatWasher):
         self.checkpoint("landed on the first original sweep beam")
 
         for z in (-27.00, -29.85, -32.72, -35.54):
-            self.phase = f"jumping to original sweep beam {z}"
-            start = self.t
-            while self.t < start + 1.62:
-                keys = self.steer(138.24, z)
-                if self.t < start + .60:
-                    keys.append("ctrl")
-                yield keys
-                if self.t > start + .62 and self.beam_supported(z):
-                    break
-            else:
-                self.checkpoint("missed the next original beam")
-                raise ValueError("missed an original sweep beam")
-            self.checkpoint(f"landed on original sweep beam {z}")
+            yield from self.jump_sweep_beam(138.24, z)
         yield from self.point(138.34, -38.91, 1.65)
         self.checkpoint("crossed the original sweep corridor", ("SWEEP",))
+
+    def jump_sweep_beam(self, x, z, timeout=1.62):
+        self.phase = f"jumping to original sweep beam {z}"
+        start = self.t
+        while self.t < start + timeout:
+            keys = self.steer(x, z)
+            if self.t < start + .60:
+                keys.append("ctrl")
+            yield keys
+            if self.t > start + .62 and self.beam_supported(z):
+                break
+        else:
+            self.checkpoint("missed the next original beam")
+            raise ValueError("missed an original sweep beam")
+        self.checkpoint(f"landed on original sweep beam {z}")
 
     def get_placement_key(self):
         score = self.f("score")

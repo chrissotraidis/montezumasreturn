@@ -1,6 +1,6 @@
 # Resume here
 
-**Cat and Monkey treasure.** The player-body host cleared Cat with 84/88 and Monkey with 35/113. Only the four statue-room gems remain in Cat. The original Mac game also collected the high stalactite coin and the north cart end coin. [Runs](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
+**Cat and Monkey treasure.** The host cleared Cat with 88/88 and zero deaths. Both the original Mac game and the host collected the four gems behind John's Wall by pushing the head around the west walkway and up the statue's west slope. Rat clears with 49/84 and Monkey with 35/113 on the host. [Cat solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route) · [Monkey run](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
 
 **Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
@@ -129,8 +129,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    and Dragonfly have perfect campaign routes (Dragonfly now also with Max's
    playable body, MR64_PLAYER_OPENING=1, as the release campaign builds; host
    and an exact 60,811-tick cartridge match in ares at about 29.7 fps). The best routes so far: Cat
-   29/88 in the earlier campaign chain (84/88 on the host), Lair 20/129, Monkey
-   35/113, Circus 22/99, Spikes 23/109, Rat 43/84 on the host
+   29/88 in the earlier campaign chain (88/88 on the host), Lair 20/129, Monkey
+   35/113, Circus 22/99, Spikes 23/109, Rat 49/84 on the host
    (`rat_arena_ring`, December 2; FLOWER's 18 are the big gap), Halls 42/69. All nine
    bonuses already have perfect clears from their direct entrances, so this
    is route-finding and any game-logic bugs it uncovers, probably days per

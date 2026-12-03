@@ -1,6 +1,6 @@
 # Current status
 
-**Cat and Monkey treasure.** The player-body host cleared Cat with 84/88 and Monkey with 35/113. Only the four statue-room gems remain in Cat. The original Mac game also collected the high stalactite coin and the north cart end coin. [Runs](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
+**Cat and Monkey treasure.** The host cleared Cat with 88/88 and zero deaths. Both the original Mac game and the host collected the four gems behind John's Wall by pushing the head around the west walkway and up the statue's west slope. Rat clears with 49/84 and Monkey with 35/113 on the host. [Cat solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route) · [Monkey run](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
 
 **Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
