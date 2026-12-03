@@ -1328,3 +1328,17 @@ After collecting the hidden key, Max crosses the north WELL shelf for 13 additio
 ### Rat Race every-tick cartridge verification
 
 The standalone fixed-clock diagnostic replayed all 47,838 Rat Race controls in ares and reached RATEND with 84/84, 58,800 points, one hat and two deaths. All 47,839 states, including the initial state, matched the independent player-host trace at zero tolerance. Maximum position error was 0. The emulator finished at display frame 23,923. Reproduce with `scripts/n64/perfect_stage_cartridge.sh`, using `build rat` and then `verify rat` on the same private output directory. This verifies the normal clear. The New Game chain separately exercises the GEMBOX offer.
+
+### Monkey UPHEAD, Circus FIVEJUMP and Spikes FUNNEL
+
+The following 16 ms macOS host routes reached their normal exits. Each input recording and complete state trace matched an independent run byte for byte.
+
+| Stage | Exit and result | Inputs | Input SHA-256 |
+| --- | --- | ---: | --- |
+| Monkey Madness | GONER, 94/113, 58,600 points, one hat | 58,029 | `ba7f563879cd1acb7bc5effd17154dc9b0961ca12b3f905e98a746ac851fb8f8` |
+| Aztec Circus | ENDIT, 31/99, 27,500 points, one hat | 45,949 | `811183b19523bf05d5a085d165f3ecb50d2c70579b5354327a8b2712390adccb` |
+| Spikes ’n’ Skulls | T2DOWN, 94/109, 59,000 points, two hats | 62,467 | `79f4fd547685fc137777701e9f68df4c6f31db6f6bc99299c46c411b5bdc070e` |
+
+Monkey uses the two upper UPHEAD lifts to jump for both suspended pearls. Circus circles FIVEJUMP for all eight pearls before stepping on the timed pads. Max uses the original launcher checkpoint to regain the upper passage and realigns with the high FLING rope on the return. In Spikes, successive falls through the FUNNEL bumper collect all 16 pearls and return Max to ELBOW. This clear also took one MCWEST pearl.
+
+Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh` and fixtures `monkey_uphead_pearls`, `aztec_opening_pearls` and `spikes_funnel_pearls` respectively.
