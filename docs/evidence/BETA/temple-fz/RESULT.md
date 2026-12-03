@@ -224,3 +224,36 @@ earned Cat Caves Pak from the Cat-to-Lair transfer check for port one.
 
 This run covers the installed Campaign-FZ-20 cartridge. The latest
 reproducible build has separate release evidence.
+
+## December 3 private Android package
+
+The README commands rebuilt the Android player package at `b17ed304`
+on macOS. The new private download is `Montezuma N64 - Android (b17ed304)`.
+All 26 entries in its SHA-256 manifest verified after extraction. The ZIP
+SHA-256 is `6c3841f8208033c09e234ac1c0a41a365cf3402d7f7fc8f045d261b4f597c09c`.
+
+| File | SHA-256 |
+| --- | --- |
+| FZ/Campaign-FZ.z64 | `b2a8683027cb84fe3546e407019811451d9f635aa7e51e3115d7684983c17363` |
+| FZ/Temple-FZ.z64 | `3adea2116d1cb235d8acc2efefe8810e50fafad267bfd3c7f7efa912fd32adfa` |
+| Full-Campaign-ParaLLEl.n64 | `69db3b823f7b1d3cd4b61ddb5e7d81d3d629aa2ee0e22875defb128549f3d620` |
+| Temple-Demo-ParaLLEl.n64 | `d5c3dbad720d9e4d5e67a96529f6d7a607cd2dcbdaab8a2d970a40a406fd7c01` |
+
+Compared with the clean PadMint player build at `a474649`, all four
+DragonFS images matched byte for byte. In each player executable,
+extracting the loadable sections with `mips64-elf-objcopy -O binary`
+found one changed byte. It is the source-line number passed to the
+scene-history allocation assertion in `retain_menu_scene`, from 287 to
+288. The optional RBOSS limb experiment is absent from the player builds.
+
+Stock M64Plus FZ 3.0.335 on the MR64Private35 virtual Android 15
+device used the built-in Software-Renderer profile for each new ROM.
+Each test started a new game, reached NGCAVE, moved with touch controls,
+paused and saved with L. FZ Exit ended the emulation process. A new Start
+and Load Game reopened the same note and unpaused play. The campaign used
+the Temple entry on the stage save menu.
+
+| Cartridge | Save PID | Cold PID | Slot / generation | Note bytes | Stage seconds at save and load | Matching CRC |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| Temple-FZ | 3806 | 4836 | A / 1 | 12,816 | 10.751946 | `4139bf09` |
+| Campaign-FZ | 7855 | 8568 | A / 1 | 12,833 | 10.159955 | `b8caf004` |
