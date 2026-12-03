@@ -21,13 +21,16 @@ class HallsSki(HallsWheels):
             yield from self.steer((10.12, -117.54), .18)
         self.checkpoint("jumped out of the original curved tunnel", ("TSQ",))
 
-    def ski_slope(self):
+    def enter_ski_slope(self):
         for x, z, seconds in ((8.06, -117.54, .96), (8.06, -120.44, 1.18),
                               (8.04, -125.40, 1.74), (8.02, -132.71, 2.20),
                               (8.02, -134.26, .90)):
             yield from self.steer((x, z), seconds)
         yield from self.wait_for(lambda: self.room == "SKIING", 5)
         self.checkpoint("entered the original ski slope", ("SKIING",))
+
+    def ski_slope(self):
+        yield from self.enter_ski_slope()
         yield from self.ride_ski_jump()
         if self.f("player_y") < 20.60 or self.f("player_z") > -172.40:
             raise ValueError("missed the far side of the original ski jump")
