@@ -22,7 +22,8 @@ static joypad_inputs_t ac_pad(menu_screen_t screen, unsigned tick) {
     if (screen != MENU_PLAY) {
         if (tick == 8) pad.btn.start = 1;
         if (tick == 16) pad.btn.d_down = 1;
-        if (tick == 24) pad.btn.a = 1;
+        // Start confirms Load without consuming a held A from the recorded swim or jump.
+        if (tick == 24) pad.btn.start = 1;
         if (tick > 25) harness_done("fail AC title load");
         return pad;
     }
