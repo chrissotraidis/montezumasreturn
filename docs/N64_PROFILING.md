@@ -852,3 +852,34 @@ BENDER's cold host replayed tick 3811 correctly. In ares the cartridge's
 position already differed at input 120 despite matching stage time and
 heading. That window has no accepted timing result. Comparing movers and
 player contact across the first 120 restored inputs is the next check.
+
+### Spikes swimming and additional room timings
+
+The BENDER recording starts with A held to swim. Confirming the title's
+Load Game with A caused the menu to suppress the recorded swim input
+until its first release. The timing cartridge now uses Start to confirm
+Load Game. The original 480-input recording and Pak note then matched
+the host at inputs 120 and 480, including player pose. At input 480 the
+fixed cartridge reached (37.653236, 6.494289, −7.420704), stage time
+68.637947. The final RGB SHA-256 was
+`63751768304db8733e0cca54ce596f683575497c63589100bd9f226ea7504d72`.
+
+Each row passed the separate fixed-tick host comparison in ares. Frames
+exclude the warm-up. Both rates use the Android renderer on the desktop
+emulator.
+
+| Spikes room | Frames | Fixed fps | Catch-up fps |
+| --- | ---: | ---: | ---: |
+| BENDER | 180 | 31.27 | 31.27 |
+| BEACH | 512 | 31.25 | 31.25 |
+| BALL | 112 | 31.23 | 31.23 |
+| BOPPER | 320 | 31.24 | 31.24 |
+| LILINK | 105 | 31.22 | 31.22 |
+| MCEAST | 209 | 31.27 | 31.28 |
+| HOEAST | 108 | 31.23 | 31.23 |
+| ELBOW | 132 | 31.32 | 31.26 |
+| FUNNEL | 209 | 31.25 | 31.25 |
+| SKALLEY | 399 | 31.25 | 31.25 |
+| DUH | 309 | 31.25 | 31.25 |
+| DIVER | 349 | 31.25 | 31.25 |
+| CROSS | 124 | 31.25 | 31.25 |
