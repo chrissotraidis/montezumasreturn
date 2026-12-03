@@ -31,7 +31,7 @@ MR64_PLAYER_OPENING=1 bash scripts/n64/campaign_assets.sh android-playtest boss-
 python3 scripts/n64/package_android.py build/n64/demo/android-playtest build/n64/campaign-assets/android-playtest build/n64/Montezuma-Android.zip
 ```
 
-If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first game menu entry reads **Start Temple**. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
+If both cartridges already exist, run the last command with their build directory names. The private ZIP includes the matching per-game options, runtime notices and [Android play guide](../n64/ANDROID_PLAY_GUIDE.txt). Copy the ZIP to the phone and extract it. In RetroArch, the first menu entry reads **Start Campaign** on the full cartridge and **Play Temple** on the standalone cartridge. The N64 overlay offers a stick icon to switch its on-screen directional pad to an analog stick for gameplay. [Android app and touch check](evidence/N64_DEMO/android-mupen/RESULT.md#retroarch-app-touch-entry-on-android-15)
 
 #### Copying on the phone with Android Files
 
@@ -122,7 +122,7 @@ emulator compatibility and physical N64 hardware remain open. Gopher64 v1.2.2 on
 | Q / E while paused | L / R | Save / open load confirmation |
 | Space after completion/game over | A | Choose Play Again or Title Screen |
 
-Press Enter at the title, then choose Start Temple with Space or Enter. Restart,
+Press Enter at the title, then choose Play Temple with Space or Enter. Restart,
 return-to-title and loading during play have confirmations that default to Go Back.
 Controls has Nintendo 64 and default-keyboard pages, switched with Q/E.
 

@@ -4,7 +4,7 @@
 
 **Halls bonus earned in ares.** Halls cleared 69/69, BA cleared 48/48 and a cold Pak reopened BA with matching CRC `3afc3370`. The Spikes, Monkey, Circus and Lair standalone perfect routes matched the host on every tick in ares. [Halls and standalone results](evidence/N5/live-campaign-chain/RESULT.md#halls-bonus-earned-from-new-game-in-ares)
 
-**December 3 private Android release.** Both FZ cartridges from `b17ed304` saved and cold-loaded in NGCAVE on stock FZ, virtual Android 15. Temple matched CRC `4139bf09` and campaign matched `b8caf004`. [Release and virtual-device checks](evidence/BETA/temple-fz/RESULT.md#december-3-private-android-package)
+**Current private N64 release, `137475f5`.** The title offers Start Campaign on the full game and Play Temple on the standalone cartridge. Both appear as US games in stock FZ on virtual Android 15. Temple and campaign cold-loaded NGCAVE with CRCs `4c845bb9` and `4a1531fa`. The same campaign cartridge cold-loaded Cat Caves in NEWJAG with CRC `6fd51302`. [Menu and cold-load evidence](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5)
 
 **Rat Race bonus earned in ares.** Rat cleared 84/84, GEMBOX cleared 30/30, and a cold Halls save reopened GEMBOX with matching CRC `ba95dd74`. [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares)
 
@@ -59,9 +59,9 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | Mac app | `main` `d0faba1` | Apple Silicon Mac: clean build, Temple and profile checks, live play/save/relaunch, nine-stage exact replay | Owner playtest |
 | iPhone / iPad app with Harkinian Pad touch and ••• menu | `main` `685aaf8` | iPhone 17 Pro and iPad Pro 13 Simulators (earlier builds also ran on a physical iPad Pro) | Physical iPhone; current build on physical iPad |
 | N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session. The later catch-up player measured 29.36 fps in FLEX and 31.26 in AC |
-| **N64 Temple for M64Plus FZ** | `b17ed304` Temple-FZ `3adea211…adfa` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer, touch play in NGCAVE, exit and cold load with CRC `4139bf09`. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin. | Physical phone |
+| **N64 Temple for M64Plus FZ** | `137475f5`, Temple-FZ `82cd181c…ea4ad` | Stock FZ 3.0.335 on virtual Android 15, Software-Renderer. Play Temple, Controls, empty-Pak notice, save and cold load in NGCAVE. | Physical phone |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` and separate ares verification cartridges | New Game through nine stages and ending, nine Boss Starts, RetroArch on virtual Android. All nine bonuses earned and cleared perfectly in ares from one New Game. | Person-played run |
-| N64 full campaign for M64Plus FZ | `b17ed304` Campaign-FZ `b2a86830…7363`, earlier Campaign-FZ-20 `674aab0a…e274` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer. The new cartridge cold-loaded NGCAVE with CRC `b8caf004`, and Campaign-FZ-20 cold-loaded Cat Caves NEWJAG with CRC `b56c919f`. | Physical phone |
+| N64 full campaign for M64Plus FZ | `137475f5`, Campaign-FZ `af91e9b2…56ab` | Stock FZ 3.0.335 on virtual Android 15, Software-Renderer. Start Campaign, Controls, save and cold load in NGCAVE and Cat Caves NEWJAG. | Physical phone |
 | PadMint | `padmint.json` (Apple and experimental N64 targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3`, N64 on `a474649` (four cartridges) | Catalog listing (owner's go-ahead) |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
@@ -70,7 +70,7 @@ Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD
 
 These contain game-derived data and stay private.
 
-- `~/Downloads/Montezuma N64 - Android (b17ed304)/` holds the current private package. All 26 manifest entries verified. ZIP `6c3841f8…7c09c`.
+- `~/Downloads/Montezuma N64 - Android (137475f5)/` holds the current private package. All 26 manifest entries verified. ZIP `547d2aba…8631b`.
 - `~/Downloads/Montezuma N64 - Android (fdfafa2)/`: previous download, the same game as `(58e2d8e)` built reproducibly. The RetroArch ROMs are byte-identical. The FZ cartridges (Temple-FZ `c6bb98be…`, Campaign-FZ `61e9ebae…`) match a clean-clone build byte for byte, and their code and data equal the 58e2d8e FZ cartridges; only crash-backtrace symbols differ. ZIP `b0feb82b…a4d5`. Not tested on a physical phone, Kishi or console.
 - `~/Downloads/Montezuma N64 - Android (58e2d8e)/`: the previous download, adding cheaper drawn limb animation (Rat Race RBOSS 25.65 → 27.20 fps in ares). On stock FZ (virtual Android 15) both FZ cartridges save, fully exit, cold start and reload on Software-Renderer. Not tested on a physical phone, Kishi or console.
 - `~/Downloads/Montezuma N64 - Android (18fa8ba)/`: the previous download, adding half-rate room lighting. On stock FZ (virtual Android 15) both FZ cartridges save, fully exit, cold start and reload on Software-Renderer. Not tested on a physical phone, Kishi or console.

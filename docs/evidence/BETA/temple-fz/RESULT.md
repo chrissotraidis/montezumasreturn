@@ -257,3 +257,27 @@ the Temple entry on the stage save menu.
 | --- | ---: | ---: | --- | ---: | ---: | --- |
 | Temple-FZ | 3806 | 4836 | A / 1 | 12,816 | 10.751946 | `4139bf09` |
 | Campaign-FZ | 7855 | 8568 | A / 1 | 12,833 | 10.159955 | `b8caf004` |
+
+
+## Main menu and Android release at 137475f5
+
+The title menu now keeps the selection, Pak notice and button prompts in fixed positions. The default Temple action reads **Play Temple**. The full game reads **Start Campaign** and includes **Players**. A named profile still appears in the heading. Fresh virtual Android 15 runs on stock FZ 3.0.335 with its built-in Software-Renderer opened Controls from each title and returned to the selected Controls row with B. The standalone empty-Pak notice appeared below Load Game. Both primary actions entered playable Temple.
+
+The old standalone screen displayed “Temple Demo”. Independently, FZ interpreted the neutral country byte as “(Demo)” for both games. The four Android player files now carry US country byte `0x45` and flashcart configuration `0x0e`. FZ created “Montezuma Temple (U)” and “Montezuma Campaign (U)” game data. A separate standard Temple build retained country byte zero and configuration `0x0e` for native console TV selection.
+
+| Cartridge and save | Warm PID | Cold PID | Generation | Note bytes | Matching save/load CRC |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Temple-FZ, NGCAVE | 9612 | 10635 | 1 | 12,816 | `4c845bb9` |
+| Campaign-FZ, NGCAVE | 11879 | 13127 | 1 | 12,833 | `4a1531fa` |
+| Campaign-FZ, Cat Caves NEWJAG | 14246 | 15409 | 2 | 13,017 | `6fd51302` |
+
+Each warm process exited before the cold launch. In Cat Caves the emulator restored a private generation-1 note, played NEWJAG, wrote a new generation and reloaded it after exit. The disposable device’s NGCAVE Pak was restored after the Cat check.
+
+The four README builds from `137475f5` were packaged into `~/Downloads/Montezuma N64 - Android (137475f5)/`. All 26 extracted manifest entries passed SHA-256 verification. ZIP SHA-256 `547d2abadf0f7afd5f78d48da99bf80f690b20e60c0dd0be138434552448631b`.
+
+| File | SHA-256 |
+| --- | --- |
+| FZ/Campaign-FZ.z64 | `af91e9b240c64865a5818478118a949cff8d8eed4ec417621d2bb3abcc9956ab` |
+| FZ/Temple-FZ.z64 | `82cd181c1b5e0e3d1dfed8caf5fff775872dec802f581c634bb4d07c048ea4ad` |
+| Full-Campaign-ParaLLEl.n64 | `12ad12da96d0be69ebdb843e31ddff5771cef5803c8e1c99560de733899e7803` |
+| Temple-Demo-ParaLLEl.n64 | `28cd4ee51e08261e75cf8dd678f5e694f3c8eea4452c8924132415c327d23fc1` |
