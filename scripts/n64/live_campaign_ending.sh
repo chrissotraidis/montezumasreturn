@@ -2,7 +2,7 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, boss-map, bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7, bonus8, bonus9, rat or monkey}"
+stage="${1:?new, boss-map, bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7, bonus8, bonus9, all-bonuses, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -19,6 +19,9 @@ case "$stage" in
             target=n5_full_boss_map
         fi
         levels=(t1 rec un water platter flingy t2 christ wood) ;;
+    all-bonuses)
+        cold=n5_all_bonuses_cold; target=n5_all_bonuses
+        levels=(t1 bonus1 rec bonus2 un bonus3 water bonus4 platter bonus5 flingy bonus6 t2 bonus7 christ bonus9 wood bonus8) ;;
     bonus1) cold=n5_temple_bonus_cold; target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
     bonus2) cold=n5_cat_bonus_cold; target=n5_earned_cat_bonus; levels=(t1 rec bonus2) ;;
     bonus3) cold=n5_lair_bonus_cold; target=n5_earned_lair_bonus; levels=(t1 rec un bonus3) ;;
@@ -58,7 +61,7 @@ for i in "${!levels[@]}"; do
     traces+=("${routes[$i]}/host.csv")
 done
 targets=("$target.z64")
-if [[ $stage == bonus[1-9] ]]; then targets+=("$cold.z64"); fi
+if [[ $stage == bonus[1-9] || $stage == all-bonuses ]]; then targets+=("$cold.z64"); fi
 make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
     FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "${targets[@]}" >"$out/build.log" 2>&1
 run="$(mktemp -d "$out/run.XXXXXX")"
@@ -66,9 +69,13 @@ mkdir -p "$run/saves/Nintendo 64"
 if [[ $stage == rat || $stage == monkey ]]; then
     cp "$transfer/seed.pak" "$run/saves/Nintendo 64/$target.pak"
 fi
+audio=SDL
+# This mode verifies controller states and saved history across eighteen routes.
+if [[ $stage == all-bonuses ]]; then audio=None; fi
 python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
-    --save-memory --save-dir "$run/saves" --audio SDL >"$run/result.json"
+    --save-memory --save-dir "$run/saves" --audio "$audio" >"$run/result.json"
 scope=(--ending-start "$stage")
+if [[ $stage == all-bonuses ]]; then scope=(--all-bonuses); fi
 if [[ $stage == bonus1 ]]; then scope=(--earned-temple-bonus); fi
 if [[ $stage == bonus2 ]]; then scope=(--earned-cat-bonus); fi
 if [[ $stage == bonus3 ]]; then scope=(--earned-lair-bonus); fi
@@ -78,7 +85,7 @@ if [[ $stage == bonus7 ]]; then scope=(--earned-spikes-bonus); fi
 if [[ $stage == bonus8 ]]; then scope=(--earned-halls-bonus); fi
 if [[ $stage == bonus9 ]]; then scope=(--earned-rat-bonus); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
-if [[ $stage == bonus[1-9] ]]; then
+if [[ $stage == bonus[1-9] || $stage == all-bonuses ]]; then
     mkdir -p "$run/cold-saves/Nintendo 64"
     original="$run/saves/Nintendo 64/$target.pak"
     copy="$run/cold-saves/Nintendo 64/$cold.pak"

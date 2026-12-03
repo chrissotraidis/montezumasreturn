@@ -21,12 +21,34 @@ def earned_access(traces, owner):
     return access
 
 
-def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False, earned_cat_bonus=False, earned_rat_bonus=False, earned_halls_bonus=False, earned_spikes_bonus=False, earned_monkey_bonus=False, earned_circus_bonus=False, earned_lair_bonus=False):
+def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False, earned_temple_bonus=False, earned_cat_bonus=False, earned_rat_bonus=False, earned_halls_bonus=False, earned_spikes_bonus=False, earned_monkey_bonus=False, earned_circus_bonus=False, earned_lair_bonus=False, all_bonuses=False):
     lines = log.read_text().splitlines()
     markers = [line for line in lines if line.startswith("MR64 campaign entered ")]
     skip = {}
     tour = ending_start == "boss-map"
-    if earned_temple_bonus:
+    if all_bonuses:
+        earned_bonus = True
+        pairs = zip(("t1", "rec", "un", "water", "platter", "flingy", "t2", "christ", "wood"),
+                    ("bonus1", "bonus2", "bonus3", "bonus4", "bonus5", "bonus6", "bonus7", "bonus9", "bonus8"))
+        stages, entries = [], []
+        for normal, bonus in pairs:
+            stages.extend((normal, bonus))
+            entries.append(normal)
+            if normal == "wood":
+                entries.append(normal)  # The ending restores the Halls results before the bonus offer.
+            entries.extend((bonus, normal))
+        masks = [(2 << stage) - 1 for stage in range(9)]
+        history = [f"MR64 earned map stage={stage} access={mask} perfect={mask} best=100"
+                   for stage, mask in enumerate(masks)]
+        if [line for line in lines if line.startswith("MR64 earned map ")] != history:
+            raise ValueError("Missing or out-of-order perfect bonus map history")
+        if "MR64 saved bonus access=511 perfect=511 stage=8" not in lines:
+            raise ValueError("Missing complete earned bonus save")
+        movie = lines.index("MR64 campaign ending presented=1530")
+        results = lines.index("MR64 campaign ending results score=71000 treasure=69 hats=1", movie + 1)
+        lines.index(next(line for line in markers if "rom:/bonus8/" in line), results + 1)
+        completion_marker = "DONE ok all nine earned bonuses perfect and map saved in Halls"
+    elif earned_temple_bonus:
         earned_bonus = True
         stages = ("t1", "bonus1")
         entries = (*stages, "t1", "rec")
@@ -153,7 +175,7 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     if earned_bonus:
         # Re-entering the currently selected Halls from its final map restarts
         # that stage in place before saving to the Pak.
-        expected_starts = 2 if earned_halls_bonus else 1
+        expected_starts = 2 if earned_halls_bonus or all_bonuses else 1
         if len(traces) != len(stages) or lines.count("MR64 menu new_game stage=0.000000 score=0") != expected_starts:
             raise ValueError("Expected all earned stage traces from one New Game")
         if any(line.startswith("MR64 pak loaded ") for line in lines):
@@ -219,7 +241,7 @@ def check(log, traces, circus_start=None, ending_start=None, earned_bonus=False,
     return report
 
 
-def check_cold_bonus(warm, cold, temple, access=None, cat=False, rat=False, halls=False, spikes=False, monkey=False, circus=False, lair=False):
+def check_cold_bonus(warm, cold, temple, access=None, cat=False, rat=False, halls=False, spikes=False, monkey=False, circus=False, lair=False, all_bonuses=False):
     root, room, total, bit, name = ("bonus1", "BOUNCE", 20, 1, "Temple") if temple else (
         "bonus4", "ANGLES", 107, 8, "Dragonfly")
     if cat:
@@ -234,8 +256,10 @@ def check_cold_bonus(warm, cold, temple, access=None, cat=False, rat=False, hall
         root, room, total, bit, name = "bonus5", "TOP", 29, 16, "Monkey"
     if spikes:
         root, room, total, bit, name = "bonus7", "FLIPPER", 32, 64, "Spikes"
-    if halls:
+    if halls or all_bonuses:
         root, room, total, bit, name = "bonus8", "BA", 48, 256, "Halls"
+    if all_bonuses:
+        bit = access = 511
     access = bit if access is None else access
     saved = re.findall(r"^MR64 pak saved slot=A generation=1 bytes=(\d+) pages=\d+ crc=([0-9a-f]{8})$",
                        warm.read_text(), re.MULTILINE)
@@ -247,6 +271,8 @@ def check_cold_bonus(warm, cold, temple, access=None, cat=False, rat=False, hall
     markers = [f"MR64 campaign entered rom:/{root}/ room={room} ",
                f"MR64 cold {room} replay treasure=0/{total} hats=1 bonus={access:x} perfect={bit:x}",
                f"MR64 DONE ok cold earned perfect {name} bonus replay "]
+    if all_bonuses:
+        markers.insert(0, "MR64 cold perfect percent=100 stages=9")
     offset = log.index("MR64 pak loaded ")
     for marker in markers:
         offset = log.index(marker, offset) + len(marker)
@@ -260,6 +286,7 @@ if __name__ == "__main__":
     start = parser.add_mutually_exclusive_group()
     start.add_argument("--ending-start", choices=("rat", "monkey", "new", "boss-map"), help="start from a saved stage or New Game and reach the ending")
     start.add_argument("--circus-start", type=int, help="input index restored from the earned Circus note")
+    start.add_argument("--all-bonuses", action="store_true", help="verify nine perfect stages and their nine earned bonuses from one New Game")
     start.add_argument("--earned-bonus", action="store_true", help="verify the earned Dragonfly Bonus Round 4 and map return")
     start.add_argument("--earned-temple-bonus", action="store_true", help="verify the earned Temple Bonus Round 1, map and Cat Caves save")
     start.add_argument("--earned-cat-bonus", action="store_true", help="verify earned Bonus Round 2 and the Lair save")
@@ -271,10 +298,10 @@ if __name__ == "__main__":
     start.add_argument("--earned-spikes-bonus", action="store_true", help="verify the earned FLIPPER bonus and Rat Race save")
     parser.add_argument("--cold-log", type=Path, help="also match a fresh-process bonus replay to its earned Pak")
     args = parser.parse_args()
-    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus, args.earned_spikes_bonus, args.earned_monkey_bonus, args.earned_circus_bonus, args.earned_lair_bonus)
+    result = check(args.log, args.traces, args.circus_start, args.ending_start, args.earned_bonus, args.earned_temple_bonus, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus, args.earned_spikes_bonus, args.earned_monkey_bonus, args.earned_circus_bonus, args.earned_lair_bonus, args.all_bonuses)
     if args.cold_log:
-        if not (args.earned_bonus or args.earned_temple_bonus or args.earned_cat_bonus or args.earned_rat_bonus or args.earned_halls_bonus or args.earned_spikes_bonus or args.earned_monkey_bonus or args.earned_circus_bonus or args.earned_lair_bonus):
+        if not (args.all_bonuses or args.earned_bonus or args.earned_temple_bonus or args.earned_cat_bonus or args.earned_rat_bonus or args.earned_halls_bonus or args.earned_spikes_bonus or args.earned_monkey_bonus or args.earned_circus_bonus or args.earned_lair_bonus):
             parser.error("--cold-log requires an earned bonus route")
-        access = None if args.earned_temple_bonus else earned_access(args.traces, 2 if args.earned_lair_bonus else 5 if args.earned_circus_bonus else 4 if args.earned_monkey_bonus else 6 if args.earned_spikes_bonus else 8 if args.earned_halls_bonus else 7 if args.earned_rat_bonus else 1 if args.earned_cat_bonus else 3)
-        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus, args.earned_spikes_bonus, args.earned_monkey_bonus, args.earned_circus_bonus, args.earned_lair_bonus)
+        access = None if args.earned_temple_bonus or args.all_bonuses else earned_access(args.traces, 2 if args.earned_lair_bonus else 5 if args.earned_circus_bonus else 4 if args.earned_monkey_bonus else 6 if args.earned_spikes_bonus else 8 if args.earned_halls_bonus else 7 if args.earned_rat_bonus else 1 if args.earned_cat_bonus else 3)
+        result["cold_replay"] = check_cold_bonus(args.log, args.cold_log, args.earned_temple_bonus, access, args.earned_cat_bonus, args.earned_rat_bonus, args.earned_halls_bonus, args.earned_spikes_bonus, args.earned_monkey_bonus, args.earned_circus_bonus, args.earned_lair_bonus, args.all_bonuses)
     print(json.dumps(result, indent=2))
