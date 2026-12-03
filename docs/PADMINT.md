@@ -8,7 +8,7 @@ The repository stays private until the owner decides to publish it.
 | Part | State |
 | --- | --- |
 | Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
-| N64 ROMs | **Not in PadMint.** The N64 source is on `main` since December 2. PadMint's schema accepts only `ios`, `macos`, `android`, `windows` and `linux` targets. Choose either an `android` target whose output is the ROM ZIP (the KartPad data-only pattern) or a new PadMint target, then add a `padmint-build.sh` path that prepares the pinned libdragon/tiny3d SDK and runs `demo.sh`, `campaign_assets.sh`, `fz_campaign.sh`, `fz_temple.sh` and the two packagers. |
+| N64 cartridges | The experimental `n64` target builds the standalone Temple and full campaign for RetroArch and stock FZ. It returns their private ZIP, per-game options and touch layout. It requires the Builder's N64 target support (PadMint PR #305). |
 | Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
 
 See [RESUME_HERE.md](RESUME_HERE.md#next-goal-loop-copy-this-to-start) for the
@@ -17,12 +17,13 @@ next goal, which covers this work.
 ## What the recipe does
 
 [`padmint.json`](../padmint.json) declares one input, the player's own U.S.
-V1.29W ISO, pinned by SHA-256 and read at build time. Both targets run
+V1.29W ISO, pinned by SHA-256 and read at build time. Both Apple targets run
 [`scripts/padmint-build.sh`](../scripts/padmint-build.sh), which checks the
 disc, links it at `ref/`, and runs the normal build:
 
 | Target | Output | What the player does next |
 |---|---|---|
+| `n64` | Private cartridge ZIP | Use the included play guide to choose the cartridge for your emulator. |
 | `ios` | Unsigned IPA | Sign and install it, open the app, and choose the same ISO in Files. |
 | `macos` | ZIP of `MontezumaReturn.app` | Move the app to Applications and open it; it asks for the ISO once. |
 

@@ -64,7 +64,7 @@ and ROMs are personal copies and must stay private.
 | **N64: Android RetroArch** | **Passed on virtual Android 15** | ParaLLEl N64 core with the included `.opt` profiles and the Harkinian Pad overlay. [Play on Android](#play-on-android) |
 | **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. [Play on Android](#play-on-android) |
 | **N64: real console** | **Untested** | Needs an N64 with a flash cartridge and Controller Pak. |
-| **PadMint** | **Apple recipe passed player-check (Dec 2); not listed** | [`padmint.json`](padmint.json) builds the IPA or the Mac app from your disc. [PadMint status](docs/PADMINT.md) |
+| **PadMint** | **Apple recipe passed player-check (Dec 2); not listed** | [`padmint.json`](padmint.json) builds the IPA, Mac app or private N64 cartridge ZIP from your disc. The N64 target needs PadMint PR #305. [PadMint status](docs/PADMINT.md) |
 | **App Store / TestFlight** | **Not planned** | Every copy is a personal build from your own disc. |
 
 Physical Android phones, the Razer Kishi and N64 hardware have not been tested
