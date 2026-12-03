@@ -1251,3 +1251,30 @@ Each route reached its ordinary exit on the 16 ms host. Independent runs matched
 | Lair `lair_shaft_pearls` | 30/129 | 51,175 | 28,700 | `bff07d6c0c846ccc196138ac592dd910348553dce85c080e0027754c565fe8c8` |
 
 Halls collected all six pearls above the CONMAN and GEER moving decks. Monkey rode three LONGPOKE floaters for all 48 rotating pearls and walked the PLATRO beams on the westbound trip. Circus used the wind shaft to descend through both TOBOSS stacks. Spikes walked the upper BEACH row, dropped through all 28 ESCAPE pearls, reboarded the wheel and collected the skull drops. Lair collected eight pearls during the fall into STBHAL2T, swam to both bottom gems and surfaced through the shaft to reach the fuse socket.
+
+### Cat Caves bonus earned from New Game in ares
+
+The fixed 16 ms campaign cartridge started one New Game, finished Temple
+with 84/84, continued from the map and cleared Cat Caves with **88/88** in
+ENDIT. Cat ended with 80,900 points, three hats, 0.3161 health and no
+deaths. The results screen offered Bonus Round. WHIRL finished with
+**82/82**, 46,500 points, one hat and time remaining.
+
+| Stage | Controller inputs | Exact host state samples |
+| --- | ---: | ---: |
+| Temple | 75,739 | 304 |
+| Cat Caves | 69,436 | 279 |
+| WHIRL | 2,144 | 10 |
+
+The cartridge returned to the Cat map, advanced to Lair and wrote its
+first Controller Pak note. A fresh ares process loaded the same 14,216
+bytes (generation 1, CRC `19baa61c`). Both processes reported bonus access
+mask 3 and perfect bonus mask 2. The cold process saw Cat's best result
+at 100 percent and reopened WHIRL with 0/82 and one hat. Both Pak images
+matched byte for byte. The host, native Mac statue and ares results each
+use their own evidence.
+
+Reproduce with the release player, RDP compatibility and flat room lighting
+options and the `bonus2` mode of `scripts/n64/live_campaign_ending.sh`.
+Supply the campaign assets, a fresh label, and the completed Temple-perfect,
+Cat-perfect and WHIRL host route directories in that order.

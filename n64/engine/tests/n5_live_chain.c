@@ -35,6 +35,13 @@ static bool bonus_finished;
 enum { NORMAL_COUNT=84,
        NORMAL_SCORE=61450, BONUS_COUNT=20, BONUS_SCORE=20000 };
 #define BONUS_SAVED "ok earned Temple bonus perfect and map saved in Cat"
+#elif defined(MR64_CHAIN_CAT_BONUS)
+#define BONUS_ROOT "rom:/bonus2/"
+#define BONUS_STAGE STAGE_CAT
+#define AFTER_BONUS STAGE_LAIR
+enum { NORMAL_COUNT=88,
+       NORMAL_SCORE=80900, BONUS_COUNT=82, BONUS_SCORE=46500 };
+#define BONUS_SAVED "ok earned Cat bonus perfect and map saved in Lair"
 #else
 #define BONUS_ROOT "rom:/bonus4/"
 #define BONUS_STAGE STAGE_DRAGONFLY

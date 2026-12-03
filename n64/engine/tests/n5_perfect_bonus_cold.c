@@ -13,6 +13,13 @@
 #define BONUS_ROOM "BOUNCE"
 #define BONUS_NAME "Temple"
 enum { BONUS_TREASURE=20 };
+#elif defined(MR64_COLD_CAT_BONUS)
+#define SAVED_STAGE STAGE_LAIR
+#define BONUS_OWNER STAGE_CAT
+#define BONUS_ROOT "rom:/bonus2/"
+#define BONUS_ROOM "WHIRL"
+#define BONUS_NAME "Cat"
+enum { BONUS_TREASURE=82 };
 #else
 #define SAVED_STAGE STAGE_MONKEY
 #define BONUS_OWNER STAGE_DRAGONFLY
