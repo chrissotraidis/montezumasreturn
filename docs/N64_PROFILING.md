@@ -929,3 +929,21 @@ export MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
 bash scripts/n64/temple_ac_pacing.sh run "$out"
 bash scripts/n64/temple_ac_pacing.sh catch-up "$out"
 ```
+
+### Optional room timings in ares
+
+On macOS the Android player renderer used flat room lighting. The fixed
+cartridge matched the cold host position, yaw, stage time and player pose
+in each room. Both modes produced a visible framebuffer and accounted for
+every measured room draw. The PIT sample covers the fall before respawn.
+
+| Stage | Room | Frames | Fixed fps | Catch-up fps |
+| --- | --- | ---: | ---: | ---: |
+| Spikes | MZLEFT | 48 | 31.25 | 31.25 |
+| Spikes | MZL1 | 34 | 31.28 | 31.28 |
+| Spikes | MZL2 | 44 | 31.26 | 31.27 |
+| Spikes | MZL3 | 103 | 31.27 | 31.26 |
+| Spikes | MZHOOK | 59 | 31.26 | 31.26 |
+| Rat Race | RESET | 108 | 27.92 | 31.46 |
+| Lair | PIT | 31 | 31.27 | 31.28 |
+| Spikes | SKALLEY2 | 409 | 31.25 | 31.25 |
