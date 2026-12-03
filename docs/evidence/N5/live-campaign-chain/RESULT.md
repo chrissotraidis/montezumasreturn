@@ -1283,9 +1283,9 @@ Cat-perfect and WHIRL host route directories in that order.
 
 Two independent 16 ms host runs produced identical controller recordings and state traces. Max reached RATEND on input 47,838 with 84/84, 58,800 points, one hat, two deaths and 0.4010 health. The input SHA-256 is `c72ce5c6f5b0b28ae51617b4da0d51e1ab38f5a9f1290f152590fe593b178c64`.
 
-The route collects both FLOWER centre gems and all 16 surrounding pearls in two running dives. It crosses both ends of the three SWEEP beams, takes all eight INTOIT well pearls and collects the twelve spawned RBOSS pearls after the boss fight. A centred PURDIE descent keeps the final count at the game's exact threshold. An independent route collected 85 against the displayed total of 84. The host also finished the ROLLERS bonus in BA with 48/48 and 30,000 points in 3,952 inputs.
+The route collects both FLOWER centre gems and all 16 surrounding pearls in two running dives. It crosses both ends of the three SWEEP beams, takes all eight INTOIT well pearls and collects the twelve spawned RBOSS pearls after the boss fight. A centred PURDIE descent keeps the final count at the game's exact threshold. An independent route collected 85 against the displayed total of 84. Rat Race opens GEMBOX (bonus9). Its separate host recording cleared 30/30 in 1,581 inputs with 30,000 points.
 
-To reproduce the main route, set `MR64_PLAYER_OPENING=1` and run `scripts/n64/live_stage_route.sh` with the converted christ directory, `christ rat_perfect`, a fresh label and `RATEND`. The private traces are under `build/n64/campaign/rat-perfect-live` and `build/n64/campaign/rat-rollers-perfect`.
+To reproduce the main route, set `MR64_PLAYER_OPENING=1` and run `scripts/n64/live_stage_route.sh` with the converted christ directory, `christ rat_perfect`, a fresh label and `RATEND`. The private traces are under `build/n64/campaign/rat-perfect-live` and `build/n64/campaign/halls-bonus-perfect`.
 
 ## Cat Caves every-tick cartridge comparison
 
@@ -1317,4 +1317,4 @@ The normal Halls route reached WSTART with 69/69, 71,000 points, one hat, two de
 
 Max clears the upper ski jump and eats both melons, then drops to the lower runway. Its first launch reaches the two ARENA jewels over the narrow ledge. He returns to the runway for a second launch onto the central shelves and jumps back and forth for all five suspended jewels. The west lift returns him to TSQ for the second ski crossing. In FALLING he follows the moving wall, jumps toward the remaining east-side pearls, and crosses back over the divider to the cube exit.
 
-The standalone GEMBOX host route also cleared 30/30 in 1,581 inputs with 30,000 points. The two host runs do not establish earned cartridge access. Reproduce them with `MR64_PLAYER_OPENING=1` and `scripts/n64/live_stage_route.sh`, using `wood halls_perfect` for WSTART and `bonus9 bonus9_opening_perfect` for GEMBOX. Omit the normal-stage exit check for the timed bonus.
+Halls opens ROLLERS (bonus8). The standalone ROLLERS host route cleared 48/48 in 3,952 inputs with 30,000 points. Earned cartridge access still needs verification. Reproduce them with `MR64_PLAYER_OPENING=1` and `scripts/n64/live_stage_route.sh`, using `wood halls_perfect` for WSTART and `bonus8 bonus8_perfect` for ROLLERS. Omit the normal-stage exit check for the timed bonus.
