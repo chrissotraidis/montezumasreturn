@@ -1304,3 +1304,9 @@ Two full 16 ms player-host runs reached WSTART with 59/69 treasure, 61,000 point
 Max drops under the FLIP entrance for four pearls, skirts the paddle supports and climbs the side ramp back to the entrance shelf. In WHEELS he crosses the lower floor, hops onto the far shelf for three pearls, and returns to ride the six moving decks. In ROUND he jumps onto each half of the divider from its own entrance. The FALLING route adds two pearls beside the moving wall. The ten remaining pickups are seven in ARENA and three in FALLING.
 
 Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, the converted wood directory, `wood halls_lower_decks`, a fresh label and `WSTART`.
+
+## Lair sliding platforms
+
+Two complete 16 ms player-host runs matched byte for byte in both inputs and state trace. Max reached UNDONE with 36/129, 34,700 points, three hats and full health after 51,265 inputs. Input SHA-256 is `1df2d08f24ff3368d60482ef8d57be256b5badcfd9b5cadaa088c4490e5a92cf`.
+
+All six FLATSLIT pearls sit on alternating sides of the normal backward-jump route. Max strafes toward each pearl during the approach and flight, then brakes sideways before changing direction for the next deck. The complete route also collects the ten previously verified shaft pearls. To reproduce it use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, the converted un directory, `un lair_sliding_pearls`, a fresh label and `UNDONE`.
