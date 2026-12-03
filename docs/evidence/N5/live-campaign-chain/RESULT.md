@@ -1382,3 +1382,7 @@ The fixed 16 ms player host cleared GONER with **113/113**, 72,100 points, one h
 Three complete routes cleared with all 113. The shortest matched every input and state on a fresh player-host build. Use `MR64_PLAYER_OPENING=1`, stage `platter`, fixture `monkey_perfect` and end room `GONER`. The 75,550-input SHA-256 is `c29358b3ca11d3639da6bffa6f41ca0156889d0f7827898e1e9392c20d41fb5d`.
 
 The standalone fixed 16 ms block bonus cleared with **29/29**, 29,000 points, one hat and zero deaths in 3,585 inputs. The fixture `bonus5_live_blocks` uses the retail landing order and steers to each block on the live player clock. Its SHA-256 is `c1236d587b09f7bf6d2133b8e068bb6cb471f7a8307a18e62300389baebe914f`. The cartridge checks use `perfect_stage_cartridge.sh` with `monkey` for every-tick comparison and `live_campaign_ending.sh` with `bonus5` for earned access, save and cold replay.
+
+### Circus Header rope
+
+Max collected the seven remaining HEADER pearls by steering along the horizontal rope. After the return shot from the west launcher, he pushed the ball into the basket and lured Glen across the lava gap to open the cage. Two routes reached ENDIT with **70/99**. A fresh fixed 16 ms player-host build matched all 50,655 inputs and 50,656 states of the shorter route, ending with 45,500 points, one hat, two deaths and 0.80 health. Input SHA-256 `8f3236e0af469099659f4b4d83d403a29521a1809701c7d940b65f6d1fa8113d`. Use stage `flingy`, fixture `aztec_header_pearls` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`.
