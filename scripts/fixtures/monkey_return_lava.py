@@ -36,7 +36,7 @@ class MonkeyReturnLava:
         for beam in (6.235,2.251,-1.875,-6.122):
             self.phase=f"waiting at the east of original PLATRO beam {beam}"
             yield from self.wait_for(lambda:self.f("player_x")<beam+.79,7)
-            yield from self.drive((beam,26.25),.87,jump=True)
+            yield from self.land_on_return_beam(beam)
             yield from self.hold(.18)
             self.checkpoint(f"returned across original PLATRO beam {beam}")
             if self.f("player_y")< -3.58:
@@ -66,6 +66,9 @@ class MonkeyReturnLava:
             yield from self.drive((x,z),s)
         self.checkpoint("returned to FIRSTUP",("FIRSTUP",))
         yield from self.leave_firstup()
+
+    def land_on_return_beam(self, beam):
+        yield from self.drive((beam, 26.25), .87, jump=True)
 
     def leave_firstup(self):
         yield from self.drive((-18.13,24.86),.89)

@@ -1237,3 +1237,17 @@ collect the key before the normal checkpoint respawn. The player-body
 hats and 0.4718 health. Independent runs matched all 36,455 inputs and all
 host states. Input SHA-256:
 `9ea6844bbd2b3bfba2026dd93511c320f2e30097a5c42940f9bf63af3524bbff`.
+
+### Five normal-stage host treasure routes
+
+Each route reached its ordinary exit on the 16 ms host. Independent runs matched all inputs and every host state. Pass the fixture name below to `live_stage_route.sh`. The Monkey, Circus, Spikes and Lair checks enabled `MR64_PLAYER_OPENING=1`. Halls used its ordinary host configuration.
+
+| Stage and fixture | Treasure | Inputs | Score | Input SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| Halls `halls_moving_deck_treasure` | 48/69 | 36,694 | 50,000 | `f26c2906472dd454ac415c255c1824eede68dcb5d9ab703d7d9260aaaf88de54` |
+| Monkey `monkey_longpoke_pearls` | 89/113 | 57,320 | 54,600 | `40eff1f04aa3717cbadd86697afbc6f446a443e7c2cb0472c2cc667cc3148a03` |
+| Circus `aztec_wind_treasure` | 28/99 | 44,186 | 26,000 | `3c688720ee05b0a5032822ff7630439628335f4aaa75397e78efdfd20468636a` |
+| Spikes `spikes_escape_pearls` | 68/109 | 53,032 | 45,000 | `d288d2ee0c75e9e94f807fc88b32f5faaf4080187bb9c2e73efa08c427637569` |
+| Lair `lair_shaft_pearls` | 30/129 | 51,175 | 28,700 | `bff07d6c0c846ccc196138ac592dd910348553dce85c080e0027754c565fe8c8` |
+
+Halls collected all six pearls above the CONMAN and GEER moving decks. Monkey rode three LONGPOKE floaters for all 48 rotating pearls and walked the PLATRO beams on the westbound trip. Circus used the wind shaft to descend through both TOBOSS stacks. Spikes walked the upper BEACH row, dropped through all 28 ESCAPE pearls, reboarded the wheel and collected the skull drops. Lair collected eight pearls during the fall into STBHAL2T, swam to both bottom gems and surfaced through the shaft to reach the fuse socket.
