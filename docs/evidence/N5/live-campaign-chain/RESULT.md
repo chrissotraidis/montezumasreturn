@@ -1278,3 +1278,11 @@ Reproduce with the release player, RDP compatibility and flat room lighting
 options and the `bonus2` mode of `scripts/n64/live_campaign_ending.sh`.
 Supply the campaign assets, a fresh label, and the completed Temple-perfect,
 Cat-perfect and WHIRL host route directories in that order.
+
+## Rat Race perfect host route
+
+Two independent 16 ms host runs produced identical controller recordings and state traces. Max reached RATEND on input 47,838 with 84/84, 58,800 points, one hat, two deaths and 0.4010 health. The input SHA-256 is `c72ce5c6f5b0b28ae51617b4da0d51e1ab38f5a9f1290f152590fe593b178c64`.
+
+The route collects both FLOWER centre gems and all 16 surrounding pearls in two running dives. It crosses both ends of the three SWEEP beams, takes all eight INTOIT well pearls and collects the twelve spawned RBOSS pearls after the boss fight. A centred PURDIE descent keeps the final count at the game's exact threshold. An independent route collected 85 against the displayed total of 84. The host also finished the ROLLERS bonus in BA with 48/48 and 30,000 points in 3,952 inputs.
+
+To reproduce the main route, set `MR64_PLAYER_OPENING=1` and run `scripts/n64/live_stage_route.sh` with the converted christ directory, `christ rat_perfect`, a fresh label and `RATEND`. The private traces are under `build/n64/campaign/rat-perfect-live` and `build/n64/campaign/rat-rollers-perfect`.

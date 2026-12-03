@@ -161,6 +161,11 @@ class RatComplete(RatSpiralAscent):
             raise ValueError("missed original reset balcony")
 
     def cross_flowers(self):
+        yield from self.reach_west_flower_balcony()
+        yield from self.cross_flower_petals()
+        yield from self.leave_east_flower_balcony()
+
+    def reach_west_flower_balcony(self):
         yield from self.point(108.25, -4.41, 3.15)
         for start, lip, landing in ((-4.48, -3.36, .54), (2.20, 3.38, 7.02), (8.89, 10.0, 13.64)):
             yield from self.jump((108.25, start), (108.25, lip), (108.25, landing), 1.18)
@@ -170,6 +175,8 @@ class RatComplete(RatSpiralAscent):
         yield from self.point(115.97, 14.66, 2.61)
         yield from self.point(115.97, 13.20, .84)
         self.checkpoint("ready at the original flower south launch lip", ("FLOWER",))
+
+    def cross_flower_petals(self):
         self.phase = "waiting at the south balcony for the original flower petal"
         end = self.t + 6.4
         while self.t < end:
@@ -224,6 +231,8 @@ class RatComplete(RatSpiralAscent):
         self.checkpoint("landed on the original east flower balcony")
         if self.f("player_y") < 4.45:
             raise ValueError("missed original east flower balcony")
+
+    def leave_east_flower_balcony(self):
         yield from self.point(134.13, 14.82, 3.0)
         yield from self.point(138.36, 14.82, 1.72)
         self.checkpoint("entered the original normal Rat Race arena", ("RBOSS",))
