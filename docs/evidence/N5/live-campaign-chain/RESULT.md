@@ -1434,3 +1434,19 @@ Max takes all seven opening pearls in one arc. He moves the bouncer below the hi
 Use `MR64_PLAYER_OPENING=1` with `live_stage_route.sh`, stage `un`, fixture `lair_perfect` and end room `UNDONE`. The direct bonus route uses stage `bonus3`, fixture `bonus3_trap` and room `TRAP`. It cleared with **58/58**, 33,500 points, one hat and zero deaths in 2,474 controls. Bonus input SHA-256 `afaccfe10cb2059ed8e4d5bfbed8ffcbe7cbc78efe0cdf718ac140ae6948d8ed`.
 
 The standalone every-tick Lair cartridge and the earned TRAP and cold map-replay cartridges compiled. The ares queue runs `perfect_stage_cartridge.sh verify lair` for the normal stage and `live_campaign_ending.sh bonus3` for New Game, the earned bonus and the Dragonfly Pak note.
+
+### Rat Race bonus earned from New Game in ares
+
+On macOS, the 8 MiB fixed-clock campaign cartridge started at Temple and
+played the first eight stages. Rat Race exited RATEND on input 47,838 with
+84/84, 58,800 points, one hat and 0.4010 health. The campaign matched the
+host at 193 Rat Race states. The separate every-tick cartridge matched all
+47,839 states at zero tolerance.
+
+The results screen opened GEMBOX. It cleared with 30/30, 30,000 points
+and one hat in 1,581 inputs, matching eight host samples. The Halls map
+save recorded bonus access mask 139 and perfect bonus mask 128. A fresh
+ares process loaded the 14,039-byte generation 1 note with the same CRC
+`ba95dd74` and reopened GEMBOX. The Controller Pak copies matched byte
+for byte. Reproduce the campaign with the `bonus9` mode of
+`scripts/n64/live_campaign_ending.sh`.

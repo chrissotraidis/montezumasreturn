@@ -1,6 +1,8 @@
 # Resume here
 
-**Cat Caves bonus earned in ares.** From New Game the cartridge cleared Cat 88/88 and WHIRL 82/82. A cold Lair save reopened WHIRL with the same Pak CRC `19baa61c`. The standalone Cat cartridge also matched the host on all 69,437 states with zero tolerance. Temple, Cat and Dragonfly have earned bonus receipts. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares)
+**Rat Race bonus earned in ares.** Rat cleared 84/84, GEMBOX cleared 30/30, and a cold Halls save reopened GEMBOX with matching CRC `ba95dd74`. [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares)
+
+**Cat Caves bonus earned in ares.** From New Game the cartridge cleared Cat 88/88 and WHIRL 82/82. A cold Lair save reopened WHIRL with the same Pak CRC `19baa61c`. The standalone Cat cartridge also matched the host on all 69,437 states with zero tolerance. Temple, Cat, Dragonfly and Rat Race have earned bonus receipts. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares)
 
 **Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 113/113, Spikes 109/109, Rat 84/84, Halls 69/69, Lair 129/129 and Circus 99/99. Each full route reproduced on a second run. The ares cartridges matched every host state for Rat Race (47,839) and Halls (50,000). The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
@@ -128,11 +130,11 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 **Campaign work an agent can do:**
 
-1. **Earn the six remaining normal-stage bonuses.** A perfect stage opens its
+1. **Earn the five remaining normal-stage bonuses.** A perfect stage opens its
    bonus on the results screen. Temple (84/84), Cat Caves (88/88) and
-   Dragonfly (60/60) have each opened theirs from New Game in ares. All nine
+   Dragonfly (60/60), along with Rat Race (84/84), have each opened theirs from New Game in ares. All nine
    bonus stages have perfect clears from their direct entrances. Verify the New Game transitions for
-   Rat Race, Halls, Monkey, Circus, Spikes and Lair in ares.
+   Halls, Monkey, Circus, Spikes and Lair in ares.
    The current host counts are at the top of this page.
    [Cat Caves statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks
