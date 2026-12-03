@@ -22,6 +22,7 @@ case "${4:-normal}" in
     stal-coin) fixture=fixtures.cat_caves_stal_coin; export MR64_TREASURE_ENTITIES=1 ;;
     bunch-coins) fixture=fixtures.cat_caves_bunch_coins; export MR64_TREASURE_ENTITIES=1 ;;
     high-coins) fixture=fixtures.cat_caves_high_coins; export MR64_TREASURE_ENTITIES=1 ;;
+    perfect) fixture=fixtures.cat_caves_perfect; export MR64_TREASURE_ENTITIES=1 ;;
     cart-jump) fixture=fixtures.cat_caves_cart_jump; export MR64_TREASURE_ENTITIES=1 ;;
     cart-log) fixture=fixtures.cat_caves_cart_log; export MR64_TREASURE_ENTITIES=1 ;;
     *) echo "unknown Cat Caves route: $4" >&2; exit 2 ;;

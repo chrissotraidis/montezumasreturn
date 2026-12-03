@@ -1210,3 +1210,30 @@ and 0.40 health. Neither stage has earned its bonus yet.
 
 Set `MR64_PLAYER_OPENING=1` for both. Independent runs reproduced both
 full input streams and both complete host traces.
+
+### John's Wall and the perfect Cat Caves host route
+
+On the original Mac game, Max rolled the fallen head west against the north
+wall, around the northwest bevel, and past the weapon-hall doorway. Stepping
+through the doorway let him get behind the head again. He guided it south
+around the second bevel and pushed east along the south wall. The west slope
+of John's statue lifted the head into the trigger at x 127.00, z 272.95.
+The wall rose about 1.79 units. Max walked under it and collected all four
+gems at x 129.71, gaining 4,000 points. Two original 8 ms runs reproduced
+the pickups. The second used `cat_caves_native_john_wall.py` with the same
+private `MONTE_STATUE_KEYS` approach as the punch probe and ended at tick 9230.
+
+The player-body 16 ms host followed the same solution during a full Cat
+clear. `MR64_PLAYER_OPENING=1 live_cat_route.sh … perfect` reached ENDIT with
+**88/88**, 80,900 points, three hats, 0.3161 health and zero deaths. The
+69,436 ordinary inputs have SHA-256
+`ba506b4e9838123c16c759ae28885b1e3c7451d32009cecf6ec190b692e14dfc`.
+
+A separate full Cat run reproduced all inputs and every host state. In Rat
+Race, following the west ends of the SWEEP crossbeams gives three pearls.
+Jumping and kicking on the approach to the well preserved enough health to
+collect the key before the normal checkpoint respawn. The player-body
+`rat_sweep_pearls` route reached RATEND with **49/84**, 36,800 points, two
+hats and 0.4718 health. Independent runs matched all 36,455 inputs and all
+host states. Input SHA-256:
+`9ea6844bbd2b3bfba2026dd93511c320f2e30097a5c42940f9bf63af3524bbff`.
