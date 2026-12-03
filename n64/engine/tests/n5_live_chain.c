@@ -28,63 +28,58 @@ static unsigned clears;
 #endif
 #ifdef MR64_CHAIN_EARNED_BONUS
 static bool bonus_finished;
-#ifdef MR64_CHAIN_TEMPLE_BONUS
-#define BONUS_ROOT "rom:/bonus1/"
+// The last two bonus assets occur in the opposite order to their owners.
+typedef struct {
+    const char *root;
+    int normal_count, normal_score, bonus_count, bonus_score;
+} stage_expectation_t;
+static const stage_expectation_t earned_stage[STAGE_COUNT]={
+    [STAGE_TEMPLE]={"rom:/bonus1/",84,61450,20,20000},
+    [STAGE_CAT]={"rom:/bonus2/",88,80900,82,46500},
+    [STAGE_LAIR]={"rom:/bonus3/",129,92700,58,33500},
+    [STAGE_DRAGONFLY]={"rom:/bonus4/",60,54500,107,60000},
+    [STAGE_MONKEY]={"rom:/bonus5/",113,72100,29,29000},
+    [STAGE_CIRCUS]={"rom:/bonus6/",99,68000,58,37000},
+    [STAGE_SPIKES]={"rom:/bonus7/",109,73500,32,22000},
+    [STAGE_RAT]={"rom:/bonus9/",84,58800,30,30000},
+    [STAGE_HALLS]={"rom:/bonus8/",69,71000,48,30000}
+};
+#ifdef MR64_CHAIN_ALL_BONUSES
+#define BONUS_STAGE clears
+#define BONUS_SAVED "ok all nine earned bonuses perfect and map saved in Halls"
+#elif defined(MR64_CHAIN_TEMPLE_BONUS)
 #define BONUS_STAGE STAGE_TEMPLE
-#define AFTER_BONUS STAGE_CAT
-enum { NORMAL_COUNT=84,
-       NORMAL_SCORE=61450, BONUS_COUNT=20, BONUS_SCORE=20000 };
 #define BONUS_SAVED "ok earned Temple bonus perfect and map saved in Cat"
 #elif defined(MR64_CHAIN_CAT_BONUS)
-#define BONUS_ROOT "rom:/bonus2/"
 #define BONUS_STAGE STAGE_CAT
-#define AFTER_BONUS STAGE_LAIR
-enum { NORMAL_COUNT=88,
-       NORMAL_SCORE=80900, BONUS_COUNT=82, BONUS_SCORE=46500 };
 #define BONUS_SAVED "ok earned Cat bonus perfect and map saved in Lair"
 #elif defined(MR64_CHAIN_HALLS_BONUS)
-#define BONUS_ROOT "rom:/bonus8/"
 #define BONUS_STAGE STAGE_HALLS
-#define AFTER_BONUS STAGE_HALLS
-enum { NORMAL_COUNT=69, NORMAL_SCORE=71000, BONUS_COUNT=48, BONUS_SCORE=30000 };
 #define BONUS_SAVED "ok earned Halls bonus perfect and map saved in Halls"
 #elif defined(MR64_CHAIN_MONKEY_BONUS)
-#define BONUS_ROOT "rom:/bonus5/"
 #define BONUS_STAGE STAGE_MONKEY
-#define AFTER_BONUS STAGE_CIRCUS
-enum { NORMAL_COUNT=113, NORMAL_SCORE=72100, BONUS_COUNT=29, BONUS_SCORE=29000 };
 #define BONUS_SAVED "ok earned Monkey bonus perfect and map saved in Circus"
 #elif defined(MR64_CHAIN_LAIR_BONUS)
-#define BONUS_ROOT "rom:/bonus3/"
 #define BONUS_STAGE STAGE_LAIR
-#define AFTER_BONUS STAGE_DRAGONFLY
-enum { NORMAL_COUNT=129, NORMAL_SCORE=92700, BONUS_COUNT=58, BONUS_SCORE=33500 };
 #define BONUS_SAVED "ok earned Lair bonus perfect and map saved in Dragonfly"
 #elif defined(MR64_CHAIN_CIRCUS_BONUS)
-#define BONUS_ROOT "rom:/bonus6/"
 #define BONUS_STAGE STAGE_CIRCUS
-#define AFTER_BONUS STAGE_SPIKES
-enum { NORMAL_COUNT=99, NORMAL_SCORE=68000, BONUS_COUNT=58, BONUS_SCORE=37000 };
 #define BONUS_SAVED "ok earned Circus bonus perfect and map saved in Spikes"
 #elif defined(MR64_CHAIN_SPIKES_BONUS)
-#define BONUS_ROOT "rom:/bonus7/"
 #define BONUS_STAGE STAGE_SPIKES
-#define AFTER_BONUS STAGE_RAT
-enum { NORMAL_COUNT=109, NORMAL_SCORE=73500, BONUS_COUNT=32, BONUS_SCORE=22000 };
 #define BONUS_SAVED "ok earned Spikes bonus perfect and map saved in Rat"
 #elif defined(MR64_CHAIN_RAT_BONUS)
-#define BONUS_ROOT "rom:/bonus9/"
 #define BONUS_STAGE STAGE_RAT
-#define AFTER_BONUS STAGE_HALLS
-enum { NORMAL_COUNT=84, NORMAL_SCORE=58800, BONUS_COUNT=30, BONUS_SCORE=30000 };
 #define BONUS_SAVED "ok earned Rat bonus perfect and map saved in Halls"
 #else
-#define BONUS_ROOT "rom:/bonus4/"
 #define BONUS_STAGE STAGE_DRAGONFLY
-#define AFTER_BONUS STAGE_MONKEY
-enum { NORMAL_COUNT=60,
-       NORMAL_SCORE=54500, BONUS_COUNT=107, BONUS_SCORE=60000 };
 #define BONUS_SAVED "ok earned Dragonfly bonus perfect and map saved in Monkey"
+#endif
+#define AFTER_BONUS (BONUS_STAGE==STAGE_HALLS ? STAGE_HALLS : BONUS_STAGE+1)
+#ifdef MR64_CHAIN_ALL_BONUSES
+#define PERFECT_MASK ((2u<<BONUS_STAGE)-1u)
+#else
+#define PERFECT_MASK (1u<<BONUS_STAGE)
 #endif
 #endif
 static bool sample_pending;
@@ -154,7 +149,7 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
         pad.btn.l=entry_ticks==24;
         if (entry_ticks==28) {
             if (m->screen!=MENU_PAUSE || !m->notice || strcmp(m->notice,"Saved to Controller Pak") ||
-                m->perfect_bonuses!=(1u<<BONUS_STAGE)) harness_done("fail earned bonus Pak");
+                m->perfect_bonuses!=PERFECT_MASK) harness_done("fail earned bonus Pak");
             debugf("MR64 saved bonus access=%u perfect=%u stage=%u\n",m->bonus_access,m->perfect_bonuses,m->stage);
             music_report();effects_report();
             harness_done(BONUS_SAVED);
@@ -191,10 +186,27 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
         if (bonus_finished) {
             ++map_ticks;
             if (map_ticks==2 && (m->selected!=BONUS_STAGE || m->unlocked!=AFTER_BONUS ||
-                !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=(1u<<BONUS_STAGE)))
+                !frontend_bonus_available(m) || m->in_bonus || m->perfect_bonuses!=PERFECT_MASK))
                 harness_done("fail earned bonus map");
+#ifdef MR64_CHAIN_ALL_BONUSES
+            if (map_ticks==2) {
+                if (m->bonus_access!=PERFECT_MASK || m->best_bonus_percent[BONUS_STAGE]!=100)
+                    harness_done("fail continuous perfect bonus history");
+                debugf("MR64 earned map stage=%u access=%u perfect=%u best=%u\n",
+                       clears,m->bonus_access,m->perfect_bonuses,m->best_bonus_percent[BONUS_STAGE]);
+            }
+#endif
             pad.btn.d_down=map_ticks==6 && BONUS_STAGE!=AFTER_BONUS;
+#ifdef MR64_CHAIN_ALL_BONUSES
+            // Leave A released when the next route starts with a jump.
+            pad.btn.start=map_ticks==10;
+            if (pad.btn.start && clears<STAGE_HALLS) {
+                ++clears;
+                bonus_finished=false;
+            }
+#else
             pad.btn.a=map_ticks==10;
+#endif
             return pad;
         }
 #endif
@@ -250,15 +262,16 @@ static bool chain_check(const frontend_t *m,const level_t *level,const player_t 
     if (m->screen==MENU_COMPLETE) {
         if (used!=count) harness_done("fail live campaign exit input count");
 #ifdef MR64_CHAIN_EARNED_BONUS
+        const stage_expectation_t *expected=&earned_stage[BONUS_STAGE];
         if (m->in_bonus) {
-            if (strcmp(stage_rom_root(),BONUS_ROOT) || !c->bonus_perfect || c->deaths ||
-                c->lives!=1 || c->remaining<=0 || a->treasure!=BONUS_COUNT || a->treasure_total!=BONUS_COUNT ||
-                e->points!=BONUS_SCORE || strcmp(frontend_item(m,0),"No, stage map"))
+            if (strcmp(stage_rom_root(),expected->root) || !c->bonus_perfect || c->deaths ||
+                c->lives!=1 || c->remaining<=0 || a->treasure!=expected->bonus_count || a->treasure_total!=expected->bonus_count ||
+                e->points!=expected->bonus_score || strcmp(frontend_item(m,0),"No, stage map"))
                 harness_done("fail earned bonus result");
             bonus_finished=true;
         } else if (m->stage==BONUS_STAGE) {
-            if (!e->complete || !m->perfect_stage || a->treasure!=NORMAL_COUNT || a->treasure_total!=NORMAL_COUNT ||
-                e->points!=NORMAL_SCORE || strcmp(frontend_item(m,0),"Bonus Round"))
+            if (!e->complete || !m->perfect_stage || a->treasure!=expected->normal_count || a->treasure_total!=expected->normal_count ||
+                e->points!=expected->normal_score || strcmp(frontend_item(m,0),"Bonus Round"))
                 harness_done("fail perfect stage exit");
         } else
 #endif

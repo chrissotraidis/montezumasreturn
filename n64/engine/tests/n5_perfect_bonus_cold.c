@@ -71,6 +71,11 @@ enum { BONUS_TREASURE=30 };
 enum { BONUS_TREASURE=107 };
 #endif
 
+#ifdef MR64_COLD_ALL_BONUSES
+static const unsigned expected_perfect=(1u<<STAGE_COUNT)-1u;
+#else
+static const unsigned expected_perfect=1u<<BONUS_OWNER;
+#endif
 static unsigned step;
 static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign_t *c,const actors_t *a) {
     (void)ticks;
@@ -89,11 +94,15 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
     case 42:
         debugf("MR64 cold note stage=%d unlocked=%d bonus=%x perfect=%x best=%d\n",(int)m->stage,(int)m->unlocked,
                m->bonus_access,m->perfect_bonuses,(int)m->best_bonus_percent[BONUS_OWNER]);
-        // An earlier perfect stage (such as an 84/84 Temple) legitimately
-        // opens its own bonus too, so require this owner's bonus rather
-        // than an exact set; only the played bonus may be marked perfect.
+#ifdef MR64_COLD_ALL_BONUSES
+        if (m->bonus_access!=expected_perfect) harness_done("fail cold full bonus access");
+        for (unsigned i=0;i<STAGE_COUNT;++i)
+            if (m->best_bonus_percent[i]!=100) harness_done("fail cold full bonus history");
+        debugf("MR64 cold perfect percent=100 stages=%d\n",STAGE_COUNT);
+#endif
+        // Earlier perfect normal stages can also have unlocked bonus access.
         if (m->screen!=MENU_PLAY || m->stage!=SAVED_STAGE || m->unlocked!=SAVED_STAGE ||
-            !(m->bonus_access&(1u<<BONUS_OWNER)) || m->perfect_bonuses!=(1u<<BONUS_OWNER) ||
+            !(m->bonus_access&(1u<<BONUS_OWNER)) || m->perfect_bonuses!=expected_perfect ||
             m->best_bonus_percent[BONUS_OWNER]!=100)
             harness_done("fail cold perfect " BONUS_NAME " note");
         break;
@@ -106,7 +115,7 @@ static joypad_inputs_t bonus_map_pad(frontend_t *m,unsigned ticks,const campaign
     case 75:
         if (m->screen!=MENU_PLAY || !m->in_bonus || strcmp(stage_rom_root(),BONUS_ROOT) ||
             a->treasure || a->treasure_total!=BONUS_TREASURE || c->lives!=1 || c->seconds>=.1f ||
-            m->perfect_bonuses!=(1u<<BONUS_OWNER))
+            m->perfect_bonuses!=expected_perfect)
             harness_done("fail cold " BONUS_ROOM " replay");
         debugf("MR64 cold " BONUS_ROOM " replay treasure=%d/%d hats=%d bonus=%x perfect=%x\n",
                a->treasure,a->treasure_total,c->lives,m->bonus_access,m->perfect_bonuses);
