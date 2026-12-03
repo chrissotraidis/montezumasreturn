@@ -1310,3 +1310,11 @@ Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, the converte
 Two complete 16 ms player-host runs matched byte for byte in both inputs and state trace. Max reached UNDONE with 36/129, 34,700 points, three hats and full health after 51,265 inputs. Input SHA-256 is `1df2d08f24ff3368d60482ef8d57be256b5badcfd9b5cadaa088c4490e5a92cf`.
 
 All six FLATSLIT pearls sit on alternating sides of the normal backward-jump route. Max strafes toward each pearl during the approach and flight, then brakes sideways before changing direction for the next deck. The complete route also collects the ten previously verified shaft pearls. To reproduce it use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, the converted un directory, `un lair_sliding_pearls`, a fresh label and `UNDONE`.
+
+## Halls perfect host route
+
+The normal Halls route reached WSTART with 69/69, 71,000 points, one hat, two deaths and 0.4000 health. The independent driver and fresh player-host build matched on every input and state. The 49,999-input recording has SHA-256 `16ac8dacf4cf2a84771b95c67f9a485d54f9cbec51a7491230b84c51d3d658c7`.
+
+Max clears the upper ski jump and eats both melons, then drops to the lower runway. Its first launch reaches the two ARENA jewels over the narrow ledge. He returns to the runway for a second launch onto the central shelves and jumps back and forth for all five suspended jewels. The west lift returns him to TSQ for the second ski crossing. In FALLING he follows the moving wall, jumps toward the remaining east-side pearls, and crosses back over the divider to the cube exit.
+
+The standalone GEMBOX host route also cleared 30/30 in 1,581 inputs with 30,000 points. The two host runs do not establish earned cartridge access. Reproduce them with `MR64_PLAYER_OPENING=1` and `scripts/n64/live_stage_route.sh`, using `wood halls_perfect` for WSTART and `bonus9 bonus9_opening_perfect` for GEMBOX. Omit the normal-stage exit check for the timed bonus.
