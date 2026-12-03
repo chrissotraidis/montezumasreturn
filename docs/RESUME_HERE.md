@@ -1,5 +1,7 @@
 # Resume here
 
+**Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
+
 **Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
 
 **December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)
@@ -127,7 +129,7 @@ The Mac and iPhone/iPad app build from `main`; see the README.
    and an exact 60,811-tick cartridge match in ares at about 29.7 fps). The best routes so far: Cat
    29/88 in the campaign chain (74/88 on the host), Lair 20/129, Monkey
    19/113, Circus 22/99, Spikes 23/109, Rat 43/84 on the host
-   (`rat_arena_ring`, December 2; FLOWER's 18 are the big gap), Halls 18/69. All nine
+   (`rat_arena_ring`, December 2; FLOWER's 18 are the big gap), Halls 42/69. All nine
    bonuses already have perfect clears from their direct entrances, so this
    is route-finding and any game-logic bugs it uncovers, probably days per
    stage.

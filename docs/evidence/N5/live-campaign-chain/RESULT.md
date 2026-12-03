@@ -1131,3 +1131,55 @@ an empty menu, `--clock-step 8 --guest-args="-wrec.wpr rec" --close-on-stop`
 and entity IDs `PLAYER,LTTONY,STATHEAD,BEHEAD,BHSTAT,GEMS`. The private run
 is `build/native/finish-dec02-head` in the merge-main worktree. This confirms
 the approach to the head. Opening John's Wall remains a separate test.
+
+### Original Mac Cat Caves rail rides, December 2
+
+The native translated game at `3ef9a36` reached CHURLZ from direct Cat entry
+with the ordinary `cat-main-door/keys.csv` controller history at an 8 ms
+clock step. At the north landing the controller walked through (102.58,
+310.27) and (93.66, 310.27), faced south, boarded at (93.66, 313.67), waited
+2.8 seconds and held forward for four seconds. The return completed at
+original tick 15472. The private run is `build/native/finish-dec02-opposite-track`
+in the merge-main worktree.
+
+| Original ride | Peak y (z) | Max's y at nearest horizontal approach to end coin | Coin y |
+| --- | --- | ---: | ---: |
+| North, x 102.73 | 39.888 (328.454) | 37.125 at z 312.306 | 41.09 |
+| South, x 93.66 | 39.734 (337.253) | 37.104 at z 354.307 | 41.09 |
+
+The first ride took five treasures and the return took four. Both missed
+their end coin. The host's earlier ordinary arc peaked at 40.13 near z 327.
+These two native rides establish the ordinary launch height. Alternate
+takeoff inputs and the statue solution remain open.
+
+### Rat Race FLOWER approaches, December 2
+
+From the live host route's earned tick 30427, a south-balcony dive with
+0.60 or 0.72 seconds of waiting collected one west-flower pearl. Seventeen
+launch phases were tested. The centre gem stayed beyond pickup range.
+Three attempts to land on the centre overhang met its underside. A west
+floor-bumper launch clipped the balcony with immediate steering. Delaying
+the turn until y 2, 3.8 or 5 cleared the balcony and reached y 7.78, still
+west of the ring. The next experiment is to board a petal while it rises.
+The one-pearl probe ended in the pit and has no full-stage or cartridge clear.
+
+### Halls treasure route, December 2
+
+The 16 ms portable host cleared WSTART with 42/69 treasures, 44,000 points,
+one hat and 0.40 health. Jumping along the CREPE crest took its eight
+remaining pickups. Braking at the SKIING lip and releasing into the
+downhill jump took the full ski line. In FALLING, Max jumped out over the
+centre of the shaft and descended through all 13 vertically stacked
+treasures. The route took 35,537 inputs, SHA-256
+`13a6b4dd3c78ba9db213f0d051bcb2d07301880270b30704a22b85d68c181441`.
+A second live run reproduced the complete state trace. Pass
+`wood halls_chute_treasure LABEL WSTART` to the standard stage runner
+after the converted Halls directory.
+
+Remaining by room: ARENA 7, ROUND 2, CONMAN 3, WHEELS 3, FLIP 4, FALLING
+5 and GEER 3. The route has no perfect-cartridge or earned-bonus receipt.
+
+An original Mac statue-head interception also branched from the earned
+pedestal at tick 3411. Max reached (124.81, 41.20, 285.41). The head landed
+at (125.83, 41.03, 285.56) and stayed there when Max moved toward the pit.
+The wall remained closed. This approach did not establish unreachability.

@@ -1,5 +1,7 @@
 # Current status
 
+**Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
+
 **Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
 
 **December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)

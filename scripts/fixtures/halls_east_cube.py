@@ -58,10 +58,13 @@ class HallsEastCube(HallsSki):
         yield from self.steer((8.02, -195.02), .27, jump=True)
         yield from self.steer((8.02, -195.02), .90)
         self.checkpoint("jumped through the original east cube exit", ("FALLING",))
+        yield from self.descend_east_shaft()
+        self.checkpoint("returned east cube to TOUT", ("TOUT",))
+
+    def descend_east_shaft(self):
         yield from self.steer((6.31, -196.63), 1.0)
         yield from self.steer((6.30, -203.09), 2.12)
         yield from self.steer((5.12, -203.09), .91)
-        self.checkpoint("returned east cube to TOUT", ("TOUT",))
 
     def play(self):
         yield from super().play()

@@ -806,3 +806,23 @@ The player catch-up cartridge drew 512 frames at **30.14 fps** (16.985 s)
 with the campaign flat lighting, 256 SKBROOM shading passes and 256 reuses.
 The corresponding private runs are under `build/pacing/skbroom` and
 `build/pacing/skbroom-catch` in the finish-loop-dec02 worktree.
+
+### RBOSS half-rate limb experiment
+
+On macOS in ares, the private diagnostic replayed the same earned Pak and
+controller window twice with catch-up enabled. The only rendering change
+in the experiment reused local limb transforms on alternate draws. The
+actor root continued to update on every draw.
+
+| RBOSS configuration | Frames | Time | Catch-up fps | RBOSS object submission time |
+| --- | ---: | ---: | ---: | ---: |
+| Full-rate limbs | 512 | 18.791182 s | 27.25 | 3.005 s |
+| Alternate-draw limb updates | 512 | 17.869352 s | 28.65 | 2.077 s |
+
+Both issued 512 RBOSS mesh submissions and reused room lighting on 256
+draws. The separate full-rate fixed-tick replay matched its recorded pose
+samples and final RGB SHA-256
+`1260fdd509f65f205b126996d133c212fc24ac96b8a83453e8ed901c5559ca5c`.
+The experiment missed 30 fps. The player build retains full-rate motion.
+The next profile should distinguish time waiting on the render queue from
+CPU time preparing rat draw calls before reducing animation quality further.
