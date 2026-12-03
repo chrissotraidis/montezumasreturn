@@ -1014,3 +1014,17 @@ overlap TOAPE. On the perfect host route Max is inside those bounds on
 267 updates, first at tick 439 and last at tick 72734. TOAPE remains
 the current room on all 267 updates. Its corridor floor is at y = −9.93.
 The normal route finishes through GONER.
+
+### Main-menu release gameplay checks
+
+Three private room cartridges built from `137475f5` replayed the same Pak and controller inputs in ares on macOS after the title change. The fixed-tick player matched the host endpoints and player poses. Its final RGB image also matched the earlier fixed cartridge in all three rooms.
+
+| Room | Frames | Fixed fps | Catch-up fps | Fixed RGB SHA-256 prefix |
+| --- | ---: | ---: | ---: | --- |
+| RBOSS | 512 | 18.54 | 27.20 | `1260fdd509f6` |
+| SKBROOM | 512 | 25.22 | 29.94 | `7bba18103d87` |
+| FLEX | 512 | 25.13 | 29.25 | `dfaf1fbdf4ef` |
+
+SKBROOM was close to 30 fps in both runs (30.14 earlier, 29.94 here). In the release interval, scene submission took 8.78 ms/frame, player updates 6.40, and waiting for graphics completion 9.51. Submitting SKBROOM objects alone took 3.90 ms/frame. Measure the individual skull and moving-object submissions before changing their draw work.
+
+FLEX object submission took 4.48 ms/frame of the 7.70 ms/frame spent submitting the scene. Waiting for graphics completion took 9.13 ms/frame. Time the individual FLEX object draws and their state changes to isolate the largest submission cost. The full-rate RBOSS recheck measured 27.20 fps. Its earlier matched-window section and rat-limb comparisons identify the rat submissions as the next target.
