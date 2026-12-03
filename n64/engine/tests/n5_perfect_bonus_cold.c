@@ -34,6 +34,13 @@ enum { BONUS_TREASURE=48 };
 #define BONUS_ROOM "TOP"
 #define BONUS_NAME "Monkey"
 enum { BONUS_TREASURE=29 };
+#elif defined(MR64_COLD_CIRCUS_BONUS)
+#define SAVED_STAGE STAGE_SPIKES
+#define BONUS_OWNER STAGE_CIRCUS
+#define BONUS_ROOT "rom:/bonus6/"
+#define BONUS_ROOM "BONUS8"
+#define BONUS_NAME "Circus"
+enum { BONUS_TREASURE=58 };
 #elif defined(MR64_COLD_SPIKES_BONUS)
 #define SAVED_STAGE STAGE_RAT
 #define BONUS_OWNER STAGE_SPIKES
