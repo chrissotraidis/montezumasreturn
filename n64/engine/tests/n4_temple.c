@@ -145,7 +145,8 @@ static surface_t *previous_frame;
 // ISViewer output and framebuffer dumps otherwise perturb the measured run.
 typedef struct {
     float p[3], yaw, pitch, health, stage;
-    uint16_t room, points;
+    int points;
+    uint16_t room;
     uint8_t state, checkpoint, treasure, lives, deaths;
 } trace_row_t;
 static uint32_t trace_count, trace_capacity;

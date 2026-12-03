@@ -1286,3 +1286,9 @@ Two independent 16 ms host runs produced identical controller recordings and sta
 The route collects both FLOWER centre gems and all 16 surrounding pearls in two running dives. It crosses both ends of the three SWEEP beams, takes all eight INTOIT well pearls and collects the twelve spawned RBOSS pearls after the boss fight. A centred PURDIE descent keeps the final count at the game's exact threshold. An independent route collected 85 against the displayed total of 84. The host also finished the ROLLERS bonus in BA with 48/48 and 30,000 points in 3,952 inputs.
 
 To reproduce the main route, set `MR64_PLAYER_OPENING=1` and run `scripts/n64/live_stage_route.sh` with the converted christ directory, `christ rat_perfect`, a fresh label and `RATEND`. The private traces are under `build/n64/campaign/rat-perfect-live` and `build/n64/campaign/rat-rollers-perfect`.
+
+## Cat Caves every-tick cartridge comparison
+
+The standalone ares cartridge replayed all 69,436 normal Cat inputs. All 69,437 states, including the entrance, matched the independent host trace with tolerance zero. Max exited ENDIT with 88/88, 80,900 points, three hats and zero deaths. The comparison covered position, yaw, pitch, room, stage clock, health, score, checkpoint, treasure, hats, deaths and stage state. Streaming the trace allows the complete route to fit in 8 MiB. The diagnostic records the full integer score through the late pickups and the boss award.
+
+Use `scripts/n64/cat_perfect_cartridge.sh` in `build` then `verify` mode with the perfect host directory, staged campaign filesystem and a private output directory. The receipt is `build/n64/campaign/cat-perfect-stream2/parity.json`.
