@@ -1450,3 +1450,20 @@ ares process loaded the 14,039-byte generation 1 note with the same CRC
 `ba95dd74` and reopened GEMBOX. The Controller Pak copies matched byte
 for byte. Reproduce the campaign with the `bonus9` mode of
 `scripts/n64/live_campaign_ending.sh`.
+
+### Halls bonus earned from New Game in ares
+
+On December 3 the fixed-clock cartridge ran from New Game through all nine normal stages on macOS in ares. Halls cleared with 69/69, 71,000 points and one hat. All 201 Halls samples matched the independent host trace. The 1,530-frame ending restored the Halls results and the map offered the earned bonus. BA cleared 48/48 with 30,000 points. Its 17 samples matched the host.
+
+The cartridge saved slot A in Halls with access mask 395 and perfect mask 256. A separate cold process loaded generation 1, 14,059 bytes, CRC `3afc3370`, and reopened BA at 0/48. The Pak stayed byte-identical. Warm cartridge SHA-256 `612dc859e921265a577088ec5f347828bb184bda995dd920711323a98dd49501`, cold cartridge `17761525eac5506815922f4a0f748704024a0d71bf1df197a7dc714416963606`. Reproduce with the `bonus8` mode of `live_campaign_ending.sh`.
+
+### Perfect cartridge replays for the remaining four stages
+
+Each standalone fixed-clock cartridge matched the 16 ms host at zero tolerance on every recorded tick in ares on macOS. The comparison covers room, score, state, checkpoint, treasure, lives, deaths, position, yaw, pitch, health and stage clock. Reproduce with the corresponding stage in `perfect_stage_cartridge.sh`.
+
+| Stage | Exact states | Exit | Treasure | Points |
+| --- | ---: | --- | ---: | ---: |
+| Spikes | 66,014 | T2DOWN | 109/109 | 73,500 |
+| Monkey | 75,551 | GONER | 113/113 | 72,100 |
+| Circus | 62,089 | ENDIT | 99/99 | 68,000 |
+| Lair | 73,471 | UNDONE | 129/129 | 92,700 |

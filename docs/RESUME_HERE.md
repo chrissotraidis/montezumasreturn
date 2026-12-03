@@ -1,5 +1,7 @@
 # Resume here
 
+**Halls bonus earned in ares.** Halls cleared 69/69, BA cleared 48/48 and a cold Pak reopened BA with matching CRC `3afc3370`. The four remaining standalone perfect routes matched the host on every tick in ares. [Halls and standalone results](evidence/N5/live-campaign-chain/RESULT.md#halls-bonus-earned-from-new-game-in-ares)
+
 **December 3 private Android release.** Both FZ cartridges from `b17ed304` saved and cold-loaded in NGCAVE on stock FZ, virtual Android 15. Temple matched CRC `4139bf09` and campaign matched `b8caf004`. [Release and virtual-device checks](evidence/BETA/temple-fz/RESULT.md#december-3-private-android-package)
 
 **Rat Race bonus earned in ares.** Rat cleared 84/84, GEMBOX cleared 30/30, and a cold Halls save reopened GEMBOX with matching CRC `ba95dd74`. [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares)
@@ -56,7 +58,7 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | iPhone / iPad app with Harkinian Pad touch and ••• menu | `main` `685aaf8` | iPhone 17 Pro and iPad Pro 13 Simulators (earlier builds also ran on a physical iPad Pro) | Physical iPhone; current build on physical iPad |
 | N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session. The later catch-up player measured 29.36 fps in FLEX and 31.26 in AC |
 | **N64 Temple for M64Plus FZ** | `b17ed304` Temple-FZ `3adea211…adfa` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer, touch play in NGCAVE, exit and cold load with CRC `4139bf09`. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin. | Physical phone |
-| N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` and separate ares verification cartridges | New Game through nine stages and ending, nine Boss Starts, RetroArch on virtual Android. In ares, Temple, Cat, Dragonfly and Rat also earned their bonuses from New Game. | Five remaining earned transitions and a person-played run |
+| N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` and separate ares verification cartridges | New Game through nine stages and ending, nine Boss Starts, RetroArch on virtual Android. In ares, Temple, Cat, Dragonfly, Rat and Halls also earned their bonuses from New Game. | Four remaining earned transitions and a person-played run |
 | N64 full campaign for M64Plus FZ | `b17ed304` Campaign-FZ `b2a86830…7363`, earlier Campaign-FZ-20 `674aab0a…e274` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer. The new cartridge cold-loaded NGCAVE with CRC `b8caf004`, and Campaign-FZ-20 cold-loaded Cat Caves NEWJAG with CRC `b56c919f`. | Physical phone |
 | PadMint | `padmint.json` (Apple and experimental N64 targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3`, N64 on `a474649` (four cartridges) | Catalog listing (owner's go-ahead) |
 
@@ -133,11 +135,11 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 **Campaign work an agent can do:**
 
-1. **Earn the five remaining normal-stage bonuses.** A perfect stage opens its
+1. **Earn the four remaining normal-stage bonuses.** A perfect stage opens its
    bonus on the results screen. Temple (84/84), Cat Caves (88/88),
    Dragonfly (60/60) and Rat Race (84/84) have each opened theirs from New Game in ares. All nine
    bonus stages have perfect clears from their direct entrances. Verify the New Game transitions for
-   Halls, Monkey, Circus, Spikes and Lair in ares.
+   Monkey, Circus, Spikes and Lair in ares.
    The current host counts are at the top of this page.
    [Cat Caves statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 2. **Frame rate.** December 2: the player ROMs now merge two 16 ms ticks

@@ -344,7 +344,7 @@ build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone Z
 ### Known N64 limits
 
 - Real N64 hardware, physical phones and the Kishi are untested.
-- Five earned bonus transitions still need verification from New Game in ares.
+- Four earned bonus transitions still need verification from New Game in ares.
   The host has perfect routes for all nine normal stages and all nine direct bonus entrances.
 - In ares, the catch-up player measured 29.36 fps in Temple FLEX and
   27.25 fps in Rat Race RBOSS. Temple AC measured 31.26 fps. Host samples are ready for 329 rooms. [Room timings](docs/N64_PROFILING.md)
