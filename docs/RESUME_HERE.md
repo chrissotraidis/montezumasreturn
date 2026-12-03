@@ -54,11 +54,11 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | --- | --- | --- | --- |
 | Mac app | `main` `d0faba1` | Apple Silicon Mac: clean build, Temple and profile checks, live play/save/relaunch, nine-stage exact replay | Owner playtest |
 | iPhone / iPad app with Harkinian Pad touch and ••• menu | `main` `685aaf8` | iPhone 17 Pro and iPad Pro 13 Simulators (earlier builds also ran on a physical iPad Pro) | Physical iPhone; current build on physical iPad |
-| N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session; FLEX/AC rooms under 30 fps |
-| **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `6ddfe348…f3ea` from the merge (`4f0c7ef`); earlier `335d2fbf…2411` from `a477c07` lacked the player body | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
-| N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
-| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Other later stages in FZ; physical phone |
-| PadMint | `padmint.json` (Apple and experimental N64 targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3` | Catalog listing (owner's go-ahead) |
+| N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session. The later catch-up player measured 29.36 fps in FLEX and 31.26 in AC |
+| **N64 Temple for M64Plus FZ** | `b17ed304` Temple-FZ `3adea211…adfa` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer, touch play in NGCAVE, exit and cold load with CRC `4139bf09`. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin. | Physical phone |
+| N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` and separate ares verification cartridges | New Game through nine stages and ending, nine Boss Starts, RetroArch on virtual Android. In ares, Temple, Cat, Dragonfly and Rat also earned their bonuses from New Game. | Five remaining earned transitions and a person-played run |
+| N64 full campaign for M64Plus FZ | `b17ed304` Campaign-FZ `b2a86830…7363`, earlier Campaign-FZ-20 `674aab0a…e274` | Stock FZ 3.0.335 on virtual Android 15, built-in Software-Renderer. The new cartridge cold-loaded NGCAVE with CRC `b8caf004`, and Campaign-FZ-20 cold-loaded Cat Caves NEWJAG with CRC `b56c919f`. | Physical phone |
+| PadMint | `padmint.json` (Apple and experimental N64 targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3`, N64 on `a474649` (four cartridges) | Catalog listing (owner's go-ahead) |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
 
@@ -134,8 +134,8 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 **Campaign work an agent can do:**
 
 1. **Earn the five remaining normal-stage bonuses.** A perfect stage opens its
-   bonus on the results screen. Temple (84/84), Cat Caves (88/88) and
-   Dragonfly (60/60), along with Rat Race (84/84), have each opened theirs from New Game in ares. All nine
+   bonus on the results screen. Temple (84/84), Cat Caves (88/88),
+   Dragonfly (60/60) and Rat Race (84/84) have each opened theirs from New Game in ares. All nine
    bonus stages have perfect clears from their direct entrances. Verify the New Game transitions for
    Halls, Monkey, Circus, Spikes and Lair in ares.
    The current host counts are at the top of this page.
