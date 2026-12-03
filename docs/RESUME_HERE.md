@@ -171,6 +171,9 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 
 ## Next goal loop (copy this to start)
 
+**Superseded December 2, 2026: use [FINISH_GOAL_LOOP.md](FINISH_GOAL_LOOP.md).**
+The text below is kept for history.
+
 > Finish Montezuma's Return! for builders. Start from docs/RESUME_HERE.md.
 > (1) Done: the N64 source is on `main`. (2) Done: PadMint player-check
 > passed for ios and macos. Next, if the owner wants it, add an N64 build path (android
