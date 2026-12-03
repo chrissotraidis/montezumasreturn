@@ -403,7 +403,7 @@ static uint32_t draw(level_t *level, objects_t *objects, const player_t *p, T3DV
 #endif
         objects_draw_room(objects,level,room);
 #ifdef MR64_AC_PACING
-        if (ac_used>AC_WARM) {
+        if (ac_used>ac_warm) {
             ac_room_cost[room].objects_us+=(uint32_t)get_ticks_us()-objects_start;
             ac_room_cost[room].mesh_us+=objects_start-submit_start;
             ac_room_cost[room].visits++;
@@ -683,7 +683,7 @@ static void live_loop(level_t *level, objects_t *objects, player_t *player, even
         bool merged = false;
         if ((int32_t)(now - due) >= 0 && frontend.screen == MENU_PLAY && !paused
 #ifdef MR64_AC_PACING
-            && ac_used >= AC_WARM && !(ac_used & 1) && ac_used + 2 <= AC_WARM + AC_MEASURE
+            && ac_used >= ac_warm && !(ac_used & 1) && ac_used + 2 <= ac_count
 #endif
             ) { due += 16000; tick_dt = .032f; merged = true; }
 #endif

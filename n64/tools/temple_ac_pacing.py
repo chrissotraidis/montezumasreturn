@@ -16,20 +16,21 @@ from PIL import Image
 from sim_feedback import ACTION_BITS
 
 
-WARM = 128
-MEASURE = 1024
-COUNT = WARM + MEASURE
+MAX_INPUTS = 1152
 POSE = ("player_x", "player_y", "player_z", "yaw", "stage_seconds")
 
 
-def prepare(out, sim, level, recording, trace, tick, room="AC"):
+def prepare(out, sim, level, recording, trace, tick, room="AC", count=MAX_INPUTS):
+    if not 8 <= count <= MAX_INPUTS or count % 2:
+        raise ValueError("pacing input count must be even and between 8 and 1152")
+    warm = min(128, (count // 8) * 2)
     raw = recording.read_bytes()
     if (raw[:8] != b"MR64RP01" or len(raw) < 12 or
             len(raw) != 12 + 6 * struct.unpack_from(">I", raw, 8)[0]):
         raise ValueError("invalid controller recording")
     with trace.open(newline="") as stream:
-        rows = list(itertools.islice(csv.DictReader(stream), tick - 1, tick + COUNT))
-    if (len(rows) != COUNT + 1 or any(int(r["tick"]) != tick + i or r["room"] != room
+        rows = list(itertools.islice(csv.DictReader(stream), tick - 1, tick + count))
+    if (len(rows) != count + 1 or any(int(r["tick"]) != tick + i or r["room"] != room
                                      for i, r in enumerate(rows))):
         raise ValueError(f"choose a complete {room} interval in the fresh-start host route")
     note = out / "notes" / "MR64.HB-TEMPLE.A"
@@ -49,9 +50,9 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
                 tail.extend(struct.pack(">H", held))
             mask = sum(1 << bit for bit, action in enumerate(ACTION_BITS) if held & (1 << action))
             inputs.write(f"{mask:x} {dt:.9g}\n")
-            if len(tail) == 2 * COUNT:
+            if len(tail) == 2 * count:
                 break
-        if len(tail) != 2 * COUNT:
+        if len(tail) != 2 * count:
             raise ValueError("room interval extends beyond the recording")
         inputs.write("STOP\n")
         inputs.seek(0)
@@ -76,21 +77,22 @@ def prepare(out, sim, level, recording, trace, tick, room="AC"):
             samples = {}
             for line in pose_log:
                 match = re.fullmatch(r"MR64 player pose tick=(\d+) (.+)\n", line)
-                if match and int(match[1]) - tick in (1, WARM, COUNT):
+                if match and int(match[1]) - tick in (1, warm, count):
                     samples[int(match[1]) - tick] = match[2]
-            if set(samples) != {1, WARM, COUNT}:
+            if set(samples) != {1, warm, count}:
                 raise ValueError("rebuild the host simulator with MR64_PLAYER_OPENING=1 for the playable profile")
             (out / "player-pose.json").write_text(json.dumps(samples))
     (out / "room.txt").write_text(room + "\n")
     (out / "fs/t1/ac-buttons.bin").write_bytes(tail)
-    (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (WARM, COUNT)}))
+    (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (warm, count)}))
 
 
 def check(out, log, captures=None, require_submission=False):
     text = re.sub(r"^mupen64plus: IS64: ", "", log.read_text(), flags=re.M)
     expected = json.loads((out / "expected.json").read_text())
+    warm, count = sorted(map(int, expected))
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
-    if [s[0] for s in samples] != [str(WARM), str(COUNT)] or any(list(s[1:]) != expected[s[0]] for s in samples):
+    if [s[0] for s in samples] != [str(warm), str(count)] or any(list(s[1:]) != expected[s[0]] for s in samples):
         raise ValueError("cartridge pacing window differs from the cold host route")
     pose_file = out / "player-pose.json"
     poses = re.findall(r"^MR64 pacing pose input=(\d+) (.+)$", text, re.M)
@@ -98,13 +100,13 @@ def check(out, log, captures=None, require_submission=False):
         raise ValueError("missing host player pose samples")
     if pose_file.exists():
         expected_poses = json.loads(pose_file.read_text())
-        if [i for i, pose in poses] != ["1", str(WARM), str(COUNT)] or dict(poses) != expected_poses:
+        if [i for i, pose in poses] != ["1", str(warm), str(count)] or dict(poses) != expected_poses:
             raise ValueError("cartridge player pose differs from the cold host route")
     match = re.search(r"^MR64 AC frames=(\d+) elapsed_us=(\d+) fps=([\d.]+)$", text, re.M)
     if not match or "MR64 DONE ok AC pacing sample " not in text:
         raise ValueError("missing completed AC pacing interval")
     frames, elapsed = map(int, match.groups()[:2])
-    if frames != MEASURE // 2 or elapsed <= 0:
+    if frames != (count - warm) // 2 or elapsed <= 0:
         raise ValueError("invalid AC frame or clock count")
     lighting = {}
     for room, hits, misses, shade, copy in re.findall(
@@ -156,6 +158,7 @@ if __name__ == "__main__":
         build.add_argument(name, type=Path)
     build.add_argument("tick", type=int)
     build.add_argument("--room", default="AC")
+    build.add_argument("--count", type=int, default=MAX_INPUTS, help="even input count for short room visits")
     audit = commands.add_parser("check")
     audit.add_argument("out", type=Path)
     audit.add_argument("log", type=Path)
