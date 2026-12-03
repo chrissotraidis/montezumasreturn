@@ -1366,3 +1366,7 @@ The fixed 16 ms player host finished with **56/129**, 44,700 points, three hats 
 ### Circus launcher ring
 
 The 16 ms player host finished Circus at ENDIT with **47/99**, 35,500 points, one hat, two deaths and 0.80 health. After returning with the west key, Max stands on the elevated BASHOOT2 catwalk and jumps through the lower edge of the rotating ring until he collects all 16 pearls. Three runs with different departures finished. An independent player-host build reproduced every input and state of the 46,876-input route. Its SHA-256 is `74e6a4ff41b7cd9660310d86f57e35bb17c3df5e8acc9fbc2a5305474830d230`. Run `live_stage_route.sh` with `MR64_PLAYER_OPENING=1`, stage `flingy`, fixture `aztec_launcher_pearls` and end room `ENDIT`.
+
+### Monkey Madness western Hub loop
+
+The fixed 16 ms player host cleared GONER with **104/113**, 67,100 points, one hat, two deaths and 0.40 health. After collecting the spearhead, Max takes the western Hub exit, jumps between all three SEMICIRC spokes for six pearls, and crosses WAXOFF on its narrow rail. The two WAXON floats give access to the four pearls behind the hanging blades. The return uses the LEFTRITE float, all three LONGPOKE floaters and the Hub lift. Two player-host builds matched all 73,944 inputs and 73,945 states. The input SHA-256 is `a7a53b0572b2bdf58ff5c43dc44ae373067afb8d30bdd29410fa5084f8ad5629`. Use stage `platter`, fixture `monkey_western_pearls` and end room `GONER` with `MR64_PLAYER_OPENING=1`. Nine pickups remain, seven in OBHALL3 and one each in OBHALL2 and CIRCDRP.
