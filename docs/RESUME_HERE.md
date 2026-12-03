@@ -1,5 +1,7 @@
 # Resume here
 
+**Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
+
 **December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)
 
 **December 2 finish loop.** The ordinary Halls, Temple, Dragonfly and Cat statue-room routes clear on the 16 ms host. The native Mac Cat probe reaches the fallen head. The owner approved adding an N64 PadMint target and testing half-rate limb animation in an experimental RBOSS player ROM. [Route evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-finish-loop--ordinary-route-checks)
