@@ -1374,3 +1374,11 @@ The fixed 16 ms player host cleared GONER with **104/113**, 67,100 points, one h
 ### Circus swing-room floor and reentry spinner
 
 The fixed 16 ms player host cleared ENDIT with **63/99**, 43,500 points, one hat, two deaths and 0.80 health. On the return with the west key, Max drops to the BIGSWING floor and jumps through the lower edge of its 16-pearl ring. The lower reentry spinner lifts him high enough to jump to the roller. From there he returns through the upper spinner and rocker to FLING. Three runs cleared both rings and the stage. On a fresh build, the shortest matched every input and state of the exploration run. The 48,350-input SHA-256 is `218610670ec9625aa73495ddb027124856cff323f3412e09619ffdb9ff6359f3`. Use `MR64_PLAYER_OPENING=1`, stage `flingy`, fixture `aztec_swing_pearls` and end room `ENDIT`.
+
+### Perfect Monkey Madness and the block bonus
+
+The fixed 16 ms player host cleared GONER with **113/113**, 72,100 points, one hat, two deaths and 0.50 health. On the way back from TOOTHBAR, Max collects the OBHALL2 pearl, uses the eastern OBHALL3 ledge to catch its six ropes and swings over each rope for its pearl. The middle rope also reaches the gem in the side alcove. At the timed second-tooth door, Max rides the northbound CIRCDRP float past the normal dismount to the northwest pearl, then jumps to the west corner of the door ledge before it closes.
+
+Three complete routes cleared with all 113. The shortest matched every input and state on a fresh player-host build. Use `MR64_PLAYER_OPENING=1`, stage `platter`, fixture `monkey_perfect` and end room `GONER`. The 75,550-input SHA-256 is `c29358b3ca11d3639da6bffa6f41ca0156889d0f7827898e1e9392c20d41fb5d`.
+
+The standalone fixed 16 ms block bonus cleared with **29/29**, 29,000 points, one hat and zero deaths in 3,585 inputs. The fixture `bonus5_live_blocks` uses the retail landing order and steers to each block on the live player clock. Its SHA-256 is `c1236d587b09f7bf6d2133b8e068bb6cb471f7a8307a18e62300389baebe914f`. The cartridge checks use `perfect_stage_cartridge.sh` with `monkey` for every-tick comparison and `live_campaign_ending.sh` with `bonus5` for earned access, save and cold replay.
