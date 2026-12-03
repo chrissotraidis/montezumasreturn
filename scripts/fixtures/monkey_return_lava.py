@@ -74,7 +74,7 @@ class MonkeyReturnLava:
         yield from self.drive((-18.13,24.86),.89)
         yield from self.hold(.80)
         self.checkpoint("descended to the low FIRSTUP ledge")
-        yield from self.drive((-18.83,25.52),.85)
+        yield from self.cross_firstup_exit_ledge()
         yield from self.drive((-21.68,25.55),1.35)
         self.checkpoint("returned to APEFACE",("APEFACE",))
         yield from self.drive((-25.85,25.55),1.58)
@@ -85,6 +85,9 @@ class MonkeyReturnLava:
         self.checkpoint("at the original APEFACE spearhead")
         if self.f("score")<score+100:
             raise ValueError("did not collect the original APEFACE spearhead")
+
+    def cross_firstup_exit_ledge(self):
+        yield from self.drive((-18.83,25.52),.85)
 
 
 class MonkeyApeKey(MonkeyReturnLava, MonkeyLongpoke):
