@@ -1,0 +1,133 @@
+# Finish goal loop (from December 2, 2026)
+
+This is the next goal for an agent picking up Montezuma's Return!. Read
+[RESUME_HERE.md](RESUME_HERE.md) first, then the latest rows of
+[BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
+
+## Where things stand
+
+The game is playable from start to finish. Nothing found so far is a broken
+part of the port.
+
+| Product | State | Tested on |
+| --- | --- | --- |
+| Mac app | Full campaign, ending, bonuses; builds from a clean clone (`48bd136`) | Mac |
+| iPhone / iPad app | Full campaign; Harkinian Pad touch controls and ••• menu | Physical iPad, Simulator |
+| N64 Temple and campaign | New Game through all nine stages and the ending; saves; all nine bonus stages clear from their direct entrances | ares and Gopher64 on the Mac; virtual Android (RetroArch, stock FZ) |
+
+What remains is test coverage, speed and two owner decisions:
+
+- **Earned bonuses.** A bonus opens when its stage is cleared with every
+  treasure (`treasure == total`, as in the original). Only Temple (84/84) and
+  Dragonfly (60/60) have automated routes that do this. The other seven bonus
+  stages work, but no route has yet proved they can be earned through play.
+  Best routes: Cat 81/88, Rat 43/84, Lair 20/129, Monkey 19/113, Circus
+  22/99, Spikes 23/109, Halls 18/69.
+- **Cat Caves statue room.** Four gems sit behind John's Wall, which rises
+  when the fallen statue head rests on the headless statue's top. That top
+  sits about 1.6 units above the walkway, and no surface in the room is high
+  enough to drop the head from. The port matches the original for every
+  mechanism tested: pushing moves the head, punches do not, and the pillar
+  bumper only launches Max. The solution is unknown. If it is unreachable in
+  the original too, the Cat bonus cannot be earned there either.
+  [Findings](evidence/N5/live-campaign-chain/RESULT.md)
+- **Slow rooms** (ares, player ROMs). Rat Race RBOSS runs at 27.20 fps, Temple
+  FLEX at 29.36 and Spikes SKBROOM is unmeasured. Most other measured rooms
+  run at 29.6–31.5 fps.
+- **Stale test routes.** The camera change `ad94519` shifted moving-platform
+  timing. These routes no longer finish on current `main`: `halls_n64_complete`
+  (stops in ROOTER), `temple_live_finish` (NGCAVE portal),
+  `dragonfly_live_finish` (DROPIT/JOINT), the Cat `statue-room` route (falls
+  into the pit) and the native Cat route (`cat_caves_native_statue_head.py`,
+  LTTONY fight).
+
+## Rules
+
+- **Labels.** Name the exact build and platform for every result: ares,
+  Gopher64, virtual Android, host simulator or Mac. Physical phones, the Razer
+  Kishi and real N64 consoles are the owner's tests. Never claim them.
+- **Private material.** Disc data, game-derived builds, screenshots and saves
+  stay in ignored folders. Preserve older download folders and saves.
+- **Before every commit**, run `python3 scripts/audit_source_snapshot.py --staged`.
+- **Merging.** Branch `codex/…`, then `gh pr create --fill --base main` and
+  `gh pr merge --merge`.
+- **Commands.** No `rm -rf`; use fresh labels or move files to `~/.Trash`.
+  Run only one ares instance at a time.
+- **SDK.** Export `N64_INST=<repo>/local/n64/sdk` and
+  `T3D_INST=<repo>/ref/tiny3d`, and use `local/n64/venv` Python.
+- **Exact paths.** Gameplay sampling, fixed-tick probe ROMs and the host must
+  stay exact. Player-ROM-only speedups follow the pattern of
+  `level_light_half_rate` and `animations_fast_draw`: set where `MR64_CATCHUP`
+  is defined, and check that the fixed-tick replay picture is unchanged.
+- **Ask the owner first** before changing game rules (for example, the bonus
+  threshold), making visible quality trade-offs (for example, half-rate limb
+  animation), publishing to PadMint, or adding PadMint targets.
+
+## Work items, in order
+
+Each item lists its acceptance test. Record results in the evidence file
+named, then update RESUME_HERE and STATUS.
+
+1. **Repair the stale routes.** Use `git bisect` against `ad94519` if the cause
+   is unclear. The fix is usually a waiting time or a launch point (see the
+   Rat Race `corridor_wait` and Cat `balloon_launch_x` fixes).
+   *Acceptance:* each route reaches its end room on the host with
+   `live_stage_route.sh` or `live_cat_route.sh`, and the routes that
+   already passed keep identical inputs.
+2. **Campaign-FZ past Temple.** On the virtual phone (stock FZ,
+   Software-Renderer), load a Cat Caves or Lair save, play, save, fully exit,
+   cold start and reload.
+   *Acceptance:* matching `pak saved` / `pak loaded` CRCs in
+   [temple-fz RESULT](evidence/BETA/temple-fz/RESULT.md).
+3. **Perfect routes, one stage at a time.** Order: Rat Race (FLOWER's 18
+   rings, then RBOSS, PURDIE, INTOIT, SWEEP), Halls, Monkey, Circus, Spikes,
+   Lair. `sim_feedback.py` lists the `remaining treasure` when a route ends.
+   *Acceptance:* the host route clears the stage with N/N; the cartridge
+   matches the host exactly in ares (`verify perfect`, like
+   `dragonfly_cartridge.sh`); the bonus is earned from a New Game chain.
+4. **Cat Caves.** First the three high coins: the STALFALZ coin, and CHURLZ
+   coins 74 and 83. Compare peak heights with the original
+   (`verify_native_feedback.py --guest-args="-wrec.wpr rec"`). Then the statue
+   room. Replay `build/native/cat-statue-push-01/keys.csv` to reach the head
+   (`cat_caves_native_statue_punch.py` shows how), then test ideas in the
+   original before porting them. If the gems prove unreachable in the
+   original, write that up and ask the owner. Do not change the bonus rule
+   without the owner.
+   *Acceptance:* 88/88 on the host and cartridge, or a documented proof plus
+   an owner decision.
+5. **Frame rate.** Measure SKBROOM and the rest of the campaign rooms with
+   `temple_ac_pacing.sh` (campaign-room steps in
+   [N64_PROFILING.md](N64_PROFILING.md)). Profile before changing anything: the
+   section profile plus per-object timing found the RBOSS rats.
+   *Acceptance:* each room's catch-up fps in ares, with the fixed-tick exact
+   check still passing. Below 30, record the reason and next lever.
+6. **Release after any player-ROM change.** Rebuild with the README N64
+   commands under a fresh label, package into a new
+   `~/Downloads/Montezuma N64 - Android (<sha>)` folder, and re-run the FZ
+   save/reload check for both cartridges on the virtual phone.
+   *Acceptance:* a new row in BETA_RELEASE_RECORD.
+7. **Owner decisions** (ask, then act): an N64 PadMint target; half-rate limbs
+   for RBOSS; anything about the Cat gems.
+
+## Each iteration
+
+1. Fetch `origin`, check `git worktree list` and the branch state.
+2. Pick the first unfinished item. State the acceptance test before starting.
+3. Work on the host first, then the cartridge in ares, then the virtual phone.
+4. Commit with the evidence and merge.
+5. Report in plain language: what passed, on which platform, and what is
+   next.
+
+## Done means
+
+Every item above is either passed with evidence or recorded as an owner
+decision. The README, RESUME_HERE, STATUS and BETA_RELEASE_RECORD all agree.
+
+## Prompt to start
+
+> Run the goal loop in docs/FINISH_GOAL_LOOP.md. Start from docs/RESUME_HERE.md.
+> Work the items in order: repair the stale routes, Campaign-FZ past Temple,
+> perfect bonus routes stage by stage, Cat Caves, frame rate, and a new
+> download after any player-ROM change. Keep per-platform labels exact.
+> Physical phone, Kishi and console tests are the owner's. Ask the owner
+> before changing game rules or making visible quality trade-offs.

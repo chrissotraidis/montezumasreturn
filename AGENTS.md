@@ -1,10 +1,9 @@
 # Montezuma's Return! port
 
-**Resuming after the December 1, 2026 wrap-up? Start with
-[docs/RESUME_HERE.md](docs/RESUME_HERE.md).** It lists what passed on which
-exact build and platform, where the private builds and worktrees are, what is
-left, and a ready-to-use next goal. The N64 source is on
-`codex/n64-temple-slide`, not `main`.
+**Resuming? Start with [docs/RESUME_HERE.md](docs/RESUME_HERE.md)**, then run
+[docs/FINISH_GOAL_LOOP.md](docs/FINISH_GOAL_LOOP.md). RESUME_HERE lists what
+passed on which exact build and platform, and where the private builds and
+worktrees are. The N64 source is on `main`.
 
 For the delivered Temple demo and another-machine review, start with
 [the review handoff](docs/REVIEW_HANDOFF.md). The frontend milestone is delivered
