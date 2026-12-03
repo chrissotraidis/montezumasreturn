@@ -59,6 +59,16 @@ The ParaLLEl cartridge hashes differ. For the campaign, the clean build and
 the local build that reproduced the download have identical stripped ELF
 and DragonFS files and different embedded debug symbol tables.
 
+### December 3 main-menu build
+
+The private N64 player check at merged game revision `490ce08d` passed in
+209.44 s on macOS using Apple Python 3.9.6, a fresh game clone, an empty
+PadMint home and the installed compiler. Its ZIP passed all 26 manifest
+hashes. Both ParaLLEl cartridges matched the `137475f5` download byte for
+byte. Both FZ cartridges had matching loadable ELF bytes and mounted
+DragonFS images. All four included the US region code and the region-free
+flashcart flag. [Download and FZ menu checks](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5)
+
 ## Catalog entry to add when publishing
 
 ```json
