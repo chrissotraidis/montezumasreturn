@@ -1394,3 +1394,7 @@ On the fixed 16 ms player host, Max collected all 24 pearls on the lower CONNIE 
 ### Circus return through the spiral, Fling pit and Swing Hall
 
 On the fixed 16 ms player host, Max collected all five QSPIRE gems by climbing the spiral and jumping back from the higher steps. He collected the four FLING treasures on the pit floor before taking the recovery jet. On the final SWINGHAL bumper he stayed near the pearl until the top of the arc, then steered to the exit shelf. Two full runs cleared ENDIT with **80/99**, 54,000 points, one hat, two deaths and 0.80 health. A fresh build matched all 52,600 inputs and 52,601 states of the shorter run. Use stage `flingy`, fixture `aztec_return_pearls` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `494244c794f05b70249205a968e3459ea1bf25d12ac58e032865803161990bbc`.
+
+### Lair spiral lift
+
+Jumping from the rising SPIRBRIT lift before it stops carries Max through all six treasures in the column. The route previously took one. Two fixed 16 ms player-host runs cleared UNDONE with **88/129**, 62,700 points, three hats, zero deaths and full health. A fresh build reproduced all 55,291 inputs and 55,292 states of the shorter run. Use stage `un`, fixture `lair_lift_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `84623c932bd67935730a90ce086cfabffcc33bcf67857349289b3fd179e46831`.
