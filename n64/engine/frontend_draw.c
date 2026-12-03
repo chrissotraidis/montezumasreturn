@@ -246,25 +246,22 @@ void frontend_draw(const frontend_t *m,int score,int lives,int treasure,int tota
         box(105,201,215,223,ink);
         text(2,2,105,217,110,"PRESS START");
     }else if(m->screen==MENU_TITLE){
-        // The Pak result gets its own line. Keep the choice and both button
-        // prompts visible so an unsuccessful load has an obvious way out.
-        int x=m->notice ? 96 : 149, y=m->notice ? 86 : 108;
+        const int x=101, right=306, bottom=228;
+        const int count=frontend_count(m);
+        // Anchor the choices and controls even when a Pak notice appears.
+        const int top=bottom-77-19*count;
+        temple_tablet(x,top,right-x,bottom-top);
+        box(x+7,top+7,right-7,bottom-7,ink);
+        const char *heading="Main Menu";
 #ifdef MR64_ASSEMBLED
-        y-=20;
+        if(m->active_name[0]) heading=m->active_name;
 #endif
-        temple_tablet(x,y,306-x,228-y);
-#ifdef MR64_ASSEMBLED
-        text(3,2,x+6,y+26,294-x,m->active_name[0] ? m->active_name : "Adventure");
-#else
-        text(3,2,x+6,y+26,294-x,"Temple Demo");
-#endif
-        box(x+9,y+32,297,y+33+20*frontend_count(m),ink);
-        for(unsigned i=0;i<frontend_count(m);++i)row(m,i,x+15,y+47+20*i,294);
-        if(m->notice){
-            box(x+9,182,297,201,ink);
-            text(4,2,x+11,195,284-x,m->notice);
-        }
-        button(165,216,'A',"Select");button(239,216,'B',"Back");
+        text(3,2,x+9,top+26,right-x-18,heading);
+        box(x+14,top+32,right-14,top+33,brass);
+        for(int i=0;i<count;++i)row(m,i,x+16,top+50+19*i,right-11);
+        if(m->notice)text(4,2,x+8,199,right-x-16,m->notice);
+        box(x+14,203,right-14,204,brass);
+        button(x+23,217,'A',"Select");button(x+110,217,'B',"Back");
 #ifdef MR64_ASSEMBLED
     }else if(m->screen==MENU_PLAYERS){
         temple_tablet(43,18,234,205);

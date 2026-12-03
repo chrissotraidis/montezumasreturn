@@ -31,7 +31,7 @@ ParaLLEl cartridges and overlay from the Android beta ZIP instead.
 4. Play
    Tap the game > Start. Wait for "Preparing game data", tap Continue.
    Touch the screen once to show the buttons. Start (red arrow) on the title
-   opens the Temple menu; choose Start Temple with A.
+   opens the Temple menu; choose Play Temple with A.
 
 Controls
    Stick: walk and turn          A: jump          B: kick         Z: punch

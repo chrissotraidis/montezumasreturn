@@ -91,7 +91,7 @@ unsigned frontend_count(const frontend_t *m) {
     }
 }
 const char *frontend_item(const frontend_t *m,unsigned item) {
-    static const char *title[]={"Start Temple","Load Game","Controls"};
+    static const char *title[]={"Play Temple","Load Game","Controls"};
     static const char *pause[]={"Resume","Save Game","Load Game","Controls","Restart Temple","Title Screen"};
     static const char *finished[]={"Play Again","Title Screen"};
     static const char *restart[]={"Go Back","Restart Temple"};
@@ -123,7 +123,7 @@ const char *frontend_item(const frontend_t *m,unsigned item) {
         return item<=m->players.count ? m->players.names[item-1] : "New player";
     }
     static const char *const start[STAGE_COUNT]={
-        "Start Temple","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus","Start Spikes","Start Rat Race","Start Halls"
+        "Start Campaign","Start Cat Caves","Start Lair","Start Dragonfly","Start Monkey Madness","Start Aztec Circus","Start Spikes","Start Rat Race","Start Halls"
     };
     static const char *const again[STAGE_COUNT]={
         "Restart Temple","Restart Cat Caves","Restart Lair","Restart Dragonfly","Restart Monkey Madness","Restart Aztec Circus","Restart Spikes","Restart Rat Race","Restart Halls"
