@@ -29,9 +29,9 @@ class CatCavesStatueRoom(CatCavesWindPearls):
             yield from self.air_point(x, z, duration=1.75, jump_hold=.5 if x == 126.5 else 0)
 
     def approach_pedestals(self):
-        for x, z in ((110.4, 281.02), (111.95, 281.02), (113.4, 281.02), (116, 279.3),
-                     (120.6, 279.3), (122.68, 277.67), (126.74, 277.74), (126.67, 280.71)):
-            yield from self.air_point(x, z, duration=1.45, jump_hold=.52 if x > 121 else 0)
+        for x, z in ((110.4, 281.02), (111.95, 281.02), (113.4, 281.02), (117.2, 279.3),
+                     (117.2, 275.3), (122.68, 275.3), (122.68, 277.67), (126.74, 277.74), (126.67, 280.71)):
+            yield from self.air_point(x, z, duration=2.0, jump_hold=.52 if z in (277.67, 277.74, 280.71) else 0)
 
     def gate(self, threshold):
         yield from super().gate(threshold)
@@ -50,4 +50,14 @@ class CatCavesStatueRoom(CatCavesWindPearls):
         yield from self.wait_for(lambda: self.room == "ENDIT" and self.row["state"] == "4", 8)
 
 
-control = CatCavesStatueRoom().control
+class StatueRoomReturn(CatCavesStatueRoom):
+    def point(self, x, z, *args, **kwargs):
+        if (x, z) == (146.05, 305.86) and self.room == "LEDHALLZ" and self.wind_key_earned:
+            yield from self.air_point(142.62, 308.75, duration=.62, jump_hold=0)
+            yield from self.air_point(x, z, duration=.12, jump_hold=0)
+            yield from self.air_point(x, z, duration=1.43, jump_hold=.72)
+            return
+        yield from super().point(x, z, *args, **kwargs)
+
+
+control = StatueRoomReturn().control

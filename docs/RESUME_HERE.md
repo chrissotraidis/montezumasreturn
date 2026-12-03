@@ -1,5 +1,7 @@
 # Resume here
 
+**December 2 finish loop.** The ordinary Halls, Temple, Dragonfly and Cat statue-room routes clear on the 16 ms host. The native Mac Cat probe reaches the fallen head. The owner approved adding an N64 PadMint target and testing half-rate limb animation in an experimental RBOSS player ROM. [Route evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-finish-loop--ordinary-route-checks)
+
 Wrap-up dated December 1, 2026; updated December 2 after the N64 merge. Read this page first when the owner says
 "let's resume". It says what works, on which exact build and platform, where
 everything lives, and what is actually left. Longer history is in

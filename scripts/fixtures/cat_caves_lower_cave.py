@@ -4,11 +4,6 @@ from fixtures.cat_caves_statue_room import CatCavesStatueRoom, ENTITY_NAMES
 
 
 class CatCavesLowerCave(CatCavesStatueRoom):
-    def approach_pedestals(self):
-        for x, z in ((110.4, 281.02), (111.95, 281.02), (113.4, 281.02), (117.2, 279.3),
-                     (117.2, 275.3), (122.68, 275.3), (122.68, 277.67), (126.74, 277.74), (126.67, 280.71)):
-            yield from self.air_point(x, z, duration=2.0, jump_hold=.52 if z in (277.67, 277.74, 280.71) else 0)
-
     def lift_height(self, x):
         return next(float(row["y"]) for row in self.frame.entities.get("", ())
                     if row["home_room"] == "LOWCAVEZ" and abs(float(row["x"]) - x) < .02)
