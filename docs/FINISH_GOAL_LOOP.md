@@ -139,9 +139,12 @@ decision. The README, RESUME_HERE, STATUS and BETA_RELEASE_RECORD all agree.
 
 ## Prompt to start
 
-> Run the goal loop in docs/FINISH_GOAL_LOOP.md. Start from docs/RESUME_HERE.md.
-> Work the items in order: repair the stale routes, Campaign-FZ past Temple,
-> perfect bonus routes stage by stage, Cat Caves, frame rate, and a new
-> download after any player-ROM change. Keep per-platform labels exact.
-> Physical phone, Kishi and console tests are the owner's. Ask the owner
-> before changing game rules or making visible quality trade-offs.
+> /goal Run the goal loop in docs/FINISH_GOAL_LOOP.md, starting from
+> docs/RESUME_HERE.md. Work agentically and do not stop until every item is
+> passed with evidence or recorded as an owner decision. Order: repair the
+> stale routes, Campaign-FZ past Temple, perfect bonus routes stage by stage,
+> Cat Caves, frame rate, and a new download after any player-ROM change. When
+> an item is blocked, record why and move to the next one. Keep per-platform
+> labels exact. Physical phone, Kishi and console tests are the owner's. Ask
+> the owner before changing game rules or making visible quality trade-offs,
+> and keep working on other items while you wait for an answer.
