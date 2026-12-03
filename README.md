@@ -344,7 +344,7 @@ build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone Z
 ### Known N64 limits
 
 - Real N64 hardware, physical phones and the Kishi are untested.
-- Six earned bonus transitions still need verification from New Game in ares.
+- Five earned bonus transitions still need verification from New Game in ares.
   The host has perfect routes for all nine normal stages and all nine direct bonus entrances.
 - A few rooms, including Temple's FLEX and AC rooms and some boss rooms, run
   below 30 fps.
