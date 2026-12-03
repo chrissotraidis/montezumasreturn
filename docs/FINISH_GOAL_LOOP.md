@@ -4,7 +4,22 @@ This is the next goal for an agent picking up Montezuma's Return!. Read
 [RESUME_HERE.md](RESUME_HERE.md) first, then the latest rows of
 [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
 
-## Where things stand
+## December 3 acceptance record
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| 1. Ordinary routes | Halls, Temple, Dragonfly and the Cat statue routes reach their endpoints. Previously passing routes retained their inputs. | [Host and original Mac checks](evidence/N5/live-campaign-chain/RESULT.md#december-2-finish-loop--ordinary-route-checks) |
+| 2. Campaign-FZ past Temple | After a full emulator exit, Cat Caves reloaded in NEWJAG with matching Pak CRC `6fd51302` on virtual Android 15. | [Stock FZ receipt](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5) |
+| 3. Earn every bonus | One ares New Game cleared all nine stages and nine earned bonuses perfectly. All 2,458 sampled checkpoints matched the host. A cold load restored all nine bonus records. | [Full run](evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares) |
+| 4. Cat Caves | The original Mac game yielded the four gems behind John's Wall. The 88/88 cartridge route matches all 69,437 host states. | [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route) |
+| 5. Room pacing | The paired replay table covers 317 normal rooms and 12 bonus rooms. It identifies each slow interval and accounts separately for the 15 other level records. | [Room measurements](evidence/N5/campaign-room-pacing/RESULT.md) |
+| 6. Private release | Package `137475f5` contains four player cartridges. Both FZ builds cold-loaded NGCAVE on virtual Android 15. | [Release and CRCs](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5) |
+| 7. Owner decisions | The approved private N64 PadMint target built all four players from a clean checkout. Half-rate rat limbs measured 28.65 fps in a private experiment. The release retains full-rate limbs and the original treasure rule. | [PadMint](PADMINT.md#december-3-main-menu-build) · [Limb comparison](N64_PROFILING.md#rboss-half-rate-limb-experiment) |
+| 8. N64 menu | The full cartridge offers Start Campaign and the standalone offers Play Temple. Both FZ builds show US game metadata. Navigation, Controls, return and save feedback passed. | [Menu checks](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5) |
+
+Physical phone, Kishi and N64 console checks and public PadMint publication belong to the owner.
+
+## Starting point on December 2
 
 The game is playable from start to finish. Nothing found so far is a broken
 part of the port.
