@@ -826,3 +826,29 @@ samples and final RGB SHA-256
 The experiment missed 30 fps. The player build retains full-rate motion.
 The next profile should distinguish time waiting on the render queue from
 CPU time preparing rat draw calls before reducing animation quality further.
+
+### Short campaign room visits
+
+The pacing diagnostic accepts an even input count after the room name in
+`temple_ac_pacing.sh prepare`. The default remains 1,152. A short window
+spends its first quarter warming up (rounded down to an even input count),
+up to 128 inputs. Report the measured frame count alongside the rate.
+
+Spikes on ares, macOS, Android player renderer with flat room lighting.
+Each accepted row matched the cold host's fixed-tick position, yaw, stage
+time and drawn-player samples and produced a visible final frame.
+
+| Room | Measured frames | Fixed-tick fps | Catch-up fps | Fixed-tick RGB SHA-256 prefix |
+| --- | ---: | ---: | ---: | --- |
+| INCOME | 24 | 31.27 | 31.26 | `badd1e821236` |
+| FOYA | 464 | 31.00 | 31.24 | `f769d83a6ba0` |
+| WORKS | 512 | 31.26 | 31.26 | `261cd5a1c72f` |
+| ENDOR | 512 | 30.80 | 31.25 | `3ee787d06406` |
+| MAZER | 512 | 30.58 | 31.24 | `dc8799e1d3bf` |
+| ESCAPE | 512 | 31.25 | 31.25 | `cae5406a2fef` |
+| CONVOY | 512 | 30.70 | 31.35 | `67d794147fab` |
+
+BENDER's cold host replayed tick 3811 correctly. In ares the cartridge's
+position already differed at input 120 despite matching stage time and
+heading. That window has no accepted timing result. Comparing movers and
+player contact across the first 120 restored inputs is the next check.
