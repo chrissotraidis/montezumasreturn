@@ -1408,3 +1408,11 @@ Two full fixed 16 ms player-host runs cleared ENDIT with **93/99**, 62,000 point
 ### Lair west rope-maze pocket
 
 Max climbs the ROPINTT vertical rope to height 46.5, drops into the west pocket for its gem and jumps back to the rope. Two complete fixed 16 ms player-host runs cleared UNDONE with **89/129**, 63,700 points, three hats, zero deaths and full health. A fresh host build matched all 55,572 inputs and 55,573 states of the shorter route. Use stage `un`, fixture `lair_maze_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `b6502d3dbb9f593e6936ac86f86def7f08ca725aa82f246018a483bbfbcd2df9`.
+
+### Perfect Aztec Circus and the two-level bonus
+
+The fixed 16 ms player host cleared ENDIT with **99/99**, 68,000 points, one hat, two deaths and 0.80 health. Max took two rides on the rotating can, crossed the bouncing disk to the BOINGRM gem and rode it back. After the upper Thwack crossbars, he jumped onto the bouncing thwacker for the high gem and landed on the east stone. On the return through BFLY he stayed on the folding board, jumped between the raised tips and took a running jump to the north bank.
+
+Four complete routes reached ENDIT with 99/99. The shortest matched all 62,088 controls and 62,089 states on a fresh host build. Input SHA-256 `9c992cb5f53dde2d413fcab38a82c13f265a11cee27d5104361ce53a82402b35`. Use stage `flingy`, fixture `aztec_perfect` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`. The prior `aztec_fan_crossbars` route also reproduced its complete 93/99 trace after the shared code change.
+
+The standalone bonus host entered BONUS8 and finished in BONUS5 with **58/58**, 37,000 points, one hat and zero deaths in 5,278 controls. Its `bonus6_rings` input SHA-256 is `e226b3179de4c26d5f9bbb33a6a88c7d4157e95bc52ef70fef8dc4468343ec1e`. The diagnostic cartridges built for `perfect_stage_cartridge.sh` (`circus`) and `live_campaign_ending.sh` (`bonus6`). Standalone cartridge parity and earned access with cold replay await the serial ares runs.
