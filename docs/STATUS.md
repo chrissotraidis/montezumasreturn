@@ -1,5 +1,7 @@
 # Current status
 
+**December 3 private Android release.** Both FZ cartridges from `b17ed304` saved and cold-loaded in NGCAVE on stock FZ, virtual Android 15. Temple matched CRC `4139bf09` and campaign matched `b8caf004`. [Release and virtual-device checks](evidence/BETA/temple-fz/RESULT.md#december-3-private-android-package)
+
 **Rat Race bonus earned in ares.** Rat cleared 84/84, GEMBOX cleared 30/30, and a cold Halls save reopened GEMBOX with matching CRC `ba95dd74`. [Rat Race receipt](evidence/N5/live-campaign-chain/RESULT.md#rat-race-bonus-earned-from-new-game-in-ares)
 
 **Cat Caves bonus earned in ares.** From New Game the cartridge cleared Cat 88/88 and WHIRL 82/82. A cold Lair save reopened WHIRL with the same Pak CRC `19baa61c`. The standalone Cat cartridge also matched the host on all 69,437 states with zero tolerance. Temple, Cat, Dragonfly and Rat Race have earned bonus receipts. [Campaign evidence](evidence/N5/live-campaign-chain/RESULT.md#cat-caves-bonus-earned-from-new-game-in-ares)
