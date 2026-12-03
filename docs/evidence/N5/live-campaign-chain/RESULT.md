@@ -1404,3 +1404,7 @@ Jumping from the rising SPIRBRIT lift before it stops carries Max through all si
 The right switch alone sends Max through FINSLIDE and up the THWACK shaft. He lands on the upper rail, crosses it and jumps to the side beams to collect five treasures. Back in FANBOUNC, both switches give Max vertical lift. He collects all eight rotating pearls by passing through the east and west sides of the ring and restarting the fan between passes.
 
 Two full fixed 16 ms player-host runs cleared ENDIT with **93/99**, 62,000 points, one hat, two deaths and 0.80 health. A fresh build matched all 61,940 inputs and 61,941 states of the route with the shorter switch delay. Input SHA-256 `8f83cf83fba2a67eb4c705215ff72c7f811ed7f0635e866d468b6dd06b1e462c`. Use stage `flingy`, fixture `aztec_fan_crossbars` and end room `ENDIT` with `MR64_PLAYER_OPENING=1`. One treasure remains above the bouncing thwacker, two on the folding butterfly boards, two in the rotating can and one in the bounce room.
+
+### Lair west rope-maze pocket
+
+Max climbs the ROPINTT vertical rope to height 46.5, drops into the west pocket for its gem and jumps back to the rope. Two complete fixed 16 ms player-host runs cleared UNDONE with **89/129**, 63,700 points, three hats, zero deaths and full health. A fresh host build matched all 55,572 inputs and 55,573 states of the shorter route. Use stage `un`, fixture `lair_maze_pearls` and end room `UNDONE` with `MR64_PLAYER_OPENING=1`. Input SHA-256 `b6502d3dbb9f593e6936ac86f86def7f08ca725aa82f246018a483bbfbcd2df9`.
