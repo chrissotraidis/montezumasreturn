@@ -22,6 +22,10 @@ class SpikesEscapePearls(SpikesN64CombatRecovery):
                 if self.f("player_y") > 22 and self.f("player_z") > 72:
                     break
                 yield keys
+            else:
+                # The tread can drop Max before he reaches the column top.
+                # Let the normal wheel approach retry from the lower entrance.
+                return False
             before = self.f("treasure")
             yield from self.steer((88.96, 80.29), 7.2, maximum=5.4)
             if self.f("treasure") != before + 28:
