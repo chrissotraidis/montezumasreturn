@@ -64,6 +64,24 @@
           ]
         }
       ]
+    },
+    "n64": {
+      "hosts": {
+        "macos-arm64": "experimental"
+      },
+      "output": "zip",
+      "check": "none",
+      "steps": [
+        {
+          "stage": "build",
+          "command": [
+            "{repo}/scripts/n64/padmint_campaign.sh",
+            "{disc}",
+            "{output}",
+            "{jobs}"
+          ]
+        }
+      ]
     }
   },
   "requirements": {
@@ -75,7 +93,11 @@
           "-version"
         ],
         "player": true,
-        "note": "Install Xcode from the Mac App Store, open it once and add its iOS platform."
+        "note": "Install Xcode from the Mac App Store, open it once and add its iOS platform.",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "python3",
@@ -92,7 +114,11 @@
           "--version"
         ],
         "player": true,
-        "note": "brew install cmake"
+        "note": "brew install cmake",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "ninja",
@@ -100,7 +126,11 @@
           "--version"
         ],
         "player": true,
-        "note": "brew install ninja"
+        "note": "brew install ninja",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "7zz",
@@ -114,7 +144,11 @@
           "--version"
         ],
         "player": true,
-        "note": "brew install rustup, then run rustup-init"
+        "note": "brew install rustup, then run rustup-init",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "/opt/homebrew/opt/bison/bin/bison",
@@ -122,7 +156,11 @@
           "--version"
         ],
         "player": true,
-        "note": "brew install bison"
+        "note": "brew install bison",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "/opt/homebrew/opt/openjdk@17/bin/javac",
@@ -130,7 +168,22 @@
           "-version"
         ],
         "player": true,
-        "note": "brew install openjdk@17"
+        "note": "brew install openjdk@17",
+        "targets": [
+          "ios",
+          "macos"
+        ]
+      },
+      {
+        "name": "python3.13",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "targets": [
+          "n64"
+        ],
+        "note": "brew install python@3.13"
       }
     ]
   },

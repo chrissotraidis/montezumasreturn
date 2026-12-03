@@ -3,12 +3,12 @@
 Montezuma's Return! is ready to be built by PadMint but is **not listed**.
 The repository stays private until the owner decides to publish it.
 
-## Status at the December 1, 2026 wrap-up
+## Status on December 2, 2026
 
 | Part | State |
 | --- | --- |
 | Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
-| N64 ROMs | **Not in PadMint.** The N64 source is on `main` since December 2. PadMint's schema accepts only `ios`, `macos`, `android`, `windows` and `linux` targets. Choose either an `android` target whose output is the ROM ZIP (the KartPad data-only pattern) or a new PadMint target, then add a `padmint-build.sh` path that prepares the pinned libdragon/tiny3d SDK and runs `demo.sh`, `campaign_assets.sh`, `fz_campaign.sh`, `fz_temple.sh` and the two packagers. |
+| N64 cartridges | The experimental `n64` target builds the standalone Temple and full campaign for RetroArch and stock FZ. It returns their private ZIP, per-game options and touch layout. PadMint's player check passed in 219.83 seconds. Builder support merged in [PadMint PR #305](https://github.com/chrissotraidis/padmint/pull/305). |
 | Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
 
 See [RESUME_HERE.md](RESUME_HERE.md#next-goal-loop-copy-this-to-start) for the
@@ -17,12 +17,13 @@ next goal, which covers this work.
 ## What the recipe does
 
 [`padmint.json`](../padmint.json) declares one input, the player's own U.S.
-V1.29W ISO, pinned by SHA-256 and read at build time. Both targets run
+V1.29W ISO, pinned by SHA-256 and read at build time. Both Apple targets run
 [`scripts/padmint-build.sh`](../scripts/padmint-build.sh), which checks the
 disc, links it at `ref/`, and runs the normal build:
 
 | Target | Output | What the player does next |
 |---|---|---|
+| `n64` | Private cartridge ZIP | Use the included play guide to choose the cartridge for your emulator. |
 | `ios` | Unsigned IPA | Sign and install it, open the app, and choose the same ISO in Files. |
 | `macos` | ZIP of `MontezumaReturn.app` | Move the app to Applications and open it; it asks for the ISO once. |
 
@@ -38,6 +39,25 @@ held the catalog entry below; the real catalog does not list the game. The iOS
 check made a personal IPA in 400 seconds and the Mac check a ZIP in 379
 seconds, on an Apple M3 Max with this Mac's existing Rust and Homebrew caches.
 PadMint's catalog audit found no difference between the entry and the recipe.
+
+## N64 player check on macOS
+
+PadMint's `scripts/player-check.sh montezumasreturn n64 ISO CHECKOUT` ran on
+the game recipe at `a474649` with Apple's Python 3.9.6, a fresh game clone,
+an empty PadMint home, a private catalog entry and the existing N64 compiler.
+It rebuilt Tiny3D and produced the four cartridges in a personal ZIP.
+
+| Cartridge | SHA-256 |
+| --- | --- |
+| Full campaign, ParaLLEl | `aa105a4e532dff8adc822208bd93005288abf5b37d3a7dcac881b3fc47ad31be` |
+| Temple, ParaLLEl | `db50158509408d1d684f66cc79222e5959c922b1ab6f71e9873814718b807259` |
+| Campaign-FZ | `61e9ebaee5fb03d261d84c5388544590d88ed9218f4e0ccda448b3dff9d7b7a9` |
+| Temple-FZ | `c6bb98be220cb68d6d875dffa12ef8903005704e04e17e7773dd4b43b2b2d2e7` |
+
+Both FZ cartridges match the private `fdfafa2` download byte for byte.
+The ParaLLEl cartridge hashes differ. For the campaign, the clean build and
+the local build that reproduced the download have identical stripped ELF
+and DragonFS files and different embedded debug symbol tables.
 
 ## Catalog entry to add when publishing
 

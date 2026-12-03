@@ -1,5 +1,7 @@
 # Resume here
 
+**Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
+
 **December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)
 
 **December 2 finish loop.** The ordinary Halls, Temple, Dragonfly and Cat statue-room routes clear on the 16 ms host. The native Mac Cat probe reaches the fallen head. The owner approved adding an N64 PadMint target and testing half-rate limb animation in an experimental RBOSS player ROM. [Route evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-finish-loop--ordinary-route-checks)
@@ -44,7 +46,7 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `6ddfe348…f3ea` from the merge (`4f0c7ef`); earlier `335d2fbf…2411` from `a477c07` lacked the player body | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
 | N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Other later stages in FZ; physical phone |
-| PadMint | `padmint.json` (Apple targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3` | Catalog listing (owner's go-ahead); any N64 target (owner decision) |
+| PadMint | `padmint.json` (Apple and experimental N64 targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3` | Catalog listing (owner's go-ahead) |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
 
@@ -156,20 +158,13 @@ The Mac and iPhone/iPad app build from `main`; see the README.
 3. ~~FZ setup hint.~~ Done December 2: on GlideN64 and the other fast
    profiles, the FZ cartridges now show a message explaining how to pick
    Software-Renderer instead of a black screen.
-4. **Campaign in FZ beyond Temple.** Only the Temple portion of
-   Campaign-FZ has been exercised in FZ.
+4. **Campaign in FZ beyond Temple.** Cat Caves NEWJAG passed play, save, exit and cold reload on Campaign-FZ-20.
 5. ~~Merge the N64 source into `main`.~~ Done December 2 (PR #239).
 
 **PadMint (needs owner go-ahead to publish):**
 
 1. ~~Re-run player-check for ios and macos.~~ Passed December 2.
-2. An N64 build in PadMint. PadMint's schema accepts only `ios`, `macos`,
-   `android`, `windows` and `linux` targets. Options: an `android`
-   target whose output is the ROM ZIP (the KartPad data-only pattern), or a
-   new PadMint target type. Either needs a `scripts/padmint-build.sh
-   --target …` path that sets up the pinned libdragon/tiny3d SDK, runs the
-   commands above and packages the ZIPs, plus the N64 source on the
-   recipe's revision.
+2. The experimental N64 recipe builds all four cartridges into a private ZIP. Use a Builder with N64 target support (PadMint PR #305). See [PADMINT.md](PADMINT.md).
 3. Publishing: [PADMINT.md](PADMINT.md#publishing-checklist). The repository
    is private and the catalog does not list the game.
 
