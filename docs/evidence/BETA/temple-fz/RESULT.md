@@ -206,3 +206,21 @@ device matched the download. These builds add the cheaper drawn limb animation
 To make room, two old campaign test copies (Campaign-FZ-13 and -15) were
 copied to `build/n64/fz-stock/device-backup-20261202b/` and checked by SHA-256
 before being removed from the device.
+
+## Cat Caves cold load on December 2
+
+Stock M64Plus FZ 3.0.335 on the MR64Private35 virtual Android 15 device
+used its built-in Software-Renderer with Campaign-FZ-20, SHA-256
+`674aab0a523efb1d31be77bb089db2709b938518faeeca8aa2d077b5faafe274`.
+The private Android test used a disposable emulator disk overlay and the
+earned Cat Caves Pak from the Cat-to-Lair transfer check for port one.
+
+| Action | Observed |
+| --- | --- |
+| Start → Load Game → Cat Caves | PID 3593 entered rec, loaded slot A generation 1, 13,000 bytes, CRC ecae7dab, and played NEWJAG |
+| Touch stick → pause → L | Slot B generation 2, 13,017 bytes, 51 pages, CRC **b56c919f**, stage time 702.643677 |
+| FZ Exit → OK → fresh Start | PID 3593 disappeared. The new emulation process was PID 4419 |
+| Load Game → Cat Caves | Slot B generation 2, 13,017 bytes, CRC **b56c919f**. NEWJAG became resident, stage time advanced to 707.105225 with two hats and play resumed |
+
+This run covers the installed Campaign-FZ-20 cartridge. The latest
+reproducible build has separate release evidence.

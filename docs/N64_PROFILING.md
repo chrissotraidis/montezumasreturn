@@ -792,3 +792,17 @@ Reaching 30 fps in RBOSS in ares would need fewer drawn samples (for example
 updating limbs at half rate). That changes how the rats look, so it has not
 been done. The diagnostic patch is kept at
 `/tmp/mr64-anim-draw-diagnostics.patch`, outside the tree.
+
+### Spikes skull fight on December 2
+
+With engine `e2c59c88` on the Mac, the archived full-campaign T2 input
+stream replayed through T2DOWN on the freshly built player-body host.
+From tick 45,600 it stayed in SKBROOM for the complete 128-input warm-up
+and 1,024-input sample. The cold host restored tick 45,600 and matched the
+fresh run. In ares the fixed-tick cartridge passed the host position and
+player-pose checks and drew 512 measured frames at **25.44 fps**. Its
+final RGB SHA-256 was `7bba18103d87612129bb0e1bbb4a24d50b3875a1ab6c84f0b7d1c422eff0fcc2`.
+The player catch-up cartridge drew 512 frames at **30.14 fps** (16.985 s)
+with the campaign flat lighting, 256 SKBROOM shading passes and 256 reuses.
+The corresponding private runs are under `build/pacing/skbroom` and
+`build/pacing/skbroom-catch` in the finish-loop-dec02 worktree.
