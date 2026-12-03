@@ -1296,3 +1296,11 @@ Use `scripts/n64/cat_perfect_cartridge.sh` in `build` then `verify` mode with th
 ## Monkey FIRSTUP return
 
 Two complete host replays reached GONER with 92/113, 56,600 points, one hat and 0.4000 health. Both state traces and all 58,043 inputs matched byte for byte (input SHA-256 `03d97177510a937d410d2f030b77d0cdb12b73f4f544648288886eccec367049`). After returning from the lava detour, Max drops through the three low FIRSTUP pearls. He jumps from the lowest west ledge to the overlapping east step, then back to the west ledge at the APEFACE doorway. The normal stage fixture is `monkey_firstup_pearls`.
+
+## Halls lower decks host route
+
+Two full 16 ms player-host runs reached WSTART with 59/69 treasure, 61,000 points, one hat and 0.4000 health. All 41,305 controller inputs and both state traces matched byte for byte. The input SHA-256 is `4a563d1a656f574850fecebbe6509215ebf6ce960cd4c07c835094fac99c899c`.
+
+Max drops under the FLIP entrance for four pearls, skirts the paddle supports and climbs the side ramp back to the entrance shelf. In WHEELS he crosses the lower floor, hops onto the far shelf for three pearls, and returns to ride the six moving decks. In ROUND he jumps onto each half of the divider from its own entrance. The FALLING route adds two pearls beside the moving wall. The ten remaining pickups are seven in ARENA and three in FALLING.
+
+Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, the converted wood directory, `wood halls_lower_decks`, a fresh label and `WSTART`.
