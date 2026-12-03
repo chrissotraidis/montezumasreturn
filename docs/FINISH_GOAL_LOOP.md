@@ -43,6 +43,20 @@ What remains is test coverage, speed and two owner decisions:
 
 ## Rules
 
+- **Work agentically until done.** This is a persistent goal. Do not stop
+  after one item, one pull request or one report. After each item, start the
+  next. When an item is blocked (it needs the owner, a physical device, or an
+  idea that is not working), record the blocker and move to the next item.
+  Keep cycling until every item is passed or recorded as an owner decision.
+  Never end a turn on a plan alone: each turn must change the repository,
+  produce evidence or finish a check. Do not mark the goal complete until the
+  "Done means" audit below passes item by item with current evidence.
+- **Wait without idling.** When a run takes minutes (ares, builds, the
+  virtual phone), poll that same process and do independent work meanwhile.
+  A slow run is not a blocker.
+- **Stuck rule.** If one approach fails three times, write down what was
+  tried and what was learned, try a different approach, and if that fails
+  too, move on and return to it later.
 - **Labels.** Name the exact build and platform for every result: ares,
   Gopher64, virtual Android, host simulator or Mac. Physical phones, the Razer
   Kishi and real N64 consoles are the owner's tests. Never claim them.
