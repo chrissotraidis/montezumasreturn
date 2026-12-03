@@ -1,5 +1,7 @@
 # Resume here
 
+**December 2 emulator checks.** Campaign-FZ-20 saved and cold-loaded in Cat Caves on stock FZ, virtual Android 15 (CRC b56c919f). In ares, Spikes SKBROOM measured 30.14 fps with catch-up and passed the separate fixed-tick check. [FZ evidence](evidence/BETA/temple-fz/RESULT.md#cat-caves-cold-load-on-december-2) · [Spikes timing](N64_PROFILING.md#spikes-skull-fight-on-december-2)
+
 **December 2 finish loop.** The ordinary Halls, Temple, Dragonfly and Cat statue-room routes clear on the 16 ms host. The native Mac Cat probe reaches the fallen head. The owner approved adding an N64 PadMint target and testing half-rate limb animation in an experimental RBOSS player ROM. [Route evidence](evidence/N5/live-campaign-chain/RESULT.md#december-2-finish-loop--ordinary-route-checks)
 
 Wrap-up dated December 1, 2026; updated December 2 after the N64 merge. Read this page first when the owner says
@@ -41,7 +43,7 @@ N64. "Virtual Android" is the `MR64Private35` Android 15 emulator.
 | N64 Temple, RetroArch/desktop | `Temple-Demo.n64` `f294c7f4…0fe8` | ares 84/84; Gopher64 controls/save/cold-load; RetroArch on virtual Android | Person-played session; FLEX/AC rooms under 30 fps |
 | **N64 Temple for M64Plus FZ** | `Temple-FZ.z64` `6ddfe348…f3ea` from the merge (`4f0c7ef`); earlier `335d2fbf…2411` from `a477c07` lacked the player body | Stock FZ 3.0.335, virtual Android, **built-in Software-Renderer profile, unedited**: title, Start Temple, touch play, save, exit, cold Start, Load Game; desktop ares boots. Earlier build `69fd6b2d…` also passed with the Harkinian Pad FZ skin | Physical phone. GlideN64/Glide64/Rice profiles cannot run libdragon homebrew |
 | N64 full campaign, RetroArch/desktop | `Full-Campaign-ParaLLEl.n64` `68b872e3…0b94` | ares New Game → nine stages → ending; nine Boss Starts; Bonus 1 and 4 earned; RetroArch on virtual Android | Seven bonus unlocks through play; person-played run |
-| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Later stages in FZ; physical phone |
+| N64 full campaign for M64Plus FZ | `Campaign-FZ.z64` `db92056d…baea` from the merge (`4f0c7ef`); earlier candidate 16 `18fc7411…e041` | Stock FZ, virtual Android, built-in Software-Renderer: Temple, save, exit, cold load | Other later stages in FZ; physical phone |
 | PadMint | `padmint.json` (Apple targets) | `player-check.sh` passed Dec 2: ios on `97fd70a`, macos on `a49b6b3` | Catalog listing (owner's go-ahead); any N64 target (owner decision) |
 
 Release details and evidence links: [BETA_RELEASE_RECORD.md](BETA_RELEASE_RECORD.md).
