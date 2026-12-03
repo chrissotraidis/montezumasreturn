@@ -1,8 +1,8 @@
 # Current status
 
-**Cat and Monkey treasure.** The host cleared Cat with 88/88 and zero deaths. Both the original Mac game and the host collected the four gems behind John's Wall by pushing the head around the west walkway and up the statue's west slope. Rat clears with 49/84 and Monkey with 35/113 on the host. [Cat solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route) · [Monkey run](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
+**Normal-stage treasure.** The 16 ms host clears Cat 88/88, Monkey 89/113, Spikes 68/109, Rat 49/84, Halls 48/69, Lair 30/129 and Circus 28/99. Each full route reproduced on a second run. The original Mac game also collected all four gems behind John's Wall. [Host routes](evidence/N5/live-campaign-chain/RESULT.md#five-normal-stage-host-treasure-routes) · [Statue solution](evidence/N5/live-campaign-chain/RESULT.md#johns-wall-and-the-perfect-cat-caves-host-route)
 
-**Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
+**Halls and RBOSS.** The earlier Halls chute route cleared with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
 **Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)
 
