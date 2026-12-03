@@ -1094,3 +1094,40 @@ Max up the shaft.
 two deaths. Left: FALLING 18, CREPE 8, ARENA 7, FLIP 4, CONMAN 3, GEER 3,
 SKIING 3, WHEELS 3, ROUND 2.
 
+
+## December 2 finish loop — ordinary route checks
+
+The portable host simulator was rebuilt from engine revision `3ef9a36` on
+Apple Silicon. These runs used the clean-camp converted assets, a 16 ms input
+clock, and the default host body setting. Each final row had campaign state 4.
+
+| Route | End | Inputs | Treasure | Score | Input SHA-256 prefix |
+| --- | --- | ---: | ---: | ---: | --- |
+| halls_n64_complete via live_stage_route.sh | WSTART | 34,842 | 18/69 | 32,000 | 9e279b8e7c29 |
+| temple_live_finish | SEEYA | 27,735 | 8/84 | 12,700 | d02a2ab840cf |
+| dragonfly_live_finish | WATEND | 50,399 | 25/60 | 33,500 | 125363ac235a |
+| statue-room via live_cat_route.sh | ENDIT | 54,119 | 71/88 | 65,400 | cc25a285a01f |
+
+Halls fell in ROOTER at input 10,440 with the native-timestep fixture. Its
+fixed-clock runner now selects the existing live fixture. Both invocations
+produced identical input files. Native-timestep callers retain the original
+fixture. Temple waited 1.5 s on the first ledge and swept across both plates.
+Its route needs the bridge entity observations for the EXIT trigger.
+Dragonfly entered BMIKES with 0.01 health on the old route and respawned in
+JOINT during the fight. Landing in the PLUNGE pool preserved enough health
+to finish.
+
+Cat entered SCHNOZRZ along the walkway used by the lower-cave route.
+Aiming at yaw 1.52 and moving the launch point 0.32 units east both failed
+at the later LEDHALLZ gap. Moving toward the destination for 0.12 s before
+jumping cleared it. The lower-cave route still cleared ENDIT at 74/88 with
+the same input file as archived runs 07–10 (SHA-256 prefix 23c2f93e4aca).
+
+On the translated original Mac game in the main worktree at `3ef9a36`,
+`cat_caves_native_statue_head.py` passed LTTONY, reached the third pedestal
+at stage time 57.92 s, observed the fallen head, and completed its push
+sequence at original tick 4,419. Reproduce with `verify_native_feedback.py`,
+an empty menu, `--clock-step 8 --guest-args="-wrec.wpr rec" --close-on-stop`
+and entity IDs `PLAYER,LTTONY,STATHEAD,BEHEAD,BHSTAT,GEMS`. The private run
+is `build/native/finish-dec02-head` in the merge-main worktree. This confirms
+the approach to the head. Opening John's Wall remains a separate test.

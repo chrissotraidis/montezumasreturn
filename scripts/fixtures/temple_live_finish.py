@@ -22,4 +22,19 @@ class LiveTemple(N64Temple):
         return False
 
 
-control = LiveTemple().control
+ENTITY_NAMES = ("SOUTHBRIDGE", "NORTHBRIDGE", "JEFFRAT")
+
+
+class OrdinaryLiveTemple(LiveTemple):
+    def play(self):
+        yield from self.hold(1.5)
+        yield from super().play()
+
+    def press_entrance_buttons(self):
+        yield from self.go(-20.98, 104.15, 3, .16)
+        yield from self.go(-20.98, 102.82, 2, .12)
+        yield from self.go(-19.55, 102.82, 2, .12, settle=0)
+        yield from self.go(-15.75, 102.82, 2.2, .28)
+
+
+control = OrdinaryLiveTemple().control

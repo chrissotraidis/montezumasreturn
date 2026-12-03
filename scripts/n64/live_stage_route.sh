@@ -13,6 +13,9 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 assets="$(cd "${1:?converted level directory}" && pwd -P)"
 level="${2:?level name}"; fixture="${3:?fixture module}"; label="${4:?fresh label}"; end_room="${5:-}"
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 2
+# The original Halls fixture also drives native-timestep replay checks.
+# Its live variant times the Rooter jump for this wrapper's fixed 16 ms clock.
+if [[ $fixture == halls_n64_complete ]]; then fixture=halls_live_finish; fi
 cd "$mr64_repo"
 out="$PWD/build/n64/campaign/$label"
 mkdir -p "$(dirname "$out")"; mkdir "$out"
