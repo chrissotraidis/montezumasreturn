@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$mr64_repo"
 export PATH="$mr64_repo/local/n64/venv/bin:$PATH"
-mode=${1:?expected prepare or run}
+mode=${1:?expected prepare, run or catch-up}
 out=${2:?private output directory}
 case "$mode" in
     prepare)
@@ -30,15 +30,31 @@ case "$mode" in
         cpaktool format --size 32 "$out/seed.pak"
         cpaktool add "$out/seed.pak" "$out/notes/MR64.HB-TEMPLE.A"
         ;;
-    run)
-        run=$(mktemp -d "$out/run.XXXXXX")
+    run|catch-up)
+        target=n4_ac_pacing
+        series=run
+        if [[ $mode == catch-up ]]; then
+            target=n4_ac_catchup
+            series=catch-up
+            if [[ $(cat "$out/renderer.txt") == android ]]; then
+                export MR64_PLAYER_OPENING=1 MR64_RDP_COMPAT=1
+            else
+                export MR64_PLAYER_OPENING=0 MR64_RDP_COMPAT=0
+            fi
+            out=$(cd "$out" && pwd -P)
+            make -C "$out" -f "$mr64_repo/n64/engine/Makefile" VPATH="$mr64_repo/n64/engine" \
+                FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j4 "$target.z64" >"$out/catch-up-build.log" 2>&1
+        fi
+        run=$(mktemp -d "$out/$series.XXXXXX")
         mkdir -p "$run/saves/Nintendo 64"
-        pak="$run/saves/Nintendo 64/n4_ac_pacing.pak"
+        pak="$run/saves/Nintendo 64/$target.pak"
         cp "$out/seed.pak" "$pak"
-        python3 scripts/n64/run_ares.py "$out/n4_ac_pacing.z64" "$run/ares" --timeout 240 \
+        python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 240 \
             --save-memory --save-dir "$run/saves" --audio SDL --video-sync >"$run/result.json"
         cmp "$out/seed.pak" "$pak"
-        python3 n64/tools/temple_ac_pacing.py check "$out" "$run/ares/log.txt" | tee "$run/pacing.json"
+        check=(check "$out" "$run/ares/log.txt")
+        if [[ $mode == catch-up ]]; then check+=(--catch-up); fi
+        python3 n64/tools/temple_ac_pacing.py "${check[@]}" | tee "$run/pacing.json"
         ;;
-    *) echo "Expected prepare or run" >&2; exit 2 ;;
+    *) echo "Expected prepare, run or catch-up" >&2; exit 2 ;;
 esac
