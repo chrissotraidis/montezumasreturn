@@ -884,3 +884,48 @@ emulator.
 | DIVER | 349 | 31.25 | 31.25 |
 | CROSS | 124 | 31.25 | 31.25 |
 | WELL | 260 | 31.25 | 31.26 |
+
+### Campaign room coverage
+
+On the 16 ms host, the nine normal stages have continuous controller-driven
+visits suitable for timing in 317 of 331 room records. The nine bonus stages
+have visits in 12 of 13. These counts describe host coverage. The tables
+above report the completed ares measurements.
+
+Eight PRELOAD records supply assets. The host routes do not enter Temple's
+BETTY, BOB or SUE, the Circus and Spikes SUE records, or Halls OUTSIDE.
+Monkey's DOWNDROP is an alternate end trigger with no incoming room link
+in the converted graph. The normal route finishes through TOAPE. See
+[Monkey's room graph](CAMPAIGN_ROUTES.md).
+
+Four ordinary-input detours supply seven of the normal-stage visits.
+Set `MR64_PACING_ROOM` to the selector below, then run
+`sim_feedback.py fixtures.campaign_room_pacing` with the stage's original
+recording, `--dt .016`, the perfect route's `--inputs-from` file and
+the listed `--inputs-through` count. Record the resulting host trace and
+input stream together.
+
+| Stage | Selector | Perfect-route prefix | Additional rooms visited |
+| --- | --- | ---: | --- |
+| Spikes | MZLEFT | 37571 | MZLEFT, MZL1, MZL2, MZL3 |
+| Spikes | MZHOOK | 38202 | MZHOOK |
+| Rat Race | RESET | 2499 | RESET |
+| Lair | PIT | 32040 | PIT during the fall from FLATSLIT |
+
+Run `n64/tools/campaign_room_windows.py LEVEL_BIN STAGE TRACE [TRACE ...]`
+with the converted level and the ordinary host traces for that stage.
+Each entry identifies the trace, starting tick and even input count for
+`temple_ac_pacing.sh prepare`. A null entry means none of the supplied
+visits is long enough. Use the controller file paired with the chosen trace.
+
+With the same lighting and stage settings used for preparation, run both
+commands on the prepared directory. The first checks both endpoints and
+drawn-player poses against the cold host. The second uses the catch-up
+player, which can merge ticks under load. Each writes measured frame count,
+elapsed time, fps and final framebuffer hash in a fresh run directory.
+
+```sh
+export MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat
+bash scripts/n64/temple_ac_pacing.sh run "$out"
+bash scripts/n64/temple_ac_pacing.sh catch-up "$out"
+```

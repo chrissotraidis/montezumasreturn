@@ -4,6 +4,7 @@ import csv
 import hashlib
 import itertools
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -87,20 +88,32 @@ def prepare(out, sim, level, recording, trace, tick, room="AC", count=MAX_INPUTS
     (out / "expected.json").write_text(json.dumps({i: [rows[i][f] for f in POSE] for i in (warm, count)}))
 
 
-def check(out, log, captures=None, require_submission=False):
+def check(out, log, captures=None, require_submission=False, catch_up=False):
     text = re.sub(r"^mupen64plus: IS64: ", "", log.read_text(), flags=re.M)
+    receipt = log.parent.parent / "result.json"
+    if receipt.is_file():
+        rom = Path(json.loads(receipt.read_text()).get("rom", "")).stem
+        if rom in {"n4_ac_pacing", "n4_ac_catchup"} and catch_up != (rom == "n4_ac_catchup"):
+            raise ValueError("requested timing mode differs from the recorded cartridge")
     expected = json.loads((out / "expected.json").read_text())
     warm, count = sorted(map(int, expected))
     samples = re.findall(r"^MR64 AC input=(\d+) pos=(\S+),(\S+),(\S+) yaw=(\S+) stage=(\S+)$", text, re.M)
-    if [s[0] for s in samples] != [str(warm), str(count)] or any(list(s[1:]) != expected[s[0]] for s in samples):
-        raise ValueError("cartridge pacing window differs from the cold host route")
+    if [s[0] for s in samples] != [str(warm), str(count)]:
+        raise ValueError("missing pacing window endpoints")
+    for sample in samples:
+        if not all(math.isfinite(float(value)) for value in sample[1:]):
+            raise ValueError("nonfinite cartridge pose")
+        if not catch_up and list(sample[1:]) != expected[sample[0]]:
+            raise ValueError("cartridge pacing window differs from the cold host route")
     pose_file = out / "player-pose.json"
     poses = re.findall(r"^MR64 pacing pose input=(\d+) (.+)$", text, re.M)
     if poses and not pose_file.exists():
         raise ValueError("missing host player pose samples")
     if pose_file.exists():
         expected_poses = json.loads(pose_file.read_text())
-        if [i for i, pose in poses] != ["1", str(warm), str(count)] or dict(poses) != expected_poses:
+        if [i for i, pose in poses] != ["1", str(warm), str(count)]:
+            raise ValueError("missing cartridge player pose samples")
+        if not catch_up and dict(poses) != expected_poses:
             raise ValueError("cartridge player pose differs from the cold host route")
     match = re.search(r"^MR64 AC frames=(\d+) elapsed_us=(\d+) fps=([\d.]+)$", text, re.M)
     if not match or "MR64 DONE ok AC pacing sample " not in text:
@@ -145,7 +158,7 @@ def check(out, log, captures=None, require_submission=False):
         if rgb.size != (320, 240) or rgb.getbbox() is None:
             raise ValueError("expected a visible 320 by 240 room frame")
         pixels = hashlib.sha256(rgb.tobytes()).hexdigest()
-    return dict(room=room, frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
+    return dict(**({"catch_up": True} if catch_up else {}), room=room, frames=frames, elapsed_us=elapsed, fps=frames*1000000/elapsed, lighting=lighting,
                 **({"submission": submission} if submission else {}), final_rgb_sha256=pixels,
                 meets_30_fps=frames*1000000 >= 30*elapsed)
 
@@ -164,6 +177,7 @@ if __name__ == "__main__":
     audit.add_argument("log", type=Path)
     audit.add_argument("--captures", type=Path, help="decoded framebuffer directory (defaults to the log directory)")
     audit.add_argument("--require-submission", action="store_true", help="require per-room CPU submission counters")
+    audit.add_argument("--catch-up", action="store_true", help="accept changed poses from merged player ticks")
     args = vars(parser.parse_args())
     if args.pop("command") == "prepare":
         prepare(**args)
