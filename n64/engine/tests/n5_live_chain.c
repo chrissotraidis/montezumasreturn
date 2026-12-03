@@ -197,12 +197,15 @@ static joypad_inputs_t chain_pad(const frontend_t *m,unsigned tick) {
             }
 #endif
             pad.btn.d_down=map_ticks==6 && BONUS_STAGE!=AFTER_BONUS;
-            pad.btn.a=map_ticks==10;
 #ifdef MR64_CHAIN_ALL_BONUSES
-            if (pad.btn.a && clears<STAGE_HALLS) {
+            // Leave A released when the next route starts with a jump.
+            pad.btn.start=map_ticks==10;
+            if (pad.btn.start && clears<STAGE_HALLS) {
                 ++clears;
                 bonus_finished=false;
             }
+#else
+            pad.btn.a=map_ticks==10;
 #endif
             return pad;
         }
