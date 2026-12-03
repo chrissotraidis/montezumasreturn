@@ -1,5 +1,7 @@
 # Current status
 
+**Cat and Monkey treasure.** The player-body host cleared Cat with 84/88 and Monkey with 35/113. Only the four statue-room gems remain in Cat. The original Mac game also collected the high stalactite coin and the north cart end coin. [Runs](evidence/N5/live-campaign-chain/RESULT.md#three-high-cat-coins-and-the-monkey-fire-ring)
+
 **Halls and RBOSS.** Halls clears with 42/69 on the 16 ms host. In ares, alternate-draw rat limbs raised RBOSS from 27.25 to 28.65 fps. The experiment stays private. [Route](evidence/N5/live-campaign-chain/RESULT.md#halls-treasure-route-december-2) · [Timing](N64_PROFILING.md#rboss-half-rate-limb-experiment)
 
 **Private N64 PadMint build.** A clean game clone produced four cartridges in 219.83 seconds on macOS using the installed N64 compiler. Both FZ cartridges matched the private download. [Build details](PADMINT.md#n64-player-check-on-macos)

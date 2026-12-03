@@ -90,6 +90,12 @@ class CatCavesWindGate(CatCavesWindReturn):
         yield from self.point(98.05, 265.2)
         yield from self.point(96.44, 261.4)
         yield from self.point(94.12, 254.16)
+        yield from self.climb_lowered_steps()
+        yield from self.point(72.0, 245.35)
+        yield from self.point(68.4, 245.33)
+        self.checkpoint("reached second Tony",("CCBHALLZ",))
+
+    def climb_lowered_steps(self, last="exit ledge"):
         # Reuse the already lowered steps. Set up the first jump further
         # back so the bevel does not hit Max before the jump reaches its top.
         yield from self.air_point(92.075, 255.755, duration=1.30, jump_hold=0)
@@ -115,9 +121,8 @@ class CatCavesWindGate(CatCavesWindReturn):
             self.checkpoint("reused " + label)
             if self.f("player_y") < floor:
                 raise ValueError("did not land on " + label)
-        yield from self.point(72.0, 245.35)
-        yield from self.point(68.4, 245.33)
-        self.checkpoint("reached second Tony",("CCBHALLZ",))
+            if label == last:
+                return
 
     def enter_pushz(self):
         yield from self.point(64.55, 244.95)
