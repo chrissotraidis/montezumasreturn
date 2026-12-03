@@ -1318,3 +1318,9 @@ The normal Halls route reached WSTART with 69/69, 71,000 points, one hat, two de
 Max clears the upper ski jump and eats both melons, then drops to the lower runway. Its first launch reaches the two ARENA jewels over the narrow ledge. He returns to the runway for a second launch onto the central shelves and jumps back and forth for all five suspended jewels. The west lift returns him to TSQ for the second ski crossing. In FALLING he follows the moving wall, jumps toward the remaining east-side pearls, and crosses back over the divider to the cube exit.
 
 Halls opens ROLLERS (bonus8). The standalone ROLLERS host route cleared 48/48 in 3,952 inputs with 30,000 points. Earned cartridge access still needs verification. Reproduce them with `MR64_PLAYER_OPENING=1` and `scripts/n64/live_stage_route.sh`, using `wood halls_perfect` for WSTART and `bonus8 bonus8_perfect` for ROLLERS. Omit the normal-stage exit check for the timed bonus.
+
+### Spikes WELL and BEACH on the same clear
+
+The 16 ms macOS host reached T2DOWN with 81/109, 52,000 points, two hats and 0.4536 health. A second run on a fresh host build reproduced every input and state. The 53,533-input SHA-256 is `58745bcb9c640cc8821956ed5d47a3b39a8c2f8981e5477565d8f2feec05377d`.
+
+After collecting the hidden key, Max crosses the north WELL shelf for 13 additional pearls. Returning to the maze skull with the brass ring activates the BEACH checkpoint and preserves access to the 13 deck pearls. The ESCAPE wheel retries from its lower opening if a tread drops Max before he reaches the top of the 28-pearl column. Reproduce with `scripts/n64/live_stage_route.sh`, stage `t2`, fixture `spikes_well_pearls` and end room `T2DOWN`.
