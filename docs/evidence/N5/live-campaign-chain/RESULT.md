@@ -1342,3 +1342,13 @@ The following 16 ms macOS host routes reached their normal exits. Each input rec
 Monkey uses the two upper UPHEAD lifts to jump for both suspended pearls. Circus circles FIVEJUMP for all eight pearls before stepping on the timed pads. Max uses the original launcher checkpoint to regain the upper passage and realigns with the high FLING rope on the return. In Spikes, successive falls through the FUNNEL bumper collect all 16 pearls and return Max to ELBOW. This clear also took one MCWEST pearl.
 
 Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh` and fixtures `monkey_uphead_pearls`, `aztec_opening_pearls` and `spikes_funnel_pearls` respectively.
+
+### Halls every-tick cartridge verification
+
+The standalone ares diagnostic replayed all 49,999 ordinary controls and reached WSTART with 69/69, 71,000 points, one hat and two deaths. Its 50,000 states matched the player-host recording at zero tolerance, with maximum position error 0. The success marker was at frame 25,010. Reproduce with `scripts/n64/perfect_stage_cartridge.sh` using `build halls` and then `verify halls` on the same private output directory.
+
+### Spikes side treasures
+
+The fixed 16 ms macOS player host reached T2DOWN with 101/109, 65,500 points, two hats and 0.6726 health. A fresh build matched the full input and state trace byte for byte. Its 67,651-input SHA-256 is `f8aa2523b7bfb68cb507c374b768e16fb90f6041fb94541f2f84de2861378e84`. All eight missing pickups are in MCEAST and MCWEST, four in each.
+
+The route uses the rising WORKS pool for the high pearl, enters the TRAP passage for three jewels and jumps down from the upper HDKEE stair for two more. Diagonal running jumps reach the pearl over the WELL shaft and the far side of the SWITCHD gap. Use `MR64_PLAYER_OPENING=1` with `scripts/n64/live_stage_route.sh`, stage `t2`, fixture `spikes_side_passages` and end room `T2DOWN`.
