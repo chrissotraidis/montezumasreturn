@@ -32,6 +32,8 @@ class LairCarrotPickup(LairCarrot):
                 return float(row["x"]), float(row["z"])
         raise ValueError("include BOUNCE in MONTE_ENTITY_ANONYMOUS_ROOM to observe the bouncer")
 
+    carrot_bouncer_x = 71.74
+
     def move_bouncer(self):
         yield from self.exact(78.95, 1.30, 6.25)
         yield from self.exact(80.51, 1.28, 1.05)
@@ -50,9 +52,13 @@ class LairCarrotPickup(LairCarrot):
         bx, bz = self.bouncer()
         yield from self.exact(bx + 2, bz + 1.7, 1.05)
         yield from self.exact(bx + 1.95, bz, .95)
+        yield from self.push_bouncer_west(self.carrot_bouncer_x)
+        self.checkpoint("moved the bouncer below the entrance ledge", ("BOUNCE",))
+
+    def push_bouncer_west(self, stop_x):
         self.phase = "pushing the bouncer toward the entrance ledge"
         end = self.t + 10
-        while self.bouncer()[0] > 71.74 and self.t < end:
+        while self.bouncer()[0] > stop_x and self.t < end:
             _, bz = self.bouncer()
             error = bz - self.f("player_z") + max(-.28, min(.28, (8.4 + bz) * .27))
             direction = max(-2.6, min(2.6, error * 9)) - self.player_velocity("z")
@@ -60,16 +66,18 @@ class LairCarrotPickup(LairCarrot):
             if abs(direction) > .21:
                 keys.append("x" if direction > 0 else "z")
             yield keys
-        if self.bouncer()[0] > 71.74:
+        if self.bouncer()[0] > stop_x:
             raise ValueError("could not push the original bouncer west")
         yield from self.hold(.65)
-        self.checkpoint("moved the bouncer below the entrance ledge", ("BOUNCE",))
 
     def ride_exit_rope(self):
         yield from self.exact(67.19, -11.05, 3.65)
         yield from self.aim(0)
         self.phase = "catching the rising rope"
         yield from self.wait_for(lambda: self.row["locomotion"] == "5", 2, "up", "ctrl")
+        yield from self.dismount_to_entrance_ledge()
+
+    def dismount_to_entrance_ledge(self):
         self.phase = "riding the rope up"
         yield from self.wait_for(lambda: float(self.room_entity("REPE", "BOUNCE")["y"]) > 6.48, 5)
         yield from self.hold(.38, "z")

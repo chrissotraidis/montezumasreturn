@@ -60,7 +60,7 @@ and ROMs are personal copies and must stay private.
 |---|---|---|
 | **Apple Silicon Mac** | **Campaign verified** | [Build from source](#apple-silicon-mac). A clean build of `d0faba1` passed live play, save and relaunch, and replayed all nine stages tick for tick against the verified campaign. [Results](docs/evidence/M11/mac-candidate-d0faba1/RESULT.md) |
 | **iPhone and iPad** | **Runs on iPad Pro; Simulator campaign verified** | [Build and sign your own copy](#iphone-or-ipad). Harkinian Pad touch controls and the ••• menu passed on the iPhone 17 Pro and iPad Pro 13 Simulators. An earlier build played Temple on a physical iPad Pro. Physical iPhone is untested. |
-| **N64: desktop emulators** | **Temple and campaign verified in ares and Gopher64** | [Build the ROMs](#build-the-n64-roms). Temple 84/84, Cat Caves 88/88 and Dragonfly 60/60 each opened their bonus from New Game in ares. All 69,437 Cat Caves states matched the standalone cartridge replay. The campaign clears all nine stages and the ending. The fixed 16 ms host also clears every treasure in Monkey, Circus, Spikes, Rat and Halls. [Route evidence](docs/evidence/N5/live-campaign-chain/RESULT.md#perfect-aztec-circus-and-the-two-level-bonus) |
+| **N64: desktop emulators** | **Temple and campaign verified in ares and Gopher64** | [Build the ROMs](#build-the-n64-roms). Temple 84/84, Cat Caves 88/88 and Dragonfly 60/60 each opened their bonus from New Game in ares. All 69,437 Cat Caves states matched the standalone cartridge replay. The campaign clears all nine stages and the ending. The fixed 16 ms host now clears all nine normal stages with every treasure, including Lair at 129/129. [Route evidence](docs/evidence/N5/live-campaign-chain/RESULT.md#perfect-lair-and-trap) |
 | **N64: Android RetroArch** | **Passed on virtual Android 15** | ParaLLEl N64 core with the included `.opt` profiles and the Harkinian Pad overlay. [Play on Android](#play-on-android) |
 | **N64: Android Mupen64Plus FZ** | **Passed on virtual Android 15** | Use the FZ cartridges with FZ's built-in **Software-Renderer** profile. Campaign-FZ-20 saved and cold-loaded in Cat Caves. [Play on Android](#play-on-android) |
 | **N64: real console** | **Untested** | Needs an N64 with a flash cartridge and Controller Pak. |
@@ -344,8 +344,8 @@ build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone Z
 ### Known N64 limits
 
 - Real N64 hardware, physical phones and the Kishi are untested.
-- Six normal stages still need perfect-treasure routes to verify their bonus
-  unlocks. All nine bonus stages have perfect clears from their direct entrances.
+- Six earned bonus transitions still need verification from New Game in ares.
+  The host has perfect routes for all nine normal stages and all nine direct bonus entrances.
 - A few rooms, including Temple's FLEX and AC rooms and some boss rooms, run
   below 30 fps.
 

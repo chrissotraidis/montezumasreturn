@@ -1424,3 +1424,13 @@ The fixed 16 ms host cleared UNDONE with **94/129**, 68,700 points, three hats, 
 ### Lair pillar rope and pendulum floor
 
 On the fixed 16 ms host, Max swings both ways at eleven positions on the ROPPILT cable. At PENDROPT he drops from the rising rope, walks along the treasure line on the floor and catches the rope again after it descends. The two rooms add nine treasures. Two runs from stage entry cleared UNDONE with **103/129**, 75,200 points, three hats, zero deaths and 0.60 health. The fresh compile and existing simulator agreed on all 63,880 controls and 63,881 state rows. Input SHA-256 `3a5af7d51702e1d0fc3a02a19f7aa89075462f78536c9aff592788029e0fac63`. Use stage `un` with `MR64_PLAYER_OPENING=1`, fixture `lair_pendulum_pearls` and end room `UNDONE`.
+
+### Perfect Lair and TRAP
+
+Two runs from stage entry on the fixed 16 ms host cleared the Lavalord and reached UNDONE with **129/129**, 92,700 points, three hats, zero deaths and 0.60 health. The fresh build reproduced all 73,470 controls and 73,471 state rows byte for byte. Input SHA-256 `8222a4687c50e95cdfaf9ca5f706b5ad20e95b4b543414adab07ecbd22d59bc2`. The earlier 103-treasure fixture also reproduced its original controls.
+
+Max takes all seven opening pearls in one arc. He moves the bouncer below the high gem before jumping into the carrot enclosure, then parks it beneath each of the two rotating pearl rings. He catches the exit rope on the descent from the north ring. After the weight tilts the balance beam, he jumps around the divider and off its raised end to collect the east gem. Swinging the final conveyor rope back and forth reaches the last gem above its upper stop.
+
+Use `MR64_PLAYER_OPENING=1` with `live_stage_route.sh`, stage `un`, fixture `lair_perfect` and end room `UNDONE`. The direct bonus route uses stage `bonus3`, fixture `bonus3_trap` and room `TRAP`. It cleared with **58/58**, 33,500 points, one hat and zero deaths in 2,474 controls. Bonus input SHA-256 `afaccfe10cb2059ed8e4d5bfbed8ffcbe7cbc78efe0cdf718ac140ae6948d8ed`.
+
+The standalone every-tick Lair cartridge and the earned TRAP and cold map-replay cartridges compiled. The ares queue runs `perfect_stage_cartridge.sh verify lair` for the normal stage and `live_campaign_ending.sh bonus3` for New Game, the earned bonus and the Dragonfly Pak note.

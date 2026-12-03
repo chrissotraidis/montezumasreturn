@@ -2,7 +2,7 @@
 # Play to the ending from New Game or an earned Rat or Monkey note.
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
-stage="${1:?new, boss-map, bonus1, bonus2, bonus4, bonus5, bonus6, bonus7, bonus8, bonus9, rat or monkey}"
+stage="${1:?new, boss-map, bonus1, bonus2, bonus3, bonus4, bonus5, bonus6, bonus7, bonus8, bonus9, rat or monkey}"
 campaign="$(cd "${2:?directory from campaign_assets.sh}" && pwd -P)"
 shift 2
 if [[ $stage == rat || $stage == monkey ]]; then
@@ -21,6 +21,7 @@ case "$stage" in
         levels=(t1 rec un water platter flingy t2 christ wood) ;;
     bonus1) cold=n5_temple_bonus_cold; target=n5_earned_temple_bonus; levels=(t1 bonus1) ;;
     bonus2) cold=n5_cat_bonus_cold; target=n5_earned_cat_bonus; levels=(t1 rec bonus2) ;;
+    bonus3) cold=n5_lair_bonus_cold; target=n5_earned_lair_bonus; levels=(t1 rec un bonus3) ;;
     bonus4) cold=n5_perfect_bonus_cold; target=n5_earned_dragonfly_bonus; levels=(t1 rec un water bonus4) ;;
     bonus5) cold=n5_monkey_bonus_cold; target=n5_earned_monkey_bonus; levels=(t1 rec un water platter bonus5) ;;
     bonus6) cold=n5_circus_bonus_cold; target=n5_earned_circus_bonus; levels=(t1 rec un water platter flingy bonus6) ;;
@@ -57,7 +58,7 @@ for i in "${!levels[@]}"; do
     traces+=("${routes[$i]}/host.csv")
 done
 targets=("$target.z64")
-if [[ $stage == bonus[12456789] ]]; then targets+=("$cold.z64"); fi
+if [[ $stage == bonus[1-9] ]]; then targets+=("$cold.z64"); fi
 make -C "$out" -f "$PWD/n64/engine/Makefile" VPATH="$PWD/n64/engine" \
     FS_ROOT="$out/fs" BUILD_DIR="$out/obj" -j8 "${targets[@]}" >"$out/build.log" 2>&1
 run="$(mktemp -d "$out/run.XXXXXX")"
@@ -70,13 +71,14 @@ python3 scripts/n64/run_ares.py "$out/$target.z64" "$run/ares" --timeout 14400 \
 scope=(--ending-start "$stage")
 if [[ $stage == bonus1 ]]; then scope=(--earned-temple-bonus); fi
 if [[ $stage == bonus2 ]]; then scope=(--earned-cat-bonus); fi
+if [[ $stage == bonus3 ]]; then scope=(--earned-lair-bonus); fi
 if [[ $stage == bonus5 ]]; then scope=(--earned-monkey-bonus); fi
 if [[ $stage == bonus6 ]]; then scope=(--earned-circus-bonus); fi
 if [[ $stage == bonus7 ]]; then scope=(--earned-spikes-bonus); fi
 if [[ $stage == bonus8 ]]; then scope=(--earned-halls-bonus); fi
 if [[ $stage == bonus9 ]]; then scope=(--earned-rat-bonus); fi
 if [[ $stage == bonus4 ]]; then scope=(--earned-bonus); fi
-if [[ $stage == bonus[12456789] ]]; then
+if [[ $stage == bonus[1-9] ]]; then
     mkdir -p "$run/cold-saves/Nintendo 64"
     original="$run/saves/Nintendo 64/$target.pak"
     copy="$run/cold-saves/Nintendo 64/$cold.pak"

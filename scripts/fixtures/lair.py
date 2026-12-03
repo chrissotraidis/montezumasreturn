@@ -63,12 +63,7 @@ class Lair(Temple):
         if self.active("BOUNCEA") or not self.active("BOUNCEB"):
             raise ValueError("the original switch did not enable the powered bouncer")
 
-        # Jump west onto the tilted plate, then steer east as it launches.
-        yield from self.wait_for(lambda: self.f("player_x") < -61, 3, "down")
-        yield from self.wait_for(lambda: self.f("player_y") > 24.65, 4, "down", "ctrl")
-        yield from self.wait_for(lambda: self.f("player_x") > -52.95 and
-                                self.f("player_y") > 29.3, 5, "up")
-        yield from self.hold(.3)
+        yield from self.opening_bounce()
         self.checkpoint("powered bouncer reached the upper ledge", ("ASTARTT",))
 
         yield from self.go(-50.79, 25.20, 5, .23)
@@ -91,6 +86,14 @@ class Lair(Temple):
         self.checkpoint("collected the bridge fuse", ("BEGINT",))
         if self.f("score") - before_fuse != 100:
             raise ValueError("missing the original 100-point fuse pickup")
+
+    def opening_bounce(self):
+        # Jump west onto the tilted plate, then steer east as it launches.
+        yield from self.wait_for(lambda: self.f("player_x") < -61, 3, "down")
+        yield from self.wait_for(lambda: self.f("player_y") > 24.65, 4, "down", "ctrl")
+        yield from self.wait_for(lambda: self.f("player_x") > -52.95 and
+                                self.f("player_y") > 29.3, 5, "up")
+        yield from self.hold(.3)
 
     def approach_fuse_room(self):
         yield from self.go(-43.44, 42.20, 3, .22)

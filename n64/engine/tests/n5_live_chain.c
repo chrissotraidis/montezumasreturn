@@ -54,6 +54,12 @@ enum { NORMAL_COUNT=69, NORMAL_SCORE=71000, BONUS_COUNT=48, BONUS_SCORE=30000 };
 #define AFTER_BONUS STAGE_CIRCUS
 enum { NORMAL_COUNT=113, NORMAL_SCORE=72100, BONUS_COUNT=29, BONUS_SCORE=29000 };
 #define BONUS_SAVED "ok earned Monkey bonus perfect and map saved in Circus"
+#elif defined(MR64_CHAIN_LAIR_BONUS)
+#define BONUS_ROOT "rom:/bonus3/"
+#define BONUS_STAGE STAGE_LAIR
+#define AFTER_BONUS STAGE_DRAGONFLY
+enum { NORMAL_COUNT=129, NORMAL_SCORE=92700, BONUS_COUNT=58, BONUS_SCORE=33500 };
+#define BONUS_SAVED "ok earned Lair bonus perfect and map saved in Dragonfly"
 #elif defined(MR64_CHAIN_CIRCUS_BONUS)
 #define BONUS_ROOT "rom:/bonus6/"
 #define BONUS_STAGE STAGE_CIRCUS
