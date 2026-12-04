@@ -8,19 +8,6 @@ void fn_004a6f10(X86 *c);
 void fn_0048bdc0(X86 *c);
 void fn_0048cb14(X86 *c);
 void fn_004bb6c0(X86 *c);
-#if defined(__APPLE__) && TARGET_OS_OSX
-int host_close_requested(void);
-void fn_004a6f30(X86 *c);
-
-void montezuma_title_skip_on_close(X86 *c) {
-    fn_004a6f30(c);
-    // The splash wait polls its skip action before returning to the window
-    // message loop. Let a pending close dismiss that wait just like a key.
-    if (c->eip == 0x00445146u && host_close_requested())
-        c->r[R_EAX] = 1;
-}
-#endif
-
 static atomic_uint prompt_depth;
 static unsigned menu_loop_depth; // Only read by the retail code under the guest baton.
 static atomic_uint menu_active;

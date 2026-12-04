@@ -35,10 +35,6 @@ int montezuma_menu_cursor_on_item(void);
 void montezuma_nudge_menu_cursor(double fx, double fy);
 void montezuma_observe_save(X86 *c);
 unsigned montezuma_save_count(void);
-#if defined(__APPLE__) && TARGET_OS_OSX
-void montezuma_title_skip_on_close(X86 *c);
-#define FN_004a6f30 montezuma_title_skip_on_close
-#endif
 #define FN_004a5e88 montezuma_observe_name_prompt
 #define FN_0048a0e0 montezuma_observe_retail_menu
 #define FN_004a6f10 montezuma_observe_menu_dispatch

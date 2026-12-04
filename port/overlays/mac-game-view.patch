@@ -56,3 +56,25 @@ diff --git a/host/present_thread.cpp b/host/present_thread.cpp
 +    static const bool software = recomp_env("SOFTWARE_FRAMEBUFFER") != nullptr;
 +    s->seal(next++, HOST_SCREEN_MENU, false, false, software);
 +}
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1361,5 +1361,18 @@ void service_mac_menu() {
+         push_touch_key(SDL_SCANCODE_ESCAPE, false);
+         g_mac_escape_release = 0;
+     }
++    // Before gameplay, the splash and first-player prompt poll Escape while
++    // the normal close message waits in the queue. Cancel those screens so
++    // retail WinMain can handle the close and finish its own teardown.
++    static uint64_t next_close_cancel = 0;
++    if (boot_close_requested() && !montezuma_playing() && !montezuma_retail_menu_active()) {
++        if (!next_close_cancel) {
++            next_close_cancel = now + 300 * SDL_NS_PER_MS;
++        } else if (!g_mac_escape_release && now >= next_close_cancel) {
++            push_touch_key(SDL_SCANCODE_ESCAPE, true);
++            g_mac_escape_release = now + 150 * SDL_NS_PER_MS;
++            next_close_cancel = now + 500 * SDL_NS_PER_MS;
++        }
++    }
+     MacMenuState state;
+     state.live = montezuma_playing() && !montezuma_retail_menu_active();
