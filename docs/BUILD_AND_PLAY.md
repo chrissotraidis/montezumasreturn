@@ -111,7 +111,7 @@ exports and restores saves through Files.
 
 | Input | Move and look | Actions |
 |---|---|---|
-| **Keyboard and mouse** | **WASD** moves and strafes. Click the game to capture the mouse, then move it to look. The original arrow keys still work. | **J** jumps, **K** kicks, **L** punches. Left click punches, right click kicks, middle click jumps. **Esc** opens Pause and releases the pointer. |
+| **Mac keyboard and mouse** | **WASD** moves and strafes. Click the game to capture the mouse, then move it to look. The original arrow keys still work. | **Space** jumps. **Left Shift** or **left click** punches. **C** or **right click** kicks. **Esc** opens Pause and releases the pointer. |
 | **Xbox-style controller** | Left stick moves and strafes. Right stick looks, and the view stays where you leave it. In menus, the left stick moves the cursor and the D-pad steps through items. | **A / RB** jumps, **B / RT** kicks, **X** punches, **Y** levels the view, **LT** glances down, **Menu** pauses. In menus, **A** chooses and **B** goes back. |
 | **Touch (iPhone and iPad)** | Uses the N64 layout from Harkinian Pad. The stick walks and turns. **C-left / C-right** strafe. **C-up** levels the view and **C-down** glances down. The D-pad sends the original arrow keys. | **A** jumps, **B** kicks, **Z** punches, and the red **▶** (Start) opens the original Pause menu. **•••** opens settings and Edit Layout. In menus, tap an item to choose it. |
 

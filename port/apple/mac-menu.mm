@@ -49,10 +49,9 @@ NSString *const controller_help =
      "In menus, the left stick moves the cursor and the D-pad steps through items. "
      "A chooses and B goes back.";
 NSString *const keyboard_help =
-    @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work: "
-     "arrows move and turn, Left Control jumps, Space kicks, and Left Shift punches.\n\n"
-     "Click the game to capture the mouse, then move it to look. Left click punches, "
-     "right click kicks, and middle click jumps. Esc opens Pause and releases the pointer.\n\n"
+    @"W and S move forward and back. A and D strafe. Space jumps, Left Shift punches, and C kicks.\n\n"
+     "Click the game to capture the mouse, then move it to look. Left click punches and right click kicks. "
+     "Esc opens Pause and releases the pointer.\n\n"
      "To change keys, open Pause and choose Controls.";
 NSString *const detail_names[] = {@"Original", @"Sharp", @"Sharpest"};
 NSString *const saving_help =
