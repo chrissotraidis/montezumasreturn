@@ -123,15 +123,16 @@ NSWindow *native_window(SDL_Window *window) {
         [menu addItem:NSMenuItem.separatorItem];
     }
     NSMutableArray<NSMenuItem *> *display = [NSMutableArray new];
-    [display addObject:[NSMenuItem sectionHeaderWithTitle:@"Resolution · next start"]];
+    NSMutableArray<NSMenuItem *> *resolutions = [NSMutableArray new];
     for (int i = 0; i < montezuma_detail::level_count; ++i) {
         const auto level = montezuma_detail::levels[i];
         NSMenuItem *choice = [self item:[NSString stringWithFormat:@"%@ — %d × %d", detail_names[i],
                                          level.width, level.height]
                                  symbol:nil action:@selector(detail:) tag:i];
         choice.state = montezuma_detail::level() == i ? NSControlStateValueOn : NSControlStateValueOff;
-        [display addObject:choice];
+        [resolutions addObject:choice];
     }
+    [display addObject:[self group:@"Resolution · next start" symbol:@"display" items:resolutions]];
     [display addObject:NSMenuItem.separatorItem];
     NSMenuItem *smooth = [self item:@"Smooth Scaling" symbol:@"viewfinder" action:@selector(send:)
                                 tag:NSInteger(MacMenuAction::Smooth)];
@@ -149,7 +150,11 @@ NSWindow *native_window(SDL_Window *window) {
         [self info:@"Controller Buttons…" symbol:@"gamecontroller" text:controller_help],
         [self info:@"Keyboard & Mouse…" symbol:@"keyboard" text:keyboard_help]]]];
     NSMutableArray<NSMenuItem *> *audio = [NSMutableArray new];
-    [audio addObject:[NSMenuItem sectionHeaderWithTitle:@"Master Volume"]];
+    if (@available(macOS 14.0, *)) {
+        [audio addObject:[NSMenuItem sectionHeaderWithTitle:@"Master Volume"]];
+    } else {
+        [audio addObject:[self item:@"Master Volume" symbol:nil action:nil tag:0]];
+    }
     const int volume = master_volume();
     for (int level = 0; level <= 100; level += 25) {
         NSString *label = level ? [NSString stringWithFormat:@"%d%%", level] : @"Muted";

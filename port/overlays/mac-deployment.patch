@@ -1,0 +1,37 @@
+--- a/cmake/Dependencies.cmake
++++ b/cmake/Dependencies.cmake
+@@ -222,6 +222,7 @@
+   # On a Windows host MSYS2 tools run with their own directory first on PATH, so
+   # configure and make find sed, awk and sh there and nowhere else.
+   set(RECOMP_FFMPEG_ENV ${CMAKE_COMMAND} -E env)
++  list(APPEND RECOMP_FFMPEG_ENV "MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+   if(WIN32 AND CMAKE_HOST_WIN32)
+     get_filename_component(RECOMP_FFMPEG_MSYS_BIN "${RECOMP_FFMPEG_MAKE}" DIRECTORY)
+     list(APPEND RECOMP_FFMPEG_ENV --modify "PATH=path_list_prepend:${RECOMP_FFMPEG_MSYS_BIN}")
+@@ -229,6 +230,8 @@
+   if(NOT RECOMP_DEPENDENCIES)
+     ExternalProject_Add(ffmpeg
+       PREFIX ${RECOMP_FFMPEG_ROOT}/ffmpeg-prefix
++      # Keep objects from an earlier SDK-default build out of the player app.
++      BINARY_DIR ${RECOMP_FFMPEG_ROOT}/ffmpeg-build-macos-${CMAKE_OSX_DEPLOYMENT_TARGET}
+       URL https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+       URL_HASH SHA256=733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1
+       DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+--- a/cmake/RustCompositor.cmake
++++ b/cmake/RustCompositor.cmake
+@@ -8,5 +8,5 @@
+   include(${RECOMP_ROOT}/cmake/RustGraphics.cmake)
+   set(RECOMP_COMPOSITOR_DIR "${RECOMP_GRAPHICS_DIR}/compositor")
+-  set(RECOMP_COMPOSITOR_TARGET_DIR "${RECOMP_BUILD_ROOT}/compositor/rust")
++  set(RECOMP_COMPOSITOR_TARGET_DIR "${RECOMP_BUILD_ROOT}/compositor/rust-macos-${CMAKE_OSX_DEPLOYMENT_TARGET}")
+   set(RECOMP_COMPOSITOR_OUTPUT_DIR "${RECOMP_COMPOSITOR_TARGET_DIR}${RECOMP_GRAPHICS_TARGET_SUFFIX}")
+   set(RECOMP_COMPOSITOR_LIB "${RECOMP_COMPOSITOR_OUTPUT_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}recomp_compositor${CMAKE_STATIC_LIBRARY_SUFFIX}")
+--- a/dx/CMakeLists.txt
++++ b/dx/CMakeLists.txt
+@@ -146,5 +146,5 @@
+     "${RECOMP_GRAPHICS_DIR}/compositor/src/*.rs"
+     "${RECOMP_GRAPHICS_DIR}/compositor/src/*.wgsl")
+-  set(RECOMP_D3D8_WGPU_TARGET_DIR "${RECOMP_BUILD_ROOT}/d3d8-wgpu/rust")
++  set(RECOMP_D3D8_WGPU_TARGET_DIR "${RECOMP_BUILD_ROOT}/d3d8-wgpu/rust-macos-${CMAKE_OSX_DEPLOYMENT_TARGET}")
+   set(RECOMP_D3D8_OUTPUT_DIR "${RECOMP_D3D8_WGPU_TARGET_DIR}${RECOMP_GRAPHICS_TARGET_SUFFIX}")
+   set(RECOMP_D3D8_WGPU_LIB "${RECOMP_D3D8_OUTPUT_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}d3d8_wgpu${CMAKE_STATIC_LIBRARY_SUFFIX}")

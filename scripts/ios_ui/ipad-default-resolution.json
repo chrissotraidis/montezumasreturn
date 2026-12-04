@@ -4,6 +4,7 @@
   "actions": [
     {"kind": "tap", "label": "montezuma.menu"},
     {"kind": "tap", "label": "Display"},
+    {"kind": "tap", "label": "Resolution"},
     {"kind": "assert_visible", "label": "Sharpest, 800 × 600 · The game’s largest mode", "selected": true, "seconds": 8}
   ]
 }

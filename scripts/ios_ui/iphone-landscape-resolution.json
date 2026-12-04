@@ -1,0 +1,20 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "landscapeLeft",
+  "actions": [
+    {"kind": "tap", "label": "montezuma.menu"},
+    {"kind": "tap", "label": "Display"},
+    {"kind": "tap", "label": "Resolution"},
+    {"kind": "assert_visible", "label": "Sharp, 640 × 480 · Four times the pixels", "selected": true, "seconds": 8},
+    {"kind": "tap", "label": "Sharpest, 800 × 600 · The game’s largest mode"},
+    {"kind": "tap", "label": "montezuma.menu"},
+    {"kind": "tap", "label": "Display"},
+    {"kind": "tap", "label": "Resolution"},
+    {"kind": "assert_visible", "label": "Sharpest, 800 × 600 · The game’s largest mode", "selected": true},
+    {"kind": "tap", "label": "Sharp, 640 × 480 · Four times the pixels"},
+    {"kind": "tap", "label": "montezuma.menu"},
+    {"kind": "tap", "label": "Display"},
+    {"kind": "tap", "label": "Resolution"},
+    {"kind": "assert_visible", "label": "Sharp, 640 × 480 · Four times the pixels", "selected": true}
+  ]
+}

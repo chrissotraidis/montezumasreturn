@@ -207,8 +207,8 @@ UIMenu *detail_menu(NSString *title) {
         item.state = montezuma_detail::level() == i ? UIMenuElementStateOn : UIMenuElementStateOff;
         [choices addObject:item];
     }
-    return [UIMenu menuWithTitle:title image:nil identifier:nil
-        options:UIMenuOptionsDisplayInline | UIMenuOptionsSingleSelection children:choices];
+    return [UIMenu menuWithTitle:title image:[UIImage systemImageNamed:@"display"] identifier:nil
+        options:UIMenuOptionsSingleSelection children:choices];
 }
 
 UIMenu *section(NSString *title, NSArray<UIMenuElement *> *children) {
@@ -292,7 +292,7 @@ UIMenu *make_menu() {
                 action(@"Import Saves…", @"square.and.arrow.down", MonteMenuAction::ImportSaves)])]);
         return [UIMenu menuWithTitle:@"Montezuma’s Return!" children:@[
             primary,
-            group(@"Display", @"display", @[view_menu(), detail_menu(@"Resolution")]),
+            group(@"Display", @"display", @[detail_menu(@"Resolution"), view_menu()]),
             audio_menu(),
             data, group(@"Help & Feedback", @"questionmark.circle", @[guide, keyboard, saving, about])]];
     }
@@ -321,8 +321,8 @@ UIMenu *make_menu() {
     smooth.subtitle = @"Blend the pixels; off keeps them sharp";
     smooth.state = state & kSmooth ? UIMenuElementStateOn : UIMenuElementStateOff;
     UIMenu *display = group(@"Display", @"display", @[
-        view_menu(),
         detail_menu(@"Resolution · next start"),
+        view_menu(),
         section(@"", @[smooth])]);
     UIMenu *help = group(@"Help", @"questionmark.circle", @[guide, keyboard, saving,
         info(@"Saves & Disc", @"internaldrive",
