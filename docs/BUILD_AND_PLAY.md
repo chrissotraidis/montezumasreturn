@@ -251,8 +251,7 @@ local/n64/venv/bin/python3 scripts/n64/package_android.py \
   --fz build/n64/campaign-assets/my-camp-fz --fz-temple build/n64/demo/my-temple-fz
 ```
 
-`demo.sh` builds Temple, `campaign_assets.sh` the full campaign (it reproduces
-the tested campaign ROM byte for byte from the same disc), the two `fz_` scripts
+`demo.sh` builds Temple, `campaign_assets.sh` the full campaign, the two `fz_` scripts
 build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone ZIP.
 
 In ares, one New Game earned and cleared all nine bonus stages. A cold Controller Pak load restored all nine 100% bonus scores. [Campaign receipt](evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)

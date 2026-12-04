@@ -10,6 +10,7 @@ builds, guest symbol maps, and original game captures as private artifacts.
 | Material | Where it belongs |
 | --- | --- |
 | Handwritten adapters, scripts, tests, patches, and technical notes | Tracked source. Reverse engineering notes document observations and addresses; private decompiler output stays out. |
+| N64 README illustrations | Original SVGs use the menu labels from the N64 frontend and treasure counts from the campaign replay. The pyramid artwork was drawn for the README. |
 | Launcher background | Tracked artwork. [Its provenance](../port/ios/art/README.md) records generation without retail assets. |
 | Original ISO, executable, WPR levels, movies, and extraction | Ignored `ref/` and `local/`. Preserve the original input and compare its hashes. |
 | Private Ghidra projects, generated C, compiled game, symbol maps, saves, and screenshots | Ignored `local/` or `build/`. Do not include these in a source snapshot. |
@@ -30,6 +31,12 @@ checks exact matches against every audited retail file, even if renamed.
 It also rejects unexpected binary files and private paths, and checks the
 authored JPEG by digest. It cannot detect rewritten excerpts or establish
 ownership or publication rights.
+
+## Project credits
+
+Montezuma’s Return! is the work of Utopia Technologies. This unofficial port has no affiliation with Utopia Technologies, WizardWorks, Take-Two Interactive or the rights holders. The original names and artwork belong to their respective owners.
+
+The Apple port uses Lancelot de Ferrière and contributors’ [Recomp Toolkit](https://github.com/wraitii/recomp-toolkit), [SDL 3](https://github.com/libsdl-org/SDL) for display, audio and input, and [FFmpeg](https://ffmpeg.org) for Smacker movies. [Ghidra](https://github.com/NationalSecurityAgency/ghidra) supports offline analysis. The N64 implementation uses [libdragon](https://github.com/DragonMinded/libdragon) and [Tiny3D](https://github.com/HailToDodongo/tiny3d). The [component records](#dependencies-observed-in-the-private-apple-builds) and [N64 runtime notices](../n64/REVIEW_NOTICES.txt) describe the individual licenses.
 
 ## N64 menu font provenance
 
