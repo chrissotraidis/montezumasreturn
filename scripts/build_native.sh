@@ -152,3 +152,4 @@ cmake -S "$kit" -B "$kit_output/host" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DRECOMP_PCODE_BRIDGE= -DRECOMP_VIDEO="${MONTE_VIDEO:-ON}"
 cmake --build "$kit_output/host" --parallel "${MONTE_JOBS:-8}" --target recomp_headless recomp_app
 file "$kit_output/MontezumaReturn.app/Contents/MacOS/MontezumaReturn"
+"$py" scripts/verify_macos_bundle.py "$kit_output/MontezumaReturn.app"

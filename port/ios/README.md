@@ -49,7 +49,7 @@ every game pixel square and blends only the seam between two pixels.
 
 **Resolution** chooses the size the original renderer draws at: Original
 (320×200), Sharp (640×480, the iPhone default), or Sharpest (800×600, the
-iPad default). Open **••• → Display** in the game or the launcher to find the resolution choices. The game reads it when it starts, so a
+iPad default). Choose **••• → Display → Resolution** in the launcher, or **Resolution · next start** during play. The game reads it when it starts, so a
 change made while playing offers to stop the game. The host writes the
 choice to the `R` line of `monte.cfg` in the private profile, which
 shadows the disc copy, the way the Windows autorun's Graphics button did.
