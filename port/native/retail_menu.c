@@ -8,6 +8,25 @@ void fn_004a6f10(X86 *c);
 void fn_0048bdc0(X86 *c);
 void fn_0048cb14(X86 *c);
 void fn_004bb6c0(X86 *c);
+#if defined(__APPLE__) && TARGET_OS_OSX
+int host_close_requested(void);
+void fn_004ae58c(X86 *c);
+void fn_004a66f0(X86 *c);
+
+void montezuma_finish_player_name(X86 *c) {
+    // After the editor returns, retail normalizes the name and can save a
+    // default player even for Escape. A window close cancels the entire
+    // session. Take WinMain's original quit path before validating or saving.
+    const uint32_t sp = c->r[R_ESP];
+    if (host_close_requested() && rd32(sp) == 0x004a5ed3u) {
+        wr32(sp + 4, 2); // same shutdown result as the retail WM_QUIT handler
+        fn_004ae58c(c);
+        return;
+    }
+    fn_004a66f0(c);
+}
+#endif
+
 static atomic_uint prompt_depth;
 static unsigned menu_loop_depth; // Only read by the retail code under the guest baton.
 static atomic_uint menu_active;

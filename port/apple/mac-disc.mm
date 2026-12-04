@@ -109,7 +109,6 @@ void montezuma_mac_disc_prepare() {
     if (given && *given)
         return; // scripts/run_native.py has already mounted the disc
     @autoreleasepool {
-        [NSApplication sharedApplication];
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         NSString *iso = [defaults stringForKey:@"MontezumaDiscPath"];
         if (!iso || !supported(iso, false)) {

@@ -1,0 +1,22 @@
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1010,7 +1010,6 @@
+     case SDL_SCANCODE_A: return SDL_SCANCODE_Z;
+     case SDL_SCANCODE_D: return SDL_SCANCODE_X;
+-    case SDL_SCANCODE_J: return SDL_SCANCODE_LCTRL;
+-    case SDL_SCANCODE_K: return SDL_SCANCODE_SPACE;
+-    case SDL_SCANCODE_L: return SDL_SCANCODE_LSHIFT;
++    case SDL_SCANCODE_SPACE: return SDL_SCANCODE_LCTRL;
++    case SDL_SCANCODE_C: return SDL_SCANCODE_SPACE;
+     default: return SDL_SCANCODE_UNKNOWN;
+     }
+@@ -1582,6 +1581,5 @@
+-                } else if (down && physical && g_relative_mouse &&
++                } else if (down && button < 2 && physical && g_relative_mouse &&
+                            montezuma_playing()) {
+-                    constexpr SDL_Scancode keys[] = {
+-                        SDL_SCANCODE_LSHIFT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LCTRL};
++                    constexpr SDL_Scancode keys[] = {SDL_SCANCODE_LSHIFT, SDL_SCANCODE_SPACE};
+                     key = keys[button];
+                     mouse_key(key, true);

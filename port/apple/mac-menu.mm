@@ -9,9 +9,12 @@
 
 namespace {
 std::atomic<MacMenuAction> pending{MacMenuAction::None};
+std::atomic<bool> balanced_view{true};
+NSString *const original_frame_key = @"MontezumaOriginalFrame";
 MacMenuState state;
 SDL_Window *owner;
 NSButton *button;
+NSTitlebarAccessoryViewController *compact_menu;
 NSMenu *popup;
 
 // AppKit tracks menus and runs alerts inside the host event pump. Their
@@ -49,10 +52,9 @@ NSString *const controller_help =
      "In menus, the left stick moves the cursor and the D-pad steps through items. "
      "A chooses and B goes back.";
 NSString *const keyboard_help =
-    @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work: "
-     "arrows move and turn, Left Control jumps, Space kicks, and Left Shift punches.\n\n"
-     "Click the game to capture the mouse, then move it to look. Left click punches, "
-     "right click kicks, and middle click jumps. Esc opens Pause and releases the pointer.\n\n"
+    @"W and S move forward and back. A and D strafe. Space jumps, Left Shift punches, and C kicks.\n\n"
+     "Click the game to capture the mouse, then move it to look. Left click punches and right click kicks. "
+     "Esc opens Pause and releases the pointer.\n\n"
      "To change keys, open Pause and choose Controls.";
 NSString *const detail_names[] = {@"Original", @"Sharp", @"Sharpest"};
 NSString *const saving_help =
@@ -98,6 +100,11 @@ NSWindow *native_window(SDL_Window *window) {
 - (void)volume:(NSMenuItem *)item {
     [NSUserDefaults.standardUserDefaults setInteger:item.tag forKey:@"MontezumaMasterVolume"];
     host_audio_set_master_volume(int(item.tag));
+}
+- (void)gameView:(NSMenuItem *)item {
+    const bool original = item.tag == 1;
+    [NSUserDefaults.standardUserDefaults setBool:original forKey:original_frame_key];
+    balanced_view.store(!original);
 }
 - (void)detail:(NSMenuItem *)item {
     if (int(item.tag) == montezuma_detail::level())
@@ -154,6 +161,11 @@ NSWindow *native_window(SDL_Window *window) {
         [menu addItem:NSMenuItem.separatorItem];
     }
     NSMutableArray<NSMenuItem *> *display = [NSMutableArray new];
+    NSMenuItem *balanced = [self item:@"Balanced" symbol:nil action:@selector(gameView:) tag:0];
+    NSMenuItem *original = [self item:@"Original Frame" symbol:nil action:@selector(gameView:) tag:1];
+    (balanced_view.load() ? balanced : original).state = NSControlStateValueOn;
+    [display addObject:[self group:@"Game View" symbol:@"rectangle.expand.vertical"
+                            items:@[balanced, original]]];
     NSMutableArray<NSMenuItem *> *resolutions = [NSMutableArray new];
     for (int i = 0; i < montezuma_detail::level_count; ++i) {
         const auto level = montezuma_detail::levels[i];
@@ -204,8 +216,8 @@ NSWindow *native_window(SDL_Window *window) {
 }
 - (void)open:(NSButton *)sender {
     [self menuNeedsUpdate:popup];
-    const NSRect rect = [button.window convertRectToScreen:
-        [button convertRect:button.bounds toView:nil]];
+    const NSRect rect = [sender.window convertRectToScreen:
+        [sender convertRect:sender.bounds toView:nil]];
     const NSPoint below = NSMakePoint(NSMaxX(rect) - popup.size.width, NSMinY(rect) - 4);
     [popup popUpMenuPositioningItem:nil atLocation:below inView:nil];
 }
@@ -245,6 +257,10 @@ NSButton *make_button() {
 }
 } // namespace
 
+bool montezuma_mac_balanced_view() {
+    return balanced_view.load();
+}
+
 void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     state = next;
     NSWindow *native = window ? native_window(window) : nil;
@@ -252,6 +268,7 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     if (!content)
         return;
     if (!menu_target) {
+        balanced_view.store(![NSUserDefaults.standardUserDefaults boolForKey:original_frame_key]);
         menu_target = [MonteMacMenu new];
         popup = [[NSMenu alloc] initWithTitle:@"Game"];
         popup.delegate = menu_target;
@@ -271,8 +288,25 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     } else if (content.subviews.lastObject != button) {
         [content addSubview:button positioned:NSWindowAbove relativeTo:nil];
     }
+    // The rightmost score digits can sit within 46 points of the edge in
+    // compact windows. Use the title bar there so both game views stay legible.
+    const bool compact = !state.fullscreen && NSWidth(content.bounds) < 768;
+    if (compact && !compact_menu) {
+        NSButton *title_button = [NSButton buttonWithImage:button.image target:menu_target
+                                                    action:@selector(open:)];
+        title_button.accessibilityIdentifier = @"montezuma.menu";
+        title_button.accessibilityLabel = button.accessibilityLabel;
+        title_button.toolTip = button.toolTip;
+        title_button.bezelStyle = NSBezelStyleTexturedRounded;
+        title_button.frame = NSMakeRect(0, 0, 38, 24);
+        compact_menu = [NSTitlebarAccessoryViewController new];
+        compact_menu.layoutAttribute = NSLayoutAttributeRight;
+        compact_menu.view = title_button;
+        [native addTitlebarAccessoryViewController:compact_menu];
+    }
+    compact_menu.hidden = !compact || state.captured;
     owner = window;
-    button.hidden = state.captured;
+    button.hidden = compact || state.captured;
 }
 
 MacMenuAction montezuma_mac_menu_take_action() {

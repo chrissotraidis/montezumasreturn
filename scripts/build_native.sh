@@ -56,13 +56,14 @@ patches+=("$root"/port/overlays/apple-input.patch
 if [[ -n "$mobile_prepare" ]]; then
     patches+=("$root"/port/overlays/galaxypad-layout.patch "$root"/port/overlays/mobile-framing.patch)
 fi
-patches+=("$root"/port/overlays/apple-menu-detail.patch "$root"/port/overlays/controller-feel.patch
+patches+=("$root"/port/overlays/apple-game-view.patch "$root"/port/overlays/apple-menu-detail.patch "$root"/port/overlays/controller-feel.patch
           "$root"/port/overlays/sharp-pixels.patch)
 if [[ -n "$mobile_prepare" ]]; then
     patches+=("$root"/port/overlays/mobile-polish.patch "$root"/port/overlays/harkinian-pad.patch)
 else
     # The iOS campaign test keeps its own pinned audio clock (port/ios/campaign-test.patch).
-    patches+=("$root"/port/overlays/headless-pinned-audio.patch "$root"/port/overlays/mac-deployment.patch)
+    patches+=("$root"/port/overlays/headless-pinned-audio.patch "$root"/port/overlays/mac-deployment.patch
+              "$root"/port/overlays/mac-keyboard.patch "$root"/port/overlays/mac-game-view.patch)
 fi
 "$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 

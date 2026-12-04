@@ -17,7 +17,9 @@ from verify_ios_gamepad import BUNDLE, Run, position, scans, sim, tick
 
 class MacRun(Run):
     def start(self):
-        self.driver = ROOT / "scripts/fixtures/apple_pointer.swift"
+        self.driver = self.output / "apple-pointer"
+        subprocess.run(["xcrun", "swiftc", ROOT / "scripts/fixtures/apple_pointer.swift",
+                        "-o", self.driver], check=True, timeout=120)
         binary = ROOT / "build/native/MontezumaReturn.app/Contents/MacOS/MontezumaReturn"
         self.identity = {"app_uuid": uuid_for(binary), "app_sha256": digest(binary),
                          "disc_sha256": DISC_SHA256}
@@ -42,7 +44,7 @@ class MacRun(Run):
 
     def send(self, name, *args):
         with (self.output / (name + ".log")).open("w") as log:
-            subprocess.run(["xcrun", "swift", self.driver, str(self.pid), *map(str, args)],
+            subprocess.run([self.driver, str(self.pid), *map(str, args)],
                            stdout=log, stderr=log,
                            check=True, timeout=8)
 
@@ -125,11 +127,12 @@ def run_input(run):
     # Punch action. Releasing either must leave the other source active.
     click(run, "mouse-punch", 1, True)
     start_punch = run.wait(lambda rows: next(iter(scans(rows, looked, "2a")), None), "mouse punches")
-    key(run, "keyboard-punch", 15, True)  # SDL_SCANCODE_L
+    punch = 225 if isinstance(run, MacRun) else 15  # Mac Left Shift, mobile keyboard L
+    key(run, "keyboard-punch", punch, True)
     click(run, "mouse-punch-release", 1, False)
     held = run.rows()[-1]
     run.wait(lambda rows: next(iter(scans(rows, held, "2a")), None), "keyboard keeps punch held")
-    key(run, "keyboard-punch-release", 15, False)
+    key(run, "keyboard-punch-release", punch, False)
     released = run.neutral(tick(held))
     return {"forward_distance": math.dist(position(moved), position(start)),
             "yaw_radians": delta(looked, "yaw"), "pitch_radians": delta(looked, "pitch"),

@@ -21,11 +21,14 @@ for _ in 0..<20 {
     usleep(100_000)
 }
 guard let app = running else { fail("expected the native test app") }
-if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+// A newly registered process can precede its game window. Let Launch
+// Services and AppKit finish the activation before posting input.
+for _ in 0..<20 {
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
     AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString,
                                  kCFBooleanTrue)
     app.activate()
-    usleep(250_000)
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
 }
 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
     fail("game does not own the foreground")
@@ -37,9 +40,14 @@ let source = CGEventSource(stateID: .hidSystemState)
 var event: CGEvent?
 switch args[2] {
 case "key":
-    let codes: [String: CGKeyCode] = ["26": 13, "15": 37]
+    let codes: [String: CGKeyCode] = ["26": 13, "225": 56]
     guard args.count == 5, let code = codes[args[3]] else { fail("unknown test key") }
-    event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: args[4] == "true")
+    let down = args[4] == "true"
+    event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
+    if code == 56 {
+        event?.type = .flagsChanged
+        event?.flags = down ? .maskShift : []
+    }
 case "button", "center":
     let types: [String: (CGMouseButton, CGEventType, CGEventType)] = [
         "1": (.left, .leftMouseDown, .leftMouseUp),
@@ -81,4 +89,10 @@ default:
     fail("unknown event")
 }
 guard let event else { fail("could not create input event") }
-event.post(tap: .cghidEventTap)
+if args[2] == "key" {
+    event.postToPid(pid)
+} else {
+    // Relative mouse motion goes through Cocoa's captured HID pointer.
+    event.post(tap: .cghidEventTap)
+}
+RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))

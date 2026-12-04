@@ -16,3 +16,5 @@ struct MacMenuState {
 
 void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &state);
 MacMenuAction montezuma_mac_menu_take_action();
+
+bool montezuma_mac_balanced_view();

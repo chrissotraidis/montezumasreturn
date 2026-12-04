@@ -1,0 +1,117 @@
+diff --git a/host/CMakeLists.txt b/host/CMakeLists.txt
+--- a/host/CMakeLists.txt
++++ b/host/CMakeLists.txt
+@@ -257,4 +257,5 @@
+   endif()
+   if(APPLE AND NOT IOS)
++    target_include_directories(recomp_app PRIVATE ${RECOMP_GAME_DIR}/ios)
+     target_sources(recomp_app PRIVATE ${RECOMP_GAME_DIR}/apple/mac-menu.mm
+                                       ${RECOMP_GAME_DIR}/apple/mac-disc.mm)
+diff --git a/host/present_thread.cpp b/host/present_thread.cpp
+--- a/host/present_thread.cpp
++++ b/host/present_thread.cpp
+@@ -3,4 +3,8 @@
+ // Worker-owned swapchain and sealed-frame mailbox, over gpu.h. No window code here.
+ #include "present.h"
++#ifdef MONTEZUMA_MAC_APP
++#include "mac-menu.h"
++extern "C" int montezuma_playing(void);
++#endif
+ #include "present_frame.h"
+ #include "present_state.h"
+@@ -164,4 +168,9 @@
+         const int dw = drawable_w, dh = drawable_h;
+-        const HostGameRect r =
++        HostGameRect r =
+             host_present_game_rect(dw, dh, guest_w, guest_h, host_present_safe_top());
++#ifdef MONTEZUMA_MAC_APP
++        // Center a letterboxed desktop window. Input uses this same published rectangle.
++        if (r.h < dh)
++            r.y = (dh - r.h) / 2;
++#endif
+         if (placed)
+@@ -436,5 +445,6 @@
+         rc_presenter_submit(surface.get(), submission);
+     }
+-    void seal(uint64_t id, HostScreenClass cls, bool had_draws, bool prefix_pending = false) {
++    void seal(uint64_t id, HostScreenClass cls, bool had_draws, bool prefix_pending = false,
++              [[maybe_unused]] bool software_window = false) {
+         std::lock_guard lock(mutex);
+         if (stop || !writing)
+@@ -477,4 +487,9 @@
+         }
+         f->input.cls = cls;
++#ifdef MONTEZUMA_MAC_APP
++        if (software_window && f->staged_pixels && montezuma_playing() &&
++            montezuma_mobile::supported(guest_w, guest_h) && montezuma_mac_balanced_view())
++            f->input.mobile_view = montezuma_mobile::View::Balanced;
++#endif
+         const HostGameRect rect = game_rect();
+         f->input.drawable_w = rect.w;
+@@ -1957,4 +1972,5 @@
+     static uint64_t next = uint64_t(1) << 63;
+     attach_settings_page(s);
+-    s->seal(next++, HOST_SCREEN_MENU, false);
+-}
++    static const bool software = recomp_env("SOFTWARE_FRAMEBUFFER") != nullptr;
++    s->seal(next++, HOST_SCREEN_MENU, false, false, software);
++}
+diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
+--- a/host/sdl/main.cpp
++++ b/host/sdl/main.cpp
+@@ -1361,5 +1361,18 @@ void service_mac_menu() {
+         push_touch_key(SDL_SCANCODE_ESCAPE, false);
+         g_mac_escape_release = 0;
+     }
++    // Before gameplay, the splash and first-player prompt poll Escape while
++    // the normal close message waits in the queue. Cancel those screens so
++    // retail WinMain can handle the close and finish its own teardown.
++    static uint64_t next_close_cancel = 0;
++    if (boot_close_requested() && !montezuma_playing() && !montezuma_retail_menu_active()) {
++        if (!next_close_cancel) {
++            next_close_cancel = now + 300 * SDL_NS_PER_MS;
++        } else if (!g_mac_escape_release && now >= next_close_cancel) {
++            push_touch_key(SDL_SCANCODE_ESCAPE, true);
++            g_mac_escape_release = now + 150 * SDL_NS_PER_MS;
++            next_close_cancel = now + 500 * SDL_NS_PER_MS;
++        }
++    }
+     MacMenuState state;
+     state.live = montezuma_playing() && !montezuma_retail_menu_active();
+@@ -2429,4 +2442,12 @@
+ #endif
+-
++
++static bool init_game_sdl() {
++    platform_ui_init_hints();
++    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD))
++        return true;
++    fprintf(stderr, RECOMP_APP_NAME ": SDL_Init failed: %s\n", SDL_GetError());
++    return false;
++}
++
+ static OsChildProcess *launch_guest_process(const char *exe, const char *args) {
+     char host[4096];
+@@ -2530,4 +2551,8 @@
+ #else
+ #ifdef MONTEZUMA_MAC_APP
++    // SDL installs the Mac application menu and Quit handler when it creates
++    // NSApplication. Do that before the standalone disc picker opens AppKit.
++    if (!init_game_sdl())
++        return 3;
+     montezuma_mac_disc_prepare();
+ #endif
+@@ -2560,9 +2585,8 @@
+         return 2;
+     }
+-    platform_ui_init_hints();
+-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)) {
+-        fprintf(stderr, RECOMP_APP_NAME ": SDL_Init failed: %s\n", SDL_GetError());
++#ifndef MONTEZUMA_MAC_APP
++    if (!init_game_sdl())
+         return 3;
+-    }
++#endif
+-
++
+     std::error_code profile_error;
