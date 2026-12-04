@@ -1,0 +1,9 @@
+{
+  "bundle_id": "local.montezumas-return.native",
+  "orientation": "portrait",
+  "actions": [
+    {"kind": "tap", "label": "montezuma.menu"},
+    {"kind": "tap", "label": "Display"},
+    {"kind": "assert_visible", "label": "Sharp, 640 × 480 · Four times the pixels", "selected": true, "seconds": 8}
+  ]
+}

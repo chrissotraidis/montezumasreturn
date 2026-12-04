@@ -105,10 +105,16 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
      GamePath game = platform_ui_resolve_game(exe_flag, &game_error);
  #endif
      if (game.source == GamePathSource::Flag || game.source == GamePathSource::Environment)
-@@ -2704,6 +2760,12 @@
+@@ -2704,6 +2760,18 @@
      if (RECOMP_AUDIO_MIDI)
          host_midi_startup(win32_midi_soundfont_path().c_str());
  
++#ifdef MONTEZUMA_MAC_APP
++    // The settings and saves live in the private profile even with mods off.
++    // boot_load has initialized the game root. Install the profile before boot_run.
++    if (!options.load_mods || recomp_env("NO_MODS"))
++        mods_overlay_reset();
++#endif
 +#ifdef __APPLE__
 +    // The original detail level, written where the game reads it at startup.
 +    if (!montezuma_detail::prepare(loader_exe_path(), host_layout().profile_dir))

@@ -128,12 +128,12 @@ Start checkpoint, or change its Options, and **✓ Saved** appears each time.
 Stopping in the middle of a level keeps your last save; the original game has no
 manual save slot.
 
-**On Mac**, the **•••** button sits in the bottom-right corner of the game window,
-clear of the original HUD, and the same menu appears as **Game** in the menu bar.
+**On Mac**, the **•••** button sits in the upper-right safe area of the game window, and the same menu appears as **Game** in the menu bar.
 Opening it during play pauses in the original Pause menu first. It holds:
 
 - **Display:** Resolution, Smooth Scaling, and Full Screen.
 - **Controls:** controller status and button and keyboard guides.
+- **Audio:** Master Volume, from Muted to 100%, with the same steps as iPhone and iPad.
 - **Help:** Choose Another Disc and About, then **Quit**.
 
 **On iPhone and iPad**, **•••** holds the game while it is open. It holds:
@@ -162,8 +162,7 @@ and iPad from the launcher's **•••** too:
 | Sharp | 640 × 480 | Four times the pixels in the 3D view, menus, and HUD. Default on iPhone. |
 | **Sharpest** | **800 × 600** | **Default on Mac and iPad.** The largest mode the game's own configuration accepts. |
 
-The game reads the choice when it starts. Changing it during play offers to stop
-the game so the new resolution applies on the next start. Saves are unaffected.
+Sharp pixel scaling is the default across Apple platforms. Turn on **Smooth Scaling** to blend neighboring pixels when the image is enlarged. An existing **Smooth Scaling** preference is remembered. The game reads its resolution when it starts. On Mac, quit and reopen the app after changing resolution. On iPhone and iPad you can choose **Stop Game** and restart from the launcher. Your saves carry over.
 
 On iPhone and iPad, **Game View** changes immediately. **Balanced** enlarges the
 3D view and lays the original HUD panels over it, **Original Frame** shows the
@@ -260,7 +259,7 @@ brew install python@3.13 sevenzip llvm@20
 bash scripts/n64/padmint_campaign.sh "/path/to/your disc.iso" "$PWD/build/Montezuma-N64.zip" 4
 ```
 
-This is the same builder PadMint uses. It checks the ISO, sets up the pinned compiler and libraries on first use, builds all four cartridges, and writes the ZIP with controller profiles and a play guide. Choose a fresh ZIP name when rebuilding. The ISO and output paths can contain spaces. The first build took about 30 minutes on the release-test Mac. Extract the ZIP and follow the [emulator settings](#which-file-for-which-emulator).
+This is the same builder PadMint uses. It checks the ISO, sets up the pinned compiler and libraries on first use, builds all four cartridges, and writes the ZIP with controller profiles and a play guide. Choose a fresh ZIP name when rebuilding. The ISO and output paths can contain spaces. The first build took about 30 minutes on the release-test Mac. For a flash cartridge, follow the [physical N64 playtest](#physical-n64-playtest). For an emulator, use the [cartridge and settings table](#which-file-for-which-emulator).
 
 For separate desktop cartridges, use the [libdragon setup and standalone build](N64_DEMO.md#build-on-macos). With that SDK and disc extraction in place, run `MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/campaign_assets.sh my-campaign boss-starts` for the standard full cartridge in `build/n64/campaign-assets/my-campaign/n5_campaign_play.z64`.
 

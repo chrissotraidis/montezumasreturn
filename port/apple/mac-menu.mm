@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 
 #include "mac-menu.h"
+#include "audio.h"
 #include "mac-disc.h"
 #include "montezuma-detail.h"
 #include <atomic>
@@ -31,11 +32,24 @@ NSString *const saving_help =
      "Quitting in the middle of a level keeps your last save.";
 NSTextField *saved_note;
 
+int master_volume() {
+    NSNumber *stored = [NSUserDefaults.standardUserDefaults objectForKey:@"MontezumaMasterVolume"];
+    return stored ? int(MAX(0, MIN(100, stored.integerValue))) : 100;
+}
+
 NSWindow *native_window(SDL_Window *window) {
     return (__bridge NSWindow *)SDL_GetPointerProperty(
         SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
 }
 } // namespace
+
+// The overlay draws its own circular bezel. Native push-button alignment
+// insets would shrink and offset its visible frame inside the safe area.
+@interface MonteMacMenuButton : NSButton
+@end
+@implementation MonteMacMenuButton
+- (NSEdgeInsets)alignmentRectInsets { return NSEdgeInsetsZero; }
+@end
 
 @interface MonteMacMenu : NSObject <NSMenuDelegate>
 @end
@@ -49,6 +63,10 @@ NSWindow *native_window(SDL_Window *window) {
     alert.messageText = item.title;
     alert.informativeText = item.representedObject;
     [alert runModal];
+}
+- (void)volume:(NSMenuItem *)item {
+    [NSUserDefaults.standardUserDefaults setInteger:item.tag forKey:@"MontezumaMasterVolume"];
+    host_audio_set_master_volume(int(item.tag));
 }
 - (void)detail:(NSMenuItem *)item {
     if (int(item.tag) == montezuma_detail::level())
@@ -130,6 +148,16 @@ NSWindow *native_window(SDL_Window *window) {
         connected,
         [self info:@"Controller Buttons…" symbol:@"gamecontroller" text:controller_help],
         [self info:@"Keyboard & Mouse…" symbol:@"keyboard" text:keyboard_help]]]];
+    NSMutableArray<NSMenuItem *> *audio = [NSMutableArray new];
+    [audio addObject:[NSMenuItem sectionHeaderWithTitle:@"Master Volume"]];
+    const int volume = master_volume();
+    for (int level = 0; level <= 100; level += 25) {
+        NSString *label = level ? [NSString stringWithFormat:@"%d%%", level] : @"Muted";
+        NSMenuItem *item = [self item:label symbol:nil action:@selector(volume:) tag:level];
+        item.state = volume == level ? NSControlStateValueOn : NSControlStateValueOff;
+        [audio addObject:item];
+    }
+    [menu addItem:[self group:@"Audio" symbol:@"speaker.wave.2" items:audio]];
     [menu addItem:[self group:@"Help" symbol:@"questionmark.circle" items:@[
         [self item:@"Choose Another Disc…" symbol:@"opticaldisc" action:@selector(changeDisc:) tag:0],
         [self info:@"Saving" symbol:@"checkmark.circle" text:saving_help],
@@ -148,11 +176,11 @@ NSWindow *native_window(SDL_Window *window) {
                    dispatch_get_main_queue(), ^{
         if (!button.superview)
             return;
-        // Open above the button with the right edges aligned, inside the window.
         [self menuNeedsUpdate:popup];
-        const CGFloat x = NSWidth(button.bounds) - popup.size.width;
-        [popup popUpMenuPositioningItem:nil atLocation:NSMakePoint(x, -popup.size.height - 4)
-                                 inView:button];
+        const NSRect rect = [button.window convertRectToScreen:
+            [button convertRect:button.bounds toView:nil]];
+        const NSPoint below = NSMakePoint(NSMaxX(rect) - popup.size.width, NSMinY(rect) - 4);
+        [popup popUpMenuPositioningItem:nil atLocation:below inView:nil];
     });
 }
 @end
@@ -175,16 +203,18 @@ NSButton *make_button() {
         [NSImageSymbolConfiguration configurationWithPointSize:15 weight:NSFontWeightBold];
     NSImage *image = [[NSImage imageWithSystemSymbolName:@"ellipsis" accessibilityDescription:@"Menu"]
         imageWithSymbolConfiguration:weight];
-    NSButton *view = [NSButton buttonWithImage:image target:menu_target action:@selector(open:)];
+    NSButton *view = [MonteMacMenuButton buttonWithImage:image target:menu_target action:@selector(open:)];
+    view.accessibilityIdentifier = @"montezuma.menu";
+    view.accessibilityLabel = @"Menu";
     view.bordered = NO;
     view.contentTintColor = NSColor.whiteColor;
-    view.toolTip = @"Display, controls and help";
+    view.toolTip = @"Display, controls, audio and help";
     view.wantsLayer = YES;
-    view.layer.cornerRadius = 17;
+    view.layer.cornerRadius = 19;
     view.layer.backgroundColor = [NSColor colorWithWhite:.06 alpha:.72].CGColor;
     view.layer.borderColor = [NSColor colorWithWhite:1 alpha:.30].CGColor;
     view.layer.borderWidth = 1;
-    view.autoresizingMask = NSViewMinXMargin | NSViewMaxYMargin;
+    view.translatesAutoresizingMaskIntoConstraints = NO;
     return view;
 }
 } // namespace
@@ -200,17 +230,22 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
         popup = [[NSMenu alloc] initWithTitle:@"Game"];
         popup.delegate = menu_target;
         button = make_button();
+        host_audio_set_master_volume(master_volume());
     }
     install_menu_bar();
     // SDL's Metal view can be added after the button; keep the button on top.
-    if (owner != window || button.superview != content || content.subviews.lastObject != button) {
+    if (button.superview != content) {
         [content addSubview:button positioned:NSWindowAbove relativeTo:nil];
-        owner = window;
+        [NSLayoutConstraint activateConstraints:@[
+            [button.topAnchor constraintEqualToAnchor:content.safeAreaLayoutGuide.topAnchor constant:8],
+            [button.trailingAnchor constraintEqualToAnchor:content.safeAreaLayoutGuide.trailingAnchor constant:-8],
+            [button.widthAnchor constraintEqualToConstant:38],
+            [button.heightAnchor constraintEqualToConstant:38]
+        ]];
+    } else if (content.subviews.lastObject != button) {
+        [content addSubview:button positioned:NSWindowAbove relativeTo:nil];
     }
-    // The bottom-right corner is clear of the original HUD in every mode.
-    const NSRect frame = NSMakeRect(NSWidth(content.bounds) - 46, 12, 34, 34);
-    if (!NSEqualRects(button.frame, frame))
-        button.frame = frame;
+    owner = window;
     button.hidden = state.captured;
 }
 
