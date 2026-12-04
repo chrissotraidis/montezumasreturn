@@ -5,8 +5,6 @@ from pathlib import Path
 import re
 import subprocess
 
-import numpy as np
-
 
 def picture_samples(text):
     pattern = re.compile(r"MR64 ending pixels frame=(\d+)(?: half=([01]))? rgb=([0-9a-f]+)")
@@ -35,6 +33,8 @@ def picture_samples(text):
 
 
 def measure(movie, log):
+    import numpy as np
+
     text = log.read_text()
     playback_passed = "MR64 DONE ok finale played through last frame" in text
     records = picture_samples(text)

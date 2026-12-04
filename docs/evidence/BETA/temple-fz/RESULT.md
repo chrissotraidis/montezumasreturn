@@ -259,7 +259,7 @@ the Temple entry on the stage save menu.
 | Campaign-FZ | 7855 | 8568 | A / 1 | 12,833 | 10.159955 | `b8caf004` |
 
 
-## Main menu and Android release at 137475f5
+## Main menu and Android release at `137475f5`
 
 The title menu now keeps the selection, Pak notice and button prompts in fixed positions. The default Temple action reads **Play Temple**. The full game reads **Start Campaign** and includes **Players**. A named profile still appears in the heading. Fresh virtual Android 15 runs on stock FZ 3.0.335 with its built-in Software-Renderer opened Controls from each title and returned to the selected Controls row with B. The standalone empty-Pak notice appeared below Load Game. Both primary actions entered playable Temple.
 

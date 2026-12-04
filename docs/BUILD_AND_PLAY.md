@@ -70,6 +70,7 @@ The same app supports iPhone and iPad. Connect the device, then build with your
 own Apple development team:
 
 ```sh
+./scripts/doctor.sh ios
 rustup target add aarch64-apple-ios
 RECOMP_IOS_TEAM=YOUR_TEAM_ID ./scripts/build_ios.sh --device
 xcrun devicectl list devices
