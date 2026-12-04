@@ -62,7 +62,7 @@ if [[ -n "$mobile_prepare" ]]; then
     patches+=("$root"/port/overlays/mobile-polish.patch "$root"/port/overlays/harkinian-pad.patch)
 else
     # The iOS campaign test keeps its own pinned audio clock (port/ios/campaign-test.patch).
-    patches+=("$root"/port/overlays/headless-pinned-audio.patch)
+    patches+=("$root"/port/overlays/headless-pinned-audio.patch "$root"/port/overlays/mac-deployment.patch)
 fi
 "$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 
@@ -143,8 +143,10 @@ if ! cmp -s "$kit_output/recomp/gen/symbols.json" "$symbols"; then
 fi
 
 [[ -z "$prepare_only" ]] || exit 0
+# Match the minimum OS declared by the packaged app, including compiler subprocesses.
+export MACOSX_DEPLOYMENT_TARGET=13.0
 cmake -S "$kit" -B "$kit_output/host" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_SYSROOT="$SDKROOT" \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_OSX_SYSROOT="$SDKROOT" \
     -DPython3_EXECUTABLE="$venv/bin/python" -DRECOMP_GAME_DIR="$root/port" \
     -DRECOMP_BUILD_ROOT="$kit_output" -DRECOMP_TRANSLATE=ON -DRECOMP_PCODE_LIB= \
     -DRECOMP_PCODE_BRIDGE= -DRECOMP_VIDEO="${MONTE_VIDEO:-ON}"

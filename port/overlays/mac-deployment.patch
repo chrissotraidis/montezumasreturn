@@ -1,0 +1,19 @@
+--- a/cmake/Dependencies.cmake
++++ b/cmake/Dependencies.cmake
+@@ -222,6 +222,7 @@
+   # On a Windows host MSYS2 tools run with their own directory first on PATH, so
+   # configure and make find sed, awk and sh there and nowhere else.
+   set(RECOMP_FFMPEG_ENV ${CMAKE_COMMAND} -E env)
++  list(APPEND RECOMP_FFMPEG_ENV "MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+   if(WIN32 AND CMAKE_HOST_WIN32)
+     get_filename_component(RECOMP_FFMPEG_MSYS_BIN "${RECOMP_FFMPEG_MAKE}" DIRECTORY)
+     list(APPEND RECOMP_FFMPEG_ENV --modify "PATH=path_list_prepend:${RECOMP_FFMPEG_MSYS_BIN}")
+@@ -229,6 +230,8 @@
+   if(NOT RECOMP_DEPENDENCIES)
+     ExternalProject_Add(ffmpeg
+       PREFIX ${RECOMP_FFMPEG_ROOT}/ffmpeg-prefix
++      # Keep objects from an earlier SDK-default build out of the player app.
++      BINARY_DIR ${RECOMP_FFMPEG_ROOT}/ffmpeg-build-macos-${CMAKE_OSX_DEPLOYMENT_TARGET}
+       URL https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+       URL_HASH SHA256=733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1
+       DOWNLOAD_EXTRACT_TIMESTAMP TRUE
