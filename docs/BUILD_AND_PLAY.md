@@ -200,6 +200,15 @@ resume. In Pause, **L** saves and **R** opens Load Game.
 | **Mupen64Plus FZ** (Android) | `FZ/Temple-FZ.z64`, `FZ/Campaign-FZ.z64` | Game **Settings → Emulation profile → Software-Renderer** |
 | Project64; FZ's GlideN64, Glide64, Gln64 or Rice profiles | — | **Not supported.** Their fast graphics modes only understand the code in Nintendo's own games, so most new N64 homebrew, including this, cannot draw. In FZ, the game then shows a message telling you to pick Software-Renderer |
 
+### Physical N64 playtest
+
+Console compatibility is unverified. For the first console run, use the full campaign, an 8 MiB console with an Expansion Pak, a flash cartridge that accepts the image size and byte order, and a Controller Pak with free space. The ZIP supplies the campaign in little-endian `.n64` format. If your flash cartridge requires big-endian `.z64`, use the standard campaign build’s `n5_campaign_play.z64`. Check the SHA-256 of the copy on the card against the same file on the Mac.
+
+1. Record the ROM hash, console region, flash cartridge and firmware, controller and Pak. Power on and choose **Start Campaign**.
+2. Enter Temple. Check the display, music and effects, movement, looking, jumping and pausing.
+3. In a recognizable room, pause and press **L** to save. Let the save finish. Follow the flash cartridge’s normal save-flush procedure, then power off and back on.
+4. Choose **Load Game**. Record the room, whether control resumes, and any visible or audible problems. Keep console results separate from emulator runs.
+
 ### Play on Android
 
 1. Extract the private Android ZIP on your phone. It holds the RetroArch
