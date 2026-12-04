@@ -11,13 +11,12 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
 +    case SDL_SCANCODE_C: return SDL_SCANCODE_SPACE;
      default: return SDL_SCANCODE_UNKNOWN;
      }
-@@ -1582,6 +1581,7 @@
-                 } else if (down && physical && g_relative_mouse &&
+@@ -1582,6 +1581,5 @@
+-                } else if (down && physical && g_relative_mouse &&
++                } else if (down && button < 2 && physical && g_relative_mouse &&
                             montezuma_playing()) {
 -                    constexpr SDL_Scancode keys[] = {
 -                        SDL_SCANCODE_LSHIFT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LCTRL};
-+                    if (button == 2)
-+                        break;
 +                    constexpr SDL_Scancode keys[] = {SDL_SCANCODE_LSHIFT, SDL_SCANCODE_SPACE};
                      key = keys[button];
                      mouse_key(key, true);
