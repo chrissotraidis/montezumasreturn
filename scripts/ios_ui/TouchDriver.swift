@@ -26,11 +26,12 @@ private struct TouchAction: Decodable {
     let secondSeconds: Double?
     let seconds: Double?
     let label: String?
+    let selected: Bool?
     let name: String?
     let orientation: String?
 
     enum CodingKeys: String, CodingKey {
-        case kind, x, y, seconds, label, name, orientation
+        case kind, x, y, seconds, label, name, orientation, selected
         case toX = "to_x"
         case toY = "to_y"
         case secondX = "second_x"
@@ -135,6 +136,9 @@ final class TouchDriver: XCTestCase {
                     let element = app.descendants(matching: .any).matching(identifier: label).firstMatch
                     XCTAssertTrue(element.waitForExistence(timeout: seconds))
                     XCTAssertTrue(element.isHittable, "\(label) is offscreen or covered")
+                    if let selected = action.selected {
+                        XCTAssertEqual(element.isSelected, selected, "\(label) selection")
+                    }
                     XCTAssertTrue(app.frame.contains(element.frame), "\(label) does not fit in the viewport")
                 case "home":
                     XCUIDevice.shared.press(.home)

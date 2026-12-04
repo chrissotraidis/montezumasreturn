@@ -38,7 +38,7 @@
 
 This project’s first native Apple release brings Utopia Technologies’ *Montezuma’s Return!* to Apple Silicon Mac, iPhone and iPad as a native ARM64 game. At build time, Ghidra analyzes the original Windows executable on your disc. Recomp Toolkit translates its x86 game code into C, which compiles ahead of time for ARM64. The game still draws each frame with its own 8-bit software renderer, and the Apple port presents it through Metal. [How the port works](docs/PORT_ARCHITECTURE.md)
 
-On Mac, play with a keyboard and mouse or a controller. On iPhone and iPad, use the Harkinian Pad touch layout or connect a controller. Open **•••** to change the resolution, controls or audio. The full campaign and ending have been verified on Mac and in iOS Simulator. A physical iPad Pro has passed disc import, touch controls and Temple gameplay. [Controls and display](docs/BUILD_AND_PLAY.md#controls-and-the-three-dot-menu) · [Device results](docs/BETA_RELEASE_RECORD.md)
+On Mac, play with a keyboard and mouse or a controller. On iPhone and iPad, use the Harkinian Pad touch layout or connect a controller. Open **•••** for display, controls and audio. Mac and iPad default to 800 × 600, the highest resolution the original software renderer accepts. iPhone defaults to 640 × 480. The full campaign and ending have been verified on Mac and in iOS Simulator. A physical iPad Pro has passed disc import, touch controls and Temple gameplay. [Controls and display](docs/BUILD_AND_PLAY.md#controls-and-the-three-dot-menu) · [Device results](docs/BETA_RELEASE_RECORD.md)
 
 ## Nintendo 64
 

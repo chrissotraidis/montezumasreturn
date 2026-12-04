@@ -44,13 +44,12 @@ the band above it in portrait. Under **••• → Display**, **Original
 Frame** shows the original borders and HUD, and on wide landscape
 screens **Full Width** fills the screen with a closer crop. The view
 changes at once and the app remembers it. Menus and movies keep their
-original framing. With **Smooth Scaling** off, a sharp-pixel shader keeps
+original framing. With **Smooth Scaling** off (the default), a sharp-pixel shader keeps
 every game pixel square and blends only the seam between two pixels.
 
 **Resolution** chooses the size the original renderer draws at: Original
 (320×200), Sharp (640×480, the iPhone default), or Sharpest (800×600, the
-iPad default). It is under **••• → Display** in the game and **•••
-→ Resolution** on the launcher. The game reads it when it starts, so a
+iPad default). Open **••• → Display** in the game or the launcher to find the resolution choices. The game reads it when it starts, so a
 change made while playing offers to stop the game. The host writes the
 choice to the `R` line of `monte.cfg` in the private profile, which
 shadows the disc copy, the way the Windows autorun's Graphics button did.
