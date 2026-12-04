@@ -162,8 +162,7 @@ and iPad from the launcher's **•••** too:
 | Sharp | 640 × 480 | Four times the pixels in the 3D view, menus, and HUD. Default on iPhone. |
 | **Sharpest** | **800 × 600** | **Default on Mac and iPad.** The largest mode the game's own configuration accepts. |
 
-Sharp pixel scaling is the default across Apple platforms. Turn on **Smooth Scaling** to blend neighboring pixels when the image is enlarged. The game reads the resolution choice when it starts. Changing it during play offers to stop
-the game so the new resolution applies on the next start. Saves are unaffected.
+Sharp pixel scaling is the default across Apple platforms. Turn on **Smooth Scaling** to blend neighboring pixels when the image is enlarged. An existing **Smooth Scaling** preference is remembered. The game reads its resolution when it starts. On Mac, quit and reopen the app after changing resolution. On iPhone and iPad you can choose **Stop Game** and restart from the launcher. Your saves carry over.
 
 On iPhone and iPad, **Game View** changes immediately. **Balanced** enlarges the
 3D view and lays the original HUD panels over it, **Original Frame** shows the
