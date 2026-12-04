@@ -5,17 +5,25 @@ The repository stays private until the owner decides to publish it.
 
 ## Test the private recipe
 
-On an Apple Silicon Mac with access to this repository, clone the game and PadMint. In a private working copy of PadMint, copy [the prepared catalog entry](padmint-catalog.json) to `catalog/montezumasreturn.json`. It lets the stock player check exercise the same catalog flow that players will use after listing. Keep this entry local.
+Use an Apple Silicon Mac with access to the private game repository. For Apple builds install the [Apple prerequisites](BUILD_AND_PLAY.md#get-montezumas-return). For cartridges use the [N64 prerequisites](BUILD_AND_PLAY.md#build-the-n64-roms).
 
-Install the prerequisites in that entry and open Xcode once with the iOS platform installed. From the PadMint working copy, set the two paths below, then run the target you want:
+From a new working directory, clone the source and the tested PadMint release. The catalog copy is local to this checkout.
 
 ```sh
-game=/absolute/path/to/montezumasreturn
-disc="/absolute/path/to/Montezuma's Return! (USA).iso"
+git clone https://github.com/chrissotraidis/montezumasreturn.git
+git clone --branch v0.6.14 --depth 1 https://github.com/chrissotraidis/padmint.git
+game="$PWD/montezumasreturn"
+cd padmint
 cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
-scripts/player-check.sh montezumasreturn n64 "$disc" "$game"
-scripts/player-check.sh montezumasreturn macos "$disc" "$game"
-scripts/player-check.sh montezumasreturn ios "$disc" "$game"
+```
+
+In that same Terminal, choose **one** target: `n64`, `macos` or `ios`. Set the path to your ISO, check the setup, then build:
+
+```sh
+target=n64
+disc="/path/to/your disc.iso"
+/usr/bin/python3 -m padmint doctor montezumasreturn --repo "$game" --target "$target" &&
+scripts/player-check.sh montezumasreturn "$target" "$disc" "$game"
 ```
 
 Each check clones the game commit into a fresh folder, verifies the disc, and prints the personal build path. The N64 build uses Homebrew LLVM for the cartridge symbol table and installs its cross compiler on first use. A compatible existing libdragon SDK can be selected with `N64_INST`.
@@ -35,8 +43,27 @@ disc, links it at `ref/`, and runs the normal build:
 
 The first Apple build downloads Recomp Toolkit and Ghidra 11.1.2 and translates the
 game, so it needs Xcode, Homebrew's `cmake ninja bison sevenzip openjdk@17
-python@3.13 rustup`, and about 15 GB. Built copies contain translated game code
+python@3.13`, a Rust toolchain installed through rustup, and about 15 GB. Built copies contain translated game code
 and are never published.
+
+## First-time player setup check
+
+The December 3 follow-up tested a clean checkout at `fce353ee` with PadMint 0.6.14. PadMint's doctor accepted all three targets. On macOS it also passed with Apple's Python 3.9 first on the shell path and Homebrew Python 3.13 available for the build. The Apple setup guide uses the [official Rust installer](https://rustup.rs/).
+
+All three stock PadMint player checks passed in separate clean game checkouts and empty PadMint homes. The N64 run reused an installed compiler. The elapsed times below include concurrent builds on the same Mac.
+
+| Target | Build time | Personal package SHA-256 |
+| --- | ---: | --- |
+| Mac | 17 min 56 s | `6320f05582cad923d6ac2cf158267147c8b35f3756da9f963825f17971055d52` |
+| iPhone and iPad | 16 min 29 s | `1dbd3f50786f2059abf3f9f6b46b616f00877efde282014da2decd088bbc3b34` |
+| Nintendo 64 | 10 min 56 s | `25915760e1e1dca845e7cfd12cd15b0546373c758972bb2bbc9f63b434806a96` |
+
+The Mac app passed strict recursive code-signature and arm64 checks. The unsigned IPA contains the arm64 iOS 17 executable and declares both iPhone and iPad support. In ares, the packaged campaign opened its title with 8 MiB. With 4 MiB, the standalone Temple cartridge displayed its Expansion Pak requirement.
+
+- **N64 build from Terminal.** With an installed libdragon SDK and ares unavailable, a caller outside the checkout supplied relative ISO and output paths containing spaces. The builder produced both games for both Android emulators. All 26 ZIP manifest hashes passed. The four mounted game filesystems matched the earlier private release, and the four linked program images matched the earlier PadMint build using the same installed SDK. An unsupported ISO, an existing output ZIP and a missing LLVM resolver each stopped the build with a diagnostic.
+- **Mac gameplay.** The newly packaged Mac app ran Temple from the verified ISO with a fresh private profile and recorded 925 live gameplay updates in 18 seconds. The earlier three-target rehearsal recorded 967 updates and zero audio starvation events.
+- **iPhone Simulator.** A fresh iPhone 17 Pro Simulator (iOS 26.5) imported a user-supplied ISO through the launcher's Verify & Import action. All 154 files matched the audited disc manifest. An XCTest touch sequence created a player, chose Temple and entered NGCAVE. The game recorded 3,590 live Temple updates. Screenshots and the imported disc stayed in private storage.
+- **Source distribution.** The extracted source passed 245 core tests and 12 script tests in the Python environment created by the N64 setup. The audit examined 6,875 distinct path and blob entries across 1,728 commits reachable from 338 remote branch and tag refs at the time of review. It reported zero issues. GitHub release attachments are outside that audit and the existing private ROM prerelease still needs separate handling before publication.
 
 ## December 3 private release rehearsal
 

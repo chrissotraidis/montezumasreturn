@@ -26,6 +26,9 @@ def main():
     resolver = find_resolver()
     if not resolver:
         sys.exit("Install LLVM (brew install llvm@20) or set MR64_LLVM_ADDR2LINE to llvm-addr2line.")
+    if sys.argv[1:] == ["--check"]:
+        print(resolver)
+        return 0
     sdk = Path(os.environ.get("N64_GCCPREFIX") or os.environ["N64_INST"])
     target = os.environ.get("N64_TARGET", "mips64-elf")
     prefix = target + "-" if target else ""

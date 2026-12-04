@@ -65,7 +65,7 @@ tools and Homebrew. Dependency versions and hashes are in
 2. Install Python, the LLVM source-line resolver and the verified emulator, then restore pinned sources:
 
    ```sh
-   brew install python@3.13 llvm@20
+   brew install python@3.13 llvm@20 sevenzip
    brew install --cask ares-emulator
    bash scripts/n64/setup_demo.sh
    export PATH="$PWD/local/n64/venv/bin:$PATH"
@@ -79,14 +79,15 @@ tools and Homebrew. Dependency versions and hashes are in
    while. libdragon's installer also installs its Homebrew prerequisites.
 
    ```sh
-   # Run this block in Bash (the env script uses BASH_SOURCE).
-   bash
+   bash <<'SDK_SETUP'
+   set -e
    source scripts/n64/env.sh
    mkdir -p build/n64/toolchain-build
    BUILD_PATH="$PWD/build/n64/toolchain-build" bash ref/libdragon/tools/build-toolchain.sh
    make -C ref/libdragon -j8 install tools-install
    make -C ref/tiny3d -j8 install
    bash scripts/n64/doctor.sh
+   SDK_SETUP
    ```
 
 4. Build the interactive demo into a fresh directory:

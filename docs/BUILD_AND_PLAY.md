@@ -6,18 +6,17 @@
 
 The Apple build translates the retail executable for ARM64. The N64 build converts the disc’s assets for a separate engine. Keep the resulting apps and cartridges private.
 
-You need:
+For the **Apple apps**, you need:
 
 - a Mac with Apple Silicon (M1 or newer);
 - [Xcode](https://apps.apple.com/app/xcode/id497799835), opened once, with its
   iOS platform added if you want the iPhone and iPad app;
-- Homebrew tools: `brew install cmake ninja bison sevenzip openjdk@17 python@3.13 rustup`,
-  then `rustup-init`;
+- Homebrew tools (`brew install cmake ninja bison sevenzip openjdk@17 python@3.13`) and a working [Rust toolchain installed with rustup](https://rustup.rs/). Open a new Terminal after installation and check `rustup which cargo`;
 - your own U.S. retail V1.29W disc image (see below).
 
 The first build downloads the pinned Recomp Toolkit and the Ghidra 11.1.2
 analyzer it uses, then translates the game. Expect it to take a while and to
-use about 15 GB of disk.
+use about 15 GB of disk. For the N64 toolchain and cartridge build, jump to [Build the N64 ROMs](#build-the-n64-roms).
 
 ### Required disc
 
@@ -28,6 +27,12 @@ as a complete ISO:
 |---|---|
 | `Montezuma's Return! (USA).iso` (255,111,168 bytes) | `9f2cd7cccd07ab4dc614ac24ed957e868880be28b584eba232f752b3214062af` |
 | `DATA/wmonte.exe` | `14a6b639f538d15b6920b66f92d981d96d0881b6b29b2831ba5927af6ba8f15b` |
+
+From the game checkout, verify your file before installing build tools. You can drag the ISO from Finder into Terminal to enter its path.
+
+```sh
+python3 scripts/inventory_inputs.py --iso "/path/to/your disc.iso"
+```
 
 Other regions, the European release, demos, and the 3Dfx executable are not
 supported yet. See [Inputs](INPUTS.md) and the [region notes](REGION_MATRIX.md).
@@ -65,9 +70,11 @@ The same app supports iPhone and iPad. Connect the device, then build with your
 own Apple development team:
 
 ```sh
+./scripts/doctor.sh ios
 rustup target add aarch64-apple-ios
 RECOMP_IOS_TEAM=YOUR_TEAM_ID ./scripts/build_ios.sh --device
-xcrun devicectl device install app --device YOUR_DEVICE_ID   build/mobile/device/ios/Release/MontezumaReturn.app
+xcrun devicectl list devices
+xcrun devicectl device install app --device YOUR_DEVICE_ID build/mobile/device/ios/Release/MontezumaReturn.app
 ```
 
 For an unsigned package to sign with another tool, use
@@ -187,7 +194,8 @@ resume. In Pause, **L** saves and **R** opens Load Game.
 
 | Emulator | Files | Setting |
 |---|---|---|
-| ares, Gopher64 (desktop) | `Temple-Demo.z64`, `n5_campaign_play.z64` | 8 MiB memory (Expansion Pak) |
+| ares (desktop, PadMint ZIP) | `Temple-Demo-ParaLLEl.n64`, `Full-Campaign-ParaLLEl.n64` | 8 MiB memory (Expansion Pak) |
+| ares, Gopher64 (separate desktop builds) | `Temple-Demo.z64`, `n5_campaign_play.z64` | 8 MiB memory (Expansion Pak) |
 | RetroArch, **ParaLLEl N64** core | `Temple-Demo-ParaLLEl.n64`, `Full-Campaign-ParaLLEl.n64` | Copy each `.opt` into RetroArch's config folder, **ParaLLEl N64** subfolder |
 | **Mupen64Plus FZ** (Android) | `FZ/Temple-FZ.z64`, `FZ/Campaign-FZ.z64` | Game **Settings → Emulation profile → Software-Renderer** |
 | Project64; FZ's GlideN64, Glide64, Gln64 or Rice profiles | — | **Not supported.** Their fast graphics modes only understand the code in Nintendo's own games, so most new N64 homebrew, including this, cannot draw. In FZ, the game then shows a message telling you to pick Software-Renderer |
@@ -236,23 +244,16 @@ Port 1 Controls**.
 
 ### Build the N64 ROMs
 
-Use an Apple Silicon Mac with the one-time libdragon SDK and disc setup from
-[the N64 build guide](N64_DEMO.md#build-on-macos). Then, from the repository
-root, with a fresh label for each build:
+On an Apple Silicon Mac, install Xcode Command Line Tools and Homebrew. Clone this repository into a path without spaces for the N64 makefiles. From the checkout, run:
 
 ```sh
-export MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1
-bash scripts/n64/demo.sh my-temple rdp-compat
-bash scripts/n64/campaign_assets.sh my-camp boss-starts rdp-compat
-bash scripts/n64/fz_campaign.sh my-camp-fz build/n64/campaign-assets/my-camp/staged
-bash scripts/n64/fz_temple.sh my-temple-fz build/n64/demo/my-temple
-local/n64/venv/bin/python3 scripts/n64/package_android.py \
-  build/n64/demo/my-temple build/n64/campaign-assets/my-camp build/n64/my-android.zip \
-  --fz build/n64/campaign-assets/my-camp-fz --fz-temple build/n64/demo/my-temple-fz
+brew install python@3.13 sevenzip llvm@20
+bash scripts/n64/padmint_campaign.sh "/path/to/your disc.iso" "$PWD/build/Montezuma-N64.zip" 4
 ```
 
-`demo.sh` builds Temple, `campaign_assets.sh` the full campaign, the two `fz_` scripts
-build the Mupen64Plus FZ cartridges, and `package_android.py` writes the phone ZIP.
+This is the same builder PadMint uses. It checks the ISO, sets up the pinned compiler and libraries on first use, builds all four cartridges, and writes the ZIP with controller profiles and a play guide. Choose a fresh ZIP name when rebuilding. The ISO and output paths can contain spaces. The first build took about 30 minutes on the release-test Mac. Extract the ZIP and follow the [emulator settings](#which-file-for-which-emulator).
+
+For separate desktop cartridges, use the [libdragon setup and standalone build](N64_DEMO.md#build-on-macos). With that SDK and disc extraction in place, run `MR64_PLAYER_OPENING=1 MR64_TEMPLE_AUTHORED_CONTACTS=1 bash scripts/n64/campaign_assets.sh my-campaign boss-starts` for the standard full cartridge in `build/n64/campaign-assets/my-campaign/n5_campaign_play.z64`.
 
 In ares, one New Game earned and cleared all nine bonus stages. A cold Controller Pak load restored all nine 100% bonus scores. [Campaign receipt](evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)
 

@@ -17,7 +17,7 @@ out="$mr64_repo/build/n64/demo/$label"
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 python3 scripts/n64/demo_provenance.py "$mr64_repo" "$out"
-bash scripts/n64/doctor.sh > "$out/doctor.log"
+bash scripts/n64/doctor.sh --build-only > "$out/doctor.log"
 MR64_ASSET_OUT="$out/assets" MR64_FS_ROOT="$out/fs" MR64_INCLUDE_TEST_RECORDINGS=0 MR64_FRONTEND_ASSETS=1 \
 MR64_SCENE_LIGHTING=1 MR64_ROOM_LIGHTING=flat \
     bash scripts/n64/assets.sh t1 T1.LEV > "$out/assets.log" 2>&1
