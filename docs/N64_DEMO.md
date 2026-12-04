@@ -3,7 +3,7 @@
 This repository contains two build paths: the original game's native Apple
 port and a separate portable N64 implementation. The N64 demo opens with the retail title artwork and a controller-driven menu,
 then starts Temple. It is not the full N64 campaign.
-The original macOS build remains documented in the [README](../README.md#apple-silicon-mac).
+The original macOS build remains documented in the [README](BUILD_AND_PLAY.md#apple-silicon-mac).
 Both builds read your own U.S. retail 1.29W disc; game data, generated original
 translation, screenshots and playable binaries stay outside Git.
 
@@ -79,6 +79,8 @@ tools and Homebrew. Dependency versions and hashes are in
    while. libdragon's installer also installs its Homebrew prerequisites.
 
    ```sh
+   # Run this block in Bash (the env script uses BASH_SOURCE).
+   bash
    source scripts/n64/env.sh
    mkdir -p build/n64/toolchain-build
    BUILD_PATH="$PWD/build/n64/toolchain-build" bash ref/libdragon/tools/build-toolchain.sh

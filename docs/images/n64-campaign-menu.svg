@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" role="img" aria-labelledby="title desc">
+  <title id="title">Nintendo 64 campaign menu illustration</title>
+  <desc id="desc">A stepped pyramid under an amber sun beside the four campaign menu choices. Start Campaign is selected. A selects and B goes back.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#173538"/><stop offset="1" stop-color="#bd9461"/></linearGradient>
+    <linearGradient id="stone"><stop stop-color="#bc915a"/><stop offset="1" stop-color="#655e47"/></linearGradient>
+  </defs>
+  <rect width="800" height="300" fill="url(#sky)"/>
+  <circle cx="143" cy="101" r="47" fill="#e9c68b"/>
+  <path d="m0 161 79-54 72 43 83-60 85 62 86-48 82 53 95-42 81 39 72-64 65 43v167H0" fill="#48665b"/>
+  <path d="m0 186 63-29 48 8 48-13 78 42 123-58 95 44 76-22 95 27 106-47 68 37v125H0" fill="#344d43"/>
+  <path d="M0 259 29 251v-14l36-8v-17l35-8v-16l34-7v-18l37-7v-34l48-9 24 12v34l23 11v17l26 12v18l28 13v16l37 17v13l44 18v6H0Z" fill="url(#stone)"/>
+  <path d="m219 113 24 12v34l23 11v17l26 12v18l28 13v16l37 17v13l44 18v6l-182-66z" fill="#575847"/>
+  <path d="m178 153 0-21 11-2v21m9-2v-21l10-2v21" fill="#353f36"/>
+  <path d="m0 263 219-48m-188 23 188-41m-153 16 153-33m-118 8 118-25m-84 0 84-18" fill="none" stroke="#cfab76" stroke-width="3"/>
+  <path d="m175 161 20-4 18 60-118 43z" fill="#715f44"/>
+  <path d="m0 286 76-12 97 7 100-21 95 11 86-9 47 38H0" fill="#223a34"/>
+  <g font-family="Verdana, sans-serif">
+    <rect x="420" y="16" width="357" height="268" rx="4" fill="#42382e" stroke="#c8a060" stroke-width="4"/>
+    <rect x="430" y="26" width="337" height="248" fill="#211e1c"/>
+    <text x="598" y="66" text-anchor="middle" fill="#f5d5a1" font-family="Georgia,serif" font-size="32">Main Menu</text>
+    <path d="M451 79h296m-296 146h296" stroke="#977c51"/>
+    <rect x="452" y="91" width="292" height="36" rx="3" fill="#57432c"/>
+    <path d="m465 100 12 9-12 9z" fill="#f7c871"/>
+    <g x="0" fill="#f5e7ce" font-size="21"><text x="486" y="116" font-weight="bold">Start Campaign</text><text x="486" y="150">Load Game</text><text x="486" y="182">Controls</text><text x="486" y="214">Players</text></g>
+    <g fill="#f5e7ce" font-size="15"><circle cx="470" cy="249" r="12" fill="#42597b"/><circle cx="624" cy="249" r="12" fill="#447151"/><text x="470" y="254" text-anchor="middle">A</text><text x="491" y="254">Select</text><text x="624" y="254" text-anchor="middle">B</text><text x="645" y="254">Back</text></g>
+  </g>
+</svg>
