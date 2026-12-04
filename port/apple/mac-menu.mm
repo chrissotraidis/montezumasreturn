@@ -9,6 +9,8 @@
 
 namespace {
 std::atomic<MacMenuAction> pending{MacMenuAction::None};
+std::atomic<bool> balanced_view{true};
+NSString *const original_frame_key = @"MontezumaOriginalFrame";
 MacMenuState state;
 SDL_Window *owner;
 NSButton *button;
@@ -98,6 +100,11 @@ NSWindow *native_window(SDL_Window *window) {
     [NSUserDefaults.standardUserDefaults setInteger:item.tag forKey:@"MontezumaMasterVolume"];
     host_audio_set_master_volume(int(item.tag));
 }
+- (void)gameView:(NSMenuItem *)item {
+    const bool original = item.tag == 1;
+    [NSUserDefaults.standardUserDefaults setBool:original forKey:original_frame_key];
+    balanced_view.store(!original);
+}
 - (void)detail:(NSMenuItem *)item {
     if (int(item.tag) == montezuma_detail::level())
         return;
@@ -153,6 +160,11 @@ NSWindow *native_window(SDL_Window *window) {
         [menu addItem:NSMenuItem.separatorItem];
     }
     NSMutableArray<NSMenuItem *> *display = [NSMutableArray new];
+    NSMenuItem *balanced = [self item:@"Balanced" symbol:nil action:@selector(gameView:) tag:0];
+    NSMenuItem *original = [self item:@"Original Frame" symbol:nil action:@selector(gameView:) tag:1];
+    (balanced_view.load() ? balanced : original).state = NSControlStateValueOn;
+    [display addObject:[self group:@"Game View" symbol:@"rectangle.expand.vertical"
+                            items:@[balanced, original]]];
     NSMutableArray<NSMenuItem *> *resolutions = [NSMutableArray new];
     for (int i = 0; i < montezuma_detail::level_count; ++i) {
         const auto level = montezuma_detail::levels[i];
@@ -244,6 +256,10 @@ NSButton *make_button() {
 }
 } // namespace
 
+bool montezuma_mac_balanced_view() {
+    return balanced_view.load();
+}
+
 void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     state = next;
     NSWindow *native = window ? native_window(window) : nil;
@@ -251,6 +267,7 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     if (!content)
         return;
     if (!menu_target) {
+        balanced_view.store(![NSUserDefaults.standardUserDefaults boolForKey:original_frame_key]);
         menu_target = [MonteMacMenu new];
         popup = [[NSMenu alloc] initWithTitle:@"Game"];
         popup.delegate = menu_target;

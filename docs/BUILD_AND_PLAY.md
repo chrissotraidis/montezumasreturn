@@ -131,7 +131,7 @@ manual save slot.
 **On Mac**, the **•••** button sits in the upper-right safe area of the game window, and the same menu appears as **Game** in the menu bar.
 Opening settings holds the game until you dismiss the menu or its dialog. Choose **Pause Game** to open the original Pause menu. The Mac menu includes:
 
-- **Display:** Resolution, Smooth Scaling, and Full Screen.
+- **Display:** Game View, Resolution, Smooth Scaling, and Full Screen.
 - **Controls:** controller status and button and keyboard guides.
 - **Audio:** Master Volume, from Muted to 100%, with the same steps as iPhone and iPad.
 - **Help:** Choose Another Disc and About, then **Quit**.
@@ -164,7 +164,7 @@ and iPad from the launcher's **•••** too:
 
 Sharp pixel scaling is the default across Apple platforms. Turn on **Smooth Scaling** to blend neighboring pixels when the image is enlarged. An existing **Smooth Scaling** preference is remembered. The game reads its resolution when it starts. On Mac, quit and reopen the app after changing resolution. On iPhone and iPad you can choose **Stop Game** and restart from the launcher. Your saves carry over.
 
-On iPhone and iPad, **Game View** changes immediately. **Balanced** enlarges the
+On Mac, iPhone and iPad, **Game View** changes immediately. Mac defaults to **Balanced** and remembers your choice. **Balanced** enlarges the
 3D view and lays the original HUD panels over it, **Original Frame** shows the
 whole 1998 screen with its border, and on wide phones in landscape **Full Width**
 crops closer to fill the screen. With Smooth Scaling off, the image uses sharp
