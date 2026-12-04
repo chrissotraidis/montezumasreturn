@@ -2,6 +2,7 @@
 
 #include "mac-menu.h"
 #include "audio.h"
+#include "boot.h"
 #include "mac-disc.h"
 #include "montezuma-detail.h"
 #include <atomic>
@@ -12,6 +13,24 @@ MacMenuState state;
 SDL_Window *owner;
 NSButton *button;
 NSMenu *popup;
+
+// AppKit tracks menus and runs alerts inside the host event pump. Their
+// lifetimes can overlap when a menu command opens a modal dialog.
+unsigned modal_depth = 0;
+void begin_modal() {
+    if (modal_depth++ == 0)
+        boot_pause_guest_clock(BootGuestPause::NativeMenu, true);
+}
+void end_modal() {
+    if (--modal_depth == 0)
+        boot_pause_guest_clock(BootGuestPause::NativeMenu, false);
+}
+NSModalResponse run_alert(NSAlert *alert) {
+    begin_modal();
+    const NSModalResponse response = [alert runModal];
+    end_modal();
+    return response;
+}
 
 NSString *const controller_help =
     @"Left stick moves and strafes. Right stick looks around, and the view stays where you "
@@ -55,6 +74,8 @@ NSWindow *native_window(SDL_Window *window) {
 @end
 
 @implementation MonteMacMenu
+- (void)menuWillOpen:(NSMenu *)menu { begin_modal(); }
+- (void)menuDidClose:(NSMenu *)menu { end_modal(); }
 - (void)send:(NSMenuItem *)item {
     pending.store(static_cast<MacMenuAction>(item.tag));
 }
@@ -62,7 +83,7 @@ NSWindow *native_window(SDL_Window *window) {
     NSAlert *alert = [NSAlert new];
     alert.messageText = item.title;
     alert.informativeText = item.representedObject;
-    [alert runModal];
+    run_alert(alert);
 }
 - (void)volume:(NSMenuItem *)item {
     [NSUserDefaults.standardUserDefaults setInteger:item.tag forKey:@"MontezumaMasterVolume"];
@@ -76,7 +97,7 @@ NSWindow *native_window(SDL_Window *window) {
     alert.messageText = [NSString stringWithFormat:@"%@ resolution next time", detail_names[item.tag]];
     alert.informativeText = @"The game switches the next time you open Montezuma’s Return!. "
                              "Your saves are kept.";
-    [alert runModal];
+    run_alert(alert);
 }
 - (void)quit:(NSMenuItem *)item {
     NSAlert *alert = [NSAlert new];
@@ -84,7 +105,7 @@ NSWindow *native_window(SDL_Window *window) {
     alert.informativeText = @"Progress since your last save in the game is lost.";
     [alert addButtonWithTitle:@"Quit"];
     [alert addButtonWithTitle:@"Cancel"];
-    if ([alert runModal] == NSAlertFirstButtonReturn)
+    if (run_alert(alert) == NSAlertFirstButtonReturn)
         pending.store(MacMenuAction::Quit);
 }
 - (void)changeDisc:(NSMenuItem *)item {
@@ -93,7 +114,7 @@ NSWindow *native_window(SDL_Window *window) {
     alert.messageText = @"Choose a disc next time";
     alert.informativeText = @"The next time you open Montezuma’s Return!, it asks for your disc image. "
                              "Your saves are kept.";
-    [alert runModal];
+    run_alert(alert);
 }
 - (NSMenuItem *)item:(NSString *)title symbol:(NSString *)symbol action:(SEL)action tag:(NSInteger)tag {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:@""];
@@ -172,21 +193,11 @@ NSWindow *native_window(SDL_Window *window) {
     [menu addItem:[self item:@"Quit Montezuma’s Return!" symbol:@"stop.circle" action:@selector(quit:) tag:0]];
 }
 - (void)open:(NSButton *)sender {
-    // Live play pauses in the original menu first, so nothing happens behind
-    // the open menu. The menu waits for the host to release Escape.
-    const bool pause = state.live;
-    if (pause)
-        pending.store(MacMenuAction::Pause);
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (pause ? 250 : 0) * NSEC_PER_MSEC),
-                   dispatch_get_main_queue(), ^{
-        if (!button.superview)
-            return;
-        [self menuNeedsUpdate:popup];
-        const NSRect rect = [button.window convertRectToScreen:
-            [button convertRect:button.bounds toView:nil]];
-        const NSPoint below = NSMakePoint(NSMaxX(rect) - popup.size.width, NSMinY(rect) - 4);
-        [popup popUpMenuPositioningItem:nil atLocation:below inView:nil];
-    });
+    [self menuNeedsUpdate:popup];
+    const NSRect rect = [button.window convertRectToScreen:
+        [button convertRect:button.bounds toView:nil]];
+    const NSPoint below = NSMakePoint(NSMaxX(rect) - popup.size.width, NSMinY(rect) - 4);
+    [popup popUpMenuPositioningItem:nil atLocation:below inView:nil];
 }
 @end
 

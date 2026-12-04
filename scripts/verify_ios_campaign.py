@@ -370,11 +370,19 @@ def report_for(records, previous, count):
 def compare_gameplay(mobile, mac):
     """Compare the original trace through the exit, omitting host wall time."""
     with (mobile / "campaign.csv").open(newline="") as a, (mac / "campaign.csv").open(newline="") as b:
-        for index, (left, right) in enumerate(zip_longest(csv.DictReader(a), csv.DictReader(b)), 1):
+        current, reference = csv.DictReader(a), csv.DictReader(b)
+        # Early Mac campaign captures predate both enemy counters. New
+        # captures must still match every counter recorded by the reference.
+        counters = {"enemies_killed", "enemy_total"}
+        legacy = counters.isdisjoint(reference.fieldnames or ()) and counters.issubset(current.fieldnames or ())
+        for index, (left, right) in enumerate(zip_longest(current, reference), 1):
             if left is None or right is None:
                 return {"matched_ticks": index - 1, "matched_finish": False, "difference": "trace ended"}
             left.pop("elapsed_ms")
             right.pop("elapsed_ms")
+            if legacy:
+                for key in counters:
+                    left.pop(key)
             if left != right:
                 fields = {key: [left.get(key), right.get(key)] for key in sorted(left.keys() | right.keys())
                           if left.get(key) != right.get(key)}

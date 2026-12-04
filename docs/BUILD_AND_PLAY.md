@@ -129,7 +129,7 @@ Stopping in the middle of a level keeps your last save; the original game has no
 manual save slot.
 
 **On Mac**, the **•••** button sits in the upper-right safe area of the game window, and the same menu appears as **Game** in the menu bar.
-Opening it during play pauses in the original Pause menu first. It holds:
+Opening settings holds the game until you dismiss the menu or its dialog. Choose **Pause Game** to open the original Pause menu. The Mac menu includes:
 
 - **Display:** Resolution, Smooth Scaling, and Full Screen.
 - **Controls:** controller status and button and keyboard guides.
