@@ -15,13 +15,14 @@ For build instructions and emulator settings, see [Build and play](BUILD_AND_PLA
 
 ## Test the private recipe
 
-On an Apple Silicon Mac with access to this repository, clone the game and PadMint. In a private working copy of PadMint, save the [catalog entry below](#catalog-entry-to-add-when-publishing) as `catalog/montezumasreturn.json`. It lets the stock player check exercise the same catalog flow that players will use after listing. Keep this entry local.
+On an Apple Silicon Mac with access to this repository, clone the game and PadMint. In a private working copy of PadMint, copy [the prepared catalog entry](padmint-catalog.json) to `catalog/montezumasreturn.json`. It lets the stock player check exercise the same catalog flow that players will use after listing. Keep this entry local.
 
 Install the prerequisites in that entry and open Xcode once with the iOS platform installed. From the PadMint working copy, set the two paths below, then run the target you want:
 
 ```sh
 game=/absolute/path/to/montezumasreturn
 disc="/absolute/path/to/Montezuma's Return! (USA).iso"
+cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
 scripts/player-check.sh montezumasreturn n64 "$disc" "$game"
 scripts/player-check.sh montezumasreturn macos "$disc" "$game"
 scripts/player-check.sh montezumasreturn ios "$disc" "$game"
@@ -86,28 +87,7 @@ flashcart flag. [Download and FZ menu checks](evidence/BETA/temple-fz/RESULT.md#
 
 ## Catalog entry to add when publishing
 
-```json
-{
-  "schema_version": 1,
-  "id": "montezumasreturn",
-  "repo_url": "https://github.com/chrissotraidis/montezumasreturn",
-  "name": "Montezuma's Return!",
-  "game": "Montezuma's Return! (Windows)",
-  "player_targets": ["ios", "macos", "n64"],
-  "player_game_file": "build",
-  "free_space_gb": 15,
-  "player_help": "https://github.com/chrissotraidis/montezumasreturn/blob/main/docs/BUILD_AND_PLAY.md",
-  "reviewed_revision": null,
-  "notes": "Montezuma's Return! owns padmint.json in its repository. The build translates the player's U.S. V1.29W ISO; the app then asks for the same ISO.",
-  "before_build": {
-    "commands": [
-      "brew install cmake ninja bison sevenzip openjdk@17 python@3.13 rustup llvm@20",
-      "rustup-init -y"
-    ]
-  },
-  "manifest": null
-}
-```
+The [prepared catalog JSON](padmint-catalog.json) declares the three targets, the disc input, prerequisites and the instructions PadMint shows after each build.
 
 ## Before public release
 
