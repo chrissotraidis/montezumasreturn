@@ -17,7 +17,9 @@ from verify_ios_gamepad import BUNDLE, Run, position, scans, sim, tick
 
 class MacRun(Run):
     def start(self):
-        self.driver = ROOT / "scripts/fixtures/apple_pointer.swift"
+        self.driver = self.output / "apple-pointer"
+        subprocess.run(["xcrun", "swiftc", ROOT / "scripts/fixtures/apple_pointer.swift",
+                        "-o", self.driver], check=True, timeout=120)
         binary = ROOT / "build/native/MontezumaReturn.app/Contents/MacOS/MontezumaReturn"
         self.identity = {"app_uuid": uuid_for(binary), "app_sha256": digest(binary),
                          "disc_sha256": DISC_SHA256}
@@ -42,7 +44,7 @@ class MacRun(Run):
 
     def send(self, name, *args):
         with (self.output / (name + ".log")).open("w") as log:
-            subprocess.run(["xcrun", "swift", self.driver, str(self.pid), *map(str, args)],
+            subprocess.run([self.driver, str(self.pid), *map(str, args)],
                            stdout=log, stderr=log,
                            check=True, timeout=8)
 
