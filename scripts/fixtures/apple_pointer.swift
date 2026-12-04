@@ -21,11 +21,14 @@ for _ in 0..<20 {
     usleep(100_000)
 }
 guard let app = running else { fail("expected the native test app") }
-if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+// A newly registered process can precede its game window. Let Launch
+// Services and AppKit finish the activation before posting input.
+for _ in 0..<20 {
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
     AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), kAXFrontmostAttribute as CFString,
                                  kCFBooleanTrue)
     app.activate()
-    usleep(250_000)
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
 }
 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
     fail("game does not own the foreground")
@@ -86,4 +89,10 @@ default:
     fail("unknown event")
 }
 guard let event else { fail("could not create input event") }
-event.post(tap: .cghidEventTap)
+if args[2] == "key" {
+    event.postToPid(pid)
+} else {
+    // Relative mouse motion goes through Cocoa's captured HID pointer.
+    event.post(tap: .cghidEventTap)
+}
+RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
