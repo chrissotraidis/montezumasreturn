@@ -43,6 +43,14 @@ NSWindow *native_window(SDL_Window *window) {
 }
 } // namespace
 
+// The overlay draws its own circular bezel. Native push-button alignment
+// insets would shrink and offset its visible frame inside the safe area.
+@interface MonteMacMenuButton : NSButton
+@end
+@implementation MonteMacMenuButton
+- (NSEdgeInsets)alignmentRectInsets { return NSEdgeInsetsZero; }
+@end
+
 @interface MonteMacMenu : NSObject <NSMenuDelegate>
 @end
 
@@ -195,7 +203,7 @@ NSButton *make_button() {
         [NSImageSymbolConfiguration configurationWithPointSize:15 weight:NSFontWeightBold];
     NSImage *image = [[NSImage imageWithSystemSymbolName:@"ellipsis" accessibilityDescription:@"Menu"]
         imageWithSymbolConfiguration:weight];
-    NSButton *view = [NSButton buttonWithImage:image target:menu_target action:@selector(open:)];
+    NSButton *view = [MonteMacMenuButton buttonWithImage:image target:menu_target action:@selector(open:)];
     view.accessibilityIdentifier = @"montezuma.menu";
     view.accessibilityLabel = @"Menu";
     view.bordered = NO;
