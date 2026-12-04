@@ -196,6 +196,8 @@ NSButton *make_button() {
     NSImage *image = [[NSImage imageWithSystemSymbolName:@"ellipsis" accessibilityDescription:@"Menu"]
         imageWithSymbolConfiguration:weight];
     NSButton *view = [NSButton buttonWithImage:image target:menu_target action:@selector(open:)];
+    view.accessibilityIdentifier = @"montezuma.menu";
+    view.accessibilityLabel = @"Menu";
     view.bordered = NO;
     view.contentTintColor = NSColor.whiteColor;
     view.toolTip = @"Display, controls, audio and help";

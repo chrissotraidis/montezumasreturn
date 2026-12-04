@@ -4,7 +4,9 @@
 // used to write. The host writes that line into the private profile copy,
 // which shadows the disc, just before the game starts.
 #include <CoreFoundation/CoreFoundation.h>
+#include <TargetConditionals.h>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -22,6 +24,11 @@ inline constexpr int level_count = 3;
 
 // iPads and Macs draw the largest mode by default; iPhones the middle one.
 inline int default_level() {
+#if TARGET_OS_SIMULATOR
+    // hw.machine describes the Mac CPU when the game runs in Simulator.
+    if (const char *model_id = std::getenv("SIMULATOR_MODEL_IDENTIFIER"))
+        return std::strncmp(model_id, "iPhone", 6) == 0 ? 1 : 2;
+#endif
     char model[64] = {};
     size_t size = sizeof model - 1;
     if (sysctlbyname("hw.machine", model, &size, nullptr, 0) != 0)
