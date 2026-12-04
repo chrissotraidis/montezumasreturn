@@ -30,8 +30,14 @@ void end_modal() {
     }
 }
 NSModalResponse run_alert(NSAlert *alert) {
+    NSWindow *previous = NSApp.keyWindow ?: NSApp.mainWindow;
     begin_modal();
     const NSModalResponse response = [alert runModal];
+    // AppKit can close the alert leaving no key window. Return keyboard
+    // and controller focus to the game if the player stayed in this app.
+    if (NSApp.active && previous.visible && !previous.miniaturized &&
+        (!NSApp.keyWindow || NSApp.keyWindow == alert.window))
+        [previous makeKeyWindow];
     end_modal();
     return response;
 }
