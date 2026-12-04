@@ -131,11 +131,15 @@ final class TouchDriver: XCTestCase {
                     } else {
                         Thread.sleep(forTimeInterval: seconds)
                     }
-                case "assert_visible":
+                case "assert_visible", "assert_upper_right":
                     let label = try XCTUnwrap(action.label)
                     let element = app.descendants(matching: .any).matching(identifier: label).firstMatch
                     XCTAssertTrue(element.waitForExistence(timeout: seconds))
                     XCTAssertTrue(element.isHittable, "\(label) is offscreen or covered")
+                    if action.kind == "assert_upper_right" {
+                        XCTAssertGreaterThan(element.frame.midX, app.frame.minX + app.frame.width * 0.80)
+                        XCTAssertLessThan(element.frame.midY, app.frame.minY + app.frame.height * 0.17)
+                    }
                     if let selected = action.selected {
                         XCTAssertEqual(element.isSelected, selected, "\(label) selection")
                     }

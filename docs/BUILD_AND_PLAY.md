@@ -136,7 +136,7 @@ Opening settings holds the game until you dismiss the menu or its dialog. Choose
 - **Audio:** Master Volume, from Muted to 100%, with the same steps as iPhone and iPad.
 - **Help:** Choose Another Disc and About, then **Quit**.
 
-**On iPhone and iPad**, **•••** holds the game while it is open. It holds:
+**On iPhone and iPad**, **•••** stays in the upper-right safe area in portrait and landscape. Opening it holds the game. It holds:
 
 - **Display:** Game View, Resolution, and Smooth Scaling.
 - **Controls:** Edit Layout, Always Show, Auto-Hide, Touch Feedback, and the
@@ -144,7 +144,7 @@ Opening settings holds the game until you dismiss the menu or its dialog. Choose
 - **Audio:** master volume.
 - **Help** and **Stop Game**.
 
-**Start**, just below **•••**, opens the original Pause menu.
+The red **Start** button among the touch controls opens the original Pause menu.
 
 Before the game starts, the launcher's **•••** offers Start Game, Display (Game
 View and Resolution), Audio, Game Data & Saves, and Help, in the same native style.

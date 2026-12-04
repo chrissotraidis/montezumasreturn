@@ -344,8 +344,7 @@ targeting, but here Z is a punch.
 Start stays a native UIKit button so it keeps the existing rule for when the
 game can be paused. It takes Harkinian Pad's red ▶ circle and its landscape
 position. The `•••` button uses the same dark circle and rim in the launcher
-and in play. It sits at top center during iPhone landscape play and at 38
-points in the upper-right safe area on iPad, and it stays available whatever
+and in play. As of December 4 it stays in the upper-right safe area on both iPhone and iPad, and it stays available whatever
 the touch settings are. It does not move to the bottom while open: Harkinian
 Pad moves it there only to clear Shipwright's tab bar, and this app's menu is
 a native UIKit menu anchored to the button. Portrait has no Harkinian Pad
