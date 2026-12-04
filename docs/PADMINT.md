@@ -3,21 +3,27 @@
 Montezuma's Return! is ready to be built by PadMint but is **not listed**.
 The repository stays private until the owner decides to publish it.
 
-## Status on December 2, 2026
+## Test the private recipe
 
-| Part | State |
-| --- | --- |
-| Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
-| N64 cartridges | The experimental `n64` target builds the standalone Temple and full campaign for RetroArch and stock FZ. It returns their private ZIP, per-game options and touch layout. PadMint's player check passed in 219.83 seconds. Builder support merged in [PadMint PR #305](https://github.com/chrissotraidis/padmint/pull/305). |
-| Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
+On an Apple Silicon Mac with access to this repository, clone the game and PadMint. In a private working copy of PadMint, copy [the prepared catalog entry](padmint-catalog.json) to `catalog/montezumasreturn.json`. It lets the stock player check exercise the same catalog flow that players will use after listing. Keep this entry local.
 
-See [RESUME_HERE.md](RESUME_HERE.md#next-goal-loop-copy-this-to-start) for the
-next goal, which covers this work.
+Install the prerequisites in that entry and open Xcode once with the iOS platform installed. From the PadMint working copy, set the two paths below, then run the target you want:
+
+```sh
+game=/absolute/path/to/montezumasreturn
+disc="/absolute/path/to/Montezuma's Return! (USA).iso"
+cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
+scripts/player-check.sh montezumasreturn n64 "$disc" "$game"
+scripts/player-check.sh montezumasreturn macos "$disc" "$game"
+scripts/player-check.sh montezumasreturn ios "$disc" "$game"
+```
+
+Each check clones the game commit into a fresh folder, verifies the disc, and prints the personal build path. The N64 build uses Homebrew LLVM for the cartridge symbol table and installs its cross compiler on first use. A compatible existing libdragon SDK can be selected with `N64_INST`.
 
 ## What the recipe does
 
 [`padmint.json`](../padmint.json) declares one input, the player's own U.S.
-V1.29W ISO, pinned by SHA-256 and read at build time. Both Apple targets run
+V1.29W ISO, pinned by SHA-256 and read at build time. The N64 target uses [the cartridge builder](../scripts/n64/padmint_campaign.sh). Both Apple targets run
 [`scripts/padmint-build.sh`](../scripts/padmint-build.sh), which checks the
 disc, links it at `ref/`, and runs the normal build:
 
@@ -27,10 +33,34 @@ disc, links it at `ref/`, and runs the normal build:
 | `ios` | Unsigned IPA | Sign and install it, open the app, and choose the same ISO in Files. |
 | `macos` | ZIP of `MontezumaReturn.app` | Move the app to Applications and open it; it asks for the ISO once. |
 
-The first build downloads Recomp Toolkit and Ghidra 11.1.2 and translates the
+The first Apple build downloads Recomp Toolkit and Ghidra 11.1.2 and translates the
 game, so it needs Xcode, Homebrew's `cmake ninja bison sevenzip openjdk@17
 python@3.13 rustup`, and about 15 GB. Built copies contain translated game code
 and are never published.
+
+## December 3 private release rehearsal
+
+PadMint **0.6.14** (`2462aee`) ran its stock player check on Apple Silicon using Apple Python 3.9.6, the U.S. retail ISO and a private catalog entry. Each target started with its own clean game clone at `d2bdec3d` and empty PadMint home. Xcode and Homebrew prerequisites were installed. The README revision changes documentation, illustrations and the candidate catalog entry.
+
+| Target | Personal output | Elapsed | Package checks |
+| --- | --- | ---: | --- |
+| macOS | ZIP containing MontezumaReturn.app | 13 min 35 s | Extracted arm64 app passed strict recursive code-signature verification |
+| iPhone and iPad | Unsigned IPA | 13 min 26 s | PadMint validated the executable and scene startup metadata. The extracted arm64 bundle declares iOS 17 and both device families |
+| N64 | ZIP with Temple and Full Campaign for ParaLLEl and FZ | 29 min 35 s | Built the MIPS compiler, libdragon and Tiny3D from source. All 26 manifest hashes passed. Both ParaLLEl cartridges booted to the paused title in ares with 8 MiB and SDL audio |
+
+The fresh N64 SDK produced different whole-cartridge hashes from the earlier private release. All four cartridges had the expected US header and mounted game filesystems that matched the earlier cartridges byte for byte. The new personal ZIP has SHA-256 `174b452dea3aa17492d1f548b6917f641a2d3dd82ee277c0aafaccbd997bd9c4`.
+
+On stock Mupen64Plus FZ 3.0.335 (Software-Renderer, virtual Android 15), both FZ files from the PadMint ZIP opened the title and Controls, entered Temple and saved in NGCAVE. After a full process exit, Temple restored its 12,816-byte note with CRC `ae04a232` (PIDs 3165 → 6088). Campaign restored its 12,833-byte note with CRC `0df17603` (7163 → 8341). Both resumed live play. The Temple cold check succeeded after a retry on the disposable emulator, which had only 74 MiB of free guest storage on the first attempt. Physical Android phones, Kishi and N64 consoles still await testing.
+
+## Private build history
+
+| Part | State |
+| --- | --- |
+| Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
+| N64 cartridges | The experimental `n64` target builds the standalone Temple and full campaign for RetroArch and stock FZ. It returns their private ZIP, per-game options and touch layout. PadMint's player check passed in 219.83 seconds. Builder support merged in [PadMint PR #305](https://github.com/chrissotraidis/padmint/pull/305). |
+| Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
+
+For build instructions and emulator settings, see [Build and play](BUILD_AND_PLAY.md).
 
 On 15 November 2026, PadMint's `scripts/player-check.sh` passed for both
 targets with this repository's checkout at `6dc6c99`, using Apple's Python
@@ -71,38 +101,16 @@ flashcart flag. [Download and FZ menu checks](evidence/BETA/temple-fz/RESULT.md#
 
 ## Catalog entry to add when publishing
 
-```json
-{
-  "schema_version": 1,
-  "id": "montezumasreturn",
-  "repo_url": "https://github.com/chrissotraidis/montezumasreturn",
-  "name": "Montezuma's Return!",
-  "game": "Montezuma's Return! (Windows)",
-  "player_targets": ["ios", "macos", "n64"],
-  "player_game_file": "build",
-  "free_space_gb": 15,
-  "player_help": "https://github.com/chrissotraidis/montezumasreturn#get-montezumas-return",
-  "reviewed_revision": null,
-  "notes": "Montezuma's Return! owns padmint.json in its repository. The build translates the player's U.S. V1.29W ISO; the app then asks for the same ISO.",
-  "before_build": {
-    "commands": [
-      "brew install cmake ninja bison sevenzip openjdk@17 python@3.13 rustup",
-      "rustup-init -y"
-    ]
-  },
-  "manifest": null
-}
-```
+The [prepared catalog JSON](padmint-catalog.json) declares the three targets, the disc input, prerequisites and the instructions PadMint shows after each build.
 
-## Publishing checklist
+## Before public release
 
-1. Make the repository public and run
+1. While the repository is private, inventory the GitHub releases, attachments, branches and review material. The existing Temple review prerelease contains a playable ROM and emulator previews. Keep that material private when choosing a source-only publication path. Audit the candidate before any visibility change with
    `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json`.
 2. From PadMint's current `main`, run
    `scripts/player-check.sh montezumasreturn ios ISO CHECKOUT` and the same for
    `macos` and `n64`, with this repository's clean checkout.
-3. Tag a release that carries `padmint.json`; releases publish no app.
-4. Add the catalog entry above to PadMint in its own PR, run
+3. After owner approval, publish the audited source. Tag a source-only release that carries `padmint.json`; releases publish no app.
+4. With the owner’s approval for the public catalog, add the entry above to PadMint in its own PR, run
    `scripts/audit-catalog.py`, and release PadMint.
-5. Run `scripts/player-check.sh montezumasreturn ios ISO` again without the
-   checkout, against the published release.
+5. After publication, repeat the three player checks without the checkout argument so PadMint selects the public release and catalog by itself.

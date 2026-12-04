@@ -92,7 +92,7 @@ git pull --ff-only
 
 | Build path | Instructions | Scope |
 | --- | --- | --- |
-| Native Apple port | [README macOS build](../README.md#apple-silicon-mac) | Original executable translated locally to native ARM64; full native Mac campaign baseline verified. |
+| Native Apple port | [README macOS build](BUILD_AND_PLAY.md#apple-silicon-mac) | Original executable translated locally to native ARM64; full native Mac campaign baseline verified. |
 | Portable N64 engine | [N64 demo guide](N64_DEMO.md) | Interactive Temple demo, original asset conversion and emulator setup. |
 
 Both source build paths require the supported U.S. retail disc. Generated
