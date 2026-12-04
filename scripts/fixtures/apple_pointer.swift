@@ -37,9 +37,14 @@ let source = CGEventSource(stateID: .hidSystemState)
 var event: CGEvent?
 switch args[2] {
 case "key":
-    let codes: [String: CGKeyCode] = ["26": 13, "15": 37]
+    let codes: [String: CGKeyCode] = ["26": 13, "225": 56]
     guard args.count == 5, let code = codes[args[3]] else { fail("unknown test key") }
-    event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: args[4] == "true")
+    let down = args[4] == "true"
+    event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
+    if code == 56 {
+        event?.type = .flagsChanged
+        event?.flags = down ? .maskShift : []
+    }
 case "button", "center":
     let types: [String: (CGMouseButton, CGEventType, CGEventType)] = [
         "1": (.left, .leftMouseDown, .leftMouseUp),

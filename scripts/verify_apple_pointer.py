@@ -125,11 +125,12 @@ def run_input(run):
     # Punch action. Releasing either must leave the other source active.
     click(run, "mouse-punch", 1, True)
     start_punch = run.wait(lambda rows: next(iter(scans(rows, looked, "2a")), None), "mouse punches")
-    key(run, "keyboard-punch", 15, True)  # SDL_SCANCODE_L
+    punch = 225 if isinstance(run, MacRun) else 15  # Mac Left Shift, mobile keyboard L
+    key(run, "keyboard-punch", punch, True)
     click(run, "mouse-punch-release", 1, False)
     held = run.rows()[-1]
     run.wait(lambda rows: next(iter(scans(rows, held, "2a")), None), "keyboard keeps punch held")
-    key(run, "keyboard-punch-release", 15, False)
+    key(run, "keyboard-punch-release", punch, False)
     released = run.neutral(tick(held))
     return {"forward_distance": math.dist(position(moved), position(start)),
             "yaw_radians": delta(looked, "yaw"), "pitch_radians": delta(looked, "pitch"),
