@@ -78,3 +78,40 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
 +    }
      MacMenuState state;
      state.live = montezuma_playing() && !montezuma_retail_menu_active();
+@@ -2429,4 +2442,12 @@
+ #endif
+-
++
++static bool init_game_sdl() {
++    platform_ui_init_hints();
++    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD))
++        return true;
++    fprintf(stderr, RECOMP_APP_NAME ": SDL_Init failed: %s\n", SDL_GetError());
++    return false;
++}
++
+ static OsChildProcess *launch_guest_process(const char *exe, const char *args) {
+     char host[4096];
+@@ -2530,4 +2551,8 @@
+ #else
+ #ifdef MONTEZUMA_MAC_APP
++    // SDL installs the Mac application menu and Quit handler when it creates
++    // NSApplication. Do that before the standalone disc picker opens AppKit.
++    if (!init_game_sdl())
++        return 3;
+     montezuma_mac_disc_prepare();
+ #endif
+@@ -2560,9 +2585,8 @@
+         return 2;
+     }
+-    platform_ui_init_hints();
+-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)) {
+-        fprintf(stderr, RECOMP_APP_NAME ": SDL_Init failed: %s\n", SDL_GetError());
++#ifndef MONTEZUMA_MAC_APP
++    if (!init_game_sdl())
+         return 3;
+-    }
++#endif
+-
++
+     std::error_code profile_error;
