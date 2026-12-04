@@ -222,6 +222,20 @@ diff --git a/host/sdl/main.cpp b/host/sdl/main.cpp
 index f50bf894..ac6773cc 100644
 --- a/host/sdl/main.cpp
 +++ b/host/sdl/main.cpp
+@@ -1966,7 +1966,12 @@ controls::Screen controls_screen() {
+         s.safe = {int(lround(safe.x * s.scale)), int(lround(safe.y * s.scale)),
+                   int(lround(safe.w * s.scale)), int(lround(safe.h * s.scale))};
+     // Portrait pins the game image below the top strip.
+-    host_present_set_safe_top(s.safe.y);
++    int game_top = s.safe.y;
++#ifdef RECOMP_IOS_NATIVE_MENU
++    if (dh > dw)
++        game_top += int(lround(montezuma_mobile::portrait_menu_strip * s.scale));
++#endif
++    host_present_set_safe_top(game_top);
+     return s;
+ }
+ 
 @@ -2012,6 +2012,7 @@ void after_events() {
  #ifdef RECOMP_IOS_NATIVE_MENU
          controls::host_set_name_prompt(montezuma_name_prompt_active() && (absent || force));

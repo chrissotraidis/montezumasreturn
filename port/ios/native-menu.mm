@@ -486,9 +486,9 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
     if (h > w && w > 0) {
         // Keep Start in the same place while the original pause screen
         // replaces the expanded view above it.
-        const int top = int(view.safeAreaInsets.top);
+        const int top = int(safe.top) + montezuma_mobile::portrait_menu_strip;
         y = std::max(y, top + montezuma_mobile::portrait_height(w, h - top) + 12);
-        start_frame = CGRectMake(x, y + 52, 44, 44);
+        start_frame = CGRectMake(x, y, 44, 44);
     } else if (w > 0) {
         // Start follows the touch layout's right-hand controls.
         const CGFloat sx = safe.left, sy = safe.top;
