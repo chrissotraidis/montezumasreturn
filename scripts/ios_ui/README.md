@@ -11,7 +11,7 @@ scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-open-disc-pi
 
 The example opens the Files picker on an 11-inch iPad Air (M4) in landscape. It expects a fresh launcher with no imported disc or disc image waiting in Documents. The plan uses the launcher's accessibility identifiers; inspect the screenshots to verify the Files sheet.
 
-On a test Simulator with no saved resolution preference, run `iphone-default-resolution.json` or `ipad-default-resolution.json`. Both open the launcher’s Display menu and check the selected renderer resolution for that device family.
+On a test Simulator with no saved resolution preference, run `iphone-default-resolution.json` or `ipad-default-resolution.json`. Both open the launcher’s Display menu and check the selected renderer resolution for that device family. On an iPhone with its default resolution, `iphone-landscape-resolution.json` switches to 800 × 600 and back to 640 × 480, checking the selected option after each change without scrolling.
 
 Use separate fresh iPhone 17 Pro Simulator installs for the two import paths.
 On each, put the original disc in the app’s `Documents/Montezuma.iso` and
