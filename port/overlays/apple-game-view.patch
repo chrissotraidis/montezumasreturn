@@ -55,10 +55,11 @@ index 0f23d09e..cf26109f 100644
 +#if defined(RECOMP_IOS_NATIVE_MENU) || defined(MONTEZUMA_MAC_APP)
 +#include "mobile-framing.h"
 +#endif
- 
+-
++
  struct UiElement;
  struct UiFrame;
-@@ -63,6 +66,10 @@ struct CompositorInput {
+@@ -63,5 +66,9 @@ struct CompositorInput {
      // Wide view off: the scene was projected at the guest's aspect, so on a
      // wider drawable it is boxed at that aspect with its HUD and input.
      bool narrow = false;
@@ -68,4 +69,3 @@ index 0f23d09e..cf26109f 100644
 +#endif
      gpu::Filter presentation_filter = gpu::Filter::Nearest;
  };
- 
