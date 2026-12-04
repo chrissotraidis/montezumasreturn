@@ -7,6 +7,7 @@
    "kind": "wait",
    "seconds": 20
   },
+  {"kind": "assert_upper_right", "label": "montezuma.menu"},
   {
    "kind": "screenshot",
    "name": "Harkinian Pad landscape layout"
@@ -14,22 +15,22 @@
   {
    "kind": "hold",
    "name": "Walk with the stick",
-   "x": 0.17,
+   "x": 0.214,
    "y": 0.62,
    "seconds": 0.8
   },
   {
    "kind": "hold",
    "name": "Jump with A",
-   "x": 0.939,
-   "y": 0.8,
+   "x": 0.877,
+   "y": 0.74,
    "seconds": 0.2
   },
   {
    "kind": "hold",
    "name": "Strafe with C-right",
-   "x": 0.94,
-   "y": 0.52,
+   "x": 0.906,
+   "y": 0.488,
    "seconds": 0.5
   },
   {
@@ -87,11 +88,12 @@
    "kind": "wait",
    "seconds": 1.5
   },
+  {"kind": "assert_upper_right", "label": "montezuma.menu"},
   {
    "kind": "hold",
    "name": "Punch with Z",
    "x": 0.4,
-   "y": 0.78,
+   "y": 0.765,
    "seconds": 0.2
   },
   {

@@ -7,6 +7,7 @@
    "kind": "wait",
    "seconds": 25
   },
+  {"kind": "assert_upper_right", "label": "montezuma.menu"},
   {
    "kind": "screenshot",
    "name": "Harkinian Pad iPad layout"

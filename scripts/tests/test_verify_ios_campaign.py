@@ -34,6 +34,15 @@ class CampaignComparisonTest(unittest.TestCase):
         self.assertEqual(result["matched_ticks"], 2)
         self.assertTrue(result["matched_save"])
 
+    def test_legacy_reference_predates_enemy_counters(self):
+        trace = self.mobile / "campaign.csv"
+        trace.write_text("state,exit_flag,score,elapsed_ms,enemies_killed,enemy_total\n"
+                         "3,0,0,0,0,7\n4,1,1,50,3,7\n")
+        self.assertTrue(compare_mac_stage(self.record, self.stage)["matched_finish"])
+        (self.mac / "campaign.csv").write_text(trace.read_text().replace(",3,7", ",4,7"))
+        with self.assertRaisesRegex(ValueError, "enemies_killed"):
+            compare_mac_stage(self.record, self.stage)
+
     def test_rejects_divergent_gameplay(self):
         self.write_trace(self.mobile, 2, 50)
         with self.assertRaisesRegex(ValueError, "diverged after 1 matching ticks.*score"):

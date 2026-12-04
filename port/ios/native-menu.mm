@@ -479,27 +479,23 @@ void montezuma_menu_game(SDL_Window *window, int x, int y, bool always_show,
     UIView *view = controller(window).view;
     const int w = int(CGRectGetWidth(view.bounds)), h = int(CGRectGetHeight(view.bounds));
     const UIEdgeInsets safe = view.safeAreaInsets;
-    CGRect menu_frame = CGRectMake(x, y, 44, 44);
+    const CGFloat menu_size = w >= h && h >= 560 ? 38 : 44;
+    const CGRect menu_frame = CGRectMake(w - safe.right - menu_size - 8, safe.top + 8,
+                                         menu_size, menu_size);
     CGRect start_frame = CGRectMake(x, y + 52, 44, 44);
     if (h > w && w > 0) {
         // Keep Start in the same place while the original pause screen
         // replaces the expanded view above it.
-        const int top = int(view.safeAreaInsets.top);
+        const int top = int(safe.top) + montezuma_mobile::portrait_menu_strip;
         y = std::max(y, top + montezuma_mobile::portrait_height(w, h - top) + 12);
-        menu_frame = CGRectMake(x, y, 44, 44);
-        start_frame = CGRectMake(x, y + 52, 44, 44);
+        start_frame = CGRectMake(x, y, 44, 44);
     } else if (w > 0) {
-        // Harkinian Pad's landscape rules (harkinianpad docs/touch-controls-design.md):
-        // a 44-point ••• at top centre on iPhone, a 38-point one in the upper-right
-        // safe area on iPad, and Start beside the right rail at the accepted
-        // layout's position within the safe area.
+        // Start follows the touch layout's right-hand controls.
         const CGFloat sx = safe.left, sy = safe.top;
         const CGFloat sw = w - safe.left - safe.right, sh = h - safe.top - safe.bottom;
         if (h < 560) {
-            menu_frame = CGRectMake(w * .5 - 22, sy + 8, 44, 44);
             start_frame = CGRectMake(sx + sw * .8453 - 22, sy + sh * .1522 - 22, 44, 44);
         } else {
-            menu_frame = CGRectMake(w - safe.right - 38 - 8, sy + 8, 38, 38);
             start_frame = CGRectMake(sx + sw * .8664 - 27, sy + sh * .4663 - 27, 54, 54);
         }
     }

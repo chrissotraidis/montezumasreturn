@@ -5,6 +5,10 @@
 
 namespace montezuma_mobile {
 
+// Space above the portrait game image for the 44-point Settings button
+// and eight points of padding on either side.
+inline constexpr int portrait_menu_strip = 60;
+
 enum class View { Balanced, Fill, Original };
 
 struct Rect { double x, y, w, h; };

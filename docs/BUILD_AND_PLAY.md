@@ -129,14 +129,14 @@ Stopping in the middle of a level keeps your last save; the original game has no
 manual save slot.
 
 **On Mac**, the **•••** button sits in the upper-right safe area of the game window, and the same menu appears as **Game** in the menu bar.
-Opening it during play pauses in the original Pause menu first. It holds:
+Opening settings holds the game until you dismiss the menu or its dialog. Choose **Pause Game** to open the original Pause menu. The Mac menu includes:
 
 - **Display:** Resolution, Smooth Scaling, and Full Screen.
 - **Controls:** controller status and button and keyboard guides.
 - **Audio:** Master Volume, from Muted to 100%, with the same steps as iPhone and iPad.
 - **Help:** Choose Another Disc and About, then **Quit**.
 
-**On iPhone and iPad**, **•••** holds the game while it is open. It holds:
+**On iPhone and iPad**, **•••** stays in the upper-right safe area. iPhone supports both orientations, and iPad plays in landscape. In iPhone portrait the game image sits below the button, leaving the score visible. The menu pauses gameplay and includes:
 
 - **Display:** Game View, Resolution, and Smooth Scaling.
 - **Controls:** Edit Layout, Always Show, Auto-Hide, Touch Feedback, and the
@@ -144,7 +144,7 @@ Opening it during play pauses in the original Pause menu first. It holds:
 - **Audio:** master volume.
 - **Help** and **Stop Game**.
 
-**Start**, just below **•••**, opens the original Pause menu.
+The red **Start** button among the touch controls opens the original Pause menu.
 
 Before the game starts, the launcher's **•••** offers Start Game, Display (Game
 View and Resolution), Audio, Game Data & Saves, and Help, in the same native style.

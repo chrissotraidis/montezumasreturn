@@ -1,0 +1,109 @@
+diff --git a/host/boot.cpp b/host/boot.cpp
+--- a/host/boot.cpp
++++ b/host/boot.cpp
+@@ -26,6 +26,7 @@
+ 
+ #include <atomic>
+ #include <vector>
++#include <mutex>
+ 
+ namespace {
+ 
+@@ -146,7 +147,15 @@
+     fflush(stdout);
+ }
+ 
+-uint64_t g_clock_epoch_us = 0;
++// Native menu and lifecycle notifications and the guest scheduler can observe the
++// clock from different threads. Keep the pause reasons and times coherent.
++std::mutex g_guest_clock_lock;
++uint32_t g_guest_pause_start_ms = 0, g_guest_paused_ms = 0;
++unsigned g_guest_pause_reasons = 0;
++
++struct WallGuestMillis {
++    uint32_t wall, guest;
++};
+ // The offscreen display has the same 60 Hz mode reported by user32. Pace
+ // refreshes on its monotonic clock, independently of the guest clock pin:
+ // each actual present still advances that pin exactly once. Two refresh
+@@ -155,10 +164,15 @@
+ constexpr uint64_t kWindowPeriodNs = 1000000000ull / 60;
+ uint64_t g_window_next_ns = 0, g_primary_present_ns = 0;
+ uint32_t raw_millis() {
+-    uint64_t us = os_monotonic_ns() / 1000ull;
+-    if (!g_clock_epoch_us)
+-        g_clock_epoch_us = us;
+-    return (uint32_t)((us - g_clock_epoch_us) / 1000ull);
++    static const uint64_t epoch_us = os_monotonic_ns() / 1000ull;
++    const uint64_t us = os_monotonic_ns() / 1000ull;
++    return (uint32_t)((us - epoch_us) / 1000ull);
++}
++
++WallGuestMillis read_guest_wall_millis() {
++    std::lock_guard<std::mutex> lock(g_guest_clock_lock);
++    const uint32_t wall = raw_millis();
++    return {wall, (g_guest_pause_reasons ? g_guest_pause_start_ms : wall) - g_guest_paused_ms};
+ }
+ 
+ void report(FILE *out, bool abnormal) {
+@@ -246,9 +260,13 @@
+ 
+ uint32_t boot_time_source() {
+     boot_clock_poll();
+-    uint32_t t = host_time_source_is_pinned() ? host_pinned_clock_value() : raw_millis();
+-    if (!g_in_tick && t != g_last_tick_ms) {
+-        g_last_tick_ms = t;
++    const bool pinned = host_time_source_is_pinned();
++    const uint32_t pinned_time = pinned ? host_pinned_clock_value() : 0;
++    const auto [wall, t] = pinned ? WallGuestMillis{pinned_time, pinned_time}
++                                  : read_guest_wall_millis();
++    // A paused guest clock must not slow the host's own event heartbeat.
++    if (!g_in_tick && wall != g_last_tick_ms) {
++        g_last_tick_ms = wall;
+         g_in_tick = true;
+         boot_tick();
+         g_in_tick = false;
+@@ -675,7 +693,18 @@
+ }
+ 
+ uint32_t boot_guest_millis() {
+-    return host_time_source_is_pinned() ? host_pinned_clock_value() : raw_millis();
++    return host_time_source_is_pinned() ? host_pinned_clock_value() : read_guest_wall_millis().guest;
++}
++
++void boot_pause_guest_clock(BootGuestPause reason, bool pause) {
++    std::lock_guard<std::mutex> lock(g_guest_clock_lock);
++    const unsigned bit = static_cast<unsigned>(reason);
++    const unsigned next = pause ? (g_guest_pause_reasons | bit) : (g_guest_pause_reasons & ~bit);
++    if (next && !g_guest_pause_reasons)
++        g_guest_pause_start_ms = raw_millis();
++    else if (!next && g_guest_pause_reasons)
++        g_guest_paused_ms += raw_millis() - g_guest_pause_start_ms;
++    g_guest_pause_reasons = next;
+ }
+ 
+ void boot_note_primary_present() {
+diff --git a/host/boot.h b/host/boot.h
+--- a/host/boot.h
++++ b/host/boot.h
+@@ -101,14 +101,18 @@
+ // from a tick: it dispatches to the time source, which is what called it.
+ uint32_t boot_millis();
+ 
+-// The clock the GUEST sees. It is boot_millis() unless RECOMP_PIN_CLOCK
+-// pinned it, in which case it is the pinned counter instead. A host that times
++// The clock the GUEST sees. It excludes native and system holds, or returns
++// the pinned counter when RECOMP_PIN_CLOCK is set. A host that times
+ // its own actions against the game's behaviour - the smoke script does - has
+ // to use this one: on a pinned run the wall clock and the guest's clock are no
+ // longer the same thing, and a script timed by the wall would put its clicks
+ // at a different point of the game every run, which is the whole of what the
+ // pin exists to stop.
+ uint32_t boot_guest_millis();
++// Pause reasons can overlap and may be set from native lifecycle callbacks.
++// They do not alter wall-clock deadlines or pinned playback clocks.
++enum class BootGuestPause : unsigned { NativeMenu = 1, SystemInactive = 2 };
++void boot_pause_guest_clock(BootGuestPause reason, bool pause);
+ // Move a pinned clock on by one step. The host calls this exactly once per
+ // presented frame; nothing else calls it, and on an unpinned run it does
+ // nothing. See the comment on the pin in boot.cpp for why a frame is the unit.

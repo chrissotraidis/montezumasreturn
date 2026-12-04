@@ -49,7 +49,7 @@ The owner's [Harkinian Pad](https://github.com/chrissotraidis/harkinianpad) N64 
 
 - grip-first landscape layout: stick low left with a separate compact D-pad; A/B/Z triangle and a smaller C diamond on the right; L, R and Start on the lower rails; nothing over the center of the picture;
 - separate accepted phone and tablet layouts, not a scaled copy of one;
-- the permanent `•••` menu button: upper-right on iPad, top-center during iPhone gameplay, moved out of the way while the menu is open, and still available when gameplay controls are off;
+- the permanent `•••` menu button: upper-right on iPhone and iPad, moved out of the way while the menu is open, and still available when gameplay controls are off;
 - opening the menu removes the gameplay overlay and releases held input; closing it restores the overlay only when touch controls remain enabled;
 - dark translucent controls with thin light outlines, short labels, blue A, green B, red Start and amber C buttons, and a brighter pressed state;
 - customizable layout editor (move, 70–150% size, hide, reset, done), per-device storage, the Z latch, and the 25–100% opacity setting; and
