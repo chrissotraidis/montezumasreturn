@@ -14,6 +14,7 @@ NSString *const original_frame_key = @"MontezumaOriginalFrame";
 MacMenuState state;
 SDL_Window *owner;
 NSButton *button;
+NSTitlebarAccessoryViewController *compact_menu;
 NSMenu *popup;
 
 // AppKit tracks menus and runs alerts inside the host event pump. Their
@@ -215,8 +216,8 @@ NSWindow *native_window(SDL_Window *window) {
 }
 - (void)open:(NSButton *)sender {
     [self menuNeedsUpdate:popup];
-    const NSRect rect = [button.window convertRectToScreen:
-        [button convertRect:button.bounds toView:nil]];
+    const NSRect rect = [sender.window convertRectToScreen:
+        [sender convertRect:sender.bounds toView:nil]];
     const NSPoint below = NSMakePoint(NSMaxX(rect) - popup.size.width, NSMinY(rect) - 4);
     [popup popUpMenuPositioningItem:nil atLocation:below inView:nil];
 }
@@ -287,8 +288,25 @@ void montezuma_mac_menu_update(SDL_Window *window, const MacMenuState &next) {
     } else if (content.subviews.lastObject != button) {
         [content addSubview:button positioned:NSWindowAbove relativeTo:nil];
     }
+    // The rightmost score digits can sit within 46 points of the edge in
+    // compact windows. Use the title bar there so both game views stay legible.
+    const bool compact = !state.fullscreen && NSWidth(content.bounds) < 768;
+    if (compact && !compact_menu) {
+        NSButton *title_button = [NSButton buttonWithImage:button.image target:menu_target
+                                                    action:@selector(open:)];
+        title_button.accessibilityIdentifier = @"montezuma.menu";
+        title_button.accessibilityLabel = button.accessibilityLabel;
+        title_button.toolTip = button.toolTip;
+        title_button.bezelStyle = NSBezelStyleTexturedRounded;
+        title_button.frame = NSMakeRect(0, 0, 38, 24);
+        compact_menu = [NSTitlebarAccessoryViewController new];
+        compact_menu.layoutAttribute = NSLayoutAttributeRight;
+        compact_menu.view = title_button;
+        [native addTitlebarAccessoryViewController:compact_menu];
+    }
+    compact_menu.hidden = !compact || state.captured;
     owner = window;
-    button.hidden = state.captured;
+    button.hidden = compact || state.captured;
 }
 
 MacMenuAction montezuma_mac_menu_take_action() {
