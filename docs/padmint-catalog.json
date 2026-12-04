@@ -16,8 +16,8 @@
   "notes": "The player's U.S. V1.29W disc supplies the data for a personal build. Apple apps request the same ISO on first launch.",
   "before_build": {
     "commands": [
-      "brew install cmake ninja bison sevenzip openjdk@17 python@3.13 rustup llvm@20",
-      "rustup-init -y"
+      "brew install cmake ninja bison sevenzip openjdk@17 python@3.13 llvm@20",
+      "command -v rustup >/dev/null || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
     ]
   },
   "manifest": null,

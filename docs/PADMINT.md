@@ -5,17 +5,25 @@ The repository stays private until the owner decides to publish it.
 
 ## Test the private recipe
 
-On an Apple Silicon Mac with access to this repository, clone the game and PadMint. In a private working copy of PadMint, copy [the prepared catalog entry](padmint-catalog.json) to `catalog/montezumasreturn.json`. It lets the stock player check exercise the same catalog flow that players will use after listing. Keep this entry local.
+Use an Apple Silicon Mac with access to the private game repository. For Apple builds install the [Apple prerequisites](BUILD_AND_PLAY.md#get-montezumas-return). For cartridges use the [N64 prerequisites](BUILD_AND_PLAY.md#build-the-n64-roms).
 
-Install the prerequisites in that entry and open Xcode once with the iOS platform installed. From the PadMint working copy, set the two paths below, then run the target you want:
+From a new working directory, clone the source and the tested PadMint release. The catalog copy is local to this checkout.
 
 ```sh
-game=/absolute/path/to/montezumasreturn
-disc="/absolute/path/to/Montezuma's Return! (USA).iso"
+git clone https://github.com/chrissotraidis/montezumasreturn.git
+git clone --branch v0.6.14 --depth 1 https://github.com/chrissotraidis/padmint.git
+game="$PWD/montezumasreturn"
+cd padmint
 cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
-scripts/player-check.sh montezumasreturn n64 "$disc" "$game"
-scripts/player-check.sh montezumasreturn macos "$disc" "$game"
-scripts/player-check.sh montezumasreturn ios "$disc" "$game"
+```
+
+In that same Terminal, choose **one** target: `n64`, `macos` or `ios`. Set the path to your ISO, check the setup, then build:
+
+```sh
+target=n64
+disc="/path/to/your disc.iso"
+/usr/bin/python3 -m padmint doctor montezumasreturn --repo "$game" --target "$target" &&
+scripts/player-check.sh montezumasreturn "$target" "$disc" "$game"
 ```
 
 Each check clones the game commit into a fresh folder, verifies the disc, and prints the personal build path. The N64 build uses Homebrew LLVM for the cartridge symbol table and installs its cross compiler on first use. A compatible existing libdragon SDK can be selected with `N64_INST`.
@@ -35,7 +43,7 @@ disc, links it at `ref/`, and runs the normal build:
 
 The first Apple build downloads Recomp Toolkit and Ghidra 11.1.2 and translates the
 game, so it needs Xcode, Homebrew's `cmake ninja bison sevenzip openjdk@17
-python@3.13 rustup`, and about 15 GB. Built copies contain translated game code
+python@3.13`, a Rust toolchain installed through rustup, and about 15 GB. Built copies contain translated game code
 and are never published.
 
 ## December 3 private release rehearsal

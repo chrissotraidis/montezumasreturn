@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "montezumasreturn",
   "name": "Montezuma's Return!",
-  "game": "Montezuma's Return! (Windows, U.S. V1.29W) via ahead-of-time x86 recompilation",
+  "game": "Montezuma's Return! (Windows, U.S. V1.29W)",
   "kind": "disc-translation",
   "status": "experimental",
   "inputs": [
@@ -102,11 +102,16 @@
       {
         "name": "python3",
         "version_args": [
-          "--version"
+          "-c",
+          "import shutil, subprocess, sys; py = shutil.which('python3.13') or sys.executable; subprocess.run([py, '-c', 'import tomllib, sys; print(sys.version.split()[0])'], check=True)"
         ],
-        "min_version": "3.11",
         "player": true,
-        "note": "brew install python@3.13"
+        "note": "brew install python@3.13",
+        "label": "Python 3.11+ for Apple builds",
+        "targets": [
+          "ios",
+          "macos"
+        ]
       },
       {
         "name": "cmake",
@@ -144,7 +149,7 @@
           "--version"
         ],
         "player": true,
-        "note": "brew install rustup, then run rustup-init",
+        "note": "Install Rust using rustup.rs, then open a new Terminal.",
         "targets": [
           "ios",
           "macos"
@@ -184,11 +189,37 @@
           "n64"
         ],
         "note": "brew install python@3.13"
+      },
+      {
+        "name": "rustup",
+        "version_args": [
+          "which",
+          "cargo"
+        ],
+        "player": true,
+        "targets": [
+          "ios"
+        ],
+        "note": "Install Rust using rustup.rs and select a toolchain with rustup default stable."
+      },
+      {
+        "name": "xcrun",
+        "label": "macOS SDK",
+        "version_args": [
+          "--sdk",
+          "macosx",
+          "--show-sdk-path"
+        ],
+        "player": true,
+        "targets": [
+          "n64"
+        ],
+        "note": "Install Xcode Command Line Tools with xcode-select --install."
       }
     ]
   },
   "publication": {
     "public_binaries": false,
-    "reason": "Personal builds contain code translated from the player's disc."
+    "reason": "Personal builds contain code or assets derived from the player's disc."
   }
 }

@@ -31,6 +31,11 @@ fi
 export SDKROOT
 SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
 mkdir -p "$kit_output" "$(dirname "$kit")"
+manifest=$(mktemp "$kit_output/disc-manifest.XXXXXX")
+trap 'rm -f "$manifest"' EXIT
+"$py" scripts/inventory_inputs.py --extract "$root/local/retail-us" > "$manifest"
+mv "$manifest" "$kit_output/disc-manifest.json"
+trap - EXIT
 
 kit_url=$("$py" -c 'import json; print(json.load(open("third_party/deps.lock.json"))["recomp-toolkit"]["repository"])')
 kit_revision=$("$py" -c 'import json; print(json.load(open("third_party/deps.lock.json"))["recomp-toolkit"]["revision"])')
@@ -61,7 +66,6 @@ else
 fi
 "$py" scripts/apply_toolkit_patches.py "$kit" "${patches[@]}"
 
-"$py" scripts/inventory_inputs.py --extract "$root/local/retail-us" > "$kit_output/disc-manifest.json"
 if [[ ! -d "$play" ]]; then
     temporary=$(mktemp -d "$root/local/play-us.XXXXXX")
     trap 'rm -rf "$temporary"' EXIT
