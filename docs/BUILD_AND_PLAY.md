@@ -136,7 +136,7 @@ Opening settings holds the game until you dismiss the menu or its dialog. Choose
 - **Audio:** Master Volume, from Muted to 100%, with the same steps as iPhone and iPad.
 - **Help:** Choose Another Disc and About, then **Quit**.
 
-**On iPhone and iPad**, **•••** stays in the upper-right safe area in portrait and landscape. In portrait the game image sits below the button, leaving the score visible. The menu pauses gameplay and includes:
+**On iPhone and iPad**, **•••** stays in the upper-right safe area. iPhone supports both orientations, and iPad plays in landscape. In iPhone portrait the game image sits below the button, leaving the score visible. The menu pauses gameplay and includes:
 
 - **Display:** Game View, Resolution, and Smooth Scaling.
 - **Controls:** Edit Layout, Always Show, Auto-Hide, Touch Feedback, and the

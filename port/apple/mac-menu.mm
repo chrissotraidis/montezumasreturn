@@ -18,12 +18,16 @@ NSMenu *popup;
 // lifetimes can overlap when a menu command opens a modal dialog.
 unsigned modal_depth = 0;
 void begin_modal() {
-    if (modal_depth++ == 0)
+    if (modal_depth++ == 0) {
         boot_pause_guest_clock(BootGuestPause::NativeMenu, true);
+        host_audio_pause(true);
+    }
 }
 void end_modal() {
-    if (--modal_depth == 0)
+    if (--modal_depth == 0) {
         boot_pause_guest_clock(BootGuestPause::NativeMenu, false);
+        host_audio_pause(false);
+    }
 }
 NSModalResponse run_alert(NSAlert *alert) {
     begin_modal();

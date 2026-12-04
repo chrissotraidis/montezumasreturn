@@ -205,10 +205,10 @@ scripts/ios_ui/run.py --udid "$SIM_UDID" --plan scripts/ios_ui/ipad-temple-lifec
 The Harkinian Pad controls have their own plans: `iphone-harkinian-touch.json`
 for iPhone 17 Pro and `ipad-harkinian-touch.json` for iPad Pro 13-inch (M5).
 Launch Temple directly with the same `RECOMP_GUEST_ARGS` and `RECOMP_KEYPAD`
-settings, then run the plan. Each plan walks with the stick, jumps with A,
+settings and a writable `MONTE_CAMPAIGN_TRACE` file. Wait for the opening movie to finish and for Max to land in NGCAVE before running the plan. Each plan walks with the stick, jumps with A,
 opens **•••**, which should hide the gameplay controls, resumes, and pauses and
 resumes with the red Start. The iPhone plan also strafes with C-right and
-punches with Z in portrait. Earlier plans that tap GalaxyPad coordinates
+punches with Z in portrait. After the last touch, check the original key presses and releases with `python3 scripts/ios_ui/verify_harkinian_touch.py iphone /path/to/campaign.csv` (use `ipad` for the tablet plan). Earlier plans that tap GalaxyPad coordinates
 describe the previous layout.
 
 On Xcode 26.6 with the iOS 26.5 Simulator, the test runner on the development Mac sometimes stayed stopped when Xcode logged `DTServiceHubClient failed to bless service hub`. If that occurs, rerun with `--resume-stalled-runner`. It sends `SIGCONT` only when the Xcode log contains that error and the exact test-runner executable on the selected Simulator is stopped.
