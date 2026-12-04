@@ -63,7 +63,7 @@ The Mac app passed strict recursive code-signature and arm64 checks. The unsigne
 - **N64 build from Terminal.** With an installed libdragon SDK and ares unavailable, a caller outside the checkout supplied relative ISO and output paths containing spaces. The builder produced both games for both Android emulators. All 26 ZIP manifest hashes passed. The four mounted game filesystems matched the earlier private release, and the four linked program images matched the earlier PadMint build using the same installed SDK. An unsupported ISO, an existing output ZIP and a missing LLVM resolver each stopped the build with a diagnostic.
 - **Mac gameplay.** The newly packaged Mac app ran Temple from the verified ISO with a fresh private profile and recorded 925 live gameplay updates in 18 seconds. The earlier three-target rehearsal recorded 967 updates and zero audio starvation events.
 - **iPhone Simulator.** A fresh iPhone 17 Pro Simulator (iOS 26.5) imported a user-supplied ISO through the launcher's Verify & Import action. All 154 files matched the audited disc manifest. An XCTest touch sequence created a player, chose Temple and entered NGCAVE. The game recorded 3,590 live Temple updates. Screenshots and the imported disc stayed in private storage.
-- **Source distribution.** The extracted source passed 245 core tests and 12 script tests in the Python environment created by the N64 setup. The audit examined 6,875 distinct path and blob entries across 1,728 commits reachable from 338 remote branch and tag refs at the time of review. It reported zero issues. GitHub release attachments are outside that audit and the existing private ROM prerelease still needs separate handling before publication.
+- **Source distribution.** The extracted source passed 245 core tests and 12 script tests in the Python environment created by the N64 setup. The audit examined 6,875 distinct path and blob entries across 1,728 commits reachable from 338 remote branch and tag refs at the time of review. It reported zero issues. GitHub release attachments were reviewed separately. The old Temple ROM prerelease has since been archived privately and removed from GitHub.
 
 ## December 3 private release rehearsal
 
@@ -132,12 +132,10 @@ The [prepared catalog JSON](padmint-catalog.json) declares the three targets, th
 
 ## Before public release
 
-1. While the repository is private, inventory the GitHub releases, attachments, branches and review material. The existing Temple review prerelease contains a playable ROM and emulator previews. Keep that material private when choosing a source-only publication path. Audit the candidate before any visibility change with
-   `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json`.
-2. From PadMint's current `main`, run
-   `scripts/player-check.sh montezumasreturn ios ISO CHECKOUT` and the same for
-   `macos` and `n64`, with this repository's clean checkout.
-3. After owner approval, publish the audited source. Tag a source-only release that carries `padmint.json`; releases publish no app.
-4. With the owner’s approval for the public catalog, add the entry above to PadMint in its own PR, run
-   `scripts/audit-catalog.py`, and release PadMint.
-5. After publication, repeat the three player checks without the checkout argument so PadMint selects the public release and catalog by itself.
+The November 24 Temple ROM prerelease was removed. Its release metadata, review ZIP and checksum were archived privately. Both downloads matched GitHub’s SHA-256 digests, and every ZIP member passed its integrity check. The historical source tag remains.
+
+1. Keep the game private for the hardware playtest. [Physical N64 test](BUILD_AND_PLAY.md#physical-n64-playtest)
+2. Immediately before publication, repeat the source audit against the release commit and inspect any newly added GitHub attachments. Use `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json` from a checkout with the private manifest.
+3. When the owner approves public access, publish the audited source and make the source-only beta the latest regular GitHub release. PadMint follows `/releases/latest`. Its two release assets are `montezumasreturn-padmint.json` (the tagged commit’s exact `padmint.json`) and `SHA256SUMS`, which lists that filename and its SHA-256. A GitHub draft is for private staging.
+4. Add [the prepared game entry](padmint-catalog.json) to the PadMint catalog, run `python3 scripts/audit-catalog.py --game montezumasreturn`, and ship the catalog in a PadMint release.
+5. Run `scripts/player-check.sh montezumasreturn TARGET ISO` for each of `macos`, `ios` and `n64` from the released PadMint with fresh homes. Omitting the checkout argument exercises discovery, source download and local compilation as a public player.
