@@ -1,5 +1,17 @@
 # Current status
 
+## Release readiness · December 11, 2026
+
+The source beta is staged as a private GitHub draft. The Mac and iOS Simulator campaigns have reached the ending. A physical iPad Pro passed disc import, touch controls and Temple gameplay. In ares, the N64 campaign cleared all nine stages and their bonuses and restored the bonus records after a cold boot. See the [test record](BETA_RELEASE_RECORD.md).
+
+Before release:
+
+- Test the campaign on a real N64 with a flash cartridge and Expansion Pak. Check controller response, sound and pacing, then save to a Controller Pak, power off and reload. [Console test steps](BUILD_AND_PLAY.md#physical-n64-playtest)
+- Check the release candidate on a physical iPhone and iPad. Record the build and device alongside disc import, touch and controller input, pause, background/resume and save reload results.
+- Run the three [PadMint player checks and source audit](PADMINT.md#before-public-release). Public access and release publication require owner approval.
+
+## Prior test results
+
 **All nine bonuses earned from New Game.** In ares on macOS, one cartridge cleared all 18 stages perfectly. All 2,458 checkpoints matched the host. A cold process restored all nine 100% bonus records and reopened BA with matching CRC `faee79f7`. [Full campaign receipt](evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)
 
 **Halls bonus earned in ares.** Halls cleared 69/69, BA cleared 48/48 and a cold Pak reopened BA with matching CRC `3afc3370`. The Spikes, Monkey, Circus and Lair standalone perfect routes matched the host on every tick in ares. [Halls and standalone results](evidence/N5/live-campaign-chain/RESULT.md#halls-bonus-earned-from-new-game-in-ares)

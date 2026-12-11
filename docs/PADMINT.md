@@ -135,7 +135,15 @@ The [prepared catalog JSON](padmint-catalog.json) declares the three targets, th
 The November 24 Temple ROM prerelease was removed. Its release metadata, review ZIP and checksum were archived privately. Both downloads matched GitHub’s SHA-256 digests, and every ZIP member passed its integrity check. The historical source tag remains.
 
 1. Keep the game private for the hardware playtest. [Physical N64 test](BUILD_AND_PLAY.md#physical-n64-playtest)
-2. Immediately before publication, repeat the source audit against the release commit and inspect any newly added GitHub attachments. Use `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json` from a checkout with the private manifest.
-3. When the owner approves public access, publish the audited source and make the source-only beta the latest regular GitHub release. PadMint follows `/releases/latest`. Its two release assets are `montezumasreturn-padmint.json` (the tagged commit’s exact `padmint.json`) and `SHA256SUMS`, which lists that filename and its SHA-256. A GitHub draft is for private staging.
-4. Add [the prepared game entry](padmint-catalog.json) to the PadMint catalog, run `python3 scripts/audit-catalog.py --game montezumasreturn`, and ship the catalog in a PadMint release.
-5. Run `scripts/player-check.sh montezumasreturn TARGET ISO` for each of `macos`, `ios` and `n64` from the released PadMint with fresh homes. Omitting the checkout argument exercises discovery, source download and local compilation as a public player.
+2. Before tagging, run the following from PadMint’s current `main` on an Apple Silicon Mac. Set `ISO` to the absolute path of the retail disc image and `GAME_CHECKOUT` to the clean checkout at the exact game commit to tag. The script uses Apple’s Python and an empty PadMint folder for each check. Fix any failure before tagging.
+
+   ```sh
+   (for target in macos ios n64; do
+     scripts/player-check.sh montezumasreturn "$target" "$ISO" "$GAME_CHECKOUT" || exit 1
+   done)
+   ```
+
+3. Immediately before publication, repeat the source audit against the release commit and inspect any newly added GitHub attachments. Use `python3 scripts/audit_source_snapshot.py --history HEAD --retail-manifest local/retail-us/.manifest.json` from a checkout with the private manifest.
+4. When the owner approves public access, publish the audited source and make the source-only beta the latest regular GitHub release. PadMint follows `/releases/latest`. Its two release assets are `montezumasreturn-padmint.json` (the tagged commit’s exact `padmint.json`) and `SHA256SUMS`, which lists that filename and its SHA-256. A GitHub draft is for private staging.
+5. Add [the prepared game entry](padmint-catalog.json) to the PadMint catalog, run `python3 scripts/audit-catalog.py --game montezumasreturn`, and ship the catalog in a PadMint release.
+6. After publication and catalog availability, repeat all three checks from PadMint’s current `main` with `scripts/player-check.sh montezumasreturn TARGET "$ISO"`, omitting the checkout argument. Confirm that public discovery, download and local compilation pass for each target before announcing the release.

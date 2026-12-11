@@ -1,5 +1,7 @@
 # Resume here
 
+For the current hardware tests and publication steps, start with [release readiness](STATUS.md). The dated results below document earlier builds.
+
 **All nine bonuses earned from New Game.** In ares on macOS, one cartridge cleared all 18 stages perfectly. All 2,458 checkpoints matched the host. A cold process restored all nine 100% bonus records and reopened BA with matching CRC `faee79f7`. [Full campaign receipt](evidence/N5/live-campaign-chain/RESULT.md#all-nine-bonuses-earned-in-one-new-game-in-ares)
 
 **Halls bonus earned in ares.** Halls cleared 69/69, BA cleared 48/48 and a cold Pak reopened BA with matching CRC `3afc3370`. The Spikes, Monkey, Circus and Lair standalone perfect routes matched the host on every tick in ares. [Halls and standalone results](evidence/N5/live-campaign-chain/RESULT.md#halls-bonus-earned-from-new-game-in-ares)
