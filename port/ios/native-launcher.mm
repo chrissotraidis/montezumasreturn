@@ -67,7 +67,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     cfg.baseForegroundColor = primary ? ink() : ivory();
     cfg.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) {
         NSMutableDictionary *attributes = [incoming mutableCopy];
-        attributes[NSFontAttributeName] = scaled(16, UIFontWeightSemibold, UIFontTextStyleBody);
+        attributes[NSFontAttributeName] = scaled(18, UIFontWeightSemibold, UIFontTextStyleBody);
         return attributes;
     };
     UIBackgroundConfiguration *bg = [UIBackgroundConfiguration clearConfiguration];
@@ -79,7 +79,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     UIButton *button = [UIButton buttonWithConfiguration:cfg
         primaryAction:[UIAction actionWithHandler:^(__kindof UIAction *) { run(); }]];
     button.accessibilityIdentifier = identifier;
-    [button.heightAnchor constraintGreaterThanOrEqualToConstant:49].active = YES;
+    [button.heightAnchor constraintGreaterThanOrEqualToConstant:54].active = YES;
     return button;
 }
 } // namespace
@@ -90,14 +90,11 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     CAGradientLayer *_shade;
     UIScrollView *_scroll;
     UILabel *_headerName;
-    UILabel *_headerEdition;
     UIView *_field;
     UIStackView *_composition;
-    UIStackView *_brand;
     UILabel *_wordmark;
-    UILabel *_tagline;
-    UIView *_brandSpace;
-    NSLayoutConstraint *_brandSpaceHeight;
+    NSLayoutConstraint *_compositionWidth;
+    NSLayoutConstraint *_compositionCenter;
     UIView *_card;
     UIStackView *_cardBody;
     UIStackView *_cardHead;
@@ -124,7 +121,6 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     bool _lastCancel;
     bool _lastRetry;
     bool _wide;
-    bool _laidOut;
     bool _actionsFirst;
     bool _detectedFirst;
 }
@@ -150,17 +146,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _headerName = eyebrow(@"MONTEZUMA’S RETURN!", gold());
     _headerName.accessibilityLabel = @"Montezuma’s Return!";
     _headerName.accessibilityTraits |= UIAccessibilityTraitHeader;
-    _headerEdition = eyebrow(@"THE RETAIL EDITION", muted());
-    _headerEdition.isAccessibilityElement = NO;
-    UIStackView *header = stack(@[_headerName, _headerEdition], UILayoutConstraintAxisHorizontal, 12);
-    header.alignment = UIStackViewAlignmentCenter;
-    header.distribution = UIStackViewDistributionEqualSpacing;
-    header.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:header];
-
-    UIView *rail = rule();
-    rail.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:rail];
+    _headerName.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_headerName];
 
     _scroll = [UIScrollView new];
     _scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
@@ -171,8 +158,6 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _field.translatesAutoresizingMaskIntoConstraints = NO;
     [_scroll addSubview:_field];
 
-    UILabel *kicker = eyebrow(@"THE ORIGINAL ADVENTURE", gold());
-    kicker.isAccessibilityElement = NO;
     _wordmark = label(52, UIFontWeightHeavy, UIFontTextStyleLargeTitle, ivory());
     NSMutableAttributedString *wordmark = [[NSMutableAttributedString alloc] initWithString:@"Montezuma’s\nReturn!"];
     [wordmark addAttribute:NSForegroundColorAttributeName value:gold()
@@ -180,18 +165,13 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _wordmark.attributedText = wordmark;
     _wordmark.accessibilityLabel = @"Montezuma’s Return!";
     _wordmark.accessibilityTraits |= UIAccessibilityTraitHeader;
-    _wordmark.adjustsFontSizeToFitWidth = YES;
-    _wordmark.minimumScaleFactor = .55;
     _wordmark.numberOfLines = 2;
-    _tagline = label(15, UIFontWeightRegular, UIFontTextStyleSubheadline, muted());
-    _tagline.text = @"Ancient temples. Deadly traps.\nOne very good reason to jump.";
-    _brandSpace = [UIView new];
-    _brandSpace.hidden = YES;
-    _brandSpaceHeight = [_brandSpace.heightAnchor constraintEqualToConstant:140];
-    _brandSpaceHeight.priority = UILayoutPriorityRequired - 1;
-    _brandSpaceHeight.active = YES;
-    _brand = stack(@[kicker, _wordmark, _tagline, _brandSpace], UILayoutConstraintAxisVertical, 10);
-    [_brand setCustomSpacing:13 afterView:_wordmark];
+    _wordmark.textAlignment = NSTextAlignmentCenter;
+    _wordmark.lineBreakMode = NSLineBreakByClipping;
+    _wordmark.layer.shadowColor = UIColor.blackColor.CGColor;
+    _wordmark.layer.shadowOpacity = .7;
+    _wordmark.layer.shadowOffset = CGSizeMake(0, 3);
+    _wordmark.layer.shadowRadius = 6;
 
     _card = [UIView new];
     _card.backgroundColor = stone();
@@ -213,7 +193,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _title = label(24, UIFontWeightBold, UIFontTextStyleTitle2, ivory());
     _title.accessibilityTraits |= UIAccessibilityTraitHeader;
     _body = label(15, UIFontWeightRegular, UIFontTextStyleSubheadline, muted());
-    _footnote = label(12, UIFontWeightMedium, UIFontTextStyleFootnote, muted());
+    _footnote = label(14, UIFontWeightMedium, UIFontTextStyleFootnote, muted());
     _candidate = label(14, UIFontWeightSemibold, UIFontTextStyleFootnote, ivory());
     _candidate.accessibilityIdentifier = @"montezuma.discFilename";
     _candidate.lineBreakMode = NSLineBreakByTruncatingMiddle;
@@ -235,29 +215,26 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     _cardBody.translatesAutoresizingMaskIntoConstraints = NO;
     [_card addSubview:_cardBody];
 
-    _composition = stack(@[_brand, _card], UILayoutConstraintAxisVertical, 24);
+    _composition = stack(@[_wordmark, _card], UILayoutConstraintAxisVertical, 24);
     _composition.translatesAutoresizingMaskIntoConstraints = NO;
     [_field addSubview:_composition];
 
     UILayoutGuide *safe = self.safeAreaLayoutGuide;
     UILayoutGuide *content = _scroll.contentLayoutGuide;
     UILayoutGuide *frame = _scroll.frameLayoutGuide;
-    NSLayoutConstraint *fillWidth = [_composition.widthAnchor constraintEqualToAnchor:_field.widthAnchor constant:-40];
-    fillWidth.priority = UILayoutPriorityDefaultHigh;
+    _compositionWidth = [_composition.widthAnchor constraintEqualToConstant:320];
+    _compositionCenter = [_composition.centerXAnchor constraintEqualToAnchor:_field.centerXAnchor];
     NSLayoutConstraint *centerY = [_composition.centerYAnchor constraintEqualToAnchor:_field.centerYAnchor];
     centerY.priority = UILayoutPriorityDefaultHigh;
     NSLayoutConstraint *fitHeight = [_field.heightAnchor constraintEqualToAnchor:frame.heightAnchor];
     fitHeight.priority = UILayoutPriorityDefaultLow;
 
     [NSLayoutConstraint activateConstraints:@[
-        [header.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:20],
-        [header.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-68],
-        [header.topAnchor constraintEqualToAnchor:safe.topAnchor constant:12],
-        [header.heightAnchor constraintEqualToConstant:44],
-        [rail.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:4],
-        [rail.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:20],
-        [rail.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-20],
-        [_scroll.topAnchor constraintEqualToAnchor:rail.bottomAnchor],
+        [_headerName.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:20],
+        [_headerName.trailingAnchor constraintLessThanOrEqualToAnchor:safe.trailingAnchor constant:-68],
+        [_headerName.topAnchor constraintEqualToAnchor:safe.topAnchor constant:12],
+        [_headerName.heightAnchor constraintEqualToConstant:44],
+        [_scroll.topAnchor constraintEqualToAnchor:safe.topAnchor constant:56],
         [_scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [_scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [_scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
@@ -267,9 +244,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         [_field.bottomAnchor constraintEqualToAnchor:content.bottomAnchor],
         [_field.widthAnchor constraintEqualToAnchor:frame.widthAnchor],
         [_field.heightAnchor constraintGreaterThanOrEqualToAnchor:frame.heightAnchor], fitHeight,
-        [_composition.centerXAnchor constraintEqualToAnchor:_field.centerXAnchor],
-        [_composition.leadingAnchor constraintGreaterThanOrEqualToAnchor:_field.leadingAnchor constant:20],
-        [_composition.widthAnchor constraintLessThanOrEqualToConstant:900], fillWidth, centerY,
+        _compositionWidth, _compositionCenter, centerY,
         [_composition.topAnchor constraintGreaterThanOrEqualToAnchor:_field.topAnchor constant:18],
         [_composition.bottomAnchor constraintLessThanOrEqualToAnchor:_field.bottomAnchor constant:-18],
         [_medallion.widthAnchor constraintEqualToConstant:47],
@@ -281,7 +256,7 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         [_cardBody.topAnchor constraintEqualToAnchor:_card.topAnchor constant:17],
         [_cardBody.bottomAnchor constraintEqualToAnchor:_card.bottomAnchor constant:-17]
     ]];
-    _brandWidth = [_brand.widthAnchor constraintEqualToAnchor:_composition.widthAnchor multiplier:.41];
+    _brandWidth = [_wordmark.widthAnchor constraintEqualToAnchor:_composition.widthAnchor multiplier:.46];
     [self registerForTraitChanges:@[UITraitPreferredContentSizeCategory.class]
         withHandler:^(__kindof id<UITraitEnvironment> view, UITraitCollection *) {
             MonteLauncherView *launcher = (MonteLauncherView *)view;
@@ -296,7 +271,10 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
     const CGFloat height = CGRectGetHeight(self.bounds);
     const bool accessibility = UIContentSizeCategoryIsAccessibilityCategory(
         self.traitCollection.preferredContentSizeCategory);
-    const bool wide = !accessibility && width >= 640;
+    // The right side of the temple artwork has clear space for the title
+    // and the disc controls. Short landscape phones need both side by side.
+    const bool tablet = !accessibility && width >= 900 && height >= 600;
+    const bool wide = !tablet && !accessibility && width >= 640;
     const bool tall = CGRectGetWidth(self.bounds) < height;
     _art.frame = CGRectMake(0, 0, CGRectGetWidth(self.bounds), tall ? height * .62 : height);
     _shade.frame = _art.frame;
@@ -305,11 +283,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         (__bridge id)[ink() colorWithAlphaComponent:tall ? .36 : .21].CGColor,
         (__bridge id)[ink() colorWithAlphaComponent:tall ? 1 : .63].CGColor];
     _shade.locations = tall ? @[@0, @.19, @.49, @1] : @[@0, @.15, @.60, @1];
-    // On small screens, large text is for the disc task. The compact header
-    // preserves the title without putting a second title and tagline above it.
-    _brand.hidden = accessibility;
-    _headerEdition.hidden = accessibility;
-    _headerName.isAccessibilityElement = accessibility;
+    _wordmark.hidden = accessibility;
+    _headerName.hidden = !accessibility;
     const bool discScreen = _hasStage && (_stage == MonteLauncherStage::Missing ||
         _stage == MonteLauncherStage::Ready || _stage == MonteLauncherStage::Damaged);
     const bool actionsFirst = accessibility && discScreen;
@@ -328,21 +303,25 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         [_cardBody insertArrangedSubview:_body atIndex:index];
         [_cardBody setCustomSpacing:14 afterView:_body];
     }
-    _brandSpaceHeight.constant = std::fmin(164, height * .20);
-    _brandSpace.hidden = !wide || height < 530 || accessibility;
-    if (!_laidOut || _wide != wide) {
-        _laidOut = true;
+    const CGFloat column = tablet ? std::fmin(560, width * .46) :
+        std::fmax(1, std::fmin(900, width - 40));
+    _compositionWidth.constant = column;
+    _compositionCenter.constant = tablet ? width * .22 : 0;
+    if (_wide != wide) {
         _wide = wide;
         _brandWidth.active = NO;
         _composition.axis = wide ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
         _composition.alignment = wide ? UIStackViewAlignmentCenter : UIStackViewAlignmentFill;
-        _composition.spacing = wide ? 30 : 22;
         _brandWidth.active = wide;
-        const CGFloat size = wide ? 53 : 50;
-        UIFont *face = [UIFont fontWithName:@"Copperplate-Bold" size:size] ?:
-            [UIFont boldSystemFontOfSize:size];
-        _wordmark.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleLargeTitle] scaledFontForFont:face];
     }
+    _composition.spacing = tablet ? 32 : 20;
+    // Fit the longer line explicitly so the name always breaks before Return!
+    UIFont *face = [UIFont fontWithName:@"Copperplate-Bold" size:84] ?: [UIFont boldSystemFontOfSize:84];
+    CGFloat nameWidth = [@"Montezuma’s" sizeWithAttributes:@{NSFontAttributeName:face}].width;
+    CGFloat size = std::fmax(1, std::floor(84 * (wide ? column * .46 : column) / (nameWidth + 2)));
+    UIFont *font = [face fontWithSize:std::fmin(84, size)];
+    if (![_wordmark.font isEqual:font])
+        _wordmark.font = font;
 }
 
 - (void)addControl:(NSString *)title symbol:(NSString *)symbol id:(NSString *)identifier
@@ -422,9 +401,9 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         case Stage::Ready:
             accent = jade();
             symbol = @"checkmark.seal.fill";
-            chapter = @"02  /  READY TO PLAY";
+            chapter = @"";
             title = @"Disc verified";
-            body = @"Your original game disc is installed and ready.";
+            body = @"";
             note = @"U.S. retail edition  ·  V1.29W";
             [self addControl:@"Start Game" symbol:@"play.fill" id:@"montezuma.start"
                       action:Action::StartGame primary:true];
@@ -461,6 +440,8 @@ UIButton *control(NSString *title, NSString *symbol, NSString *identifier, bool 
         _chapter.attributedText = [[NSAttributedString alloc] initWithString:chapter
             attributes:@{NSKernAttributeName:@1.8}];
         _chapter.textColor = accent;
+        _chapter.hidden = !chapter.length;
+        _body.hidden = !body.length;
         _title.text = title;
         _body.text = body;
         _footnote.text = note;

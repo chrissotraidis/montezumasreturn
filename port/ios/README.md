@@ -25,13 +25,22 @@ open. They use the owner's [Harkinian Pad](https://github.com/chrissotraidis/har
 N64 overlay: translucent dark buttons with white rims, a blue A, green B,
 yellow C buttons, and a red ▶ for Start. The stick walks and turns, the C
 buttons strafe and look, A jumps, B kicks, and Z punches (see
-[the decision](../../docs/DECISIONS.md)). A layout saved with **Edit Layout**
-before this change stays in use until you choose **Reset**. Connect a controller or
+[the decision](../../docs/DECISIONS.md)). Connect a controller or
 hardware keyboard and mouse to use the same bindings as on Mac. Choose
 **••• → Controls → Always Show** to keep touch controls with hardware attached.
 The stick, D-pad and Z sit on the left. A, B and the C buttons sit on the right.
-Positions are fractions of the safe area, taken from Harkinian Pad's accepted
-iPhone and iPad layouts.
+
+On iPad, open **••• → Controls → Edit Layout**. Drag any arrow or the space
+between arrows to move its whole group. Pinch or tap **Size −** or **Size +**
+to resize all four directions together. The highlighted outline shows what
+will move. Tap **Snap** to turn alignment guides on or off. **More** holds
+layout and individual button options. **Done** saves and **Cancel** drops
+unsaved edits. **Reset → Restore defaults** removes the saved layout.
+
+The iPad defaults keep the controls near the lower corners. If you already
+saved a layout, the game groups each complete set of four Harkinian arrows
+around its average position when loading it. The other buttons stay where
+you put them. Gameplay still accepts each arrow separately.
 
 **Balanced** is the default for live play in each of the original
 software modes: 320×200, 640×480, and 800×600.
