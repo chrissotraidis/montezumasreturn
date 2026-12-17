@@ -1,0 +1,549 @@
+diff --git a/host/controls/controls_host.cpp b/host/controls/controls_host.cpp
+index 4a194394..0263acb2 100644
+--- a/host/controls/controls_host.cpp
++++ b/host/controls/controls_host.cpp
+@@ -318,6 +318,8 @@ void reload(const std::string &name, Form form) {
+         fprintf(stderr, "[controls] no %s layout \"%s\"; using the tablet one\n", form_name(form),
+                 name.c_str());
+     }
++    if (form == Form::Tablet)
++        group_tablet_arrows(fresh);
+     g_layout = std::move(fresh);
+     g_content = layout_content(g_layout);
+     g_file_scale = g_layout.scale;
+diff --git a/host/controls/editor.cpp b/host/controls/editor.cpp
+index 4798ad9a..1cf1f553 100644
+--- a/host/controls/editor.cpp
++++ b/host/controls/editor.cpp
+@@ -31,10 +31,15 @@ bool is_builtin(const std::string &name) {
+     return false;
+ }
+ 
+-const struct {
++struct ToolLabel {
+     Tool tool;
+     const char *label;
+-} kTools[] = {
++};
++const ToolLabel kTabletTools[] = {
++    {Tool::Smaller, "Size -"}, {Tool::Larger, "Size +"}, {Tool::Snap, "Snap"},
++    {Tool::More, "More"}, {Tool::Reset, "Reset"}, {Tool::Cancel, "Cancel"}, {Tool::Done, "Done"},
++};
++const ToolLabel kTools[] = {
+     {Tool::Add, "Add"},   {Tool::Delete, "Delete"}, {Tool::Bind, "Bind"},   {Tool::Stick, "Stick"},
+     {Tool::Snap, "Snap"}, {Tool::Layout, "Layout"}, {Tool::Reset, "Reset"}, {Tool::Done, "Done"},
+ };
+@@ -146,6 +151,8 @@ void Editor::open(const Layout &layout, Form form, bool snap) {
+     open_ = true;
+     layout_ = layout;
+     form_ = form;
++    grouped_editor_ = form == Form::Tablet &&
++        std::any_of(layout.groups.begin(), layout.groups.end(), [](const Group &g) { return g.direction_pad(); });
+     snap_ = snap;
+     // The band depends on where this layout's anchors resolve, so it is
+     // taken again now the layout is known.
+@@ -216,6 +223,10 @@ static double toolbar_band(const Screen &s) {
+ // is what makes anchor_area() return it, whatever the layout's safe_inset
+ // says; the area is left alone when there is no room for the band.
+ Screen Editor::content_screen(const Screen &s) const {
++    // Keep the iPad preview at the exact gameplay coordinates. Reserve the
++    // toolbar and hint when dragging instead of shrinking the whole layout.
++    if (grouped_editor_)
++        return s;
+     Screen c = s;
+     const Rect base = anchor_area(layout_, s);
+     const int band = int(std::lround(toolbar_band(s)));
+@@ -225,6 +236,16 @@ Screen Editor::content_screen(const Screen &s) const {
+     return c;
+ }
+ 
++Rect Editor::drag_area() const {
++    Rect area = anchor_area(layout_, screen_);
++    if (grouped_editor_) {
++        const int band = int(std::lround(pt(80)));
++        area.y += band;
++        area.h -= band;
++    }
++    return area;
++}
++
+ void Editor::set_screen(const Screen &s) {
+     full_screen_ = s;
+     screen_ = content_screen(s);
+@@ -249,18 +270,21 @@ void Editor::layout_toolbar() {
+     if (area.empty())
+         area = full_screen_.safe.empty() ? Rect{0, 0, full_screen_.dw, full_screen_.dh}
+                                          : full_screen_.safe;
+-    const int n = int(std::size(kTools));
++    const bool tablet = grouped_editor_;
++    const auto *tools = tablet ? kTabletTools : kTools;
++    const int n = int(tablet ? std::size(kTabletTools) : std::size(kTools));
+     int gap = int(std::lround(pt(kToolGap)));
+     int margin = int(std::lround(pt(kToolMargin)));
+     int w = int(std::lround(pt(kToolW)));
+-    int h = int(std::lround(pt(kToolH)));
++    int h = int(std::lround(pt(tablet ? 44 : kToolH)));
+     int fit = (area.w - 2 * margin - gap * (n - 1)) / n;
+     if (fit < w)
+         w = std::max(fit, 1);
+     int total = w * n + gap * (n - 1);
+     int x = area.x + (area.w - total) / 2;
+     int y = area.y + margin;
+-    for (const auto &t : kTools) {
++    for (int i = 0; i < n; ++i) {
++        const auto &t = tools[i];
+         toolbar_.push_back(ToolbarItem{t.tool, t.label, Rect{x, y, w, h}});
+         x += w + gap;
+     }
+@@ -272,12 +296,12 @@ void Editor::layout_picker() {
+     picker_view_.clear();
+     Rect under;
+     for (const auto &t : toolbar_)
+-        if (t.tool == picker_tool_)
++        if (t.tool == picker_tool_ || (t.tool == Tool::More && picker_ != Picker::Reset))
+             under = t.rect;
+     if (toolbar_.empty())
+         return;
+     const Rect &bar = toolbar_.front().rect;
+-    int row = std::max(1, int(std::lround(pt(kPickerRow))));
++    int row = std::max(1, int(std::lround(pt(grouped_editor_ ? 44 : kPickerRow))));
+     int w = int(std::lround(pt(kPickerW)));
+     int y = bar.y + bar.h + int(std::lround(pt(kPickerGap)));
+     int rows = std::min(kPickerRows, int(picker_items_.size()));
+@@ -350,6 +374,14 @@ int Editor::hit(double px, double py, int *control) const {
+                 *control = c;
+                 return g;
+             }
++    // Allow grabbing the space between arrows, but never mask another button.
++    for (int g = int(layout_.groups.size()) - 1; g >= 0; --g) {
++        const Group &grp = layout_.groups[g];
++        if (grp.direction_pad() && !grp.controls.empty() && group_rect(layout_, g, screen_).contains(px, py)) {
++            *control = 0;
++            return g;
++        }
++    }
+     *control = -1;
+     return -1;
+ }
+@@ -380,6 +412,12 @@ void Editor::set_moving_rect(const Rect &r, bool reanchor) {
+     Anchor *anchor;
+     double *x, *y;
+     if (selection_is_grid()) {
++        if (g.direction_pad() && area.w > 0 && area.h > 0) {
++            g.grid.center_x = double(r.x + r.w / 2 - area.x) / area.w;
++            g.grid.center_y = double(r.y + r.h / 2 - area.y) / area.h;
++            g.x = g.y = 0;
++            return;
++        }
+         anchor = &g.anchor;
+         x = &g.x;
+         y = &g.y;
+@@ -480,7 +518,9 @@ void Editor::scale_selection(const Control &base, double key0, double factor) {
+     Rect before = moving_rect();
+     int cx = before.x + before.w / 2, cy = before.y + before.h / 2;
+     if (selection_is_grid()) {
+-        layout_.groups[sel_group_].grid.key = clamp_step(key0 * factor, kKeyMin, kKeyMax);
++        Group &g = layout_.groups[sel_group_];
++        g.grid.key = g.direction_pad() ? clamp_step(key0 * factor, 32, 72)
++                                       : clamp_step(key0 * factor, kKeyMin, kKeyMax);
+     } else {
+         Control &c = layout_.groups[sel_group_].controls[sel_control_];
+         if (base.w <= 0 || base.h <= 0)
+@@ -497,7 +537,7 @@ void Editor::scale_selection(const Control &base, double key0, double factor) {
+     Rect after = moving_rect();
+     after.x = cx - after.w / 2;
+     after.y = cy - after.h / 2;
+-    set_moving_rect(clamp_into(after, anchor_area(layout_, screen_)), false);
++    set_moving_rect(clamp_into(after, drag_area()), false);
+     changed();
+ }
+ 
+@@ -597,7 +637,7 @@ void Editor::finger_motion(int64_t id, double px, double py) {
+     if (!drag_moved_ && std::hypot(dx, dy) < pt(kSlopPt))
+         return;
+     drag_moved_ = true;
+-    Rect area = anchor_area(layout_, screen_);
++    Rect area = drag_area();
+     Rect r = drag_rect0_;
+     r.x += int(std::lround(dx));
+     r.y += int(std::lround(dy));
+@@ -724,8 +764,33 @@ void Editor::run_tool(Tool t) {
+         open_picker(Picker::Layout, t, std::move(items));
+         break;
+     }
++    case Tool::Smaller:
++    case Tool::Larger:
++        wheel(t == Tool::Smaller ? -1 : 1);
++        break;
++    case Tool::Cancel:
++        cancel();
++        break;
++    case Tool::More: {
++        std::vector<PickerItem> items;
++        add_item(&items, "Add control", "add");
++        add_item(&items, "Layouts", "layout");
++        if (selection_valid() && !layout_.groups[sel_group_].direction_pad()) {
++            const Control &c = layout_.groups[sel_group_].controls[sel_control_];
++            if (c.kind == Kind::Stick)
++                add_item(&items, "Change stick mode", "stick");
++            else if (c.kind != Kind::Dpad)
++                add_item(&items, "Change binding", "bind");
++            add_item(&items, "Delete control", "delete");
++        }
++        open_picker(Picker::More, t, std::move(items));
++        break;
++    }
+     case Tool::Reset:
+-        reset_ = true;
++        if (grouped_editor_)
++            open_picker(Picker::Reset, t, {{"Restore defaults", "reset", {}}, {"Keep layout", "", {}}});
++        else
++            reset_ = true;
+         break;
+     case Tool::Done:
+         save_ = true;
+@@ -743,6 +808,18 @@ void Editor::choose(const PickerItem &item) {
+     close_picker();
+     end_gesture();
+     const std::string &v = item.value;
++    if (kind == Picker::Reset) {
++        reset_ = v == "reset";
++        return;
++    }
++    if (kind == Picker::More) {
++        if (v == "add") run_tool(Tool::Add);
++        if (v == "layout") run_tool(Tool::Layout);
++        if (v == "stick") run_tool(Tool::Stick);
++        if (v == "bind") run_tool(Tool::Bind);
++        if (v == "delete") run_tool(Tool::Delete);
++        return;
++    }
+     if (kind == Picker::Add && v == "button") {
+         std::vector<PickerItem> items;
+         for (int b = 0; b < int(PadButton::Count); ++b) {
+diff --git a/host/controls/editor.h b/host/controls/editor.h
+index cb97bf49..71db9ffa 100644
+--- a/host/controls/editor.h
++++ b/host/controls/editor.h
+@@ -14,7 +14,7 @@
+ 
+ namespace controls {
+ 
+-enum class Tool { None, Add, Delete, Bind, Stick, Snap, Layout, Reset, Done };
++enum class Tool { None, Add, Delete, Bind, Stick, Snap, Layout, Reset, Done, Smaller, Larger, More, Cancel };
+ 
+ struct ToolbarItem {
+     Tool tool;
+@@ -38,6 +38,9 @@ class Editor {
+     bool is_open() const {
+         return open_;
+     }
++    bool grouped_editor() const {
++        return grouped_editor_;
++    }
+     Form form() const {
+         return form_;
+     }
+@@ -132,7 +135,7 @@ class Editor {
+     }
+ 
+   private:
+-    enum class Picker { None, Add, AddButton, Bind, Layout, Switch };
++    enum class Picker { None, Add, AddButton, Bind, Layout, Switch, More, Reset };
+     struct Finger {
+         int64_t id;
+         double x0, y0, x, y;
+@@ -171,6 +174,8 @@ class Editor {
+     void cycle_stick();
+     void duplicate_layout();
+ 
++    Rect drag_area() const;
++    bool grouped_editor_ = false;
+     bool open_ = false;
+     Layout layout_;
+     Form form_ = Form::Tablet;
+diff --git a/host/controls/layout.cpp b/host/controls/layout.cpp
+index d52cc9b3..8dcdc9c7 100644
+--- a/host/controls/layout.cpp
++++ b/host/controls/layout.cpp
+@@ -396,6 +396,8 @@ bool parse_group(const Json &gj, size_t index, Group *out, std::string *error,
+         grp.grid.rows = int(gridj->num("rows", 0));
+         grp.grid.key = gridj->num("key", 36);
+         grp.grid.gap = gridj->num("gap", 4);
++        grp.grid.center_x = gridj->num("center_x", -1);
++        grp.grid.center_y = gridj->num("center_y", -1);
+     }
+     grp.anchor = anchor_from_name(gj.str("anchor", "bottom-left"));
+     grp.x = gj.num("x", 0);
+@@ -585,6 +587,10 @@ Json write_group(const Group &g) {
+             grid.set("key", Json::number(g.grid.key));
+         if (g.grid.gap != 4)
+             grid.set("gap", Json::number(g.grid.gap));
++        if (g.grid.center_x >= 0 && g.grid.center_y >= 0) {
++            grid.set("center_x", Json::number(g.grid.center_x));
++            grid.set("center_y", Json::number(g.grid.center_y));
++        }
+         j.set("grid", grid);
+         j.set("anchor", Json::string(anchor_name(g.anchor)));
+         if (g.x != 0)
+@@ -620,6 +626,52 @@ std::string write_layout(const Layout &l) {
+     return json_write(root);
+ }
+ 
++void group_tablet_arrows(Layout &layout) {
++    // Match complete sets only. Leave custom bindings and unrelated buttons alone.
++    const char *labels[] = {"▲", "▶", "▼", "◀"};
++    const int cols[] = {1, 2, 1, 0}, rows[] = {0, 1, 2, 1};
++    auto game = std::find_if(layout.groups.begin(), layout.groups.end(),
++                             [](const Group &g) { return g.id == "gameplay"; });
++    if (game == layout.groups.end())
++        return;
++    auto &keys = game->controls;
++    std::vector<Group> pads;
++    for (ControlArt art : {ControlArt::HarkinianNeutral, ControlArt::HarkinianC}) {
++        Group pad;
++        pad.id = art == ControlArt::HarkinianC ? "c-buttons" : "d-pad";
++        pad.has_grid = true;
++        pad.grid = Grid{3, 3, 0, 0, 0, 0};
++        std::vector<size_t> indices;
++        for (int i = 0; i < 4; ++i) {
++            auto it = std::find_if(keys.begin(), keys.end(), [&](const Control &c) {
++                return c.kind == Kind::Key && c.art == art && c.label == labels[i] &&
++                       c.center_x >= 0 && c.center_y >= 0;
++            });
++            if (it == keys.end())
++                break;
++            indices.push_back(it - keys.begin());
++            pad.grid.center_x += it->center_x / 4;
++            pad.grid.center_y += it->center_y / 4;
++            pad.grid.key += it->w / 4;
++            Control c = *it;
++            c.col = cols[i];
++            c.row = rows[i];
++            c.center_x = c.center_y = -1;
++            c.w = c.h = 0;
++            pad.controls.push_back(c);
++        }
++        if (indices.size() != 4)
++            continue;
++        pad.grid.key = std::clamp(std::round(pad.grid.key), 32.0, 72.0);
++        std::sort(indices.rbegin(), indices.rend());
++        for (size_t i : indices)
++            keys.erase(keys.begin() + i);
++        pads.push_back(std::move(pad));
++    }
++    for (Group &pad : pads)
++        layout.groups.push_back(std::move(pad));
++}
++
+ Rect anchor_area(const Layout &l, const Screen &s) {
+     if (!s.controls_area.empty())
+         return s.controls_area;
+@@ -638,6 +690,12 @@ Rect group_rect(const Layout &l, int group, const Screen &s) {
+         int pitch = int(lround((key_pt + grp.grid.gap) * s.scale));
+         int w = pitch * grp.grid.cols;
+         int h = pitch * grp.grid.rows;
++        if (grp.grid.center_x >= 0 && grp.grid.center_y >= 0) {
++            int x = int(lround(grp.grid.center_x * area.w)) - w / 2;
++            int y = int(lround(grp.grid.center_y * area.h)) - h / 2;
++            return Rect{area.x + std::clamp(x, 0, std::max(0, area.w - w)),
++                        area.y + std::clamp(y, 0, std::max(0, area.h - h)), w, h};
++        }
+         int ox = px(grp.x, s);
+         int oy = px(grp.y, s);
+         return place(area, w, h, grp.anchor, ox, oy);
+@@ -752,7 +810,7 @@ Hit hit_test(const Layout &l, const Screen &s, double px_, double py_, int exclu
+     //    group's own box claims a leftover point as a gap.
+     for (int g = int(l.groups.size()) - 1; g >= 0; --g) {
+         const Group &grp = l.groups[g];
+-        if (g == excluded_group || !grp.visible)
++        if (g == excluded_group || (excluded_group >= 0 && grp.direction_pad()) || !grp.visible)
+             continue;
+         for (int c = int(grp.controls.size()) - 1; c >= 0; --c) {
+             if (control_rect(l, g, c, s).contains(px_, py_)) {
+@@ -761,7 +819,7 @@ Hit hit_test(const Layout &l, const Screen &s, double px_, double py_, int exclu
+                 return result;
+             }
+         }
+-        if (grp.has_grid && group_rect(l, g, s).contains(px_, py_)) {
++        if (grp.has_grid && !grp.direction_pad() && group_rect(l, g, s).contains(px_, py_)) {
+             result.group = g;
+             result.gap = true;
+             return result;
+diff --git a/host/controls/layout.h b/host/controls/layout.h
+index 7da75980..95f876dc 100644
+--- a/host/controls/layout.h
++++ b/host/controls/layout.h
+@@ -72,6 +72,7 @@ struct Control {
+ struct Grid {
+     int cols = 0, rows = 0;
+     double key = 36, gap = 4;
++    double center_x = -1, center_y = -1; // optional safe-area fractions
+ };
+ 
+ struct Group {
+@@ -82,6 +83,9 @@ struct Group {
+     Anchor anchor = Anchor::BottomLeft; // grid groups only
+     double x = 0, y = 0;                // grid groups only
+     std::vector<Control> controls;
++    bool direction_pad() const {
++        return has_grid && (id == "d-pad" || id == "c-buttons");
++    }
+ };
+ 
+ struct Layout {
+@@ -94,6 +98,9 @@ struct Layout {
+     std::vector<Group> groups;
+ };
+ 
++// Upgrade the two sets of loose arrows in older iPad layouts in memory.
++void group_tablet_arrows(Layout &layout);
++
+ // Parses a layout JSON document into *out. Unknown top-level and control
+ // fields are ignored; an unknown control kind is skipped and, if `warnings`
+ // is given, named there. A malformed required field (a non-array "groups",
+diff --git a/host/controls/overlay.h b/host/controls/overlay.h
+index 527dcfd6..5332d620 100644
+--- a/host/controls/overlay.h
++++ b/host/controls/overlay.h
+@@ -76,6 +76,8 @@ struct ControlsView {
+     bool editing = false;
+     std::vector<Rect> guides;
+     int selected = -1;
++    Rect selected_pad;
++    std::vector<Rect> pad_frames;
+     std::vector<DrawControl> toolbar;
+     std::vector<DrawControl> picker_rows;
+     std::vector<DrawMeter> meters;
+@@ -90,6 +92,7 @@ struct ControlsView {
+     struct Layer {
+         Rect rect;
+         uint64_t revision = 0;
++        bool direction_pad = false;
+     };
+     std::vector<Layer> layers;
+     std::vector<int> backdrop_layers; // parallel to backdrops
+diff --git a/host/controls/overlay_paint.cpp b/host/controls/overlay_paint.cpp
+index abdc6d53..853c913a 100644
+--- a/host/controls/overlay_paint.cpp
++++ b/host/controls/overlay_paint.cpp
+@@ -161,6 +161,16 @@ void paint_editor(Canvas &c, const ControlsView &view, const Rect &r) {
+     }
+     for (const Rect &b : view.backdrops)
+         c.rect(b.x - r.x, b.y - r.y, b.w, b.h, flat(6, 9, 15, 150));
++    for (const Rect &b : view.pad_frames) {
++        const bool selected = b.x == view.selected_pad.x && b.y == view.selected_pad.y &&
++                              b.w == view.selected_pad.w && b.h == view.selected_pad.h;
++        const int x = b.x - r.x, y = b.y - r.y, t = std::max(2, b.w / 80);
++        const Paint edge = selected ? flat(kAccentR, kAccentG, kAccentB, 255) : flat(220, 228, 240, 92);
++        c.round_rect(x, y, b.w, b.h, b.w / 9., edge);
++        c.round_rect(x + t, y + t, b.w - 2 * t, b.h - 2 * t, b.w / 9. - t, flat(6, 9, 15, 165));
++        for (int i = -1; i <= 1; ++i)
++            c.disc(x + b.w * .5 + i * 3 * t, y + b.h * .5, t * .7, edge);
++    }
+     for (const DrawControl &d : view.controls)
+         paint_one(c, d, r);
+     for (const DrawMeter &m : view.meters)
+@@ -187,7 +197,7 @@ void paint_editor(Canvas &c, const ControlsView &view, const Rect &r) {
+     for (const DrawText &t : view.text)
+         paint_text(t);
+     // The selection: a 3 px accent frame on the control's own edge.
+-    if (view.selected >= 0 && view.selected < int(view.controls.size())) {
++    if (view.selected_pad.empty() && view.selected >= 0 && view.selected < int(view.controls.size())) {
+         const Rect &b = view.controls[view.selected].rect;
+         const int x = b.x - r.x, y = b.y - r.y, w = b.w, h = b.h, t = 3;
+         const Paint accent = flat(kAccentR, kAccentG, kAccentB, 255);
+@@ -228,6 +238,10 @@ void paint_layer(Canvas &c, const ControlsView &view, int layer, const Rect &r)
+         if (i >= view.backdrop_layers.size() || view.backdrop_layers[i] != layer)
+             continue;
+         const Rect &b = view.backdrops[i];
++        if (layer >= 0 && layer < int(view.layers.size()) && view.layers[layer].direction_pad) {
++            c.disc(b.x - r.x + b.w * .5, b.y - r.y + b.h * .5, b.w * .46, flat(6, 9, 15, 70));
++            continue;
++        }
+         c.rect(b.x - r.x, b.y - r.y, b.w, b.h, flat(6, 9, 15, 150));
+     }
+     for (const DrawControl &d : view.controls)
+diff --git a/host/controls/overlay_view.cpp b/host/controls/overlay_view.cpp
+index 78af1207..817759e6 100644
+--- a/host/controls/overlay_view.cpp
++++ b/host/controls/overlay_view.cpp
+@@ -117,7 +117,7 @@ ControlsView make_view(const Layout &l, const Router &r, const Screen &s, double
+         v.controls_area = s.controls_area;
+     const int excluded_group = r.hidden_gameplay_group();
+     for (int g = 0; g < int(l.groups.size()); ++g) {
+-        if (g == excluded_group)
++        if (g == excluded_group || (excluded_group >= 0 && l.groups[g].direction_pad()))
+             continue;
+         const Group &grp = l.groups[g];
+         if ((grp.id == "retail-menu" || grp.id == "name-keys") && !grp.visible)
+@@ -176,7 +176,8 @@ ControlsView make_view(const Layout &l, const Router &r, const Screen &s, double
+     for (size_t i = 0; i < v.backdrops.size(); ++i) {
+         const int layer = v.backdrop_layers[i];
+         v.layers[layer].rect = unite(v.layers[layer].rect, v.backdrops[i]);
+-        hashes[layer].num(1);
++        v.layers[layer].direction_pad = l.groups[layer - 1].direction_pad();
++        hashes[layer].num(v.layers[layer].direction_pad ? 2 : 1);
+         hashes[layer].rect(v.backdrops[i]);
+     }
+     for (const DrawControl &d : v.controls) {
+@@ -239,7 +240,11 @@ ControlsView make_view(const Editor &e, const Screen &s) {
+ 
+     for (int g = 0; g < int(l.groups.size()); ++g) {
+         const Group &grp = l.groups[g];
+-        if (grp.has_grid) {
++        if (grp.direction_pad() && g == e.selected_group())
++            v.selected_pad = group_rect(l, g, cs);
++        if (grp.direction_pad()) {
++            v.pad_frames.push_back(group_rect(l, g, cs));
++        } else if (grp.has_grid) {
+             v.backdrops.push_back(group_rect(l, g, cs));
+             v.backdrop_layers.push_back(0);
+         }
+@@ -268,17 +273,42 @@ ControlsView make_view(const Editor &e, const Screen &s) {
+     }
+ 
+     v.guides = e.guides();
+-    for (const ToolbarItem &item : e.toolbar())
+-        v.toolbar.push_back(editor_key(item.rect, item.label ? item.label : "",
+-                                       item.tool == Tool::Snap && e.snap()));
++    const bool tablet = e.grouped_editor();
++    const int font = std::max(1, int(std::lround(cs.scale * 1.5)));
++    for (const ToolbarItem &item : e.toolbar()) {
++        const bool lit = (item.tool == Tool::Snap && e.snap()) || (tablet && item.tool == Tool::Done);
++        v.toolbar.push_back(editor_key(item.rect, item.label ? item.label : "", lit));
++        if (tablet)
++            v.toolbar.back().text_scale = font;
++    }
++    if (tablet && !e.toolbar().empty() && e.picker().empty()) {
++        std::string hint = "Drag to move. Tap a control to resize.";
++        if (!v.selected_pad.empty()) {
++            const Group &pad = l.groups[e.selected_group()];
++            hint = pad.id == "d-pad" ? "D-pad" : "C buttons";
++            hint += "  /  " + std::to_string(int(pad.grid.key)) + " pt each  /  Drag or pinch as a group";
++        } else if (v.selected >= 0) {
++            hint = "Drag to move. Pinch or use Size - and + to resize.";
++        }
++        const Rect &bar = e.toolbar().front().rect;
++        const int w = int(hint.size()) * 6 * font;
++        v.text.push_back({{(s.dw - w) / 2, bar.y + bar.h + 5 * font, w, 9 * font}, hint, font, false});
++    }
+     v.picker = e.picker_rect();
+-    for (const PickerItem &item : e.picker())
++    for (const PickerItem &item : e.picker()) {
+         v.picker_rows.push_back(editor_key(item.rect, item.label, false));
++        if (tablet)
++            v.picker_rows.back().text_scale = font;
++    }
+     // The 10 pt grid the drag snaps to, from the same origin editor.cpp
+     // measures it from (the anchor area's top-left corner).
+     if (e.snap()) {
+         v.grid_area = anchor_area(l, cs);
+         v.grid_step = int(std::lround(10.0 * cs.scale));
++        if (tablet) {
++            v.grid_area.y += 8 * v.grid_step;
++            v.grid_area.h -= 8 * v.grid_step;
++        }
+         if (v.grid_step < 2)
+             v.grid_step = 0;
+     }

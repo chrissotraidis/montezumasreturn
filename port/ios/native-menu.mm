@@ -266,7 +266,9 @@ UIMenu *make_menu() {
          "The D-pad sends the original arrow keys. Hold an action while moving.\n\n"
          "Underwater: move the left stick up to dive or down to aim up. Hold A to swim.\n\n"
          "The red ▶ (Start) opens the original Pause menu. ••• opens settings, including "
-         "Edit Layout. Tap a menu item to choose it.");
+         "Edit Layout. Tap a menu item to choose it."
+         "\n\nOn iPad, drag any arrow to move the whole D-pad or C group. "
+         "Pinch the group or tap Size − or Size + to resize it. Tap Done to save.");
     UIAction *keyboard = info(@"Keyboard & Mouse…", @"keyboard",
         @"WASD moves and strafes. J jumps, K kicks, and L punches. The original keys still work.\n\n"
          "Click the game to capture the mouse, then move it to look. Left click punches, "
