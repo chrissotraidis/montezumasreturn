@@ -17,14 +17,8 @@ label=${1:?label}; staged=${2:?staged directory}
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Use a fresh label" >&2; exit 2; }
 [[ -d $staged/t1 ]] || { echo "Missing staged campaign filesystem: $staged" >&2; exit 2; }
 staged=$(cd "$staged" && pwd)
-sdk="$mr64_repo/build/n64/fz-sdk"
-patch="$mr64_repo/scripts/n64/fz/libdragon-fz.patch"
-rev=$(python3 -c 'import json;print(json.load(open("third_party/deps.lock.json"))["libdragon"]["revision"])')
-t3d_rev=$(python3 -c 'import json;print(json.load(open("third_party/deps.lock.json"))["tiny3d"]["revision"])')
+source scripts/n64/fz/sdk.sh
 export SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
-# The stamp names both the libdragon revision and the patch contents, so an
-# updated patch rebuilds the SDK. "pm1": built with checkout-independent paths.
-stamp="$sdk/stamp-$rev-$(shasum -a 256 "$patch" | cut -c1-12)-pm1"
 prefix_cc="$mr64_repo/scripts/n64/fz/prefix_map_cc.sh"
 export MR64_FZ_SDK="$sdk" MR64_FZ_REPO="$mr64_repo"
 
@@ -39,10 +33,15 @@ if [[ ! -f $stamp ]]; then
       make -C "$sdk/libdragon/boot" -B PROD=1 >/dev/null
       ( cd "$sdk/libdragon/boot" && xxd -i bin/ipl3_prod.z64 | sed 's/bin_ipl3_prod_z64/default_ipl3/' >../tools/ipl3.h )
       make -C "$sdk/libdragon" -B -j8 CCACHE="$prefix_cc" install tools-install >"$sdk/sdk-build.log" 2>&1 )
+    touch "$stamp"
+fi
+
+if [[ ! -f $t3d_stamp || $(<"$t3d_stamp") != "$t3d_key" ]]; then
     [[ $(git -C ref/tiny3d rev-parse HEAD) == "$t3d_rev" ]] || { echo "ref/tiny3d is not at $t3d_rev" >&2; exit 1; }
     rsync -a --delete --exclude build --exclude .git ref/tiny3d/ "$sdk/tiny3d/"
+    patch -d "$sdk/tiny3d" -p1 < "$t3d_patch"
     N64_INST="$sdk/inst" PATH="$sdk/inst/bin:$PATH" make -C "$sdk/tiny3d" -B -j8 CCACHE="$prefix_cc" >"$sdk/t3d-build.log" 2>&1
-    touch "$stamp"
+    echo "$t3d_key" > "$t3d_stamp"
 fi
 
 header="$sdk/libdragon/boot/bin/ipl3_fztramp.z64"

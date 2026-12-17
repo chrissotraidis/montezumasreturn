@@ -65,6 +65,10 @@ They are built for emulators and have not been tested on a real N64.
    in FZ restores an emulator snapshot, which may predate the profile change.
    Android Back opens FZ's menu.
 
+If solid walls look torn or have black triangles, rebuild the FZ cartridge
+with the vertex color fix. Keep the old cartridge and saves until you have
+verified your progress. Choose Start to boot the updated file.
+
 If the buttons are invisible, tap the screen to wake them. In FZ's main
 menu, check Settings > Touchscreen > Button opacity. The Pixel used 60%
 with WiiU Style. This setting affects every game. In the game settings,

@@ -281,3 +281,45 @@ The four README builds from `137475f5` were packaged into `~/Downloads/Montezuma
 | FZ/Temple-FZ.z64 | `82cd181c1b5e0e3d1dfed8caf5fff775872dec802f581c634bb4d07c048ea4ad` |
 | Full-Campaign-ParaLLEl.n64 | `12ad12da96d0be69ebdb843e31ddff5771cef5803c8e1c99560de733899e7803` |
 | Temple-Demo-ParaLLEl.n64 | `28cd4ee51e08261e75cf8dd678f5e694f3c8eea4452c8924132415c327d23fc1` |
+
+## Pixel vertex colors
+
+December 18, 2026. Physical Pixel 9 Pro XL, Android 17, M64Plus FZ Pro
+3.0.332 (beta). The original campaign (`831802c6…9bbf9`) accepted input
+and ran at about 31 fps while dark wedges, missing faces and green streaks
+obscured the opening and NGCAVE. Disabling threading, switching to CXD4,
+setting compatibility to Slow and selecting the cached interpreter did not
+clear the corruption. The same ROM drew the room correctly on the Mac.
+
+A private diagnostic build recorded 16 shaded, textured RDP triangle
+commands in the second gameplay draw. The Pixel and the Mac ParaLLEl N64
+core with CXD4 and Angrylion agreed on every edge, texture and depth word.
+All 16 commands disagreed on RGBA. Bad alpha can discard otherwise solid
+pixels because the game uses alpha testing for texture cutouts.
+
+The FZ SDK now patches its private Tiny3D copy. One aligned SUV with element
+zero writes the pair of colors. A word copy moves the second color into the
+second vertex before UV writes reuse the temporary word. This avoids the
+SUV with element 4. All 704 sampled command words then matched the original
+Mac reference. The ordinary SDK and the source disc are unchanged.
+
+| Clean player build | SHA-256 | Checks |
+| --- | --- | --- |
+| Campaign-FZ | `0e021e32f7a75cebf4d224e797e987c55db5f70967838456b00f8d6fd8f57aaf` | 2,736 files verified, warm build identical, 43 sampled desktop frames identical through the cave |
+| Temple-FZ | `36f9c59946f291d3324d5344404ad5be12de53473281c55f705831ed51b27d54` | Built using the same staged Temple assets, 229 files verified. No phone playtest of this standalone file. |
+
+The campaign on the Pixel matched the build hash. Logs showed the built-in
+Software-Renderer, ParaLLEl RSP and dynamic recompiler. Touch events sent
+over USB started the campaign, walked, jumped, turned, paused and resumed.
+The descent and cave looked intact in the screen recording. Six unpaused
+game log samples ranged from 28.94 to 31.33 fps. These measure game timing,
+not panel refresh or scanout. No complete phone run or save migration was tested.
+
+For the image check, take the cave frame after landing, before stick input.
+Use `n64/tools/check_campaign_opening_images.py` with title, cave and pause
+captures from each build. The two Pixel viewport boxes were `463 0 1781 1008`.
+Against the corrected diagnostic capture, the old cave differed by
+49.33 / 38.61 / 34.79 mean absolute RGB levels, while its HUD stayed within
+three. The corrected player build differed by 8.77 / 7.82 / 7.39. The
+24-level scenery threshold allows for different enemy and moving stone
+positions. Reserve `--hud-only` for historical captures during the fall.

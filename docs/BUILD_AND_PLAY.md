@@ -241,6 +241,11 @@ Console compatibility is unverified. For the first console run, use the full cam
    (Exit, save states) opens with Android Back; FZ skins have no slot for
    Harkinian Pad's ••• button.
 
+**Dark wedges or holes in FZ** — Rebuild the FZ cartridge with the
+[vertex color fix](evidence/BETA/temple-fz/RESULT.md#pixel-vertex-colors).
+Keep the old ROM and saves until you verify your progress. Select the new
+file, set Software-Renderer and choose **Start** for a fresh boot.
+
 On virtual Android 15, both apps passed New Game → Temple → touch play → save
 → exit → cold launch → Load Game, in stock RetroArch 1.22.2 and stock FZ 3.0.335.
 On a physical Pixel 9 Pro XL running Android 17, FZ Pro 3.0.332 loaded the
