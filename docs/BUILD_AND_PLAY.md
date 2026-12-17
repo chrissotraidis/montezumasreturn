@@ -120,8 +120,13 @@ controller connected, the touch controls hide; touch the screen to bring them
 back, and the next controller input hides them again. A hardware keyboard also
 hides them. Choose **••• → Controls → Always Show** to keep them. In the original
 menus you tap an item directly, so no on-screen button sits over them, and
-**KEYS** appears only when the game asks for a player name. On iPad, Move and
-Look sit near opposite lower corners.
+**KEYS** appears only when the game asks for a player name.
+
+On iPad, open **••• → Controls → Edit Layout** during play. Drag any arrow
+or the space between arrows to move the whole D-pad or C button group.
+Pinch or use **Size −** and **Size +** to resize the selected group. Tap
+**Done** to save or **Cancel** to discard your edits. Each arrow still works
+independently during play. [Saved layouts and defaults](../port/ios/README.md)
 
 The game saves by itself when you create a player, finish a level, reach a Boss
 Start checkpoint, or change its Options, and **✓ Saved** appears each time.
