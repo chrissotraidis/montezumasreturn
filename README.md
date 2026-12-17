@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="port/apple/AppIcon/app-icon-1024.png" alt="Montezuma's Return! app icon: a glowing stone temple guardian" width="144">
-</p>
-
 <h1 align="center">Montezuma's Return!</h1>
 
 <p align="center">
