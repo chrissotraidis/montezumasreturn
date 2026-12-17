@@ -124,3 +124,15 @@ class DemoPackageTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 package(root, root, output)
             self.assertEqual(output.read_bytes(), previous)
+
+            cover = root / "converted/t1/menu/title.png"
+            cover.parent.mkdir(parents=True)
+            cover.write_bytes(b"disc title artwork")
+            (root / "Campaign-FZ.z64").write_bytes(rom)
+            with_fz = root / "Android-FZ.zip"
+            package(root, root, with_fz, fz=root)
+            with zipfile.ZipFile(with_fz) as archive:
+                name = "FZ/Montezuma-Campaign-FZ.png"
+                self.assertEqual(archive.read(name), cover.read_bytes())
+                digest = hashlib.sha256(cover.read_bytes()).hexdigest()
+                self.assertIn(f"{digest}  {name}\n", archive.read("SHA256SUMS.txt").decode())

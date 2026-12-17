@@ -226,9 +226,16 @@ Console compatibility is unverified. For the first console run, use the full cam
    preset; it follows Harkinian Pad's layout and rotates with the phone.
 3. **Mupen64Plus FZ:** add `FZ/Temple-FZ.z64` or `FZ/Campaign-FZ.z64` with
    **Refresh ROMs → Select File**. Tap the game → **Settings → Emulation
-   profile** → **Software-Renderer**; nothing needs editing. Use **Start**, not
-   Resume, and continue with Load Game on the title menu.
-4. **FZ touch skin (optional):** **Settings → Touchscreen → Import Touchscreen
+   profile** → **Software-Renderer**. Choose **Start** in FZ to boot with
+   this profile. Press **Start** on the title art and **A** on **Start Campaign**
+   or **Play Temple**. For an existing save, choose **Load Game** in the game.
+4. **FZ cover art (optional)** — Tap the game → **Settings → Change cover art**
+   and select `FZ/Montezuma-Campaign-FZ.png`. New builds use your disc's title
+   image. This works for both cartridges.
+5. **Invisible buttons** — Tap the screen to bring back hidden buttons. If
+   they stay hidden, check FZ's main **Settings → Touchscreen → Button opacity**.
+   The Pixel test used 60% with the WiiU style. This setting affects all games.
+6. **FZ touch skin (optional):** **Settings → Touchscreen → Import Touchscreen
    Graphics**, pick `FZ/Harkinian Pad FZ Skin.zip` (keep it zipped), then set
    **Button style** to **Custom** and **Button opacity** to 100%. FZ's own menu
    (Exit, save states) opens with Android Back; FZ skins have no slot for
@@ -236,7 +243,9 @@ Console compatibility is unverified. For the first console run, use the full cam
 
 On virtual Android 15, both apps passed New Game → Temple → touch play → save
 → exit → cold launch → Load Game, in stock RetroArch 1.22.2 and stock FZ 3.0.335.
-Physical phones are untested. [Android results](evidence/N64_DEMO/android-mupen/RESULT.md) ·
+On a physical Pixel 9 Pro XL running Android 17, FZ Pro 3.0.332 loaded the
+campaign and passed walking, turning, jumping, pause and resume in Temple.
+[Pixel test](BETA_RELEASE_RECORD.md) · [Android results](evidence/N64_DEMO/android-mupen/RESULT.md) ·
 [FZ results](evidence/BETA/temple-fz/RESULT.md)
 
 ### N64 and Razer Kishi controls
@@ -274,5 +283,5 @@ The N64 main menu offers **Start Campaign** on the full game and **Play Temple**
 
 ### Known N64 limits
 
-- Real N64 hardware, physical phones and the Kishi are untested.
+- Real N64 hardware, a physical Kishi and a full campaign on a phone remain untested.
 - In ares on macOS, the menu-release gameplay checks measured 27.20 fps in Rat Race RBOSS, 29.25 in Temple FLEX and 29.94 in Spikes SKBROOM. The full campaign timing sweep covers 317 normal rooms and 12 bonus rooms. [Release measurements](N64_PROFILING.md#main-menu-release-gameplay-checks) · [Room-by-room results](evidence/N5/campaign-room-pacing/RESULT.md)

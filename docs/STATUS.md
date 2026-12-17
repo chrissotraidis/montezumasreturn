@@ -6,7 +6,7 @@
 
 - **Apple** — The campaign reached the ending on Mac and both iOS Simulators. A physical iPad Pro passed import, touch and Temple. A full physical-device playthrough and current iPhone and iPad checks remain open.
 - **N64** — Emulator-tested only. In ares, all nine stages and all nine bonuses passed in one New Game. The cold boot restored the bonus records. [Console testing](BUILD_AND_PLAY.md#physical-n64-playtest) remains open, including sound, pacing, input and Controller Pak reload.
-- **Android** — Emulator tests used a virtual Android device. Physical phones and Kishi controls remain untested.
+- **Android** — On December 18, a Pixel 9 Pro XL running Android 17 passed the campaign opening and Temple touch controls in M64Plus FZ Pro with Software-Renderer. Save and reload checks used virtual Android 15. A physical Kishi remains untested.
 
 See the [test record](BETA_RELEASE_RECORD.md) for the individual builds and results.
 
