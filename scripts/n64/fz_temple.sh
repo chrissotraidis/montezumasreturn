@@ -16,11 +16,9 @@ label=${1:?label}; demo=${2:?Temple demo directory}
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Use a fresh label" >&2; exit 2; }
 [[ -d $demo/fs/t1 ]] || { echo "Missing Temple filesystem: $demo/fs/t1" >&2; exit 2; }
 demo=$(cd "$demo" && pwd)
-sdk="$mr64_repo/build/n64/fz-sdk"
+source scripts/n64/fz/sdk.sh
 header="$sdk/libdragon/boot/bin/ipl3_fztramp.z64"
-rev=$(python3 -c 'import json;print(json.load(open("third_party/deps.lock.json"))["libdragon"]["revision"])')
-stamp="$sdk/stamp-$rev-$(shasum -a 256 scripts/n64/fz/libdragon-fz.patch | cut -c1-12)-pm1"
-if [[ ! -f $stamp || ! -f $header ]]; then
+if [[ ! -f $stamp || ! -f $header || ! -f $t3d_stamp || $(<"$t3d_stamp") != "$t3d_key" ]]; then
     echo "Build the FZ SDK first: bash scripts/n64/fz_campaign.sh LABEL STAGED_DIR" >&2
     exit 2
 fi

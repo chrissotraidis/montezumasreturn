@@ -61,6 +61,8 @@ def package(temple, campaign, output, fz=None, fz_temple=None):
         # The standalone Temple for FZ from scripts/n64/fz_temple.sh.
         files["FZ/Temple-FZ.z64"] = (fz_temple / "Temple-FZ.z64").read_bytes()
     if fz is not None or fz_temple is not None:
+        # FZ lets players pick an image for homebrew missing from its gallery.
+        files["FZ/Montezuma-Campaign-FZ.png"] = (campaign / "converted/t1/menu/title.png").read_bytes()
         files["FZ/Harkinian Pad FZ Skin.zip"] = fz_skin_bytes()
     files["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())

@@ -58,7 +58,7 @@ The full campaign and ending passed on Mac and in the iPhone and iPad Simulators
 
 **This port has not been tested on Nintendo 64 hardware.** The separate libdragon engine reads levels, models, music and effects converted from your PC disc. In ares, one New Game cleared all nine stages and all nine bonus rounds. A cold boot restored all nine perfect bonus scores. Some rooms run below 30 fps. [Test results](docs/BETA_RELEASE_RECORD.md) · [Known limits](docs/BUILD_AND_PLAY.md#known-n64-limits)
 
-For a shorter run, open `Temple-Demo-ParaLLEl.n64` and choose **Play Temple**. With a Controller Pak enabled, press **Start** to pause, then **L** to save or **R** to load. For Android, use the included RetroArch profiles or the FZ files with **Software-Renderer**. Android testing used a virtual device.
+For a shorter run, open `Temple-Demo-ParaLLEl.n64` and choose **Play Temple**. With a Controller Pak enabled, press **Start** to pause, then **L** to save or **R** to load. For Android, use the included RetroArch profiles or the FZ files with **Software-Renderer**. The campaign also passed a Temple touch playtest on a Pixel 9 Pro XL with M64Plus FZ Pro.
 
 [Emulator settings](docs/BUILD_AND_PLAY.md#which-file-for-which-emulator) · [Android setup](docs/BUILD_AND_PLAY.md#play-on-android) · [N64 controls](docs/BUILD_AND_PLAY.md#n64-and-razer-kishi-controls) · [Experimental console setup](docs/BUILD_AND_PLAY.md#physical-n64-playtest)
 

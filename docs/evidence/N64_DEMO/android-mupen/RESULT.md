@@ -76,7 +76,7 @@ Run the following from the native-landings worktree with the private captures:
 ```sh
 desktop=build/landing/dizzy/playable/parallel
 android=build/landing/android/parallel/neutral-out
-python3 n64/tools/check_campaign_opening_images.py \
+python3 n64/tools/check_campaign_opening_images.py --hud-only \
     --reference "$desktop/title.png" "$desktop/cave.png" "$desktop/pause.png" \
     --reference-box 112 132 1392 1092 \
     --candidate "$android/frame-356.ppm" "$android/frame-956.ppm" "$android/frame-973.ppm"
