@@ -1,14 +1,14 @@
 # Current status
 
-## Release readiness · December 11, 2026
+## Release readiness · December 17, 2026
 
-The source beta is staged as a private GitHub draft. The Mac and iOS Simulator campaigns have reached the ending. A physical iPad Pro passed disc import, touch controls and Temple gameplay. In ares, the N64 campaign cleared all nine stages and their bonuses and restored the bonus records after a cold boot. See the [test record](BETA_RELEASE_RECORD.md).
+This is a source-only beta. The [release checklist](PADMINT.md#before-public-release) covers the clean builds, source audit, catalog and post-publication checks. The only release attachments are the recipe and its checksum. Keep all personal builds private.
 
-Before release:
+- **Apple** — The campaign reached the ending on Mac and both iOS Simulators. A physical iPad Pro passed import, touch and Temple. A full physical-device playthrough and current iPhone and iPad checks remain open.
+- **N64** — Emulator-tested only. In ares, all nine stages and all nine bonuses passed in one New Game. The cold boot restored the bonus records. [Console testing](BUILD_AND_PLAY.md#physical-n64-playtest) remains open, including sound, pacing, input and Controller Pak reload.
+- **Android** — Emulator tests used a virtual Android device. Physical phones and Kishi controls remain untested.
 
-- Test the campaign on a real N64 with a flash cartridge and Expansion Pak. Check controller response, sound and pacing, then save to a Controller Pak, power off and reload. [Console test steps](BUILD_AND_PLAY.md#physical-n64-playtest)
-- Check the release candidate on a physical iPhone and iPad. Record the build and device alongside disc import, touch and controller input, pause, background/resume and save reload results.
-- Run the three [PadMint player checks and source audit](PADMINT.md#before-public-release). Public access and release publication require owner approval.
+See the [test record](BETA_RELEASE_RECORD.md) for the individual builds and results.
 
 ## Prior test results
 

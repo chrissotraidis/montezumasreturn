@@ -5,8 +5,8 @@
 <h1 align="center">Montezuma's Return!</h1>
 
 <p align="center">
-  <strong>The 1998 Windows game, statically recompiled for Apple Silicon Mac, iPhone and iPad, and rebuilt as a Nintendo 64 cartridge.</strong><br>
-  Play all nine stages with the original software renderer on Apple devices, or build the full campaign ROM for a Nintendo 64 flash cartridge.
+  <strong>A source beta of the 1998 Windows game for Apple Silicon Mac, iPhone, iPad and Nintendo 64.</strong><br>
+  Build all nine stages from your own U.S. Windows disc. The N64 port has been tested in emulators only.
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   <img alt="N64 ROM verified in emulators" src="https://img.shields.io/badge/N64-emulator%20tested-FF9F0A">
   <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
   <a href="https://discord.gg/xwHfUD2bxW"><img alt="Join the Kahris Discord community" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
-  <a href="docs/PADMINT.md#test-the-private-recipe"><img alt="PadMint recipe" src="https://img.shields.io/badge/PadMint-recipe%20ready-3EB489"></a>
+  <a href="docs/PADMINT.md#build-with-padmint"><img alt="PadMint recipe" src="https://img.shields.io/badge/PadMint-build%20guide-3EB489"></a>
 </p>
 
 <p align="center">
@@ -34,27 +34,41 @@
   <a href="https://discord.gg/xwHfUD2bxW">Discord</a>
 </p>
 
+## Get Montezuma's Return!
+
+You’ll need an **Apple Silicon Mac**, about **15 GB of free space** and a complete ISO of your own **U.S. English Windows retail disc (WizardWorks, V1.29W)**. [Check your disc](docs/BUILD_AND_PLAY.md#required-disc) before installing the tools. Other editions and demos won’t work.
+
+This is a **source-only beta**. The release files are a PadMint recipe and its checksum. Your Mac builds the game locally. Keep the resulting apps and ROMs private.
+
+1. Install the [Apple build tools](docs/BUILD_AND_PLAY.md#get-montezumas-return) or [N64 build tools](docs/BUILD_AND_PLAY.md#build-the-n64-roms).
+2. [Build with PadMint](docs/PADMINT.md#build-with-padmint) or follow the source instructions below. If the game isn’t in your PadMint catalog yet, the guide shows how to load the recipe locally.
+3. Open your build and follow the steps for your platform.
+
+| Platform | What you get | First launch |
+| --- | --- | --- |
+| [Mac](docs/BUILD_AND_PLAY.md#apple-silicon-mac) | ZIP with a native Apple Silicon app | Unzip, open **MontezumaReturn.app** and select your ISO. Keep the ISO on your Mac. |
+| [iPhone and iPad](docs/BUILD_AND_PLAY.md#iphone-or-ipad) | Unsigned IPA for iOS and iPadOS 17+ | Sign and install the app. Choose the same ISO in Files, verify it and tap **Start Game**. |
+| [Nintendo 64](docs/BUILD_AND_PLAY.md#build-the-n64-roms) | ZIP with Full Campaign and standalone Temple, each in two emulator versions | In ares, enable 8 MiB of memory, open `Full-Campaign-ParaLLEl.n64` and choose **Start Campaign**. |
+
 ## The Apple port
 
-This project’s first native Apple release brings Utopia Technologies’ *Montezuma’s Return!* to Apple Silicon Mac, iPhone and iPad as a native ARM64 game. At build time, Ghidra analyzes the original Windows executable on your disc. Recomp Toolkit translates its x86 game code into C, which compiles ahead of time for ARM64. The game still draws each frame with its own 8-bit software renderer, and the Apple port presents it through Metal. [How the port works](docs/PORT_ARCHITECTURE.md)
+The build uses Ghidra and Recomp Toolkit to translate the Windows executable on your disc into native ARM64 code. The game draws each frame with its original 8-bit software renderer. Metal displays the result. [How the port works](docs/PORT_ARCHITECTURE.md)
 
-On Mac, play with a keyboard and mouse or a controller. On iPhone and iPad, use the Harkinian Pad touch layout or connect a controller. Open **•••** for display, controls and audio. Mac and iPad default to 800 × 600, the highest resolution the original software renderer accepts. iPhone defaults to 640 × 480. The full campaign and ending have been verified on Mac and in iOS Simulator. A physical iPad Pro has passed disc import, touch controls and Temple gameplay. [Controls and display](docs/BUILD_AND_PLAY.md#controls-and-the-three-dot-menu) · [Device results](docs/BETA_RELEASE_RECORD.md)
+On Mac, use a keyboard and mouse or a controller. On iPhone and iPad, use touch controls or a controller. Open **•••** to adjust the view, resolution, controls and sound. Mac and iPad default to 800 × 600, iPhone to 640 × 480. [Controls and display](docs/BUILD_AND_PLAY.md#controls-and-the-three-dot-menu)
+
+The full campaign and ending passed on Mac and in the iPhone and iPad Simulators. A physical iPad Pro passed disc import, touch controls and Temple gameplay. A full playthrough on physical iOS devices remains unverified.
 
 ## Nintendo 64
 
-The Nintendo 64 version is a separate libdragon port built for the console. It converts the levels, models, music and effects from the same PC disc into cartridge ROMs. Build the **full campaign** for all nine stages, their bonus rounds and the ending, or the **standalone Temple** to play the opening level. Both support Controller Pak saves.
+**This port has not been tested on Nintendo 64 hardware.** The separate libdragon engine reads levels, models, music and effects converted from your PC disc. In ares, one New Game cleared all nine stages and all nine bonus rounds. A cold boot restored all nine perfect bonus scores. Some rooms run below 30 fps. [Test results](docs/BETA_RELEASE_RECORD.md) · [Known limits](docs/BUILD_AND_PLAY.md#known-n64-limits)
 
-**On a Nintendo 64**, use a compatible flash cartridge, an Expansion Pak (8 MiB), and a Controller Pak for saves. Choose **Start Campaign** on the title screen. Physical console testing is pending. In ares, a single campaign earned and cleared all nine bonus rounds and restored their scores after a cold boot. [Hardware playtest](docs/BUILD_AND_PLAY.md#physical-n64-playtest) · [Emulator setup](docs/BUILD_AND_PLAY.md#which-file-for-which-emulator)
+For a shorter run, open `Temple-Demo-ParaLLEl.n64` and choose **Play Temple**. With a Controller Pak enabled, press **Start** to pause, then **L** to save or **R** to load. For Android, use the included RetroArch profiles or the FZ files with **Software-Renderer**. Android testing used a virtual device.
 
-## Get Montezuma's Return!
+[Emulator settings](docs/BUILD_AND_PLAY.md#which-file-for-which-emulator) · [Android setup](docs/BUILD_AND_PLAY.md#play-on-android) · [N64 controls](docs/BUILD_AND_PLAY.md#n64-and-razer-kishi-controls) · [Experimental console setup](docs/BUILD_AND_PLAY.md#physical-n64-playtest)
 
-Build on an **Apple Silicon Mac** with your own **U.S. English Windows retail disc (V1.29W)** as a complete ISO. PadMint builds all three targets for people with private repository access. The game is awaiting public catalog release. [Check your disc](docs/BUILD_AND_PLAY.md#required-disc) · [Build with PadMint](docs/PADMINT.md#test-the-private-recipe)
+## Reporting a problem
 
-| Target | Personal build | Setup |
-| --- | --- | --- |
-| Apple Silicon Mac | Native macOS app. Open it and choose your ISO. | [Build and launch](docs/BUILD_AND_PLAY.md#apple-silicon-mac) |
-| iPhone and iPad | iOS 17+ app. Sign it, install it, then import your ISO in Files. | [Build and sign](docs/BUILD_AND_PLAY.md#iphone-or-ipad) |
-| Nintendo 64 | Campaign and Temple ROMs for your flash cartridge or emulator. | [Build the ROMs](docs/BUILD_AND_PLAY.md#build-the-n64-roms) |
+[Open an issue](https://github.com/chrissotraidis/montezumasreturn/issues/new) with the release or commit, device and OS, steps to reproduce and what happened. For N64, include the ROM filename, emulator and settings or your console and flash cartridge details. Please leave out disc files, generated code, apps and ROMs.
 
 ## Credits
 

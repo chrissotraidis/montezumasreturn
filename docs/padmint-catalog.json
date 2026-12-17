@@ -35,7 +35,7 @@
     },
     "n64": {
       "steps": [
-        "Extract {file}. For the full campaign on Android, open FZ/Campaign-FZ.z64 in M64Plus FZ with Software-Renderer, or Full-Campaign-ParaLLEl.n64 in RetroArch with its included ParaLLEl N64 options.",
+        "Extract {file}. In ares, use 8 MiB of memory and open Full-Campaign-ParaLLEl.n64. On Android, use the included RetroArch ParaLLEl N64 options or open FZ/Campaign-FZ.z64 in M64Plus FZ with Software-Renderer. Physical N64 hardware is untested.",
         "Choose Start Campaign. Start opens Pause and L saves to the Controller Pak. The Android Play Guide in the ZIP covers controls and both emulators."
       ]
     }

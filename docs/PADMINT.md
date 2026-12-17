@@ -1,32 +1,33 @@
 # PadMint
 
-Montezuma's Return! is ready to be built by PadMint but is **not listed**.
-The repository stays private until the owner decides to publish it.
+## Build with PadMint
 
-## Test the private recipe
+Use an **Apple Silicon Mac** with about **15 GB free** and [check your U.S. V1.29W ISO](BUILD_AND_PLAY.md#required-disc). Install the [Apple prerequisites](BUILD_AND_PLAY.md#get-montezumas-return) for Mac or iOS, or the [N64 prerequisites](BUILD_AND_PLAY.md#build-the-n64-roms) for cartridges.
 
-Use an Apple Silicon Mac with access to the private game repository. For Apple builds install the [Apple prerequisites](BUILD_AND_PLAY.md#get-montezumas-return). For cartridges use the [N64 prerequisites](BUILD_AND_PLAY.md#build-the-n64-roms).
+In the [PadMint builder](https://github.com/chrissotraidis/padmint/releases/latest), look for **Montezuma’s Return!**. If listed, select your platform, choose the ISO and build. The game release’s JSON file describes how to build your copy. You don’t need to open it yourself.
 
-From a new working directory, clone the source and the tested PadMint release. The catalog copy is local to this checkout.
+### If the game is missing from the catalog
+
+From a new directory in Terminal, clone both repositories and copy the included entry into your local PadMint catalog. Choose a directory without spaces for N64 builds.
 
 ```sh
 git clone https://github.com/chrissotraidis/montezumasreturn.git
-git clone --branch v0.6.14 --depth 1 https://github.com/chrissotraidis/padmint.git
+git clone --depth 1 https://github.com/chrissotraidis/padmint.git
 game="$PWD/montezumasreturn"
 cd padmint
 cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
 ```
 
-In that same Terminal, choose **one** target: `n64`, `macos` or `ios`. Set the path to your ISO, check the setup, then build:
+In the same Terminal, set `target` to `n64`, `macos` or `ios` and replace the ISO path.
 
 ```sh
 target=n64
 disc="/path/to/your disc.iso"
 /usr/bin/python3 -m padmint doctor montezumasreturn --repo "$game" --target "$target" &&
-scripts/player-check.sh montezumasreturn "$target" "$disc" "$game"
+/usr/bin/python3 -m padmint build montezumasreturn --repo "$game" --revision "$(git -C "$game" rev-parse HEAD)" --target "$target" --disc "$disc"
 ```
 
-Each check clones the game commit into a fresh folder, verifies the disc, and prints the personal build path. The N64 build uses Homebrew LLVM for the cartridge symbol table and installs its cross compiler on first use. A compatible existing libdragon SDK can be selected with `N64_INST`.
+PadMint prints the personal build path. The first N64 build installs the cross compiler and uses Homebrew LLVM for the symbol table. If you have a compatible libdragon SDK, set `N64_INST` to its installation directory.
 
 ## What the recipe does
 
@@ -134,8 +135,8 @@ The [prepared catalog JSON](padmint-catalog.json) declares the three targets, th
 
 The November 24 Temple ROM prerelease was removed. Its release metadata, review ZIP and checksum were archived privately. Both downloads matched GitHub’s SHA-256 digests, and every ZIP member passed its integrity check. The historical source tag remains.
 
-1. Keep the game private for the hardware playtest. [Physical N64 test](BUILD_AND_PLAY.md#physical-n64-playtest)
-2. Before tagging, run the following from PadMint’s current `main` on an Apple Silicon Mac. Set `ISO` to the absolute path of the retail disc image and `GAME_CHECKOUT` to the clean checkout at the exact game commit to tag. The script uses Apple’s Python and an empty PadMint folder for each check. Fix any failure before tagging.
+1. Label the N64 beta as emulator-tested only until a [physical console test](BUILD_AND_PLAY.md#physical-n64-playtest) is recorded. Keep physical iOS and Simulator evidence separate.
+2. Before tagging, copy the [prepared catalog entry](padmint-catalog.json) to `catalog/montezumasreturn.json` locally if it is absent. Run the following from PadMint’s current `main` on an Apple Silicon Mac. Set `ISO` to the absolute path of the retail disc image and `GAME_CHECKOUT` to the clean checkout at the exact game commit to tag. The script uses Apple’s Python and an empty PadMint folder for each check. Fix any failure before tagging.
 
    ```sh
    (for target in macos ios n64; do

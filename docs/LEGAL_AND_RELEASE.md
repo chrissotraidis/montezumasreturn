@@ -142,12 +142,11 @@ the exact checks and the command for each Cargo target.
 The [local build instructions](../README.md) require the matching disc.
 The native macOS campaign passed on Apple Silicon. The same original core
 passed the full campaign on iPhone and iPad Simulator. The iOS device SDK
-build compiles for ARM64 with a 17.0 deployment target; installation,
-performance, and controls on physical hardware are unverified. Use the
+build compiles for ARM64 with a 17.0 deployment target; a physical iPad Pro passed disc import, touch controls and Temple gameplay. A full physical-device campaign remains unverified. Use the
 [device instructions](../port/ios/README.md) when hardware and signing are
 available.
 
-No public distribution or rights clearance has been requested or obtained.
+The source beta excludes personal builds. No rights clearance for distributing game content has been obtained.
 The current private package has FFmpeg and SoundFont notices but does not
 include a consolidated set of notices for vkd3d, SPIR-V, or the Rust graph.
 Before any publication, review the exact source or binary candidate and
