@@ -1,8 +1,8 @@
 # Current status
 
-## Release readiness · December 17, 2026
+## Source beta 1 · December 17, 2026
 
-This is a source-only beta. The [release checklist](PADMINT.md#before-public-release) covers the clean builds, source audit, catalog and post-publication checks. The only release attachments are the recipe and its checksum. Keep all personal builds private.
+[Source beta 1](https://github.com/chrissotraidis/montezumasreturn/releases/tag/v0.1.0-beta.1) is available in [PadMint 0.6.17](https://github.com/chrissotraidis/padmint/releases/tag/v0.6.17). All three player builds passed before tagging and again from the public release. The [release checklist](PADMINT.md#before-public-release) covers the clean builds, source audit, catalog and post-publication checks. The only release attachments are the recipe and its checksum. Keep all personal builds private.
 
 - **Apple** — The campaign reached the ending on Mac and both iOS Simulators. A physical iPad Pro passed import, touch and Temple. A full physical-device playthrough and current iPhone and iPad checks remain open.
 - **N64** — Emulator-tested only. In ares, all nine stages and all nine bonuses passed in one New Game. The cold boot restored the bonus records. [Console testing](BUILD_AND_PLAY.md#physical-n64-playtest) remains open, including sound, pacing, input and Controller Pak reload.

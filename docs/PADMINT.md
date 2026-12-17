@@ -4,27 +4,19 @@
 
 Use an **Apple Silicon Mac** with about **15 GB free** and [check your U.S. V1.29W ISO](BUILD_AND_PLAY.md#required-disc). Install the [Apple prerequisites](BUILD_AND_PLAY.md#get-montezumas-return) for Mac or iOS, or the [N64 prerequisites](BUILD_AND_PLAY.md#build-the-n64-roms) for cartridges.
 
-In the [PadMint builder](https://github.com/chrissotraidis/padmint/releases/latest), look for **Montezuma’s Return!**. If listed, select your platform, choose the ISO and build. The game release’s JSON file describes how to build your copy. You don’t need to open it yourself.
+1. [Download PadMint for Mac](https://github.com/chrissotraidis/padmint/releases/latest/download/PadMint-macos.zip) and extract the ZIP into a new folder. The game first appears in **PadMint 0.6.17**.
+2. Open **PadMint.command** and choose **Montezuma's Return!**. Select **This Mac**, **iPhone or iPad** or **Nintendo 64**.
+3. Choose your ISO and start the build. PadMint fetches the [release recipe](https://github.com/chrissotraidis/montezumasreturn/releases/latest) for you. When the build finishes, follow the [first launch instructions](../README.md#get-montezumas-return).
 
-### If the game is missing from the catalog
+### Build from Terminal
 
-From a new directory in Terminal, clone both repositories and copy the included entry into your local PadMint catalog. Choose a directory without spaces for N64 builds.
-
-```sh
-git clone https://github.com/chrissotraidis/montezumasreturn.git
-git clone --depth 1 https://github.com/chrissotraidis/padmint.git
-game="$PWD/montezumasreturn"
-cd padmint
-cp "$game/docs/padmint-catalog.json" catalog/montezumasreturn.json
-```
-
-In the same Terminal, set `target` to `n64`, `macos` or `ios` and replace the ISO path.
+In Terminal, open the extracted PadMint folder and run the following commands. Set `target` to `n64`, `macos` or `ios` and replace the ISO path.
 
 ```sh
+cd app
 target=n64
 disc="/path/to/your disc.iso"
-/usr/bin/python3 -m padmint doctor montezumasreturn --repo "$game" --target "$target" &&
-/usr/bin/python3 -m padmint build montezumasreturn --repo "$game" --revision "$(git -C "$game" rev-parse HEAD)" --target "$target" --disc "$disc"
+/usr/bin/python3 -m padmint make montezumasreturn "$target" --disc "$disc" --out "$HOME/Downloads"
 ```
 
 PadMint prints the personal build path. The first N64 build installs the cross compiler and uses Homebrew LLVM for the symbol table. If you have a compatible libdragon SDK, set `N64_INST` to its installation directory.
@@ -86,14 +78,14 @@ On stock Mupen64Plus FZ 3.0.335 (Software-Renderer, virtual Android 15), both FZ
 | --- | --- |
 | Apple targets (`ios`, `macos`) | Recipe in [`padmint.json`](../padmint.json). **`player-check.sh` passed again on December 2, 2026** from PadMint `aeb6c41` (private copy with the catalog entry below), Apple's Python 3.9.6, an empty PadMint folder and a fresh clone: `ios` on `97fd70a` (7 min 48 s, `personal.ipa`), `macos` on `a49b6b3` (6 min 43 s, `personal.zip`). The two revisions differ only in N64 and documentation files. The personal builds were moved to the Trash afterwards. |
 | N64 cartridges | The experimental `n64` target builds the standalone Temple and full campaign for RetroArch and stock FZ. It returns their private ZIP, per-game options and touch layout. PadMint's player check passed in 219.83 seconds. Builder support merged in [PadMint PR #305](https://github.com/chrissotraidis/padmint/pull/305). |
-| Catalog | Not listed; the entry below is ready. Publishing needs the owner's go-ahead. |
+| Catalog | The private rehearsals used the entry that shipped in [PadMint 0.6.17](https://github.com/chrissotraidis/padmint/releases/tag/v0.6.17). |
 
 For build instructions and emulator settings, see [Build and play](BUILD_AND_PLAY.md).
 
 On 15 November 2026, PadMint's `scripts/player-check.sh` passed for both
 targets with this repository's checkout at `6dc6c99`, using Apple's Python
 3.9.6 and an empty PadMint folder. It ran from a private copy of PadMint that
-held the catalog entry below; the real catalog does not list the game. The iOS
+held the catalog entry before its public release. The iOS
 check made a personal IPA in 400 seconds and the Mac check a ZIP in 379
 seconds, on an Apple M3 Max with this Mac's existing Rust and Homebrew caches.
 PadMint's catalog audit found no difference between the entry and the recipe.
@@ -127,9 +119,9 @@ byte. Both FZ cartridges had matching loadable ELF bytes and mounted
 DragonFS images. All four included the US region code and the region-free
 flashcart flag. [Download and FZ menu checks](evidence/BETA/temple-fz/RESULT.md#main-menu-and-android-release-at-137475f5)
 
-## Catalog entry to add when publishing
+## Catalog entry
 
-The [prepared catalog JSON](padmint-catalog.json) declares the three targets, the disc input, prerequisites and the instructions PadMint shows after each build.
+The [PadMint catalog entry](https://github.com/chrissotraidis/padmint/blob/v0.6.17/catalog/montezumasreturn.json) matches [the copy here](padmint-catalog.json). It declares the three targets, the disc input, prerequisites and the instructions PadMint shows after each build.
 
 ## Before public release
 

@@ -34,10 +34,10 @@
 
 You’ll need an **Apple Silicon Mac**, about **15 GB of free space** and a complete ISO of your own **U.S. English Windows retail disc (WizardWorks, V1.29W)**. [Check your disc](docs/BUILD_AND_PLAY.md#required-disc) before installing the tools. Other editions and demos won’t work.
 
-This is a **source-only beta**. The release files are a PadMint recipe and its checksum. Your Mac builds the game locally. Keep the resulting apps and ROMs private.
+This is a [**source-only beta**](https://github.com/chrissotraidis/montezumasreturn/releases/tag/v0.1.0-beta.1). The release files are a PadMint recipe and its checksum. Your Mac builds the game locally. Keep the resulting apps and ROMs private.
 
 1. Install the [Apple build tools](docs/BUILD_AND_PLAY.md#get-montezumas-return) or [N64 build tools](docs/BUILD_AND_PLAY.md#build-the-n64-roms).
-2. [Build with PadMint](docs/PADMINT.md#build-with-padmint) or follow the source instructions below. If the game isn’t in your PadMint catalog yet, the guide shows how to load the recipe locally.
+2. [Download PadMint for Mac](https://github.com/chrissotraidis/padmint/releases/latest/download/PadMint-macos.zip), unzip it and open **PadMint.command**. Choose **Montezuma’s Return!**, select your platform and pick your ISO. [PadMint setup](docs/PADMINT.md#build-with-padmint)
 3. Open your build and follow the steps for your platform.
 
 | Platform | What you get | First launch |
